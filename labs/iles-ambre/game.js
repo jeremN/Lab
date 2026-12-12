@@ -14,7 +14,7 @@ function portraits(){
  for(const [x,y,a] of [[178,3,242],[660,32,237],[1136,26,262],[148,548,253],[625,485,270],[1137,501,288]]){
  let p=document.createElement('canvas');p.width=p.height=160
  p.getContext('2d').drawImage(atlas,x,y,a,a,0,0,160,160)
- faces.push(p.toDataURL())}
+ faces.push(p)}
 }
 function prop(t){
  let [x,y]=pos(t),h=t.x+t.y
@@ -247,12 +247,13 @@ $('#tip').textContent=s}
 function track(){
 let box=$('#track')
 for(let u of units){let img=$('#p'+u.id)
-if(!img){img=document.createElement('img');img.id='p'+u.id;img.src=faces[u.id];box.append(img)}
+if(!img){img=faces[u.id];img.id='p'+u.id;box.append(img)}
 img.hidden=u.hp<=0;img.className=(u.bad?'bad ':'')+(u===active?'now':'');img.title=u.name+(u.cast?' → '+u.cast.target.name:'');img.style.left=u.p+'%'}}
 function update(){
 let u=active||units.find(u=>!u.bad&&u.hp>0)||units[0]
 $('#score').textContent=(6-3-living().filter(v=>v.bad).length)+' / 3'
-$('#hero').innerHTML='<img src="'+faces[u.id]+'"><div id="stats"><strong>'+u.name+'</strong> <small>'+u.job+'</small><div id="hp"><b style="width:'+u.hp/u.max*100+'%"></b></div><small>'+u.hp+' / '+u.max+' PV</small></div>'
+$('#hero').innerHTML='<canvas width="160" height="160"></canvas><div id="stats"><strong>'+u.name+'</strong> <small>'+u.job+'</small><div id="hp"><b style="width:'+u.hp/u.max*100+'%"></b></div><small>'+u.hp+' / '+u.max+' PV</small></div>'
+$('#hero canvas').getContext('2d').drawImage(faces[u.id],0,0)
 $('#actions').replaceChildren()
 ;[moved?'Retour':'Déplacer',['Attaquer','Brasier','Tirer'][u.id],'Rupture','Garde'].forEach((label,i)=>{
 let b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)+'</kbd><img src="'+icons[i]+'">'+label
