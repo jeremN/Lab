@@ -21,4 +21,3 @@ h1 span, a:hover, a:focus-visible { color: #c3fb86 }
 .cover { aspect-ratio: 1.8; display: grid; place-items: center; background: #272d26 center / cover }
 .icon { width: 39%; aspect-ratio: 1; background: center / contain no-repeat; filter: drop-shadow(0 6px 5px #000b) }
 .title { padding: 20px; font-size: 20px; font-weight: 600; letter-spacing: -.025em }
-.title span { font-size: 24px; font-weight: 400 }
