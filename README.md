@@ -12,3 +12,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 4. Ajouter un lien de retour vers `../../index.html` dans la nouvelle expérience.
 
 Les liens relatifs permettent de servir le site dans un sous-dossier, notamment avec GitHub Pages depuis la racine de `main`.
+
+## Publication
+
+Le [workflow GitHub Actions](https://github.com/jeremN/Lab/actions/workflows/pages.yml) publie [le Lab](https://jeremn.github.io/Lab/) sur GitHub Pages à chaque push sur `main`. Il peut aussi être lancé manuellement depuis Actions. Le site inclut `index.html`, `lab.css`, `lab.svg` et tout le dossier `labs/`.
