@@ -1,0 +1,24 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: #f3f5ef;
+  background: #101212 radial-gradient(#ffffff0c 1px, transparent 1px) 0 0 / 22px 22px;
+  font: 16px system-ui, sans-serif;
+}
+header, main { width: min(1120px, 88%); margin: auto }
+header, header div, .title { display: flex; align-items: center; justify-content: space-between }
+header { padding: 26px 0; border-bottom: 1px solid #303433 }
+header div { gap: 12px; font-size: 19px; font-weight: 650 }
+header span { color: #69706b }
+a { color: inherit; text-decoration: none }
+header a { padding: 12px 0; color: #c1c6be; font: 15px monospace }
+a:focus-visible { outline: 3px solid #c3fb86; outline-offset: 6px }
+h1 { margin: 9vh 0 40px; font-size: clamp(36px, 6vw, 72px); letter-spacing: -.055em }
+h1 span, a:hover, a:focus-visible { color: #c3fb86 }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 24px; padding-bottom: 60px }
+.lab { border-radius: 18px; overflow: hidden; background: #1b1e1d; border: 1px solid #393d39; transition: border-color .2s }
+.lab:hover { border-color: #c3fb86 }
+.cover { aspect-ratio: 1.8; display: grid; place-items: center; background: #272d26 center / cover }
+.icon { width: 39%; aspect-ratio: 1; background: center / contain no-repeat; filter: drop-shadow(0 6px 5px #000b) }
+.title { padding: 20px; font-size: 20px; font-weight: 600; letter-spacing: -.025em }
+.title span { font-size: 24px; font-weight: 400 }

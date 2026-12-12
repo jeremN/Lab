@@ -1,0 +1,14 @@
+# Lab
+
+[Accueil](index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html)
+
+Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
+
+## Ajouter une expérience
+
+1. Créer `labs/mon-lab/index.html` avec ses fichiers locaux.
+2. Dans le fichier `index.html` à la racine, dupliquer le lien `<a class="lab">` dans la grille.
+3. Remplacer le titre, le chemin du lien et les images de couverture et d’icône. Pour une icône individuelle, garder uniquement `background-image` dans son style. Le premier jeu utilise une portion de sa planche de personnages.
+4. Ajouter un lien de retour vers `../../index.html` dans la nouvelle expérience.
+
+Les liens relatifs permettent de servir le site dans un sous-dossier, notamment avec GitHub Pages depuis la racine de `main`.
