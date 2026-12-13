@@ -54,15 +54,41 @@ function createAmbiance(){
  const clearSky=color(0xfff8ea),pink=color(0xffb7a2),blue=color(0x7094fa),grey=color(0xb7d2ec)
  const windows=mat(0x91512b)
  windows.emissive.set(0xffa137)
- let audio
- sound.onchange=async()=>{
-  try{
-   if(sound.checked){
-    audio??=shoreAudio()
-    await audio.context.resume()
-   }else if(audio)await audio.context.suspend()
-  }catch{sound.checked=false;$('#audioError').hidden=false}
+ let audio=null
+ const toggle=$('#audioToggle')
+ function displaySound(enabled){
+  sound.checked=enabled
+  toggle.setAttribute('aria-pressed',String(enabled))
+  toggle.title=enabled?'Couper le son':'Activer le son'
+  toggle.setAttribute('aria-label',toggle.title)
  }
+ function silence(){
+  const previous=audio
+  audio=null
+  displaySound(false)
+  previous?.stop()
+ }
+ displaySound(false)
+ toggle.onclick=()=>sound.click()
+ sound.onchange=async()=>{
+  if(!sound.checked||document.hidden){silence();return}
+  let current
+  try{
+   $('#audioError').hidden=true
+   current=audio=shoreAudio()
+   displaySound(true)
+   await current.resume()
+   if(audio===current)current.update(volume.value/100,cloud,rain)
+  }catch{
+   if(current&&audio!==current)return
+   silence();$('#audioError').hidden=false
+  }
+ }
+ // Stop before background throttling. A restored tab requires a new gesture.
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
+ document.addEventListener('freeze',silence)
+ window.addEventListener('pagehide',silence,{capture:true})
+ window.addEventListener('pageshow',()=>displaySound(!!audio))
  function step(dt){
   if(cycle.checked)minutes=(minutes+6*dt)%1440
   if(weather.value==='auto')age+=dt
@@ -139,6 +165,7 @@ function shoreAudio(){
  const buffer=context.createBuffer(1,context.sampleRate*6,context.sampleRate)
  const samples=buffer.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+ const sources=[]
  const master=context.createGain()
  master.gain.value=0
  master.connect(context.destination)
@@ -147,11 +174,16 @@ function shoreAudio(){
   source.buffer=buffer;source.loop=true
   filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.75
   source.connect(filter).connect(gain).connect(master)
+  sources.push(source)
   source.start(0,offset)
   return gain.gain
  }
  const surf=layer(340,0),wind=layer(125,2),rainfall=layer(4300,4)
- return {context,update(volume,cloud,rain){
+ return {resume:()=>context.resume(),stop(){
+  master.disconnect()
+  for(const source of sources){source.stop();source.disconnect()}
+  context.close().catch(()=>{})
+ },update(volume,cloud,rain){
   const t=context.currentTime
   master.gain.setTargetAtTime(volume,t,.05)
   surf.setTargetAtTime(.32+.16*sin(.88*t)+.06*sin(1.43*t),t,.13)

@@ -63,8 +63,7 @@ function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')
  const title=()=>name.value.trim()||'Ma plage'
  const layouts=beachLayouts()
- let visited=new Set(),revision=0
- try{visited=new Set(JSON.parse(localStorage.getItem('estran-visited')||'[]'))}catch{}
+ let revision=0
  function database(op){
   return new Promise((resolve,reject)=>{
    const open=indexedDB.open('estran-gallery',1)
@@ -89,7 +88,7 @@ function createLibrary(){
   const wrap=document.createElement('article'),button=document.createElement('button'),img=new Image()
   button.className='card';img.src=src;img.alt=''
   button.append(img,label)
-  button.onclick=open;button.disabled=!open
+  button.onclick=open
   wrap.append(button);cards.append(wrap)
   return wrap
  }
@@ -101,15 +100,10 @@ function createLibrary(){
   $('#explore').setAttribute('aria-pressed',String(explore))
   notice.textContent=message
   if(explore){
-   const count=Math.min(10,5+visited.size)
-   notice.textContent=count===10?'Les dix plages sont ouvertes.':count+' / 10 · Visite une nouvelle plage pour en débloquer une autre.'
+   notice.textContent='Choisis une des dix plages pour commencer.'
    layouts.forEach(([label,shape],i)=>{
     const h=terrain(i,shape)
-    card((i<count?'':'🔒 ')+label,mapThumbnail(h),i<count?()=>{
-     visited.add(i)
-     try{localStorage.setItem('estran-visited',JSON.stringify([...visited]))}catch{}
-     load({h,items:beachDecor(h,i)},label)
-    }:null)
+    card(label,mapThumbnail(h),()=>load({h,items:beachDecor(h,i)},label))
    })
    return
   }
@@ -131,6 +125,7 @@ function createLibrary(){
    }
   }catch{notice.textContent='Galerie locale indisponible. Tu peux exporter ta plage.'}
  }
+ $('#beaches').onclick=()=>{hidePreview();modal.showModal();show(true)}
  $('#openLibrary').onclick=()=>{
   $('#help').close();modal.showModal();show(false)
  }
@@ -172,7 +167,9 @@ function createLibrary(){
   if(!file)return
   try{
    if(file.size>3000000)throw Error()
+   const id=revision
    const data=JSON.parse(await file.text())
+   if(revision!==id)return
    const state=readBeach(data)
    if(modal.open)load(state,typeof data.name==='string'?data.name.slice(0,48):'Ma plage')
   }catch{notice.textContent='Fichier Estran invalide ou trop volumineux.'}

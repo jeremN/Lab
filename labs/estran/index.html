@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.4 · Atelier de sable</title>
+<title>Estran 1.4.1 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -15,6 +15,10 @@
   <button id="menu" aria-label="Ma plage" title="Ma plage et aide"></button>
  </div>
 </header>
+<div id="shortcuts">
+ <button id="beaches" aria-label="Explorer les plages"><svg viewBox="0 0 24 24"><path d="M2 19q10-6 20 0M11 16q0-5-3-9m0 0Q3 4 2 10q3-3 6-3Q6 1 3 3m5 4q2-6 7-3l-7 3q6-1 7 5L8 7"/></svg>Plages</button>
+ <button id="audioToggle" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+</div>
 <button id="sea" aria-label="Marée et érosion" title="Marée et érosion">
  <svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0t7 0M2 15q3-3 6 0t6 0t7 0"/></svg>
  <span id="tideLabel">Montante</span><meter id="level" min="-0.28" max="0.28" value="0" aria-label="Niveau de la mer"></meter>
@@ -29,7 +33,7 @@
  <label>Heure <input type="range" id="hour" min="0" max="1439" step="1"><output id="hourText" for="hour"></output></label>
  <label><input id="cycle" type="checkbox"> Cycle jour et nuit · 4 min</label>
  <label>Météo <select id="weather"><option value="auto">Variable</option><option value="clear">Soleil</option><option value="cloud">Couvert</option><option value="rain">Pluie</option></select></label>
- <label><input type="checkbox" id="sound"> Sons du rivage</label>
+ <label><input type="checkbox" id="sound" autocomplete="off"> Sons du rivage</label>
  <label>Volume <input type="range" min="0" max="100" value="45" id="volume"></label>
  <small id="audioError" hidden>Son indisponible sur ce navigateur.</small>
 </dialog>

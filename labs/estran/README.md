@@ -1,4 +1,4 @@
-# Estran 1.4 · Atelier de sable
+# Estran 1.4.1 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
@@ -12,7 +12,7 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 
 ## Plages et sauvegardes
 
-Ouvrir **Menu → Plages et sauvegardes → Explorer**. Cinq plages sont ouvertes au départ. Chaque première visite débloque la suivante, jusqu’à dix. La progression reste dans ce navigateur. Le lagon communique avec la mer, tandis que le bassin de l’atoll fermé dépend de la pluie ou d’un chenal creusé à la main.
+Toucher **Plages** en haut à gauche. Les dix plages sont disponibles immédiatement. Le lagon communique avec la mer, tandis que le bassin de l’atoll fermé dépend de la pluie ou d’un chenal creusé à la main.
 
 Dans **Créations**, nommer puis sauvegarder une plage pour créer une copie locale avec sa vignette. La galerie utilise IndexedDB. Exporter télécharge la scène actuelle au format `.estran.json`. Envoyer le fichier à un autre joueur, qui pourra choisir Importer. Le bouton Partager apparaît si le navigateur accepte le partage de fichiers JSON. Les fichiers contiennent le relief, les objets, l’eau, l’humidité, la marée et les options de physique. L’ambiance et la caméra restent propres à chaque appareil. L’import accepte les fichiers de 3 Mo maximum et jusqu’à 1 500 objets.
 
@@ -24,7 +24,7 @@ Dans **Lisser → Aplanir**, glisser depuis un point de référence pour reprodu
 
 Toucher l’heure sous la marée pour ouvrir Ambiance. Le cycle complet dure quatre minutes. Déplacer le curseur pour fixer l’heure. Les ombres suivent le soleil et les fenêtres des tours s’allument la nuit. En météo variable, le ciel évolue toutes les 32 secondes. La pluie humidifie le terrain et remplit progressivement les creux. Les points bas sont repérés en calculant le seuil le plus bas accessible depuis chaque case jusqu’à la mer, en tenant compte des murs. Les pentes drainées absorbent la pluie. Les enceintes entièrement murées ont une limite de 0,85 unité de profondeur ajoutée par la pluie. Le calcul du seuil est renouvelé après les travaux et, en cas d’érosion continue, une fois par seconde.
 
-Activer les sons du rivage pour entendre le ressac, le vent et la pluie synthétisés avec Web Audio. Le navigateur conserve les réglages, mais le son démarre coupé à chaque visite.
+Activer les sons du rivage pour entendre le ressac, le vent et la pluie synthétisés avec Web Audio. Le bouton haut-parleur coupe ou réactive le son. Quitter ou masquer l’onglet arrête les sons. Au retour, toucher le haut-parleur pour les relancer.
 
 L’appareil photo ou la touche P fige la scène. Glisser pour tourner, pincer ou utiliser la molette pour zoomer. Enregistrer le PNG exporte la vue à la résolution de rendu sans les commandes. Retour, P ou Échap réactive l’outil précédent.
 

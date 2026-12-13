@@ -474,16 +474,16 @@ function rebuild(){
 function restore(state){
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
- updateGround();rebuild();save()
+ updateGround();rebuild()
 }
 function travel(from,to){
  if(!from.length)return
- to.push(snapshot());restore(from.pop())
+ to.push(snapshot());restore(from.pop());save()
 }
 let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
 if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored={h:original,items:demo()}
-restore(stored)
+restore(stored);save()
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
 $('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
@@ -651,6 +651,7 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
+ document.body.classList.add("working")
  pointers.set(e.pointerId,e)
  if(pointers.size>1||e.button!==0||tool==='orbit'){
   if(action?.changed)restore(action.before)
@@ -678,7 +679,9 @@ canvas.onpointermove=e=>{
  preview(p)
 }
 function end(e){
- if(!pointers.delete(e.pointerId)||!action)return
+ if(!pointers.delete(e.pointerId))return
+ if(!pointers.size)document.body.classList.remove("working")
+ if(!action)return
  const a=action
  if(a.camera&&pointers.size){action.camera=gesture();return}
  if(!a.camera){
@@ -705,6 +708,9 @@ function end(e){
  action=null;hidePreview()
 }
 canvas.onpointerup=canvas.onpointercancel=end
+canvas.onlostpointercapture=e=>{
+ if(pointers.has(e.pointerId))end({pointerId:e.pointerId,type:'pointercancel'})
+}
 canvas.onpointerleave=hidePreview
 window.onkeydown=e=>{
  if($('dialog[open]')||action)return

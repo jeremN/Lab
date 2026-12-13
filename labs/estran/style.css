@@ -96,3 +96,19 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
 #precision label{margin:8px 0}
 #precision input{width:17px;height:17px;accent-color:#126568}
 @media(max-width:480px){#finish:not([hidden])~#hint{display:none}}
+#shortcuts{position:fixed;top:calc(max(22px,env(safe-area-inset-top)) + 58px);left:3vw;display:flex;gap:6px}
+#shortcuts button{background:var(--paper);font-size:12px;font-weight:600;box-shadow:var(--shade);padding:7px 12px}
+#shortcuts svg{width:20px;height:20px}
+#shortcuts #audioToggle{padding:7px;border-radius:50%}
+#shortcuts #audioToggle[aria-pressed=true]{background:#126568;color:white}
+#shortcuts [aria-pressed=true] .muted,#shortcuts [aria-pressed=false] .playing,.photo #shortcuts{display:none}
+footer{transition:opacity .15s}
+.working footer{opacity:0}
+.working footer>*{pointer-events:none}
+@media(max-width:780px){#shortcuts{top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
+@media(max-width:350px){#shortcuts #beaches{padding:7px}#beaches svg{display:none}}
+@media(prefers-reduced-motion:reduce){footer{transition:none}}
+@media(min-width:740px){
+ #library:has(#files[hidden]){width:720px}
+ #files[hidden]~#cards{grid-template-columns:repeat(5,1fr)}
+}
