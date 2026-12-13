@@ -737,12 +737,21 @@ function homeDistance(){return board?36-board.margin*.18:17.2}
 let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=board ? .76 : .63,distance=homeDistance()
 let centerX=0,centerZ=0
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
-function hidePreview(){ring.visible=false;if(footprint)footprint.visible=false;if(ghost)ghost.visible=false}
+const ribbon=tracePreview()
+$('#freehand').onchange=()=>{
+ choose(tool)
+}
+$('#pathStyle').onchange=()=>{
+ if($('#pathStyle').value==='stairs')$('#freehand').checked=false
+ choose(tool)
+}
+function hidePreview(){ribbon.hide();ring.visible=false;if(footprint)footprint.visible=false;if(ghost)ghost.visible=false}
 $('#finish').onchange=()=>{$('#hint').textContent=$('#finish').value==='level'?'Étire la hauteur de départ':'Glisse sur le sable'}
 function bucketHint(){
  if(tool==='bucket')$('#hint').textContent=sea.bucket>0?'Seau rempli · Touche pour verser':'Seau vide · Touche l’eau'
 }
 function choose(id){
+ if(id==='stairs'&&$('#freehand').checked&&$('#pathStyle').value==='stairs')$('#pathStyle').value='flight'
  if(id!=='plans')movingGroup=null
  tool=id;hidePreview()
  const build=built.includes(id),decorating=decorations.includes(id)
@@ -874,6 +883,7 @@ function piece(p){
 function preview(p){
  hidePreview()
  if(!p)return
+ if(action?.stroke)return ribbon.show(action.stroke,p)
  if(tool==='plans')return planPreview(p)
  if(built.includes(tool)||selected||(['ditch','river'].includes(tool)&&action?.start)){
   if(ghost)scene.remove(ghost)
@@ -926,6 +936,7 @@ canvas.onpointerdown=e=>{
  }
  const p=hit(e)
  action={start:p,before:snapshot()}
+ if(p&&freehand())action.stroke=[p]
  preview(p)
  if(p&&['add','dig','smooth','tamp','terrace'].includes(tool))sculpt(p)
 }
@@ -965,6 +976,9 @@ function end(e){
    if(a.changed)restore(a.before)
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
   else if(a.changed){remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
+  else if(a.stroke){
+   if(p&&commitStroke(a.stroke,p)){rebuild();remember(a.before)}
+  }
   else if(a.start&&p){
    if(tool==='plans'){
     if(!template)capturePlan(a.start,p)

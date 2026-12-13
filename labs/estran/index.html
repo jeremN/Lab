@@ -88,6 +88,7 @@
 <dialog id="tuning">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2>Atelier</h2>
+ <label data-for="river ditch wall stairs"><input type="checkbox" id="freehand" autocomplete="off"> Tracé libre</label>
  <label data-for="stairs">Tracé <select id="pathStyle"><option value="stairs">Escalier fixe</option><option value="flight">Escalier adapté</option><option value="road">Chemin</option><option value="paving">Pavés</option></select></label>
  <label data-for="tower wall curve gate stairs">Répétition autour du centre <select id="radial"><option value="1">Aucune</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
  <label data-for="tower">Forme <select id="sides"><option value="32">Ronde</option><option value="5">Pentagonale</option><option value="12">Dodécagonale</option><option value="4">Carrée</option><option value="6">Hexagonale</option><option value="8">Octogonale</option></select></label>
@@ -186,7 +187,7 @@
  <p>Dans Éditer, touche une pièce puis sa destination pour la déplacer ou la copier. Avec Décor, pose un fanion sur une tour pour la pavoiser.</p>
  </details>
  <details class="guide"><summary>Eau et sable</summary>
- <p>Dans Eau, trace une rivière vers la mer ou une pompe du bassin de départ vers sa destination. Pose un seuil en travers du courant. Vanne permet aussi de couper une source ou une pompe.</p>
+ <p>Dans Réglages, coche Tracé libre pour dessiner une rivière, une douve, un mur ou un chemin en un seul geste. Dans Eau, trace une rivière vers la mer ou une pompe du bassin de départ vers sa destination. Pose un seuil en travers du courant. Vanne permet aussi de couper une source ou une pompe.</p>
  <p>Avec Seau, touche l’eau puis le sable. Tasser renforce le sable humide. Glisse avec Douve pour creuser un chenal droit.</p>
  <p>Dans Ouvrages, trace un pont, un aqueduc ou une écluse entre deux points. Choisis Vanne puis touche une écluse pour changer sa position. Le témoin vert indique le passage libre.</p>
  <p>Dans Marée, active les flèches des courants. Dans Ambiance, choisis le paysage et la météo.</p>
@@ -200,5 +201,5 @@
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="strokes.js"></script><script src="estran.js"></script>
 </body></html>

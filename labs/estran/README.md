@@ -4,6 +4,10 @@
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
 
+## Tracé libre
+
+Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, puis cocher **Réglages → Tracé libre**. Glisser sur la plage et relâcher pour valider tout le tracé. Une rivière crée une seule source au départ et descend le long des méandres. Pour fermer un rempart, revenir près du point de départ. Le tracé respecte la symétrie des murs et suit le relief pour les chemins, les pavés et les escaliers adaptés. Annuler retire le geste entier. Décocher la case pour retrouver le tracé droit.
+
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
 Le jeu ouvre l’atelier 2.9. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.

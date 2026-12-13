@@ -59,6 +59,7 @@ function category(id){
  const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
  if(id==='stairs'&&$('#pathStyle').value!=='stairs')$('#hint').textContent='Glisse entre deux points'
  if(hints[id])$('#hint').textContent=hints[id]
+ strokeHint()
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
  $('#adjust').hidden=!$('#tuning [data-for]:not([hidden])')
 }
@@ -110,6 +111,9 @@ function plan(p){
   }
  }else parts=[obj]
  if(tool==='wall'||tool==='curve')parts.tip=endPoints(obj)[1]
+ return stylePieces(parts)
+}
+function stylePieces(parts){
  for(const o of parts){
   if(['wall','tower','gate'].includes(o.kind)){
    o.rise=Number($('#rise').value)/100
