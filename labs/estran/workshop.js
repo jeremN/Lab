@@ -57,7 +57,7 @@ function category(id){
  $('footer').classList.remove('mini')
  $('#collapse').setAttribute('aria-expanded','true');$('#collapse').setAttribute('aria-label','Masquer les outils')
  const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
- if(id==='stairs'&&$('#pathStyle').value!=='stairs')$('#hint').textContent='Glisse entre deux points'
+ if(id==='stairs')$('#hint').textContent=$('#pathStyle').value==='stairs'?'Glisse pour orienter':'Glisse entre deux points'
  if(hints[id])$('#hint').textContent=hints[id]
  strokeHint()
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
@@ -88,6 +88,10 @@ function plan(p){
   return [{...selected,x:p.x,z:p.z,angle:selected.angle+rotationOffset}]
  }
  let obj=piece(p),parts
+ if(tool==='stairs'&&$('#pathStyle').value==='stairs'&&action?.start){
+  const a=action.start,dx=p.x-a.x,dz=p.z-a.z
+  if(hypot(dx,dz)>.23)obj=stairAt(obj,a,.72*size,-Math.atan2(dz,dx))
+ }
  if(tool==='stairs'&&$('#pathStyle').value!=='stairs'){
   const kind=$('#pathStyle').value,a=action?.start||p
   obj=hypot(a.x-p.x,a.z-p.z)>.22?segment(kind,a,p):{...obj,kind,len:2}
@@ -242,4 +246,45 @@ function fort(){
  add('wood',-.71,4.35,.8,.42)
  for(const [x,z] of [[-3.8,.44],[-3.9,.85],[3.75,-1.62],[-2.38,3.44],[2.67,3.51],[-2.84,-3.04]])add('grass',x,z,.85)
  return {h,items,coast:'lagoon',water:{waves:.07,direction:'east'}}
+}
+
+// Fixed steps rise along local -Z. Fitted stairs use the route's local +X.
+function stairAxis(o){
+ const fixed=o.kind==='stairs'
+ const heading=o.angle+(fixed?PI/2:0)
+ const radius=(fixed ? .72 : o.len/2)*o.size
+ const foot={x:o.x-radius*cos(heading),z:o.z+radius*sin(heading)}
+ return {heading,radius,foot}
+}
+function stairAt(o,foot,radius,heading){
+ return {...o,x:foot.x+radius*cos(heading),z:foot.z-radius*sin(heading),
+  angle:heading-(o.kind==='stairs'?PI/2:0)}
+}
+function startStairTurn(e){
+ // hit() already set the ray. Pick the visible step, even above a steep slope.
+ const hit=ray.intersectObjects(structures.children,true)[0]
+ if(!hit)return
+ const index=pieceIndex(hit.object),o=objects[index]
+ if(!['stairs','flight'].includes(o?.kind))return
+ const {foot,radius,heading}=stairAxis(o)
+ const dx=hit.point.x-foot.x,dz=hit.point.z-foot.z
+ const offset=hypot(dx,dz)<.14*o.size?0:heading+Math.atan2(dz,dx)
+ return {index,o,foot,radius,offset,x:e.clientX,y:e.clientY,
+  plane:new T.Plane(new T.Vector3(0,1,0),-hit.point.y)}
+}
+function turnStair(e){
+ const {index,o,foot,radius,offset,x,y,plane}=action.turn
+ if(!action.changed&&hypot(e.clientX-x,e.clientY-y)<4)return
+ pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
+ ray.setFromCamera(pointer,camera)
+ const p=ray.ray.intersectPlane(plane,new T.Vector3())
+ if(!p||hypot(p.x-foot.x,p.z-foot.z)<.06)return
+ const heading=offset-Math.atan2(p.z-foot.z,p.x-foot.x)
+ const next=stairAt(o,foot,radius,heading)
+ if(Math.abs(next.x)>8||Math.abs(next.z)>8-sea.margin*step||
+    Math.abs(foot.x+2*radius*cos(heading))>8||Math.abs(foot.z-2*radius*sin(heading))>8-sea.margin*step)return
+ objects[index]=next
+ structures.children[index].rotation.y=next.angle
+ action.changed=true
+ follow()
 }

@@ -14,6 +14,10 @@ Choisis **Granit**, **Grès**, **Récif**, **Oyats** ou **Herbier** puis touche 
 
 **Essayer la crique des Aigrettes** ouvre un plateau aménagé. **Annuler** ramène à la plage précédente pendant la même session. Pour la garder après rechargement, enregistre-la dans la bibliothèque avant de changer de plage.
 
+## Orienter un escalier
+
+Dans **Bâtir → Escalier**, touche le sable pour poser un escalier fixe ou glisse du pied vers la marche haute pour choisir son orientation. Pour le faire pivoter à nouveau, appuie sur une marche puis glisse autour du pied. La rotation est libre et conserve la longueur. Elle fonctionne aussi sur un escalier adapté quand le tracé libre est désactivé.
+
 ## Tracé libre
 
 Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, puis cocher **Réglages → Tracé libre**. Glisser sur la plage et relâcher pour valider tout le tracé. Une rivière crée une seule source au départ et descend le long des méandres. Pour fermer un rempart, revenir près du point de départ. Le tracé respecte la symétrie des murs et suit le relief pour les chemins, les pavés et les escaliers adaptés. Annuler retire le geste entier. Décocher la case pour retrouver le tracé droit.

@@ -907,6 +907,10 @@ canvas.onpointerdown=e=>{
  }
  const p=hit(e)
  action={start:p,before:snapshot()}
+ if(tool==='stairs'&&!freehand()&&['stairs','flight'].includes($('#pathStyle').value)){
+  action.turn=startStairTurn(e)
+  if(action.turn){hidePreview();return}
+ }
  if(p&&freehand())action.stroke=[p]
  preview(p)
  if(p&&['add','dig','smooth','tamp','terrace'].includes(tool))sculpt(p)
@@ -917,6 +921,7 @@ canvas.onpointermove=e=>{
   return
  }
  pointers.set(e.pointerId,e)
+ if(action?.turn){turnStair(e);return}
  if(action?.camera){
   const g=gesture(),a=action.camera
   if(action.pan){
@@ -941,6 +946,15 @@ function end(e){
  if(!action)return
  const a=action
  if(a.camera&&pointers.size){action.camera=gesture();return}
+ if(a.turn){
+  if(e.type==='pointercancel'){
+   if(a.changed)restore(a.before)
+  }else{
+   turnStair(e)
+   if(a.changed)remember(a.before)
+  }
+  action=null;hidePreview();return
+ }
  if(!a.camera){
   const p=hit(e)
   if(e.type==='pointercancel'){
