@@ -246,3 +246,15 @@ test('Aqueduc entre deux fosses isolées, transfert vers la plus basse',()=>{
  assert.ok(Math.abs(w.depth[b]-.2)<1e-5)
  assert.ok(Math.abs(w.depth[a]+w.depth[b]-.4)<1e-5)
 })
+test('La houle directionnelle et son amortissement survivent au rechargement',()=>{
+ const w=fixture()
+ w.mode='hold';w.direction='north';w.drag=.975;w.waves=.16
+ w.reset(w.snapshot())
+ assert.equal(w.direction,'north')
+ assert.equal(w.drag,.975)
+ for(let i=0;i<45;i++)w.step()
+ assert.ok(w.depth[32]+w.bed[32]>.08)
+ assert.ok(Math.abs(w.depth[n*n-33]+w.bed[n*n-33])<.001)
+ pond(w);run(w,8)
+ assert.equal(w.depth[center],0)
+})

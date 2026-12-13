@@ -138,14 +138,14 @@ function createAmbiance(){
   choose('orbit')
   photoDirty=true
   state.photo=true
-  document.body.classList.add('photo')
+  document.body.classList.add('photo');showCurrents()
   $('#shoot').hidden=false
   $('#capture').focus()
  }
  $('#back').onclick=()=>{
   if(action)return
   state.photo=false
-  document.body.classList.remove('photo')
+  document.body.classList.remove('photo');showCurrents()
   $('#shoot').hidden=true
   choose(previousTool)
   $('#photo').focus()

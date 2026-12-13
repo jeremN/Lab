@@ -9,7 +9,7 @@ class Shore {
   const grid=()=>new Float32Array(n*n)
   this.pipes=[];this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
-  this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
+  this.direction='all';this.drag=.94;this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
   this.setBounds(0)
  }
@@ -71,6 +71,8 @@ class Shore {
   this.loose=state.loose===true
   this.fragile=state.fragile===true
   this.waves=state.waves??0
+  this.direction=state.direction??'all'
+  this.drag=state.drag??.94
   this.waveTime=state.waveTime??0
   this.bucket=state.bucket??0
   if(state.compaction?.length===depth.length)this.compaction.set(state.compaction)
@@ -139,7 +141,7 @@ class Shore {
  }
  settings(){
   const {phase,mode,erosion,loose,fragile,waves,waveTime,bucket}=this
-  return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket}
+  return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket,direction:this.direction,drag:this.drag}
  }
  snapshot(){
   return {...this.settings(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
@@ -157,8 +159,13 @@ class Shore {
   // An oscillating boundary drives waves through the same flux solver as tides.
   this.waveTime=(this.waveTime+1/60)%24
   const crest=this.waves*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
-  const sea=this.level+crest
-  for(const i of this.rim)depth[i]=this.blocked[i]?0:Math.max(0,sea-bed[i])
+  const level=this.level,first=this.margin*n,end=depth.length-first
+  for(const i of this.rim){
+   const side=this.direction
+   const active=side==='all'||(side==='north'&&i<first+n)||(side==='south'&&i>=end-n)||
+    (side==='west'&&i%n===0)||(side==='east'&&i%n===n-1)
+   depth[i]=this.blocked[i]?0:Math.max(0,level+(active?crest:0)-bed[i])
+  }
   // A conduit carries water between its two ends, down the surface gradient.
   for(const [a,b] of this.pipes){
    if(this.blocked[a]||this.blocked[b])continue
@@ -166,15 +173,20 @@ class Shore {
    const q=Math.max(-depth[b],-.035,Math.min(depth[a],.035,diff*.12))
    depth[a]-=q;depth[b]+=q
   }
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const i=y*n+x,h=bed[i]+depth[i]
+  for(let y=this.margin;y<n-this.margin;y++)for(let x=0;x<n;x++){
+   const i=y*n+x
+   // The dry stencil cannot donate water. Clear any residual momentum.
+   if(!depth[i]&&!depth[i+1]&&!depth[i-1]&&!depth[i+n]&&!depth[i-n]){
+    east[i]=south[i]=0;scale[i]=1;continue
+   }
+   const h=bed[i]+depth[i]
    if(x<n-1)east[i]=this.flux(i,i+1,h,east[i])
    if(y<n-1)south[i]=this.flux(i,i+n,h,south[i])
    const demand=Math.max(0,east[i])+Math.max(0,south[i])
       +(x?Math.max(0,-east[i-1]):0)+(y?Math.max(0,-south[i-n]):0)
    scale[i]=demand>depth[i]?depth[i]/demand:1
   }
-  for(let i=0;i<depth.length;i++){
+  for(let i=first;i<end;i++){
    if(east[i]){
     const f=east[i]*=scale[east[i]>0?i:i+1]
     depth[i]-=f;depth[i+1]+=f
@@ -190,7 +202,7 @@ class Shore {
   const {depth,bed}=this
   if(this.blocked[i]||this.blocked[j]||(!depth[i]&&!depth[j]))return 0
   const other=bed[j]+depth[j]
-  const q=.94*old+.17*(h-other)
+  const q=this.drag*old+.17*(h-other)
   // Momentum cannot push a film of water over a higher dry sill.
   if(q>0)return depth[i]>0&&h>bed[j]?q:0
   return depth[j]>0&&other>bed[i]?q:0
@@ -243,7 +255,7 @@ class Shore {
   }
   if(this.spill)this.spillAge++
   let changed=false
-  for(let i=n+1;i<depth.length-n-1;i++){
+  for(let i=(this.margin+1)*n+1;i<depth.length-(this.margin+1)*n-1;i++){
    if(raining&&!this.blocked[i]){
     // Sand absorbs rain on slopes. Only hollows retain standing water.
     const limit=this.spill[i]===Infinity?bed[i]+.85:this.spill[i]

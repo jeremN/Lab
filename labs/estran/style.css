@@ -164,3 +164,5 @@ footer.mini #tools,footer.mini #options,footer.mini #categories button:not(#coll
  #categories button{padding:4px 9px}
  #tools button{min-width:58px}
 }
+#direction,#drag{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
+#currents{width:18px;height:18px;accent-color:#126568}

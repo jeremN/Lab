@@ -34,6 +34,7 @@ const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
 const current=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('current',current)
+const showCurrents=currentOverlay()
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
@@ -55,7 +56,7 @@ function height(x,z,field=heights){
 }
 const wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
 function updateWater(){
- seaSides()
+ seaSides();showCurrents()
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
   let shore=0
@@ -65,7 +66,8 @@ function updateWater(){
   c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
   const packed=sea.compaction[i]
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
-  current.setX(i,Math.abs(sea.east[i])+Math.abs(sea.south[i]))
+  const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
+  current.setX(i,d>.002?Math.max(current.getX(i)*.83,flow):0)
   // Place dry vertices below the sand so dry depressions cannot show the ocean.
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
@@ -107,6 +109,7 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float foamNoise=noise(p*8.-t*.32);
 
   float wave=.55+.45*sin(t*1.55+p.x*1.6+p.y*1.2+n*5.);
+  float breaker=smoothstep(.002,.021,flow)*(1.-smoothstep(.06,.45,depth));
   float d=depth+.076*n+.036*foamNoise;
   vec3 c=mix(shallow,deep,smoothstep(.0,.9,d));
   c=mix(c,far,smoothstep(5.,16.,length(p)+n*2.));
@@ -120,7 +123,7 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float edge=d-.055-.123*wave;
   float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
-  c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+smoothstep(.003,.027,flow)*(1.-smoothstep(.05,.4,depth))*foamNoise,0.,1.));
+  c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+breaker*(.32+.68*foamNoise),0.,1.));
   float glint=smoothstep(.57,.98,spec);
   float reflection=exp(-.19*pow(abs(p.x+.5*p.y+n-.5),2.));
   c=mix(c,c*vec3(.82,.61,.72)+vec3(.17,.02,.08),dusk);
@@ -434,6 +437,8 @@ function controls(){
  $('#loose').checked=sea.loose
  $('#fragile').checked=sea.fragile
  $('#waves').value=String(sea.waves)
+ $('#direction').value=sea.direction
+ $('#drag').value=String(sea.drag)
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
  $('#level').value=sea.level
@@ -558,6 +563,7 @@ function rebuild(){
 }
 function restore(state){
  selected=null
+ current.array.fill(0)
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
@@ -579,6 +585,9 @@ $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
 $('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
 $('#fragile').onchange=e=>{sea.fragile=e.target.checked;save()}
 $('#waves').onchange=e=>{sea.waves=Number(e.target.value);save()}
+$('#direction').onchange=e=>{sea.direction=e.target.value;queueSave()}
+$('#drag').onchange=e=>{sea.drag=Number(e.target.value);queueSave()}
+$('#currents').onchange=showCurrents
 $('#sea').onclick=()=>$('#tides').showModal()
 $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)

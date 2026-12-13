@@ -52,6 +52,7 @@ function readBeach(data){
  if(data.format!=='estran-1'||!grid(h,-12,3)||!grid(w.depth,0,20)||!grid(w.moisture,0,1)||
     !valid(w.phase,-TAU,TAU)||!['auto','low','high','hold'].includes(w.mode)||typeof w.erosion!=='boolean'||
     !Array.isArray(items)||items.length>1500)throw Error()
+ if(!['all','north','south','east','west'].includes(w.direction??'all')||![.88,.94,.975].includes(w.drag??.94))throw Error()
  if((w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
     !valid(w.waveTime??0,0,24)||!valid(w.bucket??0,0,10))throw Error()
  const clean=items.map(({kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0,sides=32,teeth=1,thick=1,rise=1,open=false})=>{
@@ -60,7 +61,7 @@ function readBeach(data){
      !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
   return {kind,size,x,z,angle,flag,len,lift,damage,sides,teeth,thick,rise,open:open===true}
  })
- return {board,coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
+ return {board,coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')
