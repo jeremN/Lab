@@ -1,4 +1,4 @@
-# Strates Worlds 4.1
+# Strates Worlds 4.2
 
 Pour essayer [Worlds sur le Lab](https://jeremn.github.io/Lab/labs/strates-worlds/), utiliser un navigateur compatible WebGL 2. En local, conserver le dossier voisin `strates-ui` et lancer `python3 -m http.server 3000` à la racine du Lab. Ouvrir http://localhost:3000/labs/strates-worlds/.
 
@@ -19,7 +19,15 @@ Glisser pour tourner, utiliser la molette pour approcher le nuage. C bascule en 
 - Haute mer retire les montagnes. Trois trains de vagues déplacent la surface. Les crêtes et les zones proches du rivage produisent de l’écume. Les reflets utilisent un parcours simplifié, sans simulation hydrodynamique.
 - Ciel seul masque le relief et l’eau. Sélectionner Clair de lune ou régler le Cycle solaire à minuit pour observer les étoiles et la Voie lactée. Le ciel est procédural et ne représente pas un catalogue astronomique.
 - Les montagnes entourent la zone de vol. La caméra reste centrée sur la formation nuageuse.
-- Pluie règle les rideaux de précipitations sous les zones denses du nuage. Les traînées suivent une dérive latérale. Mettre Pluie à zéro pour les retirer.
-- Les éclairs sont des impulsions lumineuses. Le bouton Éclairs permet de les couper. Le réglage Orage les active automatiquement sauf en cas de préférence système pour la réduction des animations.
 
-Cette première version ne contient pas encore d’éditeur de trajectoire, de son, d’export WebM ni de gestion automatique de la qualité.
+## Météo de la 4.2
+
+Ouvrir **Réglages** avec la touche T. Pour découvrir l’orage, choisir **Lumière → Orage**, puis lancer la lecture.
+
+- **Vent** change la vitesse de déplacement des détails du nuage. La direction indique vers où souffle le vent, dans un repère fixe. À la position de caméra initiale, l’est est à droite.
+- **Évolution** accélère ou ralentit les cycles de formation et de dissipation. Régler Vent et Évolution à zéro pour immobiliser la densité sans interrompre les vagues ni la caméra.
+- **Pluie** règle les rideaux de précipitations selon la couverture nuageuse, l’humidité et la dérive du vent.
+- **Éclairs** active des décharges ramifiées et leurs reflets. Orage les active par défaut sauf si le système demande une réduction des animations. Le mode comporte des flashs lumineux.
+- **Son coupé** active le tonnerre du prochain éclair. Le son est désactivé au chargement. La synthèse Web Audio reproduit un claquement et deux grondements. Le délai dépend de la distance simulée et la position stéréo suit la caméra. La pause suspend aussi le son.
+
+La météo est procédurale. La densité varie au sein du volume généré par la graine et les ombres précalculées restent approximatives. Il ne s’agit pas d’une simulation de fluides. L’éditeur de trajectoire, l’export WebM et la qualité adaptative restent à développer.
