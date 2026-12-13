@@ -79,26 +79,31 @@ function pieceIndex(mesh){
 }
 
 const plansKey='estran-plans-v1'
-let template=null,planAngle=0
+let template=null,planAngle=0,movingGroup=null
 function openPlans(selection=null){
  const dialog=$('#plansDialog'),list=$('#plansList'),notice=$('#plansNotice')
  let plans=[]
  list.replaceChildren()
  try{
   const stored=JSON.parse(localStorage.getItem(plansKey)||'[]')
-  plans=stored.map(({name,items})=>({name,items:items.map(cleanPiece)}))
+  plans=stored.map(({name,items,icon})=>({name,items:items.map(cleanPiece),icon:typeof icon==='string'&&/^data:image\/(webp|png);base64,/.test(icon)?icon:null}))
  }catch{notice.textContent='Plans locaux indisponibles.';dialog.showModal();return}
  function write(next){
   try{localStorage.setItem(plansKey,JSON.stringify(next));return true}
   catch{notice.textContent='Stockage local indisponible.';return false}
  }
  function load(plan){
-  template=plan.items;dialog.close();choose('plans');planAngle=0
+  movingGroup=null;template=plan.items;dialog.close();choose('plans');planAngle=0
   $('#hint').textContent='Pose le plan · '+template.length+' pièces'
+ }
+ $('#moveArea').hidden=!selection
+ $('#moveArea').onclick=()=>{
+  load({items:selection});movingGroup=new Set(selection)
+  $('#hint').textContent='Touche la destination du groupe'
  }
  $('#planForm').hidden=!selection
  $('#selectArea').onclick=()=>{
-  template=null;dialog.close();choose('plans')
+  movingGroup=null;template=null;dialog.close();choose('plans')
   $('#hint').textContent='Glisse autour des pièces'
  }
  notice.textContent=selection?selection.length+' pièce(s) sélectionnée(s)':'Les plans restent sur cet appareil.'
@@ -107,12 +112,17 @@ function openPlans(selection=null){
   e.preventDefault()
   const name=$('#planName').value.trim()
   if(!name)return
-  const plan={name,items:selection}
+  const plan={name,items:selection,icon:planIcon(selection)}
   if(write([...plans,plan]))load(plan)
  }
  for(const plan of plans){
   const row=document.createElement('div'),use=document.createElement('button'),remove=document.createElement('button')
   use.textContent=plan.name+' · '+plan.items.length
+  if(plan.items.length){
+   const img=document.createElement('img')
+   img.alt='';img.src=plan.icon||planIcon(plan.items)
+   use.prepend(img)
+  }
   use.onclick=()=>load(plan)
   remove.textContent='Supprimer'
   remove.onclick=()=>{
@@ -128,7 +138,7 @@ function capturePlan(a,b){
  const items=objects.filter(o=>Math.abs(o.x-(a.x+b.x)/2)<=Math.abs(a.x-b.x)/2+.05&&
   Math.abs(o.z-(a.z+b.z)/2)<=Math.abs(a.z-b.z)/2+.05)
  if(!items.length){$('#hint').textContent='Aucune pièce · Glisse pour sélectionner';return}
- openPlans(items.map(o=>({...o})))
+ openPlans(items)
 }
 function projectPlan(p){
  const xs=template.map(o=>o.x),zs=template.map(o=>o.z)
@@ -164,4 +174,74 @@ function planPreview(p){
   const inside=box(ghost,previewMat,(p.x+a.x)/2,Math.max(a.y,p.y)+.08,(p.z+a.z)/2,Math.abs(a.x-p.x),.04,Math.abs(a.z-p.z))
   inside.castShadow=false;scene.add(ghost)
  }
+}
+
+// A route stores its axis. Refit the surface whenever the terrain changes.
+function makeRoute(g,o,m){
+ const count=clamp(Math.ceil(o.len/(o.kind==='road'?.38:.23)),1,100)
+ for(let i=0;i<count;i++){
+  const columns=o.kind==='paving'?3:1
+  for(let j=0;j<columns;j++){
+   const x=o.len*((i+.5)/count-.5),z=((j+.5)/columns-.5)*.88
+   const color=o.kind==='paving'?[0xbb9576,0xe6c6a4,0xcdb197][(i+j*2)%3]:o.kind==='road'?0xc58c53:cream
+   box(g,m(color),x,0,z,o.len/count*(columns===1?1.01:.95),.12,.85/columns)
+  }
+ }
+}
+function fitRoute(g,o){
+ const c=cos(o.angle),s=sin(o.angle)
+ const bed=(x,z=0)=>height(o.x+o.size*(x*c+z*s),o.z+o.size*(z*c-x*s))
+ const half=o.len/2,start=bed(-half),end=bed(half)
+ g.position.y=0
+ for(const tile of g.children){
+  const {x,z}=tile.position,w=tile.scale.x
+  const a=bed(x-w/2,z),b=bed(x+w/2,z)
+  if(o.kind==='flight'){
+   const y=start+(end-start)*(x/Math.max(.001,o.len)+.5)
+   const top=Math.max(y,bed(x))+.06*o.size
+   tile.scale.y=Math.max(.15,(top-Math.min(a,b))/o.size+.08)
+   tile.position.y=top/o.size-tile.scale.y*.5
+  }else{
+   tile.rotation.z=Math.atan2(b-a,w*o.size)
+   tile.position.y=((a+b)/2)/o.size-.013
+  }
+ }
+}
+function radialCopies(parts,count){
+ const list=parts.slice()
+ for(let j=1;j<count;j++){
+  const a=j*TAU/count,c=cos(a),s=sin(a)
+  for(const item of list){
+   const x=item.x*c+item.z*s,z=item.z*c-item.x*s
+   if(parts.some(o=>hypot(x-o.x,z-o.z)<.025&&(!item.len||Math.abs(sin(o.angle-item.angle-a))<.01)))continue
+   parts.push({...item,x,z,angle:item.angle+a})
+  }
+ }
+}
+// Render a compact isometric preview with the existing WebGL context.
+function planIcon(items){
+ const mini=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,.01,150)
+ const group=new T.Group()
+ for(const o of items){
+  const g=mold(o)
+  g.position.set(o.x,o.lift||0,o.z)
+  group.add(g)
+ }
+ const bounds=new T.Box3().setFromObject(group)
+ const target=bounds.getCenter(new T.Vector3())
+ const radius=Math.max(.4,bounds.getSize(new T.Vector3()).length()*.53)
+ eye.position.copy(target).add(new T.Vector3(18,23,32));eye.lookAt(target)
+ eye.zoom=1/radius;eye.updateProjectionMatrix()
+ const light=new T.DirectionalLight(0xffeed9,2.2);light.position.set(-6,8,2)
+ mini.add(group,light,new T.HemisphereLight(0xffffff,0xefbc94,1.8))
+ mini.background=new T.Color(0xceded5)
+ const thumb=document.createElement('canvas'),side=Math.min(160,canvas.width,canvas.height)
+ thumb.width=thumb.height=side
+ const viewport=renderer.getViewport(new T.Vector4())
+ renderer.setViewport(0,0,side/renderer.getPixelRatio(),side/renderer.getPixelRatio())
+ renderer.render(mini,eye)
+ thumb.getContext('2d').drawImage(canvas,0,canvas.height-side,side,side,0,0,side,side)
+ renderer.setViewport(viewport)
+ renderer.render(scene,camera)
+ return thumb.toDataURL('image/webp',.8)
 }

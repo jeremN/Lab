@@ -1,8 +1,12 @@
-# Estran 2.8 · Atelier de sable
+# Estran 2.9 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Construction · 2.9
+
+Dans **Éditer → Plans**, délimiter plusieurs pièces puis choisir **Déplacer le groupe**. Tourner et toucher la destination. Annuler suffit pour ramener tout le groupe. Les plans enregistrés présentent une vignette 3D. Dans les réglages de construction, la répétition radiale répartit jusqu’à huit exemplaires autour du centre. **Bâtir → Escalier → Réglages** permet de tracer un chemin, des pavés ou une volée de marches entre deux points. Le tracé se réajuste au terrain.
 
 ## Paysages · 2.8
 

@@ -516,6 +516,7 @@ function place(g,o){
   g.scale.y=o.size*(o.rise||1)*(1-.86*o.damage)
   g.rotation.z=o.damage*.32
  }
+ if(paths.includes(o.kind)){fitRoute(g,o);return}
  if(o.kind==='weir'){g.position.y=o.sill??.12;return}
  if(!spans.includes(o.kind))return
  // Bridge a cut in the bed with a solid footing instead of burying the wall
@@ -587,7 +588,7 @@ function follow(){
 // Inspect the perimeter of each foundation twice a second. Damage is
 // immutable so undo snapshots keep their own building state.
 function settleBuildings(){
- if(!sea.fragile||action||selected)return
+ if(!sea.fragile||action||selected||movingGroup||$('#plansDialog').open)return
  let changed=false,fallen=false
  for(let i=objects.length-1;i>=0;i--){
   const o=objects[i]
@@ -635,6 +636,7 @@ function rebuild(animate=false){
  batchParts();follow()
 }
 function restore(state){
+ movingGroup=null
  froth.array.fill(0);froth.needsUpdate=true
  selected=null;anchor=null
  $('#stopChain').hidden=true
@@ -737,6 +739,7 @@ function bucketHint(){
  if(tool==='bucket')$('#hint').textContent=sea.bucket>0?'Seau rempli · Touche pour verser':'Seau vide · Touche l’eau'
 }
 function choose(id){
+ if(id!=='plans')movingGroup=null
  tool=id;hidePreview()
  const build=built.includes(id),decorating=decorations.includes(id)
  $('#finish').hidden=id!=='smooth'
@@ -964,12 +967,14 @@ function end(e){
     else{
      const parts=projectPlan(p)
      const outside=q=>Math.abs(q.x)>8||Math.abs(q.z)>8-sea.margin*step
-     if(objects.length+parts.length>1500)$('#hint').textContent='Trop de pièces'
+     if(objects.length+parts.length-(movingGroup?.size||0)>1500)$('#hint').textContent='Trop de pièces'
      else if(parts.some(o=>outside(o)||spans.includes(o.kind)&&endPoints(o).some(outside)))$('#hint').textContent='Reste dans la carte'
      else{
+      if(movingGroup)objects=objects.filter(o=>!movingGroup.has(o))
       for(const o of parts)if(o.kind==='tunnel')carve(...endPoints(o),true)
       objects.push(...parts);updateGround();rebuild();remember(a.before)
-      $('#hint').textContent='Plan posé'
+      if(movingGroup){choose('move');$('#hint').textContent='Groupe déplacé'}
+      else $('#hint').textContent='Plan posé'
      }
     }
     action=null;hidePreview();return
@@ -1004,6 +1009,7 @@ function end(e){
    }
    else if(tool==='spring'||spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
     const parts=plan(p)
+    if(objects.length+parts.length>1500){$('#hint').textContent='Trop de pièces';action=null;hidePreview();return}
     if(parts.some(o=>Math.abs(o.x)>8||Math.abs(o.z)>8-sea.margin*step)){
      $('#hint').textContent='Reste dans la carte';action=null;hidePreview();return
     }

@@ -6,7 +6,8 @@ const groups=[
  ['Éditer','move','copy','plans','erase','orbit'],
  ['Eau','bucket','ditch','spring','river','pump','weir']
 ]
-const spans=['pump','weir','wall','curve','bridge','drawbridge','canal','tunnel','lock']
+const paths=['road','paving','flight']
+const spans=[...paths,'pump','weir','wall','curve','bridge','drawbridge','canal','tunnel','lock']
 const picking=['move','copy','switcher','erase']
 let selected=null,rotationOffset=0,anchor=null
 function workshop(){
@@ -56,6 +57,7 @@ function category(id){
  $('footer').classList.remove('mini')
  $('#collapse').textContent='↓';$('#collapse').setAttribute('aria-label','Masquer les outils')
  const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
+ if(id==='stairs'&&$('#pathStyle').value!=='stairs')$('#hint').textContent='Glisse entre deux points'
  if(hints[id])$('#hint').textContent=hints[id]
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
  $('#adjust').hidden=!$('#tuning [data-for]:not([hidden])')
@@ -85,6 +87,10 @@ function plan(p){
   return [{...selected,x:p.x,z:p.z,angle:selected.angle+rotationOffset}]
  }
  let obj=piece(p),parts
+ if(tool==='stairs'&&$('#pathStyle').value!=='stairs'){
+  const kind=$('#pathStyle').value,a=action?.start||p
+  obj=hypot(a.x-p.x,a.z-p.z)>.22?segment(kind,a,p):{...obj,kind,len:2}
+ }
  if(spans.includes(tool)){
   const a=anchor||magnet(action?.start||p),b=magnet(p)
   if(hypot(a.x-b.x,a.z-b.z)>.23)obj=segment(tool,a,b)
@@ -122,10 +128,12 @@ function plan(p){
    if(!parts.some(p=>hypot(p.x-mirror.x,p.z-mirror.z)<.035&&Math.abs(sin(p.angle-mirror.angle))<.035))parts.push(mirror)
   }
  }
+ if(['wall','curve','tower','stairs','gate'].includes(tool))radialCopies(parts,Number($('#radial').value))
  return parts
 }
 function design(g,o,m){
  const len=o.len||3
+ if(paths.includes(o.kind))return makeRoute(g,o,m)
  if(o.kind==='drawbridge')return drawbridge(g,o,m)
  if(o.kind==='lock'){
   for(const s of [-1,1]){
