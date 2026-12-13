@@ -12,12 +12,21 @@ function makeBoard(kind,margin,seed,relief,width){
  const phase=(seed*2.39996)%TAU
  const h=new Float32Array(N*N)
  const half=8-margin*step
+ const isles=kind==='chain'?islandChain(seed,width):[]
  for(let row=margin;row<N-margin;row++)for(let col=0;col<N;col++){
   const x=col*step-8,z=row*step-8,u=x/8,v=z/half
   const waves=.12*sin(5*u+phase)+.055*cos(10*v+phase*3)
   const ridge=.21*sin(u*6+phase)+.15*cos(v*5-phase)+.1*sin(10*u+7*v)
   let d
   switch(kind){
+   case 'chain':
+    d=-1
+    for(const [a,b,r] of isles)d=Math.max(d,r-hypot(u-a,v-b)+waves*.3)
+    break
+   case 'cliffs':d=width-.46-u+waves;break
+   case 'cove':d=Math.min(.91-hypot(u,v),hypot(u,Math.min(v-.12,0))-.52*width+waves*.42);break
+   case 'mangrove':d=.62-hypot(u,v)+waves+.14*sin(16*u+phase+5*v);break
+   case 'volcano':d=.46+width*.36-hypot(u,v)+waves*.36;break
    case 'solid':d=2;break
    case 'coast':d=width-.5-u+waves;break
    case 'river':d=Math.abs(v-.36*sin(5*u+phase)-.06*cos(11*u))-width*.24;break
@@ -26,13 +35,17 @@ function makeBoard(kind,margin,seed,relief,width){
    case 'islands':d=width*.4-Math.min(hypot(u+.53,v+.26),hypot(u-.35,v+.4),hypot(u-.12,v-.45))+waves*.55;break
    case 'sea':d=-1;break
   }
-  h[row*N+col]=clamp(d*3,-.88,.5+relief*ridge)
+  let y=clamp(d*3,-.88,.5+relief*ridge)
+  if(kind==='cliffs')y=clamp(20*d,-.85,1.22+relief*ridge)
+  if(kind==='mangrove')y=clamp(d*.88,-.6,.27+relief*.3*ridge)
+  if(kind==='volcano')y=Math.min(y+Math.max(0,d)*2.1,hypot(u,v)*10-.32)
+  h[row*N+col]=y
  }
  return h
 }
 function customEditor(load){
  const input=id=>$('#'+id),panel=input('editor')
- let state
+ let state,image=null
  function preview(){
   const kind=input('shape').value
   const margin=Number(input('format').value)
@@ -40,10 +53,16 @@ function customEditor(load){
   const relief=Number(input('relief').value)/100
   input('breadth').disabled=['solid','sea'].includes(kind)
   input('relief').disabled=kind==='sea'
-  const h=makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
+  input('importRow').hidden=kind!=='image'
+  input('shareSeed').hidden=kind==='image'
+  input('seedURL').hidden=true
+  input('createBoard').disabled=kind==='image'&&!image
+  input('breadth').disabled||=kind==='image'
+  const h=kind==='image'?(image?reliefImage(image,margin,relief):new Float32Array(N*N)):makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const board={margin,tint:input('tint').value,background:input('backdrop').value}
   const items=input('trees').checked?beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step):[]
-  state={h,coast:input('habitat').value,board,items}
+  const water=terrainMatter(h,kind,input('soil').value,items,seed,margin)
+  state={h,coast:input('habitat').value,board,items,water}
   const map=document.createElement('canvas')
   map.width=N;map.height=N-2*margin
   const ctx=map.getContext('2d')
@@ -54,7 +73,7 @@ function customEditor(load){
    ctx.fillRect(x,z-margin,1,1)
   }
   for(const item of items){
-   ctx.fillStyle=item.kind==='palm'?'#327858':'#ed6935'
+   ctx.fillStyle=['mangrove','palm'].includes(item.kind)?'#327858':'#ed6935'
    ctx.beginPath();ctx.arc(80+item.x*10,80-margin+item.z*10,3,0,TAU);ctx.fill()
   }
   input('plan').src=map.toDataURL()
@@ -66,11 +85,38 @@ function customEditor(load){
   input('backdrop').value={lagoon:'#ebddbd',bloom:'#f7d9de',basalt:'#948795',boreal:'#ccdfe3'}[id]
   preview()
  }
+ input('shape').onchange=()=>{
+  const kind=input('shape').value
+  if(['mangrove','volcano','cliffs','chain','cove'].includes(kind)){
+   input('habitat').value=kind==='volcano'?'basalt':kind==='cliffs'?'boreal':'lagoon'
+   input('soil').value=kind==='mangrove'?'mixed':kind==='cliffs'?'packed':'sand'
+   input('habitat').onchange()
+  }
+  preview()
+ }
+ input('heightImage').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  image?.close();image=null;preview()
+  try{
+   const next=await createImageBitmap(file)
+   if(file!==e.target.files[0]){next.close();return}
+   image=next;preview()
+   input('notice').textContent='Noir sous la mer, gris au niveau de l’eau, blanc en hauteur.'
+  }catch{input('notice').textContent='Image illisible. Choisis un fichier PNG ou JPEG.'}
+ }
+ input('shareSeed').onclick=async()=>{
+  const field=input('seedURL')
+  field.value=seedLink();field.hidden=false;field.select()
+  try{await navigator.clipboard.writeText(field.value);input('notice').textContent='Lien copié.'}
+  catch{input('notice').textContent='Copie le lien sélectionné pour partager ce terrain.'}
+ }
  panel.oninput=preview
  input('randomize').onclick=()=>{
   input('seed').value=Math.floor(Math.random()*100000)
-  input('shape').selectedIndex=1+Math.floor(Math.random()*5)
+  input('shape').selectedIndex=1+Math.floor(Math.random()*11)
   input('relief').value=Math.floor(Math.random()*90)
+  input('shape').onchange()
   input('breadth').value=35+Math.floor(Math.random()*55)
   preview()
  }
@@ -128,4 +174,69 @@ function applyBoard(settings){
  wet.copy(dry).multiplyScalar(.4)
  if(!board)wet.set(0xb57c53)
  for(const group of decor)group.visible=!board
+}
+
+function islandChain(seed,width){
+ let s=seed+1
+ const next=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296)
+ return Array.from({length:6+seed%5},(_,i)=>{
+  const a=i*2.4+next()*.8,r=.76*Math.sqrt(i/10)
+  return [r*cos(a),r*sin(a),(.15+.2*next())*(.55+width)]
+ })
+}
+function terrainMatter(h,kind,soil,items,seed,margin){
+ const mud=new Float32Array(h.length),compaction=new Float32Array(h.length)
+ for(let i=margin*N;i<h.length-margin*N;i++){
+  const y=h[i]
+  if(soil==='mud'||soil==='mixed'&&y<.22)mud[i]=.87
+  if(soil==='packed'||soil==='mixed'&&y>.38)compaction[i]=.95
+ }
+ if(kind==='mangrove'){
+  for(let i=0;i<500&&items.length<29;i++){
+   const x=6.9*sin(i*8.15+seed),z=(7-margin*step)*cos(i*3.71+seed)
+   const y=height(x,z,h)
+   if(y<-.065||y>.15||items.some(o=>hypot(o.x-x,o.z-z)<.81))continue
+   items.push({kind:'mangrove',x,z,angle:i,size:.53+.16*cos(i)})
+  }
+ }
+ return {mud,compaction}
+}
+function reliefImage(image,margin,relief){
+ const canvas=document.createElement('canvas')
+ canvas.width=N;canvas.height=N-2*margin
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(image,0,0,N,canvas.height)
+ const pixels=ctx.getImageData(0,0,N,canvas.height).data
+ const h=new Float32Array(N*N)
+ for(let i=0;i<pixels.length;i+=4){
+  const light=(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2])/255
+  h[margin*N+i/4]=(light-.5)*(1.6+2.4*relief)
+ }
+ return h
+}
+const seedFields=['shape','seed','format','habitat','tint','soil','breadth','relief','backdrop','trees']
+function seedLink(){
+ const url=new URL(location.href)
+ const hash=new URLSearchParams()
+ for(const key of seedFields){
+  const el=$('#'+key)
+  hash.set(key,key==='trees'?Number(el.checked):el.value)
+ }
+ url.hash=hash.toString()
+ return url.href
+}
+function sharedBoard(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ if(!params.has('seed')||params.get('shape')==='image')return
+ for(const key of seedFields){
+  const el=$('#'+key),value=params.get(key)
+  if(value==null)continue
+  if(key==='trees')el.checked=value==='1'
+  else if(el.tagName==='SELECT'){
+   if([...el.options].some(o=>o.value===value))el.value=value
+  }else if(key==='backdrop'){if(/^#[0-9a-f]{6}$/i.test(value))el.value=value}
+  else if(Number.isFinite(+value))el.value=clamp(Math.round(+value),+el.min,+el.max)
+ }
+ $('#beaches').click();$('#custom').click()
+ history.replaceState(null,'',location.pathname+location.search)
 }

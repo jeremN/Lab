@@ -198,6 +198,16 @@ function pole(g,m,y,color){
  g.userData.banner=part(g,flag,m(color),0,y+1.04,0)
 }
 function ornament(g,kind,m){
+ if(kind==='mangrove'){
+  cylinder(g,m(0x735236),0,.76,0,.13,.89,.73)
+  for(let i=0;i<5;i++){
+   const a=i*TAU/5
+   const root=box(g,m(0x69452e),.21*sin(a),.22,.21*cos(a),.077,.96,.08)
+   root.rotation.order='YXZ';root.rotation.y=a;root.rotation.x=-.59
+   rock(g,m(i%2?0x478545:0x26674b),.36*sin(a),1.14+.15*cos(i),.36*cos(a),.56,.42,.56)
+  }
+  return
+ }
  if(kind==='palm')kind=coasts[coast].tree
  if(['pine','basalt','blossom','grass'].includes(kind))return landscape(g,kind,m)
  if(kind==='parasol'){
@@ -710,7 +720,7 @@ const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
 const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
-const built=['spring','tower','gate','stairs',...spans,...decorations]
+const built=['mangrove','spring','tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
 const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})
@@ -1043,6 +1053,7 @@ window.onkeydown=e=>{
 }
 const ambiance=createAmbiance()
 createLibrary()
+sharedBoard()
 let fpsStart=0,frames=0,elapsed=0,last=0,accumulator=0,ticks=0
 let deadline=0,dirtyFrame=true
 function requestDraw(){dirtyFrame=true}

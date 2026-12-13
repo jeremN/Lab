@@ -1,8 +1,12 @@
-# Estran 2.7 · Atelier de sable
+# Estran 2.8 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Paysages · 2.8
+
+Dans **Plages → Sur mesure**, choisir un archipel, des falaises, une crique, une mangrove ou un volcan. Le sol peut être sableux, tassé, boueux ou mixte selon l’altitude. **Lien** partage les paramètres et la graine. Le destinataire voit un aperçu et choisit de créer la plage. **Image de relief** utilise la luminosité d’une image locale étirée au format du plateau. Les pixels noirs sont immergés, le gris moyen est au niveau de la mer et le blanc marque les sommets. Pour partager un relief importé ou une création modifiée, exporter la plage en JSON.
 
 ## Océan vivant · 2.7
 

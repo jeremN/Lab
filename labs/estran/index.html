@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 2.7 · Atelier de sable</title>
+<title>Estran 2.8 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.7</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.8</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -133,7 +133,9 @@
   <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
   <div id="parameters">
    <label>Paysage <select id="habitat"></select></label>
-   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option></select></label>
+   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="image">Image de relief</option></select></label>
+   <div id="importRow" hidden><input id="heightImage" type="file" accept="image/png,image/jpeg,image/webp"><small>Noir → mer · blanc → sommet. Lecture locale.</small></div>
+   <label>Sol <select id="soil"><option value="sand">Sable</option><option value="packed">Tassé</option><option value="mud">Boue</option><option value="mixed">Mixte</option></select></label>
    <label>Format <select id="format"><option value="0">Carré</option><option value="20">Paysage</option><option value="40">Allongé</option></select></label>
    <label>Sable <select id="tint"><option value="sand">Doré</option><option value="ivory">Ivoire</option><option value="rose">Rosé</option><option value="lava">Volcanique</option></select></label>
    <label>Largeur <input id="breadth" type="range" min="25" max="95" value="60"></label>
@@ -142,7 +144,8 @@
    <label>Graine <input type="number" id="seed" min="0" max="99999" value="42"></label>
    <label>Décors <input type="checkbox" id="trees"></label>
   </div>
-  <div class="actions"><button id="randomize">Au hasard</button><button id="createBoard">Créer ma plage</button></div>
+  <div class="actions"><button id="randomize">Au hasard</button><button id="shareSeed">Lien</button><button id="createBoard">Créer ma plage</button></div>
+  <input id="seedURL" hidden readonly aria-label="Lien de la carte">
  </section>
  <section id="files">
   <div class="saveRow"><input id="beachName" aria-label="Nom de la plage" maxlength="48" placeholder="Nom de la plage"><button id="keep">Sauvegarder</button></div>
