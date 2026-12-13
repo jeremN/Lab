@@ -17,8 +17,8 @@ function createAmbiance(){
  $('#sky').onclick=()=>$('#atmos').showModal()
  $('#atmos').onclose=rememberSettings
  hour.oninput=()=>{cycle.checked=false;minutes=Number(hour.value);step(0)}
- const names=['Clair','Couvert','Pluie']
- const modes=['clear','cloud','rain']
+ const names=['Clair','Couvert','Pluie','Tempête']
+ const modes=['clear','cloud','rain','storm']
  const sequence=[0,1,2,1,0,1]
  let displayedMinute=-1,age=0,cloud=0,rain=0,shadowAngle=-1
  const drops=new Float32Array(1500*6)
@@ -96,7 +96,8 @@ function createAmbiance(){
   const mode=weather.value==='auto'?sequence[Math.floor(age/32)%sequence.length]:modes.indexOf(weather.value)
   const blend=1-Math.exp(-dt*(weather.value==='auto'?.55:2.5))
   cloud+=((mode>0?1:0)-cloud)*blend
-  rain+=((mode===2?1:0)-rain)*blend
+  rain+=((mode>=2?1:0)-rain)*blend
+  sea.storm+=((mode===3?1:0)-sea.storm)*blend
   rainfall(dt)
   if(audio&&sound.checked)audio.update(volume.value/100,cloud,rain)
   const min=Math.floor(minutes)
@@ -108,7 +109,7 @@ function createAmbiance(){
   }
   if($('#forecast').textContent!==names[mode])$('#forecast').textContent=names[mode]
   const angle=(minutes-720)*TAU/1440,elevation=cos(angle)
-  const wind=state.wind=.5+.3*sin(elapsed*.8)+.2*cloud
+  const wind=state.wind=.58*sea.storm+.5+.3*sin(elapsed*.8)+.2*cloud
   state.drying=(.28+Math.max(0,elevation)*(1-.68*cloud)+.35*wind)*(1-.9*rain)
   const night=1-T.MathUtils.smoothstep(elevation,-.4,.02)
   const dusk=(1-T.MathUtils.smoothstep(Math.abs(elevation),0,.52))*(1-cloud)
@@ -130,7 +131,7 @@ function createAmbiance(){
    renderer.shadowMap.needsUpdate=true
   }
  }
- const state={photo:false,step,get rain(){return rain}}
+ const state={photo:false,step,get rain(){return rain*(1+sea.storm)}}
  let previousTool
  $('#photo').onclick=()=>{
   if(action)return

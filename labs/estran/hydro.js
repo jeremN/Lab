@@ -7,7 +7,7 @@ class Shore {
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
-  this.pipes=[];this.mud=grid();this.compaction=grid();this.depth=grid();this.moisture=grid()
+  this.sources=[];this.storm=0;this.pipes=[];this.mud=grid();this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
   this.direction='all';this.drag=.94;this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
@@ -38,16 +38,39 @@ class Shore {
   const mid=(n-1)/2
   this.spill=null
   this.clearWalls()
-  this.pipes=[]
+  this.pipes=[];this.sources=[]
+  const cell=(x,z)=>{
+   const col=Math.round(mid+x/spacing),row=Math.round(mid+z/spacing)
+   return col<0||col>=n||row<this.margin||row>=n-this.margin?-1:row*n+col
+  }
   for(const wall of items){
-   if(wall.kind==='canal'){
-    const r=(wall.len||3)*wall.size/2
-    const index=v=>Math.max(0,Math.min(n-1,Math.round(mid+v/spacing)))
-    this.pipes.push([-r,r].map(t=>index(wall.z-t*Math.sin(wall.angle))*n+index(wall.x+t*Math.cos(wall.angle))))
+   const rate=wall.rate??.035
+   if(wall.kind==='spring'){
+    const i=cell(wall.x,wall.z)
+    if(i>=0&&!wall.off)this.sources.push({i,rate})
+    continue
    }
-   if(wall.kind!=='wall'&&(wall.kind!=='lock'||wall.open))continue
+   if(!['wall','lock','weir','canal','pump'].includes(wall.kind))continue
    const c=Math.cos(wall.angle),s=Math.sin(wall.angle)
    const half=(wall.len||1.8)*wall.size/2,thickness=.235*wall.size*(wall.thick||1)
+   if(wall.kind==='canal'||wall.kind==='pump'){
+    const a=cell(wall.x-half*c,wall.z+half*s),b=cell(wall.x+half*c,wall.z-half*s)
+    if(a>=0&&b>=0&&a!==b&&!wall.off)this.pipes.push({a,b,kind:wall.kind,rate})
+    continue
+   }
+   if(wall.kind==='lock'&&wall.open)continue
+   if(wall.kind==='weir'){
+    // Pair samples across the crest. Each unique pair exchanges only its excess.
+    const pairs=new Set(),cross=thickness+spacing
+    for(let d=-half+spacing*.5;d<half;d+=spacing){
+     const x=wall.x+d*c,z=wall.z-d*s
+     const a=cell(x-s*cross,z-c*cross),b=cell(x+s*cross,z+c*cross)
+     const key=a*n*n+b
+     if(a<0||b<0||pairs.has(key))continue
+     pairs.add(key)
+     this.pipes.push({a,b,kind:'weir',sill:wall.sill??.12,rate:.035})
+    }
+   }
    const r=Math.hypot(half,thickness)+spacing
    const lo=v=>Math.max(0,Math.floor(mid+(v-r)/spacing))
    const hi=v=>Math.min(n-1,Math.ceil(mid+(v+r)/spacing))
@@ -166,7 +189,7 @@ class Shore {
   }
   // An oscillating boundary drives waves through the same flux solver as tides.
   this.waveTime=(this.waveTime+1/60)%24
-  const crest=this.waves*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
+  const crest=(this.waves+( .33+.11*Math.cos(this.waveTime*Math.PI/6))*this.storm)*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
   const level=this.level,first=this.margin*n,end=depth.length-first
   for(const i of this.rim){
    const side=this.direction
@@ -175,10 +198,22 @@ class Shore {
    depth[i]=this.blocked[i]?0:Math.max(0,level+(active?crest:0)-bed[i])
   }
   // A conduit carries water between its two ends, down the surface gradient.
-  for(const [a,b] of this.pipes){
+  for(const {i,rate} of this.sources){
+   if(!this.blocked[i]&&depth[i]<.85)depth[i]+=Math.min(.85-depth[i],rate)
+  }
+  for(const link of this.pipes){
+   const {a,b,kind,rate}=link
+   link.flow=0
    if(this.blocked[a]||this.blocked[b])continue
-   const diff=bed[a]+depth[a]-bed[b]-depth[b]
-   const q=Math.max(-depth[b],-.035,Math.min(depth[a],.035,diff*.12))
+   const sill=link.sill??-Infinity
+   const left=bed[a]+depth[a],right=bed[b]+depth[b]
+   let q
+   if(kind==='pump')q=Math.max(0,Math.min(depth[a],rate,2-depth[b]))
+   else{
+    const diff=Math.max(left,sill)-Math.max(right,sill)
+    q=Math.max(-depth[b],-rate,Math.min(depth[a],rate,diff*.12))
+   }
+   link.flow=q
    depth[a]-=q;depth[b]+=q
   }
   for(let y=this.margin;y<n-this.margin;y++)for(let x=0;x<n;x++){

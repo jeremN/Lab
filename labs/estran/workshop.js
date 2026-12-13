@@ -4,9 +4,9 @@ const groups=[
  ['Bâtir','tower','wall','curve','gate','stairs','flag'],
  ['Ouvrages','bridge','canal','tunnel','lock','switcher'],
  ['Éditer','move','copy','erase','orbit'],
- ['Eau','bucket','ditch']
+ ['Eau','bucket','ditch','spring','river','pump','weir']
 ]
-const spans=['wall','curve','bridge','canal','tunnel','lock']
+const spans=['pump','weir','wall','curve','bridge','canal','tunnel','lock']
 const picking=['move','copy','switcher','erase']
 let selected=null,rotationOffset=0,anchor=null
 function workshop(){
@@ -20,11 +20,17 @@ function workshop(){
   $('#collapse').textContent=mini?'↑':'↓'
   $('#collapse').setAttribute('aria-label',mini?'Afficher les outils':'Masquer les outils')
  }
+ $('#cascade').onclick=()=>{
+  const before=snapshot()
+  restore(cascadeScene());remember(before)
+  $('#home').click();choose('spring');$('#help').close()
+ }
  $('#fort').onclick=()=>{
   const before=snapshot()
   restore(fort());remember(before)
   $('#home').click();choose('switcher');$('#help').close()
  }
+ $('#sill').oninput=e=>$('#meter').textContent=(e.target.value/100).toFixed(2).replace('.',',')
  $('#chain').onchange=()=>$('#stopChain').click()
  $('#stopChain').onclick=()=>{anchor=null;$('#stopChain').hidden=true;hidePreview()}
  $('#adjust').onclick=()=>$('#tuning').showModal()
@@ -49,7 +55,7 @@ function category(id){
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
  $('footer').classList.remove('mini')
  $('#collapse').textContent='↓';$('#collapse').setAttribute('aria-label','Masquer les outils')
- const hints={terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Touche une écluse',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
+ const hints={spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Écluse, source ou pompe',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
  if(hints[id])$('#hint').textContent=hints[id]
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
  $('#adjust').hidden=!$('#tuning [data-for]:not([hidden])')
@@ -103,10 +109,12 @@ function plan(p){
    o.rise=Number($('#rise').value)/100
    o.teeth=Number($('#teeth').value)
   }
+  if(o.kind==='pump'||o.kind==='spring')o.rate=Number($('#rate').value)
+  if(o.kind==='weir')o.sill=Number($('#sill').value)/100
   if(o.kind==='tower')o.sides=Number($('#sides').value)
   if(o.kind==='wall')o.thick=Number($('#thick').value)/100
  }
- if($('#mirror').checked&&(spans.includes(tool)||['tower','gate','stairs'].includes(tool)))for(const o of parts.slice()){
+ if($('#mirror').checked&&['wall','curve','tower','gate','stairs','lock','canal','bridge','tunnel'].includes(tool))for(const o of parts.slice()){
   if(Math.abs(o.x)>.04||spans.includes(o.kind)&&Math.abs(sin(2*o.angle))>.05){
    const mirror={...o,x:-o.x,angle:PI-o.angle}
    if(!parts.some(p=>hypot(p.x-mirror.x,p.z-mirror.z)<.035&&Math.abs(sin(p.angle-mirror.angle))<.035))parts.push(mirror)
@@ -159,7 +167,13 @@ function carve(a,b,tunnel=false){
 }
 function editPiece(p){
  if(tool==='switcher'){
-  if(objects[p.index]?.kind!=='lock')return false
+  const item=objects[p.index]
+  if(item?.kind==='pump'||item?.kind==='spring'){
+   objects[p.index]={...item,off:!item.off}
+   $('#hint').textContent=item.off?'Débit activé':'Débit coupé'
+   return true
+  }
+  if(item?.kind!=='lock')return false
   objects[p.index]={...objects[p.index],open:!objects[p.index].open}
   $('#hint').textContent=objects[p.index].open?'Écluse ouverte':'Écluse fermée'
  }else if(!selected){

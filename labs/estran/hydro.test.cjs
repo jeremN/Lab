@@ -272,3 +272,38 @@ test('La boue retient l’humidité et se mélange au sable sec',()=>{
  w.reset({})
  assert.equal(w.mud[center],0)
 })
+test('Une source active alimente la plage et peut être fermée',()=>{
+ const w=fixture(),spring={kind:'spring',x:0,z:0,rate:.05}
+ w.setWalls([spring],.1)
+ run(w,1)
+ const volume=()=>w.depth.slice(center-4,center+5).reduce((a,b)=>a+b,0)
+ assert.ok(volume()>0)
+ w.setWalls([{...spring,off:true}],.1)
+ assert.equal(w.sources.length,0)
+})
+test('Pompe en montée, volume conservé et prise à sec',()=>{
+ const w=fixture(),a=center-10,b=center+10
+ w.sculpt(a,-.4);w.sculpt(b,.1);w.depth[a]=.2
+ w.setWalls([{kind:'pump',size:1,len:2,x:0,z:0,angle:0,rate:.03}],.1)
+ run(w,1)
+ assert.equal(w.depth[a],0)
+ assert.ok(Math.abs(w.depth[b]-.2)<1e-5)
+})
+test('Déversoir à seuil, retour au repos et conservation du volume',()=>{
+ const w=fixture(),a=center-3,b=center+3
+ w.sculpt(a,-.2);w.sculpt(b,-.2);w.depth[a]=.25
+ w.setWalls([{kind:'weir',x:0,z:0,len:1.9,size:1,angle:Math.PI/2,sill:.1}],.1)
+ run(w,1)
+ assert.equal(w.depth[b],0)
+ w.depth[a]=.48
+ run(w,2)
+ assert.ok(Math.abs(w.depth[a]-.30)<.001)
+ assert.ok(Math.abs(w.depth[b]-.18)<.001)
+})
+test('Une tempête anime les bords même par mer calme, sans traverser une digue',()=>{
+ const w=fixture()
+ pond(w);w.mode='hold';w.storm=1
+ run(w,1)
+ assert.ok(w.depth[32]+w.bed[32]>.3)
+ assert.equal(w.depth[center],0)
+})

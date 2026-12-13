@@ -13,13 +13,14 @@ function graphicsProfile(){
  const select=$('#quality'),status=$('#qualityInfo')
  try{select.value=localStorage.getItem('estran-quality')||'auto'}catch{}
  if(!select.value)select.value='auto'
- let level=-1,count=0,time=0,slow=0,fast=0
+ let reduced=false,level=-1,count=0,time=0,slow=0,fast=0
  function resize(){
   const p=profiles[level]
-  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio,p.edge/Math.max(innerWidth,innerHeight)))
+  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio,p.edge/Math.max(innerWidth,innerHeight))*(reduced?.8:1))
   renderer.setSize(innerWidth,innerHeight,false)
  }
- function apply(next){
+ function apply(next,scaleDown=false){
+  reduced=scaleDown
   slow=fast=count=time=0
   level=next
   const p=profiles[level]
@@ -31,7 +32,7 @@ function graphicsProfile(){
   }
   water.material.uniforms.simple.value=level===0
   resize()
-  status.textContent=select.value==='auto'?'Profil actif · '+p.name:
+  status.textContent=select.value==='auto'?'Profil actif · '+p.name+(reduced?' · 80 %':''):
    ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines'][level]
  }
  function chooseProfile(){apply(select.value==='auto'?initial:Number(select.value))}
@@ -49,6 +50,8 @@ function graphicsProfile(){
   fast=mean<19?fast+1:0
   count=time=0
   if(slow>=2&&level>0)apply(level-1)
+  else if(slow>=2&&!reduced)apply(0,true)
+  else if(fast>=6&&reduced)apply(0)
   else if(fast>=6&&level<2)apply(level+1)
  }
  return {resize,sample,get drops(){return profiles[level].drops},get level(){return level}}

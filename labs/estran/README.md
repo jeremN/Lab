@@ -1,8 +1,24 @@
-# Estran 2.1 · Atelier de sable
+# Estran 2.2 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
-Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 restent utilisables.
+Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Cascade des pins · 2.2
+
+Ouvrir **Menu → Cascade des pins**. La marée est fixe et l’érosion désactivée sur cette carte. Dans **Ouvrages → Vanne**, toucher la source en amont pour couper ou rétablir le débit. Observer la chute et les remous depuis le pont en tournant la caméra. Annuler restaure la plage précédente.
+
+- Dans **Eau → Rivière**, glisser du haut du terrain vers le rivage. Le tracé creuse un lit droit et pose une source au départ. Pour un parcours sinueux, creuser à la main et poser une source seule.
+- Avec **Pompe**, glisser du point de prélèvement bleu vers la sortie jaune. La pompe peut remonter l’eau tant que la prise reste immergée. Choisir le débit dans Réglages avant de poser une pompe, une rivière ou une source.
+- Tracer un **Seuil** entre les deux berges pour retenir l’eau. La cote choisie avant la pose est une altitude par rapport au niveau moyen de la mer. Seule l’eau qui dépasse cette cote peut franchir le barrage. Choisir une cote au-dessus du lit.
+- Sélectionner **Tempête** dans Ambiance pour renforcer les vagues, le vent et la pluie. Les bassins fermés reçoivent la pluie.
+- Utiliser la pause ou la barre d’espace pour suspendre la simulation tout en continuant à construire. Les vitesses vont de ×0,5 à ×4. Le moteur limite chaque image à 0,2 seconde de simulation, ce qui peut réduire l’accélération sur un appareil lent.
+
+## Sculpture · 2.1
+
+Dans **Sable → Ajouter → Réglages**, choisir du sable sec, du sable humide ou de la boue. La boue retient davantage l’humidité. La dureté règle la netteté du bord du pinceau. **Relief** crée une falaise ou des terrasses à l’altitude choisie. Les crabes laissent des traces que l’eau efface.
+
+**Moule** propose étoile, coquillage, anneau et pyramide. Choisir **Copier un relief** puis toucher la zone à prélever. Le moule personnel reste disponible pendant la session. Régler la taille, la rotation et le sens de l’empreinte avant de toucher sa destination. Les empreintes déposées sont enregistrées avec le terrain.
 
 ## Essayer le Fort des marées
 
@@ -20,7 +36,7 @@ Choisir **Menu → Fort des marées**. Dans **Ouvrages → Vanne**, toucher la t
 
 La flèche replie la barre de commandes. Les réglages disponibles dépendent de l’outil sélectionné.
 
-- **Sable** propose une intensité de pinceau réglable. Glisser avec Douve pour tracer une coupe rectiligne à la profondeur choisie.
+- **Sable** propose une intensité de pinceau réglable. Dans **Eau**, glisser avec Douve pour tracer une coupe rectiligne à la profondeur choisie.
 - **Bâtir** permet de personnaliser la hauteur des murs, des tours et des arches, les créneaux, l’épaisseur des murs et la forme des tours. Glisser pour fixer la longueur des ouvrages. La taille règle l’échelle. Le mode Courbe assemble des tronçons indépendants. Activer Continuer le rempart pour reprendre au dernier point, puis toucher Fin. L’alignement aimante les extrémités. La symétrie duplique les pièces par rapport à l’axe central de la carte.
 - **Ouvrages** comprend pont, tunnel, aqueduc et écluse. Le tunnel creuse un passage et l’habille d’une voûte rectangulaire. Le terrain est une grille de hauteurs, donc le jeu ne gère pas plusieurs couches de sable superposées. Retirer le tunnel laisse la tranchée. Un aqueduc relie deux cases et transfère de l’eau selon leur différence de niveau, sans réservoir intermédiaire. Les écluses ont une position ouverte et une position fermée.
 - **Éditer** permet de déplacer ou copier une pièce en touchant d’abord la pièce puis sa destination. Tourner change son orientation avant la pose. Les modifications restent annulables pendant la session.
@@ -31,7 +47,7 @@ Ouvrir **Ambiance → Paysage** ou **Plages → Sur mesure** pour choisir le lag
 
 ## Performances et graphismes
 
-**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. Le mode auto choisit un profil initial selon les informations locales disponibles (mémoire, processeur et pointeur tactile). Il baisse la qualité après deux périodes lentes de 1,8 seconde et la remonte après six périodes fluides. Le choix manuel est mémorisé sur cet appareil.
+**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. Le mode auto choisit un profil initial selon les informations locales disponibles (mémoire, processeur et pointeur tactile). Il baisse la qualité après deux périodes lentes de 1,8 seconde et la remonte après six périodes fluides. Si le profil Fluide reste lent en mode automatique, la résolution passe à 80 % sur chaque axe. Le choix manuel est mémorisé sur cet appareil.
 
 Le menu permet d’afficher les FPS et de basculer en plein écran sur les navigateurs compatibles. Les pièces répétées utilisent un niveau de détail réduit à distance. Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
 

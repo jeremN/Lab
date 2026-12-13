@@ -34,7 +34,7 @@ const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
 const current=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('current',current)
-const showCurrents=currentOverlay(),effects=sandEffects()
+const showCurrents=currentOverlay(),effects=sandEffects(),streams=riverEffects()
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
@@ -56,7 +56,7 @@ function height(x,z,field=heights){
 }
 const clay=new T.Color(0x754838),wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
 function updateWater(){
- seaSides();showCurrents()
+ seaSides();showCurrents();streams.collect()
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
   let shore=0
@@ -275,7 +275,8 @@ function mold(o,ghost=false){
    const a=PI*i/10
    box(g,m(cream),.56*cos(a),.57+.56*sin(a),.33,.16,.135,.07).rotation.z=a
   }
- }else if(spans.includes(o.kind))design(g,o,m)
+ }else if(['spring','pump','weir'].includes(o.kind))waterworks(g,o,m)
+ else if(spans.includes(o.kind))design(g,o,m)
  else if(o.kind==='stairs'){
   for(let i=0;i<7;i++)box(g,m(i%2?gold:cream),0,i*.085-.02,.72-i*.24,1,.3+i*.17,.25)
  }else if(o.kind==='flag')pole(g,m,0,o.flag||red)
@@ -473,6 +474,7 @@ function place(g,o){
   g.scale.y=o.size*(o.rise||1)*(1-.86*o.damage)
   g.rotation.z=o.damage*.32
  }
+ if(o.kind==='weir'){g.position.y=o.sill??.12;return}
  if(!spans.includes(o.kind))return
  // Bridge a cut in the bed with a solid footing instead of burying the wall
  // at the midpoint. Its top stays above the highest tide.
@@ -637,6 +639,10 @@ const glyph={
  switcher:'M7 4v16l-4-4m4 4 4-4m6 4V4l-4 4m4-4 4 4',
  move:'M2 12h20M12 2v20M6 8l-4 4 4 4m12 0 4-4-4-4M8 6l4-4 4 4M8 18l4 4 4-4',
  copy:'M3 16V3h13v5H8v8zM8 8h13v13H8z',
+ spring:'M3 19h18M4 13q0-9 8 3Q20 4 20 13M12 16V4M9 6l3-3 3 3',
+ river:'M6 3q15 3 5 9T9 21M13 3q15 3 5 9t-2 9',
+ pump:'M3 16V9h5m8 0h5v7M8 6h8v9H8zM12 6V3m-3 0h6M2 20h4m12 0h4',
+ weir:'M3 4v16h18V4M3 11h18M8 11v9m8-9v9M7 6q2-2 5 0t5 0',
  stamp:'M4 20h16l-2-5H6zM10 15V9a4 4 0 1 1 4 0v6',
  terrace:'M2 19h20V5h-6v5H9v5H2z',
  ditch:'M2 7h5l2 10h6l2-10h5M9 12h6',
@@ -644,9 +650,9 @@ const glyph={
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
+const tools={spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
-const built=['tower','gate','stairs',...spans,...decorations]
+const built=['spring','tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
 const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})
@@ -788,10 +794,10 @@ function piece(p){
 function preview(p){
  hidePreview()
  if(!p)return
- if(built.includes(tool)||selected||(tool==='ditch'&&action?.start)){
+ if(built.includes(tool)||selected||(['ditch','river'].includes(tool)&&action?.start)){
   if(ghost)scene.remove(ghost)
   ghost=new T.Group()
-  if(tool==='ditch'){
+  if(tool==='ditch'||tool==='river'){
    const o=segment('wall',action.start,p)
    const line=box(ghost,previewMat,o.x,p.y+.04,o.z,o.len*size,.08,size)
    line.rotation.y=o.angle;line.castShadow=false
@@ -883,7 +889,9 @@ function end(e){
     else $('#hint').textContent=sea.bucket?'Choisis un emplacement libre':'Prélève de l’eau dans la mer ou un bassin'
     action=null;hidePreview();return
    }
-   if(tool==='ditch'){
+   if(tool==='river'){
+    if(!river(a.start,p)){action=null;hidePreview();return}
+   }else if(tool==='ditch'){
     carve(a.start,p)
     if($('#mirror').checked)carve({x:-a.start.x,z:a.start.z},{x:-p.x,z:p.z})
     updateGround()
@@ -899,7 +907,7 @@ function end(e){
     const tower=objects[p.tower]
     objects[p.tower]={...tower,flag:tower.flag===red?0x0b969a:red}
    }
-   else if(spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
+   else if(tool==='spring'||spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
     const parts=plan(p)
     if(parts.some(o=>Math.abs(o.x)>8||Math.abs(o.z)>8-sea.margin*step)){
      $('#hint').textContent='Reste dans la carte';action=null;hidePreview();return
@@ -924,8 +932,19 @@ canvas.onlostpointercapture=e=>{
  if(pointers.has(e.pointerId))end({pointerId:e.pointerId,type:'pointercancel'})
 }
 canvas.onpointerleave=hidePreview
+let paused=false
+$('#freeze').onclick=()=>{
+ paused=!paused
+ $('#freeze').textContent=paused?'▶':''
+ $('#freeze').title=paused?'Reprendre (Espace)':'Pause (Espace)'
+ $('#freeze').setAttribute('aria-label',paused?'Reprendre':'Mettre en pause')
+ $('#freeze').setAttribute('aria-pressed',String(paused))
+}
 window.onkeydown=e=>{
  if($('dialog[open]')||action)return
+ if(e.code==='Space'&&!ambiance.photo&&!e.repeat&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){
+  e.preventDefault();$('#freeze').click();return
+ }
  if(e.key==='Escape'&&anchor){$('#stopChain').click();return}
  if(e.key.toLowerCase()==='p'||(ambiance.photo&&e.key==='Escape')){
   $(ambiance.photo?'#back':'#photo').click();return
@@ -945,7 +964,7 @@ function frame(t){
   fpsStart=t;frames=0
  }
  const interval=t-last
- const dt=Math.min(.15,Math.max(0,interval/1000))
+ const dt=paused?0:Math.min(.2,Math.max(0,interval/1000)*Number($('#speed').value))
  last=t
  if($('#library').open){requestAnimationFrame(frame);return}
  detailLevel()
@@ -974,7 +993,8 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
- animateLife(elapsed,dt);effects.tick(dt)
+ if(!paused){animateLife(elapsed,dt);effects.tick(dt)}
+ streams.animate(elapsed)
  water.material.uniforms.t.value=elapsed
  renderer.render(scene,camera)
  requestAnimationFrame(frame)

@@ -193,3 +193,13 @@ footer.mini #dock #categories{padding:0;border:0}
  #dock #categories button:not(#collapse){padding:3px}
  #dock #tools button{padding:3px}
 }
+#playback{position:fixed;left:3vw;top:calc(max(22px,env(safe-area-inset-top)) + 99px);background:var(--paper);box-shadow:var(--shade);padding:3px;display:flex;align-items:center;border-radius:16px}
+#freeze{width:30px;height:29px;font-weight:800}
+#speed{border:0;background:none;color:var(--ink);font:600 12px system-ui;cursor:pointer}
+#fps{top:calc(max(22px,env(safe-area-inset-top)) + 142px)}
+.photo #playback{display:none}
+@media(max-width:780px){
+ #playback{top:calc(max(12px,env(safe-area-inset-top)) + 91px)}
+ #fps{top:calc(max(12px,env(safe-area-inset-top)) + 134px)}
+}
+#freeze:empty:before{content:"";display:inline-block;width:4px;height:11px;border-inline:3px solid currentColor;vertical-align:middle}
