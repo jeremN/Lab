@@ -1,4 +1,4 @@
-# Strates Worlds 4.2
+# Strates Worlds 4.3
 
 Pour essayer [Worlds sur le Lab](https://jeremn.github.io/Lab/labs/strates-worlds/), utiliser un navigateur compatible WebGL 2. En local, conserver le dossier voisin `strates-ui` et lancer `python3 -m http.server 3000` à la racine du Lab. Ouvrir http://localhost:3000/labs/strates-worlds/.
 
@@ -30,4 +30,13 @@ Ouvrir **Réglages** avec la touche T. Pour découvrir l’orage, choisir **Lumi
 - **Éclairs** active des décharges ramifiées et leurs reflets. Orage les active par défaut sauf si le système demande une réduction des animations. Le mode comporte des flashs lumineux.
 - **Son coupé** active le tonnerre du prochain éclair. Le son est désactivé au chargement. La synthèse Web Audio reproduit un claquement et deux grondements. Le délai dépend de la distance simulée et la position stéréo suit la caméra. La pause suspend aussi le son.
 
-La météo est procédurale. La densité varie au sein du volume généré par la graine et les ombres précalculées restent approximatives. Il ne s’agit pas d’une simulation de fluides. L’éditeur de trajectoire, l’export WebM et la qualité adaptative restent à développer.
+La météo est procédurale. La densité varie au sein du volume généré par la graine et les ombres précalculées restent approximatives. Il ne s’agit pas d’une simulation de fluides.
+
+## Studio de la 4.3
+
+Ouvrir le Studio avec l’icône appareil photo ou la touche **P**.
+
+- **Automatique** suit la cadence pendant la lecture. La résolution baisse sous 24 images par seconde et remonte au-dessus de 42, dans les limites du navigateur. Les profils Mobile, Standard et Ultra plafonnent le grand côté à 720, 1440 et 2160 pixels. La cadence réelle dépend du matériel.
+- **PNG écran** conserve la résolution du canevas. **PNG 4K** recalcule la scène en douze tuiles avec recouvrement pour le halo. Le cadrage passe en 16:9 horizontal ou 9:16 vertical selon la fenêtre. La simulation est suspendue pendant le calcul. Annuler ou Échap rétablit la vue.
+- **WebM** démarre la lecture et enregistre le canevas sans interface. La résolution reste fixe pendant la prise. Cliquer sur Arrêter pour télécharger. Activer le tonnerre avant de commencer pour inclure la piste sonore. MediaRecorder et WebM sont nécessaires. La capture suit la cadence du rendu et utilise la mémoire de l’appareil jusqu’à l’arrêt. Préférer des clips courts et garder l’onglet visible.
+- **Copier le lien de la scène** encode la graine, les réglages, la météo, la caméra et sa trajectoire dans le fragment de l’URL. Mettre sur pause avant de copier pour retrouver un instant fixe. Les préférences de qualité et de son restent locales. La réduction des animations de l’appareil destinataire prime sur les éclairs.

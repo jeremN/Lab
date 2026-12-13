@@ -1,11 +1,23 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="icone.svg"><title>Strates Worlds · 4.2</title>
+<link rel="icon" href="icone.svg"><title>Strates Worlds · 4.3</title>
 <link rel="stylesheet" href="../strates-ui/interface.css">
 <style>
 #bearing{font:inherit;margin-left:auto;border:1px solid #ffffff36;border-radius:8px;padding:5px 10px;background:#283344;color:white}
 #settings input{width:46%}
 #sound{margin:8px 0 0 6px;background:#ffffff1c}
 #sound[aria-pressed=true]{background:white;color:#192231}
+#studio{color:white;width:min(355px,94vw);max-height:90dvh;padding:18px;border-radius:20px;overflow:auto}
+#studio::backdrop{background:#07122740}
+#studio select{margin-left:auto;background:#182330;color:white;border:1px solid #fff4;padding:6px;border-radius:8px}
+#studio button:not(#dismiss),#stopVideo{background:#ffffff1f;width:100%;margin:12px 0 6px}
+#studio button:hover:not(:disabled){background:#ffffff36}
+#studio button:disabled{opacity:.5;cursor:default}
+#studio small,#metrics{color:#d7e1eb;line-height:1.55;font-size:12px}
+#studio .line{display:flex;gap:8px}
+#url{width:100%;margin:6px 0;padding:7px;user-select:text}
+#notice:not(:empty){margin-top:8px;color:#ffe1ad}
+#stopVideo{position:fixed;top:17%;left:50%;transform:translateX(-50%);width:auto;background:#861d2ae6;color:white;font-variant-numeric:tabular-nums}
+body.printing canvas{visibility:hidden}
 </style>
 <canvas aria-label="Nuage volumétrique. Glisser pour tourner, molette pour zoomer."></canvas>
 <main>
@@ -15,7 +27,7 @@
  <div class="glass actions">
   <button id="play" title="Pause (Espace)" aria-label="Pause"></button>
   <button id="reset" title="Recentrer (R)" aria-label="Recentrer"></button>
-  <button id="save" title="Exporter en PNG (P)" aria-label="Exporter en PNG"></button>
+  <button id="save" title="Studio · Export et partage (P)" aria-label="Studio · Export et partage"></button>
   <button id="cinema" title="Cinéma (C)" aria-label="Cinéma"></button>
  </div>
 </header>
@@ -35,6 +47,20 @@
 </section>
 <div hidden><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select><select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select><select id="terrain" aria-label="Paysage"><option>Fjords</option><option>Haute mer</option><option>Ciel seul</option></select></div>
 </main>
+<dialog id="studio" class="glass" aria-labelledby="studioTitle">
+ <div class="bar"><h2 id="studioTitle">Studio</h2><button id="dismiss" aria-label="Fermer">✕</button></div>
+ <label>Qualité <select id="quality"><option value="auto">Automatique</option><option value="720">Mobile</option><option value="1440">Standard</option><option value="2160">Ultra</option></select></label>
+ <div id="metrics"></div>
+ <div class="line"><button id="photo">PNG écran</button><button id="uhd">PNG 4K</button></div>
+ <small id="dimensions"></small>
+ <button id="video">Enregistrer en WebM</button>
+ <small id="videoInfo"></small>
+ <button id="share">Copier le lien de la scène</button>
+ <input id="url" aria-label="Lien de la scène" readonly hidden>
+ <div id="notice" role="status"></div>
+</dialog>
+<button id="stopVideo" hidden>■ Arrêter</button>
+
 <script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
 <script type="module">
@@ -58,7 +84,7 @@ uniform bool solar;
 uniform vec3 strike;
 uniform float detail;
 uniform vec3 sun,tint,zenith,horizon,eye;
-uniform vec2 size;
+uniform vec2 size,tile;
 uniform float time,cut,weight,offset,gain;
 uniform vec3 direction,oldEye,oldDir;
 uniform sampler2D history,source,blur;
@@ -75,7 +101,7 @@ void finishPass(){
  if(pass==1){
   // Four bilinear samples cover a 4x4 footprint.
   for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2){
-   vec3 c=decode(texture(source,uv+vec2(x,y)/size).rgb);
+   vec3 c=decode(texture(source,uv+vec2(x,y)/vec2(textureSize(source,0))).rgb);
    float lum=dot(c,vec3(.2126,.7152,.0722));
    rgb+=.25*c*smoothstep(.57,1.35,lum);
   }
@@ -91,7 +117,7 @@ void finishPass(){
  }else{
   rgb=decode(texture(source,uv).rgb)+gain*decode(texture(blur,uv).rgb);
   rgb=rgb*(2.51*rgb+.03)/(rgb*(2.43*rgb+.59)+.14);
-  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+tile,vec2(.06711,.00584))));
   color=vec4(pow(clamp(rgb,0.,1.),vec3(.4545))+(grain-.5)/255.,1.);
   return;
  }
@@ -324,7 +350,7 @@ vec3 ocean(vec3 p,vec3 d,float distanceToSea){
 }
 void main(){
  if(pass!=0){finishPass();return;}
- vec2 uv=(2.*gl_FragCoord.xy-size)/size.y;
+ vec2 uv=(2.*(gl_FragCoord.xy+tile)-size)/size.y;
  vec3 f=direction,r=normalize(cross(f,vec3(0,1,0))),up=cross(r,f);
  float lens=min(1.65,max(.39,.52*size.y/size.x));
  vec3 ray=normalize(f+lens*(uv.x*r+uv.y*up));
@@ -345,7 +371,7 @@ void main(){
  end=min(end,min(waterT,landT));
  float stepLen=.014,trans=1.,depth=0.;
  vec3 sum=vec3(0);
- float jitter=fract(offset+52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+ float jitter=fract(offset+52.982*fract(dot(gl_FragCoord.xy+tile,vec2(.06711,.00584))));
  float phase=.42*hg(.64,m)+.15*hg(-.28,m)+.12;
  for(int i=0;i<250;i++){
   float t=start+(float(i)+jitter)*stepLen;
@@ -754,7 +780,7 @@ function silence(){
 }
 function syncSound(){
  if(!audio)return
- if(playing&&!document.hidden&&sound.getAttribute('aria-pressed')==='true')audio.resume().catch(()=>{})
+ if(playing&&!printing&&!document.hidden&&sound.getAttribute('aria-pressed')==='true')audio.resume().catch(()=>{})
  else audio.suspend().catch(()=>{})
 }
 sound.onclick=async()=>{
@@ -865,7 +891,244 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=()=>drag=startTouch=null
 canvas.onwheel=e=>{free();distance=Math.min(6,Math.max(.05,distance*Math.exp(.001*e.deltaY)));dirty=true}
-$('#save').onclick=()=>{const a=document.createElement('a');a.download='worlds-'+seed+'.png';a.href=canvas.toDataURL();a.click()}
+// Adapt only during continuous playback. Resize events and long gaps restart the sample window.
+const studio=$('#studio'),quality=$('#quality'),notice=$('#notice')
+let cancelPrint=false,budget=1440,frames=0,windowStart=0,fps=0,printing=false,recorder=null
+const sizeLabel=()=>canvas.width+' × '+canvas.height
+function metrics(){
+ $('#metrics').textContent=sizeLabel()+(playing?(fps?' · '+fps+' i/s':''):' · En pause')
+}
+function adapt(ms){
+ if(!playing||document.hidden||recorder||ms-last>10000){
+  frames=windowStart=0
+  return
+ }
+ if(!windowStart){windowStart=ms;return}
+ frames++
+ const span=ms-windowStart
+ if(span<1800)return
+ fps=Math.round(1000*frames/span)
+ frames=windowStart=0
+ if(quality.value==='auto'){
+  const next=fps<24?Math.max(480,Math.round(budget*.76)):fps>42?Math.min(1920,Math.round(budget*1.14)):budget
+  if(next!==budget){
+   budget=next
+   if(Math.abs(Math.max(canvas.width,canvas.height)-Math.min(next,devicePixelRatio*Math.max(innerWidth,innerHeight)))>2)window.onresize()
+  }
+ }
+ if(studio.open)metrics()
+}
+quality.onchange=()=>{
+ budget=1440
+ window.onresize()
+ metrics()
+}
+function download(blob,name){
+ if(!blob)throw Error('Fichier indisponible')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob)
+ a.download='worlds-'+seed+'-'+name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function png(surface){
+ return new Promise((resolve,reject)=>surface.toBlob(blob=>blob?resolve(blob):reject(Error('Encodage PNG impossible')),'image/png'))
+}
+$('#photo').onclick=async()=>{
+ try{download(await png(canvas),'ecran.png')}catch(e){notice.textContent=e.message}
+}
+const portrait=()=>innerHeight>innerWidth
+// Render twelve tiles with a guard band wider than the bloom kernel. The ray
+// coordinates remain relative to the complete image, not the current tile.
+$('#uhd').onclick=async()=>{
+ if(printing||recorder)return
+ const vertical=portrait()
+ const w=vertical?2160:3840,h=vertical?3840:2160
+ const tw=vertical?720:960,th=vertical?960:720,pad=44
+ const result=document.createElement('canvas')
+ result.width=w;result.height=h
+ const ctx=result.getContext('2d',{alpha:false})
+ cancelPrint=false
+ printing=true
+ document.body.classList.add('printing')
+ syncSound()
+ studio.querySelectorAll('button:not(#dismiss),select').forEach(el=>el.disabled=true)
+ $('#dismiss').textContent='Annuler'
+ $('#dismiss').setAttribute('aria-label','Annuler le calcul 4K')
+ try{
+  resizeBuffers(tw+pad*2,th+pad*2)
+  gl.uniform2f(loc('size'),w,h)
+  let count=0
+  for(let y=0;y<h;y+=th)for(let x=0;x<w;x+=tw){
+   notice.textContent='Calcul 4K · '+(++count)+' / 12'
+   await new Promise(resolve=>requestAnimationFrame(resolve))
+   if(cancelPrint)throw Error('Export annulé.')
+   gl.uniform2f(loc('tile'),x-pad,h-y-th-pad)
+   dirty=true
+   paint(0)
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Rendu 4K indisponible sur cet appareil.')
+   ctx.drawImage(canvas,pad,pad,tw,th,x,y,tw,th)
+  }
+  const file=await png(result)
+  if(cancelPrint)throw Error('Export annulé.')
+  download(file,'4K.png')
+  notice.textContent='PNG 4K créé.'
+ }catch(e){notice.textContent=e.message}
+ finally{
+  printing=false
+  $('#dismiss').textContent='✕'
+  $('#dismiss').setAttribute('aria-label','Fermer')
+  gl.uniform2f(loc('tile'),0,0)
+  window.onresize()
+  paint(0)
+  last=performance.now()
+  document.body.classList.remove('printing')
+  studio.querySelectorAll('button,select').forEach(el=>el.disabled=false)
+  syncSound()
+  studioState()
+ }
+}
+const webm=window.MediaRecorder&&canvas.captureStream&&['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+const stopButton=$('#stopVideo')
+let timer
+function studioState(){
+ metrics()
+ $('#dimensions').textContent=portrait()?'4K verticale · 2160 × 3840':'4K horizontale · 3840 × 2160'
+ $('#videoInfo').textContent=webm?'Vidéo sans interface, à la résolution de lecture. Tonnerre inclus si activé au départ.':'WebM indisponible dans ce navigateur.'
+ $('#video').disabled=!webm
+ $('#video').textContent=recorder?'Arrêter et télécharger':'Enregistrer en WebM'
+ quality.disabled=$('#uhd').disabled=!!recorder
+}
+function stopRecording(){
+ if(recorder&&recorder.state!=='inactive')recorder.stop()
+}
+stopButton.onclick=stopRecording
+$('#video').onclick=()=>{
+ if(recorder){stopRecording();return}
+ const chunks=[]
+ let stream,mix,failed=false
+ function cleanup(){
+  clearInterval(timer)
+  stream?.getTracks().forEach(track=>track.stop())
+  if(mix)master.disconnect(mix)
+  recorder=null
+  stopButton.hidden=true
+  window.onresize()
+  studioState()
+ }
+ try{
+  stream=canvas.captureStream(30)
+  if(audio&&sound.getAttribute('aria-pressed')==='true'){
+   mix=audio.createMediaStreamDestination()
+   master.connect(mix)
+   stream.addTrack(mix.stream.getAudioTracks()[0])
+  }
+  recorder=new MediaRecorder(stream,{mimeType:webm,videoBitsPerSecond:8000000})
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  recorder.onerror=()=>{failed=true}
+  recorder.onstop=()=>{
+   cleanup()
+   if(!failed&&chunks.length)download(new Blob(chunks,{type:'video/webm'}),'scene.webm')
+   else{
+    if(!studio.open)studio.showModal()
+    notice.textContent='Enregistrement impossible. Essayez la qualité Mobile.'
+   }
+  }
+  recorder.start(1000)
+  const start=performance.now()
+  stopButton.hidden=false
+  stopButton.textContent='■ Arrêter · 0 s'
+  timer=setInterval(()=>{
+   const seconds=Math.floor((performance.now()-start)/1000)
+   stopButton.textContent='■ Arrêter · '+seconds+' s'
+  },500)
+  studio.close()
+  play(true)
+  refresh=true
+ }catch{
+  cleanup()
+  notice.textContent='Ce navigateur ne peut pas démarrer la capture WebM.'
+ }
+}
+$('#save').onclick=()=>{
+ if(studio.open)return
+ $('#url').hidden=true
+ notice.textContent=''
+ studioState()
+ studio.showModal()
+}
+$('#dismiss').onclick=()=>{if(printing)cancelPrint=true;else studio.close()}
+studio.oncancel=e=>{if(printing){e.preventDefault();cancelPrint=true}}
+document.addEventListener('keydown',e=>{
+ if(studio.open)e.stopImmediatePropagation()
+},true)
+
+// Scene hashes stay local to the browser. Device quality and sound permission are deliberately excluded.
+const menus=['family','light','terrain','bearing','path']
+const sliders=['rain','windSpeed','evolution','mist','bloom','cut']
+function sceneURL(){
+ const params=new URLSearchParams({worlds:'43'})
+ for(const key of menus)params.set(key,$('#'+key).selectedIndex)
+ for(const key of sliders)params.set(key,$('#'+key).value)
+ const state={seed,yaw,pitch,distance,time,windX,windZ,growth,minutes,elapsed,
+  run:Number(playing),storm:Number(storm.getAttribute('aria-pressed')==='true'),boltIndex,nextBolt,boltTime}
+ if(route.selectedIndex)Object.assign(state,{by:base.yaw,bp:base.pitch,bd:base.distance})
+ for(const [key,value] of Object.entries(state))params.set(key,Number(value.toFixed(7)))
+ const url=new URL(location.href)
+ url.hash=params.toString()
+ return url.href
+}
+$('#share').onclick=async()=>{
+ const url=$('#url')
+ url.value=sceneURL()
+ url.hidden=false
+ url.select()
+ try{
+  await navigator.clipboard.writeText(url.value)
+  notice.textContent='Lien copié.'
+ }catch{
+  notice.textContent='Copiez le lien sélectionné.'
+ }
+}
+function restoreScene(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ if(params.get('worlds')!=='43')return
+ function read(key,fallback,min=0,max=1e7){
+  const n=Number(params.get(key))
+  return params.has(key)&&Number.isFinite(n)&&n>=min&&n<=max?n:fallback
+ }
+ for(const key of menus){
+  const el=$('#'+key)
+  el.selectedIndex=Math.trunc(read(key,el.selectedIndex,0,el.options.length-1))
+ }
+ for(const key of sliders){
+  const el=$('#'+key)
+  el.value=read(key,+el.value,0,100)
+ }
+ seed=Math.trunc(read('seed',18,0,4294967295))
+ $('#seed strong').textContent=seed
+ yaw=read('yaw',0,-1e7)
+ pitch=read('pitch',-.11,-1.49,1.49)
+ distance=read('distance',homeDistance(),.05,6)
+ elapsed=read('elapsed',0)
+ base={yaw:read('by',yaw,-1e7),pitch:read('bp',pitch,-1.49,1.49),distance:read('bd',distance,.05,6)}
+ time=read('time',0)
+ windX=read('windX',0,-1e7)
+ windZ=read('windZ',0,-1e7)
+ growth=read('growth',0)
+ minutes=read('minutes',1010,0,1440)%1440
+ $('#clock').hidden=lighting.selectedIndex!==8
+ playing=!!read('run',0,0,1)
+ const enabled=!!read('storm',0,0,1)&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ setStorm(enabled)
+ if(enabled){
+  boltIndex=Math.trunc(read('boltIndex',0))
+  nextBolt=read('nextBolt',time+.8,time,time+7)
+  boltTime=read('boltTime',-10,time-1.6,time)
+ }
+}
+window.addEventListener('hashchange',()=>location.reload())
+
 const hdr=gl.getExtension('EXT_color_buffer_float')
 const tex=gl.TEXTURE_2D,fb=gl.FRAMEBUFFER
 function target(){
@@ -895,8 +1158,14 @@ function render(pass,out,h=null,s=null,b=null){
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
 window.onresize=()=>{
- const scale=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
- canvas.width=Math.max(1,innerWidth*scale);canvas.height=Math.max(1,innerHeight*scale)
+ if(printing||recorder)return
+ frames=windowStart=0
+ const cap=quality.value==='auto'?budget:Number(quality.value)
+ const scale=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))
+ resizeBuffers(Math.round(innerWidth*scale),Math.round(innerHeight*scale))
+}
+function resizeBuffers(width,height){
+ canvas.width=Math.max(1,width);canvas.height=Math.max(1,height)
  for(const t of [previous,current,glow,temp]){
   const divisor=t===glow||t===temp?4:1
   t.width=Math.ceil(canvas.width/divisor);t.height=Math.ceil(canvas.height/divisor)
@@ -909,9 +1178,15 @@ window.onresize=()=>{
 }
 function smoothstepDistance(d){return Math.min(1,d/3)}
 function draw(ms){
- const dt=Math.min(.1,(ms-last)/1000)
+ requestAnimationFrame(draw)
+ if(printing)return
+ adapt(ms)
+ const dt=Math.min(.1,Math.max(0,(ms-last)/1000))
  last=ms
  if(playing){time+=dt;move(dt);if(lighting.selectedIndex===8)minutes=(minutes+dt*12)%1440}
+ paint(dt)
+}
+function paint(dt){
  if(dirty)samples=0
  if(playing||samples<8){
   advanceWeather(playing?dt:0)
@@ -948,7 +1223,18 @@ function draw(ms){
   render(4,canvas,null,previous,glow)
   refresh=false
  }
- requestAnimationFrame(draw)
 }
-lighting.selectedIndex=7;hud.init();window.onresize();shape();draw(0)
+lighting.selectedIndex=7
+restoreScene()
+hud.init()
+hud.play(playing)
+window.onresize()
+shape()
+if(boltTime>=time-1.6){
+ const index=(boltIndex*43+seed)%Math.max(1,Math.ceil(origins.length*.45))
+ const origin=origins[index]??[0,0,0]
+ vec('strike',origin)
+ discharge(origin)
+}
+draw(0)
 </script></html>
