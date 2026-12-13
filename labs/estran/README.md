@@ -1,4 +1,4 @@
-# Estran 1.2 · Atelier de sable
+# Estran 1.3 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
@@ -9,6 +9,14 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 - Tracer un mur en glissant entre deux points, même dans l’eau. Utiliser Tourner ou la touche R pour orienter une pièce.
 - Retirer une construction en la touchant avec l’outil Retirer. Annuler et rétablir avec les flèches ou Ctrl/Cmd Z et Maj Ctrl/Cmd Z.
 - Pour tourner autour de l’île, utiliser Caméra, le bouton droit ou deux doigts. Pour zoomer, pincer ou utiliser la molette.
+
+## Ambiance et mode photo
+
+Toucher l’heure sous la marée pour ouvrir Ambiance. Le cycle complet dure quatre minutes. Déplacer le curseur pour fixer l’heure. Les ombres suivent le soleil et les fenêtres des tours s’allument la nuit. En météo variable, le ciel évolue toutes les 32 secondes. La pluie est visuelle et sonore, sans effet sur les bassins.
+
+Activer les sons du rivage pour entendre le ressac, le vent et la pluie synthétisés avec Web Audio. Le navigateur conserve les réglages, mais le son démarre coupé à chaque visite.
+
+L’appareil photo ou la touche P fige la scène. Glisser pour tourner, pincer ou utiliser la molette pour zoomer. Enregistrer le PNG exporte la vue à la résolution de rendu sans les commandes. Retour, P ou Échap réactive l’outil précédent.
 
 ## Décor et vie du rivage
 

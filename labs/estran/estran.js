@@ -11,7 +11,8 @@ renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,180)
 scene.background=new T.Color(0x219eaf)
 scene.fog=new T.FogExp2(0xa6eae2,.009)
-scene.add(new T.HemisphereLight(0xfff8ea,0xe5c6b7,1.82))
+const skyLight=new T.HemisphereLight(0xfff8ea,0xe5c6b7,1.82)
+scene.add(skyLight)
 const sun=new T.DirectionalLight(0xffedcd,2.38)
 sun.position.set(-7,10,3);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:36})
@@ -79,10 +80,10 @@ function updateGround(){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{t:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`varying vec2 p;attribute float waterDepth;varying float depth;
  void main(){p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;varying float depth;uniform float t;
+ fragmentShader:`varying vec2 p;varying float depth;uniform float t,night,dusk,cloud;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -106,6 +107,12 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
   c=mix(c,vec3(.96,1.,.98),foam*smoothstep(2.,4.,length(p)));
+  float glint=smoothstep(.57,.98,spec);
+  float reflection=exp(-.19*pow(abs(p.x+.5*p.y+n-.5),2.));
+  c=mix(c,c*vec3(.82,.61,.72)+vec3(.17,.02,.08),dusk);
+  c+=dusk*reflection*(.18+glint)*vec3(1.,.51,.18);
+  c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
+  c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
   gl_FragColor=vec4(c,clamp(.37+.7*smoothstep(.0,.48,depth)+foam,.35,1.));
  }`
 }))
@@ -658,15 +665,27 @@ function end(e){
 canvas.onpointerup=canvas.onpointercancel=end
 canvas.onpointerleave=hidePreview
 window.onkeydown=e=>{
- if($('#help').open||$('#tides').open||action)return
+ if($('dialog[open]')||action)return
+ if(e.key.toLowerCase()==='p'||(ambiance.photo&&e.key==='Escape')){
+  $(ambiance.photo?'#back':'#photo').click();return
+ }
+ if(ambiance.photo)return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
   e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()
  }else if(e.key.toLowerCase()==='r')$('#rotate').click()
 }
-let last=0,accumulator=0,ticks=0
+const ambiance=createAmbiance()
+let elapsed=0,last=0,accumulator=0,ticks=0
 function frame(t){
  const dt=Math.min(.15,(t-last)/1000)
  last=t
+ if(ambiance.photo){
+  renderer.render(scene,camera)
+  requestAnimationFrame(frame)
+  return
+ }
+ elapsed+=dt
+ ambiance.step(dt)
  if(!action?.changed&&!$('#help').open){
   accumulator+=dt
   let flowed=false,eroded=false
@@ -683,8 +702,8 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
- animateLife(t*.001,dt)
- water.material.uniforms.t.value=t*.001
+ animateLife(elapsed,dt)
+ water.material.uniforms.t.value=elapsed
  renderer.render(scene,camera)
  requestAnimationFrame(frame)
 }

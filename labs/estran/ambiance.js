@@ -1,0 +1,161 @@
+'use strict'
+// Weather and time are independent of the beach history and the tide.
+function createAmbiance(){
+ const settingsKey='estran-atmos-v1'
+ let prefs={}
+ try{prefs=JSON.parse(localStorage.getItem(settingsKey))||{}}catch{}
+ let minutes=Number.isFinite(prefs.minutes)?clamp(prefs.minutes,0,1439):720
+ const cycle=$('#cycle'),weather=$('#weather'),hour=$('#hour'),sound=$('#sound'),volume=$('#volume')
+ cycle.checked=prefs.cycle??true
+ weather.value=prefs.weather||'auto'
+ if(!weather.value)weather.value='auto'
+ volume.value=prefs.volume??45
+ function rememberSettings(){
+  try{localStorage.setItem(settingsKey,JSON.stringify({minutes,cycle:cycle.checked,weather:weather.value,volume:volume.value}))}catch{}
+ }
+ window.addEventListener('pagehide',rememberSettings)
+ $('#sky').onclick=()=>$('#atmos').showModal()
+ $('#atmos').onclose=rememberSettings
+ hour.oninput=()=>{cycle.checked=false;minutes=Number(hour.value);step(0)}
+ const names=['Clair','Couvert','Pluie']
+ const modes=['clear','cloud','rain']
+ const sequence=[0,1,2,1,0,1]
+ let displayedMinute=-1,age=0,cloud=0,rain=0,shadowAngle=-1
+ const drops=new Float32Array(1500*6)
+ const lines=new T.BufferGeometry()
+ for(let i=0;i<drops.length;i+=6){
+  drops[i]=Math.random()*18-9
+  drops[i+1]=Math.random()*9
+  drops[i+2]=Math.random()*18-9
+ }
+ lines.setAttribute('position',new T.BufferAttribute(drops,3).setUsage(T.DynamicDrawUsage))
+ const shower=new T.LineSegments(lines,new T.LineBasicMaterial({color:0xd9f6ff,transparent:true,depthWrite:false}))
+ shower.frustumCulled=false
+ scene.add(shower)
+ function rainfall(dt){
+  shower.visible=rain>.01
+  if(!shower.visible)return
+  shower.material.opacity=.45*rain
+  for(let i=0;i<drops.length;i+=6){
+   drops[i]+=dt*2
+   drops[i+1]-=dt*10
+   if(drops[i+1]<0){
+    drops[i+1]+=9
+    drops[i]=Math.random()*18-10
+   }
+   drops[i+3]=drops[i]-.034
+   drops[i+4]=drops[i+1]+.17
+   drops[i+5]=drops[i+2]
+  }
+  lines.attributes.position.needsUpdate=true
+ }
+ const color=hex=>new T.Color(hex)
+ const dayColor=color(0xffedcd),sunset=color(0xff8840),moon=color(0x86baff)
+ const clearSky=color(0xfff8ea),pink=color(0xffb7a2),blue=color(0x7094fa),grey=color(0xb7d2ec)
+ const windows=mat(0x91512b)
+ windows.emissive.set(0xffa137)
+ let audio
+ sound.onchange=async()=>{
+  try{
+   if(sound.checked){
+    audio??=shoreAudio()
+    await audio.context.resume()
+   }else if(audio)await audio.context.suspend()
+  }catch{sound.checked=false;$('#audioError').hidden=false}
+ }
+ function step(dt){
+  if(cycle.checked)minutes=(minutes+6*dt)%1440
+  if(weather.value==='auto')age+=dt
+  const mode=weather.value==='auto'?sequence[Math.floor(age/32)%sequence.length]:modes.indexOf(weather.value)
+  const blend=1-Math.exp(-dt*(weather.value==='auto'?.55:2.5))
+  cloud+=((mode>0?1:0)-cloud)*blend
+  rain+=((mode===2?1:0)-rain)*blend
+  rainfall(dt)
+  if(audio&&sound.checked)audio.update(volume.value/100,cloud,rain)
+  const min=Math.floor(minutes)
+  if(hour.valueAsNumber!==min)hour.value=min
+  if(displayedMinute!==min){
+   displayedMinute=min
+   const time=String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')
+   $('#clock').textContent=$('#hourText').textContent=time
+  }
+  if($('#forecast').textContent!==names[mode])$('#forecast').textContent=names[mode]
+  const angle=(minutes-720)*TAU/1440,elevation=cos(angle)
+  const night=1-T.MathUtils.smoothstep(elevation,-.4,.02)
+  const dusk=(1-T.MathUtils.smoothstep(Math.abs(elevation),0,.52))*(1-cloud)
+  const u=water.material.uniforms
+  u.cloud.value=cloud;u.night.value=night;u.dusk.value=dusk
+  skyLight.color.copy(clearSky).lerp(pink,dusk).lerp(grey,cloud).lerp(blue,night)
+  skyLight.intensity=(1.82-.35*dusk-1.24*night)*(1-.18*rain)
+  sun.color.copy(dayColor).lerp(sunset,dusk).lerp(moon,night)
+  sun.intensity=(2.38-1.57*night)*(1-.84*cloud)
+  windows.emissiveIntensity=night*1.6
+  scene.fog.color.copy(skyLight.color).multiplyScalar(.85-.72*night)
+  scene.fog.density=(.009+.012*rain)*Math.min(1,camera.aspect)
+  scene.background.copy(scene.fog.color)
+  // Reuse the shadow map between small changes in sun direction.
+  if(Math.abs(shadowAngle-angle)>.015){
+   shadowAngle=angle
+   sun.position.set(-7*cos(angle)+8*sin(angle),4+6*Math.abs(elevation),3-5*sin(angle))
+   renderer.shadowMap.needsUpdate=true
+  }
+ }
+ const state={photo:false,step}
+ let previousTool
+ $('#photo').onclick=()=>{
+  if(action)return
+  previousTool=tool
+  choose('orbit')
+  state.photo=true
+  document.body.classList.add('photo')
+  $('#shoot').hidden=false
+  $('#capture').focus()
+ }
+ $('#back').onclick=()=>{
+  if(action)return
+  state.photo=false
+  document.body.classList.remove('photo')
+  $('#shoot').hidden=true
+  choose(previousTool)
+  $('#photo').focus()
+ }
+ $('#capture').onclick=()=>{
+  renderer.render(scene,camera)
+  canvas.toBlob(blob=>{
+   if(!blob)return
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(blob)
+   link.download='Estran-'+Date.now()+'.png'
+   link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  })
+ }
+ return state
+}
+
+// Filtered noise layers for surf, wind and rainfall. Created on user input only.
+function shoreAudio(){
+ const context=new AudioContext()
+ const buffer=context.createBuffer(1,context.sampleRate*6,context.sampleRate)
+ const samples=buffer.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+ const master=context.createGain()
+ master.gain.value=0
+ master.connect(context.destination)
+ function layer(hz,offset){
+  const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain()
+  source.buffer=buffer;source.loop=true
+  filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.75
+  source.connect(filter).connect(gain).connect(master)
+  source.start(0,offset)
+  return gain.gain
+ }
+ const surf=layer(340,0),wind=layer(125,2),rainfall=layer(4300,4)
+ return {context,update(volume,cloud,rain){
+  const t=context.currentTime
+  master.gain.setTargetAtTime(volume,t,.05)
+  surf.setTargetAtTime(.32+.16*sin(.88*t)+.06*sin(1.43*t),t,.13)
+  wind.setTargetAtTime(.14+cloud*(.38+.12*sin(.57*t)),t,.15)
+  rainfall.setTargetAtTime(.19*rain,t,.1)
+ }}
+}

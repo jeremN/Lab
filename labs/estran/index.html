@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.2 · Atelier de sable</title>
+<title>Estran 1.3 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -11,6 +11,7 @@
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
   <button id="home" aria-label="Recentrer" title="Recentrer la caméra"></button>
+  <button id="photo" aria-label="Mode photo" title="Mode photo (P)"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <button id="menu" aria-label="Ma plage" title="Ma plage et aide"></button>
  </div>
 </header>
@@ -18,6 +19,23 @@
  <svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0t7 0M2 15q3-3 6 0t6 0t7 0"/></svg>
  <span id="tideLabel">Montante</span><meter id="level" min="-0.28" max="0.28" value="0" aria-label="Niveau de la mer"></meter>
 </button>
+<button id="sky" aria-label="Heure, météo et son" title="Heure, météo et son">
+ <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+ <span id="clock"></span><span id="forecast"></span>
+</button>
+<dialog id="atmos">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Ambiance</h2>
+ <label>Heure <input type="range" id="hour" min="0" max="1439" step="1"><output id="hourText" for="hour"></output></label>
+ <label><input id="cycle" type="checkbox"> Cycle jour et nuit · 4 min</label>
+ <label>Météo <select id="weather"><option value="auto">Variable</option><option value="clear">Soleil</option><option value="cloud">Couvert</option><option value="rain">Pluie</option></select></label>
+ <label><input type="checkbox" id="sound"> Sons du rivage</label>
+ <label>Volume <input type="range" min="0" max="100" value="45" id="volume"></label>
+ <small id="audioError" hidden>Son indisponible sur ce navigateur.</small>
+</dialog>
+<div id="shoot" hidden>
+ <button id="back">← Retour</button><button id="capture">Enregistrer le PNG</button>
+</div>
 <dialog id="tides">
  <button id="closeTides" aria-label="Fermer">×</button>
  <h2>La marée</h2>
@@ -42,10 +60,11 @@
  <p>Choisis un outil. Glisse pour modeler le sable ou tracer un mur. Touche le sable pour poser une pièce. Pour la tourner, utilise ↻ ou la touche R.</p>
  <p>Pour changer de point de vue, glisse avec deux doigts ou avec le bouton droit de la souris. Pince ou utilise la molette pour zoomer.</p>
  <p>Avec Décor, sélectionne un objet puis touche la plage. Avec Mur, trace une digue en reliant les deux rives du chenal.</p>
+ <p>Le bouton de l’heure règle la lumière, la météo et le son. L’appareil photo (P) fige la scène. Glisse pour cadrer, puis enregistre le PNG. Échap permet de revenir à la plage.</p>
  <p id="storage">Tes créations sont sauvegardées dans ce navigateur.</p>
  <button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
  <p>Tu peux annuler ces deux actions.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="estran.js"></script>
 </body></html>

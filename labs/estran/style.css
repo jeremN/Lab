@@ -59,3 +59,19 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
 #palette{font:inherit;background:#fff9e9;color:#17464a;border:0;border-radius:12px;padding:5px;max-width:122px}
 #hint:empty{display:none}
 @media(max-width:390px){#options{gap:4px;padding:6px}#palette{max-width:98px}#rotate{padding:3px}input{width:53px}}
+#sky,#shoot{position:fixed;display:flex;align-items:center;background:var(--paper);box-shadow:var(--shade);font-size:12px;font-weight:600;gap:8px}
+#sky{right:3vw;top:calc(max(22px,env(safe-area-inset-top)) + 99px);padding:7px 12px}
+#sky svg{width:20px;height:20px}
+#forecast{border-left:1px solid #17464a33;padding-left:8px}
+#atmos form{float:right}
+#atmos form button{font-size:24px;padding:0 10px}
+#atmos label{margin:18px 0}
+#atmos input{accent-color:#126568;width:18px;height:18px}
+#atmos input[type=range]{flex:1}
+#atmos select{font:inherit;color:inherit;padding:8px;border-radius:10px;border:1px solid #21818366}
+#clock,#hourText{font-variant-numeric:tabular-nums}
+.photo header,.photo footer,.photo #sea,.photo #sky{display:none}
+#shoot{bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px;border-radius:22px;font-size:14px}
+#capture{background:#126568;color:white;padding:11px 16px}
+@media(max-width:780px){#sky{top:calc(max(12px,env(safe-area-inset-top)) + 91px)}}
+@media(max-width:350px){.bar button{width:28px}h1{font-size:26px}}
