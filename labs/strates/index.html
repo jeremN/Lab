@@ -1,0 +1,563 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icone.svg"><title>Strates — Étude des nuages</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;background:#193452;font:14px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:10px;text-shadow:0 1px 5px #16315077}header{top:5vh;flex-wrap:wrap}footer{bottom:5vh;flex-wrap:wrap}
+b{font:italic 38px Georgia}small{font:11px monospace;letter-spacing:2px;text-transform:uppercase}header a,button,select,label{font:inherit;color:white;border:1px solid #ffffff47;background:#14233877;border-radius:22px;padding:10px 15px;backdrop-filter:blur(16px);cursor:pointer}button:hover,select:hover{background:#152338be}option{background:#233449}div,label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}input{width:68px;accent-color:white}#error{position:fixed;top:40%;left:10%}
+@media(max-width:1150px){small{display:none}header{top:3vh}footer{bottom:3vh}header a,button,select,label{padding:9px;font-size:12px}b{font-size:30px}}
+
+[hidden],.cinema header,.cinema footer{display:none}
+.cinema canvas{cursor:none}
+#hour{width:125px}output{font-variant-numeric:tabular-nums}
+#storm[aria-pressed=true]{background:#e2edff;color:#162a49}
+footer{justify-content:center}header div,footer div{justify-content:center}
+@media(max-width:720px){header{justify-content:center}header div:first-child{display:none}
+div,footer{gap:5px}header a,button,select,label{padding:7px}input{width:55px}}
+@media(max-height:430px){header,footer{left:1vw;right:1vw}header{top:1vh}footer{bottom:1vh}}
+header a{text-decoration:none}header a:hover{background:#152338be}
+</style>
+<canvas></canvas><header><div><b>Strates</b>　<small>Étude volumétrique</small></div><div><a href="../../index.html" aria-label="Retour au Lab">← Lab</a><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select>
+<button id="play">Pause</button><button id="save">↓　PNG</button><button id="cinema" title="Masquer les commandes · C pour revenir, ou toucher l’écran">⛶　Cinéma</button></div></header>
+<footer><div><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select>
+<select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select>
+<label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label>
+<button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button>
+<button id="seed">↻　Graine 18</button></div>
+<div><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button id="reset">Recentrer</button></div></footer>
+<p id="error"></p>
+<script type="module">
+const $=s=>document.querySelector(s), canvas=$('canvas'), gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
+function fail(msg){$('#error').textContent=msg;throw Error(msg)}
+if(!gl)fail('WebGL 2 est nécessaire. Activez l’accélération graphique.')
+const program=gl.createProgram()
+function shader(type,src){
+ const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s)
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))fail(gl.getShaderInfoLog(s))
+ gl.attachShader(program,s)
+}
+shader(gl.VERTEX_SHADER,`void main(){
+ gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`)
+shader(gl.FRAGMENT_SHADER,`
+precision highp float;
+uniform highp sampler3D field,flow,shadowGrid;
+uniform float mist,flash;
+uniform bool solar;
+uniform vec3 strike;
+uniform float detail;
+uniform vec3 sun,tint,zenith,horizon,eye;
+uniform vec2 size;
+uniform float time,cut,weight,offset,gain;
+uniform vec3 direction,oldEye,oldDir;
+uniform sampler2D history,source,blur;
+uniform int pass;
+uniform vec2 outputSize;
+out vec4 color;
+float hg(float g,float m){return (1.-g*g)/pow(1.+g*g-2.*g*m,1.5);}
+// Store square-root encoded radiance in RGBA8 for portable linear filtering.
+vec3 decode(vec3 c){return c*c*9.;}
+vec3 encode(vec3 c){return sqrt(max(c,vec3(0.)))/3.;}
+void finishPass(){
+ vec2 uv=gl_FragCoord.xy/outputSize;
+ vec3 rgb=vec3(0.);
+ if(pass==1){
+  // Four bilinear samples cover a 4x4 footprint.
+  for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2){
+   vec3 c=decode(texture(source,uv+vec2(x,y)/size).rgb);
+   float lum=dot(c,vec3(.2126,.7152,.0722));
+   rgb+=.25*c*smoothstep(.57,1.35,lum);
+  }
+ }else if(pass==2||pass==3){
+  vec2 axis=(pass==2?vec2(1,0):vec2(0,1))/outputSize;
+  float total=0.;
+  for(int i=-10;i<=10;i++){
+   float w=exp(-float(i*i)/32.);
+   rgb+=decode(texture(source,uv+axis*float(i)).rgb)*w;
+   total+=w;
+  }
+  rgb/=total;
+ }else{
+  rgb=decode(texture(source,uv).rgb)+gain*decode(texture(blur,uv).rgb);
+  rgb=rgb*(2.51*rgb+.03)/(rgb*(2.43*rgb+.59)+.14);
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  color=vec4(pow(clamp(rgb,0.,1.),vec3(.4545))+(grain-.5)/255.,1.);
+  return;
+ }
+ color=vec4(encode(rgb),1.);
+}
+// Six progressively longer segments track the moving light without CPU rebaking.
+float solarDepth(vec3 p){
+ float tau=0.,stride=.036;
+ for(int k=0;k<6;k++){
+  p+=sun*stride*.5;
+  if(any(greaterThan(abs(p),vec3(1.))))break;
+  tau+=textureLod(field,p*.5+.5,0.).x*stride*26.;
+  if(tau>12.)break;
+  p+=sun*stride*.5;
+  stride*=1.83;
+ }
+ return min(12.,tau);
+}
+// A crooked discharge and its secondary glow, integrated only inside cloud matter.
+vec3 lightning(vec3 p){
+ vec3 d=p-strike;
+ float h=d.y;
+ d.x+=.052*sin(23.*h)+.019*sin(74.*h)+.28*h;
+ d.z+=.04*cos(33.*h);
+ float r=length(d*vec3(1.,.52,1.));
+ float branch=length(d-vec3(.17,-.14,-.07));
+ float energy=6.*exp(-r*13.)+1.6*exp(-r*4.8)+1.8*exp(-branch*12.);
+ return flash*energy*vec3(.46,.59,1.);
+}
+// Integrate direct sunlight along the visible air column. Outside the
+// density cube, follow the light ray to its entry face to extend its shadow.
+float airLight(vec3 ray,float distanceToEnd,float noise){
+ vec3 invSun=1./mix(sun,vec3(.00001),lessThan(abs(sun),vec3(.00001)));
+ float light=0.;
+ for(int i=0;i<32;i++){
+  vec3 p=eye+ray*(float(i)+noise)*(distanceToEnd/32.);
+  vec3 a=(-1.-p)*invSun,b=(1.-p)*invSun;
+  vec3 nearSide=min(a,b),farSide=max(a,b);
+  float entry=max(0.,max(nearSide.x,max(nearSide.y,nearSide.z)));
+  float exitT=min(farSide.x,min(farSide.y,farSide.z));
+  float visibility=1.;
+  if(entry<exitT){
+   vec3 hit=p+sun*entry;
+   hit.x+=.028*sin(8.*hit.y+time*.36)+.012*sin(16.*hit.z-time*.58);
+   hit.y+=.018*sin(hit.x*11.+time*.43);
+   visibility=solar?exp(-solarDepth(hit)):textureLod(shadowGrid,hit*.5+.5,0.).r;
+  }
+  light+=visibility*exp(-1.6*abs(dot(p,sun)+1.2))*2.4;
+ }
+ return light/32.;
+}
+void main(){
+ if(pass!=0){finishPass();return;}
+ vec2 uv=(2.*gl_FragCoord.xy-size)/size.y;
+ vec3 f=direction,r=normalize(cross(f,vec3(0,1,0))),up=cross(r,f);
+ float lens=min(1.65,max(.39,.52*size.y/size.x));
+ vec3 ray=normalize(f+lens*(uv.x*r+uv.y*up));
+ float m=dot(ray,sun),halo=max(m,0.);
+ vec3 sky=mix(horizon,zenith,smoothstep(-.34,.38,ray.y))+tint*(.058*pow(halo,10.)+.34*pow(halo,150.)+4.*smoothstep(.99965,.99987,halo));
+ vec3 a=(-1.-eye)/ray,b=(1.-eye)/ray,lo=min(a,b),hi=max(a,b);
+ float start=max(0.,max(lo.x,max(lo.y,lo.z))),end=min(hi.x,min(hi.y,hi.z));
+ float stepLen=.014,trans=1.,depth=0.;
+ vec3 sum=vec3(0);
+ float jitter=fract(offset+52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+ float phase=.42*hg(.64,m)+.15*hg(-.28,m)+.12;
+ for(int i=0;i<250;i++){
+  float t=start+(float(i)+jitter)*stepLen;
+  if(t>end||trans<.005)break;
+  vec3 p=eye+ray*t;
+  if(p.z>1.-cut*2.)continue;
+  p.x+=.028*sin(8.*p.y+time*.36)+.012*sin(16.*p.z-time*.58);
+  p.y+=.018*sin(p.x*11.+time*.43);
+  // Advect density and cached illumination together across three length scales.
+  vec3 q=p-vec3(.012,.006,0.)*time;
+  vec3 warp=textureLod(flow,q*.17,0.).rgb-.5;
+  warp+=.46*(textureLod(flow,q*.43+warp*.035,0.).gbr-.5);
+  warp+=.20*(textureLod(flow,q*1.14,0.).brg-.5);
+  p+=warp*detail;
+  vec4 v=textureLod(field,p*.5+.5,0.);
+  if(v.x<.001)continue;
+  // Fine erosion in moving material coordinates, filtered with distance.
+  vec3 fine=textureLod(flow,q*2.35+warp*.18,0.).rgb-.5;
+  float grain=dot(fine,vec3(1.,.58,.31))*(1.-smoothstep(3.,6.,t));
+  float erosion=grain*min(1.,detail*10.);
+  v.x=clamp(v.x+erosion*min(1.,v.x*5.)*.94,0.,1.);
+  float tau=max(0.,(solar?solarDepth(p):v.y*12.)+erosion*.9);
+  if(solar)v.a=.54*exp(-tau*.23);
+  float scatter=phase*exp(-tau)+.32*hg(.26,m)*exp(-tau*.31)
+    +.055*exp(-tau*.12)+.33*v.a;
+  scatter*=1.+.32*erosion;
+  scatter*=.66+.48*smoothstep(0.,.75,v.x);
+  vec3 ambient=zenith*(.19+.63*v.b)+horizon*(.032+.046*v.b+.024*max(0.,-p.y));
+  float opacity=1.-exp(-v.x*stepLen*26.);
+  depth+=t*trans*opacity;
+  if(flash>0.)ambient+=lightning(p);
+  sum+=trans*opacity*(ambient+tint*scatter);
+  trans*=1.-opacity;
+ }
+ vec3 rgb=sum+sky*trans;
+ // Reproject the opacity-weighted point. Sky pixels have no parallax.
+ float z=depth/max(1.-trans,.00001);
+ if(mist>0.){
+  float lengthAir=mix(min(7.,length(eye)+1.4),z,1.-trans);
+  float horizonBand=exp(-abs(ray.y)*5.);
+  float air=mist*lengthAir*(.56+.44*horizonBand);
+  vec3 extinction=exp(-air*vec3(.047,.063,.099));
+  vec3 skylight=mix(zenith,horizon,.43*horizonBand)*(.75+.75*m*m);
+  rgb=rgb*extinction+skylight*(1.-extinction);
+  if(m>0.&&cut==0.){
+   float lit=airLight(ray,lengthAir,jitter);
+   float phaseAir=hg(.76,m)*smoothstep(0.,.65,m);
+   rgb+=tint*(.032*air*phaseAir*lit);
+  }
+ }
+ if(weight>0.){
+  vec3 q=z>0.?eye+ray*z-oldEye:ray;
+  vec3 right=normalize(cross(oldDir,vec3(0,1,0)));
+  float front=dot(q,oldDir);
+  vec2 xy=vec2(dot(q,right),dot(q,cross(right,oldDir)));
+  vec2 prev=.5+.5*xy*size.y/(size*lens*max(.0001,front));
+  if(front>0.&&all(greaterThan(prev,vec2(0)))&&all(lessThan(prev,vec2(1)))){
+   vec4 h=texture(history,prev);
+   float dz=abs(h.a*8.-(z>0.?length(q):0.));
+   vec3 past=decode(h.rgb);
+   float diff=length(past-rgb)/(.2+length(rgb));
+   float trust=(1.-smoothstep(.04,.18,dz))*(1.-smoothstep(.04,.27,diff));
+   rgb=mix(rgb,past,weight*trust);
+  }
+ }
+ color=vec4(encode(rgb),z/8.);
+}`)
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))fail(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+const loc=k=>gl.getUniformLocation(program,k),vec=(k,v)=>gl.uniform3fv(loc(k),v)
+const T=gl.TEXTURE_3D,N=128,data=new Uint8Array(N**3*2)
+gl.bindTexture(T,gl.createTexture())
+for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(T,key,gl.LINEAR)
+for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(T,key,gl.CLAMP_TO_EDGE)
+// Repeatable vector noise, smoothed on the GPU by trilinear interpolation.
+gl.activeTexture(gl.TEXTURE4)
+gl.bindTexture(T,gl.createTexture())
+gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+let rng=1847
+const vectors=Uint8Array.from({length:32**3*3},()=>{
+ rng=(Math.imul(rng,1664525)+1013904223)>>>0
+ return rng>>>24
+})
+gl.texImage3D(T,0,gl.RGB8,32,32,32,0,gl.RGB,gl.UNSIGNED_BYTE,vectors)
+gl.uniform1i(loc('flow'),4)
+gl.activeTexture(gl.TEXTURE0)
+const shadow=new Uint8Array(64**3)
+gl.activeTexture(gl.TEXTURE5)
+gl.bindTexture(T,gl.createTexture())
+gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(T,k,gl.CLAMP_TO_EDGE)
+gl.uniform1i(loc('shadowGrid'),5)
+gl.activeTexture(gl.TEXTURE0)
+let seed=18
+function shape(){
+ let state=seed,rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+ const noise=Float32Array.from({length:32768},()=>rand()-.5)
+ function sample(x,y,z){
+  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z)
+  x-=i;y-=j;z-=k
+  x*=x*(3-2*x);y*=y*(3-2*y);z*=z*(3-2*z)
+  let a=(i+j*31+k*997)&32767
+  function line(n){return noise[n&32767]*(1-x)+noise[(n+1)&32767]*x}
+  return (line(a)*(1-y)+line(a+31)*y)*(1-z)+(line(a+997)*(1-y)+line(a+1028)*y)*z
+ }
+ data.fill(0)
+ const family=$('#family').selectedIndex
+ gl.uniform1f(loc('detail'),[.115,.11,.046,.023,.052,.09,.055,.092][family])
+ // Rasterize the union of ellipsoids, then erode it once per voxel.
+ function cell(cx,cy,cz,w,h,d){
+  const low=(c,r)=>Math.max(1,Math.floor((1+c-r)*N/2)),high=(c,r)=>Math.min(N-1,Math.ceil((1+c+r)*N/2))
+  for(let k=low(cz,d);k<high(cz,d);k++)
+   for(let j=low(cy,h);j<high(cy,h);j++)
+    for(let i=low(cx,w);i<high(cx,w);i++){
+     const a=2*(i+N*(j+N*k)),q=1-((2*i/N-1-cx)/w)**2-((2*j/N-1-cy)/h)**2-((2*k/N-1-cz)/d)**2
+     data[a]=Math.max(data[a],q*255)
+    }
+ }
+ if(family===3||family===6)for(let i=0;i<4;i++)cell(.03*i,-.32+.19*i,0,.52+.11*i,.14,.5+.11*i)
+ if(family===4||family===1)cell(0,family===4?.31:.53,0,.96,.24,.84)
+ if(family===0||family===1)cell(0,.01,0,.49,family===1?.71:.55,.48)
+ for(let i=0;i<64;i++){
+  const x=rand()*1.5-.75,z=rand()*1.2-.6,r=.14+rand()*.28
+  switch(family){
+   case 0:case 1:{const h=r*(1.55-Math.abs(x))*(family?1.26:1);cell(x*.87,h-.42+rand()*.1,z*.73,r,h,r);break}
+   case 2:cell(x*.6,.34*x+rand()*.3-.16,z,.49,.024,.044);break
+   case 4:cell(x,.17,z,.18,r,.18);break
+   case 5:cell(x,Math.sin(z*12)*.08,z,.21,r*.56,.16);break
+   case 7:cell(x,-.29+rand()**4*.39,z,r,r*.79,r)
+  }
+ }
+ for(let a=0;a<data.length;a+=2)if(data[a]){
+  const n=a/2,x=n%N,y=(n>>7)%N,z=n>>14
+  let v=data[a]/255-(family===0?.39:.29)
+  for(let f=.065,g=family===3?.34:1.21;f<1;f*=2.07,g*=.58)v+=g*sample(x*f,y*f,z*f)
+  const edge=Math.min(x,y,z,N-x,N-y,N-z)/9
+  data[a]=255*Math.max(0,Math.min(1,v*2.7,edge))
+ }
+ // Choose discharge origins in occupied voxels, biased towards the visible half.
+ origins=[]
+ for(let i=0;i<1800;i++){
+  const n=Math.floor(rand()*N**3)
+  if(data[n*2]>110)origins.push([(n%N)/64-1,((n>>7)%N)/64-1,(n>>14)/64-1])
+ }
+ origins.sort((a,b)=>b[2]-a[2])
+ illuminate()
+}
+const lights=[
+ [[.85,.56,-.52],[2,1.27,.68],[.048,.17,.37],[1,.59,.32]],
+ [[-.6,1,.4],[1.9,1.94,2],[.035,.18,.46],[.51,.76,1]],
+ [[-.63,.17,-1],[2.5,.61,.21],[.056,.038,.16],[1,.29,.12]],
+ [[.68,.64,-1],[.28,.4,.72],[.003,.009,.038],[.046,.094,.21]],
+ [[.16,.19,-1],[1.2,1.4,1.65],[.029,.11,.21],[.48,.65,.72]],
+ [[-.9,.24,.1],[1.6,.68,.59],[.11,.16,.34],[1,.48,.38]],
+ [[.62,.21,-.85],[.065,.083,.15],[.003,.006,.02],[.037,.053,.092]],
+ [[.211,.154,-1],[1.68,.94,.46],[.012,.036,.088],[.16,.075,.047]]
+]
+const volume=new Uint8Array(N**3*4)
+let diffuse=new Float32Array(N**3),scratch=new Float32Array(N**3)
+function lightingVolume(){
+ // Vertical transmittance and the initial source for indirect sunlight.
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+  let column=0
+  for(let y=N-1;y>=0;y--){
+   const i=x+N*(y+N*z),rho=data[2*i]/255,tau=data[2*i+1]*12/255
+   volume[4*i]=data[2*i]
+   volume[4*i+1]=data[2*i+1]
+   volume[4*i+2]=255*Math.exp(-.16*(column+rho*.5))
+   column+=rho
+   diffuse[i]=rho*Math.exp(-tau*.45)
+  }
+ }
+ // Spread illumination across neighbouring voxels at increasingly wide radii.
+ for(const d of [1,2,4,7]){
+  const dy=N*d,dz=N*dy
+  for(let z=0;z<N;z++)for(let y=0;y<N;y++){
+   let i=N*(y+N*z)
+   for(let x=0;x<N;x++,i++){
+    const sum=(x>=d?diffuse[i-d]:0)+(x<N-d?diffuse[i+d]:0)
+      +(y>=d?diffuse[i-dy]:0)+(y<N-d?diffuse[i+dy]:0)
+      +(z>=d?diffuse[i-dz]:0)+(z<N-d?diffuse[i+dz]:0)
+    scratch[i]=.34*diffuse[i]+.11*sum
+   }
+  }
+  ;[diffuse,scratch]=[scratch,diffuse]
+ }
+ for(let i=0;i<diffuse.length;i++)volume[4*i+3]=255*Math.min(1,diffuse[i]*2.2)
+}
+function illuminate(){
+ const [dir,tint,zenith,horizon]=lights[lighting.selectedIndex]??lights[1]
+ const sun=dir.map(n=>n/Math.hypot(...dir))
+ for(const [k,v] of Object.entries({sun,tint,zenith,horizon}))vec(k,v)
+ // Optical depth along the light direction in voxel units.
+ const [dx,dy,dz]=sun.map(n=>n*1.5)
+ for(let a=0;a<data.length;a+=2){
+  const probe=(a & (2|256|32768))===0
+  if(!probe && !data[a] && !data[a-2] && !data[a+2] && !data[a-256] && !data[a+256] && !data[a-32768] && !data[a+32768])continue
+  let n=a/2,x=n%N+.5,y=(n>>7)%N+.5,z=(n>>14)+.5,s=data[a]*.5
+  while(s<5021){
+   x+=dx;y+=dy;z+=dz
+   if(x<0||y<0||z<0||x>=N||y>=N||z>=N)break
+   s+=data[2*((x|0)+N*((y|0)+N*(z|0)))]
+  }
+  const opticalDepth=s*26*1.5*2/N/255
+  data[a+1]=Math.min(255,opticalDepth*255/12)
+  if(probe)shadow[(n>>1&63)+64*(n>>8&63)+4096*(n>>15)]=255*Math.exp(-opticalDepth)
+ }
+ gl.activeTexture(gl.TEXTURE5)
+ gl.texImage3D(T,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,shadow)
+ gl.activeTexture(gl.TEXTURE0)
+ lightingVolume()
+ gl.texImage3D(T,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,volume)
+ dirty=true
+}
+let yaw=0,pitch=.06,distance=2.86,playing=true,dirty=true,time=0,last=0,drag
+const route=$('#path')
+let elapsed=0,base
+function free(){route.selectedIndex=0}
+function play(on){
+ playing=on
+ $('#play').textContent=on?'Pause':'Lecture'
+}
+route.onchange=()=>{
+ elapsed=0
+ base={yaw,pitch,distance}
+ if(route.selectedIndex)play(true)
+ dirty=true
+}
+function move(dt){
+ const mode=route.selectedIndex
+ if(!mode)return
+ elapsed+=dt
+ const angle=elapsed*2*Math.PI/[1,36,26,22][mode]
+ const ease=(1-Math.cos(angle))/2
+ if(mode===1){
+  yaw=base.yaw+angle
+  pitch=base.pitch+(.32-base.pitch)*ease
+ }else if(mode===2){
+  yaw=base.yaw+1.35*Math.sin(angle)
+  pitch=base.pitch+(1.13-base.pitch)*ease
+  distance=base.distance+(1.8-base.distance)*ease
+ }else{
+  yaw=base.yaw+.42*Math.sin(angle)
+  pitch=base.pitch+(-.07-base.pitch)*ease
+  distance=base.distance+(.07-base.distance)*ease
+ }
+}
+const homeDistance=()=>$("#family").selectedIndex===1?3.56:2.86
+$("#family").onchange=()=>{
+ if(!route.selectedIndex&&(distance===2.86||distance===3.56))distance=homeDistance()
+ shape()
+}
+const lighting=$('#light'),hour=$('#hour'),storm=$('#storm')
+let minutes=1010,origins=[],nextBolt=0,boltTime=-10,boltIndex=0,priorFlash=0
+function setStorm(enabled){
+ storm.setAttribute('aria-pressed',String(enabled))
+ boltTime=-10
+ nextBolt=time+.8
+ dirty=true
+}
+storm.onclick=()=>setStorm(storm.getAttribute('aria-pressed')!=='true')
+lighting.onchange=()=>{
+ $('#clock').hidden=lighting.selectedIndex!==8
+ setStorm(lighting.selectedIndex===6&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ illuminate()
+}
+hour.oninput=()=>{minutes=Number(hour.value);dirty=true}
+const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+function smooth(t){
+ t=Math.min(1,Math.max(0,t))
+ return t*t*(3-2*t)
+}
+function updateSun(){
+ const angle=(minutes/720-.5)*Math.PI
+ const elevation=Math.sin(angle)
+ const day=smooth((elevation+.19)/.28),high=smooth(elevation/.8)
+ // Opposite moon takes over after twilight, while the direct beam is dark.
+ const night=elevation<-.10
+ const dir=[-.88*Math.cos(angle),elevation,-.51]
+ vec('sun',dir.map(v=>v*(night?-1:1)/Math.hypot(...dir)))
+ const direct=night?smooth((-elevation-.10)/.32):smooth((elevation+.10)/.2)
+ vec('tint',(night?[.13,.185,.34]:blend([2.35,.61,.17],[1.84,1.95,2.1],high)).map(v=>v*direct))
+ vec('zenith',blend([.002,.005,.021],blend([.07,.041,.14],[.032,.19,.52],high),day))
+ vec('horizon',blend([.032,.055,.13],blend([1,.32,.115],[.53,.81,1],high),day))
+ const n=Math.floor(minutes)
+ hour.value=n
+ $('#stamp').textContent=[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(' h ')
+}
+function weather(){
+ const solar=lighting.selectedIndex===8
+ gl.uniform1i(loc('solar'),solar)
+ if(solar)updateSun()
+ if(storm.getAttribute('aria-pressed')==='true'&&time>=nextBolt){
+  boltTime=time
+  boltIndex++
+  nextBolt=time+4+2.6*(.5+.5*Math.sin(boltIndex*17+seed))
+  const index=(boltIndex*43+seed)%Math.max(1,Math.ceil(origins.length*.45))
+  vec('strike',origins[index]??[0,0,0])
+ }
+ const age=time-boltTime
+ const flash=age<1.6?smooth(age/.12)*Math.exp(-3.9*Math.max(0,age-.12)):0
+ gl.uniform1f(loc('flash'),flash)
+ const changed=Math.abs(flash-priorFlash)>.004
+ priorFlash=flash
+ return changed
+}
+$('#seed').onclick=e=>{e.target.textContent='↻　Graine '+(++seed);shape()}
+$('#mist').oninput=$('#cut').oninput=()=>dirty=true
+$('#play').onclick=()=>play(!playing)
+$('#reset').onclick=()=>{free();yaw=0;pitch=.06;distance=homeDistance();$('#cut').value=0;dirty=true}
+function cinema(){
+ const on=document.body.classList.toggle('cinema')
+ if(on){
+  document.activeElement?.blur()
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})
+ }else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+}
+$('#cinema').onclick=cinema
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement)document.body.classList.remove('cinema')
+})
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.key.toLowerCase()==='c'||(e.key==='Escape'&&document.body.classList.contains('cinema')))cinema()
+ if(e.code==='Space'&&document.body.classList.contains('cinema')){e.preventDefault();play(!playing)}
+})
+let startTouch
+canvas.onpointerdown=e=>{startTouch=e;canvas.setPointerCapture(e.pointerId);drag=e}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ free()
+ yaw-=(e.clientX-drag.clientX)*.008
+ pitch=Math.min(1.49,Math.max(-1.49,pitch+(e.clientY-drag.clientY)*.008))
+ drag=e;dirty=true
+}
+canvas.onpointerup=e=>{
+ if(startTouch&&Math.hypot(e.clientX-startTouch.clientX,e.clientY-startTouch.clientY)<5&&document.body.classList.contains('cinema'))cinema()
+ drag=startTouch=null
+}
+canvas.onpointercancel=()=>drag=startTouch=null
+canvas.onwheel=e=>{free();distance=Math.min(6,Math.max(.05,distance*Math.exp(.001*e.deltaY)));dirty=true}
+$('#save').onclick=()=>{const a=document.createElement('a');a.download='strates-'+seed+'.png';a.href=canvas.toDataURL();a.click()}
+const hdr=gl.getExtension('EXT_color_buffer_float')
+const tex=gl.TEXTURE_2D,fb=gl.FRAMEBUFFER
+function target(){
+ const texture=gl.createTexture(),buffer=gl.createFramebuffer()
+ gl.bindTexture(tex,texture)
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,k,gl.LINEAR)
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(tex,k,gl.CLAMP_TO_EDGE)
+ gl.bindFramebuffer(fb,buffer)
+ gl.framebufferTexture2D(fb,gl.COLOR_ATTACHMENT0,tex,texture,0)
+ return {texture,buffer}
+}
+let previous=target(),current=target(),glow=target(),temp=target()
+let oldEye,oldDir,samples=0,refresh=false
+$('#bloom').oninput=()=>refresh=true
+for(const [i,name] of ['field','history','source','blur'].entries())gl.uniform1i(loc(name),i)
+function render(pass,out,h=null,s=null,b=null){
+ const {width,height,buffer}=out
+ gl.bindFramebuffer(fb,buffer??null)
+ gl.viewport(0,0,width,height)
+ gl.uniform2f(loc('outputSize'),width,height)
+ gl.uniform1i(loc('pass'),pass)
+ for(const [unit,input] of [h,s,b].entries()){
+  gl.activeTexture(gl.TEXTURE1+unit)
+  gl.bindTexture(tex,input?.texture??null)
+ }
+ gl.activeTexture(gl.TEXTURE0)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+}
+window.onresize=()=>{
+ const scale=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+ canvas.width=Math.max(1,innerWidth*scale);canvas.height=Math.max(1,innerHeight*scale)
+ for(const t of [previous,current,glow,temp]){
+  const divisor=t===glow||t===temp?4:1
+  t.width=Math.ceil(canvas.width/divisor);t.height=Math.ceil(canvas.height/divisor)
+  gl.bindTexture(tex,t.texture)
+  gl.texImage2D(tex,0,hdr?gl.RGBA16F:gl.RGBA8,t.width,t.height,0,gl.RGBA,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null)
+  gl.bindFramebuffer(fb,t.buffer)
+  if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE)fail('Tampon WebGL indisponible')
+ }
+ gl.uniform2f(loc('size'),canvas.width,canvas.height);dirty=true
+}
+function draw(ms){
+ const dt=Math.min(.1,(ms-last)/1000)
+ last=ms
+ if(playing){time+=dt;move(dt);if(lighting.selectedIndex===8)minutes=(minutes+dt*12)%1440}
+ if(dirty)samples=0
+ if(playing||samples<8){
+  const strikeChanged=weather()
+  const c=Math.cos(pitch)
+  const dir=[-c*Math.sin(yaw),-Math.sin(pitch),-c*Math.cos(yaw)]
+  const eye=dir.map(n=>-distance*n)
+  vec('eye',eye);vec('direction',dir)
+  vec('oldEye',oldEye??eye);vec('oldDir',oldDir??dir)
+  gl.uniform1f(loc('weight'),strikeChanged?0:Math.min(samples/(samples+1),playing?Math.exp(-dt*8):.875))
+  gl.uniform1f(loc('offset'),(samples*.61803398875)%1)
+  gl.uniform1f(loc('mist'),$('#mist').value/100)
+  gl.uniform1f(loc('time'),time);gl.uniform1f(loc('cut'),$('#cut').value/100)
+  render(0,current,previous)
+  oldEye=eye;oldDir=dir
+  ;[current,previous]=[previous,current]
+  samples++;dirty=false
+  render(1,glow,null,previous)
+  render(2,temp,null,glow)
+  render(3,glow,null,temp)
+  refresh=true
+ }
+ if(refresh){
+  gl.uniform1f(loc('gain'),$('#bloom').value/100)
+  render(4,canvas,null,previous,glow)
+  refresh=false
+ }
+ requestAnimationFrame(draw)
+}
+window.onresize();shape();draw(0)
+</script></html>
