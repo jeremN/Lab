@@ -110,7 +110,7 @@ function createWildlife(){
     draw(x,z,s.a+.08*sin(t*4+j),t+j,j%3===0?gold:i%2?silver:blue,1-j*.044)
    }
   }
-  fish.material.opacity=(.83-.48*night)*(1-sea.storm)
+  fish.material.opacity=(.83-.48*night)*(1-sea.storm)*(shoreView?.36:1)
   fishGeo.setDrawRange(0,used);fish.visible=used>0
   positions.needsUpdate=colors.needsUpdate=true
  }

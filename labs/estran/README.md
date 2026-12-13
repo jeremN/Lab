@@ -1,8 +1,17 @@
-# Estran 2.4 · Atelier de sable
+# Estran 2.5 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Immersion · 2.5
+
+Toucher **l’œil**, à côté de la pause. La caméra descend au niveau du rivage et les outils s’effacent. Glisser horizontalement pour tourner autour du centre de la carte, verticalement pour incliner la vue. Pincer ou utiliser la molette pour approcher. Le curseur **Hauteur** règle la distance au-dessus du sable ou de l’eau. **Atelier** ou Échap rétablit le cadrage précédent.
+
+- **Soir** oriente la vue vers le couchant, choisit un ciel clair et fixe l’heure à 17 h 38. Ces réglages restent actifs après le retour à l’atelier. Toucher l’heure pour relancer le cycle ou changer la météo.
+- Les reflets de lumière sur l’eau et le sable humide suivent le soleil. Le profil Fluide conserve le dégradé du ciel et le disque solaire, avec moins de détails dans le ciel.
+- Le bouton photo fonctionne aussi depuis la vue basse. Pour photographier le fort au coucher du soleil, choisir **Menu → Fort des marées**, puis **œil → Soir** et l’appareil photo.
+- Avec des écouteurs, essayer **Menu → Cascade des pins**. Activer le son puis tourner autour de la source. La balance stéréo suit la caméra et le niveau du ruisseau dépend de la distance à la source active la plus proche. La sortie reste mono quand le navigateur ne propose pas de panoramique stéréo.
 
 ## Architecture · 2.4
 
@@ -98,7 +107,7 @@ Dans **Lisser → Aplanir**, glisser depuis un point de référence pour reprodu
 
 Toucher l’heure sous la marée pour ouvrir Ambiance. Le cycle complet dure quatre minutes. Déplacer le curseur pour fixer l’heure. Les ombres suivent le soleil et les fenêtres des tours s’allument la nuit. En météo variable, le ciel évolue toutes les 32 secondes. La pluie humidifie le terrain et remplit progressivement les creux. Les points bas sont repérés en calculant le seuil le plus bas accessible depuis chaque case jusqu’à la mer, en tenant compte des murs. Les pentes drainées absorbent la pluie. Les enceintes entièrement murées ont une limite de 0,85 unité de profondeur ajoutée par la pluie. Le calcul du seuil est renouvelé après les travaux et, en cas d’érosion continue, une fois par seconde.
 
-Activer les sons du rivage pour entendre le ressac, le vent et la pluie synthétisés avec Web Audio. Le bouton haut-parleur coupe ou réactive le son. Quitter ou masquer l’onglet arrête les sons. Au retour, toucher le haut-parleur pour les relancer.
+Activer les sons du rivage pour entendre le ressac, les sources, le vent et la pluie synthétisés avec Web Audio. Le bouton haut-parleur coupe ou réactive le son. Quitter ou masquer l’onglet arrête les sons. Au retour, toucher le haut-parleur pour les relancer.
 
 L’appareil photo ou la touche P fige la scène. Glisser pour tourner, pincer ou utiliser la molette pour zoomer. Enregistrer le PNG exporte la vue à la résolution de rendu sans les commandes. Retour, P ou Échap réactive l’outil précédent.
 

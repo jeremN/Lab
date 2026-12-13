@@ -115,9 +115,10 @@ function createAmbiance(){
   const night=1-T.MathUtils.smoothstep(elevation,-.4,.02)
   const dusk=(1-T.MathUtils.smoothstep(Math.abs(elevation),0,.52))*(1-cloud)
   const u=water.material.uniforms
+  paintSky(angle,elevation)
   u.cloud.value=cloud;u.night.value=night;u.dusk.value=dusk
   skyLight.color.copy(clearSky).lerp(pink,dusk).lerp(grey,cloud).lerp(blue,night)
-  skyLight.intensity=(1.82-.35*dusk-1.24*night)*(1-.18*rain)
+  skyLight.intensity=(1.82+.07*dusk-1.24*night)*(1-.18*rain)
   sun.color.copy(dayColor).lerp(sunset,dusk).lerp(moon,night)
   sun.intensity=(2.38-1.57*night)*(1-.84*cloud)
   windows.emissiveIntensity=night*1.6
@@ -128,7 +129,8 @@ function createAmbiance(){
   // Reuse the shadow map between small changes in sun direction.
   if(Math.abs(shadowAngle-angle)>(graphics.level===0?.055:.015)){
    shadowAngle=angle
-   sun.position.set(-7*cos(angle)+8*sin(angle),4+6*Math.abs(elevation),3-5*sin(angle))
+   sun.position.copy(u.solar.value).multiplyScalar(10)
+   sun.position.y=3+7*Math.abs(elevation)
    renderer.shadowMap.needsUpdate=true
   }
  }
@@ -176,16 +178,20 @@ function shoreAudio(){
  const master=context.createGain()
  master.gain.value=0
  master.connect(context.destination)
- function layer(hz,offset){
+ const surfPan=context.createStereoPanner?.(),streamPan=context.createStereoPanner?.()
+ surfPan?.connect(master);streamPan?.connect(master)
+ function layer(hz,offset,pan){
   const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain()
   source.buffer=buffer;source.loop=true
   filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.75
-  source.connect(filter).connect(gain).connect(master)
+  gain.gain.value=0
+  source.connect(filter).connect(gain).connect(pan||master)
   sources.push(source)
   source.start(0,offset)
   return gain.gain
  }
- const surf=layer(340,0),wind=layer(125,2),rainfall=layer(4300,4)
+ const surf=layer(340,0,surfPan),stream=layer(1780,3,streamPan),wind=layer(125,2),rainfall=layer(4300,4)
+ let nextMix=0
  return {resume:()=>context.resume(),stop(){
   master.disconnect()
   for(const source of sources){source.stop();source.disconnect()}
@@ -193,7 +199,13 @@ function shoreAudio(){
  },update(volume,cloud,rain){
   const t=context.currentTime
   master.gain.setTargetAtTime(volume,t,.05)
-  surf.setTargetAtTime(.32+.16*sin(.88*t)+.06*sin(1.43*t),t,.13)
+  if(t<nextMix)return
+  nextMix=t+.09
+  const mix=shoreMix()
+  surfPan?.pan.setTargetAtTime(mix.surfPan,t,.12)
+  streamPan?.pan.setTargetAtTime(mix.streamPan,t,.12)
+  stream.setTargetAtTime(mix.streamGain*(.9+.1*sin(t*4.8)),t,.12)
+  surf.setTargetAtTime(mix.surfGain*(.32+.16*sin(.88*t)+.06*sin(1.43*t)),t,.13)
   wind.setTargetAtTime(.14+cloud*(.38+.12*sin(.57*t)),t,.15)
   rainfall.setTargetAtTime(.19*rain,t,.1)
  }}

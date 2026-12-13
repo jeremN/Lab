@@ -1,0 +1,133 @@
+'use strict'
+// Sky, water and wet sand share the same solar direction and twilight.
+function horizon(){
+ const u=water.material.uniforms
+ const sky=new T.Mesh(new T.SphereGeometry(135,32,16),new T.ShaderMaterial({
+  uniforms:u,side:T.BackSide,depthWrite:false,
+  vertexShader:`varying vec3 ray;
+   void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 ray;
+   uniform vec3 solar;
+   uniform float night,dusk,cloud,t;
+   uniform bool simple;
+   float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+   float haze(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+   }
+   void main(){
+    vec3 d=normalize(ray);
+    float h=max(0.,d.y);
+    float v=smoothstep(.0,.68,h);
+    vec3 c=mix(vec3(1.,.945,.81),vec3(.12,.59,.86),sqrt(v));
+    vec3 sunset=mix(vec3(1.,.64,.32),vec3(.93,.34,.36),smoothstep(.0,.23,h));
+    sunset=mix(sunset,vec3(.24,.23,.55),smoothstep(.1,.59,h));
+    c=mix(c,sunset,dusk);
+    c=mix(c,mix(vec3(.18,.28,.5),vec3(.025,.046,.16),sqrt(v)),night);
+    float r=distance(d,solar);
+    c+=vec3(1.,.61,.2)*exp(-r*4.)*(.25+.68*dusk);
+    c=mix(c,vec3(1.,.98,.8),1.-smoothstep(.043,.046,r));
+    if(!simple){
+     vec2 q=d.xz/(h+.13)*vec2(1.7,2.4)+t*.008;
+     float f=.62*haze(q)+.26*haze(2.4*q)+.12*haze(5.2*q);
+     float wisps=smoothstep(.46-.21*cloud,.79,f)*smoothstep(.005,.15,h);
+     c=mix(c,mix(vec3(1.,.99,.91),vec3(1.,.75,.61),dusk)*(.98-.8*night),wisps*.72);
+     c+=night*smoothstep(.998,1.,hash(floor(d.xz/(h+.35)*260.)))*smoothstep(.08,.38,h);
+    }
+    c=mix(c,vec3(.57,.66,.72)*(.99-.74*night),cloud*.82);
+    gl_FragColor=vec4(c,1.);
+   }`
+ }))
+ sky.renderOrder=-5;scene.add(sky)
+ return (angle,elevation)=>{
+  const v=u.solar.value
+  v.set(-.69*sin(angle)-.3*elevation,elevation,-.75*sin(angle)+.12*elevation).normalize()
+  sky.position.copy(camera.position)
+  sky.visible=shoreView||pitch<.53
+ }
+}
+function sandFilm(){
+ const film=new T.BufferAttribute(new Float32Array(N*N),1)
+ groundGeom.setAttribute('film',film)
+ sand.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float film;varying float damp;varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n damp=film;site=position;')
+  const u=water.material.uniforms
+  Object.assign(shader.uniforms,{solar:u.solar,twilight:u.dusk,dark:u.night})
+  shader.fragmentShader='varying float damp;varying vec3 site;uniform vec3 solar;uniform float twilight,dark;\n'+shader.fragmentShader
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.24,damp);')
+   .replace('#include <opaque_fragment>',`
+    vec3 viewRay=normalize(site-cameraPosition);
+    float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+    float shine=pow(max(0.,dot(reflect(viewRay,vec3(0.,1.,0.)),solar)),32.);
+    outgoingLight+=damp*(1.-dark)*(.28*edgeLight*mix(vec3(.53,.8,1.),vec3(1.,.48,.23),twilight)+shine*vec3(.68,.35,.11));
+    #include <opaque_fragment>`)
+ }
+ return film
+}
+// The beach view keeps its own orbit. Closing it restores the editing camera.
+let shoreView=false,shoreRange=9,tilt=.12,previousView
+function shoreCamera(){
+ const x=centerX+shoreRange*sin(yaw),z=centerZ+shoreRange*cos(yaw)
+ let surface=sea.level
+ if(Math.abs(x)<8&&Math.abs(z)<8-sea.margin*step)surface=height(x,z)+height(x,z,sea.depth)
+ else if(board)surface=0
+ const y=surface+Number($('#eyeHeight').value)/100
+ camera.position.set(x,y,z)
+ camera.lookAt(x-sin(yaw),y+Math.tan(tilt),z-cos(yaw))
+ camera.updateMatrixWorld()
+}
+function beachMode(on){
+ if(on===shoreView||action)return
+ shoreView=on
+ if(on){
+  previousView={yaw,centerX,centerZ,tool}
+  centerX=centerZ=0
+  shoreRange=camera.aspect<.8?19:12
+  tilt=camera.aspect<.8?.08:.11
+  choose('orbit')
+ }else{
+  yaw=previousView.yaw;centerX=previousView.centerX;centerZ=previousView.centerZ
+  choose(previousView.tool)
+ }
+ document.body.classList.toggle('shore',on)
+ $('#eye').setAttribute('aria-pressed',String(on))
+ cameraView()
+}
+function installView(){
+ $('#eye').onclick=()=>beachMode(!shoreView)
+ $('#leaveShore').onclick=()=>beachMode(false)
+ $('#eyeHeight').oninput=cameraView
+ $('#sunset').onclick=()=>{
+  $('#weather').value='clear'
+  $('#hour').value=1058
+  $('#hour').oninput()
+  yaw=camera.aspect<.8?.63:.44;cameraView()
+ }
+}
+
+// Weight shallow water by distance, in the camera's horizontal stereo basis.
+// The nearest running spring has a separate, higher-frequency stream.
+function shoreMix(){
+ const eye=camera.position,rightX=cos(yaw),rightZ=-sin(yaw)
+ let sum=0,balance=0,nearest=Infinity,streamPan=0,streamGain=0
+ for(let row=sea.margin+1;row<N-sea.margin-1;row+=4){
+  for(let col=1;col<N-1;col+=4){
+   const i=row*N+col,d=sea.depth[i]
+   if(d<.003||d>.42)continue
+   const x=verts.getX(i)-eye.x,z=verts.getZ(i)-eye.z
+   const weight=1/(.4+x*x+z*z)
+   sum+=weight
+   balance+=weight*(x*rightX+z*rightZ)*Math.sqrt(weight)
+  }
+ }
+ for(const s of sea.sources){
+  if(sea.blocked[s.i])continue
+  const x=verts.getX(s.i)-eye.x,z=verts.getZ(s.i)-eye.z
+  const distance=hypot(x,z,height(verts.getX(s.i),verts.getZ(s.i))-eye.y)
+  if(distance>=nearest)continue
+  nearest=distance
+  streamPan=clamp((x*rightX+z*rightZ)*.34,-.94,.94)
+  streamGain=(.23+2*s.rate)/(1+.095*distance)
+ }
+ return {surfPan:sum?clamp(balance/sum*1.7,-.85,.85):0,surfGain:Math.min(1,.17*sum),streamPan,streamGain}
+}

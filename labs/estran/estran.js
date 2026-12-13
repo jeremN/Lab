@@ -46,6 +46,7 @@ const grain=new T.DataTexture(pixels,256,256)
 grain.wrapS=grain.wrapT=T.RepeatWrapping
 grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.repeat.set(10,10);grain.needsUpdate=true
 const sand=new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:1})
+const film=sandFilm()
 const ground=new T.Mesh(groundGeom,sand)
 ground.receiveShadow=ground.castShadow=true
 scene.add(ground)
@@ -66,6 +67,7 @@ function updateWater(){
   c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
   if(sea.mud[i])c.lerp(clay,sea.mud[i]*(.52+.42*sea.moisture[i]))
   const packed=sea.compaction[i]
+  film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
   const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
   current.setX(i,d>.002?Math.max(current.getX(i)*.83,flow):0)
@@ -73,7 +75,7 @@ function updateWater(){
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
- current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
+ film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
 function updateGround(){
  sandSides()
@@ -95,10 +97,10 @@ function updateGround(){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`varying vec2 p;attribute float waterDepth,current;varying float flow;varying float depth;
  void main(){flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far;uniform float t,night,dusk,cloud;
+ fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -126,9 +128,14 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
   c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+breaker*(.32+.68*foamNoise),0.,1.));
   float glint=smoothstep(.57,.98,spec);
-  float reflection=exp(-.19*pow(abs(p.x+.5*p.y+n-.5),2.));
+  vec2 look=p-cameraPosition.xz;
+  float alignment=dot(look/max(.001,length(look)),solar.xz);
+  float reflection=pow(max(0.,alignment),56.);
+  float horizon=1.-smoothstep(.0,.28,cameraPosition.y/max(.01,length(look)));
+  c=mix(c,vec3(.39,.73,.85),.29*horizon);
   c=mix(c,c*vec3(.82,.61,.72)+vec3(.17,.02,.08),dusk);
-  c+=dusk*reflection*(.18+glint)*vec3(1.,.51,.18);
+  c=mix(c,vec3(.96,.43,.32),dusk*horizon*.63);
+  c+=dusk*reflection*(.18+glint+smoothstep(.6,.9,spec))*vec3(1.,.64,.26);
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
   gl_FragColor=vec4(c,clamp(.37+.7*smoothstep(.0,.48,depth)+foam,.35,1.));
@@ -725,17 +732,22 @@ for(const id of ['clear','demo'])$('#'+id).onclick=()=>{
  restore({h:original,items:id==='demo'?demo():[]});$('#home').click()
  remember(before);$('#help').close()
 }
+const paintSky=horizon()
 let photoDirty=true
 function cameraView(){
  photoDirty=true
+ const field=shoreView&&camera.aspect<.8?52:36
+ if(camera.fov!==field){camera.fov=field;camera.updateProjectionMatrix()}
+ if(shoreView){shoreCamera();hidePreview();return}
  const d=distance*Math.max(1,.98/camera.aspect)
  const y=board ? .5-1.6*clamp((distance-15)/20,0,1):.67
  camera.position.set(centerX+d*sin(yaw)*cos(pitch),d*sin(pitch)+y,centerZ+d*cos(yaw)*cos(pitch))
  camera.lookAt(centerX,y,centerZ);camera.updateMatrixWorld()
  hidePreview()
 }
-$('#home').onclick=()=>{centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
-function zoom(f){distance=clamp(distance*f,6,board?44:30);cameraView()}
+installView()
+$('#home').onclick=()=>{beachMode(false);centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
+function zoom(f){if(shoreView){shoreRange=clamp(shoreRange*f,.6,24);cameraView();return}distance=clamp(distance*f,6,board?44:30);cameraView()}
 const graphics=graphicsProfile()
 window.onresize=()=>{
  graphics.resize()
@@ -860,7 +872,7 @@ canvas.onpointerdown=e=>{
  pointers.set(e.pointerId,e)
  if(pointers.size>1||e.button!==0||e.shiftKey||tool==='orbit'){
   if(action?.changed)restore(action.before)
-  const pan=e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan')
+  const pan=!shoreView&&(e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan'))
   action={camera:gesture(),pan};hidePreview();return
  }
  const p=hit(e)
@@ -883,7 +895,8 @@ canvas.onpointermove=e=>{
    centerZ=clamp(centerZ+dx*sin(yaw)-dz*cos(yaw),-maxZ,maxZ)
   }else{
    yaw-=(g.x-a.x)*.008
-   pitch=clamp(pitch+(g.y-a.y)*.007,.25,1.48)
+   if(shoreView)tilt=clamp(tilt+(g.y-a.y)*.004,-.65,.78)
+   else pitch=clamp(pitch+(g.y-a.y)*.007,.25,1.48)
   }
   zoom(a.d&&g.d?a.d/g.d:1);action.camera=g;return
  }
@@ -985,6 +998,7 @@ window.onkeydown=e=>{
  if(e.code==='Space'&&!ambiance.photo&&!e.repeat&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){
   e.preventDefault();$('#freeze').click();return
  }
+ if(e.key==='Escape'&&shoreView&&!ambiance.photo){beachMode(false);return}
  if(e.key==='Escape'&&anchor){$('#stopChain').click();return}
  if(e.key.toLowerCase()==='p'||(ambiance.photo&&e.key==='Escape')){
   $(ambiance.photo?'#back':'#photo').click();return
@@ -1033,6 +1047,7 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
+ if(shoreView)shoreCamera()
  moveBridges(dt)
  animateLife(elapsed,dt)
  if(!paused)effects.tick(dt)
