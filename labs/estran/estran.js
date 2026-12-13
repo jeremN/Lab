@@ -400,13 +400,14 @@ function packed(values){return Array.from(values,v=>Math.round(v*100000)/100000)
 function controls(){
  $('#tide').value=sea.mode
  $('#erosion').checked=sea.erosion
+ $('#loose').checked=sea.loose
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
  $('#level').value=sea.level
 }
 function save(){
  try{
-  const water={phase:sea.phase,mode:sea.mode,erosion:sea.erosion,depth:packed(sea.depth),moisture:packed(sea.moisture)}
+  const water={phase:sea.phase,mode:sea.mode,erosion:sea.erosion,loose:sea.loose,depth:packed(sea.depth),moisture:packed(sea.moisture)}
   localStorage.setItem(key,JSON.stringify({h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
@@ -432,17 +433,43 @@ function place(g,o){
  g.children[0].position.y=(bottom+.96)/2
  g.children[0].scale.y=.96-bottom
 }
+// Render identical static parts together. Keep the originals for picking.
+const batches=[]
+function batchParts(){
+ for(const {mesh} of batches){scene.remove(mesh);mesh.dispose()}
+ batches.length=0
+ const groups=new Map()
+ for(const g of [...decor,...structures.children])for(const part of g.children){
+  if(!part.isMesh||part===g.userData.banner)continue
+  part.visible=true
+  const key=part.geometry.id+'-'+part.material.id
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(part)
+ }
+ for(const parts of groups.values()){
+  if(parts.length<2)continue
+  const mesh=new T.InstancedMesh(parts[0].geometry,parts[0].material,parts.length)
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.frustumCulled=false
+  for(const part of parts)part.visible=false
+  scene.add(mesh);batches.push({mesh,parts})
+ }
+}
 function follow(){
- for(const g of decor)g.position.y=height(g.position.x,g.position.z)
+ for(const g of decor){g.position.y=height(g.position.x,g.position.z);g.updateMatrixWorld(true)}
  structures.children.forEach((g,i)=>place(g,objects[i]))
  structures.updateMatrixWorld(true)
+ for(const {mesh,parts} of batches){
+  for(let i=0;i<parts.length;i++)mesh.setMatrixAt(i,parts[i].matrixWorld)
+  mesh.instanceMatrix.needsUpdate=true
+ }
  renderer.shadowMap.needsUpdate=true
 }
 function rebuild(){
  sea.setWalls(objects,step);updateWater()
  structures.clear()
  for(const o of objects)structures.add(mold(o))
- follow()
+ batchParts();follow()
 }
 function restore(state){
  heights.set(state.h);objects=state.items.slice()
@@ -459,6 +486,7 @@ if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored={h:origi
 restore(stored)
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
+$('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
 $('#sea').onclick=()=>$('#tides').showModal()
 $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)
@@ -487,18 +515,22 @@ const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
 const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})
 const ring=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,depthTest:false}))
+const circleBrush=ring.geometry,squareBrush=new T.RingGeometry(.96*Math.SQRT2,Math.SQRT2,4,1,PI/4)
 ring.rotation.x=-PI/2;ring.renderOrder=10;scene.add(ring)
 let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=.63,distance=17.2
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
 function hidePreview(){ring.visible=false;if(ghost)ghost.visible=false}
+$('#finish').onchange=()=>{$('#hint').textContent=$('#finish').value==='level'?'Étire la hauteur de départ':'Glisse sur le sable'}
 function choose(id){
  tool=id;hidePreview()
  const build=built.includes(id),decorating=decorations.includes(id)
+ $('#finish').hidden=id!=='smooth'
  palette.hidden=!decorating
  if(decorating)palette.value=id
  $('#size').hidden=id==='erase'||id==='orbit'
  $('#rotate').hidden=!decorating&&!['gate','stairs','wall'].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisser pour tourner · Pincer pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
+ if(id==='smooth')$('#finish').onchange()
  for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
 }
@@ -510,10 +542,10 @@ for(const [id,title] of Object.entries(tools)){
 }
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
-$('#rotate').onclick=()=>{angle+=PI/4;hidePreview()}
+$('#rotate').onclick=()=>{angle+=PI/($('#fine').checked?12:4);hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
 $('#redo').onclick=()=>travel(redo,undo)
-$('#menu').onclick=()=>$('#help').showModal()
+$('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
 $('#close').onclick=()=>$('#help').close()
 for(const id of ['clear','demo'])$('#'+id).onclick=()=>{
  const before=snapshot()
@@ -551,16 +583,25 @@ function hit(e){
   return m?{index:structures.children.indexOf(m.object.parent),...m.point}:null
  }
  const p=ray.intersectObject(ground)[0]?.point
+ if(p&&$('#snap').checked){
+  p.x=Math.round(p.x*4)/4;p.z=Math.round(p.z*4)/4
+  p.y=height(p.x,p.z)
+ }
  return p&&hypot(p.x,p.z)<6.65?p:null
 }
 function brush(p){
- const radius=.68*size,copy=tool==='smooth'?heights.slice():heights
+ const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
+ const radius=.68*size,copy=tool==='smooth'&&!level?heights.slice():heights
  for(let z=Math.max(2,Math.floor((p.z+8-radius)/step));z<Math.min(N-2,(p.z+8+radius)/step);z++){
   for(let x=Math.max(2,Math.floor((p.x+8-radius)/step));x<Math.min(N-2,(p.x+8+radius)/step);x++){
-   const i=x+z*N,d=hypot(verts.getX(i)-p.x,verts.getZ(i)-p.z)/radius
+   const i=x+z*N,dx=verts.getX(i)-p.x,dz=verts.getZ(i)-p.z
+   const d=(square?Math.max(Math.abs(dx),Math.abs(dz)):hypot(dx,dz))/radius
    if(d>=1)continue
    const weight=(1-d*d)**2,old=heights[i]
-   if(tool==='smooth'){
+   if(level){
+    const target=action?.start?.y??p.y
+    sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5))
+   }else if(tool==='smooth'){
     let total=0
     for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[i+j*N+k]
     sea.sculpt(i,old+weight*(total/25-copy[i]))
@@ -589,6 +630,7 @@ function preview(p){
   const o=piece(p)
   ghost=mold(o,true);ghost.children.forEach(m=>m.castShadow=false);place(ghost,o);scene.add(ghost)
  }else if(tool!=='orbit'){
+  ring.geometry=tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
   ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='erase'?.32:.68*size)
   ring.material.color.setHex(tool==='erase'?0xff6945:0xffffff)
   ring.visible=true
@@ -675,10 +717,12 @@ window.onkeydown=e=>{
  }else if(e.key.toLowerCase()==='r')$('#rotate').click()
 }
 const ambiance=createAmbiance()
+createLibrary()
 let elapsed=0,last=0,accumulator=0,ticks=0
 function frame(t){
  const dt=Math.min(.15,(t-last)/1000)
  last=t
+ if($('#library').open){requestAnimationFrame(frame);return}
  if(ambiance.photo){
   renderer.render(scene,camera)
   requestAnimationFrame(frame)
@@ -694,7 +738,7 @@ function frame(t){
    sea.step()
    if(++ticks%6===0){
     flowed=true
-    if(sea.shore())eroded=true
+    if(sea.shore(ambiance.rain))eroded=true
     controls()
     if(ticks%600===0&&!action)save()
    }

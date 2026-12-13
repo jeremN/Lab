@@ -112,3 +112,50 @@ test('L’eau contourne un mur trop court et traverse une arche',()=>{
   assert.ok(w.depth[center]>.32)
  }
 })
+test('Pluie progressive dans un bassin isolé, sable humide et rétention après éclaircie',()=>{
+ const w=fixture()
+ pond(w)
+ w.mode='hold'
+ for(let i=0;i<100;i++)w.shore(.5)
+ assert.ok(Math.abs(w.depth[center]-.09)<.001)
+ assert.equal(w.depth[center+8],0)
+ assert.ok(w.moisture[center+8]>0)
+ run(w,3)
+ assert.ok(Math.abs(w.depth[center]-.09)<.001)
+ for(let i=0;i<700;i++)w.shore(1)
+ assert.ok(Math.abs(w.depth[center]-1.03)<.001)
+})
+test('Le mur retient la pluie, une brèche rétablit le drainage',()=>{
+ const w=fixture()
+ pond(w);canal(w,-.53)
+ w.setWalls([{kind:'wall',angle:Math.PI/2,x:1,z:0,size:1,len:1.6}],.1)
+ for(let i=0;i<60;i++){w.step();if(i%6===0)w.shore(1)}
+ assert.ok(w.depth[center]>.01)
+ assert.equal(w.depth[center+10],0)
+ w.setWalls([],.1)
+ w.shore(1)
+ assert.ok(w.spill[center]<0)
+ w.sculpt(center+1,-.8)
+ assert.equal(w.spill,null)
+})
+test('Sable meuble facultatif, volume conservé et meilleure tenue humide',()=>{
+ const w=fixture()
+ w.bed[center]=.64
+ const volume=()=>w.bed.reduce((a,b)=>a+b,0)
+ const before=volume()
+ w.shore()
+ assert.ok(w.bed[center]>.639)
+ w.loose=true
+ w.moisture[center]=1
+ w.shore()
+ assert.ok(w.bed[center]>.639)
+ w.moisture[center]=0
+ w.shore()
+ assert.ok(w.bed[center]<.639)
+ assert.ok(Math.abs(before-volume())<1e-6)
+ const state=w.snapshot()
+ w.reset(state)
+ assert.ok(w.loose)
+ w.reset()
+ assert.equal(w.loose,false)
+})

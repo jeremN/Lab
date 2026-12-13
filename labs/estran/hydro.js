@@ -9,7 +9,7 @@ class Shore {
   const grid=()=>new Float32Array(n*n)
   this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
-  this.phase=0;this.mode='auto';this.erosion=true
+  this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
   this.rim=[]
   for(let i=0;i<n;i++){
    this.rim.push(i,n*(n-1)+i)
@@ -22,6 +22,7 @@ class Shore {
  setWalls(items,spacing){
   const {blocked,n,depth,east,south}=this
   const mid=(n-1)/2
+  this.spill=null
   blocked.fill(0)
   for(const wall of items){
    if(wall.kind!=='wall')continue
@@ -47,6 +48,7 @@ class Shore {
   this.phase=state.phase??0
   this.mode=state.mode??'auto'
   this.erosion=state.erosion??true
+  this.loose=state.loose===true
   this.east.fill(0);this.south.fill(0)
   if(state.depth?.length===depth.length)depth.set(state.depth)
   else{
@@ -73,10 +75,11 @@ class Shore {
  // Filling a wet cell replaces water with sand. Removing sand adds no water.
  sculpt(i,h){
   if(h>this.bed[i])this.depth[i]=Math.max(0,this.depth[i]-(h-this.bed[i]))
+  this.spill=null
   this.bed[i]=h
  }
  snapshot(){
-  return {phase:this.phase,mode:this.mode,erosion:this.erosion,depth:this.depth.slice(),moisture:this.moisture.slice()}
+  return {phase:this.phase,mode:this.mode,erosion:this.erosion,loose:this.loose,depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
@@ -119,14 +122,77 @@ class Shore {
   if(q>0)return depth[i]>0&&h>bed[j]?q:0
   return depth[j]>0&&other>bed[i]?q:0
  }
+ // Priority flood from the ocean. Each point inherits the lowest sill
+ // along any route to the boundary. Walls are absent from this graph.
+ drainage(){
+  const {bed,n,blocked}=this
+  const spill=new Float32Array(bed.length).fill(Infinity)
+  const heap=[]
+  function visit(i,level){
+   if(blocked[i]||spill[i]!==Infinity)return
+   spill[i]=Math.max(level,bed[i])
+   let k=heap.length
+   while(k){
+    const parent=(k-1)>>1
+    if(spill[heap[parent]]<=spill[i])break
+    heap[k]=heap[parent];k=parent
+   }
+   heap[k]=i
+  }
+  for(const i of this.rim)visit(i,-Infinity)
+  while(heap.length){
+   const i=heap[0],last=heap.pop()
+   if(heap.length){
+    let k=0
+    while(2*k+1<heap.length){
+     let child=2*k+1
+     if(child+1<heap.length&&spill[heap[child+1]]<spill[heap[child]])child++
+     if(spill[last]<=spill[heap[child]])break
+     heap[k]=heap[child];k=child
+    }
+    heap[k]=last
+   }
+   if(i%n)visit(i-1,spill[i])
+   if(i%n<n-1)visit(i+1,spill[i])
+   if(i>=n)visit(i-n,spill[i])
+   if(i+n<bed.length)visit(i+n,spill[i])
+  }
+  return spill
+ }
  // Ten shoreline updates per second. Transfer sediment down the wet bank,
  // with faster abrasion where currents run. Leave still, dry sand alone.
- shore(){
+ shore(rain=0){
   const {n,bed,depth,east,south,moisture}=this
+  const raining=rain>.001
+  if(raining&&(!this.spill||(this.eroded&&this.spillAge>=10))){
+   this.spill=this.drainage()
+   this.eroded=false;this.spillAge=0
+  }
+  if(this.spill)this.spillAge++
   let changed=false
   for(let i=n+1;i<depth.length-n-1;i++){
-   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006)
-   if(!this.erosion||this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
+   if(raining&&!this.blocked[i]){
+    // Sand absorbs rain on slopes. Only hollows retain standing water.
+    const limit=this.spill[i]===Infinity?bed[i]+.85:this.spill[i]
+    depth[i]+=Math.min(.0018*rain,Math.max(0,limit-bed[i]-depth[i]))
+   }
+   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006,Math.min(.55*rain,moisture[i]+.025))
+   if(this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
+   if(this.loose&&depth[i]<.003){
+    // Moist grains support steeper slopes. Transfer to the lowest free
+    // neighbour, preserving sand volume and leaving wall foundations intact.
+    let low=i
+    for(const k of [i-1,i+1,i-n,i+n]){
+     if(!this.blocked[k]&&bed[k]<bed[low])low=k
+    }
+    const excess=bed[i]-bed[low]-(.079+.12*moisture[i])
+    if(excess>.0001){
+     const slide=Math.min(.012,excess*.24)
+     bed[i]-=slide;bed[low]+=slide
+     changed=true
+    }
+   }
+   if(!this.erosion)continue
    let j=i
    for(const k of [i-1,i+1,i-n,i+n]){
     if(depth[k]>.006&&bed[k]<bed[j])j=k
@@ -138,6 +204,7 @@ class Shore {
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }
+  if(changed)this.eroded=true
   return changed
  }
 }

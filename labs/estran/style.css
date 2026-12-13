@@ -54,9 +54,9 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
 #closeTides{float:right;font-size:25px;padding:0 10px}
 #tides label{margin:16px 0}
 #tide{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
-#erosion{width:18px;height:18px;accent-color:#126568}
+#loose,#erosion{width:18px;height:18px;accent-color:#126568}
 @media(max-width:780px){#sea{top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
-#palette{font:inherit;background:#fff9e9;color:#17464a;border:0;border-radius:12px;padding:5px;max-width:122px}
+#finish,#palette{font:inherit;background:#fff9e9;color:#17464a;border:0;border-radius:12px;padding:5px;max-width:122px}
 #hint:empty{display:none}
 @media(max-width:390px){#options{gap:4px;padding:6px}#palette{max-width:98px}#rotate{padding:3px}input{width:53px}}
 #sky,#shoot{position:fixed;display:flex;align-items:center;background:var(--paper);box-shadow:var(--shade);font-size:12px;font-weight:600;gap:8px}
@@ -75,3 +75,24 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
 #capture{background:#126568;color:white;padding:11px 16px}
 @media(max-width:780px){#sky{top:calc(max(12px,env(safe-area-inset-top)) + 91px)}}
 @media(max-width:350px){.bar button{width:28px}h1{font-size:26px}}
+#library{width:min(580px,95vw);max-height:90dvh;padding:20px}
+#library form{float:right}
+#library form button{font-size:23px;padding:0 10px}
+#library button,#openLibrary{font-weight:600}
+#openLibrary,#keep{background:#126568;color:white;margin-top:12px}
+#keep{margin:0}
+.tabs,.links,.saveRow{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+#beachName{flex:1;min-width:100px;border:1px solid #12656855;border-radius:12px;padding:10px;font:inherit;color:inherit}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:12px}
+#cards article{position:relative}
+#cards .card{display:block;width:100%;margin:0;overflow:hidden;padding:0 0 8px;overflow-wrap:anywhere}
+.card img{width:100%;display:block;aspect-ratio:1.6;object-fit:cover;margin-bottom:6px}
+#cards .remove{position:absolute;top:3px;right:3px;background:var(--paper);font-size:18px;padding:0 8px}
+#notice{font-size:13px;font-weight:600}
+#library small{display:block;color:#426766}
+@media(max-width:420px){#library{padding:14px}.links button{font-size:12px;padding:7px}.links{gap:1px}#finish{max-width:90px}}
+#precision{margin-top:12px}
+#precision summary{font-weight:600;cursor:pointer}
+#precision label{margin:8px 0}
+#precision input{width:17px;height:17px;accent-color:#126568}
+@media(max-width:480px){#finish:not([hidden])~#hint{display:none}}

@@ -1,4 +1,4 @@
-# Estran 1.3 · Atelier de sable
+# Estran 1.4 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
@@ -10,9 +10,19 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 - Retirer une construction en la touchant avec l’outil Retirer. Annuler et rétablir avec les flèches ou Ctrl/Cmd Z et Maj Ctrl/Cmd Z.
 - Pour tourner autour de l’île, utiliser Caméra, le bouton droit ou deux doigts. Pour zoomer, pincer ou utiliser la molette.
 
+## Plages et sauvegardes
+
+Ouvrir **Menu → Plages et sauvegardes → Explorer**. Cinq plages sont ouvertes au départ. Chaque première visite débloque la suivante, jusqu’à dix. La progression reste dans ce navigateur. Le lagon communique avec la mer, tandis que le bassin de l’atoll fermé dépend de la pluie ou d’un chenal creusé à la main.
+
+Dans **Créations**, nommer puis sauvegarder une plage pour créer une copie locale avec sa vignette. La galerie utilise IndexedDB. Exporter télécharge la scène actuelle au format `.estran.json`. Envoyer le fichier à un autre joueur, qui pourra choisir Importer. Le bouton Partager apparaît si le navigateur accepte le partage de fichiers JSON. Les fichiers contiennent le relief, les objets, l’eau, l’humidité, la marée et les options de physique. L’ambiance et la caméra restent propres à chaque appareil. L’import accepte les fichiers de 3 Mo maximum et jusqu’à 1 500 objets.
+
+## Sculpture et précision
+
+Dans **Lisser → Aplanir**, glisser depuis un point de référence pour reproduire sa hauteur. **Menu → Outils de précision** propose un pinceau carré, une grille magnétique de 0,25 unité et une rotation par pas de 15°. Dans le panneau de marée, **Sable meuble** active le glissement des pentes abruptes. Le sable humide tient mieux. Ce réglage est désactivé au départ.
+
 ## Ambiance et mode photo
 
-Toucher l’heure sous la marée pour ouvrir Ambiance. Le cycle complet dure quatre minutes. Déplacer le curseur pour fixer l’heure. Les ombres suivent le soleil et les fenêtres des tours s’allument la nuit. En météo variable, le ciel évolue toutes les 32 secondes. La pluie est visuelle et sonore, sans effet sur les bassins.
+Toucher l’heure sous la marée pour ouvrir Ambiance. Le cycle complet dure quatre minutes. Déplacer le curseur pour fixer l’heure. Les ombres suivent le soleil et les fenêtres des tours s’allument la nuit. En météo variable, le ciel évolue toutes les 32 secondes. La pluie humidifie le terrain et remplit progressivement les creux. Les points bas sont repérés en calculant le seuil le plus bas accessible depuis chaque case jusqu’à la mer, en tenant compte des murs. Les pentes drainées absorbent la pluie. Les enceintes entièrement murées ont une limite de 0,85 unité de profondeur ajoutée par la pluie. Le calcul du seuil est renouvelé après les travaux et, en cas d’érosion continue, une fois par seconde.
 
 Activer les sons du rivage pour entendre le ressac, le vent et la pluie synthétisés avec Web Audio. Le navigateur conserve les réglages, mais le son démarre coupé à chaque visite.
 
@@ -32,7 +42,7 @@ Creuser un bassin dans les terres le laisse sec, même sous le niveau de la mer.
 
 Seuls les murs bloquent le courant. Les arches laissent passer l’eau. Les fondations suivent le terrain même si on creuse sous le mur. La simulation retire l’eau sur l’emprise du mur à la pose et conserve celle du bassin. Les vagues ne passent jamais par-dessus les murs, même à marée haute.
 
-La simulation transporte de l’eau entre les cases voisines d’une grille de 161 × 161 points. Le sable humide sèche progressivement. Les courants déplacent un peu de sable des berges vers les cases immergées. Le modèle ne simule ni infiltration ni effondrement des constructions. Le sable ajouté dans l’eau remplace une partie de celle-ci.
+La simulation transporte de l’eau entre les cases voisines d’une grille de 161 × 161 points. Le sable humide sèche progressivement. Les courants déplacent un peu de sable des berges vers les cases immergées. Le modèle ne simule ni nappe phréatique ni effondrement des constructions. Le sable ajouté dans l’eau remplace une partie de celle-ci.
 
 Le navigateur conserve la plage, la marée et l’eau des bassins si le stockage local est disponible. Les anciennes plages sont reprises en remplissant uniquement les zones reliées à la mer. Les 35 dernières actions sont annulables pendant la session.
 

@@ -100,7 +100,7 @@ function createAmbiance(){
    renderer.shadowMap.needsUpdate=true
   }
  }
- const state={photo:false,step}
+ const state={photo:false,step,get rain(){return rain}}
  let previousTool
  $('#photo').onclick=()=>{
   if(action)return

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.3 · Atelier de sable</title>
+<title>Estran 1.4 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -41,11 +41,15 @@
  <h2>La marée</h2>
  <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
  <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
+ <label><input id="loose" type="checkbox"> Sable meuble</label>
+ <small>Les pentes raides s’affaissent. Le sable humide tient mieux.</small>
+ <p>La pluie remplit aussi les cuvettes isolées. Pour la déclencher, touche l’heure puis choisis Pluie.</p>
  <p>Creuse un bassin, puis ouvre un chenal jusqu’à la mer. L’eau suit le relief. Si tu rebouches le chenal, une partie de l’eau peut rester piégée.</p>
  <p>Trace un mur d’une rive à l’autre, même dans l’eau. Les murs bloquent le courant, les arches laissent passer l’eau. L’eau déjà entrée peut rester piégée.</p>
 </dialog>
 <footer>
  <div id="options">
+ <select id="finish" aria-label="Finition" hidden><option value="soft">Adoucir</option><option value="level">Aplanir</option></select>
  <select id="palette" aria-label="Décoration" hidden>
   <option value="flag">Fanion</option><option value="palm">Palmier</option>
   <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
@@ -54,9 +58,30 @@
  </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><span id="hint" role="status"></span></div>
  <nav id="tools" aria-label="Outils"></nav>
 </footer>
+<dialog id="library">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Mes plages</h2>
+ <div class="tabs"><button id="gallery">Créations</button><button id="explore">Explorer</button></div>
+ <section id="files">
+  <div class="saveRow"><input id="beachName" aria-label="Nom de la plage" maxlength="48" placeholder="Nom de la plage"><button id="keep">Sauvegarder</button></div>
+  <div class="links"><button id="exportBeach">Exporter</button><button id="sendBeach" hidden>Partager</button><button id="loadBeach">Importer</button></div>
+  <input id="upload" type="file" accept=".json,application/json" hidden>
+  <small>Exporte la plage actuelle pour l’envoyer ou la garder sur un autre appareil.</small>
+ </section>
+ <p id="notice" role="status"></p>
+ <div id="cards"></div>
+ <small>Ouvrir une plage remplace la scène actuelle. Annuler permet de revenir en arrière.</small>
+</dialog>
 <dialog id="help">
  <button id="close" aria-label="Fermer">×</button>
  <h2>Ma plage</h2>
+ <button id="openLibrary">Plages et sauvegardes →</button>
+ <details id="precision"><summary>Outils de précision</summary>
+  <label><input id="snap" type="checkbox"> Aligner sur une grille de 0,25</label>
+  <label><input id="square" type="checkbox"> Pinceau carré</label>
+  <label><input id="fine" type="checkbox"> Rotation fine de 15°</label>
+  <small>Dans Lisser, choisis Aplanir pour prolonger la hauteur du premier point touché.</small>
+ </details>
  <p>Choisis un outil. Glisse pour modeler le sable ou tracer un mur. Touche le sable pour poser une pièce. Pour la tourner, utilise ↻ ou la touche R.</p>
  <p>Pour changer de point de vue, glisse avec deux doigts ou avec le bouton droit de la souris. Pince ou utilise la molette pour zoomer.</p>
  <p>Avec Décor, sélectionne un objet puis touche la plage. Avec Mur, trace une digue en reliant les deux rives du chenal.</p>
@@ -66,5 +91,5 @@
  <p>Tu peux annuler ces deux actions.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="library.js"></script><script src="estran.js"></script>
 </body></html>
