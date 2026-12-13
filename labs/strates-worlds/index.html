@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="icone.svg"><title>Strates Worlds · 4.0</title>
+<link rel="icon" href="icone.svg"><title>Strates Worlds · 4.1</title>
 <link rel="stylesheet" href="../strates-ui/interface.css">
 <canvas aria-label="Nuage volumétrique. Glisser pour tourner, molette pour zoomer."></canvas>
 <main>
@@ -135,44 +135,96 @@ float airLight(vec3 ray,float distanceToEnd,float noise){
  return light/32.;
 }
 const float seaLevel=-1.01;
+uniform highp sampler2D relief;
+uniform float nightSky;
+float starHash(vec3 cell){
+ vec3 v=fract(cell*vec3(.1031,.11369,.13787));
+ v+=dot(v,v.yzx+19.19);
+ return fract((v.x+v.y)*v.z);
+}
+vec3 starlight(vec3 d){
+ // Fixed celestial coordinates keep the stars anchored when the camera turns.
+ float lat=dot(d,normalize(vec3(.54,1.,.17)));
+ float dust=0.,scale=1.;
+ for(int i=0;i<5;i++){
+  dust+=(textureLod(flow,d*scale*.29,0.).x-.5)/sqrt(scale);
+  scale*=2.13;
+ }
+ float band=exp(-abs(lat+dust*.07)*10.);
+ float lane=smoothstep(.002,.047,abs(lat-.016+dust*.06));
+ vec3 sky=vec3(.078,.073,.15)*band*(.4+.6*lane)*max(.05,1.+dust*2.6);
+ for(int layer=0;layer<2;layer++){
+  float f=layer==0?83.:193.;
+  vec3 p=d*f+13.;
+  float id=starHash(floor(p));
+  vec3 cell=floor(p);
+  vec3 jitter=vec3(starHash(cell+7.),starHash(cell+31.),starHash(cell+89.));
+  float r=length(fract(p)-(.17+.66*jitter));
+  float width=clamp(f*.49/size.y,.063,.21);
+  float power=layer==0?1.15:.13;
+  float star=step(.81-band*.4,id)*exp(-r*r/(width*width))*power;
+  sky+=star*mix(vec3(.59,.76,1.),vec3(1.,.82,.56),fract(id*105.));
+ }
+ return sky*smoothstep(-.01,.22,d.y);
+}
 vec3 atmosphere(vec3 d){
  float s=max(0.,dot(d,sun));
- return mix(horizon,zenith,smoothstep(-.05,.42,d.y))
+ vec3 col=mix(horizon,zenith,smoothstep(-.05,.42,d.y))
     +tint*(.08*pow(s,9.)+.36*pow(s,150.)+4.*smoothstep(.99965,.99987,s));
-}
-// Ridged noise sampled on cylinders avoids a seam when orbiting.
-float ridge(vec2 axis,float layer){
- vec2 p=axis*1.7+layer*11.;
- float h=0.,amp=.079;
- for(int k=0;k<7;k++){
-  float n=textureLod(flow,vec3(p*.091,.37+layer*.21),0.).x;
-  h+=amp*(1.-abs(n*2.-1.));
-  p=mat2(1.63,1.34,-1.34,1.63)*p;
-  amp*=.51;
- }
- return h*(.27+1.12*abs(axis.x))+.022*layer-.012;
-}
-vec3 shore(vec3 d){
- vec3 col=atmosphere(d);
- if(terrain!=0||d.y>.29)return col;
- vec2 axis=normalize(d.xz+vec2(.000001));
- for(int i=2;i>=0;i--){
-  float layer=float(i);
-  vec2 bend=vec2(-axis.y,axis.x);
-  vec2 flank=axis+bend*d.y*(.32+.14*layer);
-  float h=ridge(flank,layer);
-  if(d.y>h+.002)continue;
-  vec2 slopeDir=vec2(-axis.y,axis.x);
-  float e=.004+.013*max(0.,h-d.y);
-  float slope=(ridge(flank+slopeDir*e,layer)-h)/e;
-  float folds=textureLod(flow,vec3(flank*.65,d.y*.89+layer),0.).g;
-  float sunward=clamp(.24+.27*folds-slope*dot(slopeDir,sun.xz)*.27,.05,1.);
-  float snow=smoothstep(.103,.147,d.y+.02*sunward);
-  vec3 rock=zenith*.085+tint*(.016+.12*snow)*sunward;
-  vec3 range=mix(rock,horizon,.068+.137*layer+.075*exp(-max(0.,d.y)*30.));
-  col=mix(col,range,1.-smoothstep(h-.001,h+.001,d.y));
- }
+ if(nightSky>0.)col+=nightSky*starlight(d);
  return col;
+}
+float altitude(vec2 p){
+ return textureLod(relief,p/48.+.5,0.).r;
+}
+// Intersect both direct and reflected rays with the same world-space height field.
+float landscape(vec3 origin,vec3 d,float limit,bool mirror){
+ if(terrain!=0)return 1e5;
+ float t=max(.035,6.45-length(origin.xz)),previous=0.;
+ for(int i=0;i<88;i++){
+  if(t>min(36.,limit)||(mirror&&i>=42))break;
+  vec3 p=origin+t*d;
+  if(p.y>3.9&&d.y>0.)break;
+  float gap=p.y-seaLevel-altitude(p.xz);
+  if(gap<0.){
+   for(int j=0;j<6;j++){
+    float mid=.5*(previous+t);
+    vec3 q=origin+mid*d;
+    if(q.y-seaLevel<altitude(q.xz))t=mid;else previous=mid;
+   }
+   return t;
+  }
+  previous=t;
+  t+=clamp(gap*.42,.056,.62)*(mirror?1.7:1.);
+ }
+ return 1e5;
+}
+vec3 mountain(vec3 p,float dist){
+ vec2 e=vec2(.055,0.);
+ vec3 n=normalize(vec3(altitude(p.xz-e.xy)-altitude(p.xz+e.xy),2.*e.x,
+                       altitude(p.xz-e.yx)-altitude(p.xz+e.yx)));
+ float h=p.y-seaLevel;
+ float noise=textureLod(flow,p*.47,0.).g;
+ float snow=smoothstep(1.34,1.8,h+.63*n.y+.37*noise-.54)*smoothstep(.28,.76,n.y+noise*.3);
+ float exposed=max(0.,dot(n,sun));
+ for(int i=1;i<=5;i++){
+  vec3 q=p+sun*(.14*float(i*i));
+  exposed*=smoothstep(-.14,.02,q.y-seaLevel-altitude(q.xz));
+ }
+ vec3 stone=mix(vec3(.105,.105,.13),vec3(.29,.235,.21),noise);
+ vec3 albedo=mix(stone,vec3(.88,.94,1.),snow);
+ vec3 col=albedo*(zenith*(.32+.59*n.y)+tint*(.04+.72*exposed)+flash*.25);
+ // Valley fog is densest near sea level and fades towards exposed summits.
+ float fog=1.-exp(-dist*(.004+mist*(.026+.085*exp(-h*1.35))));
+ return mix(col,mix(zenith,horizon,.57)*.59,fog);
+}
+// Three deep-water harmonics, with analytic derivatives for the wave normal.
+vec3 swell(vec2 p){
+ vec3 kx=vec3(4.,-10.,19.),kz=vec3(12.,17.,31.);
+ vec3 phase=p.x*kx+p.y*kz-time*vec3(1.76,2.21,2.98);
+ vec3 amplitude=vec3(.006,.0028,.00135);
+ vec3 slope=amplitude*cos(phase);
+ return vec3(dot(amplitude,sin(phase)),dot(slope,kx),dot(slope,kz));
 }
 vec3 ocean(vec3 p,vec3 d,float distanceToSea){
  vec2 wind=vec2(time*.083,time*.036);
@@ -185,10 +237,13 @@ vec3 ocean(vec3 p,vec3 d,float distanceToSea){
   amp*=.79;
  }
  slope*=1.6/(1.+.037*distanceToSea);
+ vec3 wave=swell(p.xz);
+ slope-=wave.yz/(1.+distanceToSea*.07);
  vec3 n=normalize(vec3(slope.x,1.,slope.y));
  vec3 refl=reflect(d,n);
  refl.y=max(refl.y,.0001);
- vec3 env=shore(refl);
+ float reflectedT=landscape(p,refl,36.,true);
+ vec3 env=reflectedT<1e5?mountain(p+refl*reflectedT,reflectedT+distanceToSea):atmosphere(refl);
  // Secondary, lower-resolution march from the water into the cloud.
  vec3 inv=1./refl;
  vec3 a=(-1.-p)*inv,b=(1.-p)*inv,lo=min(a,b),hi=max(a,b);
@@ -213,7 +268,13 @@ vec3 ocean(vec3 p,vec3 d,float distanceToSea){
  float fresnel=.035+.92*pow(1.-clamp(-dot(d,n),0.,1.),5.);
  vec3 water=mix(zenith*vec3(.055,.105,.115),env*vec3(.71,.81,.94),fresnel);
  float spark=pow(max(0.,dot(normalize(refl),sun)),1250.);
- return mix(water+tint*spark*tr*2.,horizon*.54,smoothstep(18.,130.,distanceToSea));
+ float froth=textureLod(flow,vec3(p.xz*3.1,time*.21),0.).x;
+ float beach=terrain==0?smoothstep(-.17,.01,altitude(p.xz)):0.;
+ float crest=smoothstep(.0058,.0095,wave.x);
+ float foam=(beach+.68*crest)*smoothstep(.38,.84,froth);
+ vec3 surf=zenith*.62+tint*.29+flash*.42;
+ water=mix(water+tint*spark*tr*2.,surf,clamp(foam,0.,1.));
+ return mix(water,horizon*.54,smoothstep(18.,110.,distanceToSea));
 }
 void main(){
  if(pass!=0){finishPass();return;}
@@ -223,10 +284,19 @@ void main(){
  vec3 ray=normalize(f+lens*(uv.x*r+uv.y*up));
  float m=dot(ray,sun),halo=max(m,0.);
  float waterT=(terrain<2&&ray.y<-.00001)?(seaLevel-eye.y)/ray.y:1e5;
- vec3 sky=waterT<1e5?ocean(eye+ray*waterT,ray,waterT):shore(ray);
+ if(waterT<18.){
+  float baseT=waterT;
+  for(int i=0;i<3;i++)waterT=baseT+swell(eye.xz+ray.xz*waterT).x/ray.y;
+  waterT=mix(waterT,baseT,smoothstep(6.,18.,baseT));
+ }
+ float landT=landscape(eye,ray,waterT,false);
+ vec3 sky;
+ if(landT<waterT)sky=mountain(eye+ray*landT,landT);
+ else if(waterT<1e5)sky=ocean(eye+ray*waterT,ray,waterT);
+ else sky=atmosphere(ray);
  vec3 a=(-1.-eye)/ray,b=(1.-eye)/ray,lo=min(a,b),hi=max(a,b);
  float start=max(0.,max(lo.x,max(lo.y,lo.z))),end=min(hi.x,min(hi.y,hi.z));
- end=min(end,waterT);
+ end=min(end,min(waterT,landT));
  float stepLen=.014,trans=1.,depth=0.;
  vec3 sum=vec3(0);
  float jitter=fract(offset+52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
@@ -294,6 +364,7 @@ void main(){
   rgb=rgb*extinction+skylight*(1.-extinction);
   if(m>0.&&cut==0.){
    float lit=airLight(ray,lengthAir,jitter);
+   if(terrain==0)lit*=.4+.6*smoothstep(-.06,.22,ray.y);
    float phaseAir=hg(.76,m)*smoothstep(0.,.65,m);
    rgb+=tint*(.032*air*phaseAir*lit*mix(.36,1.,trans));
   }
@@ -319,6 +390,44 @@ gl.linkProgram(program)
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))fail(gl.getProgramInfoLog(program))
 gl.useProgram(program)
 const loc=k=>gl.getUniformLocation(program,k),vec=(k,v)=>gl.uniform3fv(loc(k),v)
+// Bake one continuous height field for the fjord. A central basin keeps all camera paths clear.
+function bakeRelief(){
+ const side=768, heights=new Float32Array(side*side)
+ let state=4281
+ const values=Float32Array.from({length:65536},()=>{
+  state=(Math.imul(state,1664525)+1013904223)>>>0
+  return state/4294967296
+ })
+ function noise(x,z){
+  const u=Math.floor(x),v=Math.floor(z),i=(u+v*193)&65535
+  x-=u;z-=v
+  x*=x*(3-2*x);z*=z*(3-2*z)
+  return (1-z)*((1-x)*values[i]+x*values[(i+1)&65535])
+    +z*((1-x)*values[(i+193)&65535]+x*values[(i+194)&65535])
+ }
+ for(let j=0;j<side;j++)for(let i=0;i<side;i++){
+  const x=(i+.5)*48/side-24,z=(j+.5)*48/side-24,r=Math.sqrt(x*x+z*z)
+  let a=x*.33,b=z*.33,h=0,amp=1.36
+  for(let k=0;k<6;k++){
+   const ridge=1-Math.abs(2*noise(a,b)-1)
+   h+=amp*ridge*ridge
+   const next=1.61*a+1.24*b
+   b=1.61*b-1.24*a;a=next;amp*=.51
+  }
+  const bank=Math.abs(x+1.25*Math.sin(.53*z))
+  const mass=Math.min((r-7)*.64,(bank-2.7)*.69,(22-r)*.88,1.45)
+  const crest=1.15*noise(x*.19,z*.23)+h-1.3
+  heights[i+j*side]=Math.max(-1,Math.min(mass+crest,(r-6.6)*1.5,22-r))
+ }
+ gl.activeTexture(gl.TEXTURE6)
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,side,side,0,gl.RED,gl.FLOAT,heights)
+ gl.uniform1i(loc('relief'),6)
+ gl.activeTexture(gl.TEXTURE0)
+}
+bakeRelief()
 const T=gl.TEXTURE_3D,N=128,data=new Uint8Array(N**3*2)
 gl.bindTexture(T,gl.createTexture())
 for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(T,key,gl.LINEAR)
@@ -541,6 +650,8 @@ function weather(){
  const solar=lighting.selectedIndex===8
  gl.uniform1i(loc('solar'),solar)
  if(solar)updateSun()
+ const dark=solar?smooth((-Math.sin((minutes/720-.5)*Math.PI)-.08)/.25):Number(lighting.selectedIndex===3)
+ gl.uniform1f(loc('nightSky'),dark)
  if(storm.getAttribute('aria-pressed')==='true'&&time>=nextBolt){
   boltTime=time
   boltIndex++
