@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran · Atelier de sable</title>
+<title>Estran 1.1 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -14,6 +14,18 @@
   <button id="menu" aria-label="Ma plage" title="Ma plage et aide"></button>
  </div>
 </header>
+<button id="sea" aria-label="Marée et érosion" title="Marée et érosion">
+ <svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0t7 0M2 15q3-3 6 0t6 0t7 0"/></svg>
+ <span id="tideLabel">Montante</span><meter id="level" min="-0.28" max="0.28" value="0" aria-label="Niveau de la mer"></meter>
+</button>
+<dialog id="tides">
+ <button id="closeTides" aria-label="Fermer">×</button>
+ <h2>La marée</h2>
+ <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
+ <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
+ <p>Creuse un bassin, puis ouvre un chenal jusqu’à la mer. L’eau suit le relief. Si tu rebouches le chenal, une partie de l’eau peut rester piégée.</p>
+ <p>Pour retenir l’eau, forme une digue avec Ajouter. Les murs décoratifs ne bloquent pas le courant.</p>
+</dialog>
 <footer>
  <div id="options"><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><span id="hint" role="status"></span></div>
  <nav id="tools" aria-label="Outils"></nav>
@@ -28,5 +40,5 @@
  <p>Tu peux annuler ces deux actions.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="estran.js"></script>
 </body></html>

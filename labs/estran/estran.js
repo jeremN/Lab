@@ -26,8 +26,17 @@ const verts=groundGeom.attributes.position
 const heights=new Float32Array(N*N),original=new Float32Array(N*N)
 const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
 groundGeom.setAttribute('color',colors)
-const map=new T.DataTexture(new Uint8Array(N*N),N,N,T.RedFormat)
-map.magFilter=map.minFilter=T.LinearFilter
+const sea=new Shore(N,heights)
+const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
+const waterVertices=surface.attributes.position
+const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
+surface.setAttribute('waterDepth',waterDepth)
+for(let i=0;i<N*N;i++){
+ if(i%N===0)waterVertices.setX(i,-100)
+ if(i%N===N-1)waterVertices.setX(i,100)
+ if(i<N)waterVertices.setZ(i,-100)
+ if(i>=N*(N-1))waterVertices.setZ(i,100)
+}
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
  const r=hypot(x*.94,z*1.07)+.21*sin(5*a+.6)+.14*sin(a*8)+.38*cos(a*3+1)
@@ -41,40 +50,49 @@ const sand=new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:1})
 const ground=new T.Mesh(groundGeom,sand)
 ground.receiveShadow=ground.castShadow=true
 scene.add(ground)
-function height(x,z){
+function height(x,z,field=heights){
  const u=clamp((x+8)/step,0,N-1.001),v=clamp((z+8)/step,0,N-1.001)
  const a=Math.floor(u),b=Math.floor(v),idx=b*N+a,f=u-a,g=v-b
- return (heights[idx]*(1-f)+heights[idx+1]*f)*(1-g)+(heights[idx+N]*(1-f)+heights[idx+N+1]*f)*g
+ return (field[idx]*(1-f)+field[idx+1]*f)*(1-g)+(field[idx+N]*(1-f)+field[idx+N+1]*f)*g
+}
+const wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
+function updateWater(){
+ for(let i=0;i<heights.length;i++){
+  const h=heights[i],d=sea.depth[i]
+  let shore=0
+  if(i>N&&i<heights.length-N-1){
+   shore=Math.max(sea.moisture[i-1],sea.moisture[i+1],sea.moisture[i-N],sea.moisture[i+N])
+  }
+  c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
+  colors.setXYZ(i,c.r,c.g,c.b)
+  // Place dry vertices below the sand so dry depressions cannot show the ocean.
+  waterVertices.setY(i,h+(d>.002?d:-.035))
+  waterDepth.setX(i,d)
+ }
+ waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
 function updateGround(){
- const wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
- for(let i=0;i<heights.length;i++){
-  const h=heights[i]
-  verts.setY(i,h)
-  c.copy(wet).lerp(dry,T.MathUtils.smoothstep(h,.02,.28))
-  colors.setXYZ(i,c.r,c.g,c.b)
-  map.image.data[i]=clamp((h+1)*85,0,255)
- }
- map.needsUpdate=verts.needsUpdate=colors.needsUpdate=true
+ for(let i=0;i<heights.length;i++)verts.setY(i,heights[i])
+ verts.needsUpdate=true
  groundGeom.computeVertexNormals();groundGeom.computeBoundingSphere()
+ updateWater()
  renderer.shadowMap.needsUpdate=true
 }
-const water=new T.Mesh(new T.PlaneGeometry(200,200).rotateX(-PI/2),new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{sandMap:{value:map},t:{value:0}},
- vertexShader:`varying vec2 p;
- void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;uniform float t;uniform sampler2D sandMap;
+const water=new T.Mesh(surface,new T.ShaderMaterial({
+ transparent:true,depthWrite:false,uniforms:{t:{value:0}},
+ vertexShader:`varying vec2 p;attribute float waterDepth;varying float depth;
+ void main(){p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 p;varying float depth;uniform float t;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
  }
  void main(){
-  vec2 uv=.5+p/16.1;
-  float bed=texture2D(sandMap,uv).r*3.-1.;
+  if(depth<.002)discard;
   float n=noise(p*.72+t*.075);
   float foamNoise=noise(p*8.-t*.32);
-  float depth=max(0.,-bed);
+
   float wave=.55+.45*sin(t*1.55+p.x*1.6+p.y*1.2+n*5.);
   float d=depth+.076*n+.036*foamNoise;
   vec3 c=mix(vec3(.43,.88,.79),vec3(.045,.65,.71),smoothstep(.0,.9,d));
@@ -87,7 +105,7 @@ const water=new T.Mesh(new T.PlaneGeometry(200,200).rotateX(-PI/2),new T.ShaderM
   float edge=d-.055-.123*wave;
   float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
-  c=mix(c,vec3(.96,1.,.98),foam);
+  c=mix(c,vec3(.96,1.,.98),foam*smoothstep(2.,4.,length(p)));
   gl_FragColor=vec4(c,clamp(.37+.7*smoothstep(.0,.48,depth)+foam,.35,1.));
  }`
 }))
@@ -225,9 +243,20 @@ function demo(){
 }
 let objects=[]
 const undo=[],redo=[],key='estran-v1'
-function snapshot(){return {h:heights.slice(),items:objects.slice()}}
+function snapshot(){return {h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
+function packed(values){return Array.from(values,v=>Math.round(v*100000)/100000)}
+function controls(){
+ $('#tide').value=sea.mode
+ $('#erosion').checked=sea.erosion
+ const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
+ $('#tideLabel').textContent=label
+ $('#level').value=sea.level
+}
 function save(){
- try{localStorage.setItem(key,JSON.stringify({h:Array.from(heights,v=>+v.toFixed(5)),items:objects}))}
+ try{
+  const water={phase:sea.phase,mode:sea.mode,erosion:sea.erosion,depth:packed(sea.depth),moisture:packed(sea.moisture)}
+  localStorage.setItem(key,JSON.stringify({h:packed(heights),items:objects,water}))
+ }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
 }
@@ -249,6 +278,7 @@ function rebuild(){
 }
 function restore(state){
  heights.set(state.h);objects=state.items.slice()
+ sea.reset(state.water);controls()
  updateGround();rebuild();save()
 }
 function travel(from,to){
@@ -259,6 +289,11 @@ let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
 if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored={h:original,items:demo()}
 restore(stored)
+$('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
+$('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
+$('#sea').onclick=()=>$('#tides').showModal()
+$('#closeTides').onclick=()=>$('#tides').close()
+window.addEventListener('pagehide',save)
 const glyph={
  undo:'M9 5 3 11l6 6M4 11h10a6 6 0 0 1 0 12',
  redo:'M15 5l6 6-6 6m5-6H10a6 6 0 0 0 0 12',
@@ -351,12 +386,13 @@ function brush(p){
   for(let x=Math.max(2,Math.floor((p.x+8-radius)/step));x<Math.min(N-2,(p.x+8+radius)/step);x++){
    const i=x+z*N,d=hypot(verts.getX(i)-p.x,verts.getZ(i)-p.z)/radius
    if(d>=1)continue
-   const weight=(1-d*d)**2
+   const weight=(1-d*d)**2,old=heights[i]
    if(tool==='smooth'){
     let total=0
     for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[i+j*N+k]
-    heights[i]+=weight*(total/25-copy[i])
-   }else heights[i]=clamp(copy[i]+weight*(tool==='add'?.105:-.105),-.95,2)
+    sea.sculpt(i,old+weight*(total/25-copy[i]))
+   }else sea.sculpt(i,clamp(old+weight*(tool==='add'?.105:-.105),-.95,2))
+
   }
  }
 }
@@ -446,7 +482,7 @@ function end(e){
     const tower=objects[p.tower]
     objects[p.tower]={...tower,flag:tower.flag===red?0x0b969a:red}
    }
-   else if(built.includes(tool)&&p.y>=-.025)objects.push(piece(p))
+   else if(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)objects.push(piece(p))
    else {$('#hint').textContent='Choisis une zone de sable émergée';action=null;hidePreview();return}
    rebuild();remember(a.before)
   }
@@ -456,12 +492,31 @@ function end(e){
 canvas.onpointerup=canvas.onpointercancel=end
 canvas.onpointerleave=hidePreview
 window.onkeydown=e=>{
- if($('#help').open||action)return
+ if($('#help').open||$('#tides').open||action)return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
   e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()
  }else if(e.key.toLowerCase()==='r')$('#rotate').click()
 }
+let last=0,accumulator=0,ticks=0
 function frame(t){
+ const dt=Math.min(.15,(t-last)/1000)
+ last=t
+ if(!action?.changed&&!$('#help').open){
+  accumulator+=dt
+  let flowed=false,eroded=false
+  while(accumulator>=1/60){
+   accumulator-=1/60
+   sea.step()
+   if(++ticks%6===0){
+    flowed=true
+    if(sea.shore())eroded=true
+    controls()
+    if(ticks%600===0&&!action)save()
+   }
+  }
+  if(eroded){updateGround();follow()}
+  else if(flowed)updateWater()
+ }
  water.material.uniforms.t.value=t*.001
  renderer.render(scene,camera)
  requestAnimationFrame(frame)

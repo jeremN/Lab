@@ -47,3 +47,12 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
  header{top:6px}footer{bottom:4px;gap:4px}nav{display:flex;justify-content:center;width:auto;padding:3px}
  nav button{min-width:8vw;font-size:10px;padding:3px}nav i{display:none}#options{padding:4px 10px;min-height:28px}
 }
+#sea{position:fixed;top:calc(max(22px,env(safe-area-inset-top)) + 58px);right:3vw;background:var(--paper);box-shadow:var(--shade);padding:7px 12px;font-size:12px;font-weight:600;gap:8px}
+#sea svg{width:20px;height:20px}
+#level{width:40px;height:12px;accent-color:#147d80}
+#level::-webkit-meter-optimum-value{background:#147d80}
+#closeTides{float:right;font-size:25px;padding:0 10px}
+#tides label{margin:16px 0}
+#tide{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
+#erosion{width:18px;height:18px;accent-color:#126568}
+@media(max-width:780px){#sea{top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
