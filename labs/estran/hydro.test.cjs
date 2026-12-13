@@ -321,3 +321,37 @@ test('Le pont-levis laisse passer le courant dans les deux positions',()=>{
   assert.ok(water.depth[center+2]>.3)
  }
 })
+test('Le worker et le calcul local conservent les mêmes grilles après une édition',()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ let reply
+ const scope={onmessage:null,Shore,importScripts(){},postMessage(data,transfer){
+  reply=structuredClone(data,{transfer})
+ }}
+ vm.runInNewContext(fs.readFileSync(require.resolve('./physics-worker.js'),'utf8'),scope)
+ const w=fixture()
+ w.setBounds(4)
+ w.setWalls([{kind:'spring',x:1,z:0,rate:.035},
+  {kind:'pump',size:1,len:2,x:0,z:0,angle:0,rate:.012}],.1)
+ w.loose=true;w.waves=.07;w.mud[center]=.8
+ let buffer=new ArrayBuffer(4*n*n*Shore.fields.length)
+ for(let k=0;k<16;k++){
+  if(k===8){w.sculpt(center,-.33);w.mode='high'}
+  const steps=k%2?12:6
+  const data={revision:k,seed:k%8?null:w.seed(),steps,storm:.5,rain:1,drying:.4,buffer}
+  scope.onmessage({data:structuredClone(data,{transfer:[buffer]})})
+  assert.equal(buffer.byteLength,0)
+  buffer=reply.buffer
+  w.storm=.5
+  let changed=false
+  for(let i=1;i<=steps;i++){
+   w.step()
+   if(i%6===0&&w.shore(1,.4))changed=true
+  }
+  assert.equal(reply.changed,changed)
+  assert.equal(reply.revision,k)
+  assert.equal(reply.phase,w.phase)
+  assert.equal(reply.waveTime,w.waveTime)
+  assert.equal(reply.flows[0],w.pipes[0].flow)
+  Shore.fields.forEach((field,index)=>assert.deepEqual(new Float32Array(buffer,4*index*n*n,n*n),w[field]))
+ }
+})

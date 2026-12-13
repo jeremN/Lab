@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 2.5 · Atelier de sable</title>
+<title>Estran 2.6 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.5</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.6</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -157,6 +157,8 @@
  <button id="openLibrary">Plages et sauvegardes →</button>
  <label id="performance">Graphismes <select id="quality"><option value="auto">Automatique</option><option value="0">Fluide</option><option value="1">Équilibré</option><option value="2">Détaillé</option></select></label>
  <small id="qualityInfo"></small>
+ <label id="power"><input id="eco" type="checkbox"> Économie d’énergie · 30 images/s max.</label>
+ <small id="solverInfo"></small>
  <label id="counter"><input id="showFPS" type="checkbox"> Afficher les FPS</label>
  <button id="full">Plein écran</button>
  <details id="precision"><summary>Outils de précision</summary>
@@ -187,5 +189,5 @@
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="estran.js"></script>
 </body></html>

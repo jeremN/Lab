@@ -13,14 +13,20 @@ function graphicsProfile(){
  const select=$('#quality'),status=$('#qualityInfo')
  try{select.value=localStorage.getItem('estran-quality')||'auto'}catch{}
  if(!select.value)select.value='auto'
- let reduced=false,level=-1,count=0,time=0,slow=0,fast=0
+ const eco=$('#eco')
+ try{eco.checked=localStorage.getItem('estran-eco')==='1'}catch{}
+ eco.onchange=()=>{
+  try{localStorage.setItem('estran-eco',eco.checked?'1':'0')}catch{}
+  chooseProfile()
+ }
+ let scale=1,level=-1,count=0,time=0,slow=0,fast=0
  function resize(){
   const p=profiles[level]
-  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio,p.edge/Math.max(innerWidth,innerHeight))*(reduced?.8:1))
+  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio,p.edge/Math.max(innerWidth,innerHeight))*scale)
   renderer.setSize(innerWidth,innerHeight,false)
  }
- function apply(next,scaleDown=false){
-  reduced=scaleDown
+ function apply(next,factor=1){
+  scale=factor
   slow=fast=count=time=0
   level=next
   const p=profiles[level]
@@ -32,10 +38,10 @@ function graphicsProfile(){
   }
   water.material.uniforms.simple.value=level===0
   resize()
-  status.textContent=select.value==='auto'?'Profil actif · '+p.name+(reduced?' · 80 %':''):
+  status.textContent=select.value==='auto'?'Profil actif · '+p.name+(scale<1?' · '+Math.round(scale*100)+' %':''):
    ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines'][level]
  }
- function chooseProfile(){apply(select.value==='auto'?initial:Number(select.value))}
+ function chooseProfile(){apply(select.value==='auto'?(eco.checked?0:initial):Number(select.value))}
  select.onchange=()=>{
   chooseProfile()
   try{localStorage.setItem('estran-quality',select.value)}catch{}
@@ -44,15 +50,20 @@ function graphicsProfile(){
  function sample(ms){
   if(select.value!=='auto'||document.hidden||ms<=0||ms>1000)return
   time+=ms;count++
-  if(time<1800)return
+  if(time<1200)return
   const mean=time/count
-  slow=mean>34?slow+1:0
+  slow=mean>(eco.checked?40:34)?slow+1:0
   fast=mean<19?fast+1:0
   count=time=0
-  if(slow>=2&&level>0)apply(level-1)
-  else if(slow>=2&&!reduced)apply(0,true)
-  else if(fast>=6&&reduced)apply(0)
-  else if(fast>=6&&level<2)apply(level+1)
+  // Back off quickly under sustained load. Require a longer stable period
+  // before spending more pixels, to avoid oscillation near a threshold.
+  if(slow>=2||mean>65){
+   if(level>0)apply(level-1)
+   else if(scale>.7)apply(0,Math.max(.7,Math.round(scale*10-(mean>65?2:1))/10))
+  }else if(fast>=8&&!eco.checked){
+   if(scale<1)apply(0,Math.min(1,(Math.round(scale*10)+1)/10))
+   else if(level<2)apply(level+1)
+  }
  }
- return {resize,sample,get drops(){return profiles[level].drops},get level(){return level}}
+ return {resize,sample,get eco(){return eco.checked},get drops(){return profiles[level].drops},get level(){return level}}
 }

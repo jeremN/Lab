@@ -28,6 +28,7 @@ const heights=new Float32Array(N*N),original=new Float32Array(N*N)
 const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
 groundGeom.setAttribute('color',colors)
 const sea=new Shore(N,heights)
+const physics=simulation()
 const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
 const waterVertices=surface.attributes.position
 const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
@@ -482,6 +483,7 @@ function save(){
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
 }
 function remember(state){
+ physics.invalidate()
  undo.push(state);if(undo.length>35)undo.shift()
  redo.length=0;queueSave()
 }
@@ -595,6 +597,7 @@ function settleBuildings(){
  else if(changed)follow()
 }
 function rebuild(animate=false){
+ physics.invalidate()
  movingBridges.clear()
  sea.setWalls(objects,step);updateWater()
  const old=structures.children.slice()
@@ -628,6 +631,8 @@ let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
 if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored=fort()
 restore(stored);save()
+$('#tides').addEventListener('change',physics.invalidate)
+$('#photo').addEventListener('click',physics.invalidate)
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
 $('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
@@ -848,6 +853,7 @@ function preview(p){
  }
 }
 function sculpt(p){
+ physics.invalidate()
  if(!paused&&wildlifeToggle.checked)for(const c of crabs){
   const dx=c.g.position.x-p.x,dz=c.g.position.z-p.z
   if(hypot(dx,dz)<1.1*size){c.heading=Math.atan2(dz,dx);c.wait=-.1;c.flee=.8}
@@ -987,6 +993,7 @@ canvas.onlostpointercapture=e=>{
 canvas.onpointerleave=hidePreview
 let paused=false
 $('#freeze').onclick=()=>{
+ physics.invalidate()
  paused=!paused
  $('#freeze').textContent=paused?'▶':''
  $('#freeze').title=paused?'Reprendre (Espace)':'Pause (Espace)'
@@ -1011,8 +1018,25 @@ window.onkeydown=e=>{
 const ambiance=createAmbiance()
 createLibrary()
 let fpsStart=0,frames=0,elapsed=0,last=0,accumulator=0,ticks=0
+let deadline=0,dirtyFrame=true
+function requestDraw(){dirtyFrame=true}
+for(const event of ['pointermove','pointerdown','pointerup','pointercancel','wheel','input','change','click','keydown','resize','close']){
+ window.addEventListener(event,requestDraw,true)
+}
+document.addEventListener('visibilitychange',()=>{
+ physics.invalidate()
+ last=performance.now();deadline=0;requestDraw()
+})
 function frame(t){
- if(!$('#fps').hidden)frames++
+ requestAnimationFrame(frame)
+ if(document.hidden||$('#library').open){last=t;return}
+ if(graphics.eco&&!ambiance.photo){
+  if(t+.5<deadline)return
+  deadline=(t-deadline>33?t:deadline)+1000/30
+ }else deadline=t
+ if(paused&&!dirtyFrame&&!ambiance.photo){last=t;return}
+ dirtyFrame=false
+ if(!$('#fps').hidden&&!ambiance.photo)frames++
  if(!$('#fps').hidden&&t-fpsStart>=1000){
   $('#fps').textContent=Math.round(1000*frames/(t-fpsStart))+' FPS'
   fpsStart=t;frames=0
@@ -1020,32 +1044,16 @@ function frame(t){
  const interval=t-last
  const dt=paused?0:Math.min(.2,Math.max(0,interval/1000)*Number($('#speed').value))
  last=t
- if($('#library').open){requestAnimationFrame(frame);return}
  detailLevel()
  if(ambiance.photo){
   if(photoDirty){renderer.render(scene,camera);photoDirty=false}
-  requestAnimationFrame(frame)
   return
  }
- if(!$('#help').open)graphics.sample(interval)
+ if(!paused&&!$('#help').open)graphics.sample(interval)
  elapsed+=dt
  ambiance.step(dt)
- if(!action?.changed&&!$('#help').open){
-  accumulator+=dt
-  let flowed=false,eroded=false
-  while(accumulator>=1/60){
-   accumulator-=1/60
-   sea.step()
-   if(++ticks%6===0){
-    flowed=true
-    if(sea.shore(ambiance.rain,ambiance.drying))eroded=true
-    if(ticks%30===0)settleBuildings()
-    controls()
-    if(ticks%600===0&&!action)queueSave()
-   }
-  }
-  if(eroded){updateGround();follow()}
-  else if(flowed)updateWater()
+ if(!paused&&!action?.changed&&!$('#help').open){
+  physics.advance(dt)
  }
  if(shoreView)shoreCamera()
  moveBridges(dt)
@@ -1054,6 +1062,5 @@ function frame(t){
  streams.animate(elapsed)
  water.material.uniforms.t.value=elapsed
  renderer.render(scene,camera)
- requestAnimationFrame(frame)
 }
 frame(0)

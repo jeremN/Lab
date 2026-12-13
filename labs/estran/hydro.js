@@ -2,6 +2,21 @@
 // Each cell stores a depth, never an absolute water level. Only the perimeter
 // exchanges water with the ocean. Fluxes live on faces, not on diagonal edges.
 class Shore {
+ static get fields(){return ['bed','depth','moisture','compaction','east','south']}
+ seed(){
+  const {n,margin,blocked,sources,pipes,mud}=this
+  const state={n,margin,blocked,sources,pipes,mud,...this.settings()}
+  for(const name of Shore.fields)state[name]=this[name]
+  return state
+ }
+ advance(steps,rain,drying){
+  let changed=false
+  for(let i=1;i<=steps;i++){
+   this.step()
+   if(i%6===0&&this.shore(rain,drying))changed=true
+  }
+  return changed
+ }
  constructor(n,bed){
   this.n=n
   this.blocked=new Uint8Array(n*n)

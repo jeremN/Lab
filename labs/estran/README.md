@@ -1,8 +1,12 @@
-# Estran 2.5 · Atelier de sable
+# Estran 2.6 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Performances · 2.6
+
+Sur téléphone, commencer avec **Menu → Graphismes → Automatique**. Pour limiter le nombre d’images et la chauffe, cocher **Économie d’énergie**. Cocher **Afficher les FPS** pour comparer sur une même plage. Voir [Performances et graphismes](#performances-et-graphismes) pour les détails.
 
 ## Immersion · 2.5
 
@@ -72,7 +76,11 @@ Ouvrir **Ambiance → Paysage** ou **Plages → Sur mesure** pour choisir le lag
 
 ## Performances et graphismes
 
-**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. Le mode auto choisit un profil initial selon les informations locales disponibles (mémoire, processeur et pointeur tactile). Il baisse la qualité après deux périodes lentes de 1,8 seconde et la remonte après six périodes fluides. Si le profil Fluide reste lent en mode automatique, la résolution passe à 80 % sur chaque axe. Le choix manuel est mémorisé sur cet appareil.
+**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. En mode automatique, le profil initial dépend des indications de mémoire, du nombre de processeurs logiques et du pointeur tactile. Le navigateur mesure les intervalles entre images par périodes de 1,2 seconde. La qualité baisse après deux périodes lentes ou une période très lente. Si le profil Fluide reste lent, le jeu peut abaisser la résolution à 90 %, 80 % ou 70 % par axe. La qualité remonte par paliers après huit périodes fluides. Les réglages manuels gardent leur résolution.
+
+**Économie d’énergie** limite le rendu à 30 images par seconde. En mode automatique, elle démarre sur Fluide et évite les remontées de qualité. Le réglage est conservé sur cet appareil. La pause suspend le rendu quand la vue reste immobile. Les interactions et les modifications restent visibles. Masquer l’onglet suspend la simulation et coupe le son.
+
+Le menu indique **Physique en parallèle** lorsque le calcul de l’eau, des courants et de l’érosion utilise un Web Worker. La grille de 161 × 161 cases avance par pas de 1/60 s, regroupés par six ou douze. Le navigateur réutilise un tampon de transfert et ignore les résultats antérieurs à une modification. **Physique locale** utilise le même modèle sur le fil principal si le worker est indisponible, notamment si la page est ouverte directement depuis un fichier. Pour utiliser le worker après décompression, servir ce dossier en HTTP, par exemple avec `python3 -m http.server 8000`, puis ouvrir [localhost](http://localhost:8000/).
 
 Le menu permet d’afficher les FPS et de basculer en plein écran sur les navigateurs compatibles. Les pièces répétées utilisent un niveau de détail réduit à distance. Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
 
