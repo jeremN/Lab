@@ -7,11 +7,12 @@ function createAmbiance(){
  let minutes=Number.isFinite(prefs.minutes)?clamp(prefs.minutes,0,1439):720
  const cycle=$('#cycle'),weather=$('#weather'),hour=$('#hour'),sound=$('#sound'),volume=$('#volume')
  cycle.checked=prefs.cycle??true
+ $('#wildlife').checked=prefs.wildlife??true
  weather.value=prefs.weather||'auto'
  if(!weather.value)weather.value='auto'
  volume.value=prefs.volume??45
  function rememberSettings(){
-  try{localStorage.setItem(settingsKey,JSON.stringify({minutes,cycle:cycle.checked,weather:weather.value,volume:volume.value}))}catch{}
+  try{localStorage.setItem(settingsKey,JSON.stringify({minutes,wildlife:$('#wildlife').checked,cycle:cycle.checked,weather:weather.value,volume:volume.value}))}catch{}
  }
  window.addEventListener('pagehide',rememberSettings)
  $('#sky').onclick=()=>$('#atmos').showModal()

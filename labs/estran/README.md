@@ -1,8 +1,14 @@
-# Estran 2.2 · Atelier de sable
+# Estran 2.3 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Vie du littoral · 2.3
+
+Toucher l’heure pour ouvrir **Ambiance**. Activer **Vie du littoral** et régler l’heure sur 22 h 30 pour observer les lucioles sur le sable et les lueurs bleues dans les petits fonds. Revenir à midi pour repérer les bancs de poissons. Les courants influencent leur trajet et les poissons évitent les hauts-fonds. Pendant une forte tempête, les oiseaux et les poissons disparaissent. Sur le sable, les crabes s’écartent du pinceau.
+
+La préférence est mémorisée sur cet appareil. La faune est décorative et ses positions ne sont pas sauvegardées. Le profil Fluide limite le rendu à deux bancs de quatre poissons et 42 points lumineux, contre quatre bancs de six et 96 points pour les autres profils.
 
 ## Cascade des pins · 2.2
 

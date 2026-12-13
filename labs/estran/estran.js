@@ -323,6 +323,7 @@ for(const [x,z] of [[-3.4,-1.2],[-3.63,-1],[-3.73,-.7],[3.3,.28],[3.6,.18],[1.2,
 landmark(-1.9,3.01,'star');landmark(3.43,-1.06,'star');landmark(.15,3.84,'shell')
 // The animals are scenery. They never enter the saved building list or intercept tools.
 const crabs=[],birds=[]
+const fauna=createWildlife(),wildlifeToggle=$('#wildlife')
 function makeCrab(x,z,heading){
  const g=new T.Group(),legs=[],claws=[],orange=mat(0xf04c24)
  rock(g,orange,0,.12,0,.22,.115,.16)
@@ -370,11 +371,16 @@ function walkable(x,z){
  return true
 }
 function animateLife(t,dt){
+ const alive=wildlifeToggle.checked
+ fauna.tick(t,dt)
  for(const [i,c] of crabs.entries()){
+  if(!alive){c.g.visible=false;continue}
   const {g,legs,claws}=c,p=g.position
   c.wait-=dt
-  if(c.wait<0){
-   const x=p.x+.36*dt*cos(c.heading),z=p.z+.36*dt*sin(c.heading)
+  if(c.wait<0&&dt>0){
+   const stride=(c.flee>0?.92:.36)*dt
+   if(c.flee>0)c.flee-=dt
+   const x=p.x+stride*cos(c.heading),z=p.z+stride*sin(c.heading)
    if(!walkable(x,z)||Math.abs(height(x,z)-height(p.x,p.z))>.065||c.wait< -2.3){
     c.heading+=1.75+sin(t+i);c.wait=.4+Math.abs(sin(t*1.72))
    }else{p.x=x;p.z=z;effects.print(c)}
@@ -394,6 +400,8 @@ function animateLife(t,dt){
   claws.forEach((l,k)=>l.position.y=.16+.03*sin(5*t+i+k))
  }
  for(const [i,b] of birds.entries()){
+  b.g.visible=alive&&sea.storm<.85
+  if(!b.g.visible)continue
   const a=t*.16-i*.091+.78,r=6.9+.38*i
   b.g.position.set(r*cos(a),2.16+.19*i+.18*sin(a*3),r*sin(a))
   b.g.rotation.y=-a;b.g.rotation.z=.14
@@ -586,7 +594,7 @@ function rebuild(){
 function restore(state){
  selected=null;anchor=null
  $('#stopChain').hidden=true
- effects.clear();current.array.fill(0)
+ fauna.reset();effects.clear();current.array.fill(0)
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
@@ -815,6 +823,10 @@ function preview(p){
  }
 }
 function sculpt(p){
+ if(!paused&&wildlifeToggle.checked)for(const c of crabs){
+  const dx=c.g.position.x-p.x,dz=c.g.position.z-p.z
+  if(hypot(dx,dz)<1.1*size){c.heading=Math.atan2(dz,dx);c.wait=-.1;c.flee=.8}
+ }
  const a=action.last||p
  const steps=Math.max(1,Math.ceil(hypot(a.x-p.x,a.z-p.z)/(.19*size)))
  for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
@@ -993,7 +1005,8 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
- if(!paused){animateLife(elapsed,dt);effects.tick(dt)}
+ animateLife(elapsed,dt)
+ if(!paused)effects.tick(dt)
  streams.animate(elapsed)
  water.material.uniforms.t.value=elapsed
  renderer.render(scene,camera)
