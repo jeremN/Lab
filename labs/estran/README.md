@@ -1,4 +1,4 @@
-# Estran 1.5 · Atelier de sable
+# Estran 1.6 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
@@ -9,6 +9,19 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 - Tracer un mur en glissant entre deux points, même dans l’eau. Utiliser Tourner ou la touche R pour orienter une pièce.
 - Retirer une construction en la touchant avec l’outil Retirer. Annuler et rétablir avec les flèches ou Ctrl/Cmd Z et Maj Ctrl/Cmd Z.
 - Pour tourner autour de l’île, utiliser Caméra, le bouton droit ou deux doigts. Pour zoomer, pincer ou utiliser la molette.
+
+## Performances et graphismes
+
+**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. Le mode auto choisit un profil initial selon les informations locales disponibles (mémoire, processeur et pointeur tactile). Il baisse la qualité après deux périodes lentes de 1,8 seconde et la remonte après six périodes fluides. Le choix manuel est mémorisé sur cet appareil.
+
+Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
+
+## Eau et sable
+
+- **Seau** prélève de l’eau en touchant une surface mouillée puis la verse au prochain toucher. Le seau transporte un volume limité. Le remplissage, le versement et le tassement sont annulables.
+- **Tasser** consolide le sable humide émergé. Le sable tassé fonce et résiste mieux au glissement et à l’érosion. La submersion et la sécheresse diminuent sa résistance. Le séchage dépend de l’ensoleillement, des nuages, du vent et de la pluie.
+- Dans **Marée**, choisir des vagues calmes, une houle douce ou des vagues fortes. Les oscillations se propagent depuis les bords. L’écume réagit aux courants en eau peu profonde. Le modèle à hauteur d’eau unique ne simule pas de rouleaux en trois dimensions.
+- **Constructions fragiles** est désactivé par défaut. Les tours et arches inondées ou privées de soutien s’affaissent et finissent par laisser un tas de sable. Le compactage de leurs appuis ralentit les dégâts. Les murs conservent leur fonction de digue.
 
 ## Plages sur mesure
 
@@ -52,7 +65,7 @@ Creuser un bassin dans les terres le laisse sec, même sous le niveau de la mer.
 
 Seuls les murs bloquent le courant. Les arches laissent passer l’eau. Les fondations suivent le terrain même si on creuse sous le mur. La simulation retire l’eau sur l’emprise du mur à la pose et conserve celle du bassin. Les vagues ne passent jamais par-dessus les murs, même à marée haute.
 
-La simulation transporte de l’eau entre les cases voisines d’une grille de 161 × 161 points. Le sable humide sèche progressivement. Les courants déplacent un peu de sable des berges vers les cases immergées. Le modèle ne simule ni nappe phréatique ni effondrement des constructions. Le sable ajouté dans l’eau remplace une partie de celle-ci.
+La simulation transporte de l’eau entre les cases voisines d’une grille de 161 × 161 points. Le sable humide sèche progressivement. Les courants déplacent un peu de sable des berges vers les cases immergées. Le modèle ne simule pas la nappe phréatique. Le sable ajouté dans l’eau remplace une partie de celle-ci.
 
 Le navigateur conserve la plage, la marée et l’eau des bassins si le stockage local est disponible. Les anciennes plages sont reprises en remplissant uniquement les zones reliées à la mer. Les 35 dernières actions sont annulables pendant la session.
 

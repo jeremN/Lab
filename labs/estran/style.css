@@ -130,3 +130,11 @@ footer{transition:opacity .15s}
  #library .tabs{gap:0;justify-content:space-between}
  #library .tabs button{padding:7px;font-size:13px}
 }
+#performance{margin:16px 0 4px;justify-content:space-between}
+#quality,#waves{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
+#qualityInfo{color:#367075}
+#fragile{width:18px;height:18px;accent-color:#126568}
+@media(min-width:781px) and (max-width:900px){nav button{min-width:57px}}
+@media(max-width:780px) and (min-height:501px){nav{grid-template-columns:repeat(6,1fr);width:min(440px,98vw)}}
+@media(max-width:360px){nav button{font-size:10px}}
+@media(max-height:500px){nav button{min-width:7.7vw}}

@@ -32,6 +32,8 @@ const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
 const waterVertices=surface.attributes.position
 const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
+const current=new T.BufferAttribute(new Float32Array(N*N),1)
+surface.setAttribute('current',current)
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
@@ -61,26 +63,39 @@ function updateWater(){
    shore=Math.max(sea.moisture[i-1],sea.moisture[i+1],sea.moisture[i-N],sea.moisture[i+N])
   }
   c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
-  colors.setXYZ(i,c.r,c.g,c.b)
+  const packed=sea.compaction[i]
+  colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
+  current.setX(i,Math.abs(sea.east[i])+Math.abs(sea.south[i]))
   // Place dry vertices below the sand so dry depressions cannot show the ocean.
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
- waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
+ current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
 function updateGround(){
  sandSides()
  for(let i=0;i<heights.length;i++)verts.setY(i,heights[i])
  verts.needsUpdate=true
- groundGeom.computeVertexNormals();groundGeom.computeBoundingSphere()
+ // Central differences on the regular grid avoid iterating every triangle.
+ const normals=groundGeom.attributes.normal
+ const first=sea.margin*N,last=heights.length-first
+ for(let i=first;i<last;i++){
+  const x=i%N
+  const dx=heights[x?i-1:i]-heights[x===N-1?i:i+1]
+  const dz=heights[i<first+N?i:i-N]-heights[i>=last-N?i:i+N]
+  const inv=1/Math.sqrt(dx*dx+dz*dz+4*step*step)
+  normals.setXYZ(i,dx*inv,2*step*inv,dz*inv)
+ }
+ normals.needsUpdate=true
+ groundGeom.boundingSphere??=new T.Sphere(new T.Vector3(),18)
  updateWater()
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
- vertexShader:`varying vec2 p;attribute float waterDepth;varying float depth;
- void main(){p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;varying float depth;uniform float t,night,dusk,cloud;
+ transparent:true,depthWrite:false,uniforms:{simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ vertexShader:`varying vec2 p;attribute float waterDepth,current;varying float flow;varying float depth;
+ void main(){flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform float t,night,dusk,cloud;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -95,15 +110,17 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float d=depth+.076*n+.036*foamNoise;
   vec3 c=mix(vec3(.43,.88,.79),vec3(.045,.65,.71),smoothstep(.0,.9,d));
   c=mix(c,vec3(.028,.39,.59),smoothstep(5.,16.,length(p)+n*2.));
+  if(!simple){
   float caustic=abs(noise(p*2.7+sin(p.yx*3.+t*.67)*.31)-.52);
   c+=.09*exp(-caustic*28.)+.075*(n-.5);
+  }
   vec2 ripples=p*vec2(3.2,12.)+t*.41;
-  float spec=noise(ripples+noise(p*2.-t*.16)*3.);
+  float spec=noise(ripples+(simple?n:noise(p*2.-t*.16))*3.);
   c+=.53*smoothstep(.847,.99,spec);
   float edge=d-.055-.123*wave;
   float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
-  c=mix(c,vec3(.96,1.,.98),foam*smoothstep(2.,4.,length(p)));
+  c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+smoothstep(.003,.027,flow)*(1.-smoothstep(.05,.4,depth))*foamNoise,0.,1.));
   float glint=smoothstep(.57,.98,spec);
   float reflection=exp(-.19*pow(abs(p.x+.5*p.y+n-.5),2.));
   c=mix(c,c*vec3(.82,.61,.72)+vec3(.17,.02,.08),dusk);
@@ -366,7 +383,7 @@ function animateLife(t,dt){
   b.wings[0].rotation.z=-flap;b.wings[1].rotation.z=flap
  }
  for(const flag of structures.children){
-  if(flag.userData.banner)flag.userData.banner.rotation.y=.32*sin(3*t+flag.position.x)
+  if(flag.userData.banner)flag.userData.banner.rotation.y=(.16+.32*ambiance.wind)*sin(3*t+flag.position.x)
  }
 }
 
@@ -393,18 +410,35 @@ function demo(){
 let objects=[]
 const undo=[],redo=[],key='estran-v1'
 function snapshot(){return {board,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
-function packed(values){return Array.from(values,v=>Math.round(v*100000)/100000)}
+function packed(values){
+ const result=new Array(values.length)
+ for(let i=0;i<values.length;i++)result[i]=Math.round(values[i]*100000)/100000
+ return result
+}
 function controls(){
  $('#tide').value=sea.mode
  $('#erosion').checked=sea.erosion
  $('#loose').checked=sea.loose
+ $('#fragile').checked=sea.fragile
+ $('#waves').value=String(sea.waves)
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
  $('#level').value=sea.level
 }
+// Combine quick edits into one write and keep serialization off the gesture.
+let pendingSave
+function queueSave(){
+ $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
+ clearTimeout(pendingSave)
+ pendingSave=setTimeout(()=>{
+  if(action)queueSave()
+  else save()
+ },350)
+}
 function save(){
+ clearTimeout(pendingSave)
  try{
-  const water={phase:sea.phase,mode:sea.mode,erosion:sea.erosion,loose:sea.loose,depth:packed(sea.depth),moisture:packed(sea.moisture)}
+  const water={...sea.settings(),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
   localStorage.setItem(key,JSON.stringify({board,h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
@@ -412,10 +446,14 @@ function save(){
 }
 function remember(state){
  undo.push(state);if(undo.length>35)undo.shift()
- redo.length=0;save()
+ redo.length=0;queueSave()
 }
 function place(g,o){
  g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)
+ if(o.damage){
+  g.scale.y=o.size*(1-.86*o.damage)
+  g.rotation.z=o.damage*.32
+ }
  if(o.kind!=='wall')return
  // Bridge a cut in the bed with a solid footing instead of burying the wall
  // at the midpoint. Its top stays above the highest tide.
@@ -425,7 +463,7 @@ function place(g,o){
   const h=height(o.x+d*cos(o.angle),o.z-d*sin(o.angle))
   low=Math.min(low,h);high=Math.max(high,h)
  }
- g.position.y=Math.max(high,.36-.95*o.size)
+ g.position.y=Math.max(high,.5-.95*o.size)
  const bottom=(low-g.position.y)/o.size-.22
  g.children[0].position.y=(bottom+.96)/2
  g.children[0].scale.y=.96-bottom
@@ -462,6 +500,41 @@ function follow(){
  }
  renderer.shadowMap.needsUpdate=true
 }
+// Inspect the perimeter of each foundation twice a second. Damage is
+// immutable so undo snapshots keep their own building state.
+function settleBuildings(){
+ if(!sea.fragile||action)return
+ let changed=false,fallen=false
+ for(let i=objects.length-1;i>=0;i--){
+  const o=objects[i]
+  if(o.kind!=='tower'&&o.kind!=='gate')continue
+  const base=height(o.x,o.z)
+  let stress=0
+  for(let k=0;k<8;k++){
+   const a=k*PI/4,x=o.x+.65*o.size*cos(a),z=o.z+.65*o.size*sin(a)
+   const gap=Math.abs(base-height(x,z))>.36*o.size
+   const flood=height(x,z,sea.depth)>.14
+   if(gap||flood)stress+=1-.8*height(x,z,sea.compaction)
+  }
+  if(stress<=2)continue
+  const damage=(o.damage||0)+.009*(stress-2)
+  if(damage>=1){
+   // A collapsed mold leaves a shallow mound that can be sculpted again.
+   const radius=.88*o.size
+   for(let z=Math.max(sea.margin,Math.floor((o.z+8-radius)/step));z<N-sea.margin&&z*step<=o.z+8+radius;z++){
+    for(let x=Math.max(0,Math.floor((o.x+8-radius)/step));x<N&&x*step<=o.x+8+radius;x++){
+     const cell=z*N+x,d=hypot(x*step-8-o.x,z*step-8-o.z)/radius
+     if(d<1&&!sea.blocked[cell])sea.sculpt(cell,Math.min(2,heights[cell]+.32*o.size*(1-d*d)))
+    }
+   }
+   objects.splice(i,1);fallen=true
+  }
+  else objects[i]={...o,damage}
+  changed=true
+ }
+ if(fallen){updateGround();rebuild()}
+ else if(changed)follow()
+}
 function rebuild(){
  sea.setWalls(objects,step);updateWater()
  structures.clear()
@@ -473,11 +546,12 @@ function restore(state){
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
  updateGround();rebuild()
+ if($('#bucket'))bucketHint()
 }
 function travel(from,to){
  if(!from.length)return
  const old=board?.margin
- to.push(snapshot());restore(from.pop());save()
+ to.push(snapshot());restore(from.pop());queueSave()
  if(old!==board?.margin)$('#home').click()
 }
 let stored
@@ -487,9 +561,12 @@ restore(stored);save()
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
 $('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
+$('#fragile').onchange=e=>{sea.fragile=e.target.checked;save()}
+$('#waves').onchange=e=>{sea.waves=Number(e.target.value);save()}
 $('#sea').onclick=()=>$('#tides').showModal()
 $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!action)save()})
 const glyph={
  undo:'M9 5 3 11l6 6M4 11h10a6 6 0 0 1 0 12',
  redo:'M15 5l6 6-6 6m5-6H10a6 6 0 0 0 0 12',
@@ -498,6 +575,8 @@ const glyph={
  add:'M2 19h20M3 18q3-8 9-8t9 8M12 2v6M9 5h6',
  dig:'M5 10l9 9-5 3-6-2-1-6zM10 14 18 6M16 4l4 4 2-4-2-2z',
  smooth:'M2 18q3-3 6 0t6 0 7 0M3 12l14-7 4 5-14 6z',
+ bucket:'M4 8h16l-2 13H6L4 8Zm3 0a5 5 0 0 1 10 0M6 14q3-2 6 0t6 0',
+ tamp:'M8 3h8m-4 0v11M4 14h16v4H4zM3 21h18',
  tower:'M4 3h3v3h3V3h4v3h3V3h3v6H4zM7 9 5 21h14L17 9M12 13v3',
  wall:'M2 20V6h4v4h5V6h3v4h5V6h3v14zM3 15h18M8 15v5M16 15v5',
  gate:'M3 21V5h18v16h-5v-8a4 4 0 0 0-8 0v8zM3 8h18',
@@ -508,7 +587,7 @@ const glyph={
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra'}
+const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra'}
 const decorations=['flag','palm','parasol','shell','star','stones','wood']
 const built=['tower','gate','wall','stairs',...decorations]
 const palette=$('#palette')
@@ -523,6 +602,9 @@ let centerX=0,centerZ=0
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
 function hidePreview(){ring.visible=false;if(ghost)ghost.visible=false}
 $('#finish').onchange=()=>{$('#hint').textContent=$('#finish').value==='level'?'Étire la hauteur de départ':'Glisse sur le sable'}
+function bucketHint(){
+ if(tool==='bucket')$('#hint').textContent=sea.bucket>0?'Seau rempli · Touche pour verser':'Seau vide · Touche l’eau'
+}
 function choose(id){
  tool=id;hidePreview()
  const build=built.includes(id),decorating=decorations.includes(id)
@@ -530,10 +612,12 @@ function choose(id){
  $('#movement').hidden=id!=='orbit'
  palette.hidden=!decorating
  if(decorating)palette.value=id
- $('#size').hidden=id==='erase'||id==='orbit'
+ $('#size').hidden=id==='erase'||id==='orbit'||id==='bucket'
  $('#rotate').hidden=!decorating&&!['gate','stairs','wall'].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
+ if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
+ bucketHint()
  for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
 }
@@ -555,7 +639,9 @@ for(const id of ['clear','demo'])$('#'+id).onclick=()=>{
  restore({h:original,items:id==='demo'?demo():[]});$('#home').click()
  remember(before);$('#help').close()
 }
+let photoDirty=true
 function cameraView(){
+ photoDirty=true
  const d=distance*Math.max(1,.98/camera.aspect)
  const y=board ? .5-1.6*clamp((distance-15)/20,0,1):.67
  camera.position.set(centerX+d*sin(yaw)*cos(pitch),d*sin(pitch)+y,centerZ+d*cos(yaw)*cos(pitch))
@@ -564,9 +650,9 @@ function cameraView(){
 }
 $('#home').onclick=()=>{centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
 function zoom(f){distance=clamp(distance*f,6,board?44:30);cameraView()}
+const graphics=graphicsProfile()
 window.onresize=()=>{
- renderer.setPixelRatio(Math.min(2,devicePixelRatio,1800/Math.max(innerWidth,innerHeight)))
- renderer.setSize(innerWidth,innerHeight,false)
+ graphics.resize()
  camera.aspect=innerWidth/innerHeight
  camera.updateProjectionMatrix();cameraView()
 }
@@ -586,6 +672,10 @@ function hit(e){
   const m=ray.intersectObjects(structures.children,true)[0]
   return m?{index:structures.children.indexOf(m.object.parent),...m.point}:null
  }
+ if(tool==='bucket'&&!sea.bucket){
+  const wet=ray.intersectObject(water)[0]?.point
+  if(wet&&Math.abs(wet.x)<7.95&&Math.abs(wet.z)<7.95&&height(wet.x,wet.z,sea.depth)>.002)return wet
+ }
  const p=ray.intersectObject(ground)[0]?.point
  if(p&&$('#snap').checked){
   p.x=Math.round(p.x*4)/4;p.z=Math.round(p.z*4)/4
@@ -604,7 +694,9 @@ function brush(p){
    const d=(square?Math.max(Math.abs(dx),Math.abs(dz)):hypot(dx,dz))/radius
    if(d>=1)continue
    const weight=(1-d*d)**2,old=heights[i]
-   if(level){
+   if(tool==='tamp'){
+    if(sea.tamp(i,weight)&&action)action.packed=true
+   }else if(level){
     const target=action?.start?.y??p.y
     sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5))
    }else if(tool==='smooth'){
@@ -636,8 +728,8 @@ function preview(p){
   const o=piece(p)
   ghost=mold(o,true);ghost.children.forEach(m=>m.castShadow=false);place(ghost,o);scene.add(ghost)
  }else if(tool!=='orbit'){
-  ring.geometry=tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
-  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='erase'?.32:.68*size)
+  ring.geometry=tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
+  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:.68*size)
   ring.material.color.setHex(tool==='erase'?0xff6945:0xffffff)
   ring.visible=true
  }
@@ -647,7 +739,8 @@ function sculpt(p){
  const steps=Math.max(1,Math.ceil(hypot(a.x-p.x,a.z-p.z)/(.19*size)))
  for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
  action.last=p;action.changed=true
- updateGround();follow()
+ if(tool==='tamp')updateWater()
+ else{updateGround();follow()}
 }
 function gesture(){
  const [a,b]=pointers.values()
@@ -667,7 +760,7 @@ canvas.onpointerdown=e=>{
  const p=hit(e)
  action={start:p,before:snapshot()}
  preview(p)
- if(p&&['add','dig','smooth'].includes(tool))sculpt(p)
+ if(p&&['add','dig','smooth','tamp'].includes(tool))sculpt(p)
 }
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)){
@@ -702,8 +795,15 @@ function end(e){
   const p=hit(e)
   if(e.type==='pointercancel'){
    if(a.changed)restore(a.before)
-  }else if(a.changed)remember(a.before)
+  }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
+  else if(a.changed){remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
   else if(a.start&&p){
+   if(tool==='bucket'){
+    const i=Math.round((p.z+8)/step)*N+Math.round((p.x+8)/step)
+    if(sea.transfer(i)){updateWater();remember(a.before);bucketHint()}
+    else $('#hint').textContent=sea.bucket?'Choisis un emplacement libre':'Prélève de l’eau dans la mer ou un bassin'
+    action=null;hidePreview();return
+   }
    if(tool==='erase'&&p.index>=0){
     const obj=objects[p.index]
     if(obj.kind==='tower'&&obj.flag&&a.start.y>height(obj.x,obj.z)+1.85*obj.size){
@@ -740,14 +840,16 @@ const ambiance=createAmbiance()
 createLibrary()
 let elapsed=0,last=0,accumulator=0,ticks=0
 function frame(t){
- const dt=Math.min(.15,(t-last)/1000)
+ const interval=t-last
+ const dt=Math.min(.15,Math.max(0,interval/1000))
  last=t
  if($('#library').open){requestAnimationFrame(frame);return}
  if(ambiance.photo){
-  renderer.render(scene,camera)
+  if(photoDirty){renderer.render(scene,camera);photoDirty=false}
   requestAnimationFrame(frame)
   return
  }
+ if(!$('#help').open)graphics.sample(interval)
  elapsed+=dt
  ambiance.step(dt)
  if(!action?.changed&&!$('#help').open){
@@ -758,9 +860,10 @@ function frame(t){
    sea.step()
    if(++ticks%6===0){
     flowed=true
-    if(sea.shore(ambiance.rain))eroded=true
+    if(sea.shore(ambiance.rain,ambiance.drying))eroded=true
+    if(ticks%30===0)settleBuildings()
     controls()
-    if(ticks%600===0&&!action)save()
+    if(ticks%600===0&&!action)queueSave()
    }
   }
   if(eroded){updateGround();follow()}

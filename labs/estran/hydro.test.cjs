@@ -174,3 +174,59 @@ test('Plateau plein rectangulaire sec, entrée par un bord creusé et retour au 
  assert.equal(w.depth[center],0)
  assert.ok(w.blocked.every(x=>!x))
 })
+test('Le seau déplace un volume fini, conserve son contenu et respecte les murs',()=>{
+ const w=fixture()
+ const v=()=>w.depth.reduce((a,b)=>a+b,w.bucket)
+ w.depth[center]=.8
+ w.depth[center+1]=1
+ w.blocked[center+1]=1
+ w.depth[center+2]=.7
+ const before=v()
+ assert.equal(w.transfer(center),true)
+ assert.ok(Math.abs(w.bucket-.8)<1e-6)
+ assert.equal(w.transfer(center+1),false)
+ assert.ok(Math.abs(w.depth[center+2]-.7)<1e-6)
+ assert.equal(w.transfer(center+10),true)
+ assert.equal(w.bucket,0)
+ assert.ok(Math.abs(v()-before)<1e-5)
+ assert.equal(w.transfer(center),false)
+})
+test('Le compactage humide stabilise la pente et résiste à la sauvegarde',()=>{
+ const w=fixture()
+ w.loose=true
+ assert.equal(w.tamp(center,1),false)
+ w.moisture[center]=.8
+ w.bed[center]=.83
+ assert.equal(w.tamp(center,1),true)
+ w.reset(w.snapshot())
+ assert.equal(w.compaction[center],1)
+ w.shore()
+ assert.ok(w.bed[center]>.829)
+ w.sculpt(center,.82)
+ assert.equal(w.compaction[center],0)
+ w.shore()
+ assert.ok(w.bed[center]<.82)
+})
+test('Le soleil accélère le séchage sans vider les bassins',()=>{
+ const a=fixture(),b=fixture()
+ a.moisture[center]=b.moisture[center]=1
+ for(let i=0;i<50;i++){a.shore(0,1.5);b.shore(0,.35)}
+ assert.ok(a.moisture[center]<b.moisture[center]-.3)
+})
+test('La houle se propage depuis le bord sans mouiller une cuvette fermée',()=>{
+ const w=fixture()
+ pond(w)
+ w.waves=.16;w.mode='hold'
+ const i=center+27,d=w.depth[i]
+ let max=0
+ for(let k=0;k<480;k++){
+  w.step()
+  max=Math.max(max,Math.abs(w.depth[i]-d))
+ }
+ assert.ok(max>.04)
+ assert.equal(w.depth[center],0)
+ const snapshot=w.snapshot()
+ w.reset(snapshot)
+ assert.equal(w.waveTime,snapshot.waveTime)
+ assert.equal(w.waves,.16)
+})

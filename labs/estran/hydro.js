@@ -7,8 +7,9 @@ class Shore {
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
-  this.depth=grid();this.moisture=grid()
+  this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
+  this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
   this.setBounds(0)
  }
@@ -62,6 +63,12 @@ class Shore {
   this.mode=state.mode??'auto'
   this.erosion=state.erosion??true
   this.loose=state.loose===true
+  this.fragile=state.fragile===true
+  this.waves=state.waves??0
+  this.waveTime=state.waveTime??0
+  this.bucket=state.bucket??0
+  if(state.compaction?.length===depth.length)this.compaction.set(state.compaction)
+  else this.compaction.fill(0)
   this.east.fill(0);this.south.fill(0)
   if(state.depth?.length===depth.length)depth.set(state.depth)
   else{
@@ -89,10 +96,47 @@ class Shore {
  sculpt(i,h){
   if(h>this.bed[i])this.depth[i]=Math.max(0,this.depth[i]-(h-this.bed[i]))
   this.spill=null
+  this.compaction[i]=0
   this.bed[i]=h
  }
+ // Sample only the connected patch under the bucket, never through a wall.
+ transfer(center){
+  const {n,blocked,depth}=this
+  const pouring=this.bucket>0
+  if(blocked[center]||(!pouring&&depth[center]<.002))return false
+  const patch=new Set([center])
+  for(const i of patch){
+   for(const j of [i-1,i+1,i-n,i+n]){
+    if(j<0||j>=depth.length||blocked[j]||(!pouring&&depth[j]<.002))continue
+    if(Math.hypot(j%n-center%n,Math.floor(j/n)-Math.floor(center/n))<=4)patch.add(j)
+   }
+  }
+  if(pouring){
+   const amount=this.bucket/patch.size
+   for(const i of patch){
+    depth[i]+=amount;this.moisture[i]=1
+   }
+   this.bucket=0
+  }else{
+   let total=0
+   for(const i of patch)total+=depth[i]
+   this.bucket=Math.min(total,10)
+   for(const i of patch)depth[i]*=1-this.bucket/total
+  }
+  return true
+ }
+ tamp(i,weight){
+  const wet=this.moisture[i]
+  if(wet<.12||this.depth[i]>.025||this.blocked[i])return false
+  this.compaction[i]=Math.min(1,this.compaction[i]+weight*wet*1.6)
+  return true
+ }
+ settings(){
+  const {phase,mode,erosion,loose,fragile,waves,waveTime,bucket}=this
+  return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket}
+ }
  snapshot(){
-  return {phase:this.phase,mode:this.mode,erosion:this.erosion,loose:this.loose,depth:this.depth.slice(),moisture:this.moisture.slice()}
+  return {...this.settings(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
@@ -104,7 +148,10 @@ class Shore {
    this.phase=Math.asin(Math.sin(this.phase))
    this.phase+=Math.max(-.004,Math.min(.004,target-this.phase))
   }
-  const sea=this.level
+  // An oscillating boundary drives waves through the same flux solver as tides.
+  this.waveTime=(this.waveTime+1/60)%24
+  const crest=this.waves*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
+  const sea=this.level+crest
   for(const i of this.rim)depth[i]=this.blocked[i]?0:Math.max(0,sea-bed[i])
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const i=y*n+x,h=bed[i]+depth[i]
@@ -174,7 +221,7 @@ class Shore {
  }
  // Ten shoreline updates per second. Transfer sediment down the wet bank,
  // with faster abrasion where currents run. Leave still, dry sand alone.
- shore(rain=0){
+ shore(rain=0,drying=1){
   const {n,bed,depth,east,south,moisture}=this
   const raining=rain>.001
   if(raining&&(!this.spill||(this.eroded&&this.spillAge>=10))){
@@ -189,7 +236,11 @@ class Shore {
     const limit=this.spill[i]===Infinity?bed[i]+.85:this.spill[i]
     depth[i]+=Math.min(.0018*rain,Math.max(0,limit-bed[i]-depth[i]))
    }
-   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006,Math.min(.55*rain,moisture[i]+.025))
+   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006*drying,Math.min(.55*rain,moisture[i]+.025))
+   if(this.compaction[i]>0){
+    const wear=depth[i]>.025?.018:moisture[i]<.12?.002*drying:0
+    this.compaction[i]=Math.max(0,this.compaction[i]-wear)
+   }
    if(this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
    if(this.loose&&depth[i]<.003){
     // Moist grains support steeper slopes. Transfer to the lowest free
@@ -198,7 +249,7 @@ class Shore {
     for(const k of [i-1,i+1,i-n,i+n]){
      if(!this.blocked[k]&&bed[k]<bed[low])low=k
     }
-    const excess=bed[i]-bed[low]-(.079+.12*moisture[i])
+    const excess=bed[i]-bed[low]-(.079+.12*moisture[i]+.23*this.compaction[i])
     if(excess>.0001){
      const slide=Math.min(.012,excess*.24)
      bed[i]-=slide;bed[low]+=slide
@@ -213,7 +264,7 @@ class Shore {
    if(i===j||bed[i]-bed[j]<.023||bed[i]>bed[j]+depth[j]+.074)continue
    const speed=Math.abs(east[j])+Math.abs(south[j])+Math.abs(east[i])+Math.abs(south[i])
    if(speed<.000015)continue
-   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)
+   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }

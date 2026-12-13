@@ -36,7 +36,8 @@ function createAmbiance(){
   shower.visible=rain>.01
   if(!shower.visible)return
   shower.material.opacity=.45*rain
-  for(let i=0;i<drops.length;i+=6){
+  lines.setDrawRange(0,graphics.drops*2)
+  for(let i=0;i<graphics.drops*6;i+=6){
    drops[i]+=dt*2
    drops[i+1]-=dt*10
    if(drops[i+1]<0){
@@ -107,6 +108,8 @@ function createAmbiance(){
   }
   if($('#forecast').textContent!==names[mode])$('#forecast').textContent=names[mode]
   const angle=(minutes-720)*TAU/1440,elevation=cos(angle)
+  const wind=state.wind=.5+.3*sin(elapsed*.8)+.2*cloud
+  state.drying=(.28+Math.max(0,elevation)*(1-.68*cloud)+.35*wind)*(1-.9*rain)
   const night=1-T.MathUtils.smoothstep(elevation,-.4,.02)
   const dusk=(1-T.MathUtils.smoothstep(Math.abs(elevation),0,.52))*(1-cloud)
   const u=water.material.uniforms
@@ -121,7 +124,7 @@ function createAmbiance(){
   if(board)scene.background.set(board.background)
   else scene.background.copy(scene.fog.color)
   // Reuse the shadow map between small changes in sun direction.
-  if(Math.abs(shadowAngle-angle)>.015){
+  if(Math.abs(shadowAngle-angle)>(graphics.level===0?.055:.015)){
    shadowAngle=angle
    sun.position.set(-7*cos(angle)+8*sin(angle),4+6*Math.abs(elevation),3-5*sin(angle))
    renderer.shadowMap.needsUpdate=true
@@ -133,6 +136,7 @@ function createAmbiance(){
   if(action)return
   previousTool=tool
   choose('orbit')
+  photoDirty=true
   state.photo=true
   document.body.classList.add('photo')
   $('#shoot').hidden=false
