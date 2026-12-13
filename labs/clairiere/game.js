@@ -1,0 +1,425 @@
+'use strict'
+const key='clairiere-v1',past=[],future=[]
+let yaw=.48,pitch=.63,zoom=18,cx=0,cz=0,tool='Vue',kind='',size=1,roof=0,selected=-1,action=null,saveTimer
+const tools={
+ Vue:['Glisse pour tourner · Pince pour zoomer'],
+ Bâtir:['Touche ou étire au sol','Maison','Tour'],
+ Mur:['Dessine un rempart','Droit','Courbe','Clôture'],
+ Tracer:['Trace entre les arbres et les murs','Chemin','Pont'],
+ Jardin:['Touche ou glisse pour semer','Arbre','Sapin','Fleurs','Rocher','Mouton'],
+ Relief:['Glisse pour modeler le sol','Monter','Creuser','Aplanir','Étang'],
+ Ajuster:['Touche un bâtiment ou tire sur sa façade','Forme','Fenêtre','Porte','Mur plein','Cheminée'],
+ Effacer:['Touche une construction ou un arbre']
+}
+const copy=()=>JSON.stringify(state)
+function save(){
+ clearTimeout(saveTimer)
+ try{localStorage.setItem(key,copy())}
+ catch{$('#status').textContent='Stockage indisponible sur cet appareil.'}
+}
+function record(before){
+ past.push(before);if(past.length>25)past.shift()
+ future.length=0;updateHistory();clearTimeout(saveTimer);saveTimer=setTimeout(save,400)
+}
+function updateHistory(){
+ $('#undo').disabled=!past.length;$('#redo').disabled=!future.length
+}
+function travel(from,to){
+ if(!from.length||action)return
+ to.push(copy());state=JSON.parse(from.pop());load();save()
+}
+function resize(){
+ const w=innerWidth,h=innerHeight,ratio=w/h
+ const eco=low
+ low=$('#quality').value==='low'||($('#quality').value==='auto'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||w<700))
+ renderer.setPixelRatio(min(devicePixelRatio,low?1:1.75,Math.sqrt((low?1100000:3200000)/(w*h))))
+ renderer.setSize(w,h,false)
+ renderer.shadowMap.enabled=!low
+ if(eco!==low){borderCounts=null;rebuild()}
+ view()
+}
+function view(){
+ const span=zoom*max(1,.83*innerHeight/innerWidth)/2,side=span*innerWidth/innerHeight
+ Object.assign(camera,{top:span,bottom:-span,left:-side,right:side})
+ camera.position.set(cx+46*sin(yaw)*cos(pitch),1.2+46*sin(pitch),cz+46*cos(yaw)*cos(pitch))
+ camera.lookAt(cx,1.2,cz);camera.updateProjectionMatrix();camera.updateMatrixWorld();dirty=true
+}
+function center(){yaw=.48;pitch=.63;zoom=18;cx=cz=0;view()}
+function light(){
+ const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather===2
+ sun.position.set(26*cos(angle),max(6,29*sin(angle)),14)
+ sun.intensity=day*(rain?.55:1.92)
+ sun.color.set(0xffaf75).lerp(color.set(0xffefcf),clamp(sin(angle),0,1))
+ ambient.intensity=.7+day*.92
+ ambient.color.set(0x779ada).lerp(color.set(0xfffcf6),day)
+ ambient.groundColor.set(0x666994).lerp(color.set(0xf8d5be),day)
+ glass.color.set(0xffc15e).lerp(color.set(0x344953),day)
+ scene.fog.color.set(0x263957).lerp(color.set(rain?0xb7c9c7:0xffe6c6),day)
+ scene.background.copy(scene.fog.color)
+ scene.fog.near=state.weather===1?32:47;scene.fog.far=state.weather===1?61:76
+ renderer.shadowMap.needsUpdate=true
+ $('#hour').value=String(Math.floor(t)).padStart(2,'0')+' h '+String(Math.floor(t*60)%60).padStart(2,'0')
+ dirty=true
+}
+function load(){
+ terrain();rebuild();light();updateHistory();choose('Vue')
+ for(const id of ['season','weather','biome'])$('#'+id).selectedIndex=state[id]
+ $('#cycle').checked=state.cycle;$('#time').value=state.time
+}
+function choose(name){
+ tool=name;selected=-1;kind=tools[name][1]||''
+ for(const b of $('#tools').children)b.setAttribute('aria-pressed',String(b.title===name))
+ settings()
+}
+function settings(){
+ const el=$('#settings'),o=state.items[selected]
+ el.replaceChildren()
+ const hint=$('#hint')
+ hint.textContent=tool+' · '+tools[tool][0]
+ function list(label,values,value,fn){
+  const sel=document.createElement('select')
+  sel.setAttribute('aria-label',label)
+  values.forEach(v=>sel.add(new Option(v,v)))
+  sel.value=value;sel.onchange=()=>fn(sel.value);el.append(sel)
+ }
+ function slider(label,lo,hi,value,fn){
+  const l=document.createElement('label'),input=document.createElement('input')
+  Object.assign(input,{type:'range',min:lo,max:hi,step:.05,value})
+  let before
+  input.oninput=()=>{before??=copy();fn(+input.value)}
+  input.onchange=()=>{if(before){record(before);before=null}}
+  l.append(label,input);el.append(l)
+ }
+ if(tools[tool].length>1)list('Outil',tools[tool].slice(1),kind,v=>{kind=v;selected=-1;settings()})
+ if(tool==='Ajuster'&&kind!=='Forme')hint.textContent=kind==='Cheminée'?'Touche le toit du côté souhaité':'Touche une travée de la façade'
+ if(tool==='Bâtir'||o?.roof!=null){
+  const shades=['Tuile','Ardoise','Chaume','Cuivre']
+  list('Toiture',shades,shades[o?.roof??roof],v=>{
+   roof=shades.indexOf(v)
+   if(o){const before=copy();o.roof=roof;rebuild();record(before)}
+  })
+ }
+ if(o){
+  hint.textContent=o.kind+' · Glisse pour déplacer ou étirer'
+  if(o.h)slider('Hauteur',o.kind==='Clôture'?.6:o.kind==='Mur'?.8:1.3,o.kind==='Clôture'?2:6,o.h,v=>{o.h=v;rebuild()})
+  if(o.w)slider('Largeur',o.kind==='Maison'?1.5:.7,max(6,o.w),o.w,v=>{o.w=v;rebuild()})
+  if(o.a!=null)slider('Angle',-PI,PI,o.a,v=>{o.a=v;rebuild()})
+  for(const [id,title] of Object.entries({blind:'Fenêtres',closed:'Porte',noChimney:'Cheminée',noIvy:'Lierre'})){
+   if(o.kind!=='Maison'&&!(o.kind==='Tour'&&id==='blind'))continue
+   const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(!o[id]))
+   b.onclick=()=>{const before=copy();o[id]=!o[id];if(id==='blind'||id==='closed')delete o.openings;record(before);rebuild();settings()};el.append(b)
+  }
+ }else if(!['Vue','Ajuster','Effacer'].includes(tool))slider(tool==='Relief'?'Rayon':'Taille',.55,1.9,size,v=>size=v)
+ el.hidden=!el.childElementCount
+}
+for(const id of ['undo','redo','center','sky','menu']){
+ const b=$('#'+id);b.innerHTML=icon(id);b.title=b.getAttribute('aria-label')
+}
+for(const name of Object.keys(tools)){
+ const b=document.createElement('button')
+ b.title=name;b.setAttribute('aria-label',name);b.innerHTML=icon(name)
+ b.onclick=()=>choose(name);$('#tools').append(b)
+}
+$('#undo').onclick=()=>travel(past,future)
+$('#redo').onclick=()=>travel(future,past)
+$('#center').onclick=center
+$('#sky').onclick=()=>$('#climate').showModal()
+$('#menu').onclick=()=>$('#book').showModal()
+$('#quality').onchange=resize
+for(const id of ['reset','empty'])$('#'+id).onclick=()=>{
+ const before=copy();fresh(id==='reset');load();center();record(before);$('#book').close()
+}
+for(const id of ['season','weather','biome','time','cycle'])$('#'+id).oninput=e=>{
+ const b=e.target
+ state[id]=id==='time'?+b.value:id==='cycle'?b.checked:b.selectedIndex
+ if(id==='season'||id==='biome'){terrain();rebuild()}
+ light();clearTimeout(saveTimer);saveTimer=setTimeout(save,450)
+}
+function photo(){
+ renderer.render(scene,camera)
+ const link=document.createElement('a')
+ link.href=canvas.toDataURL();link.download='Clairiere.png';link.click();$('#book').close()
+}
+$('#photo').onclick=photo
+window.onkeydown=e=>{
+ if(action||$('dialog[open]')||e.target.matches('input,select'))return
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()}
+ if(e.key==='Escape')choose('Vue')
+ if(e.key.toLowerCase()==='p')photo()
+}
+const ray=new T.Raycaster(),pointers=new Map()
+function point(e){
+ ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
+ return ray.intersectObject(ground)[0]?.point
+}
+let pickedPoint
+function pick(){
+ const hits=ray.intersectObjects([...targets,...flock.filter(g=>g.visible)],true)
+ for(const hit of hits){
+  if(hit.object.parent.userData.sheep!=null)return hit.object.parent.userData.sheep
+  const g=Object.values(groups).find(g=>g.mesh===hit.object)
+  const id=g.ids[hit.instanceId]
+  if(id>=0){pickedPoint=hit.point;return id}
+ }
+ return -1
+}
+function gesture(){
+ const [a,b]=pointers.values()
+ return b?{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:hypot(a.clientX-b.clientX,a.clientY-b.clientY)}:{x:a.clientX,y:a.clientY,d:0}
+}
+function pan(dx,dy){
+ const unit=camera.top*2/innerHeight
+ cx=clamp(cx-unit*(dx*cos(yaw)+dy*sin(yaw)/sin(pitch)),-15,15)
+ cz=clamp(cz-unit*(dx*sin(yaw)-dy*cos(yaw)/sin(pitch)),-15,15)
+}
+function apply(p){
+ const a=action,x=p.x,z=p.z,dx=x-a.p.x,dz=z-a.p.z
+ if(tool==='Relief'){
+  const last=a.last||p
+  const n=max(1,Math.ceil(hypot(x-last.x,z-last.z)/(.32*size)))
+  for(let i=1;i<=n;i++)brush(last.x+(x-last.x)*i/n,last.z+(z-last.z)*i/n,size*(kind==='Étang'?2.4:1.18),kind,kind==='Aplanir'?a.p.y:kind==='Monter'?.22:-.22)
+  a.last=p
+  terrain()
+ }else if(tool==='Jardin'){
+  if(a.last&&hypot(x-a.last.x,z-a.last.z)<size*(kind==='Fleurs'?.64:1.45))return
+  state.items.push({x,z,kind,w:size});a.last=p
+ }else if(tool==='Bâtir'){
+  const stretch=hypot(dx,dz)>.44,w=kind==='Tour'?clamp(hypot(dx,dz)*2,1.85*size,5):stretch?clamp(abs(dx),1.65,8):3.6*size
+  const d=stretch?clamp(abs(dz),1.65,8):2.9*size
+  const obj={kind,w,d,h:(kind==='Tour'?3.55:2.45)*size,a:0,roof,x:stretch&&kind==='Maison'?x-dx/2:x-dx,z:stretch&&kind==='Maison'?z-dz/2:z-dz}
+  // Join adjacent aligned rooms along shared eaves.
+  if(kind==='Maison')for(const q of state.items.slice(0,a.index)){
+   if(q.kind!=='Maison'||q.a!==0||abs(q.z-obj.z)>.65)continue
+   const edge=(q.w+w)/2
+   if(abs(abs(q.x-obj.x)-edge)<.45){
+    obj.x=q.x+Math.sign(obj.x-q.x)*edge;obj.z=q.z;obj.d=q.d;obj.h=q.h
+   }
+  }
+  state.items[a.index]=obj
+ }else if(tool==='Mur'||tool==='Tracer'){
+  const points=a.line,l=points.at(-1)
+  if(kind==='Droit'){if(hypot(dx,dz)<.1)return;points.splice(1,1,[x,z])}
+  else if(hypot(x-l[0],z-l[1])>.36)points.push([x,z])
+  else return
+  state.items[a.index]={kind:tool==='Mur'&&kind!=='Clôture'?'Mur':kind,points,...(tool==='Mur'?{h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
+ }else if(tool==='Ajuster'){
+  const q=a.original,o=state.items[selected]
+  if(!q||hypot(dx,dz)<.08)return
+  if(q.kind==='Maison'&&a.side){
+   const {axis,sign}=a.side,c=cos(q.a),s=sin(q.a)
+   const change=axis==='w'?dx*c-dz*s:dx*s+dz*c
+   o[axis]=clamp(q[axis]+sign*change,1.5,max(8,q[axis]))
+   const move=sign*(o[axis]-q[axis])/2
+   o.x=q.x+move*(axis==='w'?c:s);o.z=q.z+move*(axis==='w'?-s:c)
+  }else if(q.points)o.points=q.points.map(([u,v])=>[u+dx,v+dz])
+  else{o.x=x-a.p.x+q.x;o.z=z-a.p.z+q.z}
+ }
+ if(tool!=='Relief')rebuild()
+ a.changed=true
+}
+function cancel(){
+ if(action?.changed){state=JSON.parse(action.before);terrain();rebuild();settings()}
+ action=null
+}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
+ if(tool==='Vue'||e.button!==0||e.shiftKey||pointers.size>1){
+  cancel();action={camera:gesture(),pan:pointers.size>1||e.button!==0||e.shiftKey};return
+ }
+ const p=point(e)
+ if(!p)return
+ action={p,before:copy(),index:state.items.length,line:[[p.x,p.z]]}
+ if(tool==='Effacer'||tool==='Ajuster'){
+  const i=pick()
+  if(tool==='Effacer'){action.erase=i;return}
+  if(kind!=='Forme'){
+   const o=state.items[i]
+   if(o?.kind==='Maison'){
+    const v=pickedPoint.clone().sub(new T.Vector3(o.x,wallBase(o),o.z)).applyAxisAngle(new T.Vector3(0,1,0),-o.a)
+    if(kind==='Cheminée'){o.leftChimney=v.x<0;o.noChimney=false}
+    else{
+     const n=max(1,Math.floor(o.w/1.26)),slot=clamp(Math.floor((v.x/o.w+.5)*n),0,n-1)
+     o.openings??={}
+     o.openings[(v.z>0?1:-1)+','+slot]=kind
+    }
+    record(action.before);rebuild()
+   }
+   action=null;return
+  }
+  selected=i;settings()
+  if(i<0)return
+  const o=state.items[i]
+  action.original=structuredClone(o)
+  if(o.kind==='Maison'){
+   const hit=pickedPoint
+   const v=hit.clone().sub(new T.Vector3(o.x,wallBase(o),o.z)).applyAxisAngle(new T.Vector3(0,1,0),-o.a)
+   if(v.y<o.h){
+    const width=abs(v.x)/o.w>abs(v.z)/o.d
+    action.side={axis:width?'w':'d',sign:Math.sign(width?v.x:v.z)}
+   }
+  }
+ }else if(tool!=='Mur'&&tool!=='Tracer')apply(p)
+}
+canvas.onpointermove=e=>{
+ if(!pointers.has(e.pointerId)||!action)return
+ pointers.set(e.pointerId,e)
+ const a=action.camera
+ if(a){
+  const b=gesture(),dx=b.x-a.x,dy=b.y-a.y
+  if(action.pan)pan(dx,dy)
+  else{yaw-=dx*.008;pitch=clamp(pitch+dy*.007,.23,1.45)}
+  if(a.d&&b.d)zoom=clamp(zoom*a.d/b.d,5,39)
+  action.camera=b;view()
+ }else if(tool!=='Effacer'){
+  const p=point(e);if(p)apply(p)
+ }
+}
+function joinRooms(index){
+ const o=state.items[index]
+ for(let i=index-1;i>=0;i--){
+  const q=state.items[i]
+  if(q.kind!=='Maison'||q.a!==0||o.roof!==q.roof||q.z!==o.z||q.d!==o.d||q.h!==o.h)continue
+  if(abs(abs(q.x-o.x)-(q.w+o.w)/2)>.001)continue
+  o.x=(o.x*o.w+q.x*q.w)/(q.w+o.w)
+  o.w+=q.w
+  state.items.splice(i,1)
+ }
+}
+function end(e){
+ if(!pointers.delete(e.pointerId)||!action)return
+ if(action.camera&&pointers.size){action.camera=gesture();return}
+ if(e.type!=='pointerup'){cancel();return}
+ if(!action.camera&&['Mur','Tracer'].includes(tool)){
+  const p=point(e)
+  if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p)
+ }
+ if(action.erase>=0){state.items.splice(action.erase,1);action.changed=true}
+ if(action.changed){
+  if(tool==='Bâtir'&&kind==='Maison')joinRooms(action.index)
+  record(action.before);rebuild();if(tool==='Ajuster')settings()
+ }
+ action=null
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end
+canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),5,39);view()}
+canvas.ondblclick=e=>{if(tool==='Vue'){const p=point(e);if(p){cx=p.x;cz=p.z;view()}}}
+window.onresize=resize
+window.onpagehide=()=>{cancel();save()}
+try{state=JSON.parse(localStorage.getItem(key))}catch{}
+if(state?.h?.length!==N*N)fresh()
+load();resize()
+const life=new T.Group()
+scene.add(life)
+const wool=new T.MeshLambertMaterial({color:0xfff5dc}),black=new T.MeshLambertMaterial({color:0x49342e}),mist=new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false,color:0xfffafa})
+const flock=[],puffs=[]
+function animal(){
+ const g=new T.Group()
+ function limb(m,x,y,z,w,h,d){
+  const piece=new T.Mesh(shapes.soft,m);piece.position.set(x,y,z);piece.scale.set(w,h,d);g.add(piece)
+ }
+ limb(wool,0,.39,0,.43,.3,.31);limb(black,.36,.45,0,.18,.2,.17)
+ for(const s of [-1,1]){
+  limb(black,.33,.55,.18*s,.08,.07,.092)
+  for(const k of [-1,1])limb(black,.21*k,.135,.14*s,.054,.16,.056)
+ }
+ life.add(g);return g
+}
+seed=568
+const rainGeo=new T.BufferGeometry(),drops=new Float32Array(5400)
+for(let i=0;i<drops.length;i+=6){
+ const x=rand()*36-18,y=rand()*17,z=rand()*36-18
+ drops.set([x,y,z,x+.04,y-.26,z],i)
+}
+rainGeo.setAttribute('position',new T.BufferAttribute(drops,3))
+const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xe8f7ff,transparent:true,opacity:.47}))
+life.add(rain)
+const wings=[]
+for(let i=0;i<14;i++){
+ const pair=new T.Group()
+ for(const s of [-1,1]){
+  const wing=new T.Mesh(shapes.round,i<10?wool:black)
+  wing.position.x=s*.095;wing.scale.set(.12,.022,.065);pair.add(wing)
+ }
+ life.add(pair);wings.push(pair)
+}
+// A walker follows the actual path segments and turns back at the last point.
+const walkers=[]
+function walker(i){
+ const g=new T.Group(),coat=new T.MeshLambertMaterial({color:[0xb94831,0x366478,0xc2833b,0x668042][i%4]})
+ function piece(shape,mat,x,y,w,h,d){
+  const m=new T.Mesh(shapes[shape],mat)
+  m.position.set(x,y,0);m.scale.set(w,h,d);g.add(m)
+ }
+ for(const s of [-1,1])piece('box',black,s*.053,.105,.055,.21,.062)
+ piece('cone',coat,0,.29,.15,.41,.13)
+ piece('soft',new T.MeshLambertMaterial({color:0xe5a46f}),0,.48,.1,.11,.1)
+ piece('cone',coat,0,.6,.129,.19,.129)
+ life.add(g);return g
+}
+function stroll(t){
+ let i=0
+ for(const o of state.items){
+  if(o.kind!=='Chemin'||i>=6)continue
+  let len=0
+  eachEdge(o,(x,z,c,s,l)=>len+=l)
+  if(len<2)continue
+  const g=walkers[i]??=walker(i)
+  const step=(t*.46+len*(.38+i*.29))%(len*2)
+  let distance=len-abs(step-len)
+  eachEdge(o,(x,z,c,s,l)=>{
+   if(distance<0)return
+   if(distance<=l){
+    const u=x+c*distance,v=z+s*distance
+    g.position.set(u,max(.37,height(u,v)+.055)+.018*abs(sin(t*6)),v)
+    g.rotation.y=Math.atan2(c,s)+(step>len?PI:0)
+    g.children[0].rotation.x=sin(t*6)*.5
+    g.children[1].rotation.x=-g.children[0].rotation.x
+    distance=-1
+   }else distance-=l
+  })
+  g.visible=true;i++
+ }
+ for(;i<walkers.length;i++)walkers[i].visible=false
+}
+function animate(t){
+ stroll(t)
+ let n=0
+ for(const [index,o] of state.items.entries())if(o.kind==='Mouton'){
+  const g=flock[n]??=animal(),a=t*.32+2*n,x=o.x+.55*cos(a),z=o.z+.55*sin(a)
+  g.userData.sheep=index;g.visible=height(x,z)>0;g.scale.setScalar(o.w)
+  g.position.set(x,height(x,z)+.02*abs(sin(t*4)),z)
+  g.rotation.y=-a-PI/2;g.children[1].position.y=.39+.1*sin(t*2+n);n++
+ }
+ for(;n<flock.length;n++)flock[n].visible=false
+ let j=0
+ for(const p of smoke)for(let k=0;k<4;k++){
+  if(j===puffs.length){const puff=new T.Mesh(shapes.soft,mist);life.add(puff);puffs.push(puff)}
+  const m=puffs[j++],f=(t*.24+k/4)%1
+  m.visible=true;m.position.copy(p);m.position.y+=f*2.7;m.position.x+=f*f*1.7
+  m.scale.setScalar(.23*sin(f*PI)+.05)
+ }
+ for(;j<puffs.length;j++)puffs[j].visible=false
+ wings.forEach((g,i)=>{
+  const bird=i>=10,a=i*4+t*(bird?.35:.85),r=bird?10:1.5
+  const x=r*cos(a)+(bird?0:6*cos(i)),z=r*sin(a)+(bird?0:5*sin(i))
+  g.position.set(x,bird?6+i*.09:height(x,z)+.75+.3*cos(a*3),z);g.rotation.y=-a
+  g.scale.setScalar(bird?2:1)
+  g.children.forEach((m,k)=>m.rotation.z=(k?1:-1)*sin(t*(bird?5:19))*.88)
+ })
+ rain.visible=state.weather===2;rain.position.y=-(t*8%4)
+}
+let last=0,clock=0
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+function frame(now){
+ requestAnimationFrame(frame)
+ if(document.hidden||(!dirty&&(still.matches&&!state.cycle||now-last<(low?55:33))))return
+ const dt=min((now-last)/1000,.1);last=now
+ if(state.cycle){
+  state.time=(state.time+dt*.11)%24
+  if(clock>.45){light();$('#time').value=state.time;clock=0}
+  clock+=dt
+ }
+ animate(still.matches?0:now/1000);renderer.render(scene,camera);dirty=false
+}
+requestAnimationFrame(frame)

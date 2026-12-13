@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clairière · Le val aux hirondelles</title>
+<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="style.css">
+</head><body>
+<canvas aria-label="Village en trois dimensions"></canvas>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière</i></a>
+<nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
+<footer>
+<div id="settings" hidden></div>
+<div id="hint" role="status"></div>
+<nav id="tools" aria-label="Outils"></nav>
+</footer>
+<dialog id="book"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Mon carnet</h2>
+<p id="status">Le village est enregistré sur cet appareil.</p>
+<button id="photo">Prendre une photo</button>
+<button id="empty">Commencer dans une prairie vide</button>
+<button id="reset">Retrouver le val aux hirondelles</button>
+<p>Chaque changement de carte peut être annulé pendant la session.</p>
+<label>Rendu <select id="quality"><option value="auto">Auto</option><option value="low">Économe</option><option value="high">Détaillé</option></select></label>
+<h3>Gestes</h3>
+<p>Glisse pour tourner la vue. Utilise deux doigts pour décaler et zoomer, ou le clic droit et la molette. Double-touche le terrain en mode Vue pour le centrer.</p>
+<p>Choisis Maison ou Tour et étire au sol. Avec Ajuster, touche un bâtiment ou tire sur sa façade. Un chemin qui traverse un mur crée un passage voûté.</p>
+<p>Dans Ajuster, sélectionne Porte, Fenêtre ou Mur plein et touche une travée. Choisis Cheminée puis touche un côté du toit.</p>
+<p>Ctrl Z pour annuler · P pour une photo</p>
+</dialog>
+<dialog id="climate"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Au fil des heures</h2>
+<label>Heure <output id="hour"></output><input type="range" min="0" max="23.75" step=".25" id="time"></label>
+<label>Cycle jour et nuit<input type="checkbox" id="cycle"></label>
+<label>Saison<select id="season"><option>Printemps</option><option>Été</option><option>Automne</option><option>Hiver</option></select></label>
+<label>Paysage<select id="biome"><option>Vallon</option><option>Landes</option><option>Pinède</option></select></label>
+<label>Ciel<select id="weather"><option>Clair</option><option>Brume</option><option>Pluie</option></select></label>
+</dialog>
+<div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
+<script src="three.min.js"></script><script src="icons.js"></script><script src="world.js"></script><script src="build.js"></script><script src="game.js"></script>
+</body></html>

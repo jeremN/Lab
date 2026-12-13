@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+:root{--ink:#304842;--paper:#fff8e7;--shadow:0 6px 26px #30312938,0 2px 3px #553c241c}
+body{margin:0;overflow:hidden;font:14px system-ui;color:var(--ink);background:#c9d99b;user-select:none}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;touch-action:none;width:100%;height:100%;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;display:flex;align-items:center;pointer-events:none;left:0;right:0}
+header{top:max(env(safe-area-inset-top),18px);justify-content:space-between;padding:0 3vw}
+footer{bottom:max(env(safe-area-inset-bottom),22px);flex-direction:column;gap:7px}
+header>*,footer>*{pointer-events:auto}
+a{font:600 36px Georgia;color:#fffbe8;text-decoration:none;text-shadow:0 2px 5px #36372099;letter-spacing:-1px}
+button,select{cursor:pointer;touch-action:manipulation;color:inherit;font:inherit;border:0;border-radius:20px;padding:8px 12px;background:#ece9d2}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.42}
+nav,#settings,dialog{background:var(--paper);box-shadow:var(--shadow);border:1px solid #fff9;border-radius:26px;padding:5px;color:inherit}
+nav,#settings{display:flex;align-items:center;gap:2px;max-width:97vw}
+nav button{background:none;padding:0;width:41px;height:40px}
+svg{width:26px;height:26px;stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#tools{padding:7px;border-radius:33px}
+#tools button{width:clamp(35px,10.8vw,56px);height:50px;border-radius:50%}
+#tools svg{width:80%;height:82%}
+@media(hover:hover){button:hover:enabled{background:#e2ead7}}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:#f9d5a5;box-shadow:inset 0 0 0 2px #bf663e;transform:rotate(-4deg)}
+#hint{font-size:13px;font-weight:550;max-width:94vw;background:#233e35e8;color:ivory;padding:7px 14px;border-radius:18px;text-align:center;pointer-events:none}
+#settings{padding:6px 9px;justify-content:center;flex-wrap:wrap;font-size:13px;gap:5px}
+#settings label{gap:4px;margin:0 5px}
+#settings :is(select,button){padding:8px}
+input{accent-color:#b85435;width:92px}
+dialog{padding:22px;width:min(378px,94vw);max-height:88dvh}
+dialog::backdrop{background:#112e2945}
+dialog>button{display:flex;width:100%;margin:7px 0;padding:11px}
+.close{float:right;font-size:22px;padding:3px 11px}
+h2{font:italic 600 27px Georgia;margin:5px 0 18px}
+p{font-size:13px;line-height:1.5}
+label{display:flex;justify-content:space-between;align-items:center;margin:15px 0}
+#cycle{width:20px;height:20px}
+#error{position:fixed;top:40%;left:10%;background:white;padding:2em}
+@media(max-width:600px),(max-height:480px){
+ header{top:max(9px,env(safe-area-inset-top));padding:0 2vw}
+ a{font-size:clamp(19px,6.6vw,29px)}
+ nav button{width:min(10vw,40px);height:36px}
+ #tools button{height:40px}
+ #tools{padding:4px}
+ footer{bottom:max(10px,env(safe-area-inset-bottom));gap:5px}
+ #hint,#settings{font-size:12px}
+ input{width:65px}
+}
+button svg{pointer-events:none}

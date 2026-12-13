@@ -1,0 +1,171 @@
+'use strict'
+const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas')
+const {sin,cos,hypot,PI,abs,max,min}=Math,tau=PI*2,clamp=(n,a,b)=>max(a,min(b,n))
+let renderer
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})}
+catch(e){$('#error').hidden=false;throw e}
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-12,12,8,-8,.1,180)
+scene.fog=new T.Fog(0xffedc7,50,78)
+scene.background=new T.Color(0xfdeac0)
+const sun=new T.DirectionalLight(0xffe6bc,2),ambient=new T.HemisphereLight(0xfffaff,0xffddb4,1.55)
+scene.add(sun,ambient)
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:90})
+sun.shadow.mapSize.set(2048,2048)
+sun.shadow.bias=-.0002;sun.shadow.normalBias=.027
+renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate=false
+const N=145,half=18,groundGeo=new T.PlaneGeometry(36,36,N-1,N-1).rotateX(-PI/2)
+const ground=new T.Mesh(groundGeo,new T.MeshLambertMaterial({vertexColors:true}))
+const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
+groundGeo.setAttribute('color',colors)
+ground.receiveShadow=true
+const lake=new T.Mesh(new T.PlaneGeometry(36,36).rotateX(-PI/2),new T.MeshLambertMaterial({color:0x61bbbc}))
+lake.receiveShadow=true
+scene.add(ground,lake)
+const shapes={
+ box:new T.BoxGeometry(),round:new T.IcosahedronGeometry(1,0),soft:new T.DodecahedronGeometry(1,0),
+ post:new T.CylinderGeometry(1,1,1,16),cone:new T.ConeGeometry(1,1,16),
+ pine:new T.ConeGeometry(1,1,7),rock:new T.IcosahedronGeometry(1,1)
+}
+const material=new T.MeshLambertMaterial({flatShading:true}),glass=new T.MeshBasicMaterial()
+const matrix=new T.Object3D(),color=new T.Color(),local=new T.Matrix4(),base=new T.Matrix4()
+const groups={},targets=[],smoke=[]
+let borderCounts=null,owner=-1,seed=1,low=false,dirty=true
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function origin(x=0,y=0,z=0,a=0){
+ base.makeRotationY(a);base.setPosition(x,y,z);owner=-1
+}
+// Write directly into recycled instance buffers. Picking uses the parallel owner list.
+function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
+ const key=tint==='lit'?'windows':type
+ let g=groups[key]
+ if(!g||g.mesh.count===g.mesh.instanceMatrix.count){
+  const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='windows'?glass:material,old?old.count*2:512)
+  mesh.count=old?.count||0;mesh.frustumCulled=false
+  mesh.castShadow=key!=='windows';mesh.receiveShadow=true
+  mesh.setColorAt(0,color.set(0xffffff))
+  if(old){
+   mesh.instanceMatrix.array.set(old.instanceMatrix.array);mesh.instanceColor.array.set(old.instanceColor.array)
+   scene.remove(old);old.dispose()
+  }
+  g=groups[key]={mesh,ids:g?.ids||[]};scene.add(mesh)
+ }
+ const i=g.mesh.count++
+ matrix.position.set(x,y,z);matrix.rotation.set(ax,ay,az,'YXZ');matrix.scale.set(w,h,d);matrix.updateMatrix()
+ g.mesh.setMatrixAt(i,local.multiplyMatrices(base,matrix.matrix))
+ g.mesh.setColorAt(i,color.set(tint==='lit'?0xffffff:tint))
+ g.ids[i]=owner
+}
+const box=(...args)=>part('box',...args),ball=(...args)=>part('soft',...args)
+function meadow(x,z){return .57+.12*sin(x*.53+z*.28)+.09*cos(z*.84)+.06*sin(x*1.1-z*.6)+max(0,hypot(x,z)-8)*.21*(1+.58*sin(x*.38+z*.21))}
+function height(x,z){
+ const u=clamp((x+half)*4,0,N-1.001),v=clamp((z+half)*4,0,N-1.001),i=Math.floor(u)+Math.floor(v)*N,h=state.h
+ const row=j=>h[j]+(h[j+1]-h[j])*(u%1)
+ return row(i)+(row(i+N)-row(i))*(v%1)
+}
+function brush(x,z,r,mode,amount){
+ for(let j=max(0,Math.floor((z-r+half)*4));j<=min(N-1,(z+r+half)*4);j++)
+ for(let i=max(0,Math.floor((x-r+half)*4));i<=min(N-1,(x+r+half)*4);i++){
+  const k=j*N+i,d=hypot(i/4-half-x,j/4-half-z)/r
+  if(d>=1)continue
+  const f=(1-d*d)**2
+  if(mode==='Étang')state.h[k]=min(state.h[k],meadow(i/4-half,j/4-half)-f*1.8)
+  else if(mode==='Aplanir')state.h[k]+=f*(amount-state.h[k])*.67
+  else state.h[k]=clamp(state.h[k]+f*amount,-2,4.2)
+ }
+}
+function terrain(){
+ borderCounts=null
+ const pos=groundGeo.attributes.position
+ const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0xaac962,0xacc255,0xd3ab56][state.season])
+ seed=72
+ for(let i=0;i<N*N;i++){
+  const x=pos.getX(i),z=pos.getZ(i),h=state.h[i]
+  pos.setY(i,h)
+  color.copy(tint).multiplyScalar(.91+.15*sin(x*1.6+sin(z*2))*cos(z*.68)+rand()*.12)
+  if(h<.27)color.lerp(new T.Color(0xe4c181),clamp((.27-h)*5,0,1))
+  colors.setXYZ(i,color.r,color.g,color.b)
+ }
+ pos.needsUpdate=colors.needsUpdate=true
+ groundGeo.computeVertexNormals();groundGeo.computeBoundingSphere()
+ dirty=true
+}
+function fresh(demo=true){
+ state={h:Array.from({length:N*N},(_,i)=>meadow(i%N/4-half,Math.floor(i/N)/4-half)),items:[],time:15.5,cycle:false,weather:0,season:0,biome:0}
+ if(!demo)return
+ const put=(kind,x,z,props={})=>state.items.push({kind,x,z,...props})
+ for(let i=0;i<18;i++)brush(5.6+1.5*sin(i*.5),-2+i*.68,3.55,'Étang')
+ brush(5.6,2,4.4,'Étang')
+ put('Maison',-1.3,-1.1,{w:4.7,d:3.3,h:2.55,roof:0,a:0})
+ put('Maison',1.97,-1.64,{w:1.75,d:2.2,h:1.85,roof:1,a:0,noChimney:true})
+ put('Tour',-4.1,-1.75,{w:2.26,h:4.94,roof:1,a:0})
+ put('Maison',4.6,-6.4,{w:3.1,d:2.5,h:1.9,roof:2,a:-.4})
+ put('Chemin',0,0,{points:[[-1.3,.45],[-1.4,1.6],[-.6,2.7],[.1,4],[.4,6],[-1,8],[-1.4,11],[1,17]],w:1.15})
+ put('Chemin',0,0,{points:[[0,4],[2,4.55],[4,4.6],[7,4.6],[9,4],[10,2],[9,-4],[5,-5]],w:.86})
+ put('Mur',0,0,{points:[[-6,-1],[-6,1],[-5,3],[-3,3.9],[1.9,3.9]],h:1.32})
+ for(const [x,z,w] of [[-5,-3,1.22],[-7,1,1.14],[-4.9,1.4,.62],[2.65,-2.8,.87],[3.6,-4.5,.87],[8,1,.85],[9,5,1.36],[-8,6,.83],[-8,-5,1.3]])put('Arbre',x,z,{w})
+ for(const [x,z] of [[-2.8,1],[-3.4,2],[-5,4.5],[1,1.2],[1.5,3.3],[2,5.3],[-2.8,4.7],[-2,5],[7,5.6],[-5.8,2]])put('Fleurs',x,z,{w:1})
+ for(const [x,z] of [[-3.7,6],[-5,5.6],[2,7]])put('Mouton',x,z,{w:1})
+}
+let state
+function tree(x,z,w,pine=false){
+ const h=height(x,z)
+ if(h<0)return
+ origin(x,h,z)
+ const leaf=[0x86b54e,0x68964a,0xe9943d,0xc3d3cc][state.season]
+ part('post',0x76513c,0,w,0,.146*w,2.2*w,.146*w)
+ if(pine||state.biome===2){
+  for(let i=0;i<3;i++)part('pine',state.season===3?0xeeeef1:[0x336353,0x487e58,0x639154][i],0,(1.5+.77*i)*w,0,w*(1.12-.2*i),2.16*w,w*(1.12-.2*i),0,i)
+ }else{
+  const pink=state.season===0&&rand()<.18
+  const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x659746:leaf
+  for(let i=0;i<7;i++){
+   const a=i*2.4,r=i?.75:0,s=w*(.82+rand()*.44)
+   ball(i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c,r*w*cos(a),w*(i?2.36+rand()*.46:3.23),w*r*sin(a),s,s*.98,s,a)
+  }
+ }
+}
+function flowers(x,z,w){
+ origin()
+ for(let i=0;i<34;i++){
+  const a=rand()*tau,r=w*Math.sqrt(rand()),u=x+cos(a)*r,v=z+sin(a)*r,h=height(u,v)
+  if(h<0)continue
+  const s=.07+rand()*.17
+  part('round',0x638d37,u,h+s*.44,v,.1,s,.09,rand()-.5)
+  if(i%2)ball([0xfffaf0,0xffbf21,0xef7371,0xbc8de5][i%4===1?Math.floor(rand()*4):0],u,h+s*1.35,v,.082,.065,.08)
+ }
+}
+function border(){
+ if(borderCounts){
+  for(const [key,n] of Object.entries(borderCounts))groups[key].mesh.count=n
+  return
+ }
+ seed=561
+ origin()
+ for(let i=0;i<130;i++){
+  const a=rand()*tau,r=18+rand()*12
+  ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-2,sin(a)*r,8,3+rand()*3,7)
+ }
+ for(let i=0;i<185;i++){
+  const x=rand()*35-17.5,z=rand()*35-17.5
+  if(hypot(x,z)>12.5&&!(z>7&&x>-5&&x<14))tree(x,z,.58+rand()*.64,i%3===0)
+ }
+ origin()
+ for(let i=0;i<(low?900:2600);i++){
+  const x=rand()*30-15,z=rand()*30-15,y=height(x,z)
+  if(y<0){
+   if(y>-.38&&i%3===0){
+    ball(0x82a34e,x,.023,z,.17,.028,.16)
+    if(i%2)ball(0xffc3af,x,.075,z,.071,.06,.073)
+   }else box(0xb4e4d7,x,.012,z,.1+rand()*.35,.01,.025)
+  }
+  else if(y<.3){
+   if(i%3===0)ball(0xa6a090,x,y,z,.27,.25,.23)
+   else for(let j=0;j<3;j++)part('pine',0x719042,x+.065*j,y+.14,z,.045,.36+rand()*.39,.062,(j-1)*.27)
+  }
+  else if(i%6===0)ball(0xffedb5,x,y+.05,z,.05,.06,.05)
+  else part('round',state.season===3?0xd4dedb:0x91ae43,x,y+.03,z,.06,.11,.04,.5)
+ }
+ borderCounts=Object.fromEntries(Object.entries(groups).map(([key,g])=>[key,g.mesh.count]))
+}
