@@ -1,0 +1,162 @@
+'use strict'
+const selection=new Set(),markers=new T.Group()
+scene.add(markers)
+const marks=[],badge=new T.MeshBasicMaterial({color:0xffbe56,depthTest:false,transparent:true,opacity:.94})
+const ringShape=new T.TorusGeometry(.24,.044,6,24)
+let stack=false,stamp=null,modelIndex=-1
+function anchor(o){
+ if(!o.points)return [o.x,o.z]
+ const [x,z]=o.points[0],[u,v]=o.points.at(-1)
+ return [(x+u)/2,(z+v)/2]
+}
+function mark(){
+ let n=0
+ for(const i of selection){
+  const o=state.items[i]
+  if(!o)continue
+  if(n===marks.length){
+   const b=new T.Mesh(ringShape,badge)
+   b.renderOrder=111;markers.add(b);marks.push(b)
+  }
+  const b=marks[n++],[x,z]=anchor(o)
+  b.position.set(x,height(x,z)+(o.h||.25)+.2,z);b.quaternion.copy(camera.quaternion);b.visible=true
+ }
+ for(;n<marks.length;n++)marks[n].visible=false
+ dirty=true
+}
+function clearGroup(){selection.clear();mark();stamp=null;modelIndex=-1}
+function shifted(q,dx,dz){
+ return q.points?{...q,points:q.points.map(([x,z])=>[x+dx,z+dz])}:{...q,x:q.x+dx,z:q.z+dz}
+}
+function movable(items){
+ return items.every(o=>(o.points||[anchor(o)]).every(([x,z])=>max(abs(x),abs(z))<=18))
+}
+function placeStamp(p){
+ const moved=stamp.map(o=>shifted(o,p.x,p.z))
+ if(!movable(moved)){$('#hint').textContent='Essaie plus près du centre';return}
+ const before=copy()
+ selection.clear()
+ for(const o of structuredClone(moved)){selection.add(state.items.length);state.items.push(o)}
+ modelIndex=-1;stamp=null;record(before);rebuild();mark();settings()
+}
+function template(){
+ const items=[...selection].map(i=>state.items[i])
+ const centers=items.map(anchor)
+ const avg=k=>centers.reduce((sum,c)=>sum+c[k],0)/items.length
+ const x=avg(0),z=avg(1)
+ return items.map(o=>shifted(o,-x,-z))
+}
+function models(){
+ try{return JSON.parse(localStorage.getItem('clairiere-models')||'[]')}catch{return []}
+}
+function saveModel(){
+ const name=prompt('Nom de la construction')
+ if(!name?.trim())return
+ try{
+  localStorage.setItem('clairiere-models',JSON.stringify([...models(),{name:name.slice(0,40),items:template()}]))
+  settings()
+ }catch{$('#hint').textContent='Stockage local plein'}
+}
+function control(parent,label,fn,active){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn
+ if(active!=null)b.setAttribute('aria-pressed',String(active))
+ parent.append(b)
+}
+function groupPanel(el,hint){
+ hint.textContent=stamp?'Touche le sol pour poser le modèle':selection.size?selection.size+' sélectionné(s) · Glisse pour déplacer':'Touche les éléments à regrouper'
+ if(selection.size){
+  control(el,'Dupliquer',()=>{modelIndex=-1;stamp=template();settings()})
+  control(el,'Conserver',saveModel)
+  control(el,'Effacer',()=>{
+   const before=copy();state.items=state.items.filter((o,i)=>!selection.has(i))
+   clearGroup();rebuild();record(before);settings()
+  })
+ }
+ if(selection.size||stamp)control(el,'Terminer',()=>{clearGroup();settings()})
+ const entries=models()
+ if(entries.length){
+  const list=document.createElement('select')
+  list.setAttribute('aria-label','Bibliothèque');list.add(new Option('Mes modèles',''))
+  entries.forEach((v,i)=>list.add(new Option(v.name,i)))
+  list.value=modelIndex<0?'':String(modelIndex)
+  list.onchange=()=>{
+   modelIndex=list.value===''?-1:+list.value
+   stamp=entries[modelIndex]?.items||null;settings()
+  }
+  el.append(list)
+  if(entries[modelIndex])control(el,'Oublier le modèle',()=>{
+   if(!confirm('Retirer « '+entries[modelIndex].name+' » de la bibliothèque ?'))return
+   entries.splice(modelIndex,1)
+   localStorage.setItem('clairiere-models',JSON.stringify(entries))
+   clearGroup();settings()
+  })
+ }
+}
+function beginGroup(i,p){
+ if(stamp){placeStamp(p);action=null;return}
+ if(i<0){clearGroup();action=null;settings();return}
+ action.was=selection.has(i);action.target=i;selection.add(i)
+ action.batch=[...selection].map(j=>[j,state.items[j]])
+ mark()
+}
+function moveGroup(dx,dz){
+ if(hypot(dx,dz)<.1)return
+ const items=action.batch.map(([,o])=>shifted(o,dx,dz))
+ if(!movable(items))return
+ action.batch.forEach(([j],k)=>state.items[j]=items[k]);mark()
+ action.changed=deferred=dirty=true
+}
+function sample(o){
+ if(!o?.kind||o.roof==null){$('#hint').textContent='Choisis une maison ou une tour';return}
+ const keys=['style','age','form','slope','eave','bow','wood','jetty','noIvy','roof']
+ finish=Object.fromEntries(keys.filter(k=>o[k]!=null).map(k=>[k,o[k]]))
+ roof=o.roof;profile=o.form||forms[0];selectedStyle=o.style||'Vallon';age=o.age??.12
+ choose('Bâtir')
+ $('#hint').textContent='Aspect prélevé · Dessine le nouveau bâtiment'
+}
+function describeGesture(o,hit,e){
+ const v=hit.clone().sub(new T.Vector3(o.x,wallBase(o)+(o.lift||0)+(o.onTop||0),o.z)).applyAxisAngle(new T.Vector3(0,1,0),-o.a)
+ const n=max(1,Math.floor(o.w/1.26)),index=clamp(Math.floor((v.x/o.w+.5)*n),0,n-1)
+ const sign=Math.sign(v.z),detail=o.openings?.[sign+','+index]
+ const entry=entrance(o,sign)
+ const slot=entry==null?Math.floor(n/2):clamp(Math.floor((entry/o.w+.5)*n),0,n-1)
+ const door=detail?detail==='Porte':(sign===1||entry!=null)&&index===slot&&!o.closed
+ const startY=e.clientY
+ return {v,door,startY,sign}
+}
+function pull(e){
+ const {v,door,startY,sign}=action.pull,o=state.items[selected],q=action.original
+ const delta=(startY-e.clientY)*2*camera.top/innerHeight
+ if(v.y>q.h+(q.levels||0)*1.55-.18)o.levels=clamp((q.levels||0)+Math.round(delta/1.12),0,4)
+ else if(door)o.arch=delta>.32
+ else{o.balcony=delta<-.24;o.back=sign<0}
+ action.changed=dirty=deferred=true
+}
+function constructionOptions(el,o,list,slider){
+ if(tool==='Bâtir'){
+  control(el,'Aimant',()=>{snap=!snap;settings()},snap)
+  if(kind==='Maison')control(el,'Empiler',()=>{stack=!stack;settings()},stack)
+  if(finish)control(el,'Réinitialiser',()=>{finish=null;age=.24;profile=forms[0];settings()})
+ }
+ if((tool==='Bâtir'&&!kind.startsWith('Tour'))||o?.kind==='Maison'){
+  list('Forme du toit',forms,o?.form||profile,v=>{
+   profile=v
+   if(o){const before=copy();o.form=v;record(before);rebuild()}
+  })
+ }
+ if(o?.kind==='Maison'){
+  slider('Débord',.05,.64,o.eave??.32,v=>{o.eave=v;rebuild()})
+  slider('Courbe',-.65,.65,o.bow||0,v=>{o.bow=v;rebuild()})
+  slider('Étages',0,4,o.levels||0,v=>{o.levels=Math.round(v);rebuild()},1)
+  control(el,'Arche',()=>{const before=copy();o.arch=!o.arch;rebuild();record(before);settings()},o.arch||false)
+ }
+}
+function stackOn(o){
+ const support=volumes.filter(q=>q.id!==action.index&&q.kind==='Maison'&&footprintAt(q,o.x,o.z)).sort((a,b)=>b.floor+b.h-a.floor-a.h)[0]
+ if(!support||support.w<1.6||support.d<1.6)return
+ const q=state.items[support.id]
+ q.form='Terrasse';q.noChimney=true
+ o.w=min(o.w,support.w-.18);o.d=min(o.d,support.d-.18)
+ o.x=support.x;o.z=support.z;o.a=support.a
+ o.onTop=support.floor+support.h+.18-wallBase(o)
+}

@@ -56,7 +56,8 @@ async function gallery(){
     if(!confirm('Supprimer la copie « '+entry.name+' » ?'))return
     try{await villageStore('readwrite',s=>s.delete(entry.id));gallery()}catch{storageFailure()}
    }
-   row.append(open,remove);list.append(row)
+   const file=document.createElement('button');file.textContent='↓';file.setAttribute('aria-label','Exporter '+entry.name);file.onclick=()=>exportMap(entry.json)
+   row.append(open,file,remove);list.append(row)
   }
  }catch{storageFailure()}
 }

@@ -44,25 +44,16 @@ function building(o,id,[plaster,timber,stone,trim]){
   return
  }
  details(o)
- const foundation=o.lift?.05:1.34
- box(plaster,0,(h-foundation)/2,0,w,h+foundation,d)
- block(stone,0,(.315-foundation)/2,0,w+.12,.315+foundation,d+.12)
- for(let row=0;row<2;row++){
-  const n=Math.ceil(w/.46),step=w/n
-  for(let i=0;i<n;i++)for(const side of [-1,1]){
-   const u=-w*.5+(i+.5)*step+row*.07
-   block(i%3?0xc6ad91:0xdec9ae,u,.09+row*.15,side*(d/2+.065),step-.009,.144,.084)
-  }
- }
+ shell(o,plaster,timber,stone)
  for(const sign of [-1,1]){
   for(const side of [-1,1])box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
-  box(timber,0,h-.09,sign*d/2,w+.1,.17,.13)
-  box(timber,sign*w/2,h-.09,0,.13,.17,d)
   const n=max(1,Math.floor(w/1.26)),entry=entrance(o,sign)
   const doorSlot=entry==null?Math.floor(n/2):clamp(Math.floor((entry/w+.5)*n),0,n-1)
+  let previous
   for(let i=0;i<n;i++){
    const slot=sign+','+i,placement=o.placements?.[slot]
    const xx=clamp(placement?placement.u*w:w*((i+.5)/n-.5),-w/2+.45,w/2-.45),front=sign*(d/2+.065)
+   if(overlap(o,xx,sign*d*.5,1.1)||o.arch&&abs(xx)<1.02)continue
    if(i)box(timber,w*(i/n-.5),h/2,sign*d/2,.095,h,.1)
    const detail=o.openings?.[sign+','+i]
    const door=detail?detail==='Porte':(entry!=null||sign===1)&&i===doorSlot&&!o.closed
@@ -73,7 +64,14 @@ function building(o,id,[plaster,timber,stone,trim]){
     ball(0xffc64a,xx+.17,.67,front+sign*.145,.056,.055,.05)
     box(stone,xx,.08,front+sign*.18,1,.21,.45)
    }else if(detail?detail==='Fenêtre':!o.blind){
-    const yy=clamp(placement?placement.v*h:1.17,.54,h-.55)
+    let yy=clamp(placement?placement.v*(h-1.55*(o.levels||0)):1.17,.54,h-.55)
+    if(detail==='Fenêtre'){
+     if(previous?.index===i-1&&abs(previous.y-yy)<.45){
+      yy=previous.y
+      box(timber,(xx+previous.x)/2,yy+.47,front,abs(xx-previous.x)+.91,.115,.23)
+     }
+     previous={index:i,x:xx,y:yy}
+    }
     box(timber,xx,yy,front,.69,.94,.13)
     box('lit',xx,yy,front+sign*.076,.48,.68,.054)
     box(timber,xx,yy,front+sign*.113,.046,.74,.05)
@@ -90,41 +88,16 @@ function building(o,id,[plaster,timber,stone,trim]){
     for(const s of [-1,1])box(0x558272,xx+s*.45,yy,front,.21,.8,.125)
    }
   }
-  const rise=d*gradient/2
-  for(let i=0;i<12;i++){
-   const b=d*(1-i/12)
-   box(plaster,sign*w/2,h+rise*(i+.48)/12,0,.04,rise/11,b)
-  }
-  box(timber,sign*(w/2+.03),h+rise*.5,0,.12,rise,.11)
-  if(!o.blind){
+  if(!o.blind&&!overlap(o,sign*w/2,0,h*.55)){
    block(timber,sign*(w/2+.035),h*.55,0,.117,.88,.57)
    box('lit',sign*(w/2+.074),h*.55,0,.12,.71,.42)
    box(trim,sign*(w/2+.14),h*.55,0,.044,.76,.044)
    box(trim,sign*(w/2+.14),h*.55+.08,0,.044,.044,.46)
    block(trim,sign*(w/2+.11),h*.55-.45,0,.34,.11,.73)
   }
-  const run=d/2+.32,slope=Math.atan(gradient),length=run/cos(slope)
-  const count=Math.ceil(length/.32)
-  for(let i=0;i<count;i++){
-   const t=(i+.5)/count
-   const y=h+rise-run*t*gradient+.085
-   box(snow?0xfff8ef:roof,0,y-.045,sign*run*t,w+.58,.12,length/count+.083,0,0,sign*slope)
-   const cols=Math.ceil((w+.58)/.27),step=(w+.58)/cols
-   for(let j=0;j<cols;j++){
-    const u=(j+.5-cols/2)*step
-    const light=1+(rand()-.5)*(.17+.71*age)
-    const tile=color.set(snow?0xfaf7ec:roof).multiplyScalar(light)
-    if(!snow&&sin(u*3+i*.63)+cos(i*1.49-u)>2.17-age*1.54)tile.lerp(new T.Color(0x687638),age*.85)
-    const wobble=rand()
-    if(!low||j%2===0)part(low?'box':'block',tile.getHex(),u+(low&&j+1<cols?step*.5:0),y+wobble*(.012+age*.056),sign*run*t,step*(low&&j+1<cols?2:1)+.003,.108,length/count+.052,0,0,sign*(slope-.16)+age*(wobble-.5)*.11)
-   }
-  }
-  box(timber,0,h-.32*gradient,sign*run,w+.63,.15,.17)
-  for(const s of [-1,1])box(trim,s*(w/2+.28),h+rise-run*gradient/2,sign*run/2,.14,.18,length+.11,0,0,sign*slope)
  }
- const ridges=Math.ceil(w/.36),step=(w+.74)/ridges
- for(let j=0;j<ridges;j++)block(snow?0xfffaf3:roof,(j+.5-ridges/2)*step,h+d*gradient/2+.155,0,step-.005,.205,.28)
- if(w>3&&d>2){
+ tiles(o,roof,snow)
+ if(w>3&&d>2&&age<.85&&(!o.form||o.form==='Deux pans')&&!overlap(o,w*.14,d*.36,h+d*gradient*.27,true)){
   // A projecting timber dormer with its own little roof.
   const u=w*.14,v=d*.36,yy=h+d*gradient*.27
   box(plaster,u,yy-.24,v,.85,.96,.74)
@@ -136,8 +109,8 @@ function building(o,id,[plaster,timber,stone,trim]){
    box(trim,u+s*.29,yy+.24,v+.54,.84,.13,.09,-s*.65)
   }
  }
- if(!o.noChimney){
-  const u=w*(o.leftChimney?-.29:.23),v=-d*.19,top=h+d*gradient/2+.58
+ if(!o.noChimney&&age<.94){
+  const u=w*(o.leftChimney?-.29:.23),v=-d*.19,top=roofY(o,u,0)+.58
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
   for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
   block(trim,u,top,v,.58,.21,.58)
@@ -159,8 +132,26 @@ function path(o,id){
  eachEdge(o,(x,z,c,s,len)=>{
   const n=Math.ceil(len/.21),step=len/n
   for(let i=0;i<n;i++){
-   const t=(i+.5)*step,u=x+c*t,v=z+s*t,y=height(u,v),bridge=y<.27||o.kind==='Pont'
+   const t=(i+.5)*step,u=x+c*t,v=z+s*t,y=height(u,v),bridge=y<.27||o.kind==='Pont'||o.kind==='Pont couvert'
    origin(u,bridge?max(.28,y+.1):y,v,-Math.atan2(s,c));owner=id
+   if(o.kind==='Pont couvert'){
+    for(const sign of [-1,1]){
+     box(roofs[1],0,1.83,sign*o.w*.32,step+.047,.11,o.w*.8,0,0,sign*.59)
+     if(i%5===0)box(timber,0,.83,sign*o.w*.5,.11,1.72,.11)
+    }
+   }
+   if(o.kind==='Tunnel'){
+    const baseY=o.grade
+    origin(u,baseY,v,-Math.atan2(s,c));owner=id
+    box(stone,0,-.045,0,step+.05,.13,o.w)
+    if(y>baseY+1.15+o.w*.55)box(state.season===3?0xf9f8ef:0x96b557,0,y-baseY-.1,0,step+.04,.22,o.w+.52)
+    for(const sign of [-1,1])box(stone,0,.49,sign*o.w*.5,step+.05,1.24,.19)
+    for(let k=0;k<8;k++){
+     const a=PI*(k+.5)/8
+     block(stone,0,1.03+sin(a)*o.w*.52,cos(a)*o.w*.52,step+.04,.2,o.w*.24,0,0,a-PI/2)
+    }
+    continue
+   }
    if(bridge){
     box(i%2?0xa4623a:0xbf8656,0,.025,0,step+.008,.12,o.w+.13)
     for(const sign of [-1,1]){
@@ -199,6 +190,7 @@ function rampart(o,id,roads){
   const n=Math.ceil(len/.28)
   for(let i=0;i<n;i++){
    const t=(i+.5)*len/n,u=x+c*t,v=z+s*t,y=max(height(u,v),0)
+   if(volumes.some(q=>q.kind==='Tour'&&footprintAt(q,u,v,-.07)))continue
    origin(u,y,v,-Math.atan2(s,c));owner=id
    let bottom=-1.05,top=o.h
    for(const [gx,gz,r] of gates){
@@ -211,7 +203,7 @@ function rampart(o,id,roads){
    const step=(top-max(bottom,-.25))/rows
    for(let j=0;j<rows;j++){
     const tint=color.set(stone).multiplyScalar(.88+rand()*.23).getHex()
-    block(tint,0,top-(j+.5)*step,0,len/n+.013,step-.006,.406+rand()*.028)
+    block(tint,0,top-(j+.5)*step,0,len/n+.013,step-.006,.406+rand()*.028,.026*sin(j*9+i*3))
    }
    block(trim,0,top,0,len/n+.05,.14,.5)
    if(i%3===0)block(stone,0,top+.18,0,.34,.34,.44)
@@ -237,7 +229,8 @@ function rebuild(){
  smoke.length=0;targets.length=0
  border()
  millParts.length=0
- const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier'].includes(o.kind))
+ excavate();prepareVolumes()
+ const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
  state.items.forEach((o,i)=>{
   seed=1+Math.floor(abs((o.x??0)*35643+(o.z??0)*79873))%2000000
   if(extras.includes(o.kind))prop(o,i)
@@ -251,7 +244,7 @@ function rebuild(){
   }
   else if(o.kind==='Mur')rampart(o,i,roads)
   else if(o.points)path(o,i)
-  else if(o.kind==='Maison'||o.kind==='Tour')manor(o,i)
+  else if(o.kind==='Maison'||o.kind==='Tour'){for(const q of volumes)if(q.id===i)building(q,i,q.styleColors)}
   else if(o.kind==='Mouton')return
   else{
    const before=Object.values(groups).map(g=>[g,g.mesh.count])
@@ -260,7 +253,7 @@ function rebuild(){
    for(const [g,k] of before)g.ids.fill(i,k,g.mesh.count)
   }
  })
- windowsAtDusk();contacts()
+ windowsAtDusk();lights();contacts();habitat()
  for(const g of Object.values(groups)){
   g.mesh.instanceMatrix.needsUpdate=g.mesh.instanceColor.needsUpdate=true
   g.mesh.boundingSphere=null

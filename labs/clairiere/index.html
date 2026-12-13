@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Clairière 1.5 · Le val aux hirondelles</title>
+<title>Clairière 2.0 · Le val aux hirondelles</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Village en trois dimensions"></canvas>
@@ -10,17 +10,19 @@
 <div id="handles"></div>
 <footer>
 <div id="settings" hidden></div>
-<div id="hint" role="status"></div>
+<div class="cue"><span id="hint" role="status"></span><button hidden id="fold" aria-label="Afficher ou masquer les réglages" aria-controls="settings"></button></div>
 <nav id="tools" aria-label="Outils"></nav>
 </footer>
 <dialog id="book"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
 <h2>Mon carnet</h2>
 <p id="status">Le village est enregistré sur cet appareil.</p>
+<button id="walk">Se promener</button><button id="movie">Timelapse de la session</button>
 <button id="villages">Mes villages</button>
 <button id="showcase">Visiter le hameau des Deux Moulins</button>
 <details><summary>Réglages photo</summary>
 <label>Cadre<select id="format"><option>Écran</option><option>Carré</option><option>Carte postale</option><option>Portrait</option></select></label>
 <label>Couleur<select id="filter"><option>Naturel</option><option>Ambre</option><option>Encre</option></select></label>
+<label>Mise au point<input id="focus" type="range" min="-9" max="9" value="0" step=".1"></label>
 <label>Flou lointain<input type="range" min="0" max="2" step=".1" value="1" id="blur"></label>
 </details><button id="photo">Prendre une photo</button>
 <button id="empty">Commencer dans une prairie vide</button>
@@ -32,10 +34,13 @@
 <p>Glisse pour tourner la vue. Utilise deux doigts pour décaler et zoomer, ou le clic droit et la molette. Double-touche le terrain en mode Vue pour le centrer.</p>
 <p>Choisis Maison ou Tour et étire au sol. Avec Ajuster, touche un bâtiment ou tire sur sa façade. Les poignées règlent la largeur, la profondeur, la hauteur et la pente du toit. Un chemin qui traverse un mur crée un passage voûté.</p>
 <p>Dans Ajuster, sélectionne Porte, Fenêtre ou Mur plein et touche la façade à la hauteur voulue. Choisis Cheminée puis touche un côté du toit.</p>
+<p>Avec Tirer, monte une porte pour ouvrir une arche, descends une fenêtre pour créer un balcon ou soulève le toit pour ajouter un étage.</p>
+<p>Avec Groupe, touche plusieurs éléments puis déplace-les ensemble. Conserver crée un modèle sur cet appareil. Pour empiler deux maisons, vise le sol sous la première.</p>
 <p>Ctrl Z pour annuler · P pour une photo</p>
 </dialog>
 <dialog id="collection"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
 <h2>Mes villages</h2><p>Enregistre une copie avant de changer de village. Les copies restent sur cet appareil.</p>
+<div class="files"><button id="export">Exporter JSON</button><label>Importer JSON<input id="import" type="file" accept=".json,application/json"></label></div>
 <form id="archive"><input id="villageName" maxlength="45" placeholder="Nom du village" aria-label="Nom du village" required><button>Conserver</button></form>
 <p id="notice" role="status"></p><section id="slots"></section></dialog>
 <dialog id="climate"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
@@ -46,6 +51,13 @@
 <label>Paysage<select id="biome"><option>Vallon</option><option>Landes</option><option>Pinède</option></select></label>
 <label>Ciel<select id="weather"><option>Clair</option><option>Brume</option><option>Pluie</option></select></label>
 </dialog>
+<dialog id="theater"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Au fil des gestes</h2><img id="slide" alt="Étape de construction"><p id="counter"></p><button id="saveMovie">Exporter la vidéo</button></dialog>
+<section id="walkBar" aria-label="Promenade">
+<div><button id="exitWalk">‹ Atelier</button><button id="walkShot">Photo</button></div>
+<div><label>Hauteur <input type="range" id="eye" min=".5" max="2.6" value="1.19" step=".05"></label>
+<label>Champ de vision <input type="range" id="lens" min="30" max="92" value="64"></label></div>
+<div><button data-step="ArrowLeft" aria-label="Gauche">←</button><button data-step="ArrowUp" aria-label="Avancer">↑</button><button data-step="ArrowDown" aria-label="Reculer">↓</button><button data-step="ArrowRight" aria-label="Droite">→</button></div></section>
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
-<script src="three.min.js"></script><script src="icons.js"></script><script src="world.js"></script><script src="painting.js"></script><script src="build.js"></script><script src="atelier.js"></script><script src="carnet.js"></script><script src="game.js"></script>
+<script src="three.min.js"></script><script src="icons.js"></script><script src="world.js"></script><script src="painting.js"></script><script src="build.js"></script><script src="atelier.js"></script><script src="carnet.js"></script><script src="architecture.js"></script><script src="edition.js"></script><script src="voyages.js"></script><script src="saisons.js"></script><script src="game.js"></script>
 </body></html>

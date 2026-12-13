@@ -102,6 +102,7 @@ function brush(x,z,r,mode,amount){
  }
 }
 function terrain(){
+ tunnelStamp=null
  borderCounts=null
  const pos=groundGeo.attributes.position
  const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0xb6cf74,0xadc364,0xd3ab56][state.season])
@@ -156,13 +157,13 @@ function tree(x,z,w,pine=false){
   const pink=state.season===0&&rand()<.18
   const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x6da051:leaf
   for(let i=0;i<4;i++){
-   const a=i*2.39+sin(x+z+i)*.3
-   part('post',0x815b42,.31*w*sin(a),1.46*w,.31*w*cos(a),.076*w,1.58*w,.076*w,0,a,.55)
+   const a=i*2.39+sin(x+z+i)*.49
+   part('post',0x815b42,.31*w*sin(a),1.29*w,.31*w*cos(a),.076*w,1.58*w,.076*w,0,a,.55)
   }
   for(let i=0;i<7;i++){
    const a=i*2.4,r=i?.65+rand()*.41:0,s=w*(.71+rand()*.53)
    const tone=i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c
-   const u=r*w*cos(a),v=w*(i?2.1+rand()*.87:3.33),offset=r*w*sin(a)
+   const u=r*w*cos(a),v=w*(i?1.98+rand()*1.14:3.33+.36*sin(x+z)),offset=r*w*sin(a)
    const light=color.set(tone).multiplyScalar(i?.77+.28*sin(i*8):1.24).getHex()
    part('rock',light,u,v,offset,s*.82,s*.79,s*.82,0,a)
    part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s,s*.98,s,0,a)
@@ -196,7 +197,7 @@ function border(){
   if(hypot(x,z)>12.5&&!(z>7&&x>-5&&x<14))tree(x,z,.58+rand()*.64,i%3===0)
  }
  origin()
- for(let i=0;i<(low?1800:5300);i++){
+ for(let i=0;i<(low?1800:7000);i++){
   const x=rand()*30-15,z=rand()*30-15,y=height(x,z)
   if(y<0){
    if(y>-.38&&i%3===0){

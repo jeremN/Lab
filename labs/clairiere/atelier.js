@@ -39,8 +39,8 @@ function manor(o,id){
   if(wings){
    const thickness=min(d*.77,w*.295,2.9),length=max(3.3,d*1.25)
    const wing=(u,v,span,depth,turn)=>{
-    building({...core,x:x+u*cos(a)+v*sin(a),z:z+v*cos(a)-u*sin(a),a:a+turn,
-     w:span,d:depth,h:h-.08,wing:true,plan:0,noChimney:true,balcony:false,openings:{},placements:{}},id,style)
+    collect({...core,x:x+u*cos(a)+v*sin(a),z:z+v*cos(a)-u*sin(a),a:a+turn,
+     w:span,d:depth,h:h-.08,wing:true,pair:false,plan:0,noChimney:true,balcony:false,openings:{},placements:{}},id,style)
    }
    for(const side of wings===1?[-1]:[-1,1]){
     wing(side*(w-thickness)/2,(d/2+length)/2+.11,length+d/2-.22,thickness,PI/2)
@@ -48,7 +48,7 @@ function manor(o,id){
    if(wings===3)wing(0,length+d/2,w,thickness,0)
   }
  }
- building(core,id,style)
+ collect(core,id,style)
 }
 function details(o){
  const {w,d,h}=o,wear=o.age??.12
@@ -70,12 +70,13 @@ function details(o){
    for(const s of [-1,1])box(i%2?0xa66940:0xb8784a,(i+.5)*step-w/2,h/2,s*(d/2+.009),step-.009,h,.045)
   }
  }
- if(o.balcony){
+ if(o.balcony||o.pair){
+  const original=base.clone();if(o.back)base.multiply(new T.Matrix4().makeRotationY(PI))
   const y=h*.53,b=w*.66
   box(timber,0,y,d/2+.48,b,.16,1.05)
   for(const s of [-1,1])box(timber,s*b*.41,y-.35,d/2+.35,.105,1,.105,0,0,.8)
   for(let i=0;i<=10;i++)box(timber,b*(i/10-.5),y+.32,d/2+.96,.068,.62,.068)
-  block(trim,0,y+.61,d/2+.96,b+.15,.085,.12)
+  block(trim,0,y+.61,d/2+.96,b+.15,.085,.12);base.copy(original)
  }
  if(o.jetty){
   for(const side of [-1,1]){
@@ -253,12 +254,12 @@ for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'
 function placeHandles(){
  const o=state.items[selected]
  for(const {field,b} of grips){
-  const show=o?.roof!=null&&(o.kind==='Maison'||['w','h'].includes(field))
+  const show=kind==='Forme'&&o?.roof!=null&&(o.kind==='Maison'||['w','h'].includes(field))
   if(!show){b.hidden=true;continue}
   const u=field==='w'?o.w/2:0,v=field==='d'?o.d/2:0
   const y=field==='slope'?o.h+o.d*(o.slope??1.08)/2+.34:field==='h'?o.h:o.h*.49
   const p=new T.Vector3(u,y,v).applyAxisAngle(new T.Vector3(0,1,0),o.a)
-  p.add(new T.Vector3(o.x,wallBase(o)+(o.lift||0),o.z)).project(camera)
+  p.add(new T.Vector3(o.x,wallBase(o)+(o.lift||0)+(o.onTop||0)+(o.levels||0)*1.55,o.z)).project(camera)
   b.hidden=false;b.style.left=(1+p.x)*50+'%';b.style.top=(1-p.y)*50+'%'
  }
 }

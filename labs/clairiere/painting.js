@@ -158,6 +158,11 @@ const painter=(()=>{
  })
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
  return function draw(){
+  reflectedScene()
+  if(walking){
+   scene.fog.near=state.weather===1?2:9;scene.fog.far=state.weather===1?24:42
+   renderer.render(scene,visitor);return
+  }
   if(!supported||low){
    if(target){target.dispose();target=null}
    renderer.render(scene,camera);return
@@ -170,6 +175,7 @@ const painter=(()=>{
    u.px.value.set(1/w,1/h)
   }
   u.scale.value=h/(camera.top*2)
+  u.focus.value=46+Number($("#focus").value)
   u.dof.value=Number($('#blur').value)
   u.gold.value=state.weather===0?max(0,1-abs(abs(state.time-12)-4)/2.5):0
   u.shift.value=skyTime.value*.002

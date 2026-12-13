@@ -60,3 +60,22 @@ button svg{pointer-events:none}
 #book details{margin:12px 0}
 #book summary{cursor:pointer;font-weight:600}
 #sound{height:20px;width:20px}
+#walkBar,.walking :is(header,footer,#handles){display:none}
+.walking #walkBar{display:flex;flex-direction:column;align-items:center;gap:6px;position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#walkBar div,.files{display:flex;align-items:center;gap:6px}
+#walkBar div{border-radius:24px;padding:4px 8px;box-shadow:var(--shadow);background:var(--paper);pointer-events:auto;font-size:12px}
+#walkBar label{margin:4px}
+#walkBar div:first-child{position:fixed;left:2vw;top:max(10px,env(safe-area-inset-top))}
+#walkBar [data-step]{font-size:19px;width:48px;touch-action:none}
+#walkBar [data-step]:active{background:#e5ae6a}
+#theater{width:min(90vw,860px)}
+#slide{display:block;width:100%;height:50vh;object-fit:contain;background:#354637;border-radius:12px}
+.files label{position:relative;background:#ece9d2;border-radius:20px;padding:8px 12px;cursor:pointer;margin:0}
+.files input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.files label:focus-within{outline:2px solid #ac6534}
+#slots article button{min-width:0}
+#settings button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ae6239}
+.cue{display:flex;align-items:center;gap:4px;max-width:96vw;pointer-events:none}
+#fold{pointer-events:auto;background:var(--paper);width:32px;height:32px;flex-shrink:0;border-radius:50%}
+#fold:before{content:'⌃'}
+#fold[aria-expanded=true]:before{display:block;transform:rotate(180deg)}
