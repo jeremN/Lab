@@ -13,17 +13,19 @@
   <button id="home" aria-label="Recentrer" title="Recentrer la caméra"></button>
   <button id="photo" aria-label="Mode photo" title="Mode photo (P)"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <button id="menu" aria-label="Ma plage" title="Ma plage et aide"></button>
+  <button id="quickToggle" aria-label="Commandes de la plage" aria-expanded="false" aria-controls="quickPanel"></button>
  </div>
 </header>
-<div id="shortcuts">
- <button id="beaches" aria-label="Explorer les plages"><svg viewBox="0 0 24 24"><path d="M2 19q10-6 20 0M11 16q0-5-3-9m0 0Q3 4 2 10q3-3 6-3Q6 1 3 3m5 4q2-6 7-3l-7 3q6-1 7 5L8 7"/></svg>Plages</button>
- <button id="personalize"></button>
- <button id="audioToggle" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-</div>
 <div id="shoreBar" class="bar">
  <button id="leaveShore">← Atelier</button>
  <label>Hauteur <input type="range" id="eyeHeight" min="14" max="230" value="44"></label>
  <button id="sunset" title="Ciel clair à 17 h 38"><svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2"/></svg>Soir</button>
+</div>
+<div id="quickPanel" role="group" aria-label="Commandes de la plage">
+<div id="shortcuts">
+ <button id="beaches" aria-label="Explorer les plages"><svg viewBox="0 0 24 24"><path d="M2 19q10-6 20 0M11 16q0-5-3-9m0 0Q3 4 2 10q3-3 6-3Q6 1 3 3m5 4q2-6 7-3l-7 3q6-1 7 5L8 7"/></svg>Plages</button>
+ <button id="personalize"></button>
+ <button id="audioToggle" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 </div>
 <div id="playback">
  <button id="eye" aria-label="Vue au ras du sable" title="Vue au ras du sable" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
@@ -38,6 +40,7 @@
  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
  <span id="clock"></span><span id="forecast"></span>
 </button>
+</div>
 <dialog id="coastPanel" aria-labelledby="coastTitle">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2 id="coastTitle">Ma palette</h2>

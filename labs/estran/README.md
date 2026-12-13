@@ -8,6 +8,8 @@ Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur d
 
 Survole une icône, sélectionne-la au clavier ou maintiens le doigt dessus pour lire son rôle. La première rangée présente les familles et la seconde leurs outils. Le cercle corail indique l’outil actif.
 
+Le **chevron en haut à droite** regroupe les plages, la palette, le son, les marées, la météo, la vue au ras du sable et les commandes de simulation. Sur tablette et téléphone, il contient aussi le recentrage et la photo. Touche la plage ou utilise Échap pour replier le volet.
+
 La **palette de peintre**, entre le palmier et le son, donne accès à cinq sables et cinq eaux. **Auto** reprend les couleurs du paysage ou du plateau. Les couleurs, le grain, la transparence et le liseré d’écume sont visuels. Les réglages de marée et d’érosion restent indépendants. Les choix sont conservés avec la plage, y compris lors de l’export JSON.
 
 Choisis **Granit**, **Grès**, **Récif**, **Oyats** ou **Herbier** puis touche le terrain, même sous l’eau. Ces décors laissent passer l’eau. Pour construire une digue, utilise **Bâtir → Mur**.

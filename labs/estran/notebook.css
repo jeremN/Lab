@@ -72,3 +72,45 @@ footer:not(.mini) #dock{width:min(388px,96vw)}
  #coastPanel{margin:auto 2vw auto auto;width:min(365px,55vw)}
 }
 @media(max-width:360px){.onBoard .brand{gap:0;padding:0 5px 0 0}}
+
+/* The same controls stay mounted when the screen rotates. */
+:root{--quick-top:max(18px,env(safe-area-inset-top))}
+@media(max-width:1024px),(pointer:coarse){
+:root{--quick-top:max(8px,env(safe-area-inset-top))}
+}
+header{top:var(--quick-top)}
+header .brand span{display:none}
+header .bar{padding:3px;border-radius:25px}
+header .bar button{width:clamp(39px,11vw,45px);height:42px}
+#quickToggle{display:inline-flex;background:#cbece1}
+#quickToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#quickPanel{display:none}
+body:not(.photo):not(.inLab) #quickPanel.expanded{
+ display:grid;position:fixed;z-index:5;right:3vw;top:calc(var(--quick-top) + 56px);
+ width:min(304px,94vw);padding:9px;gap:6px;grid-template-columns:1fr 1fr;
+ max-height:calc(100dvh - 78px - env(safe-area-inset-top));overflow:auto;
+ border-radius:22px;background:#fffaef;box-shadow:var(--shade)
+}
+#quickPanel :is(#shortcuts,#playback,#sea,#sky){position:static;box-shadow:none;justify-content:space-around;gap:4px;padding:0;min-height:44px}
+#quickPanel :is(#shortcuts,#playback){grid-column:1/-1}
+#quickPanel #shortcuts button,#quickPanel #playback button{border-radius:50%;width:44px;height:44px;box-shadow:none}
+#quickPanel #shortcuts button:not([aria-pressed=true]){background:#f6eedb}
+#quickPanel #playback{grid-row:3;border-top:1px dashed #24625c42;border-radius:0;padding-top:5px}
+#quickPanel :is(#sky,#sea){background:#e2f1e8;padding:4px;flex-wrap:wrap;justify-content:center}
+#quickPanel #level{width:30px}
+#quickPanel #speed{height:42px;font-size:14px}
+#quickPanel #eye svg{width:24px;height:24px}
+#fps{top:calc(var(--quick-top) + 56px)}
+#quickToggle{position:relative}
+body:has(#freeze[aria-pressed=true]) #quickToggle[aria-expanded=false]::after{
+content:"Ⅱ";position:absolute;top:-3px;right:-2px;border-radius:50%;
+background:#ffbe72;color:#143e42;font:bold 12px/18px system-ui;width:18px
+}
+#quickPanel #shortcuts button:not([aria-pressed=true]):hover,#quickPanel :is(#sea,#sky):hover{background:#bce4d9}
+@media(min-width:1025px) and (pointer:fine){
+#quickPanel #shortcuts button{width:30%;border-radius:14px}
+#quickPanel #shortcuts button::after{font-size:11px}
+#beaches::after{content:"Plages"}
+#personalize::after{content:"Palette"}
+#audioToggle::after{content:"Son"}
+}

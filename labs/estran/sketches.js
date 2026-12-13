@@ -68,14 +68,50 @@ const tips={
  move:'Touche une pièce puis sa destination.',copy:'Choisis une pièce puis pose sa copie.',plans:'Sélectionne un groupe ou réutilise un plan.',erase:'Touche une construction pour la retirer.',orbit:'Glisse pour tourner et pince pour zoomer.',
  bucket:'Prélève de l’eau puis verse-la ailleurs.',ditch:'Trace une tranchée de profondeur réglable.',spring:'Fais jaillir de l’eau à cet endroit.',river:'Glisse de la source à la mer. Tracé libre dans les réglages.',pump:'Glisse de la prise d’eau à la sortie.',weir:'Trace un barrage qui laisse passer le trop-plein.',
  rotate:'Fais pivoter la prochaine pièce.',adjust:'Ajuste les paramètres de l’outil sélectionné.',stopChain:'Termine ce rempart.',collapse:'Replie ou déploie la palette.',
- personalize:'Choisis le sable, l’eau et les rochers de ta plage.',beaches:'Explore les plages et crée une carte.',sky:'Modifie le ciel, la météo et le son.',sea:'Règle les marées, les vagues et l’érosion.',
+ quickToggle:'Vue, photo, plages, palette, son, temps et marées.',personalize:'Choisis le sable, l’eau et les rochers de ta plage.',beaches:'Explore les plages et crée une carte.',sky:'Modifie le ciel, la météo et le son.',sea:'Règle les marées, les vagues et l’érosion.',
  undo:'Reviens sur le dernier geste.',redo:'Rétablis le geste annulé.',menu:'Plages, sauvegardes et préférences.',home:'Retrouve la vue d’ensemble.',photo:'Cadre la scène et enregistre une image.',eye:'Descends au ras du sable.',audioToggle:'Active ou coupe les sons du rivage.',freeze:'Suspends ou reprends la simulation.'
 }
 function paintButton(el,id,label){
  el.innerHTML=sketch(id)
  el.setAttribute('aria-label',label)
 }
+function quickControls(){
+ const compact=matchMedia('(max-width:1024px), (pointer:coarse)')
+ const toggle=$('#quickToggle'),panel=$('#quickPanel')
+ toggle.innerHTML=sketch('collapse')
+ function expand(open){
+  toggle.setAttribute('aria-expanded',String(open))
+  panel.classList.toggle('expanded',open)
+ }
+ function layout(){
+  expand(false)
+  const buttons=[$('#home'),$('#photo')]
+  if(compact.matches)$('#shortcuts').append(...buttons)
+  else $('#menu').before(...buttons)
+ }
+ compact.addEventListener('change',layout)
+ layout()
+ toggle.onclick=()=>expand(!panel.classList.contains('expanded'))
+ panel.addEventListener('click',e=>{
+  if(e.target.closest('#beaches,#personalize,#home,#photo,#eye,#sea,#sky'))expand(false)
+ })
+ document.addEventListener('pointerdown',e=>{
+  if(!panel.classList.contains('expanded')||panel.contains(e.target)||toggle.contains(e.target))return
+  expand(false)
+  // Dismissing the panel on the sand must not dig or place a piece.
+  if(e.target===canvas){e.preventDefault();e.stopPropagation()}
+ },true)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&panel.classList.contains('expanded')){
+   expand(false);toggle.focus();e.stopPropagation()
+  }
+ })
+ document.addEventListener('focusin',e=>{
+  if(panel.classList.contains('expanded')&&!panel.contains(e.target)&&!toggle.contains(e.target))expand(false)
+ })
+}
 function notebook(){
+ quickControls()
  for(const [id,title] of Object.entries({rotate:'Tourner',adjust:'Réglages',stopChain:'Terminer',collapse:'Masquer les outils',personalize:'Personnaliser'}))paintButton($('#'+id),id,title)
  for(const id of ['undo','redo','home','menu','photo','beaches']){
   const b=$('#'+id)
