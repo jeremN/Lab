@@ -156,7 +156,7 @@ function tree(x,z,w,pine=false){
   const pink=state.season===0&&rand()<.18
   const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x6da051:leaf
   for(let i=0;i<4;i++){
-   const a=i*2.39
+   const a=i*2.39+sin(x+z+i)*.3
    part('post',0x815b42,.31*w*sin(a),1.46*w,.31*w*cos(a),.076*w,1.58*w,.076*w,0,a,.55)
   }
   for(let i=0;i<7;i++){
@@ -169,14 +169,15 @@ function tree(x,z,w,pine=false){
   }
  }
 }
-function flowers(x,z,w){
+function flowers(x,z,w,species,density=1){
+ const petal={Coquelicots:0xed3f2a,Marguerites:0xfffdf3,Lavande:0xa886dc,'Boutons d’or':0xffba24}[species]
  origin()
- for(let i=0;i<34;i++){
+ for(let i=0;i<34*density;i++){
   const a=rand()*tau,r=w*Math.sqrt(rand()),u=x+cos(a)*r,v=z+sin(a)*r,h=height(u,v)
   if(h<0)continue
   const s=.07+rand()*.17
   part('round',0x638d37,u,h+s*.44,v,.1,s,.09,rand()-.5)
-  if(i%2)ball([0xfffaf0,0xffbf21,0xef7371,0xbc8de5][i%4===1?Math.floor(rand()*4):0],u,h+s*1.35,v,.082,.065,.08)
+  if(i%2)ball(petal||[0xfffaf0,0xffbf21,0xef7371,0xbc8de5][i%4===1?Math.floor(rand()*4):0],u,h+s*1.35,v,.082,.065,.08)
  }
 }
 function border(){

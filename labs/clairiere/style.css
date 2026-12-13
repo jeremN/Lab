@@ -46,3 +46,17 @@ label{display:flex;justify-content:space-between;align-items:center;margin:15px 
  input{width:65px}
 }
 button svg{pointer-events:none}
+#handles{position:fixed;inset:0;pointer-events:none}
+#handles button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;width:34px;height:34px;background:#fff9e6;border:2px solid #b05d37;box-shadow:var(--shadow);font:bold 20px system-ui}
+#settings{max-height:28dvh;overflow:auto;max-width:min(96vw,660px)}
+#settings button[aria-pressed=true]{transform:none}
+#settings select{max-width:145px}
+#slots article{display:flex;align-items:center;gap:6px;margin:9px 0}
+#slots article button:first-child{flex:1;justify-content:start;overflow-wrap:anywhere;text-align:left}
+#slots img{border-radius:8px;width:76px;height:54px;object-fit:cover}
+#archive{display:flex;gap:5px;margin:12px 0}
+#archive input{width:0;flex:1;border:1px solid #918669;border-radius:20px;padding:8px;font-size:16px}
+#archive button,#capture{background:#356859;color:white}
+#book details{margin:12px 0}
+#book summary{cursor:pointer;font-weight:600}
+#sound{height:20px;width:20px}

@@ -110,7 +110,7 @@ const painter=(()=>{
  const supported=renderer.capabilities.isWebGL2
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
  let target
- const u={picture:{value:null},depthMap:{value:null},px:{value:new T.Vector2()},scale:{value:1},focus:{value:46}}
+ const u={picture:{value:null},depthMap:{value:null},px:{value:new T.Vector2()},scale:{value:1},focus:{value:46},mist:{value:0},dof:{value:1},gold:{value:0},shift:{value:0}}
  const ink=new T.ShaderMaterial({
   uniforms:u,depthWrite:false,depthTest:false,
   vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -118,14 +118,14 @@ const painter=(()=>{
   varying vec2 st;
   uniform sampler2D picture,depthMap;
   uniform vec2 px;
-  uniform float scale,focus;
+  uniform float scale,focus,gold,shift,dof,mist;
   float depth(vec2 p){return texture2D(depthMap,p).x*179.9+.1;}
   float mask(float d,float r){
    return clamp(d/(r+.01),-1.,1.)*(1.-smoothstep(.35,1.6,abs(d)));
   }
   void main(){
    float z=depth(st);
-   float fuzz=smoothstep(5.,15.,abs(z-focus));
+   float fuzz=clamp(smoothstep(5.,15.,abs(z-focus))*dof,0.,1.);
    float ao=0.;
    vec3 col=texture2D(picture,st).rgb;
    vec3 blur=vec3(0.);
@@ -146,6 +146,10 @@ const painter=(()=>{
    col=pow(max(col,vec3(0.)),vec3(.96,.974,1.01));
    col+=vec3(.009,.013,.024)*(1.-col);
    col*=1.04-.28*dot(st-.5,st-.5);
+   float ray=st.x+st.y*.46+shift;
+   float shaft=pow(.5+.5*sin(ray*23.+sin(ray*39.)),5.)+.25*pow(.5+.5*sin(ray*84.),4.);
+   col+=vec3(1.,.75,.41)*gold*shaft*st.y*.098;
+   col=mix(col,vec3(.98,.84,.71),mist*smoothstep(42.,54.,z)*.27);
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.852,.60),.1*pow(st.y,3.)*col.r);
@@ -166,6 +170,10 @@ const painter=(()=>{
    u.px.value.set(1/w,1/h)
   }
   u.scale.value=h/(camera.top*2)
+  u.dof.value=Number($('#blur').value)
+  u.gold.value=state.weather===0?max(0,1-abs(abs(state.time-12)-4)/2.5):0
+  u.shift.value=skyTime.value*.002
+  u.mist.value=state.weather===1?.4:max(0,1-abs(state.time-6.45)/1.6)
   renderer.setRenderTarget(target);renderer.render(scene,camera)
   renderer.setRenderTarget(null);renderer.render(pass,eye)
  }
@@ -188,6 +196,7 @@ ground.material.onBeforeCompile=shader=>{
  diffuseColor.rgb*=mix(vec3(.32,.44,.47),vec3(1.),contact);
  `)
 }
+let pathStamp,tuftStamp
 function contacts(){
  const unit=512/36
  ink.setTransform(unit,0,0,unit,256,256);ink.clearRect(-18,-18,36,36)
@@ -213,9 +222,12 @@ function contacts(){
  shadeMap.needsUpdate=true
  const tufts=groups.tuft?.mesh
  if(!tufts)return
+ const stamp=JSON.stringify(roadsNow)
+ if(pathStamp===stamp&&tuftStamp===borderCounts&&!state.items.some(o=>o.kind==='Hautes herbes'))return
+ pathStamp=stamp;tuftStamp=borderCounts
  ink.clearRect(-18,-18,36,36)
  ink.lineCap='round';ink.lineJoin='round';ink.strokeStyle='black'
- for(const o of state.items)if(o.kind==='Chemin'||o.kind==='Pont'){
+ for(const o of state.items)if(['Chemin','Pont','Pavés','Escalier'].includes(o.kind)){
   ink.beginPath()
   for(const [x,z] of o.points)ink.lineTo(x,z)
   ink.lineWidth=o.w;ink.stroke()
