@@ -4,6 +4,7 @@
 class Shore {
  constructor(n,bed){
   this.n=n
+  this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
   this.depth=grid();this.moisture=grid()
@@ -16,9 +17,33 @@ class Shore {
   }
  }
  get level(){return .28*Math.sin(this.phase)}
+ // Rebuild the footprint from saved wall transforms, including rotated and
+ // overlapping sections. The cell mask stays independent of the erodible bed.
+ setWalls(items,spacing){
+  const {blocked,n,depth,east,south}=this
+  const mid=(n-1)/2
+  blocked.fill(0)
+  for(const wall of items){
+   if(wall.kind!=='wall')continue
+   const c=Math.cos(wall.angle),s=Math.sin(wall.angle)
+   const half=(wall.len||1.8)*wall.size/2,thickness=.235*wall.size
+   const r=Math.hypot(half,thickness)+spacing
+   const lo=v=>Math.max(0,Math.floor(mid+(v-r)/spacing))
+   const hi=v=>Math.min(n-1,Math.ceil(mid+(v+r)/spacing))
+   for(let z=lo(wall.z);z<=hi(wall.z);z++)for(let x=lo(wall.x);x<=hi(wall.x);x++){
+    const dx=(x-mid)*spacing-wall.x,dz=(z-mid)*spacing-wall.z
+    if(Math.abs(dx*c-dz*s)>half+1e-6||Math.abs(dx*s+dz*c)>thickness+1e-6)continue
+    const i=z*n+x
+    blocked[i]=1
+    depth[i]=east[i]=south[i]=0
+    if(x)east[i-1]=0
+    if(z)south[i-n]=0
+   }
+  }
+ }
  // For old saves and new beaches, flood only the connected sea at startup.
  reset(state={}){
-  const {bed,depth,moisture,n}=this
+  const {bed,depth,moisture,n,blocked}=this
   this.phase=state.phase??0
   this.mode=state.mode??'auto'
   this.erosion=state.erosion??true
@@ -28,7 +53,7 @@ class Shore {
    depth.fill(0)
    const queue=[],sea=this.level
    function visit(i){
-    if(depth[i]===0&&bed[i]<sea){
+    if(!blocked[i]&&depth[i]===0&&bed[i]<sea){
      depth[i]=sea-bed[i];queue.push(i)
     }
    }
@@ -41,6 +66,7 @@ class Shore {
     if(i<depth.length-n)visit(i+n)
    }
   }
+  for(let i=0;i<depth.length;i++)if(blocked[i])depth[i]=0
   if(state.moisture?.length===depth.length)moisture.set(state.moisture)
   else for(let i=0;i<depth.length;i++)moisture[i]=depth[i]>.001?1:0
  }
@@ -63,7 +89,7 @@ class Shore {
    this.phase+=Math.max(-.004,Math.min(.004,target-this.phase))
   }
   const sea=this.level
-  for(const i of this.rim)depth[i]=Math.max(0,sea-bed[i])
+  for(const i of this.rim)depth[i]=this.blocked[i]?0:Math.max(0,sea-bed[i])
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const i=y*n+x,h=bed[i]+depth[i]
    if(x<n-1)east[i]=this.flux(i,i+1,h,east[i])
@@ -86,7 +112,7 @@ class Shore {
  }
  flux(i,j,h,old){
   const {depth,bed}=this
-  if(!depth[i]&&!depth[j])return 0
+  if(this.blocked[i]||this.blocked[j]||(!depth[i]&&!depth[j]))return 0
   const other=bed[j]+depth[j]
   const q=.94*old+.17*(h-other)
   // Momentum cannot push a film of water over a higher dry sill.
@@ -100,7 +126,7 @@ class Shore {
   let changed=false
   for(let i=n+1;i<depth.length-n-1;i++){
    moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006)
-   if(!this.erosion||i%n===0||i%n===n-1||depth[i]>.14)continue
+   if(!this.erosion||this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
    let j=i
    for(const k of [i-1,i+1,i-n,i+n]){
     if(depth[k]>.006&&bed[k]<bed[j])j=k

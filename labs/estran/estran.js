@@ -146,8 +146,63 @@ function pole(g,m,y,color){
   shape.moveTo(0,0);shape.lineTo(.79,-.08);shape.lineTo(.55,-.25);shape.lineTo(.73,-.41);shape.lineTo(0,-.34)
   return new T.ExtrudeGeometry(shape,{depth:.025,bevelEnabled:false})
  })
- part(g,flag,m(color),0,y+1.04,0)
+ g.userData.banner=part(g,flag,m(color),0,y+1.04,0)
 }
+function ornament(g,kind,m){
+ if(kind==='parasol'){
+  cylinder(g,m(0x9e6643),0,.62,0,.033,1.42)
+  for(let i=0;i<12;i++){
+   const slice=geo('canopy',()=>new T.CylinderGeometry(.036,.83,.34,3,1,true,0,PI/6))
+   const roof=part(g,slice,m(i%2?0xfff8d8:0xe7463b),0,1.14,0)
+   roof.rotation.y=i*PI/6
+   roof.material.side=T.DoubleSide
+   const a=(i+.5)*PI/6
+   rock(g,m(i%2?0xfff8d8:0xe7463b),.804*sin(a),.97,.804*cos(a),.212,.078,.045).rotation.y=a
+  }
+  rock(g,m(0xe4a851),0,1.33,0,.066,.055,.066)
+ }else if(kind==='palm'){
+  for(let i=0;i<8;i++){
+   const segment=cylinder(g,m(i%2?0x9f6135:0xb97844),.005*i*i,.12+.23*i,0,.139-i*.006,.28,.84)
+   segment.rotation.z=-i*.04
+  }
+  // Bent palm fronds taper towards the end and droop under their own weight.
+  const frond=geo('frond',()=>{
+   const p=[],indices=[]
+   for(let i=0;i<=10;i++){
+    const u=i/10,w=.18*sin(PI*u)
+    const y=.42*sin(PI*u)-.24*u
+    p.push(-w,y,1.22*u,0,y+.07,1.22*u,w,y,1.22*u)
+    if(i)for(let k=3*i-3;k<=3*i-2;k++)indices.push(k,k+3,k+1,k+3,k+4,k+1)
+   }
+   const shape=new T.BufferGeometry()
+   shape.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   shape.setIndex(indices);shape.computeVertexNormals()
+   return shape
+  })
+  for(let i=0;i<10;i++){
+   const leaf=part(g,frond,m([0x29855b,0x68a843,0x93bd3f][i%3]),.27,1.8,0)
+   leaf.material.side=T.DoubleSide
+   leaf.rotation.order='YXZ';leaf.rotation.y=i*2.4;leaf.rotation.x=i<6?.18:-.52
+   leaf.scale.z=.8+.24*sin(i*3.1)
+  }
+  for(const x of [.18,.37])rock(g,m(0x734728),x,1.72,.1,.112,.13,.105)
+ }else if(kind==='wood'){
+  for(const [x,z,r,h,a] of [[0,0,.1,1.1,1.48],[.18,.13,.057,.52,1.17]]){
+   const log=cylinder(g,m(0xb78d64),x,.08,z,r,h,.64)
+   log.rotation.order='YZX';log.rotation.z=a;log.rotation.y=z?-.83:.14
+  }
+ }else if(kind==='stones'){
+  for(let i=0;i<3;i++)rock(g,m([0x795e56,0xbe906c,0xead8b9][i]),.045*cos(i),.08+i*.135,0,.32-i*.067,.103,.23-i*.04)
+ }else if(kind==='star'){
+  part(g,geometries.get('star'),m(0xf46d34),0,.02,0,1.6,1.6,1).rotation.x=-PI/2
+ }else if(kind==='shell'){
+  for(let i=-4;i<=4;i++){
+   const a=i*.29
+   rock(g,m(i%2?0xffac91:0xffe6c6),.155*sin(a),.064,.155*cos(a),.048,.09,.19).rotation.y=a
+  }
+ }
+}
+
 function mold(o,ghost=false){
  const g=new T.Group(),m=ghost?()=>previewMat:mat
  if(o.kind==='tower'){
@@ -186,6 +241,7 @@ function mold(o,ghost=false){
  }else if(o.kind==='stairs'){
   for(let i=0;i<7;i++)box(g,m(i%2?gold:cream),0,i*.085-.02,.72-i*.24,1,.3+i*.17,.25)
  }else if(o.kind==='flag')pole(g,m,0,o.flag||red)
+ else ornament(g,o.kind,m)
  g.scale.setScalar(o.size);g.rotation.y=o.angle
  return g
 }
@@ -226,6 +282,90 @@ for(let i=0;i<90;i++){
 }
 for(const [x,z] of [[-3.4,-1.2],[-3.63,-1],[-3.73,-.7],[3.3,.28],[3.6,.18],[1.2,-3.3],[-2.8,1.9]])landmark(x,z,'plant')
 landmark(-1.9,3.01,'star');landmark(3.43,-1.06,'star');landmark(.15,3.84,'shell')
+// The animals are scenery. They never enter the saved building list or intercept tools.
+const crabs=[],birds=[]
+function makeCrab(x,z,heading){
+ const g=new T.Group(),legs=[],claws=[],orange=mat(0xf04c24)
+ rock(g,orange,0,.12,0,.22,.115,.16)
+ for(const side of [-1,1]){
+  for(let j=0;j<3;j++){
+   const leg=rock(g,orange,side*.195,.065,(j-1)*.095,.12,.028,.03)
+   leg.rotation.z=-side*.43
+   legs.push(leg)
+  }
+  claws.push(rock(g,orange,side*.23,.157,.15,.082,.08,.105))
+  rock(g,mat(0xfff6d5),side*.085,.222,.079,.047,.061,.041)
+  rock(g,mat(0x291e1a),side*.085,.24,.11,.029,.035,.021)
+ }
+ for(const child of g.children)child.castShadow=false
+ const shadow=part(g,geo('shade',()=>new T.CircleGeometry(.21,16)),new T.MeshBasicMaterial({color:0x73402b,transparent:true,opacity:.26}),0,.012,0)
+ shadow.rotation.x=-PI/2;shadow.castShadow=false
+ g.position.set(x,0,z);scene.add(g)
+ crabs.push({g,legs,claws,heading,wait:1})
+}
+makeCrab(.75,3.02,0)
+makeCrab(-3.1,.78,1.5)
+makeCrab(3.21,-.67,2.1)
+for(let i=0;i<3;i++){
+ const g=new T.Group(),white=mat(0xfffcf2),wings=[]
+ rock(g,white,0,0,0,.066,.07,.187)
+ rock(g,mat(0xe69d30),0,.01,.198,.032,.029,.068)
+ for(const side of [-1,1]){
+  const wing=new T.Group()
+  rock(wing,white,side*.195,0,0,.24,.028,.093)
+  rock(wing,mat(0x334452),side*.425,-.035,-.035,.13,.017,.05).rotation.z=-.33*side
+  g.add(wing);wings.push(wing)
+ }
+ g.traverse(o=>o.castShadow=false)
+ birds.push({g,wings});scene.add(g)
+}
+function walkable(x,z){
+ if(hypot(x,z)>5.5||height(x,z,sea.depth)>.007)return false
+ for(const o of objects){
+  const dx=x-o.x,dz=z-o.z
+  if(o.kind==='wall'){
+   const a=dx*cos(o.angle)-dz*sin(o.angle),b=dx*sin(o.angle)+dz*cos(o.angle)
+   if(Math.abs(a)<(o.len||1.8)*o.size/2+.18&&Math.abs(b)<.235*o.size+.2)return false
+  }else if(hypot(dx,dz)<o.size*(o.kind==='tower'?.92:.46))return false
+ }
+ return true
+}
+function animateLife(t,dt){
+ for(const [i,c] of crabs.entries()){
+  const {g,legs,claws}=c,p=g.position
+  c.wait-=dt
+  if(c.wait<0){
+   const x=p.x+.36*dt*cos(c.heading),z=p.z+.36*dt*sin(c.heading)
+   if(!walkable(x,z)||Math.abs(height(x,z)-height(p.x,p.z))>.065||c.wait< -2.3){
+    c.heading+=1.75+sin(t+i);c.wait=.4+Math.abs(sin(t*1.72))
+   }else{p.x=x;p.z=z}
+  }
+  if(!walkable(p.x,p.z)){
+   g.visible=false
+   for(let j=0;j<36;j++){
+    const a=2*i+j*2.4,x=3.12*cos(a),z=3.12*sin(a)
+    if(walkable(x,z)){p.x=x;p.z=z;c.wait=.4;break}
+   }
+   continue
+  }
+  g.visible=true
+  p.y=height(p.x,p.z)
+  g.rotation.y=-c.heading
+  legs.forEach((l,k)=>l.position.y=.065+(c.wait<0?.028*sin(21*t+k*PI):0))
+  claws.forEach((l,k)=>l.position.y=.16+.03*sin(5*t+i+k))
+ }
+ for(const [i,b] of birds.entries()){
+  const a=t*.16-i*.091+.78,r=6.9+.38*i
+  b.g.position.set(r*cos(a),2.16+.19*i+.18*sin(a*3),r*sin(a))
+  b.g.rotation.y=-a;b.g.rotation.z=.14
+  const flap=.16+.38*sin(t*5+i)*Math.max(0,sin(t*.9+i))
+  b.wings[0].rotation.z=-flap;b.wings[1].rotation.z=flap
+ }
+ for(const flag of structures.children){
+  if(flag.userData.banner)flag.userData.banner.rotation.y=.32*sin(3*t+flag.position.x)
+ }
+}
+
 function demo(){
  const list=[]
  const put=(kind,x,z,size=1,angle=0,flag=0,len=0)=>list.push({kind,x,z,size,angle,flag,len})
@@ -239,6 +379,11 @@ function demo(){
  put('gate',0,1.3)
  put('tower',0,-.52,1.38,0,red)
  put('stairs',.91,.13,.61,PI/2)
+ put('palm',-3.23,-.83,1.12,-.56)
+ put('palm',-3.69,-.32,.68,2.1)
+ put('parasol',2.93,1.39,.82)
+ put('stones',2.48,2.11,.8)
+ put('wood',-.38,3.44,.68,.28)
  return list
 }
 let objects=[]
@@ -264,7 +409,22 @@ function remember(state){
  undo.push(state);if(undo.length>35)undo.shift()
  redo.length=0;save()
 }
-function place(g,o){g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)}
+function place(g,o){
+ g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)
+ if(o.kind!=='wall')return
+ // Bridge a cut in the bed with a solid footing instead of burying the wall
+ // at the midpoint. Its top stays above the highest tide.
+ const half=(o.len||1.8)*o.size/2
+ let low=Infinity,high=-Infinity
+ for(let d=-half;d<=half+.001;d+=step){
+  const h=height(o.x+d*cos(o.angle),o.z-d*sin(o.angle))
+  low=Math.min(low,h);high=Math.max(high,h)
+ }
+ g.position.y=Math.max(high,.36-.95*o.size)
+ const bottom=(low-g.position.y)/o.size-.22
+ g.children[0].position.y=(bottom+.96)/2
+ g.children[0].scale.y=.96-bottom
+}
 function follow(){
  for(const g of decor)g.position.y=height(g.position.x,g.position.z)
  structures.children.forEach((g,i)=>place(g,objects[i]))
@@ -272,13 +432,14 @@ function follow(){
  renderer.shadowMap.needsUpdate=true
 }
 function rebuild(){
+ sea.setWalls(objects,step);updateWater()
  structures.clear()
  for(const o of objects)structures.add(mold(o))
  follow()
 }
 function restore(state){
  heights.set(state.h);objects=state.items.slice()
- sea.reset(state.water);controls()
+ sea.setWalls(objects,step);sea.reset(state.water);controls()
  updateGround();rebuild();save()
 }
 function travel(from,to){
@@ -312,8 +473,11 @@ const glyph={
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Fanion',erase:'Retirer',orbit:'Caméra'}
-const built=['tower','gate','wall','stairs','flag']
+const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra'}
+const decorations=['flag','palm','parasol','shell','star','stones','wood']
+const built=['tower','gate','wall','stairs',...decorations]
+const palette=$('#palette')
+palette.onchange=()=>choose(palette.value)
 const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})
 const ring=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,depthTest:false}))
 ring.rotation.x=-PI/2;ring.renderOrder=10;scene.add(ring)
@@ -322,17 +486,19 @@ const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
 function hidePreview(){ring.visible=false;if(ghost)ghost.visible=false}
 function choose(id){
  tool=id;hidePreview()
- const build=built.includes(id)
+ const build=built.includes(id),decorating=decorations.includes(id)
+ palette.hidden=!decorating
+ if(decorating)palette.value=id
  $('#size').hidden=id==='erase'||id==='orbit'
- $('#rotate').hidden=!['gate','stairs','wall','flag'].includes(id)
- $('#hint').textContent=id==='orbit'?'Glisser pour tourner · Pincer pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace un mur':build?'Touche pour poser':'Glisse sur le sable'
- for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===id))
+ $('#rotate').hidden=!decorating&&!['gate','stairs','wall'].includes(id)
+ $('#hint').textContent=id==='orbit'?'Glisser pour tourner · Pincer pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
+ for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
 }
 for(const [id,title] of Object.entries(tools)){
  if(id==='tower'||id==='erase')$('#tools').append(document.createElement('i'))
  const b=document.createElement('button')
- b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id)
+ b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id==='flag'?palette.value:id)
  $('#tools').append(b)
 }
 choose('add')
@@ -482,7 +648,7 @@ function end(e){
     const tower=objects[p.tower]
     objects[p.tower]={...tower,flag:tower.flag===red?0x0b969a:red}
    }
-   else if(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)objects.push(piece(p))
+   else if(tool==='wall'||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012))objects.push(piece(p))
    else {$('#hint').textContent='Choisis une zone de sable émergée';action=null;hidePreview();return}
    rebuild();remember(a.before)
   }
@@ -517,6 +683,7 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
+ animateLife(t*.001,dt)
  water.material.uniforms.t.value=t*.001
  renderer.render(scene,camera)
  requestAnimationFrame(frame)

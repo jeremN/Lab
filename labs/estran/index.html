@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.1 · Atelier de sable</title>
+<title>Estran 1.2 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -24,10 +24,16 @@
  <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
  <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
  <p>Creuse un bassin, puis ouvre un chenal jusqu’à la mer. L’eau suit le relief. Si tu rebouches le chenal, une partie de l’eau peut rester piégée.</p>
- <p>Pour retenir l’eau, forme une digue avec Ajouter. Les murs décoratifs ne bloquent pas le courant.</p>
+ <p>Trace un mur d’une rive à l’autre, même dans l’eau. Les murs bloquent le courant, les arches laissent passer l’eau. L’eau déjà entrée peut rester piégée.</p>
 </dialog>
 <footer>
- <div id="options"><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><span id="hint" role="status"></span></div>
+ <div id="options">
+ <select id="palette" aria-label="Décoration" hidden>
+  <option value="flag">Fanion</option><option value="palm">Palmier</option>
+  <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
+  <option value="star">Étoile de mer</option><option value="stones">Galets</option>
+  <option value="wood">Bois flotté</option>
+ </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><span id="hint" role="status"></span></div>
  <nav id="tools" aria-label="Outils"></nav>
 </footer>
 <dialog id="help">
@@ -35,6 +41,7 @@
  <h2>Ma plage</h2>
  <p>Choisis un outil. Glisse pour modeler le sable ou tracer un mur. Touche le sable pour poser une pièce. Pour la tourner, utilise ↻ ou la touche R.</p>
  <p>Pour changer de point de vue, glisse avec deux doigts ou avec le bouton droit de la souris. Pince ou utilise la molette pour zoomer.</p>
+ <p>Avec Décor, sélectionne un objet puis touche la plage. Avec Mur, trace une digue en reliant les deux rives du chenal.</p>
  <p id="storage">Tes créations sont sauvegardées dans ce navigateur.</p>
  <button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
  <p>Tu peux annuler ces deux actions.</p>

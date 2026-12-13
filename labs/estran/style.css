@@ -56,3 +56,6 @@ dialog button{background:#e2edde;padding:9px 12px;margin:2px}
 #tide{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
 #erosion{width:18px;height:18px;accent-color:#126568}
 @media(max-width:780px){#sea{top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
+#palette{font:inherit;background:#fff9e9;color:#17464a;border:0;border-radius:12px;padding:5px;max-width:122px}
+#hint:empty{display:none}
+@media(max-width:390px){#options{gap:4px;padding:6px}#palette{max-width:98px}#rotate{padding:3px}input{width:53px}}

@@ -71,3 +71,44 @@ test('Érosion facultative, transfert de sable et plateau sec préservé',()=>{
  assert.ok(w.bed.some((v,i)=>Math.abs(v-before[i])>.001))
  assert.equal(w.bed[center],.5)
 })
+function wall(angle=Math.PI/2,len=1.2){
+ return {kind:'wall',x:1.2,z:0,angle,len,size:1}
+}
+test('Mur droit ou oblique, même après sauvegarde et retrait',()=>{
+ for(const a of [Math.PI/2,Math.PI/4,-Math.PI/4]){
+  const w=fixture()
+  pond(w);canal(w,-.37)
+  w.setWalls([wall(a)],.1)
+  w.reset()
+  w.mode='high'
+  run(w,12)
+  assert.equal(w.depth[center],0)
+  assert.ok(w.depth[center+17]>.35)
+  w.reset(w.snapshot())
+  run(w,2)
+  assert.equal(w.depth[center],0)
+  w.setWalls([],.1)
+  run(w,10)
+  assert.ok(w.depth[center]>.35)
+ }
+})
+test('Pose en eau vive, murs superposés et eau retenue au reflux',()=>{
+ const w=fixture()
+ pond(w);canal(w,-.37)
+ w.mode='high';run(w,15)
+ const amount=w.depth[center]
+ w.setWalls([wall(),wall(Math.PI/3)],.1)
+ w.setWalls([wall()],.1)
+ w.mode='low';run(w,15)
+ assert.ok(w.depth[center]>amount-.05)
+ assert.equal(w.depth[center+12],0)
+})
+test('L’eau contourne un mur trop court et traverse une arche',()=>{
+ for(const item of [wall(Math.PI/2,.12),{...wall(),kind:'gate'}]){
+  const w=fixture()
+  pond(w);canal(w,-.37)
+  w.setWalls([item],.1)
+  run(w,12)
+  assert.ok(w.depth[center]>.32)
+ }
+})
