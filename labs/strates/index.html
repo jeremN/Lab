@@ -1,29 +1,32 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icone.svg"><title>Strates — Étude des nuages</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:white;background:#193452;font:14px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
-header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:10px;text-shadow:0 1px 5px #16315077}header{top:5vh;flex-wrap:wrap}footer{bottom:5vh;flex-wrap:wrap}
-b{font:italic 38px Georgia}small{font:11px monospace;letter-spacing:2px;text-transform:uppercase}header a,button,select,label{font:inherit;color:white;border:1px solid #ffffff47;background:#14233877;border-radius:22px;padding:10px 15px;backdrop-filter:blur(16px);cursor:pointer}button:hover,select:hover{background:#152338be}option{background:#233449}div,label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}input{width:68px;accent-color:white}#error{position:fixed;top:40%;left:10%}
-@media(max-width:1150px){small{display:none}header{top:3vh}footer{bottom:3vh}header a,button,select,label{padding:9px;font-size:12px}b{font-size:30px}}
-
-[hidden],.cinema header,.cinema footer{display:none}
-.cinema canvas{cursor:none}
-#hour{width:125px}output{font-variant-numeric:tabular-nums}
-#storm[aria-pressed=true]{background:#e2edff;color:#162a49}
-footer{justify-content:center}header div,footer div{justify-content:center}
-@media(max-width:720px){header{justify-content:center}header div:first-child{display:none}
-div,footer{gap:5px}header a,button,select,label{padding:7px}input{width:55px}}
-@media(max-height:430px){header,footer{left:1vw;right:1vw}header{top:1vh}footer{bottom:1vh}}
-header a{text-decoration:none}header a:hover{background:#152338be}
-</style>
-<canvas></canvas><header><div><b>Strates</b>　<small>Étude volumétrique</small></div><div><a href="../../index.html" aria-label="Retour au Lab">← Lab</a><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select>
-<button id="play">Pause</button><button id="save">↓　PNG</button><button id="cinema" title="Masquer les commandes · C pour revenir, ou toucher l’écran">⛶　Cinéma</button></div></header>
-<footer><div><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select>
-<select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select>
-<label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label>
-<button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button>
-<button id="seed">↻　Graine 18</button></div>
-<div><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button id="reset">Recentrer</button></div></footer>
+<link rel="stylesheet" href="../strates-ui/interface.css">
+<canvas aria-label="Nuage volumétrique. Glisser pour tourner, molette pour zoomer."></canvas>
+<main>
+<header>
+ <a href="../../index.html" title="Retour au Lab" aria-label="Strates · Retour au Lab"><svg aria-hidden="true" viewBox="0 0 36 28"><path d="M5 18a5 5 0 0 1 1-10h3a9 9 0 0 1 17 2h2a4 4 0 0 1 0 8H5ZM8 23h18M14 27h8"/></svg>Strates</a>
+ <nav class="glass" aria-label="Trajectoire de caméra"></nav>
+ <div class="glass actions">
+  <button id="play" title="Pause (Espace)" aria-label="Pause"></button>
+  <button id="reset" title="Recentrer (R)" aria-label="Recentrer"></button>
+  <button id="save" title="Exporter en PNG (P)" aria-label="Exporter en PNG"></button>
+  <button id="cinema" title="Cinéma (C)" aria-label="Cinéma"></button>
+ </div>
+</header>
+<footer class="glass">
+ <button data-open="family"></button><i></i>
+ <button data-open="light"></button><i></i>
+ <button id="seed" title="Graine suivante (N)"><span><small>Graine</small><strong>18</strong></span></button>
+ <i></i><button data-open="settings" title="Réglages (T)" aria-label="Réglages"></button>
+</footer>
+<section class="glass" hidden aria-labelledby="heading" id="panel">
+ <div class="bar"><h2 id="heading"></h2><button id="close" title="Fermer" aria-label="Fermer"></button></div>
+ <div id="choices"></div>
+ <div id="settings"><label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button></div>
+</section>
+<div hidden><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select><select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select></div>
+</main>
+<script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
 <script type="module">
 const $=s=>document.querySelector(s), canvas=$('canvas'), gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
@@ -361,10 +364,10 @@ function illuminate(){
 let yaw=0,pitch=.06,distance=2.86,playing=true,dirty=true,time=0,last=0,drag
 const route=$('#path')
 let elapsed=0,base
-function free(){route.selectedIndex=0}
+function free(){route.selectedIndex=0;hud.route()}
 function play(on){
  playing=on
- $('#play').textContent=on?'Pause':'Lecture'
+ hud.play(on)
 }
 route.onchange=()=>{
  elapsed=0
@@ -450,7 +453,7 @@ function weather(){
  priorFlash=flash
  return changed
 }
-$('#seed').onclick=e=>{e.target.textContent='↻　Graine '+(++seed);shape()}
+$('#seed').onclick=e=>{$('#seed strong').textContent=++seed;shape()}
 $('#mist').oninput=$('#cut').oninput=()=>dirty=true
 $('#play').onclick=()=>play(!playing)
 $('#reset').onclick=()=>{free();yaw=0;pitch=.06;distance=homeDistance();$('#cut').value=0;dirty=true}
@@ -559,5 +562,5 @@ function draw(ms){
  }
  requestAnimationFrame(draw)
 }
-window.onresize();shape();draw(0)
+hud.init();window.onresize();shape();draw(0)
 </script></html>
