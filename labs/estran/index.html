@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.7 · Atelier de sable</title>
+<title>Estran 1.8 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -30,6 +30,7 @@
 <dialog id="atmos">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2>Ambiance</h2>
+ <label>Paysage <select id="climate"></select></label>
  <label>Heure <input type="range" id="hour" min="0" max="1439" step="1"><output id="hourText" for="hour"></output></label>
  <label><input id="cycle" type="checkbox"> Cycle jour et nuit · 4 min</label>
  <label>Météo <select id="weather"><option value="auto">Variable</option><option value="clear">Soleil</option><option value="cloud">Couvert</option><option value="rain">Pluie</option></select></label>
@@ -74,7 +75,8 @@
  <select id="movement" aria-label="Mouvement de caméra" hidden><option value="rotate">Tourner</option><option value="pan">Déplacer</option></select>
  <select id="finish" aria-label="Finition" hidden><option value="soft">Adoucir</option><option value="level">Aplanir</option></select>
  <select id="palette" aria-label="Décoration" hidden>
-  <option value="flag">Fanion</option><option value="palm">Palmier</option>
+  <option value="flag">Fanion</option><option value="palm">Arbre local</option>
+  <option value="pine">Pin</option><option value="basalt">Basalte</option><option value="blossom">Arbre en fleurs</option><option value="grass">Fleurs</option>
   <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
   <option value="star">Étoile de mer</option><option value="stones">Galets</option>
   <option value="wood">Bois flotté</option>
@@ -89,6 +91,7 @@
  <section id="editor" hidden>
   <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
   <div id="parameters">
+   <label>Paysage <select id="habitat"></select></label>
    <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option></select></label>
    <label>Format <select id="format"><option value="0">Carré</option><option value="20">Paysage</option><option value="40">Allongé</option></select></label>
    <label>Sable <select id="tint"><option value="sand">Doré</option><option value="ivory">Ivoire</option><option value="rose">Rosé</option><option value="lava">Volcanique</option></select></label>
@@ -134,5 +137,5 @@
  <p>Tu peux annuler ces deux actions.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="workshop.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="estran.js"></script>
 </body></html>

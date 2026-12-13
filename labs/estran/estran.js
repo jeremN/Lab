@@ -92,10 +92,10 @@ function updateGround(){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`varying vec2 p;attribute float waterDepth,current;varying float flow;varying float depth;
  void main(){flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform float t,night,dusk,cloud;
+ fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far;uniform float t,night,dusk,cloud;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -108,8 +108,8 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
 
   float wave=.55+.45*sin(t*1.55+p.x*1.6+p.y*1.2+n*5.);
   float d=depth+.076*n+.036*foamNoise;
-  vec3 c=mix(vec3(.43,.88,.79),vec3(.045,.65,.71),smoothstep(.0,.9,d));
-  c=mix(c,vec3(.028,.39,.59),smoothstep(5.,16.,length(p)+n*2.));
+  vec3 c=mix(shallow,deep,smoothstep(.0,.9,d));
+  c=mix(c,far,smoothstep(5.,16.,length(p)+n*2.));
   if(!simple){
   float caustic=abs(noise(p*2.7+sin(p.yx*3.+t*.67)*.31)-.52);
   c+=.09*exp(-caustic*28.)+.075*(n-.5);
@@ -173,6 +173,8 @@ function pole(g,m,y,color){
  g.userData.banner=part(g,flag,m(color),0,y+1.04,0)
 }
 function ornament(g,kind,m){
+ if(kind==='palm')kind=coasts[coast].tree
+ if(['pine','basalt','blossom','grass'].includes(kind))return landscape(g,kind,m)
  if(kind==='parasol'){
   cylinder(g,m(0x9e6643),0,.62,0,.033,1.42)
   for(let i=0;i<12;i++){
@@ -420,7 +422,7 @@ function demo(){
 }
 let objects=[]
 const undo=[],redo=[],key='estran-v1'
-function snapshot(){return {board,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
+function snapshot(){return {board,coast,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
  const result=new Array(values.length)
  for(let i=0;i<values.length;i++)result[i]=Math.round(values[i]*100000)/100000
@@ -450,7 +452,7 @@ function save(){
  clearTimeout(pendingSave)
  try{
   const water={...sea.settings(),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
-  localStorage.setItem(key,JSON.stringify({board,h:packed(heights),items:objects,water}))
+  localStorage.setItem(key,JSON.stringify({board,coast,h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
@@ -556,7 +558,7 @@ function rebuild(){
 }
 function restore(state){
  selected=null
- applyBoard(state.board)
+ applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
  updateGround();rebuild()
@@ -611,7 +613,7 @@ const glyph={
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
 const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',ditch:'Douve',lock:'Écluse',switcher:'Ouvrir',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
-const decorations=['flag','palm','parasol','shell','star','stones','wood']
+const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
@@ -651,7 +653,7 @@ for(const [id,title] of Object.entries(tools)){
  b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id==='flag'?palette.value:id)
  $('#tools').append(b)
 }
-workshop()
+workshop();coastMenu()
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
 $('#rotate').onclick=()=>{if(selected)rotationOffset+=PI/4;else angle+=PI/($('#fine').checked?12:4);hidePreview()}

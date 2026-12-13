@@ -60,7 +60,7 @@ function readBeach(data){
      !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
   return {kind,size,x,z,angle,flag,len,lift,damage,sides,teeth,thick,rise,open:open===true}
  })
- return {board,h,items:clean,water:{compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
+ return {board,coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')
@@ -119,7 +119,7 @@ function createLibrary(){
    notice.textContent='Choisis une des dix plages pour commencer.'
    layouts.forEach(([label,shape],i)=>{
     const h=terrain(i,shape)
-    card(label,mapThumbnail(h),()=>load({h,items:beachDecor(h,i)},label))
+    card(label,mapThumbnail(h),()=>load({h,coast:["lagoon","lagoon","boreal","lagoon","bloom","basalt","boreal","bloom","lagoon","basalt"][i],items:beachDecor(h,i)},label))
    })
    return
   }

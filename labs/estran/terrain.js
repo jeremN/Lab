@@ -43,7 +43,7 @@ function customEditor(load){
   const h=makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const board={margin,tint:input('tint').value,background:input('backdrop').value}
   const items=input('trees').checked?beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step):[]
-  state={h,board,items}
+  state={h,coast:input('habitat').value,board,items}
   const map=document.createElement('canvas')
   map.width=N;map.height=N-2*margin
   const ctx=map.getContext('2d')
@@ -59,6 +59,12 @@ function customEditor(load){
   }
   input('plan').src=map.toDataURL()
   input('plan').parentElement.style.backgroundColor=board.background
+ }
+ input('habitat').onchange=()=>{
+  const id=input('habitat').value
+  input('tint').value={lagoon:'sand',bloom:'rose',basalt:'lava',boreal:'ivory'}[id]
+  input('backdrop').value={lagoon:'#ebddbd',bloom:'#f7d9de',basalt:'#948795',boreal:'#ccdfe3'}[id]
+  preview()
  }
  panel.oninput=preview
  input('randomize').onclick=()=>{
