@@ -2,11 +2,11 @@
 const groups=[
  ['Sable','add','dig','smooth','tamp','terrace','stamp'],
  ['Bâtir','tower','wall','curve','gate','stairs','flag'],
- ['Ouvrages','bridge','canal','tunnel','lock','switcher'],
- ['Éditer','move','copy','erase','orbit'],
+ ['Ouvrages','bridge','drawbridge','canal','tunnel','lock','switcher'],
+ ['Éditer','move','copy','plans','erase','orbit'],
  ['Eau','bucket','ditch','spring','river','pump','weir']
 ]
-const spans=['pump','weir','wall','curve','bridge','canal','tunnel','lock']
+const spans=['pump','weir','wall','curve','bridge','drawbridge','canal','tunnel','lock']
 const picking=['move','copy','switcher','erase']
 let selected=null,rotationOffset=0,anchor=null
 function workshop(){
@@ -55,7 +55,7 @@ function category(id){
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
  $('footer').classList.remove('mini')
  $('#collapse').textContent='↓';$('#collapse').setAttribute('aria-label','Masquer les outils')
- const hints={spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Écluse, source ou pompe',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
+ const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
  if(hints[id])$('#hint').textContent=hints[id]
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
  $('#adjust').hidden=!$('#tuning [data-for]:not([hidden])')
@@ -111,10 +111,12 @@ function plan(p){
   }
   if(o.kind==='pump'||o.kind==='spring')o.rate=Number($('#rate').value)
   if(o.kind==='weir')o.sill=Number($('#sill').value)/100
+  if(o.kind==='tower')o.roof=$('#roof').value
+  if(o.kind==='wall')o.face=$('#face').value
   if(o.kind==='tower')o.sides=Number($('#sides').value)
   if(o.kind==='wall')o.thick=Number($('#thick').value)/100
  }
- if($('#mirror').checked&&['wall','curve','tower','gate','stairs','lock','canal','bridge','tunnel'].includes(tool))for(const o of parts.slice()){
+ if($('#mirror').checked&&['wall','curve','tower','gate','stairs','lock','canal','bridge','drawbridge','tunnel'].includes(tool))for(const o of parts.slice()){
   if(Math.abs(o.x)>.04||spans.includes(o.kind)&&Math.abs(sin(2*o.angle))>.05){
    const mirror={...o,x:-o.x,angle:PI-o.angle}
    if(!parts.some(p=>hypot(p.x-mirror.x,p.z-mirror.z)<.035&&Math.abs(sin(p.angle-mirror.angle))<.035))parts.push(mirror)
@@ -124,6 +126,7 @@ function plan(p){
 }
 function design(g,o,m){
  const len=o.len||3
+ if(o.kind==='drawbridge')return drawbridge(g,o,m)
  if(o.kind==='lock'){
   for(const s of [-1,1]){
    box(g,m(brick),s*len/2,.22,0,.2,2.7,.54)
@@ -173,8 +176,12 @@ function editPiece(p){
    $('#hint').textContent=item.off?'Débit activé':'Débit coupé'
    return true
   }
-  if(item?.kind!=='lock')return false
+  if(!['lock','drawbridge'].includes(item?.kind))return false
   objects[p.index]={...objects[p.index],open:!objects[p.index].open}
+  if(item.kind==='drawbridge'){
+   $('#hint').textContent=item.open?'Pont abaissé':'Pont levé'
+   return true
+  }
   $('#hint').textContent=objects[p.index].open?'Écluse ouverte':'Écluse fermée'
  }else if(!selected){
   selected=objects[p.index]
@@ -207,10 +214,12 @@ function fort(){
   if(o.kind==='tower'){
    o.sides=o.x===0?8:o.z>0?6:4
    if(o.x===0)o.rise=1.08
+   if(o.z<0&&o.x!==0)o.roof='spire'
   }
  }
  const add=(kind,x,z,size,angle=0,len=0)=>items.push({kind,x,z,size,angle,len})
- add('bridge',0,2.58,.82,PI/2,2.3)
+ for(const o of items)if(o.kind==='wall')o.face='braced'
+ add('drawbridge',0,2.58,.82,-PI/2,2.3)
  add('lock',3.76,-.22,.78,PI/2,1.94)
  items.at(-1).open=true
  add('palm',-4,-.92,1.02,-.8)

@@ -45,6 +45,15 @@ function mapThumbnail(h){
  }
  return map.toDataURL()
 }
+function cleanPiece({roof="plain",face="plain",kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0,sides=32,teeth=1,thick=1,rise=1,open=false,rate=.035,sill=.12,off=false}){
+  const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
+  if(!['plain','spire','keep'].includes(roof)||!['plain','slits','braced'].includes(face))throw Error()
+  if(!valid(rate,0,.1)||!valid(sill,-.35,1.2))throw Error()
+  if(![4,5,6,8,12,32].includes(sides)||![0,1,1.5].includes(teeth)||!valid(thick,.65,1.8)||!valid(rise,.5,2)||kind==="curve")throw Error()
+  if(!valid(damage,0,1)||!built.includes(kind)||!valid(size,.4,1.6)||!valid(x,-8,8)||!valid(z,-8,8)||!valid(angle,-1e6,1e6)||
+     !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
+  return {roof,face,kind,size,x,z,angle,flag,len,lift,damage,sides,teeth,thick,rise,open:open===true,rate,sill,off:off===true}
+}
 function readBeach(data){
  const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
  const grid=(v,a,b)=>Array.isArray(v)&&v.length===N*N&&v.every(x=>valid(x,a,b))
@@ -55,13 +64,7 @@ function readBeach(data){
  if(!['all','north','south','east','west'].includes(w.direction??'all')||![.88,.94,.975].includes(w.drag??.94))throw Error()
  if((w.mud!=null&&!grid(w.mud,0,1))||(w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
     !valid(w.waveTime??0,0,24)||!valid(w.bucket??0,0,10))throw Error()
- const clean=items.map(({kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0,sides=32,teeth=1,thick=1,rise=1,open=false,rate=.035,sill=.12,off=false})=>{
-  if(!valid(rate,0,.1)||!valid(sill,-.35,1.2))throw Error()
-  if(![4,6,8,32].includes(sides)||![0,1,1.5].includes(teeth)||!valid(thick,.65,1.8)||!valid(rise,.5,2)||kind==="curve")throw Error()
-  if(!valid(damage,0,1)||!built.includes(kind)||!valid(size,.4,1.6)||!valid(x,-8,8)||!valid(z,-8,8)||!valid(angle,-1e6,1e6)||
-     !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
-  return {kind,size,x,z,angle,flag,len,lift,damage,sides,teeth,thick,rise,open:open===true,rate,sill,off:off===true}
- })
+ const clean=items.map(cleanPiece)
  return {board,coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{mud:w.mud,direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){

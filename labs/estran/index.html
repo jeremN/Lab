@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 2.3 · Atelier de sable</title>
+<title>Estran 2.4 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.3</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.4</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -64,10 +64,23 @@
  <p>Trace un mur d’une rive à l’autre, même dans l’eau. Les murs bloquent le courant, les arches laissent passer l’eau. L’eau déjà entrée peut rester piégée.</p>
 </dialog>
 <output id="fps" hidden></output>
+<dialog id="plansDialog">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Mes plans</h2>
+ <p id="plansNotice" role="status"></p>
+ <form id="planForm" hidden>
+  <input id="planName" aria-label="Nom du plan" maxlength="32" required>
+  <button>Enregistrer</button>
+ </form>
+ <button id="selectArea">Sélectionner sur la plage</button>
+ <div id="plansList"></div>
+</dialog>
 <dialog id="tuning">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2>Atelier</h2>
- <label data-for="tower">Forme <select id="sides"><option value="32">Ronde</option><option value="4">Carrée</option><option value="6">Hexagonale</option><option value="8">Octogonale</option></select></label>
+ <label data-for="tower">Forme <select id="sides"><option value="32">Ronde</option><option value="5">Pentagonale</option><option value="12">Dodécagonale</option><option value="4">Carrée</option><option value="6">Hexagonale</option><option value="8">Octogonale</option></select></label>
+ <label data-for="tower">Sommet <select id="roof"><option value="plain">Terrasse</option><option value="spire">Flèche</option><option value="keep">Donjon à étages</option></select></label>
+ <label data-for="wall curve">Façade <select id="face"><option value="plain">Lisse</option><option value="braced">Contreforts</option><option value="slits">Meurtrières</option></select></label>
  <label data-for="tower wall curve gate">Hauteur <input type="range" min="50" max="200" value="100" id="rise"></label>
  <label data-for="wall curve">Épaisseur <input type="range" min="65" max="180" value="100" id="thick"></label>
  <label data-for="tower wall curve gate">Créneaux <select id="teeth"><option value="1">Classiques</option><option value="1.5">Serrés</option><option value="0">Aucun</option></select></label>
@@ -82,9 +95,9 @@
  <label data-for="stamp">Moule <select id="pattern"><option value="star">Étoile</option><option value="shell">Coquillage</option><option value="ring">Anneau</option><option value="steps">Pyramide</option><option value="sample">Copier un relief</option><option value="custom">Mon relief</option></select></label>
  <label data-for="stamp">Creux / relief <input type="range" min="-160" max="160" value="100" step="10" id="emboss"></label>
  <label data-for="dig add smooth">Intensité <input type="range" min="10" max="180" value="100" id="strength"></label>
- <label data-for="wall curve lock canal bridge tunnel pump weir"><input type="checkbox" checked id="magnet"> Joindre les extrémités</label>
+ <label data-for="wall curve lock canal bridge drawbridge tunnel pump weir"><input type="checkbox" checked id="magnet"> Joindre les extrémités</label>
  <label data-for="wall curve"><input id="chain" type="checkbox"> Continuer le rempart</label>
- <label data-for="tower wall curve gate lock canal bridge tunnel stairs ditch"><input type="checkbox" id="mirror"> Symétrie gauche / droite</label>
+ <label data-for="tower wall curve gate lock canal bridge drawbridge tunnel stairs ditch"><input type="checkbox" id="mirror"> Symétrie gauche / droite</label>
  <form method="dialog"><button>Terminé</button></form>
 </dialog>
 <footer>
@@ -149,6 +162,8 @@
  <details class="guide"><summary>Construire et modifier</summary>
  <p>Dans Sable, choisis Relief pour façonner des terrasses. Pour créer un moule, sélectionne Copier un relief dans Réglages, puis touche le terrain à reproduire.</p>
  <p>Dans Bâtir, glisse pour tracer un mur ou une courbe. Ouvre Réglages pour choisir la hauteur, les créneaux, la forme des tours ou la symétrie.</p>
+ <p>Dans Ouvrages, trace un pont-levis depuis sa charnière. Touche-le avec Vanne pour le lever ou le baisser.</p>
+ <p>Dans Éditer → Plans, sélectionne une zone en glissant, nomme le plan puis touche le terrain pour le poser.</p>
  <p>Dans Éditer, touche une pièce puis sa destination pour la déplacer ou la copier. Avec Décor, pose un fanion sur une tour pour la pavoiser.</p>
  </details>
  <details class="guide"><summary>Eau et sable</summary>
@@ -165,5 +180,5 @@
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="estran.js"></script>
 </body></html>

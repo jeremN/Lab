@@ -254,12 +254,14 @@ function mold(o,ghost=false){
    const a=i*TAU/windows,r=.635*radius(a)
    box(g,m(0x91512b),r*sin(a),1.19,r*cos(a),.091,.29,.05).rotation.y=a
   }
+  const top=towerRoof(g,o,m)
   delete g.userData.sides
-  if(o.flag)pole(g,m,1.85,o.flag)
+  if(o.flag)pole(g,m,top,o.flag)
  }else if(o.kind==='wall'){
   const len=o.len||1.8
   box(g,m(gold),0,.37,0,len,1.18,.47)
   box(g,m(cream),0,.95,0,len,.16,.53)
+  rampart(g,o,m,len)
   const count=Math.ceil(density*len/.43)
   for(let i=0;i<count;i++)box(g,m(cream),len*((i+.5)/count-.5),1.13,0,len/count*.57,.21,.45)
  }else if(o.kind==='gate'){
@@ -525,7 +527,7 @@ function batchParts(){
  batches.length=0;reduced=null
  const groups=new Map()
  for(const g of [...(board?[]:decor),...structures.children])for(const part of g.children){
-  if(!part.isMesh||part===g.userData.banner)continue
+  if(!part.isMesh||part.userData.moves||part===g.userData.banner)continue
   part.visible=true
   const key=part.geometry.id+'-'+part.material.id
   if(!groups.has(key))groups.set(key,[])
@@ -585,10 +587,18 @@ function settleBuildings(){
  if(fallen){updateGround();rebuild()}
  else if(changed)follow()
 }
-function rebuild(){
+function rebuild(animate=false){
+ movingBridges.clear()
  sea.setWalls(objects,step);updateWater()
+ const old=structures.children.slice()
  structures.clear()
- for(const o of objects)structures.add(mold(o))
+ for(const [i,o] of objects.entries()){
+  const g=mold(o),h=g.userData.hinge,previous=old[i]?.userData.hinge
+  if(animate&&h&&previous&&previous.value!==h.target){
+   h.set(previous.value);movingBridges.add(h)
+  }
+  structures.add(g)
+ }
  batchParts();follow()
 }
 function restore(state){
@@ -640,6 +650,8 @@ const glyph={
  flag:'M5 22V3l15 3-4 4 4 4-15-3',
  erase:'M3 14 15 2l7 7-12 12H8zM8 9l7 7m-5 5h12',
  curve:'M3 19V9Q12 0 21 9v10Q12 10 3 19zM7 6v10m10-10v10',
+ plans:'M3 3h14v14H3zM7 17v4h14V7h-4M3 10h7V3M10 14v3',
+ drawbridge:'M2 21V5h3v16m14 0v-5h3v5M5 18l13-10L5 6',
  bridge:'M2 19V8h20v11h-3a7 7 0 0 0-14 0zM4 5h16',
  canal:'M2 6h20v4H2zm1 14V10h18v10M9 10v10m6-10v10',
  tunnel:'M2 20V12a10 10 0 0 1 20 0v8h-5v-8a5 5 0 0 0-10 0v8z',
@@ -658,7 +670,7 @@ const glyph={
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
+const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['spring','tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
@@ -671,7 +683,7 @@ function homeDistance(){return board?36-board.margin*.18:17.2}
 let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=board ? .76 : .63,distance=homeDistance()
 let centerX=0,centerZ=0
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
-function hidePreview(){ring.visible=false;if(ghost)ghost.visible=false}
+function hidePreview(){ring.visible=false;if(footprint)footprint.visible=false;if(ghost)ghost.visible=false}
 $('#finish').onchange=()=>{$('#hint').textContent=$('#finish').value==='level'?'Étire la hauteur de départ':'Glisse sur le sable'}
 function bucketHint(){
  if(tool==='bucket')$('#hint').textContent=sea.bucket>0?'Seau rempli · Touche pour verser':'Seau vide · Touche l’eau'
@@ -683,8 +695,8 @@ function choose(id){
  $('#movement').hidden=id!=='orbit'
  palette.hidden=!decorating
  if(decorating)palette.value=id
- $('#size').hidden=picking.includes(id)||id==='orbit'||id==='bucket'
- $('#rotate').hidden=!decorating&&!['stamp','tower','gate','stairs','move','copy',...spans].includes(id)
+ $('#size').hidden=picking.includes(id)||id==='orbit'||id==='plans'||id==='bucket'
+ $('#rotate').hidden=!decorating&&!['plans','stamp','tower','gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
  if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
@@ -697,13 +709,13 @@ for(const id of groups.flatMap(g=>g.slice(1))){
  const title=tools[id]
 
  const b=document.createElement('button')
- b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id==='flag'?palette.value:id)
+ b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>id==='plans'?openPlans():choose(id==='flag'?palette.value:id)
  $('#tools').append(b)
 }
 workshop();coastMenu()
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
-$('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
+$('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(tool==='plans')planAngle+=turn;else if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
 $('#redo').onclick=()=>travel(redo,undo)
 $('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
@@ -737,14 +749,14 @@ function hit(e){
  if(tool==='flag'){
   const hit=ray.intersectObjects(structures.children,true)[0]
   if(hit){
-   const tower=structures.children.indexOf(hit.object.parent)
+   const tower=pieceIndex(hit.object)
    const obj=objects[tower]
    if(obj.kind==='tower')return {x:obj.x,z:obj.z,y:height(obj.x,obj.z),tower}
   }
  }
  if(picking.includes(tool)&&!selected){
   const m=ray.intersectObjects(structures.children,true)[0]
-  return m?{index:structures.children.indexOf(m.object.parent),...m.point}:null
+  return m?{index:pieceIndex(m.object),...m.point}:null
  }
  if(tool==='bucket'&&!sea.bucket){
   const wet=ray.intersectObject(water)[0]?.point
@@ -802,6 +814,7 @@ function piece(p){
 function preview(p){
  hidePreview()
  if(!p)return
+ if(tool==='plans')return planPreview(p)
  if(built.includes(tool)||selected||(['ditch','river'].includes(tool)&&action?.start)){
   if(ghost)scene.remove(ghost)
   ghost=new T.Group()
@@ -811,7 +824,7 @@ function preview(p){
    line.rotation.y=o.angle;line.castShadow=false
   }else for(const o of plan(p)){
    const part=mold(o,true)
-   part.children.forEach(m=>m.castShadow=false)
+   part.traverse(m=>m.castShadow=false)
    place(part,o);ghost.add(part)
   }
   scene.add(ghost)
@@ -891,6 +904,21 @@ function end(e){
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
   else if(a.changed){remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
   else if(a.start&&p){
+   if(tool==='plans'){
+    if(!template)capturePlan(a.start,p)
+    else{
+     const parts=projectPlan(p)
+     const outside=q=>Math.abs(q.x)>8||Math.abs(q.z)>8-sea.margin*step
+     if(objects.length+parts.length>1500)$('#hint').textContent='Trop de pièces'
+     else if(parts.some(o=>outside(o)||spans.includes(o.kind)&&endPoints(o).some(outside)))$('#hint').textContent='Reste dans la carte'
+     else{
+      for(const o of parts)if(o.kind==='tunnel')carve(...endPoints(o),true)
+      objects.push(...parts);updateGround();rebuild();remember(a.before)
+      $('#hint').textContent='Plan posé'
+     }
+    }
+    action=null;hidePreview();return
+   }
    if(tool==='stamp'){
     if(stamp(p)){effects.scatter(p);remember(a.before)}
     action=null;hidePreview();return
@@ -934,7 +962,7 @@ function end(e){
     }
    }
    else {$('#hint').textContent='Choisis une zone de sable émergée';action=null;hidePreview();return}
-   rebuild();remember(a.before)
+   rebuild(tool==='switcher'&&!paused);remember(a.before)
   }
  }
  action=null;hidePreview()
@@ -1005,6 +1033,7 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
+ moveBridges(dt)
  animateLife(elapsed,dt)
  if(!paused)effects.tick(dt)
  streams.animate(elapsed)

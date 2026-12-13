@@ -203,3 +203,9 @@ footer.mini #dock #categories{padding:0;border:0}
  #fps{top:calc(max(12px,env(safe-area-inset-top)) + 134px)}
 }
 #freeze:empty:before{content:"";display:inline-block;width:4px;height:11px;border-inline:3px solid currentColor;vertical-align:middle}
+#plansList>div,#planForm:not([hidden]){display:flex;align-items:center;gap:4px;margin:6px 0}
+#plansList button:first-child,#planName{flex:1;min-width:0;overflow-wrap:anywhere}
+#planName{padding:10px;border:1px solid #85b4ac;border-radius:12px;font:inherit;color:inherit}
+#plansList button:last-child{color:#963d27;background:#f8e6d3}
+#selectArea,#planForm button{background:#096b6d;color:white}
+@media(max-width:480px){#dock #drawbridge{font-size:9px;padding-inline:0}}

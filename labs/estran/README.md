@@ -1,8 +1,18 @@
-# Estran 2.3 · Atelier de sable
+# Estran 2.4 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Architecture · 2.4
+
+Ouvrir **Menu → Fort des marées** puis toucher le tablier du pont devant la grande arche. L’outil **Vanne** est déjà sélectionné. Une seconde pression abaisse le pont. Cette démonstration remplace la scène en cours et peut être annulée.
+
+- Dans **Bâtir → Tour → Réglages**, choisir parmi six formes, dont le pentagone et le dodécagone. Choisir ensuite une terrasse, une flèche ou un donjon à étages. Le fanion s’adapte à la hauteur du sommet.
+- Dans **Bâtir → Mur** ou **Courbe**, les façades lisses, les contreforts et les meurtrières conservent la fonction de digue.
+- Dans **Ouvrages → Pont-levis**, glisser de la charnière à la rive opposée. Le tablier se lève et s’abaisse avec **Vanne**. L’eau passe sous le pont dans les deux positions. La pause permet de le basculer instantanément.
+- Dans **Éditer → Plans**, choisir **Sélectionner sur la plage**. Tracer un rectangle autour des pièces à garder, donner un nom au plan et enregistrer. La sélection retient les pièces dont le centre est dans le rectangle. Pour réutiliser un plan, toucher son nom, ajuster l’orientation avec **Tourner**, puis toucher le terrain. Annuler retire tout le groupe en une fois.
+- Les plans restent dans le navigateur de cet appareil. Ils reprennent les pièces et leurs réglages. Le terrain et l’eau restent ceux de la destination. Les tunnels creusent leur passage à la pose. Pour transférer une création complète, exporter la plage depuis la galerie.
 
 ## Vie du littoral · 2.3
 

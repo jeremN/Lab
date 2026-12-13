@@ -307,3 +307,17 @@ test('Une tempête anime les bords même par mer calme, sans traverser une digue
  assert.ok(w.depth[32]+w.bed[32]>.3)
  assert.equal(w.depth[center],0)
 })
+test('Le pont-levis laisse passer le courant dans les deux positions',()=>{
+ const water=fixture(),control=fixture()
+ for(const w of [water,control]){
+  w.bed.fill(-.3)
+  w.reset({mode:'hold',erosion:false})
+  w.depth[center-3]+=.4
+ }
+ for(const open of [false,true]){
+  water.setWalls([{kind:'drawbridge',x:0,z:0,len:2,size:1,angle:0,open}],.1)
+  run(water,.5);run(control,.5)
+  assert.deepEqual(water.depth,control.depth)
+  assert.ok(water.depth[center+2]>.3)
+ }
+})
