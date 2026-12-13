@@ -18,6 +18,7 @@ function simulation(){
   if(ticks%30===0)settleBuildings()
   if(ticks%600<steps&&!action)queueSave()
   controls()
+  lab?.checkpoint()
   if(changed){updateGround(steps/60);follow()}
   else updateWater(steps/60)
  }

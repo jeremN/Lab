@@ -27,6 +27,7 @@ const verts=groundGeom.attributes.position
 const heights=new Float32Array(N*N),original=new Float32Array(N*N)
 const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
 groundGeom.setAttribute('color',colors)
+let lab=null
 const sea=new Shore(N,heights)
 const physics=simulation()
 const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
@@ -87,6 +88,7 @@ function updateWater(decay=0){
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
+ lab?.paint()
  if(sea.live)froth.needsUpdate=true
  film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
@@ -489,6 +491,7 @@ function controls(){
 // Combine quick edits into one write and keep serialization off the gesture.
 let pendingSave
 function queueSave(){
+ if(lab)return
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
  clearTimeout(pendingSave)
  pendingSave=setTimeout(()=>{
@@ -497,6 +500,7 @@ function queueSave(){
  },350)
 }
 function save(){
+ if(lab)return
  clearTimeout(pendingSave)
  try{
   const water={...sea.settings(),mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
@@ -1044,6 +1048,11 @@ $('#freeze').onclick=()=>{
 }
 window.onkeydown=e=>{
  if($('dialog[open]')||action)return
+ if(lab){
+  if(e.key==='Escape')lab.leave()
+  else if(e.code==='Space'&&!e.repeat&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();lab.toggle()}
+  return
+ }
  if(e.code==='Space'&&!ambiance.photo&&!e.repeat&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){
   e.preventDefault();$('#freeze').click();return
  }
@@ -1107,3 +1116,25 @@ function frame(t){
  renderer.render(scene,camera)
 }
 frame(0)
+$('#startLab').onclick=async()=>{
+ const button=$('#startLab')
+ button.disabled=true
+ try{
+  if(typeof startLaboratory==='undefined'){
+   const load=(tag,url)=>new Promise((resolve,reject)=>{
+    const el=document.createElement(tag)
+    el.onload=resolve;el.onerror=reject
+    if(tag==='link'){el.rel='stylesheet';el.href=url}else el.src=url
+    document.head.append(el)
+   })
+   await Promise.all([load('link','laboratory.css'),load('script','laboratory.js')])
+  }
+  $('#help').close()
+  startLaboratory()
+ }catch(error){
+  console.error(error)
+  $('#help').showModal()
+  $('#labIntro').textContent='Chargement impossible. Réessaie dans un instant.'
+ }finally{button.disabled=false}
+}
+if(location.hash==='#laboratoire')$('#startLab').click()

@@ -4,6 +4,15 @@
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
 
+## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
+
+Le jeu ouvre l’atelier 2.9. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+
+- **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
+- Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.
+- **Accéléré** rejoue les instants conservés. **Vidéo** exporte cette séquence sans son ni interface via MediaRecorder, en WebM ou MP4 selon le navigateur. Les deux commandes nécessitent au moins deux instants. La cadence réelle dépend de l’appareil.
+- **← Atelier** ou Échap retrouve la plage d’origine. **Garder** applique l’instant affiché au jeu. Cette opération peut être annulée. La fermeture de l’onglet abandonne l’expérience temporaire.
+
 ## Construction · 2.9
 
 Dans **Éditer → Plans**, délimiter plusieurs pièces puis choisir **Déplacer le groupe**. Tourner et toucher la destination. Annuler suffit pour ramener tout le groupe. Les plans enregistrés présentent une vignette 3D. Dans les réglages de construction, la répétition radiale répartit jusqu’à huit exemplaires autour du centre. **Bâtir → Escalier → Réglages** permet de tracer un chemin, des pavés ou une volée de marches entre deux points. Le tracé se réajuste au terrain.
@@ -105,7 +114,7 @@ Le menu permet d’afficher les FPS et de basculer en plein écran sur les navig
 
 ## Plages sur mesure
 
-Dans **Plages → Sur mesure**, choisir un carré, un paysage ou un plateau allongé. Les sept terrains de départ sont Sable plein, Côte, Rivière, Banc de sable, Atoll, Îlots et Mer ouverte. L’aperçu indique le relief et les zones basses à marée moyenne. Une cuvette isolée peut rester sèche dans la simulation.
+Dans **Plages → Sur mesure**, choisir un carré, un paysage ou un plateau allongé. Les douze terrains proposés vont du sable plein au volcan. On peut aussi importer une image de relief. L’aperçu indique le relief et les zones basses à marée moyenne. Une cuvette isolée peut rester sèche dans la simulation.
 
 Pour démarrer à plat, choisir **Sable plein**, mettre le relief à zéro et laisser les décors désactivés. Creuser depuis le bord sous le niveau de la mer pour alimenter un canal. Les quatre côtés du plateau échangent de l’eau avec la mer. La grille de 161 colonnes comporte 161, 121 ou 81 rangées actives selon le format.
 

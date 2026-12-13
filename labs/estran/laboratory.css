@@ -1,0 +1,38 @@
+.inLab header,.inLab footer,.inLab #sea,.inLab #sky,.inLab #playback,.inLab #shortcuts,.inLab #fps{display:none}
+#laboratory{--glass:#0b222cef;--accent:#94f3d9;position:fixed;inset:0;color:#f5fff9;pointer-events:none;font:500 13px system-ui}
+#laboratory button,#laboratory input,#laboratory select{pointer-events:auto;font:inherit;cursor:pointer}
+#laboratory button,#laboratory select{color:inherit;background:#ffffff13;border-radius:12px;padding:10px 14px;white-space:nowrap;border:0}
+#laboratory button:hover{background:#ffffff33}
+#laboratory button[aria-pressed=true],#laboratory #labPlay{background:var(--accent);color:#082f36;font-weight:650}
+#laboratory select option{background:#0b222c}
+.labHead,.labSettings,.labDeck{position:absolute;display:flex;align-items:center;gap:7px;pointer-events:auto}
+.labHead,.labSettings,.labPanel,.layers{background:var(--glass);box-shadow:0 6px 24px #032a4140;border:1px solid #d5faff30;border-radius:19px;padding:6px;backdrop-filter:blur(16px)}
+.labHead{top:max(18px,env(safe-area-inset-top));left:3vw;padding-left:17px;gap:22px}
+.labName{display:flex;align-items:center;gap:10px;font:italic 600 23px Georgia;line-height:1}
+.labName svg{color:var(--accent);width:30px;height:30px}
+.labName small{display:block;color:var(--accent);font:600 10px system-ui;letter-spacing:1.6px;text-transform:uppercase;margin-top:3px}
+.labSettings{top:max(18px,env(safe-area-inset-top));right:3vw}
+#laboratory #labHome{padding:7px}
+.labDeck{bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;width:min(480px,96vw)}
+.layers,.labLine{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.labPanel{width:100%;padding:14px}
+#labTime{font:600 14px monospace;color:var(--accent)}
+#labNote{color:#ccdfdf;font-size:12px}
+#historyTime{width:100%;margin:12px 0 15px;accent-color:var(--accent)}
+@media(max-width:650px){
+ #laboratory{font-size:12px}
+ .labHead{top:10px;right:3vw;justify-content:space-between}
+ .labSettings{top:76px}
+ .labPanel{padding:11px 8px}
+ #laboratory button,#laboratory select{padding:9px 7px}
+ .labButtons{gap:2px}
+ .layers{gap:0}
+}
+@media(max-width:370px){#laboratory{font-size:11px}#laboratory button,#laboratory select{padding:9px 5px}}
+@media(max-height:500px) and (min-width:560px){
+ .labSettings{top:8px}.labHead{top:8px;right:auto}
+ .labDeck{bottom:4px;flex-direction:row;width:96vw;justify-content:center;align-items:flex-end}
+ .layers{display:grid;grid-template-columns:1fr 1fr}
+ .labPanel{max-width:430px;padding:9px}
+ #historyTime{margin:5px 0}
+}

@@ -224,3 +224,4 @@ footer.mini #dock #categories{padding:0;border:0}
 #plansList img{width:55px;height:55px;border-radius:10px}
 #plansList button:first-child{justify-content:flex-start;text-align:left;gap:10px}
 #plansList button:first-child:has(img){padding:5px}
+#labIntro{display:block;margin:4px;color:#367075}#startLab{background:#173d49;color:white}

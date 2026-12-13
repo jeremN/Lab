@@ -12,6 +12,7 @@ function createAmbiance(){
  if(!weather.value)weather.value='auto'
  volume.value=prefs.volume??45
  function rememberSettings(){
+  if(lab)return
   try{localStorage.setItem(settingsKey,JSON.stringify({minutes,wildlife:$('#wildlife').checked,cycle:cycle.checked,weather:weather.value,volume:volume.value}))}catch{}
  }
  window.addEventListener('pagehide',rememberSettings)
@@ -134,7 +135,14 @@ function createAmbiance(){
    renderer.shadowMap.needsUpdate=true
   }
  }
- const state={photo:false,step,get rain(){return rain*(1+sea.storm)}}
+ const state={photo:false,step,
+  capture:()=>({minutes,age,cloud,rain,weather:weather.value,cycle:cycle.checked,wildlife:$('#wildlife').checked}),
+  restoreClimate(v){
+   minutes=v.minutes;age=v.age;cloud=v.cloud;rain=v.rain
+   weather.value=v.weather;cycle.checked=v.cycle;$('#wildlife').checked=v.wildlife
+   step(0)
+  },
+  get rain(){return rain*(1+sea.storm)}}
  let previousTool
  $('#photo').onclick=()=>{
   if(action)return

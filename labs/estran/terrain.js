@@ -196,7 +196,7 @@ function terrainMatter(h,kind,soil,items,seed,margin){
    const x=6.9*sin(i*8.15+seed),z=(7-margin*step)*cos(i*3.71+seed)
    const y=height(x,z,h)
    if(y<-.065||y>.15||items.some(o=>hypot(o.x-x,o.z-z)<.81))continue
-   items.push({kind:'mangrove',x,z,angle:i,size:.53+.16*cos(i)})
+   items.push({kind:'mangrove',x,z,angle:i,size:.56+.15*cos(i)})
   }
  }
  return {mud,compaction}
