@@ -18,8 +18,8 @@ function simulation(){
   if(ticks%30===0)settleBuildings()
   if(ticks%600<steps&&!action)queueSave()
   controls()
-  if(changed){updateGround();follow()}
-  else updateWater()
+  if(changed){updateGround(steps/60);follow()}
+  else updateWater(steps/60)
  }
  function receive({data}){
   if(!worker)return

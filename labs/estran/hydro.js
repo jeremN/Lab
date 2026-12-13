@@ -5,7 +5,7 @@ class Shore {
  static get fields(){return ['bed','depth','moisture','compaction','east','south']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
-  const state={n,margin,blocked,sources,pipes,mud,...this.settings()}
+  const state={live:this.live,n,margin,blocked,sources,pipes,mud,...this.settings()}
   for(const name of Shore.fields)state[name]=this[name]
   return state
  }
@@ -18,6 +18,7 @@ class Shore {
   return changed
  }
  constructor(n,bed){
+  this.live=false
   this.n=n
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
@@ -45,7 +46,7 @@ class Shore {
    this.blocked.fill(1,this.blocked.length-start)
   }
  }
- get level(){return .28*Math.sin(this.phase)}
+ get level(){return (this.live?.46:.28)*Math.sin(this.phase)}
  // Rebuild the footprint from saved wall transforms, including rotated and
  // overlapping sections. The cell mask stays independent of the erodible bed.
  setWalls(items,spacing){
@@ -204,7 +205,12 @@ class Shore {
   }
   // An oscillating boundary drives waves through the same flux solver as tides.
   this.waveTime=(this.waveTime+1/60)%24
-  const crest=(this.waves+( .33+.11*Math.cos(this.waveTime*Math.PI/6))*this.storm)*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
+  let crest=(this.waves+( .33+.11*Math.cos(this.waveTime*Math.PI/6))*this.storm)*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
+  if(this.live){
+   const t=this.waveTime
+   crest+=.17*Math.sin(t*Math.PI*.75)+.085*Math.sin(t*Math.PI*1.5)
+   crest+=.62*Math.exp(-((t-2)**2)/.26)
+  }
   const level=this.level,first=this.margin*n,end=depth.length-first
   for(const i of this.rim){
    const side=this.direction
@@ -302,6 +308,32 @@ class Shore {
   }
   return spill
  }
+ // Move a small volume along outgoing fluxes. Sand settles at the first
+ // slack cell or obstacle. No material is stored outside the bed.
+ transport(){
+  const {bed,depth,east,south,n,blocked,compaction}=this
+  const delta=this.deposit??=new Float32Array(bed.length)
+  delta.fill(0)
+  let changed=false
+  for(let i=(this.margin+1)*n;i<bed.length-(this.margin+1)*n;i++){
+   if(depth[i]<.009||depth[i]>.46||blocked[i]||bed[i]<-1.6)continue
+   let j=i,amount=0
+   for(let k=0;k<6;k++){
+    if(j%n===0||j%n===n-1||j<n||j>=bed.length-n)break
+    let q=east[j],next=j+1
+    if(-east[j-1]>q){q=-east[j-1];next=j-1}
+    if(south[j]>q){q=south[j];next=j+n}
+    if(-south[j-n]>q){q=-south[j-n];next=j-n}
+    if(q<.001||blocked[next]||depth[next]<.004||bed[next]>bed[i]+.09)break
+    if(!k)amount=Math.min(.002,q*.085)*(1-.9*compaction[i])
+    j=next
+   }
+   if(j===i)continue
+   delta[i]-=amount;delta[j]+=amount;changed=true
+  }
+  if(changed)for(let i=0;i<bed.length;i++)bed[i]+=delta[i]
+  return changed
+ }
  // Ten shoreline updates per second. Transfer sediment down the wet bank,
  // with faster abrasion where currents run. Leave still, dry sand alone.
  shore(rain=0,drying=1){
@@ -351,6 +383,7 @@ class Shore {
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }
+  if(this.live&&this.erosion&&this.transport())changed=true
   if(changed)this.eroded=true
   return changed
  }

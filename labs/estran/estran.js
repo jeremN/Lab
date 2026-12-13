@@ -35,6 +35,8 @@ const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
 const current=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('current',current)
+const froth=new T.BufferAttribute(new Float32Array(N*N),1)
+surface.setAttribute('froth',froth)
 const showCurrents=currentOverlay(),effects=sandEffects(),streams=riverEffects()
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
@@ -57,7 +59,7 @@ function height(x,z,field=heights){
  return (field[idx]*(1-f)+field[idx+1]*f)*(1-g)+(field[idx+N]*(1-f)+field[idx+N+1]*f)*g
 }
 const clay=new T.Color(0x754838),wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
-function updateWater(){
+function updateWater(decay=0){
  seaSides();showCurrents();streams.collect()
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
@@ -71,14 +73,24 @@ function updateWater(){
   film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
   const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
+  if(sea.live){
+   const burst=d>.004&&d<.31?Math.min(1,flow*80)*(1-d/.31):0
+   const foam=Math.max(burst,froth.array[i]-decay*.42)
+   froth.array[i]=foam
+   if(foam>0&&d<=.004){
+    const j=i*3,k=foam*(.42+.23*sin(i*31))
+    for(let b=0;b<3;b++)colors.array[j+b]+=k*(1-colors.array[j+b])
+   }
+  }
   current.setX(i,d>.002?Math.max(current.getX(i)*.83,flow):0)
   // Place dry vertices below the sand so dry depressions cannot show the ocean.
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
+ if(sea.live)froth.needsUpdate=true
  film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
-function updateGround(){
+function updateGround(decay=0){
  sandSides()
  for(let i=0;i<heights.length;i++)verts.setY(i,heights[i])
  verts.needsUpdate=true
@@ -94,14 +106,14 @@ function updateGround(){
  }
  normals.needsUpdate=true
  groundGeom.boundingSphere??=new T.Sphere(new T.Vector3(),18)
- updateWater()
+ updateWater(decay)
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
  transparent:true,depthWrite:false,uniforms:{solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
- vertexShader:`varying vec2 p;attribute float waterDepth,current;varying float flow;varying float depth;
- void main(){flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud;
+ vertexShader:`varying vec2 p;attribute float waterDepth,current,froth; varying float surf;varying float flow;varying float depth;
+ void main(){surf=froth;flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,froth*.085,0.),1.);}`,
+ fragmentShader:`varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -139,6 +151,7 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   c+=dusk*reflection*(.18+glint+smoothstep(.6,.9,spec))*vec3(1.,.64,.26);
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
+  c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.15,.61,foamNoise));
   gl_FragColor=vec4(c,clamp(.37+.7*smoothstep(.0,.48,depth)+foam,.35,1.));
  }`
 }))
@@ -612,6 +625,7 @@ function rebuild(animate=false){
  batchParts();follow()
 }
 function restore(state){
+ froth.array.fill(0);froth.needsUpdate=true
  selected=null;anchor=null
  $('#stopChain').hidden=true
  fauna.reset();effects.clear();current.array.fill(0)
@@ -631,6 +645,18 @@ let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
 if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored=fort()
 restore(stored);save()
+$('#liveOcean').checked=false
+$('#liveOcean').onchange=e=>{
+ sea.live=e.target.checked
+ $('#level').max=sea.live?.46:.28;$('#level').min=-$('#level').max
+ $('#oceanOptions').hidden=!sea.live
+ froth.array.fill(0);froth.needsUpdate=true
+ controls();updateWater()
+}
+$('#swell').onclick=()=>{
+ if(!sea.live)return
+ sea.waveTime=0;physics.invalidate();$('#tides').close()
+}
 $('#tides').addEventListener('change',physics.invalidate)
 $('#photo').addEventListener('click',physics.invalidate)
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}

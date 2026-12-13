@@ -1,8 +1,12 @@
-# Estran 2.6 · Atelier de sable
+# Estran 2.7 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Océan vivant · 2.7
+
+Dans **Marée**, cocher **Océan vivant** pour augmenter le marnage, animer les déferlantes et prolonger l’écume sur le sable. Une vague exceptionnelle revient toutes les 24 secondes de simulation. Le bouton Grande vague relance ce cycle deux secondes avant la crête. Si Érosion du rivage est active, le sable suit les courants et se dépose quand ils ralentissent. La surface reste une grille sans rouleaux en surplomb. Le mode est désactivé à chaque ouverture et ne fait pas partie des sauvegardes. Le terrain déjà remodelé est conservé.
 
 ## Performances · 2.6
 

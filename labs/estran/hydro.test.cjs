@@ -355,3 +355,31 @@ test('Le worker et le calcul local conservent les mêmes grilles après une édi
   Shore.fields.forEach((field,index)=>assert.deepEqual(new Float32Array(buffer,4*index*n*n,n*n),w[field]))
  }
 })
+test('Océan vivant reste facultatif et la grande vague ne traverse pas une enceinte',()=>{
+ const w=fixture()
+ assert.equal(w.live,false)
+ w.phase=Math.PI/2
+ assert.equal(w.level,.28)
+ w.live=true
+ assert.equal(w.level,.46)
+ assert.equal(w.seed().live,true)
+ assert.equal(w.snapshot().live,undefined)
+ w.mode='hold'
+ w.bed.fill(1);w.bed[center]=-.4
+ w.bed[1]=0
+ w.waveTime=2-1/60
+ w.step()
+ assert.ok(w.depth[1]>.8)
+ assert.equal(w.depth[center],0)
+})
+test('Le courant dépose du sable en aval sans franchir un mur ni perdre de masse',()=>{
+ const w=fixture()
+ w.bed.fill(0);w.depth.fill(.1)
+ w.east.fill(0);w.south.fill(0)
+ w.east[center]=w.east[center+1]=.02
+ w.blocked[center+2]=1
+ w.transport()
+ assert.ok(w.bed[center]<0&&w.bed[center+1]>0)
+ assert.equal(w.bed[center+2],0)
+ assert.ok(Math.abs(w.bed.reduce((a,b)=>a+b,0))<1e-8)
+})
