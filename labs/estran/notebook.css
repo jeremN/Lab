@@ -1,0 +1,74 @@
+.sketch,#sea .sketch,#sky .sketch,#shortcuts .sketch,header .bar .sketch{
+ display:block;width:27px;height:27px;stroke:#17464a;stroke-width:1.9;flex:none
+}
+header .bar button,#shortcuts #beaches,#shortcuts #personalize,#shortcuts #audioToggle{width:38px;height:38px;padding:3px;border-radius:50%}
+#dock,header .bar,#coastPanel{
+ background:radial-gradient(#945c2510 .65px,transparent 1px) 0 0/5px 5px,#fffaebf5;
+ border:1px solid #fffdf5;box-shadow:0 6px 25px #003d5033,0 2px 2px #5a39282b
+}
+footer:not(.mini) #dock{width:min(388px,96vw)}
+#dock{padding:5px 8px;border-radius:24px}
+#dock #categories{gap:2px;padding-bottom:4px;border-bottom:1px dashed #24625c42}
+#dock #categories button:not(#collapse){height:39px;padding:0}
+#dock #categories [aria-pressed=true]{background:#abe3d597;border-radius:53% 45% 52% 43%}
+#categories .sketch{width:32px;height:32px}
+#dock #collapse{background:#1b645510}
+.mini #collapse{transform:rotate(180deg)}
+#dock #tools{padding-top:4px}
+#dock #tools button{position:relative;padding:0;min-width:0;height:49px;touch-action:manipulation}
+#tools .sketch{width:36px;height:36px}
+#dock #tools [aria-pressed=true]{background:transparent}
+#dock #tools [aria-pressed=true]::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 50'%3E%3Cpath d='M38 5C25 -2 4 5 3 26S27 52 42 43S54 3 29 3Q13 3 7 15' fill='none' stroke='%23eb694a' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E")
+}
+#options{gap:9px;padding:6px 13px;background:#103e43eb}
+#options button{padding:2px 4px;background:#fff9e9}
+#options .sketch{width:25px;height:25px}
+#size .sketch{stroke:#fff8df}
+#activeTool{color:#ffdc99}
+#palette:not([hidden])~#activeTool{display:none}
+#toolHelp{position:fixed;z-index:20;max-width:210px;padding:10px 14px;border-radius:15px;box-shadow:var(--shade);background:#fff9e9;pointer-events:none;line-height:1.45;font-size:13px}
+#toolHelp strong{display:block;color:#126568;font-size:14px}
+#coastPanel{width:min(365px,96vw);margin:auto 2vw auto auto;padding:18px;max-height:90dvh}
+#coastPanel::backdrop{background:#16333414}
+#coastPanel form{float:right}
+#coastPanel form button{font-size:23px;padding:0;width:36px;height:36px}
+#coastPanel h2{font-size:30px}
+#coastPanel h3{margin:12px 0 4px;font-size:14px}
+.swatches,#rockChoices{display:grid;grid-template-columns:repeat(6,1fr)}
+#rockChoices{grid-template-columns:repeat(5,1fr)}
+.swatches button,#rockChoices button{font-size:11px;font-weight:600;flex-direction:column;padding:6px 0;margin:0;background:transparent}
+.swatches button[aria-pressed=true],#rockChoices button:hover,.swatches button:hover{background:#d9ede3;color:#144747}
+.swatches button::before{content:'';border-radius:48% 55% 46% 52%;width:32px;height:31px;border:1px solid #17464a40;background:var(--swatch,linear-gradient(135deg,#fff 48%,#e4664b 49% 53%,#fff 54%))}
+.swatches button[aria-pressed=true]::before{outline:2px solid #e4664b;outline-offset:1px}
+#rockChoices .sketch{width:34px;height:34px}
+[data-prop=granite] path[fill]:not([fill=none]){fill:#abb2bd}
+[data-prop=reef] path[fill]:not([fill=none]){fill:#928291}
+[data-prop=kelp] .sketch path:first-child{fill:#50baa1}
+#coastPanel #cove{margin:16px 0 3px;width:100%;background:#126568;color:white;font-weight:600}
+#coastPanel small{display:block;text-align:center}
+@media(max-width:780px){
+ #options{gap:6px;padding:5px 9px}
+ #coastPanel{margin:auto auto 2vh;padding:14px}
+ #dock #tools button{height:45px}
+ #tools .sketch{width:32px;height:32px}
+ #activeTool{font-size:12px}
+ #hint:not(:empty){max-width:125px}
+}
+@media(max-width:360px),(max-height:500px){
+ #shortcuts{gap:3px}
+ header .bar button,#shortcuts #beaches,#shortcuts #personalize,#shortcuts #audioToggle{width:33px;height:33px}
+ #dock #tools button,#dock #categories button:not(#collapse){height:35px}
+ #tools .sketch,#categories .sketch{width:27px;height:27px}
+ #options{gap:4px}
+ #size .sketch{display:none}
+}
+.onBoard .brand{background:#103e43aa;border-radius:20px;padding:0 10px 0 2px}
+@media(max-width:780px) and (orientation:portrait){
+ body:has(#coastPanel[open]) :is(header,footer,#sky,#sea,#playback,#shortcuts){visibility:hidden}
+}
+@media(max-width:780px) and (orientation:landscape){
+ #coastPanel{margin:auto 2vw auto auto;width:min(365px,55vw)}
+}
+@media(max-width:360px){.onBoard .brand{gap:0;padding:0 5px 0 0}}

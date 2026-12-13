@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 2.9 · Atelier de sable</title>
-<link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
+<title>Estran 2.9.1 · Atelier de sable</title>
+<link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="notebook.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.9</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.9.1</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -17,6 +17,7 @@
 </header>
 <div id="shortcuts">
  <button id="beaches" aria-label="Explorer les plages"><svg viewBox="0 0 24 24"><path d="M2 19q10-6 20 0M11 16q0-5-3-9m0 0Q3 4 2 10q3-3 6-3Q6 1 3 3m5 4q2-6 7-3l-7 3q6-1 7 5L8 7"/></svg>Plages</button>
+ <button id="personalize"></button>
  <button id="audioToggle" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 </div>
 <div id="shoreBar" class="bar">
@@ -37,6 +38,15 @@
  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
  <span id="clock"></span><span id="forecast"></span>
 </button>
+<dialog id="coastPanel" aria-labelledby="coastTitle">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2 id="coastTitle">Ma palette</h2>
+ <h3>Sable</h3><div id="sandLooks" class="swatches"></div>
+ <h3>Eau</h3><div id="waterLooks" class="swatches"></div>
+ <h3>À poser</h3><div id="rockChoices"></div>
+ <button id="cove">Essayer la crique des Aigrettes →</button>
+ <small>Remplace la plage. Annuler permet de revenir.</small>
+</dialog>
 <dialog id="atmos">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2>Ambiance</h2>
@@ -122,10 +132,11 @@
   <option value="pine">Pin</option><option value="basalt">Basalte</option><option value="blossom">Arbre en fleurs</option><option value="grass">Fleurs</option>
   <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
   <option value="star">Étoile de mer</option><option value="stones">Galets</option>
+  <option value="granite">Granit</option><option value="sandstone">Grès</option><option value="reef">Récif</option><option value="duneGrass">Oyats</option><option value="kelp">Herbier</option>
   <option value="wood">Bois flotté</option>
- </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="stopChain" hidden>Fin</button><button id="adjust">Réglages</button><span id="hint" role="status"></span></div>
+ </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="stopChain" hidden>Fin</button><button id="adjust">Réglages</button><b id="activeTool"></b><span id="hint" role="status"></span></div>
  <div id="dock">
- <div id="categories"><button id="collapse" aria-label="Masquer les outils">↓</button></div>
+ <div id="categories" role="group" aria-label="Familles d’outils"><button id="collapse" aria-label="Masquer les outils">↓</button></div>
  <nav id="tools" aria-label="Outils"></nav>
  </div>
 </footer>
@@ -201,5 +212,5 @@
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="strokes.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="strokes.js"></script><script src="sketches.js"></script><script src="coastline.js"></script><script src="estran.js"></script>
 </body></html>

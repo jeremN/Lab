@@ -112,10 +112,10 @@ function updateGround(decay=0){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`varying vec2 p;attribute float waterDepth,current,froth; varying float surf;varying float flow;varying float depth;
  void main(){surf=froth;flow=current;p=position.xz;depth=waterDepth;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,froth*.085,0.),1.);}`,
- fragmentShader:`varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud;
+ fragmentShader:`varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud,clarity,lace;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -142,6 +142,10 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
   c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+breaker*(.32+.68*foamNoise),0.,1.));
+  if(lace>0.){
+   float thread=abs(depth-.055-.027*sin(t*1.6+p.x*2.+n*5.));
+   c=mix(c,vec3(1.,.992,.91),(1.-smoothstep(.006,.026,thread))*.94);
+  }
   float glint=smoothstep(.57,.98,spec);
   vec2 look=p-cameraPosition.xz;
   float alignment=dot(look/max(.001,length(look)),solar.xz);
@@ -154,7 +158,7 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
   c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.15,.61,foamNoise));
-  gl_FragColor=vec4(c,clamp(.37+.7*smoothstep(.0,.48,depth)+foam,.35,1.));
+  gl_FragColor=vec4(c,clamp((.37+.7*smoothstep(.0,.48,depth))*clarity+foam,.26,1.));
  }`
 }))
 scene.add(water)
@@ -200,6 +204,7 @@ function pole(g,m,y,color){
  g.userData.banner=part(g,flag,m(color),0,y+1.04,0)
 }
 function ornament(g,kind,m){
+ if(shoreProps.includes(kind))return coastProp(g,kind,m)
  if(kind==='mangrove'){
   cylinder(g,m(0x735236),0,.76,0,.13,.89,.73)
   for(let i=0;i<5;i++){
@@ -470,7 +475,7 @@ function demo(){
 }
 let objects=[]
 const undo=[],redo=[],key='estran-v1'
-function snapshot(){return {board,coast,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
+function snapshot(){return {board,coast,look,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
  const result=new Array(values.length)
  for(let i=0;i<values.length;i++)result[i]=Math.round(values[i]*100000)/100000
@@ -504,7 +509,7 @@ function save(){
  clearTimeout(pendingSave)
  try{
   const water={...sea.settings(),mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
-  localStorage.setItem(key,JSON.stringify({board,coast,h:packed(heights),items:objects,water}))
+  localStorage.setItem(key,JSON.stringify({board,coast,look,h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
@@ -645,6 +650,7 @@ function restore(state){
  selected=null;anchor=null
  $('#stopChain').hidden=true
  fauna.reset();effects.clear();current.array.fill(0)
+ look=validLook(state.look)
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
@@ -687,45 +693,9 @@ $('#sea').onclick=()=>$('#tides').showModal()
 $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!action)save()})
-const glyph={
- undo:'M9 5 3 11l6 6M4 11h10a6 6 0 0 1 0 12',
- redo:'M15 5l6 6-6 6m5-6H10a6 6 0 0 0 0 12',
- home:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
- menu:'M3 7h18M3 12h18M3 17h18',
- add:'M2 19h20M3 18q3-8 9-8t9 8M12 2v6M9 5h6',
- dig:'M5 10l9 9-5 3-6-2-1-6zM10 14 18 6M16 4l4 4 2-4-2-2z',
- smooth:'M2 18q3-3 6 0t6 0 7 0M3 12l14-7 4 5-14 6z',
- bucket:'M4 8h16l-2 13H6L4 8Zm3 0a5 5 0 0 1 10 0M6 14q3-2 6 0t6 0',
- tamp:'M8 3h8m-4 0v11M4 14h16v4H4zM3 21h18',
- tower:'M4 3h3v3h3V3h4v3h3V3h3v6H4zM7 9 5 21h14L17 9M12 13v3',
- wall:'M2 20V6h4v4h5V6h3v4h5V6h3v14zM3 15h18M8 15v5M16 15v5',
- gate:'M3 21V5h18v16h-5v-8a4 4 0 0 0-8 0v8zM3 8h18',
- stairs:'M2 20v-4h5v-4h5V8h5V4h5v16z',
- flag:'M5 22V3l15 3-4 4 4 4-15-3',
- erase:'M3 14 15 2l7 7-12 12H8zM8 9l7 7m-5 5h12',
- curve:'M3 19V9Q12 0 21 9v10Q12 10 3 19zM7 6v10m10-10v10',
- plans:'M3 3h14v14H3zM7 17v4h14V7h-4M3 10h7V3M10 14v3',
- drawbridge:'M2 21V5h3v16m14 0v-5h3v5M5 18l13-10L5 6',
- bridge:'M2 19V8h20v11h-3a7 7 0 0 0-14 0zM4 5h16',
- canal:'M2 6h20v4H2zm1 14V10h18v10M9 10v10m6-10v10',
- tunnel:'M2 20V12a10 10 0 0 1 20 0v8h-5v-8a5 5 0 0 0-10 0v8z',
- lock:'M4 4v16M20 4v16M4 8h16v8H4zM12 8V3M9 3h6',
- switcher:'M7 4v16l-4-4m4 4 4-4m6 4V4l-4 4m4-4 4 4',
- move:'M2 12h20M12 2v20M6 8l-4 4 4 4m12 0 4-4-4-4M8 6l4-4 4 4M8 18l4 4 4-4',
- copy:'M3 16V3h13v5H8v8zM8 8h13v13H8z',
- spring:'M3 19h18M4 13q0-9 8 3Q20 4 20 13M12 16V4M9 6l3-3 3 3',
- river:'M6 3q15 3 5 9T9 21M13 3q15 3 5 9t-2 9',
- pump:'M3 16V9h5m8 0h5v7M8 6h8v9H8zM12 6V3m-3 0h6M2 20h4m12 0h4',
- weir:'M3 4v16h18V4M3 11h18M8 11v9m8-9v9M7 6q2-2 5 0t5 0',
- stamp:'M4 20h16l-2-5H6zM10 15V9a4 4 0 1 1 4 0v6',
- terrace:'M2 19h20V5h-6v5H9v5H2z',
- ditch:'M2 7h5l2 10h6l2-10h5M9 12h6',
- orbit:'M2 10q5-7 18-2l-1-4m1 4-4 2M22 14q-5 7-18 2l1 4m-1-4 4-2M11 12h2'
-}
-const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
-for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
+const svg=()=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>'
 const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
-const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
+const decorations=[...shoreProps,'pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['mangrove','spring','tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
@@ -759,6 +729,7 @@ function choose(id){
  $('#movement').hidden=id!=='orbit'
  palette.hidden=!decorating
  if(decorating)palette.value=id
+ $('#activeTool').textContent=decorating?palette.selectedOptions[0].text:tools[id]
  $('#size').hidden=picking.includes(id)||id==='orbit'||id==='plans'||id==='bucket'
  $('#rotate').hidden=!decorating&&!['plans','stamp','tower','gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
@@ -773,10 +744,10 @@ for(const id of groups.flatMap(g=>g.slice(1))){
  const title=tools[id]
 
  const b=document.createElement('button')
- b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>id==='plans'?openPlans():choose(id==='flag'?palette.value:id)
+ b.id=id;paintButton(b,id,title);b.onclick=()=>id==='plans'?openPlans():choose(id==='flag'?palette.value:id)
  $('#tools').append(b)
 }
-workshop();coastMenu()
+workshop();coastMenu();notebook();customizeCoast()
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
 $('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(tool==='plans')planAngle+=turn;else if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
@@ -1025,7 +996,7 @@ function end(e){
     const tower=objects[p.tower]
     objects[p.tower]={...tower,flag:tower.flag===red?0x0b969a:red}
    }
-   else if(tool==='spring'||spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
+   else if(shoreProps.includes(tool)||tool==='spring'||spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
     const parts=plan(p)
     if(objects.length+parts.length>1500){$('#hint').textContent='Trop de pièces';action=null;hidePreview();return}
     if(parts.some(o=>Math.abs(o.x)>8||Math.abs(o.z)>8-sea.margin*step)){

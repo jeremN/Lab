@@ -13,12 +13,12 @@ let selected=null,rotationOffset=0,anchor=null
 function workshop(){
  for(const [name,first] of groups){
   const button=document.createElement('button')
-  button.textContent=name;button.onclick=()=>choose(first)
+  button.dataset.family=name;paintButton(button,name,name);button.onclick=()=>choose(first)
   $('#categories').insertBefore(button,$('#collapse'))
  }
  $('#collapse').onclick=()=>{
   const mini=$('footer').classList.toggle('mini')
-  $('#collapse').textContent=mini?'↑':'↓'
+  $('#collapse').setAttribute('aria-expanded',String(!mini))
   $('#collapse').setAttribute('aria-label',mini?'Afficher les outils':'Masquer les outils')
  }
  $('#cascade').onclick=()=>{
@@ -52,10 +52,10 @@ function category(id){
  selected=null;rotationOffset=0;anchor=null
  $('#stopChain').hidden=true
  const group=groups.find(g=>g.includes(id))
- for(const b of $('#categories').children)if(b.id!=='collapse')b.setAttribute('aria-pressed',String(b.textContent===group[0]))
+ for(const b of $('#categories').children)if(b.id!=='collapse')b.setAttribute('aria-pressed',String(b.dataset.family===group[0]))
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
  $('footer').classList.remove('mini')
- $('#collapse').textContent='↓';$('#collapse').setAttribute('aria-label','Masquer les outils')
+ $('#collapse').setAttribute('aria-expanded','true');$('#collapse').setAttribute('aria-label','Masquer les outils')
  const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
  if(id==='stairs'&&$('#pathStyle').value!=='stairs')$('#hint').textContent='Glisse entre deux points'
  if(hints[id])$('#hint').textContent=hints[id]

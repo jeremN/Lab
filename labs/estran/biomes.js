@@ -40,11 +40,14 @@ function landscape(g,kind,m){
 }
 function applyCoast(id){
  coast=Object.hasOwn(coasts,id)?id:'lagoon'
- const profile=coasts[coast]
+ const profile=waterLooks[look.water]||coasts[coast]
  $('#climate').value=coast
- dry.set(board?sands[board.tint]:profile.sand)
+ dry.set(sandLooks[look.sand]?.color??(board?sands[board.tint]:coasts[coast].sand))
+ grain.repeat.setScalar(sandLooks[look.sand]?.grain||10)
+ water.material.uniforms.clarity.value=profile.clarity??1
+ water.material.uniforms.lace.value=profile.lace??0
  wet.copy(dry).multiplyScalar(.42)
- if(!board&&coast==='lagoon')wet.set(0xb57c53)
+ if(!look.sand&&!board&&coast==='lagoon')wet.set(0xb57c53)
  for(const name of ['shallow','deep','far']){
   water.material.uniforms[name].value.set(profile[name]).convertLinearToSRGB()
  }

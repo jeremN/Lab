@@ -111,6 +111,7 @@ function createAmbiance(){
   }
   if($('#forecast').textContent!==names[mode])$('#forecast').textContent=names[mode]
   const angle=(minutes-720)*TAU/1440,elevation=cos(angle)
+  weatherSketch(mode,elevation)
   const wind=state.wind=.58*sea.storm+.5+.3*sin(elapsed*.8)+.2*cloud
   state.drying=(.28+Math.max(0,elevation)*(1-.68*cloud)+.35*wind)*(1-.9*rain)
   const night=1-T.MathUtils.smoothstep(elevation,-.4,.02)

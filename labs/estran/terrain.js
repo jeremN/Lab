@@ -139,7 +139,8 @@ function boardSides(liquid){
  return ()=>{
   mesh.visible=!!board
   if(!board)return
-  if(!liquid)material.color.set(sands[board.tint]).multiplyScalar(.78)
+  if(!liquid)material.color.copy(dry).multiplyScalar(.78)
+  else material.color.set(waterLooks[look.water]?.deep??0x158eab)
   const a=board.margin,b=N-1-a
   let k=0
   function vertex(i,top){
@@ -162,6 +163,7 @@ function boardSides(liquid){
 }
 function applyBoard(settings){
  board=boardSettings(settings)
+ document.body.classList.toggle('onBoard',!!board)
  const margin=board?.margin||0
  sea.setBounds(margin)
  for(const mesh of [surface,groundGeom])mesh.setDrawRange(margin*(N-1)*6,(N-1-2*margin)*(N-1)*6)
