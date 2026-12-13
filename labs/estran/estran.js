@@ -157,7 +157,10 @@ const gold=0xe6b16c,cream=0xf5c985,brick=0xd39856,red=0xe84032
 const rock=(g,m,x,y,z,w,h,d)=>part(g,stone,m,x,y,z,w,h,d)
 const box=(g,m,x,y,z,w,h,d)=>part(g,cube,m,x,y,z,w,h,d)
 function cylinder(g,m,x,y,z,r,h,ratio=1){
- return part(g,geo('c'+ratio,()=>new T.CylinderGeometry(ratio,1,1,32)),m,x,y,z,r,h,r)
+ const n=g.userData.sides||32
+ const c=part(g,geo('c'+ratio+'/'+n,()=>new T.CylinderGeometry(ratio,1,1,n)),m,x,y,z,r,h,r)
+ if(n!==32)c.rotation.y=PI/n
+ return c
 }
 function pole(g,m,y,color){
  cylinder(g,m(0x845331),0,y+.53,0,.026,1.12)
@@ -226,25 +229,32 @@ function ornament(g,kind,m){
 
 function mold(o,ghost=false){
  const g=new T.Group(),m=ghost?()=>previewMat:mat
+ const density=o.teeth??1
  if(o.kind==='tower'){
+  const n=o.sides||32
+  g.userData.sides=n
   cylinder(g,m(gold),0,.76,0,.73,1.96,.79)
   cylinder(g,m(brick),0,.13,0,.78,.26,.95)
   cylinder(g,m(cream),0,1.72,0,.69,.19)
   cylinder(g,m(brick),0,1.84,0,.48,.06)
-  for(let i=0;i<10;i++){
-   const a=i*TAU/10
-   box(g,m(cream),.56*sin(a),1.96,.56*cos(a),.24,.32,.23).rotation.y=a
+  const count=Math.round((n===32?10:n*2)*density)
+  const radius=a=>n===32?1:cos(PI/n)/cos(a-Math.round(a*n/TAU)*TAU/n)
+  for(let i=0;i<count;i++){
+   const a=i*TAU/count,r=.56*radius(a)
+   box(g,m(cream),r*sin(a),1.96,r*cos(a),.24/density,.32,.23).rotation.y=a
   }
-  for(let i=0;i<6;i++){
-   const a=i*TAU/6
-   box(g,m(0x91512b),.635*sin(a),1.19,.635*cos(a),.091,.29,.05).rotation.y=a
+  const windows=n===32?6:n
+  for(let i=0;i<windows;i++){
+   const a=i*TAU/windows,r=.635*radius(a)
+   box(g,m(0x91512b),r*sin(a),1.19,r*cos(a),.091,.29,.05).rotation.y=a
   }
+  delete g.userData.sides
   if(o.flag)pole(g,m,1.85,o.flag)
  }else if(o.kind==='wall'){
   const len=o.len||1.8
   box(g,m(gold),0,.37,0,len,1.18,.47)
   box(g,m(cream),0,.95,0,len,.16,.53)
-  const count=Math.ceil(len/.43)
+  const count=Math.ceil(density*len/.43)
   for(let i=0;i<count;i++)box(g,m(cream),len*((i+.5)/count-.5),1.13,0,len/count*.57,.21,.45)
  }else if(o.kind==='gate'){
   const gate=geo('gate',()=>{
@@ -254,16 +264,17 @@ function mold(o,ghost=false){
    return new T.ExtrudeGeometry(s,{depth:.55,bevelSize:.034,bevelThickness:.03,bevelSegments:2})
   })
   part(g,gate,m(gold),0,0,-.275)
-  for(let i=0;i<5;i++)box(g,m(cream),(i-2)*.395,1.5,0,.24,.25,.56)
+  for(let i=0;i<Math.round(5*density);i++)box(g,m(cream),((i+.5)/Math.round(5*density)-.5)*1.95,1.5,0,.24/density,.25,.56)
   for(let i=0;i<11;i++){
    const a=PI*i/10
    box(g,m(cream),.56*cos(a),.57+.56*sin(a),.33,.16,.135,.07).rotation.z=a
   }
- }else if(o.kind==='stairs'){
+ }else if(spans.includes(o.kind))design(g,o,m)
+ else if(o.kind==='stairs'){
   for(let i=0;i<7;i++)box(g,m(i%2?gold:cream),0,i*.085-.02,.72-i*.24,1,.3+i*.17,.25)
  }else if(o.kind==='flag')pole(g,m,0,o.flag||red)
  else ornament(g,o.kind,m)
- g.scale.setScalar(o.size);g.rotation.y=o.angle
+ g.scale.set(o.size,o.size*(o.rise||1),o.size*(o.thick||1));g.rotation.y=o.angle
  return g
 }
 const decor=[],structures=new T.Group()
@@ -451,10 +462,10 @@ function remember(state){
 function place(g,o){
  g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)
  if(o.damage){
-  g.scale.y=o.size*(1-.86*o.damage)
+  g.scale.y=o.size*(o.rise||1)*(1-.86*o.damage)
   g.rotation.z=o.damage*.32
  }
- if(o.kind!=='wall')return
+ if(!spans.includes(o.kind))return
  // Bridge a cut in the bed with a solid footing instead of burying the wall
  // at the midpoint. Its top stays above the highest tide.
  const half=(o.len||1.8)*o.size/2
@@ -463,8 +474,10 @@ function place(g,o){
   const h=height(o.x+d*cos(o.angle),o.z-d*sin(o.angle))
   low=Math.min(low,h);high=Math.max(high,h)
  }
- g.position.y=Math.max(high,.5-.95*o.size)
- const bottom=(low-g.position.y)/o.size-.22
+ if(o.kind==='tunnel'){g.position.y=low;return}
+ if(o.kind!=='wall'){g.position.y=Math.max(high,.32-.4*o.size);return}
+ g.position.y=Math.max(high,.5-.95*g.scale.y)
+ const bottom=(low-g.position.y)/g.scale.y-.22
  g.children[0].position.y=(bottom+.96)/2
  g.children[0].scale.y=.96-bottom
 }
@@ -542,6 +555,7 @@ function rebuild(){
  batchParts();follow()
 }
 function restore(state){
+ selected=null
  applyBoard(state.board)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
@@ -583,13 +597,22 @@ const glyph={
  stairs:'M2 20v-4h5v-4h5V8h5V4h5v16z',
  flag:'M5 22V3l15 3-4 4 4 4-15-3',
  erase:'M3 14 15 2l7 7-12 12H8zM8 9l7 7m-5 5h12',
+ curve:'M3 19V9Q12 0 21 9v10Q12 10 3 19zM7 6v10m10-10v10',
+ bridge:'M2 19V8h20v11h-3a7 7 0 0 0-14 0zM4 5h16',
+ canal:'M2 6h20v4H2zm1 14V10h18v10M9 10v10m6-10v10',
+ tunnel:'M2 20V12a10 10 0 0 1 20 0v8h-5v-8a5 5 0 0 0-10 0v8z',
+ lock:'M4 4v16M20 4v16M4 8h16v8H4zM12 8V3M9 3h6',
+ switcher:'M7 4v16l-4-4m4 4 4-4m6 4V4l-4 4m4-4 4 4',
+ move:'M2 12h20M12 2v20M6 8l-4 4 4 4m12 0 4-4-4-4M8 6l4-4 4 4M8 18l4 4 4-4',
+ copy:'M3 16V3h13v5H8v8zM8 8h13v13H8z',
+ ditch:'M2 7h5l2 10h6l2-10h5M9 12h6',
  orbit:'M2 10q5-7 18-2l-1-4m1 4-4 2M22 14q-5 7-18 2l1 4m-1-4 4-2M11 12h2'
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra'}
+const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',ditch:'Douve',lock:'Écluse',switcher:'Ouvrir',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['flag','palm','parasol','shell','star','stones','wood']
-const built=['tower','gate','wall','stairs',...decorations]
+const built=['tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
 palette.onchange=()=>choose(palette.value)
 const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})
@@ -612,24 +635,26 @@ function choose(id){
  $('#movement').hidden=id!=='orbit'
  palette.hidden=!decorating
  if(decorating)palette.value=id
- $('#size').hidden=id==='erase'||id==='orbit'||id==='bucket'
- $('#rotate').hidden=!decorating&&!['gate','stairs','wall'].includes(id)
+ $('#size').hidden=picking.includes(id)||id==='orbit'||id==='bucket'
+ $('#rotate').hidden=!decorating&&!['gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
  if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
  bucketHint()
+ category(decorating?'flag':id)
  for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
 }
 for(const [id,title] of Object.entries(tools)){
- if(id==='tower'||id==='erase')$('#tools').append(document.createElement('i'))
+
  const b=document.createElement('button')
  b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id==='flag'?palette.value:id)
  $('#tools').append(b)
 }
+workshop()
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
-$('#rotate').onclick=()=>{angle+=PI/($('#fine').checked?12:4);hidePreview()}
+$('#rotate').onclick=()=>{if(selected)rotationOffset+=PI/4;else angle+=PI/($('#fine').checked?12:4);hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
 $('#redo').onclick=()=>travel(redo,undo)
 $('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
@@ -668,7 +693,7 @@ function hit(e){
    if(obj.kind==='tower')return {x:obj.x,z:obj.z,y:height(obj.x,obj.z),tower}
   }
  }
- if(tool==='erase'){
+ if(picking.includes(tool)&&!selected){
   const m=ray.intersectObjects(structures.children,true)[0]
   return m?{index:structures.children.indexOf(m.object.parent),...m.point}:null
  }
@@ -685,6 +710,7 @@ function hit(e){
  return p&&hypot(p.x,p.z)<6.65?p:null
 }
 function brush(p){
+ const strength=tool==='tamp'?1:Number($('#strength').value)/100
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
  const radius=.68*size,copy=tool==='smooth'&&!level?heights.slice():heights
  const edge=board?board.margin:2,side=board?0:2
@@ -693,12 +719,12 @@ function brush(p){
    const i=x+z*N,dx=verts.getX(i)-p.x,dz=verts.getZ(i)-p.z
    const d=(square?Math.max(Math.abs(dx),Math.abs(dz)):hypot(dx,dz))/radius
    if(d>=1)continue
-   const weight=(1-d*d)**2,old=heights[i]
+   const weight=(1-d*d)**2*strength,old=heights[i]
    if(tool==='tamp'){
     if(sea.tamp(i,weight)&&action)action.packed=true
    }else if(level){
     const target=action?.start?.y??p.y
-    sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5))
+    sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5*strength))
    }else if(tool==='smooth'){
     let total=0
     for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[clamp(z+j,board?.margin||0,N-1-(board?.margin||0))*N+clamp(x+k,0,N-1)]
@@ -723,10 +749,19 @@ function piece(p){
 function preview(p){
  hidePreview()
  if(!p)return
- if(built.includes(tool)){
+ if(built.includes(tool)||selected||(tool==='ditch'&&action?.start)){
   if(ghost)scene.remove(ghost)
-  const o=piece(p)
-  ghost=mold(o,true);ghost.children.forEach(m=>m.castShadow=false);place(ghost,o);scene.add(ghost)
+  ghost=new T.Group()
+  if(tool==='ditch'){
+   const o=segment('wall',action.start,p)
+   const line=box(ghost,previewMat,o.x,p.y+.04,o.z,o.len*size,.08,size)
+   line.rotation.y=o.angle;line.castShadow=false
+  }else for(const o of plan(p)){
+   const part=mold(o,true)
+   part.children.forEach(m=>m.castShadow=false)
+   place(part,o);ghost.add(part)
+  }
+  scene.add(ghost)
  }else if(tool!=='orbit'){
   ring.geometry=tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
   ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:.68*size)
@@ -804,7 +839,13 @@ function end(e){
     else $('#hint').textContent=sea.bucket?'Choisis un emplacement libre':'Prélève de l’eau dans la mer ou un bassin'
     action=null;hidePreview();return
    }
-   if(tool==='erase'&&p.index>=0){
+   if(tool==='ditch'){
+    carve(a.start,p)
+    if($('#mirror').checked)carve({x:-a.start.x,z:a.start.z},{x:-p.x,z:p.z})
+    updateGround()
+   }else if(picking.includes(tool)&&tool!=='erase'){
+    if(!editPiece(p)){action=null;hidePreview();return}
+   }else if(tool==='erase'&&p.index>=0){
     const obj=objects[p.index]
     if(obj.kind==='tower'&&obj.flag&&a.start.y>height(obj.x,obj.z)+1.85*obj.size){
      objects[p.index]={...obj,flag:0}
@@ -814,7 +855,16 @@ function end(e){
     const tower=objects[p.tower]
     objects[p.tower]={...tower,flag:tower.flag===red?0x0b969a:red}
    }
-   else if(tool==='wall'||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012))objects.push(piece(p))
+   else if(spans.includes(tool)||(built.includes(tool)&&height(p.x,p.z,sea.depth)<.012)){
+    const parts=plan(p)
+    if(parts.some(o=>Math.abs(o.x)>8||Math.abs(o.z)>8-sea.margin*step)){
+     $('#hint').textContent='Reste dans la carte';action=null;hidePreview();return
+    }
+    for(const o of parts){
+     if(o.kind==='tunnel'){carve(...endPoints(o),true);updateGround()}
+     objects.push(o)
+    }
+   }
    else {$('#hint').textContent='Choisis une zone de sable émergée';action=null;hidePreview();return}
    rebuild();remember(a.before)
   }
@@ -838,8 +888,12 @@ window.onkeydown=e=>{
 }
 const ambiance=createAmbiance()
 createLibrary()
-let elapsed=0,last=0,accumulator=0,ticks=0
+let fpsStart=0,frames=0,elapsed=0,last=0,accumulator=0,ticks=0
 function frame(t){
+ if(!$('#fps').hidden&&++frames&&t-fpsStart>=1000){
+  $('#fps').textContent=Math.round(1000*frames/(t-fpsStart))+' FPS'
+  fpsStart=t;frames=0
+ }
  const interval=t-last
  const dt=Math.min(.15,Math.max(0,interval/1000))
  last=t

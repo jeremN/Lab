@@ -138,3 +138,29 @@ footer{transition:opacity .15s}
 @media(max-width:780px) and (min-height:501px){nav{grid-template-columns:repeat(6,1fr);width:min(440px,98vw)}}
 @media(max-width:360px){nav button{font-size:10px}}
 @media(max-height:500px){nav button{min-width:7.7vw}}
+#categories{display:flex;align-items:center;padding:4px 6px;gap:4px;background:var(--paper);border-radius:18px;box-shadow:var(--shade);font-size:13px;font-weight:650}
+#categories button{padding:7px 12px}
+#categories #collapse{background:#e2edde;border-radius:50%;width:30px}
+#tools{display:flex;justify-content:center;max-width:98vw}
+footer.mini #tools,footer.mini #options,footer.mini #categories button:not(#collapse){display:none}
+#adjust{background:#ffffff24;padding:4px 8px}
+#adjust:hover{color:var(--ink)}
+#tuning label,#counter{margin:16px 0}
+#tuning label{justify-content:space-between}
+#tuning input[type=checkbox],#counter input{width:18px;accent-color:#126568}
+#tuning select{font:inherit;color:inherit;padding:6px;border-radius:9px}
+#tuning form:first-child{float:right}
+#tuning form:last-child button{background:#126568;color:white;width:100%}
+#fps{position:fixed;left:3vw;top:136px;padding:4px 9px;border-radius:12px;background:#123d42cc;color:#fff;font:12px monospace}
+.photo #fps{display:none}
+@media(max-width:780px){
+ #categories{gap:1px;font-size:12px}
+ #categories button{padding:7px 9px}
+ #tools button{flex:1;min-width:0}
+ #options{flex-wrap:wrap;justify-content:center}
+ #hint:not(:empty){max-width:165px;text-align:center}
+}
+@media(max-height:500px){
+ #categories button{padding:4px 9px}
+ #tools button{min-width:58px}
+}

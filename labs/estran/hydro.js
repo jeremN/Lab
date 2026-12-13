@@ -7,7 +7,7 @@ class Shore {
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
-  this.compaction=grid();this.depth=grid();this.moisture=grid()
+  this.pipes=[];this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
   this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
@@ -38,10 +38,16 @@ class Shore {
   const mid=(n-1)/2
   this.spill=null
   this.clearWalls()
+  this.pipes=[]
   for(const wall of items){
-   if(wall.kind!=='wall')continue
+   if(wall.kind==='canal'){
+    const r=(wall.len||3)*wall.size/2
+    const index=v=>Math.max(0,Math.min(n-1,Math.round(mid+v/spacing)))
+    this.pipes.push([-r,r].map(t=>index(wall.z-t*Math.sin(wall.angle))*n+index(wall.x+t*Math.cos(wall.angle))))
+   }
+   if(wall.kind!=='wall'&&(wall.kind!=='lock'||wall.open))continue
    const c=Math.cos(wall.angle),s=Math.sin(wall.angle)
-   const half=(wall.len||1.8)*wall.size/2,thickness=.235*wall.size
+   const half=(wall.len||1.8)*wall.size/2,thickness=.235*wall.size*(wall.thick||1)
    const r=Math.hypot(half,thickness)+spacing
    const lo=v=>Math.max(0,Math.floor(mid+(v-r)/spacing))
    const hi=v=>Math.min(n-1,Math.ceil(mid+(v+r)/spacing))
@@ -153,6 +159,13 @@ class Shore {
   const crest=this.waves*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
   const sea=this.level+crest
   for(const i of this.rim)depth[i]=this.blocked[i]?0:Math.max(0,sea-bed[i])
+  // A conduit carries water between its two ends, down the surface gradient.
+  for(const [a,b] of this.pipes){
+   if(this.blocked[a]||this.blocked[b])continue
+   const diff=bed[a]+depth[a]-bed[b]-depth[b]
+   const q=Math.max(-depth[b],-.035,Math.min(depth[a],.035,diff*.12))
+   depth[a]-=q;depth[b]+=q
+  }
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const i=y*n+x,h=bed[i]+depth[i]
    if(x<n-1)east[i]=this.flux(i,i+1,h,east[i])

@@ -230,3 +230,19 @@ test('La houle se propage depuis le bord sans mouiller une cuvette fermée',()=>
  assert.equal(w.waveTime,snapshot.waveTime)
  assert.equal(w.waves,.16)
 })
+test('Une écluse s’ouvre et se ferme sans modifier le fond',()=>{
+ const w=fixture(),gate={kind:'lock',size:1,x:0,z:0,angle:0}
+ w.setWalls([gate],.1)
+ assert.equal(w.blocked[center],1)
+ w.setWalls([{...gate,open:true}],.1)
+ assert.equal(w.blocked[center],0)
+ assert.equal(w.bed[center],.5)
+})
+test('Aqueduc entre deux fosses isolées, transfert vers la plus basse',()=>{
+ const w=fixture(),a=center-10,b=center+10
+ w.sculpt(a,-.2);w.sculpt(b,-.2);w.depth[a]=.4
+ w.setWalls([{kind:'canal',size:1,len:2,x:0,z:0,angle:0}],.1)
+ run(w,1)
+ assert.ok(Math.abs(w.depth[b]-.2)<1e-5)
+ assert.ok(Math.abs(w.depth[a]+w.depth[b]-.4)<1e-5)
+})

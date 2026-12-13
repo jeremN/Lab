@@ -54,10 +54,11 @@ function readBeach(data){
     !Array.isArray(items)||items.length>1500)throw Error()
  if((w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
     !valid(w.waveTime??0,0,24)||!valid(w.bucket??0,0,10))throw Error()
- const clean=items.map(({kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0})=>{
+ const clean=items.map(({kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0,sides=32,teeth=1,thick=1,rise=1,open=false})=>{
+  if(![4,6,8,32].includes(sides)||![0,1,1.5].includes(teeth)||!valid(thick,.65,1.8)||!valid(rise,.5,2)||kind==="curve")throw Error()
   if(!valid(damage,0,1)||!built.includes(kind)||!valid(size,.4,1.6)||!valid(x,-8,8)||!valid(z,-8,8)||!valid(angle,-1e6,1e6)||
      !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
-  return {kind,size,x,z,angle,flag,len,lift,damage}
+  return {kind,size,x,z,angle,flag,len,lift,damage,sides,teeth,thick,rise,open:open===true}
  })
  return {board,h,items:clean,water:{compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
