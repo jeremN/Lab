@@ -7,7 +7,7 @@ const groups=[
 ]
 const spans=['wall','curve','bridge','canal','tunnel','lock']
 const picking=['move','copy','switcher','erase']
-let selected=null,rotationOffset=0
+let selected=null,rotationOffset=0,anchor=null
 function workshop(){
  for(const [name,first] of groups){
   const button=document.createElement('button')
@@ -19,6 +19,13 @@ function workshop(){
   $('#collapse').textContent=mini?'↑':'↓'
   $('#collapse').setAttribute('aria-label',mini?'Afficher les outils':'Masquer les outils')
  }
+ $('#fort').onclick=()=>{
+  const before=snapshot()
+  restore(fort());remember(before)
+  $('#home').click();choose('switcher');$('#help').close()
+ }
+ $('#chain').onchange=()=>$('#stopChain').click()
+ $('#stopChain').onclick=()=>{anchor=null;$('#stopChain').hidden=true;hidePreview()}
  $('#adjust').onclick=()=>$('#tuning').showModal()
  $('#full').hidden=!document.fullscreenEnabled
  $('#full').onclick=async()=>{
@@ -28,10 +35,14 @@ function workshop(){
   }catch{$('#full').textContent='Plein écran indisponible'}
  }
  document.addEventListener('fullscreenchange',()=>$('#full').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran')
- $('#showFPS').onchange=()=>$('#fps').hidden=!$('#showFPS').checked
+ $('#showFPS').onchange=()=>{
+  frames=0;fpsStart=performance.now()
+  $('#fps').hidden=!$('#showFPS').checked
+ }
 }
 function category(id){
- selected=null;rotationOffset=0
+ selected=null;rotationOffset=0;anchor=null
+ $('#stopChain').hidden=true
  const group=groups.find(g=>g.includes(id))
  for(const b of $('#categories').children)if(b.id!=='collapse')b.setAttribute('aria-pressed',String(b.textContent===group[0]))
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
@@ -68,7 +79,7 @@ function plan(p){
  }
  let obj=piece(p),parts
  if(spans.includes(tool)){
-  const a=magnet(action?.start||p),b=magnet(p)
+  const a=anchor||magnet(action?.start||p),b=magnet(p)
   if(hypot(a.x-b.x,a.z-b.z)>.23)obj=segment(tool,a,b)
   else obj={kind:tool,size,x:a.x,z:a.z,angle,len:tool==='wall'||tool==='lock'?1.8:3}
  }
@@ -85,6 +96,7 @@ function plan(p){
    parts.push(part);last=q
   }
  }else parts=[obj]
+ if(tool==='wall'||tool==='curve')parts.tip=endPoints(obj)[1]
  for(const o of parts){
   if(['wall','tower','gate'].includes(o.kind)){
    o.rise=Number($('#rise').value)/100
@@ -93,8 +105,11 @@ function plan(p){
   if(o.kind==='tower')o.sides=Number($('#sides').value)
   if(o.kind==='wall')o.thick=Number($('#thick').value)/100
  }
- if($('#mirror').checked&&tool!=='flag')for(const o of parts.slice()){
-  if(Math.abs(o.x)>.04)parts.push({...o,x:-o.x,angle:PI-o.angle})
+ if($('#mirror').checked&&(spans.includes(tool)||['tower','gate','stairs'].includes(tool)))for(const o of parts.slice()){
+  if(Math.abs(o.x)>.04||spans.includes(o.kind)&&Math.abs(sin(2*o.angle))>.05){
+   const mirror={...o,x:-o.x,angle:PI-o.angle}
+   if(!parts.some(p=>hypot(p.x-mirror.x,p.z-mirror.z)<.035&&Math.abs(sin(p.angle-mirror.angle))<.035))parts.push(mirror)
+  }
  }
  return parts
 }
@@ -133,7 +148,7 @@ function design(g,o,m){
 }
 function carve(a,b,tunnel=false){
  const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz
- const radius=size*(tunnel?.43:.5)
+ const radius=tunnel?.43*size:.5*size
  const floor=tunnel?Math.min(height(a.x,a.z),height(b.x,b.z)):-Number($('#cut').value)/100
  for(let z=sea.margin;z<N-sea.margin;z++)for(let x=0;x<N;x++){
   const i=z*N+x,u=verts.getX(i)-a.x,v=verts.getZ(i)-a.z
@@ -159,4 +174,36 @@ function editPiece(p){
   selected=null;rotationOffset=0;$('#hint').textContent='Choisis une pièce'
  }
  return true
+}
+
+// A tidal fort with a navigable moat and an inlet on its eastern side.
+function fort(){
+ const h=original.slice(),items=demo().filter(o=>!['palm','parasol','stones','wood'].includes(o.kind))
+ for(let i=0;i<h.length;i++){
+  const x=verts.getX(i),z=verts.getZ(i)
+  const r=hypot(x,z)
+  const ring=hypot(Math.max(0,Math.abs(x)-1.62),Math.max(0,Math.abs(z)-1.22))
+  const waterway=Math.min(Math.abs(ring-1.28)-.32,Math.max(2.94-x,Math.abs(z+.22)-.39))
+  const shore=clamp(5.1-r+.17*sin(x*2+z)+.12*sin(z*3-x),-1.5,.38)
+  h[i]=Math.min(waterway*1.72,Math.max(h[i],shore))
+  if(waterway<0)h[i]=Math.max(h[i],-.43)
+ }
+ for(const o of items){
+  if(o.kind==='tower'){
+   o.sides=o.x===0?8:o.z>0?6:4
+   if(o.x===0)o.rise=1.08
+  }
+ }
+ const add=(kind,x,z,size,angle=0,len=0)=>items.push({kind,x,z,size,angle,len})
+ add('bridge',0,2.58,.82,PI/2,2.3)
+ add('lock',3.76,-.22,.78,PI/2,1.94)
+ items.at(-1).open=true
+ add('palm',-4,-.92,1.02,-.8)
+ add('palm',-4.25,-.11,.76,.9)
+ add('palm',3.28,-2.61,.85,1.7)
+ add('parasol',2.52,3.05,.86)
+ add('stones',2.05,3.58,.84)
+ add('wood',-.71,4.35,.8,.42)
+ for(const [x,z] of [[-3.8,.44],[-3.9,.85],[3.75,-1.62],[-2.38,3.44],[2.67,3.51],[-2.84,-3.04]])add('grass',x,z,.85)
+ return {h,items,coast:'lagoon',water:{waves:.07,direction:'east'}}
 }

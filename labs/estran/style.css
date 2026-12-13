@@ -143,7 +143,7 @@ footer{transition:opacity .15s}
 #categories #collapse{background:#e2edde;border-radius:50%;width:30px}
 #tools{display:flex;justify-content:center;max-width:98vw}
 footer.mini #tools,footer.mini #options,footer.mini #categories button:not(#collapse){display:none}
-#adjust{background:#ffffff24;padding:4px 8px}
+#stopChain,#adjust{background:#ffffff24;padding:4px 8px}
 #adjust:hover{color:var(--ink)}
 #tuning label,#counter{margin:16px 0}
 #tuning label{justify-content:space-between}
@@ -166,3 +166,30 @@ footer.mini #tools,footer.mini #options,footer.mini #categories button:not(#coll
 }
 #direction,#drag{font:inherit;color:inherit;padding:8px;border-radius:10px;background:white;border:1px solid #21818366}
 #currents{width:18px;height:18px;accent-color:#126568}
+/* A single folding palette keeps tools within reach on narrow screens. */
+#dock{border-radius:23px;background:var(--paper);box-shadow:var(--shade);padding:6px;max-width:98vw}
+#dock #categories,#dock #tools{box-shadow:none;background:none;border:none;padding:0;width:100%;max-width:100%}
+#dock #categories{gap:4px;padding-bottom:5px;border-bottom:1px solid #12656822;border-radius:0}
+#dock #categories button:not(#collapse){flex:1;padding:7px 10px}
+#dock #categories [aria-pressed=true]{color:#0a5557;background:#d9ebe0}
+#dock #tools{padding-top:5px}
+#dock #tools button{flex:1}
+footer.mini #dock #categories{padding:0;border:0}
+#dock #collapse{flex:none;padding:0}
+#options{background:#0d3d44ed}
+#fort{color:white;background:#126568}
+.guide{margin:12px 0}
+.guide summary{cursor:pointer;font-weight:600}
+@media(min-width:781px){footer:not(.mini) #dock{width:464px}}
+@media(max-width:780px){
+ footer:not(.mini) #dock{width:min(430px,98vw)}
+ #dock #categories button:not(#collapse){padding:7px 2px}
+ #dock #tools button{min-width:0}
+ #dock #tools button svg{flex-shrink:0}
+ #options{border-radius:18px;padding:6px 9px}
+}
+@media(max-height:500px){
+ footer:not(.mini) #dock{width:min(440px,98vw)}
+ #dock #categories button:not(#collapse){padding:3px}
+ #dock #tools button{padding:3px}
+}

@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.9 · Atelier de sable</title>
+<title>Estran 2.0 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.0</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -70,6 +70,7 @@
  <label data-for="ditch">Profondeur <input type="range" min="5" max="90" value="40" id="cut"></label>
  <label data-for="dig add smooth">Intensité <input type="range" min="10" max="180" value="100" id="strength"></label>
  <label data-for="wall curve lock canal bridge tunnel"><input type="checkbox" checked id="magnet"> Joindre les extrémités</label>
+ <label data-for="wall curve"><input id="chain" type="checkbox"> Continuer le rempart</label>
  <label data-for="tower wall curve gate lock canal bridge tunnel stairs ditch"><input type="checkbox" id="mirror"> Symétrie gauche / droite</label>
  <form method="dialog"><button>Terminé</button></form>
 </dialog>
@@ -83,9 +84,11 @@
   <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
   <option value="star">Étoile de mer</option><option value="stones">Galets</option>
   <option value="wood">Bois flotté</option>
- </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="adjust">Réglages</button><span id="hint" role="status"></span></div>
+ </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="stopChain" hidden>Fin</button><button id="adjust">Réglages</button><span id="hint" role="status"></span></div>
+ <div id="dock">
  <div id="categories"><button id="collapse" aria-label="Masquer les outils">↓</button></div>
  <nav id="tools" aria-label="Outils"></nav>
+ </div>
 </footer>
 <dialog id="library">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
@@ -130,14 +133,21 @@
   <label><input id="fine" type="checkbox"> Rotation fine de 15°</label>
   <small>Dans Lisser, choisis Aplanir pour prolonger la hauteur du premier point touché.</small>
  </details>
- <p>Avec Seau, touche l’eau puis le sable pour la verser. Tasser renforce le sable humide contre le glissement et l’érosion.</p>
- <p>Choisis un outil. Glisse pour modeler le sable ou tracer un mur. Touche le sable pour poser une pièce. Pour la tourner, utilise ↻ ou la touche R.</p>
- <p>Pour changer de point de vue, glisse avec deux doigts ou avec le bouton droit de la souris. Pince ou utilise la molette pour zoomer.</p>
- <p>Avec Décor, sélectionne un objet puis touche la plage. Avec Mur, trace une digue en reliant les deux rives du chenal.</p>
- <p>Le bouton de l’heure règle la lumière, la météo et le son. L’appareil photo (P) fige la scène. Glisse pour cadrer, puis enregistre le PNG. Échap permet de revenir à la plage.</p>
+ <details class="guide"><summary>Construire et modifier</summary>
+ <p>Dans Bâtir, glisse pour tracer un mur ou une courbe. Ouvre Réglages pour choisir la hauteur, les créneaux, la forme des tours ou la symétrie.</p>
+ <p>Dans Éditer, touche une pièce puis sa destination pour la déplacer ou la copier. Avec Décor, pose un fanion sur une tour pour la pavoiser.</p>
+ </details>
+ <details class="guide"><summary>Eau et sable</summary>
+ <p>Avec Seau, touche l’eau puis le sable. Tasser renforce le sable humide. Glisse avec Douve pour creuser un chenal droit.</p>
+ <p>Dans Ouvrages, trace un pont, un aqueduc ou une écluse entre deux points. Choisis Vanne puis touche une écluse pour changer sa position. Le témoin vert indique le passage libre.</p>
+ <p>Dans Marée, active les flèches des courants. Dans Ambiance, choisis le paysage et la météo.</p>
+ </details>
+ <details class="guide"><summary>Caméra et raccourcis</summary>
+ <p>Glisse avec deux doigts ou le bouton droit. Pince ou utilise la molette pour zoomer. Maj permet de déplacer la vue. La touche R tourne les pièces, P fige la scène pour la photo et Échap quitte la photo.</p>
+ </details>
  <p id="storage">Tes créations sont sauvegardées dans ce navigateur.</p>
- <button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
- <p>Tu peux annuler ces deux actions.</p>
+ <button id="fort">Fort des marées</button><button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
+ <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="estran.js"></script>

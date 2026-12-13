@@ -1,8 +1,14 @@
-# Estran 1.9 · Atelier de sable
+# Estran 2.0 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
-Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commencer sur une plage vierge ou de retrouver le château de départ.
+Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 restent utilisables.
+
+## Essayer le Fort des marées
+
+Choisir **Menu → Fort des marées**. Dans **Ouvrages → Vanne**, toucher la traverse de l’écluse à droite du fort. Le témoin vert indique que la mer communique avec les douves. Fermer au flot, passer à marée basse puis rouvrir pour observer le reflux. Cocher **Marée → Montrer les courants** pour afficher les flèches. Annuler permet de revenir à la plage précédente.
+
+## Prise en main
 
 - Glisser sur le sable pour ajouter de la matière, creuser ou lisser. La taille règle le rayon du pinceau et l’échelle des constructions.
 - Poser une tour, une arche, un escalier ou un fanion sur le sable émergé. Dans Décor, choisir un fanion puis toucher une tour pour la pavoiser ou changer sa couleur.
@@ -10,17 +16,30 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 - Retirer une construction en la touchant avec l’outil Retirer. Annuler et rétablir avec les flèches ou Ctrl/Cmd Z et Maj Ctrl/Cmd Z.
 - Pour tourner autour de l’île, utiliser Caméra, le bouton droit ou deux doigts. Pour zoomer, pincer ou utiliser la molette.
 
+## Atelier de construction
+
+La flèche replie la barre de commandes. Les réglages disponibles dépendent de l’outil sélectionné.
+
+- **Sable** propose une intensité de pinceau réglable. Glisser avec Douve pour tracer une coupe rectiligne à la profondeur choisie.
+- **Bâtir** permet de personnaliser la hauteur des murs, des tours et des arches, les créneaux, l’épaisseur des murs et la forme des tours. Glisser pour fixer la longueur des ouvrages. La taille règle l’échelle. Le mode Courbe assemble des tronçons indépendants. Activer Continuer le rempart pour reprendre au dernier point, puis toucher Fin. L’alignement aimante les extrémités. La symétrie duplique les pièces par rapport à l’axe central de la carte.
+- **Ouvrages** comprend pont, tunnel, aqueduc et écluse. Le tunnel creuse un passage et l’habille d’une voûte rectangulaire. Le terrain est une grille de hauteurs, donc le jeu ne gère pas plusieurs couches de sable superposées. Retirer le tunnel laisse la tranchée. Un aqueduc relie deux cases et transfère de l’eau selon leur différence de niveau, sans réservoir intermédiaire. Les écluses ont une position ouverte et une position fermée.
+- **Éditer** permet de déplacer ou copier une pièce en touchant d’abord la pièce puis sa destination. Tourner change son orientation avant la pose. Les modifications restent annulables pendant la session.
+
+## Paysages
+
+Ouvrir **Ambiance → Paysage** ou **Plages → Sur mesure** pour choisir le lagon tropical, la baie boréale, l’anse fleurie ou la côte volcanique. L’eau et les arbres locaux suivent le paysage. Sur une carte sur mesure, la teinte de sable choisie est conservée. Le menu Décor donne aussi accès aux pins, aux arbres en fleurs, aux colonnes de basalte et aux fleurs.
+
 ## Performances et graphismes
 
 **Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. Le mode auto choisit un profil initial selon les informations locales disponibles (mémoire, processeur et pointeur tactile). Il baisse la qualité après deux périodes lentes de 1,8 seconde et la remonte après six périodes fluides. Le choix manuel est mémorisé sur cet appareil.
 
-Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
+Le menu permet d’afficher les FPS et de basculer en plein écran sur les navigateurs compatibles. Les pièces répétées utilisent un niveau de détail réduit à distance. Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
 
 ## Eau et sable
 
 - **Seau** prélève de l’eau en touchant une surface mouillée puis la verse au prochain toucher. Le seau transporte un volume limité. Le remplissage, le versement et le tassement sont annulables.
 - **Tasser** consolide le sable humide émergé. Le sable tassé fonce et résiste mieux au glissement et à l’érosion. La submersion et la sécheresse diminuent sa résistance. Le séchage dépend de l’ensoleillement, des nuages, du vent et de la pluie.
-- Dans **Marée**, choisir des vagues calmes, une houle douce ou des vagues fortes. Les oscillations se propagent depuis les bords. L’écume réagit aux courants en eau peu profonde. Le modèle à hauteur d’eau unique ne simule pas de rouleaux en trois dimensions.
+- Dans **Marée**, choisir des vagues calmes, une houle douce ou des vagues fortes. Choisir la provenance de la houle et l’amortissement de l’écoulement. Les oscillations se propagent depuis les bords. L’écume réagit aux courants en eau peu profonde. Le modèle à hauteur d’eau unique ne simule pas de rouleaux en trois dimensions.
 - **Constructions fragiles** est désactivé par défaut. Les tours et arches inondées ou privées de soutien s’affaissent et finissent par laisser un tas de sable. Le compactage de leurs appuis ralentit les dégâts. Les murs conservent leur fonction de digue.
 
 ## Plages sur mesure
@@ -55,7 +74,7 @@ L’appareil photo ou la touche P fige la scène. Glisser pour tourner, pincer o
 
 Dans Décor, choisir un fanion, un palmier, un parasol, un coquillage, une étoile de mer, une pile de galets ou du bois flotté. Régler la taille et l’orientation avant de poser l’objet. Les crabes se promènent sur le sable, les oiseaux survolent la plage et les fanions ondulent.
 
-Les plages sauvegardées conservent leurs objets. Pour voir la nouvelle scène, choisir Château de départ dans le menu. Annuler permet de revenir à sa plage pendant la même session.
+Les plages sauvegardées conservent leurs objets. Pour voir la nouvelle scène, choisir Fort des marées dans le menu. Annuler permet de revenir à sa plage pendant la même session.
 
 ## Marées, chenaux et érosion
 
@@ -63,7 +82,7 @@ Le bouton sous la barre de commandes indique la marée. Choisir un cycle de 90 s
 
 Creuser un bassin dans les terres le laisse sec, même sous le niveau de la mer. Ouvrir un chenal suffisamment profond depuis le rivage laisse l’eau avancer vers le bassin. Au reflux, l’eau peut rester piégée derrière un seuil. L’outil Ajouter permet de dresser une digue. Pour fermer un chenal avec l’outil Mur, relier les deux berges en prolongeant le mur sur le sable sec. L’eau contourne les extrémités libres. Retirer un tronçon rouvre le passage.
 
-Seuls les murs bloquent le courant. Les arches laissent passer l’eau. Les fondations suivent le terrain même si on creuse sous le mur. La simulation retire l’eau sur l’emprise du mur à la pose et conserve celle du bassin. Les vagues ne passent jamais par-dessus les murs, même à marée haute.
+Les murs et les écluses fermées bloquent le courant. Les arches laissent passer l’eau. Les fondations suivent le terrain même si on creuse sous le mur. La simulation retire l’eau sur l’emprise du mur à la pose et conserve celle du bassin. Les vagues ne passent jamais par-dessus les murs, même à marée haute.
 
 La simulation transporte de l’eau entre les cases voisines d’une grille de 161 × 161 points. Le sable humide sèche progressivement. Les courants déplacent un peu de sable des berges vers les cases immergées. Le modèle ne simule pas la nappe phréatique. Le sable ajouté dans l’eau remplace une partie de celle-ci.
 

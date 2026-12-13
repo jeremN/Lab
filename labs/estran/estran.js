@@ -489,10 +489,29 @@ function place(g,o){
  g.children[0].scale.y=.96-bottom
 }
 // Render identical static parts together. Keep the originals for picking.
+// The raycaster keeps the full geometry. Only the rendered instances
+// change topology when the camera moves far away.
+let reduced=null
+function detailLevel(){
+ const small=distance>(graphics.level===0?14:23)||camera.aspect<.7&&distance>15
+ if(reduced===small)return
+ reduced=small
+ for(const {mesh,parts} of batches){
+  const source=parts[0].geometry
+  const p=source.parameters
+  mesh.geometry=source
+  if(!small)continue
+  if(source===stone)mesh.geometry=geo('pebbleLow',()=>new T.IcosahedronGeometry(1,0))
+  else if(source.type==='CylinderGeometry'&&p.radialSegments===32){
+   mesh.geometry=geo('low'+source.id,()=>new T.CylinderGeometry(p.radiusTop,p.radiusBottom,p.height,12))
+  }
+ }
+ renderer.shadowMap.needsUpdate=true
+}
 const batches=[]
 function batchParts(){
  for(const {mesh} of batches){scene.remove(mesh);mesh.dispose()}
- batches.length=0
+ batches.length=0;reduced=null
  const groups=new Map()
  for(const g of [...(board?[]:decor),...structures.children])for(const part of g.children){
   if(!part.isMesh||part===g.userData.banner)continue
@@ -523,7 +542,7 @@ function follow(){
 // Inspect the perimeter of each foundation twice a second. Damage is
 // immutable so undo snapshots keep their own building state.
 function settleBuildings(){
- if(!sea.fragile||action)return
+ if(!sea.fragile||action||selected)return
  let changed=false,fallen=false
  for(let i=objects.length-1;i>=0;i--){
   const o=objects[i]
@@ -562,7 +581,8 @@ function rebuild(){
  batchParts();follow()
 }
 function restore(state){
- selected=null
+ selected=null;anchor=null
+ $('#stopChain').hidden=true
  current.array.fill(0)
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
@@ -578,7 +598,7 @@ function travel(from,to){
 }
 let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
-if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored={h:original,items:demo()}
+if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored=fort()
 restore(stored);save()
 $('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
@@ -621,7 +641,7 @@ const glyph={
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',ditch:'Douve',lock:'Écluse',switcher:'Ouvrir',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
+const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
@@ -647,7 +667,7 @@ function choose(id){
  palette.hidden=!decorating
  if(decorating)palette.value=id
  $('#size').hidden=picking.includes(id)||id==='orbit'||id==='bucket'
- $('#rotate').hidden=!decorating&&!['gate','stairs','move','copy',...spans].includes(id)
+ $('#rotate').hidden=!decorating&&!['tower','gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
  if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
@@ -656,7 +676,8 @@ function choose(id){
  for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
 }
-for(const [id,title] of Object.entries(tools)){
+for(const id of groups.flatMap(g=>g.slice(1))){
+ const title=tools[id]
 
  const b=document.createElement('button')
  b.id=id;b.innerHTML=svg(id)+title;b.onclick=()=>choose(id==='flag'?palette.value:id)
@@ -665,7 +686,7 @@ for(const [id,title] of Object.entries(tools)){
 workshop();coastMenu()
 choose('add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
-$('#rotate').onclick=()=>{if(selected)rotationOffset+=PI/4;else angle+=PI/($('#fine').checked?12:4);hidePreview()}
+$('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
 $('#redo').onclick=()=>travel(redo,undo)
 $('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
@@ -748,13 +769,6 @@ function brush(p){
 function piece(p){
  const obj={kind:tool,size,x:p.x,z:p.z,angle}
  if(tool==='flag'&&p.tower!==undefined)obj.lift=1.85*objects[p.tower].size
- if(tool==='wall'&&action?.start){
-  const a=action.start,dx=p.x-a.x,dz=p.z-a.z
-  if(hypot(dx,dz)>.23){
-   obj.x=(a.x+p.x)/2;obj.z=(a.z+p.z)/2
-   obj.angle=-Math.atan2(dz,dx);obj.len=hypot(dx,dz)/size
-  }
- }
  return obj
 }
 function preview(p){
@@ -871,6 +885,10 @@ function end(e){
     if(parts.some(o=>Math.abs(o.x)>8||Math.abs(o.z)>8-sea.margin*step)){
      $('#hint').textContent='Reste dans la carte';action=null;hidePreview();return
     }
+    if(['wall','curve'].includes(tool)&&$('#chain').checked){
+     anchor=parts.tip
+     $('#stopChain').hidden=false
+    }
     for(const o of parts){
      if(o.kind==='tunnel'){carve(...endPoints(o),true);updateGround()}
      objects.push(o)
@@ -889,6 +907,7 @@ canvas.onlostpointercapture=e=>{
 canvas.onpointerleave=hidePreview
 window.onkeydown=e=>{
  if($('dialog[open]')||action)return
+ if(e.key==='Escape'&&anchor){$('#stopChain').click();return}
  if(e.key.toLowerCase()==='p'||(ambiance.photo&&e.key==='Escape')){
   $(ambiance.photo?'#back':'#photo').click();return
  }
@@ -901,7 +920,8 @@ const ambiance=createAmbiance()
 createLibrary()
 let fpsStart=0,frames=0,elapsed=0,last=0,accumulator=0,ticks=0
 function frame(t){
- if(!$('#fps').hidden&&++frames&&t-fpsStart>=1000){
+ if(!$('#fps').hidden)frames++
+ if(!$('#fps').hidden&&t-fpsStart>=1000){
   $('#fps').textContent=Math.round(1000*frames/(t-fpsStart))+' FPS'
   fpsStart=t;frames=0
  }
@@ -909,6 +929,7 @@ function frame(t){
  const dt=Math.min(.15,Math.max(0,interval/1000))
  last=t
  if($('#library').open){requestAnimationFrame(frame);return}
+ detailLevel()
  if(ambiance.photo){
   if(photoDirty){renderer.render(scene,camera);photoDirty=false}
   requestAnimationFrame(frame)
