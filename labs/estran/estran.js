@@ -34,7 +34,7 @@ const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
 const current=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('current',current)
-const showCurrents=currentOverlay()
+const showCurrents=currentOverlay(),effects=sandEffects()
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
@@ -54,7 +54,7 @@ function height(x,z,field=heights){
  const a=Math.floor(u),b=Math.floor(v),idx=b*N+a,f=u-a,g=v-b
  return (field[idx]*(1-f)+field[idx+1]*f)*(1-g)+(field[idx+N]*(1-f)+field[idx+N+1]*f)*g
 }
-const wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
+const clay=new T.Color(0x754838),wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
 function updateWater(){
  seaSides();showCurrents()
  for(let i=0;i<heights.length;i++){
@@ -64,6 +64,7 @@ function updateWater(){
    shore=Math.max(sea.moisture[i-1],sea.moisture[i+1],sea.moisture[i-N],sea.moisture[i+N])
   }
   c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
+  if(sea.mud[i])c.lerp(clay,sea.mud[i]*(.52+.42*sea.moisture[i]))
   const packed=sea.compaction[i]
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
   const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
@@ -375,7 +376,7 @@ function animateLife(t,dt){
    const x=p.x+.36*dt*cos(c.heading),z=p.z+.36*dt*sin(c.heading)
    if(!walkable(x,z)||Math.abs(height(x,z)-height(p.x,p.z))>.065||c.wait< -2.3){
     c.heading+=1.75+sin(t+i);c.wait=.4+Math.abs(sin(t*1.72))
-   }else{p.x=x;p.z=z}
+   }else{p.x=x;p.z=z;effects.print(c)}
   }
   if(!walkable(p.x,p.z)){
    g.visible=false
@@ -456,7 +457,7 @@ function queueSave(){
 function save(){
  clearTimeout(pendingSave)
  try{
-  const water={...sea.settings(),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
+  const water={...sea.settings(),mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
   localStorage.setItem(key,JSON.stringify({board,coast,h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
@@ -583,7 +584,7 @@ function rebuild(){
 function restore(state){
  selected=null;anchor=null
  $('#stopChain').hidden=true
- current.array.fill(0)
+ effects.clear();current.array.fill(0)
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
@@ -636,12 +637,14 @@ const glyph={
  switcher:'M7 4v16l-4-4m4 4 4-4m6 4V4l-4 4m4-4 4 4',
  move:'M2 12h20M12 2v20M6 8l-4 4 4 4m12 0 4-4-4-4M8 6l4-4 4 4M8 18l4 4 4-4',
  copy:'M3 16V3h13v5H8v8zM8 8h13v13H8z',
+ stamp:'M4 20h16l-2-5H6zM10 15V9a4 4 0 1 1 4 0v6',
+ terrace:'M2 19h20V5h-6v5H9v5H2z',
  ditch:'M2 7h5l2 10h6l2-10h5M9 12h6',
  orbit:'M2 10q5-7 18-2l-1-4m1 4-4 2M22 14q-5 7-18 2l1 4m-1-4 4-2M11 12h2'
 }
 const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[id]+'"/></svg>'
 for(const id of ['undo','redo','home','menu'])$('#'+id).innerHTML=svg(id)
-const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
+const tools={add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=['pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
@@ -667,7 +670,7 @@ function choose(id){
  palette.hidden=!decorating
  if(decorating)palette.value=id
  $('#size').hidden=picking.includes(id)||id==='orbit'||id==='bucket'
- $('#rotate').hidden=!decorating&&!['tower','gate','stairs','move','copy',...spans].includes(id)
+ $('#rotate').hidden=!decorating&&!['stamp','tower','gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
  if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
@@ -744,24 +747,35 @@ function hit(e){
 function brush(p){
  const strength=tool==='tamp'?1:Number($('#strength').value)/100
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
- const radius=.68*size,copy=tool==='smooth'&&!level?heights.slice():heights
+ const hardness=tool==='tamp'?0:Number($('#hardness').value)/100
+ const material=$('#mix').value,altitude=Number($('#altitude').value)/100,tiers=$('#rimShape').value==='tiers'
+ const radius=(tool==='terrace'?1.15:.68)*size,copy=tool==='smooth'&&!level?heights.slice():heights
  const edge=board?board.margin:2,side=board?0:2
  for(let z=Math.max(edge,Math.floor((p.z+8-radius)/step));z<Math.min(N-edge,(p.z+8+radius)/step);z++){
   for(let x=Math.max(side,Math.floor((p.x+8-radius)/step));x<Math.min(N-side,(p.x+8+radius)/step);x++){
    const i=x+z*N,dx=verts.getX(i)-p.x,dz=verts.getZ(i)-p.z
    const d=(square?Math.max(Math.abs(dx),Math.abs(dz)):hypot(dx,dz))/radius
    if(d>=1)continue
-   const weight=(1-d*d)**2*strength,old=heights[i]
+   const falloff=Math.max(0,(d-hardness)/(1-hardness))
+   const weight=(1-falloff*falloff)**2*strength,old=heights[i]
+   if(tool==='terrace'){
+    const target=tiers?altitude-.22*Math.floor(d*4):altitude
+    sea.sculpt(i,old+Math.min(1,(1-falloff)*6)*(target-old))
+    continue
+   }
    if(tool==='tamp'){
     if(sea.tamp(i,weight)&&action)action.packed=true
    }else if(level){
     const target=action?.start?.y??p.y
-    sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5*strength))
+    sea.sculpt(i,old+(target-old)*Math.min(1,(1-falloff)*5*strength))
    }else if(tool==='smooth'){
     let total=0
     for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[clamp(z+j,board?.margin||0,N-1-(board?.margin||0))*N+clamp(x+k,0,N-1)]
-    sea.sculpt(i,old+weight*(total/25-copy[i]))
-   }else sea.sculpt(i,clamp(old+weight*(tool==='add'?.105:-.105),-.95,2))
+    sea.sculpt(i,old+Math.min(1,weight)*(total/25-copy[i]))
+   }else{
+    sea.sculpt(i,clamp(old+weight*(tool==='add'?.105:-.105),-.95,2))
+    if(tool==='add')sea.mix(i,material,.68*weight)
+   }
 
   }
  }
@@ -788,8 +802,8 @@ function preview(p){
   }
   scene.add(ghost)
  }else if(tool!=='orbit'){
-  ring.geometry=tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
-  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:.68*size)
+  ring.geometry=tool!=='stamp'&&tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
+  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:tool==='stamp'?.95*size:tool==='terrace'?1.15*size:.68*size)
   ring.material.color.setHex(tool==='erase'?0xff6945:0xffffff)
   ring.visible=true
  }
@@ -799,6 +813,7 @@ function sculpt(p){
  const steps=Math.max(1,Math.ceil(hypot(a.x-p.x,a.z-p.z)/(.19*size)))
  for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
  action.last=p;action.changed=true
+ if(['add','dig','terrace'].includes(tool))effects.scatter(p)
  if(tool==='tamp')updateWater()
  else{updateGround();follow()}
 }
@@ -820,7 +835,7 @@ canvas.onpointerdown=e=>{
  const p=hit(e)
  action={start:p,before:snapshot()}
  preview(p)
- if(p&&['add','dig','smooth','tamp'].includes(tool))sculpt(p)
+ if(p&&['add','dig','smooth','tamp','terrace'].includes(tool))sculpt(p)
 }
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)){
@@ -858,6 +873,10 @@ function end(e){
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
   else if(a.changed){remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
   else if(a.start&&p){
+   if(tool==='stamp'){
+    if(stamp(p)){effects.scatter(p);remember(a.before)}
+    action=null;hidePreview();return
+   }
    if(tool==='bucket'){
     const i=Math.round((p.z+8)/step)*N+Math.round((p.x+8)/step)
     if(sea.transfer(i)){updateWater();remember(a.before);bucketHint()}
@@ -955,7 +974,7 @@ function frame(t){
   if(eroded){updateGround();follow()}
   else if(flowed)updateWater()
  }
- animateLife(elapsed,dt)
+ animateLife(elapsed,dt);effects.tick(dt)
  water.material.uniforms.t.value=elapsed
  renderer.render(scene,camera)
  requestAnimationFrame(frame)

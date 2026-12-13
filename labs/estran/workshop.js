@@ -1,9 +1,10 @@
 'use strict'
 const groups=[
- ['Sable','add','dig','smooth','tamp','bucket','ditch'],
+ ['Sable','add','dig','smooth','tamp','terrace','stamp'],
  ['Bâtir','tower','wall','curve','gate','stairs','flag'],
  ['Ouvrages','bridge','canal','tunnel','lock','switcher'],
- ['Éditer','move','copy','erase','orbit']
+ ['Éditer','move','copy','erase','orbit'],
+ ['Eau','bucket','ditch']
 ]
 const spans=['wall','curve','bridge','canal','tunnel','lock']
 const picking=['move','copy','switcher','erase']
@@ -48,7 +49,7 @@ function category(id){
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
  $('footer').classList.remove('mini')
  $('#collapse').textContent='↓';$('#collapse').setAttribute('aria-label','Masquer les outils')
- const hints={curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Touche une écluse',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
+ const hints={terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Touche une écluse',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
  if(hints[id])$('#hint').textContent=hints[id]
  for(const label of $('#tuning').querySelectorAll('[data-for]'))label.hidden=!label.dataset.for.split(' ').includes(id)
  $('#adjust').hidden=!$('#tuning [data-for]:not([hidden])')

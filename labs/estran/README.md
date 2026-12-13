@@ -1,4 +1,4 @@
-# Estran 2.0 · Atelier de sable
+# Estran 2.1 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 

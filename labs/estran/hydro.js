@@ -7,7 +7,7 @@ class Shore {
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
-  this.pipes=[];this.compaction=grid();this.depth=grid();this.moisture=grid()
+  this.pipes=[];this.mud=grid();this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
   this.direction='all';this.drag=.94;this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
@@ -75,6 +75,8 @@ class Shore {
   this.drag=state.drag??.94
   this.waveTime=state.waveTime??0
   this.bucket=state.bucket??0
+  if(state.mud?.length===depth.length)this.mud.set(state.mud)
+  else this.mud.fill(0)
   if(state.compaction?.length===depth.length)this.compaction.set(state.compaction)
   else this.compaction.fill(0)
   this.east.fill(0);this.south.fill(0)
@@ -133,6 +135,12 @@ class Shore {
   }
   return true
  }
+ mix(i,material,fraction){
+  if(material==='local')return
+  const amount=Math.min(1,fraction)
+  this.mud[i]+=((material==='mud'?1:0)-this.mud[i])*amount
+  this.moisture[i]+=((material==='dry'?0:material==='wet'?.78:1)-this.moisture[i])*amount
+ }
  tamp(i,weight){
   const wet=this.moisture[i]
   if(wet<.12||this.depth[i]>.025||this.blocked[i])return false
@@ -144,7 +152,7 @@ class Shore {
   return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket,direction:this.direction,drag:this.drag}
  }
  snapshot(){
-  return {...this.settings(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
+  return {...this.settings(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
@@ -261,7 +269,7 @@ class Shore {
     const limit=this.spill[i]===Infinity?bed[i]+.85:this.spill[i]
     depth[i]+=Math.min(.0018*rain,Math.max(0,limit-bed[i]-depth[i]))
    }
-   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006*drying,Math.min(.55*rain,moisture[i]+.025))
+   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006*drying/(1+this.mud[i]*2),Math.min(.55*rain,moisture[i]+.025))
    if(this.compaction[i]>0){
     const wear=depth[i]>.025?.018:moisture[i]<.12?.002*drying:0
     this.compaction[i]=Math.max(0,this.compaction[i]-wear)
@@ -274,7 +282,7 @@ class Shore {
     for(const k of [i-1,i+1,i-n,i+n]){
      if(!this.blocked[k]&&bed[k]<bed[low])low=k
     }
-    const excess=bed[i]-bed[low]-(.079+.12*moisture[i]+.23*this.compaction[i])
+    const excess=bed[i]-bed[low]-(.079+.12*moisture[i]*(1-.86*this.mud[i])+.23*this.compaction[i])
     if(excess>.0001){
      const slide=Math.min(.012,excess*.24)
      bed[i]-=slide;bed[low]+=slide
@@ -289,7 +297,7 @@ class Shore {
    if(i===j||bed[i]-bed[j]<.023||bed[i]>bed[j]+depth[j]+.074)continue
    const speed=Math.abs(east[j])+Math.abs(south[j])+Math.abs(east[i])+Math.abs(south[i])
    if(speed<.000015)continue
-   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])
+   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1+this.mud[i])
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }
