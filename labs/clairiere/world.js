@@ -13,7 +13,7 @@ sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:90})
 sun.shadow.mapSize.set(2048,2048)
 sun.shadow.bias=-.0002;sun.shadow.normalBias=.027
-sun.shadow.radius=3.1
+sun.shadow.radius=4.2
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.shadowMap.autoUpdate=false
 const N=145,half=18,groundGeo=new T.PlaneGeometry(36,36,N-1,N-1).rotateX(-PI/2)
@@ -109,12 +109,12 @@ function terrain(){
  seed=72
  for(let i=0;i<N*N;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=state.h[i]
-  pos.setY(i,h)
+  pos.setY(i,state.outline?max(-.18,h):h)
   color.copy(tint).multiplyScalar(.91+.15*sin(x*1.6+sin(z*2))*cos(z*.68)+rand()*.12)
   if(h<.27)color.lerp(new T.Color(0xe4c181),clamp((.27-h)*5,0,1))
   colors.setXYZ(i,color.r,color.g,color.b)
  }
- closeRim(tint)
+ cutLand();closeRim(tint)
  pos.needsUpdate=colors.needsUpdate=true
  groundGeo.computeVertexNormals();groundGeo.computeBoundingSphere()
  dirty=true
@@ -142,7 +142,11 @@ function tree(x,z,w,pine=false){
  if(h<0)return
  origin(x,h,z)
  const leaf=[0x92b955,0x779946,0xe9943d,0xc3d3cc][state.season]
- part('post',0x76513c,0,w,0,.146*w,2.2*w,.146*w)
+ part('post',0x76513c,0,w,0,.146*w,2.2*w,.146*w,-.16*sin(x+z))
+ if(!low&&hypot(x,z)<13)for(let k=0;k<5;k++){
+  const a=k*1.257+x
+  part('post',0x815b42,.25*w*sin(a),.04*w,.25*w*cos(a),.09*w,.64*w,.09*w,0,a,1.93)
+ }
  if(pine||state.biome===2){
   for(let i=0;i<6;i++){
    const radius=w*(1.09-.133*i),y=(1.34+.42*i)*w
@@ -163,10 +167,10 @@ function tree(x,z,w,pine=false){
   for(let i=0;i<7;i++){
    const a=i*2.4,r=i?.65+rand()*.41:0,s=w*(.71+rand()*.53)
    const tone=i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c
-   const u=r*w*cos(a),v=w*(i?1.98+rand()*1.14:3.33+.36*sin(x+z)),offset=r*w*sin(a)
+   const u=r*w*cos(a)+w*.39*sin(x+z),v=w*(i?1.98+rand()*1.14:3.33+.36*sin(x+z)),offset=r*w*sin(a)
    const light=color.set(tone).multiplyScalar(i?.77+.28*sin(i*8):1.24).getHex()
    part('rock',light,u,v,offset,s*.82,s*.79,s*.82,0,a)
-   part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s,s*.98,s,0,a)
+   part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s*1.08,s*(.76+.22*cos(a)),s,.27*sin(a),a)
   }
  }
 }
@@ -188,17 +192,18 @@ function border(){
  }
  seed=561
  origin()
- for(let i=0;i<130;i++){
+ for(let i=0;i<130&&!state.outline;i++){
   const a=rand()*tau,r=20+rand()*11
   ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-2,sin(a)*r,7,3+rand()*2.9,7)
  }
- for(let i=0;i<185;i++){
+ for(let i=0;i<185&&!state.outline;i++){
   const x=rand()*35-17.5,z=rand()*35-17.5
   if(hypot(x,z)>12.5&&!(z>7&&x>-5&&x<14))tree(x,z,.58+rand()*.64,i%3===0)
  }
  origin()
  for(let i=0;i<(low?1800:7000);i++){
   const x=rand()*30-15,z=rand()*30-15,y=height(x,z)
+  if(!inside(x,z))continue
   if(y<0){
    if(y>-.38&&i%3===0){
     ball(0x82a34e,x,.023,z,.17,.028,.16)

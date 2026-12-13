@@ -4,18 +4,18 @@ let yaw=.48,pitch=.63,zoom=18,cx=0,cz=0,tool='Vue',kind='',size=1,roof=0,selecte
 let deferred=false,petal='Prairie'
 const tools={
  Vue:['Glisse pour tourner · Pince pour zoomer'],
- Bâtir:['Touche ou étire au sol',...plans],
- Mur:['Dessine un rempart','Droit','Courbe','Clôture'],
- Tracer:['Trace entre les arbres et les murs','Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'],
- Jardin:['Touche ou glisse pour semer','Arbre','Sapin','Fleurs','Rocher','Mouton',...greens,...extras],
+ Bâtir:['Touche ou étire au sol',...plans,'Tracé libre','Surprise'],
+ Mur:['Dessine un rempart','Droit','Courbe','Fortifié','Clôture'],
+ Tracer:['Trace entre les arbres et les murs','Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel','Ruisseau'],
+ Jardin:['Touche ou glisse pour semer','Arbre','Sapin','Fleurs','Rocher','Mouton','Poule','Cheval','Souche','Roseaux','Nénuphar',...greens,...extras],
  Relief:['Glisse pour modeler le sol','Monter','Creuser','Aplanir','Étang'],
- Ajuster:['Touche un bâtiment ou tire sur sa façade','Forme','Groupe','Pipette','Tirer','Fenêtre','Porte','Mur plein','Cheminée'],
+ Ajuster:['Touche un bâtiment ou tire sur sa façade','Forme','Groupe','Pipette','Enduit','Tirer','Fenêtre','Porte','Mur plein','Cheminée','Lucarne'],
  Effacer:['Touche une construction ou un arbre']
 }
 const copy=()=>JSON.stringify(state)
 function save(){
  clearTimeout(saveTimer)
- try{localStorage.setItem(key,copy())}
+ try{localStorage.setItem(key,filming?JSON.stringify({...state,season:filming.season}):copy())}
  catch{$('#status').textContent='Stockage indisponible sur cet appareil.'}
 }
 function record(before){
@@ -29,7 +29,9 @@ function updateHistory(){
 function travel(from,to){
  if(!from.length||action)return
  captureNext=true
+ const outline=JSON.stringify(state.outline)
  to.push(copy());state=JSON.parse(from.pop());load();save()
+ if(outline!==JSON.stringify(state.outline))center()
 }
 function resize(){
  const w=innerWidth,h=innerHeight,ratio=w/h
@@ -48,16 +50,16 @@ function view(){
  camera.position.set(cx+46*sin(yaw)*cos(pitch),1.2+46*sin(pitch),cz+46*cos(yaw)*cos(pitch))
  camera.lookAt(cx,1.2,cz);camera.updateProjectionMatrix();camera.updateMatrixWorld();dirty=true
 }
-function center(){yaw=.48;pitch=.63;zoom=18;cx=cz=0;view()}
+function center(){yaw=.48;pitch=.63;zoom=state.outline?islandZoom():18;cx=cz=0;view()}
 function light(){
  staleMirror=true;lights()
  const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather===2
  sun.position.set(26*cos(angle),max(6,29*sin(angle)),14)
  sun.intensity=day*(rain?.55:2.55)
  sun.color.set(0xffb875).lerp(color.set(0xffe6bc),clamp(sin(angle),0,1))
- ambient.intensity=.7+day*.83
- ambient.color.set(0x779ada).lerp(color.set(0xfff8e9),day)
- ambient.groundColor.set(0x666994).lerp(color.set(0xc0adbc),day)
+ ambient.intensity=.72+day*.9
+ ambient.color.set(0x779ada).lerp(color.set(0xfff1de),day)
+ ambient.groundColor.set(0x666994).lerp(color.set(0xf1ba96),day)
  material.color.set(rain?0xbfc6ce:0xffffff)
  glowMaterial.uniforms.strength.value=1-day
  if(halos)halos.visible=day<1
@@ -99,7 +101,7 @@ function settings(){
   l.append(label,input);el.append(l)
  }
  if(tools[tool].length>1)list('Outil',tools[tool].slice(1),kind,v=>{clearGroup();kind=v;selected=-1;settings()})
- if(tool==='Ajuster'&&kind!=='Forme')hint.textContent=kind==='Cheminée'?'Touche le toit du côté souhaité':'Touche une travée de la façade'
+ if(tool==='Ajuster'&&kind!=='Forme')hint.textContent=['Cheminée','Lucarne'].includes(kind)?'Touche le toit du côté souhaité':'Touche une travée de la façade'
  if(tool==='Bâtir'||o?.roof!=null){
   const shades=['Tuile','Ardoise','Chaume','Cuivre']
   list('Toiture',shades,shades[o?.roof??roof],v=>{
@@ -115,6 +117,7 @@ function settings(){
  }
  if(kind==='Fleurs')list('Fleurs',['Prairie','Coquelicots','Marguerites','Lavande','Boutons d’or'],petal,v=>petal=v)
  if(extras.includes(kind))hint.textContent=kind+' · Touche pour poser'
+ if(kind==='Ruisseau')hint.textContent='Trace en descendant la pente'
  if(kind==='Escalier')hint.textContent='Glisse du pied vers le palier'
  if(o){
   hint.textContent=o.kind+' · Glisse pour déplacer ou étirer'
@@ -126,13 +129,18 @@ function settings(){
    slider('Pilotis',0,2.5,o.lift||0,v=>{o.lift=v;rebuild()})
   }
   if(o.kind==='Escalier')slider('Palier',0,4,o.rise??1.2,v=>{o.rise=v;rebuild()})
-  const options=o.kind==='Escalier'?{noRail:'Rampe',wood:'Bois'}:{blind:'Fenêtres',closed:'Porte',noChimney:'Cheminée',noIvy:'Lierre',balcony:'Balcon',jetty:'Encorbellement',wood:'Bois'}
+  const options=o.kind==='Escalier'?{noRail:'Rampe',wood:'Bois'}:{blind:'Fenêtres',closed:'Porte',noChimney:'Cheminée',noIvy:'Lierre',balcony:'Balcon',jetty:'Encorbellement',wood:'Bois',frame:'Colombages',gallery:'Galerie',deck:'Terrasse'}
   for(const [id,title] of Object.entries(options)){
    if(!['Maison','Escalier'].includes(o.kind)&&!(o.kind==='Tour'&&id==='blind'))continue
-   const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(['balcony','jetty','wood'].includes(id)?!!o[id]:!o[id]))
+   const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(['balcony','jetty','wood','frame','gallery','deck'].includes(id)?!!o[id]:!o[id]))
    b.onclick=()=>{const before=copy();o[id]=!o[id];if(id==='blind'||id==='closed'){delete o.openings;delete o.placements;o.pair=false}record(before);rebuild();settings()};el.append(b)
   }
  }else if(!['Vue','Ajuster','Effacer'].includes(tool))slider(tool==='Relief'?'Rayon':'Taille',.55,1.9,size,v=>size=v)
+ if(kind==='Enduit'){
+  list('Matière',Object.keys(finishes),paint,v=>paint=v)
+  hint.textContent='Touche une façade pour changer sa matière'
+ }
+ if(kind==='Tracé libre')hint.textContent='Dessine une rangée de maisons reliées'
  if(kind==='Groupe')groupPanel(el,hint)
  if(kind==='Pipette')hint.textContent='Touche le bâtiment dont tu veux reprendre l’aspect'
  if(kind==='Tirer')hint.textContent='Monte la porte ou le toit · Descends la fenêtre'
@@ -173,6 +181,7 @@ function photo(){
 }
 $('#photo').onclick=photo
 window.onkeydown=e=>{
+ if(filming){if(e.key==='Escape')stopPanorama();return}
  if(action||$('dialog[open]')||e.target.matches('input,select'))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()}
  if(e.key==='Escape')choose('Vue')
@@ -185,7 +194,7 @@ function point(e){
 }
 let pickedPoint
 function pick(){
- const hits=ray.intersectObjects([...targets,...flock.filter(g=>g.visible)],true)
+ const hits=ray.intersectObjects([...targets,...farm.filter(g=>g.visible),...flock.filter(g=>g.visible)],true)
  for(const hit of hits){
   if(hit.object.parent.userData.sheep!=null)return hit.object.parent.userData.sheep
   const g=Object.values(groups).find(g=>g.mesh===hit.object)
@@ -219,12 +228,19 @@ function apply(p){
   else state.items.push({x,z,kind,w:size,a:0,...(kind==='Fleurs'?{petal}:{})})
   a.last=p
  }else if(tool==='Bâtir'){
+  if(kind==='Tracé libre'){
+   traceHouses(a,x,z);return
+  }
   if(kind!=='Maison')stack=false
-  const tower=kind.startsWith('Tour'),plan=tower?0:plans.indexOf(kind)
+  const tower=kind.startsWith('Tour'),plan=tower?0:max(0,plans.indexOf(kind))
   const stretch=hypot(dx,dz)>.44,w=tower?clamp(hypot(dx,dz)*2,1.85*size,5):stretch?clamp(abs(dx),1.65,8):3.6*size
   const d=stretch?clamp(abs(dz),1.65,8):2.9*size
-  const obj={...finish,form:profile,kind:tower?'Tour':'Maison',w:plan?max(w,5.7):w,d:plan?max(2.4,d):d,h:(tower?3.55:2.45)*size,a:0,roof,plan,style:selectedStyle,age,
+  const obj={...structuredClone(finish),form:profile,kind:tower?'Tour':'Maison',w:plan?max(w,5.7):w,d:plan?max(2.4,d):d,h:(tower?3.55:2.45)*size,a:0,roof,plan,style:selectedStyle,age,
    sides:kind==='Tour carrée'?4:kind==='Tour octogonale'?8:0,x:stretch&&!tower?x-dx/2:x-dx,z:stretch&&!tower?z-dz/2:z-dz}
+  if(kind==='Surprise'){
+   a.recipe??=recipe()
+   Object.assign(obj,a.recipe)
+  }
   // Join adjacent aligned rooms along shared eaves.
   if(snap&&!stack&&kind==='Maison')for(const q of state.items.slice(0,a.index)){
    if(q.kind!=='Maison'||q.plan||q.a!==0||abs(q.z-obj.z)>.65)continue
@@ -241,11 +257,12 @@ function apply(p){
   else if(hypot(x-l[0],z-l[1])>.36)points.push([x,z])
   else return
   if(tool==='Mur'&&snap)for(const q of volumes)if(q.kind==='Tour')for(const point of [points[0],points.at(-1)])if(hypot(q.x-point[0],q.z-point[1])<.43){point[0]=q.x;point[1]=q.z}
-  state.items[a.index]={kind:tool==='Mur'&&kind!=='Clôture'?'Mur':kind,points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
+  state.items[a.index]={kind:tool==='Mur'&&kind!=='Clôture'?'Mur':kind,points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{curved:kind==='Courbe'||kind==='Fortifié',fort:kind==='Fortifié',h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
  }else if(tool==='Ajuster'){
   if(a.batch){moveGroup(dx,dz);return}
   const q=a.original,o=state.items[selected]
   if(!q||hypot(dx,dz)<.08)return
+  if(state.outline&&!movable([shifted(q,dx,dz)]))return
   if(q.kind==='Maison'&&a.side){
    const {axis,sign}=a.side,c=cos(q.a),s=sin(q.a)
    const change=axis==='w'?dx*c-dz*s:dx*s+dz*c
@@ -255,7 +272,7 @@ function apply(p){
   }else if(q.points)o.points=q.points.map(([u,v])=>[u+dx,v+dz])
   else{o.x=x-a.p.x+q.x;o.z=z-a.p.z+q.z}
  }
- if(tool!=='Relief')deferred=dirty=true
+ deferred=dirty=true
  a.changed=true
 }
 function cancel(){
@@ -274,6 +291,16 @@ canvas.onpointerdown=e=>{
  if(tool==='Effacer'||tool==='Ajuster'){
   const i=pick()
   if(tool==='Effacer'){action.erase=i;return}
+  if(kind==='Enduit'){
+   const house=state.items[i]
+   if(house?.kind==='Maison'){
+    const [u,v]=relativeTo(volumes.find(q=>q.id===i&&!q.wing),pickedPoint.x,pickedPoint.z)
+    const edge=abs(u/house.w)>abs(v/house.d)?(u>0?1:3):(v>0?0:2)
+    house.faces??={};house.faces[edge]=paint
+    record(action.before);rebuild()
+   }
+   action=null;return
+  }
   if(kind==='Groupe'){beginGroup(i,p);return}
   if(kind==='Pipette'){sample(state.items[i]);action=null;return}
   if(kind==='Tirer'){
@@ -285,7 +312,8 @@ canvas.onpointerdown=e=>{
    const o=state.items[i]
    if(o?.kind==='Maison'){
     const v=pickedPoint.clone().sub(new T.Vector3(o.x,wallBase(o)+(o.lift||0)+(o.onTop||0),o.z)).applyAxisAngle(new T.Vector3(0,1,0),-o.a)
-    if(kind==='Cheminée'){o.leftChimney=v.x<0;o.noChimney=false}
+    if(kind==='Cheminée'){o.chimney=clamp(v.x/o.w,-.38,.38);o.noChimney=false}
+    else if(kind==='Lucarne')o.dormer=clamp(v.x/o.w,-.35,.35)
     else{
      const n=max(1,Math.floor(o.w/1.26)),slot=clamp(Math.floor((v.x/o.w+.5)*n),0,n-1)
      o.openings??={}
@@ -348,7 +376,7 @@ function end(e){
  if(!pointers.delete(e.pointerId)||!action)return
  if(action.camera&&pointers.size){action.camera=gesture();return}
  if(e.type!=='pointerup'){cancel();return}
- if(!action.camera&&['Mur','Tracer'].includes(tool)){
+ if(!action.camera&&(['Mur','Tracer'].includes(tool)||kind==='Tracé libre')){
   const p=point(e)
   if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p)
  }
@@ -368,9 +396,10 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),5,39);view()}
 canvas.ondblclick=e=>{if(tool==='Vue'){const p=point(e);if(p){cx=p.x;cz=p.z;view()}}}
 window.onresize=resize
-window.onpagehide=()=>{cancel();save()}
+window.onpagehide=()=>{stopPanorama();cancel();save()}
 try{state=JSON.parse(localStorage.getItem(key))}catch{}
 if(state?.h?.length!==N*N)fresh()
+if(state.outline)center()
 load();resize()
 const life=new T.Group()
 scene.add(life)
@@ -450,13 +479,13 @@ function stroll(t){
     distance=-1
    }else distance-=l
   })
-  g.visible=true;i++
+  g.visible=state.time>6+i*.18&&state.time<21-i*.22;i++
  }
  for(;i<walkers.length;i++)walkers[i].visible=false
 }
 function animate(t){
  turnMills(t);wildlife(t);atmosphere(t);placeHandles();breeze.value=t*1.36;rippleTime.value=t
- stroll(t)
+ stroll(t);daily(t)
  let n=0
  for(const [index,o] of state.items.entries())if(o.kind==='Mouton'){
   const g=flock[n]??=animal()
@@ -467,7 +496,7 @@ function animate(t){
  for(const p of smoke)for(let k=0;k<4;k++){
   if(j===puffs.length){const puff=new T.Mesh(shapes.soft,mist);life.add(puff);puffs.push(puff)}
   const m=puffs[j++],f=(t*.24+k/4)%1
-  m.visible=true;m.position.copy(p);m.position.y+=f*2.7;m.position.x+=f*f*1.7
+  m.visible=true;m.position.copy(p);m.position.y+=f*2.7;m.position.x+=f*f*(1.3+.78*sin(t*.4));m.position.z+=f*f*.51*cos(t*.62)
   m.scale.setScalar(.23*sin(f*PI)+.05)
  }
  for(;j<puffs.length;j++)puffs[j].visible=false
@@ -485,7 +514,7 @@ let last=0,clock=0
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 function frame(now){
  requestAnimationFrame(frame)
- if(document.hidden||(!dirty&&!walkKeys.size&&(still.matches&&!state.cycle||now-last<(low?55:33))))return
+ if(document.hidden||(!dirty&&!walkKeys.size&&((!filming&&still.matches&&!state.cycle)||now-last<(low?55:33))))return
  if(deferred)rebuild()
  const dt=min((now-last)/1000,.1);last=now
  if(state.cycle){
@@ -493,6 +522,7 @@ function frame(now){
   if(clock>.45){light();$('#time').value=state.time;clock=0}
   clock+=dt
  }
+ if(filming)panorama(dt)
  if(walking)stepCamera(dt)
  animate(still.matches?0:now/1000);painter();milestone();dirty=false
 }

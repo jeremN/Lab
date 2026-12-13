@@ -27,7 +27,7 @@ function walk(enable){
   $('#book').close();choose('Vue')
   walkX=clamp(cx+sin(yaw)*6,-16,16);walkZ=clamp(cz+cos(yaw)*6,-16,16)
   heading=yaw;tilt=.09;stepCamera(0)
- }else view()
+ }else{light();view()}
 }
 $('#walk').onclick=()=>walk(true)
 $('#exitWalk').onclick=()=>walk(false)
@@ -77,7 +77,7 @@ function readVillage(data){
  check(data.format==='clairiere-2'&&Array.isArray(s.h)&&s.h.length===N*N&&s.h.every(h=>number(h,-3,8)))
  check(Array.isArray(s.items)&&s.items.length<=1800&&number(s.time,0,24))
  for(const [k,v] of [['weather',2],['season',3],['biome',2]])check(Number.isInteger(s[k])&&number(s[k],0,v))
- const lineTypes=['Chemin','Pavés','Pont','Escalier','Pont couvert','Tunnel','Mur','Clôture']
+ const lineTypes=['Chemin','Pavés','Pont','Escalier','Pont couvert','Tunnel','Ruisseau','Mur','Clôture']
  let length=0,cost=0
  const items=s.items.map(q=>{
   const {kind}=q
@@ -101,6 +101,12 @@ function readVillage(data){
    check([0,4,8].includes(q.sides??0)&&[0,1,2,3].includes(q.plan??0))
    check(!q.style||Object.hasOwn(styles,q.style))
    Object.assign(o,{roof:q.roof,d:depth,style:q.style||'Vallon',sides:q.sides||0,plan:q.plan||0,form:forms.includes(q.form)?q.form:forms[0]})
+   if(q.faces){
+    o.faces={}
+    for(const [k,v] of Object.entries(q.faces)){
+     check(/^[0-3]$/.test(k)&&Object.hasOwn(finishes,v));o.faces[k]=v
+    }
+   }
    cost+=o.w*o.d*(1+o.plan)
    for(const [key,value] of Object.entries(q.openings||{})){
     check(/^-?1,[0-9]{1,3}$/.test(key)&&['Porte','Fenêtre','Mur plein'].includes(value))
@@ -109,15 +115,23 @@ function readVillage(data){
     if(p){check(number(p.u,-10,10)&&number(p.v,-10,10));o.placements??={};o.placements[key]={u:p.u,v:p.v}}
    }
   }
-  for(const name of ['noRail','wood','blind','closed','noChimney','noIvy','leftChimney','balcony','jetty','pair','arch','back'])if(q[name]===true)o[name]=true
-  for(const [k,a,b] of [['slope',.4,1.6],['bow',-.7,.7],['levels',0,4],['lift',0,3],['onTop',-5,35],['age',0,1],['density',1,3],['rise',0,4],['eave',0,.7]]){
+  for(const name of ['curved','fort','gallery','frame','deck','noRail','wood','blind','closed','noChimney','noIvy','leftChimney','balcony','jetty','pair','arch','back'])if(q[name]===true)o[name]=true
+  for(const [k,a,b] of [['chimney',-.4,.4],['dormer',-.4,.4],['slope',.4,1.6],['bow',-.7,.7],['levels',0,4],['lift',0,3],['onTop',-5,35],['age',0,1],['density',1,3],['rise',0,4],['eave',0,.7]]){
    if(q[k]!=null){check(number(q[k],a,b));o[k]=q[k]}
   }
   if(typeof q.petal==='string')o.petal=q.petal.slice(0,30)
   return o
  })
  check(cost<2800)
- return {h:s.h,items,cycle:!!s.cycle,weather:s.weather,season:s.season,biome:s.biome,time:s.time}
+ const extra={}
+ if(s.outline){
+  check(Array.isArray(s.outline)&&s.outline.length>=3&&s.outline.length<=128&&s.outline.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>number(v,-18,18)))&&number(s.cliff,1,6))
+  extra.outline=s.outline;extra.cliff=s.cliff;extra.format=s.format===1?1:2
+ }
+ if(typeof s.code==='string'&&Number.isInteger(s.theme)&&number(s.theme,0,4)){
+  extra.code=s.code.slice(0,32);extra.theme=s.theme
+ }
+ return {...extra,h:s.h,items,cycle:!!s.cycle,weather:s.weather,season:s.season,biome:s.biome,time:s.time}
 }
 $('#export').onclick=()=>exportMap(copy())
 $('#import').onchange=async e=>{

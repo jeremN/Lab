@@ -18,3 +18,6 @@ function icon(name){
  const colors={t:'#8bc8bd',g:'#a9c876',y:'#f5c46e',w:'#fffdf3',r:'#e58460'}
  return '<svg viewBox="0 0 32 32" aria-hidden="true">'+icons[name].map(p=>'<path fill="'+(colors[p[0]]||'none')+'" d="'+p.slice(p.indexOf('M'))+'"/>').join('')+'</svg>'
 }
+icons.Tourner=['tM6 17A10 10 0 1 1 15 26L16 22A6 6 0 1 0 10 17L14 17L8 24L2 17Z']
+icons.Miroir=['yM12 6L3 25H12Z','tM20 6L29 25H20Z','M16 3V29']
+icons.Dupliquer=['tM5 6H19V21H5Z','wM12 12H27V27H12Z','M16 20H23M19 16V24']

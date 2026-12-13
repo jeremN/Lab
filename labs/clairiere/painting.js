@@ -60,7 +60,7 @@ bough.onBeforeCompile=foliage.onBeforeCompile=shader=>{
  shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
  float gust=windTime+instanceMatrix[3].x*.91+instanceMatrix[3].z*.56;
- transformed.x+=.048*sin(gust+position.y)*(.5+position.y);
+ transformed.x+=(.055+.042*sin(gust*.49))*sin(gust+position.y)*(.5+position.y);
  `)
 }
 // Rounded arrises catch fine strips of sunlight on blocks, trim and tiles.
@@ -110,7 +110,7 @@ const painter=(()=>{
  const supported=renderer.capabilities.isWebGL2
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
  let target
- const u={picture:{value:null},depthMap:{value:null},px:{value:new T.Vector2()},scale:{value:1},focus:{value:46},mist:{value:0},dof:{value:1},gold:{value:0},shift:{value:0}}
+ const u={island:{value:0},picture:{value:null},depthMap:{value:null},px:{value:new T.Vector2()},scale:{value:1},focus:{value:46},mist:{value:0},dof:{value:1},gold:{value:0},shift:{value:0}}
  const ink=new T.ShaderMaterial({
   uniforms:u,depthWrite:false,depthTest:false,
   vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -118,7 +118,7 @@ const painter=(()=>{
   varying vec2 st;
   uniform sampler2D picture,depthMap;
   uniform vec2 px;
-  uniform float scale,focus,gold,shift,dof,mist;
+  uniform float island,scale,focus,gold,shift,dof,mist;
   float depth(vec2 p){return texture2D(depthMap,p).x*179.9+.1;}
   float mask(float d,float r){
    return clamp(d/(r+.01),-1.,1.)*(1.-smoothstep(.35,1.6,abs(d)));
@@ -141,15 +141,30 @@ const painter=(()=>{
    }
    blur*=.125;
    col=mix(col,blur,.19+.72*fuzz);
-   col*=1.-min(.46,ao*.079)*vec3(.97,1.,.96);
+   col*=1.-min(.57,ao*.103)*vec3(.89,1.,.84);
    col+=max(blur-.58,vec3(0.))*.19;
    col=pow(max(col,vec3(0.)),vec3(.96,.974,1.01));
    col+=vec3(.009,.013,.024)*(1.-col);
    col*=1.04-.28*dot(st-.5,st-.5);
    float ray=st.x+st.y*.46+shift;
    float shaft=pow(.5+.5*sin(ray*23.+sin(ray*39.)),5.)+.25*pow(.5+.5*sin(ray*84.),4.);
-   col+=vec3(1.,.75,.41)*gold*shaft*st.y*.098;
+   // Integrate drifting haze along the visible portion of each ray.
+   float veil=0.;
+   for(int i=0;i<5;i++){
+    float f=(float(i)+noise)*.2;
+    vec2 p=st*6.+vec2(.31,-.42)*f*max(z-31.,0.);
+    veil+=.2*smoothstep(.15,.95,.6+.24*sin(p.x+shift*53.)+.23*cos(p.y+p.x*.7));
+   }
+   veil*=smoothstep(32.,53.,z);
+   col+=vec3(1.,.78,.49)*gold*shaft*(.38+st.y)*(.053+.18*veil);
+   col=mix(col,vec3(.98,.85,.77),mist*veil*.34);
    col=mix(col,vec3(.98,.84,.71),mist*smoothstep(42.,54.,z)*.27);
+   if(island>.5&&z>170.){
+    vec3 sky=mix(vec3(1.,.84,.69),vec3(.39,.73,.81),smoothstep(.05,1.,st.y));
+    float lightness=clamp(texture2D(picture,st).r,0.,1.);
+    col=mix(vec3(.021,.036,.088),sky,lightness);
+    col+=.044*lightness*shaft*gold;
+   }
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.852,.60),.1*pow(st.y,3.)*col.r);
@@ -174,6 +189,7 @@ const painter=(()=>{
    u.picture.value=target.texture;u.depthMap.value=target.depthTexture
    u.px.value.set(1/w,1/h)
   }
+  u.island.value=state.outline?1:0
   u.scale.value=h/(camera.top*2)
   u.focus.value=46+Number($("#focus").value)
   u.dof.value=Number($('#blur').value)
@@ -281,4 +297,18 @@ function windowsAtDusk(){
   halos.frustumCulled=false;scene.add(halos)
  }
  halos.count=panes.count
+}
+
+// Pigment in world space keeps neighbouring blocks on the same wash.
+material.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 pigment;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ #include <project_vertex>
+ pigment=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`)
+ shader.fragmentShader='varying vec3 pigment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ vec3 cell=floor(pigment*29.);
+ float fleck=fract(52.982*fract(dot(cell,vec3(.06711,.005837,.093))));
+ float wash=sin(9.*pigment.y+sin(3.*pigment.x+pigment.z));
+ diffuseColor.rgb*=.99+.09*(fleck-.5)+.043*wash;
+ diffuseColor.rgb+=vec3(.026,.015,.007)*max(0.,-normalize(vNormal).y);`)
 }

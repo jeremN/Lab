@@ -179,6 +179,7 @@ function prop(o,id){
    const u=(i-2.5)*.56,y=1.69+.12*u*u
    box(timber,u,y,0,.6,.026,.026,u*.24)
    box([0xfff1de,0x79aabb,0xe69d91][i%3],u,y-.34,.035,.43,.68,.028,u*.13)
+   laundry.push([groups.box.mesh.count-1,local.clone()])
   }
  }else{
   const wind=kind==='Moulin à vent',y=wind?2.77:1.04

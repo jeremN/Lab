@@ -66,7 +66,11 @@ function shell(o,plaster,timber,stone){
    const broken=damage>0&&sin(i*.75+edge*2)>.98-damage*.9
    const cap=broken?top*(1-damage*(.51+.17*sin(i*7))):top
    if(cap<=start)continue
-   box(plaster,u,(start+cap)/2,v,step+.003,cap-start,.115,0,k)
+   const face=finishes[o.faces?.[edge]]
+   box(face||plaster,u,(start+cap)/2,v,step+.003,cap-start,.115,0,k)
+   if(face&&o.faces[edge]==='Pierre'&&!low){
+    for(let y=start+.28;y<cap-.08;y+=.32)block(i%2?0xbcb2a0:0xc9beab,u,y,v,step-.008,.302,.145,0,k)
+   }
    if(start<.31){
     const high=min(cap,.31)
     block(stone,u,(high+start)/2,v,step+.016,high-start,.212,0,k)
@@ -95,6 +99,9 @@ function tiles(o,tint,snow){
   const x=(i+.5)*dx-w/2,z=(j+.5)*dz-d/2
   const y=roofY(o,x,z)
   if(overlap(o,x,z,y,true))continue
+  if(o.near.length&&[[-dx,0],[dx,0],[0,dz],[0,-dz]].some(([u,v])=>overlap(o,x+u,z+v,roofY(o,x+u,z+v),true))){
+   block(snow?0xfffaf3:0x945541,x,y+.012,z,dx+.14,.29,dz+.13)
+  }
   const sy=(roofY(o,x,z+dz/2)-roofY(o,x,z-dz/2))/dz
   const sx=(roofY(o,x+dx/2,z)-roofY(o,x-dx/2,z))/dx
   const a=-Math.atan(sy),b=Math.atan(sx*cos(a))
@@ -145,7 +152,7 @@ function excavate(){
  if(stamp===tunnelStamp)return
  tunnelStamp=stamp
  const pos=groundGeo.attributes.position
- for(let i=0;i<N*N;i++)pos.setY(i,state.h[i])
+ for(let i=0;i<N*N;i++)pos.setY(i,state.outline?max(-.18,state.h[i]):state.h[i])
  for(const o of cuts){
   const [[x,z],[u,v]]=o.points,dx=u-x,dz=v-z
   for(let i=0;i<N*N;i++){
@@ -154,4 +161,53 @@ function excavate(){
   }
  }
  pos.needsUpdate=true;groundGeo.computeVertexNormals();groundGeo.computeBoundingSphere()
+}
+
+function roundWall(points){
+ const out=[points[0]]
+ for(let i=1;i<points.length-1;i++){
+  const p=points[i],a=points[i-1],b=points[i+1]
+  for(const q of [a,b])out.push(p.map((v,k)=>v+.28*(q[k]-v)))
+ }
+ out.push(points.at(-1))
+ return out
+}
+function cornerTowers(){
+ state.items.forEach((o,id)=>{
+  if(!o.fort||o.kind!=='Mur')return
+  const p=o.points
+  for(let i=0;i<p.length;i++){
+   const [x,z]=p[i],a=p[max(0,i-2)],b=p[min(p.length-1,i+2)]
+   if(i&&i<p.length-1&&(x-a[0])*(b[0]-x)+(z-a[1])*(b[1]-z)>.69*hypot(x-a[0],z-a[1])*hypot(b[0]-x,z-b[1]))continue
+   if(volumes.some(q=>q.kind==='Tour'&&hypot(q.x-x,q.z-z)<1.9))continue
+   const tower={kind:'Tour',x,z,w:1.55,h:o.h+1.04,a:0,roof:1,sides:8,floor:max(.09,height(x,z))}
+   collect(tower,id,styles.Vallon);building(tower,id,styles.Vallon)
+  }
+ })
+}
+function frontage(o,wood,roof){
+ const {w,h,d}=o
+ if(o.frame)for(const sign of [-1,1]){
+  const n=Math.ceil(w/1.35),span=w/n,z=sign*(d/2+.102)
+  for(let i=0;i<n;i++){
+   const x=(i+.5)*span-w/2
+   if(overlap(o,x,z,h-.36))continue
+   box(wood,x,h-.63,z,span+.02,.08,.105)
+   box(wood,x,h-.36,z,hypot(span,.51),.078,.104,Math.atan(.51/span)*(i%2?1:-1))
+  }
+ }
+ if(!o.gallery&&!o.deck)return
+ const reach=o.deck?2:1.2,n=Math.ceil(w/.21),y=o.gallery?min(h-.24,2.13):.76
+ for(let i=0;i<n;i++)box(i%2?0xbb8052:0xb27548,(i+.5)*w/n-w/2,.095,d/2+reach/2,w/n-.009,.13,reach)
+ for(const s of [-1,1]){
+  const x=s*(w/2-.09)
+  for(let i=0;i<3;i++)box(wood,x,.43,d/2+(i+.5)*reach/3,.09,.75,.09)
+  box(wood,x,.8,d/2+reach/2,.14,.12,reach)
+  box(wood,x,y/2-.29,d/2+reach-.1,.14,y+1,.14)
+ }
+ if(o.gallery){
+  box(wood,0,y-.06,d/2+reach-.1,w,.14,.14)
+  for(let j=0;j<5;j++)block(roof,0,y+.34-j*.075,d/2+(j+.5)*reach/5,w+.27,.14,reach/5+.13,0,0,.31)
+ }
+ for(let j=0;j<3;j++)box(wood,0,.08-j*.12,d/2+reach+.15+.29*j,min(w,1.46),.15,.33)
 }

@@ -35,7 +35,7 @@ function habitat(){
  meadows=state.items.filter(o=>['Fleurs','Jardin fleuri','Potager'].includes(o.kind))
  groves=state.items.filter(o=>['Arbre','Sapin'].includes(o.kind))
  waterSites=[]
- for(let i=0;i<state.h.length;i+=23)if(state.h[i]<-.33)waterSites.push([i%N/4-half,Math.floor(i/N)/4-half])
+ for(let i=0;i<state.h.length;i+=23)if(state.h[i]<-.33&&inside(i%N/4-half,Math.floor(i/N)/4-half))waterSites.push([i%N/4-half,Math.floor(i/N)/4-half])
 }
 function lights(){
  const panes=groups.windows
@@ -81,7 +81,7 @@ function wildlife(t){
   if(!g.visible)return
   const [x,z]=waterSites[Math.floor(waterSites.length*(i+1)/5)],a=t*.27+i
   let r=.98
-  while(r>.05&&height(x+r*cos(a),z+r*sin(a))>-.06)r*=.5
+  while(r>.05&&(!inside(x+r*cos(a),z+r*sin(a))||height(x+r*cos(a),z+r*sin(a))>-.06))r*=.5
   g.position.set(x+r*cos(a),.024*sin(t*2+i),z+r*sin(a))
   g.rotation.y=-a-PI/2
  })
@@ -100,7 +100,7 @@ function wildlife(t){
 function graze(g,o,t,i){
  const a=t*.22+i*32
  const x=o.x+sin(a)*1.12+.32*cos(a*3),z=o.z+cos(a*.77)*.95
- const u=height(x,z)>.1?x:o.x,v=height(x,z)>.1?z:o.z
+ const dry=height(x,z)>.1&&inside(x,z),u=dry?x:o.x,v=dry?z:o.z
  const walk=sin(a*1.9)>-.42
  if(g.userData.source!==o){g.position.set(o.x,0,o.z);g.userData.source=o}
  const dx=u-g.position.x,dz=v-g.position.z,dist=hypot(dx,dz)

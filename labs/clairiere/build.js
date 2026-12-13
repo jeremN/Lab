@@ -44,6 +44,7 @@ function building(o,id,[plaster,timber,stone,trim]){
   return
  }
  details(o)
+ frontage(o,timber,roof)
  shell(o,plaster,timber,stone)
  for(const sign of [-1,1]){
   for(const side of [-1,1])box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
@@ -97,9 +98,9 @@ function building(o,id,[plaster,timber,stone,trim]){
   }
  }
  tiles(o,roof,snow)
- if(w>3&&d>2&&age<.85&&(!o.form||o.form==='Deux pans')&&!overlap(o,w*.14,d*.36,h+d*gradient*.27,true)){
+ if(w>3&&d>2&&age<.85&&(!o.form||o.form==='Deux pans')&&!overlap(o,w*(o.dormer??.14),d*.36,h+d*gradient*.27,true)){
   // A projecting timber dormer with its own little roof.
-  const u=w*.14,v=d*.36,yy=h+d*gradient*.27
+  const u=w*(o.dormer??.14),v=d*.36,yy=h+d*gradient*.27
   box(plaster,u,yy-.24,v,.85,.96,.74)
   box(timber,u,yy-.21,v+.38,.58,.65,.08)
   box('lit',u,yy-.21,v+.425,.44,.49,.032)
@@ -110,12 +111,16 @@ function building(o,id,[plaster,timber,stone,trim]){
   }
  }
  if(!o.noChimney&&age<.94){
-  const u=w*(o.leftChimney?-.29:.23),v=-d*.19,top=roofY(o,u,0)+.58
+  const u=w*(o.chimney??(o.leftChimney?-.29:.23)),v=-d*.19,top=roofY(o,u,0)+.58
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
   for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
   block(trim,u,top,v,.58,.21,.58)
   box(timber,u,top+.115,v,.36,.04,.36)
   smoke.push(new T.Vector3(u,top+.17,v).applyMatrix4(base))
+ }
+ if(!o.noIvy&&age>.3)for(const side of [-1,1])for(let i=0;i<38;i++){
+  const t=i/38,u=side*(w/2+.088),v=clamp(-d*.36+t*.54*d+sin(11*t)*.17,-d/2,d/2)
+  if(!overlap(o,u,v,h*t))ball(i%2?0x658449:0x91ad52,u,h*t*age,v,.09,.13,.115)
  }
  if(!o.noIvy)for(let i=0;i<42;i++){
   const t=rand()
@@ -178,6 +183,8 @@ function path(o,id){
 // Locate crossings in world space so the opening also spans adjoining wall sections.
 function rampart(o,id,roads){
  const gates=[]
+ if(o.curved)o={...o,points:roundWall(o.points)}
+ let distance=0,nextMerlon=.14
  eachEdge(o,(x,z,c,s,len)=>{
   for(const road of roads)eachEdge(road,(u,v,a,b,l)=>{
    const det=c*b-s*a
@@ -190,6 +197,7 @@ function rampart(o,id,roads){
   const n=Math.ceil(len/.28)
   for(let i=0;i<n;i++){
    const t=(i+.5)*len/n,u=x+c*t,v=z+s*t,y=max(height(u,v),0)
+   distance+=len/n
    if(volumes.some(q=>q.kind==='Tour'&&footprintAt(q,u,v,-.07)))continue
    origin(u,y,v,-Math.atan2(s,c));owner=id
    let bottom=-1.05,top=o.h
@@ -206,7 +214,7 @@ function rampart(o,id,roads){
     block(tint,0,top-(j+.5)*step,0,len/n+.013,step-.006,.406+rand()*.028,.026*sin(j*9+i*3))
    }
    block(trim,0,top,0,len/n+.05,.14,.5)
-   if(i%3===0)block(stone,0,top+.18,0,.34,.34,.44)
+   if(distance>=nextMerlon){block(stone,0,top+.18,0,.34,.34,.44);nextMerlon+=clamp(o.h*.48,.6,1.02)}
    if(bottom>0)block(0xf7dfb4,0,bottom,0,len/n+.03,.21,.56)
    else if(i%2)box(0xaf967d,0,rand()*o.h*.8,0,.22,.12,.44)
   }
@@ -228,8 +236,8 @@ function rebuild(){
  for(const g of Object.values(groups))g.mesh.count=0
  smoke.length=0;targets.length=0
  border()
- millParts.length=0
- excavate();prepareVolumes()
+ millParts.length=laundry.length=0
+ excavate();prepareVolumes();cornerTowers()
  const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
  state.items.forEach((o,i)=>{
   seed=1+Math.floor(abs((o.x??0)*35643+(o.z??0)*79873))%2000000
@@ -243,7 +251,10 @@ function rebuild(){
    ball(0xaba197,.62*o.w,0,.18*o.w,o.w*.47,o.w*.34,o.w*.35)
   }
   else if(o.kind==='Mur')rampart(o,i,roads)
-  else if(o.points)path(o,i)
+  else if(o.kind==='Ruisseau')brook(o,i)
+  else if(['Souche','Roseaux','Nénuphar'].includes(o.kind))shorePlant(o,i)
+  else if(['Poule','Cheval'].includes(o.kind))return
+  else if(o.points){path(o,i);verge(o,i)}
   else if(o.kind==='Maison'||o.kind==='Tour'){for(const q of volumes)if(q.id===i)building(q,i,q.styleColors)}
   else if(o.kind==='Mouton')return
   else{

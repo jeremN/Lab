@@ -79,3 +79,10 @@ button svg{pointer-events:none}
 #fold{pointer-events:auto;background:var(--paper);width:32px;height:32px;flex-shrink:0;border-radius:50%}
 #fold:before{content:'⌃'}
 #fold[aria-expanded=true]:before{display:block;transform:rotate(180deg)}
+#settings svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#sketch{position:static;width:100%;height:auto;max-height:30dvh;border-radius:20px;cursor:crosshair;background:#b9dbdb}
+#land input{min-width:0;max-width:45%;padding:7px;border-radius:12px;border:1px solid #879887}
+#land label{gap:6px}
+#stopFilm{position:fixed;left:16px;top:16px;background:var(--paper);padding:10px 18px;border-radius:32px}
+.cinema :is(header,footer,#handles){display:none}
+.cinema>canvas{pointer-events:none}

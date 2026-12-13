@@ -29,7 +29,7 @@ function shifted(q,dx,dz){
  return q.points?{...q,points:q.points.map(([x,z])=>[x+dx,z+dz])}:{...q,x:q.x+dx,z:q.z+dz}
 }
 function movable(items){
- return items.every(o=>(o.points||[anchor(o)]).every(([x,z])=>max(abs(x),abs(z))<=18))
+ return items.every(o=>(o.points||[anchor(o)]).every(([x,z])=>max(abs(x),abs(z))<=18&&inside(x,z)))
 }
 function placeStamp(p){
  const moved=stamp.map(o=>shifted(o,p.x,p.z))
@@ -60,10 +60,15 @@ function saveModel(){
 function control(parent,label,fn,active){
  const b=document.createElement('button');b.textContent=label;b.onclick=fn
  if(active!=null)b.setAttribute('aria-pressed',String(active))
+ if(icons[label]){b.innerHTML=icon(label);b.title=label;b.setAttribute('aria-label',label)}
  parent.append(b)
 }
 function groupPanel(el,hint){
  hint.textContent=stamp?'Touche le sol pour poser le modèle':selection.size?selection.size+' sélectionné(s) · Glisse pour déplacer':'Touche les éléments à regrouper'
+ if(stamp){
+  control(el,'Tourner',()=>turnStamp(false))
+  control(el,'Miroir',()=>turnStamp(true))
+ }
  if(selection.size){
   control(el,'Dupliquer',()=>{modelIndex=-1;stamp=template();settings()})
   control(el,'Conserver',saveModel)
@@ -108,7 +113,7 @@ function moveGroup(dx,dz){
 }
 function sample(o){
  if(!o?.kind||o.roof==null){$('#hint').textContent='Choisis une maison ou une tour';return}
- const keys=['style','age','form','slope','eave','bow','wood','jetty','noIvy','roof']
+ const keys=['style','age','form','slope','eave','bow','wood','jetty','noIvy','roof','faces','frame']
  finish=Object.fromEntries(keys.filter(k=>o[k]!=null).map(k=>[k,o[k]]))
  roof=o.roof;profile=o.form||forms[0];selectedStyle=o.style||'Vallon';age=o.age??.12
  choose('Bâtir')
@@ -159,4 +164,51 @@ function stackOn(o){
  o.w=min(o.w,support.w-.18);o.d=min(o.d,support.d-.18)
  o.x=support.x;o.z=support.z;o.a=support.a
  o.onTop=support.floor+support.h+.18-wallBase(o)
+}
+
+const finishes={Chaux:0xfff0cc,Argile:0xe8936f,Sauge:0x9cba9d,Azur:0x91b3c5,Pierre:0xb1a692,Bois:0xab7149,Région:null}
+let paint='Chaux'
+function recipe(){
+ const pick=list=>list[Math.floor(Math.random()*list.length)]
+ return {style:pick(Object.keys(styles)),form:pick(forms.slice(0,3)),roof:pick([0,1,2,3]),
+  frame:Math.random()<.6,gallery:Math.random()<.3,age:Math.random()*.54,h:1.88+Math.random()*1.76,slope:.68+Math.random()*.63}
+}
+function traceHouses(a,x,z){
+ const [u,v]=a.line.at(-1),d=hypot(x-u,z-v)
+ if(d<.1||a.line.length>48)return
+ const w=2.35*size
+ const o={kind:'Maison',x:(u+x)/2,z:(v+z)/2,w:max(1.54,d+.43),d:w,h:2.4*size,
+  a:-Math.atan2(z-v,x-u),roof,style:selectedStyle,age,form:profile,noChimney:a.line.length%3!==1}
+ state.items[a.index+a.line.length-1]=o
+ if(d>max(2,w))a.line.push([x,z])
+ a.changed=dirty=deferred=true
+}
+function turnStamp(mirror){
+ const map=([x,z])=>mirror?[-x,z]:[z,-x]
+ stamp=structuredClone(stamp)
+ for(const o of stamp){
+  if(o.points){o.points=o.points.map(map);continue}
+  ;[o.x,o.z]=map([o.x,o.z])
+  const a=o.a||0
+  o.a=mirror?-a:Math.atan2(cos(a),-sin(a))
+  if(mirror&&o.kind==='Maison'){
+   o.chimney=-(o.chimney??(o.leftChimney?-.29:.23))
+   o.dormer=-(o.dormer??.14)
+   if(o.faces){
+    const faces={}
+    for(const [k,v] of Object.entries(o.faces))faces[(4-k)%4]=v
+    o.faces=faces
+   }
+   const n=max(1,Math.floor(o.w/1.26))
+   for(const field of ['openings','placements'])if(o[field]){
+    const slots={}
+    for(const [key,value] of Object.entries(o[field])){
+     const [sign,i]=key.split(',')
+     slots[sign+','+max(0,n-1-i)]=field==='placements'?{...value,u:-value.u}:value
+    }
+    o[field]=slots
+   }
+  }
+ }
+ $('#hint').textContent=(mirror?'Miroir':'Quart de tour')+' · Touche le sol pour poser'
 }

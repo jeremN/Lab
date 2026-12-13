@@ -1,8 +1,29 @@
-# Clairière 2.0 · Le val aux hirondelles
+# Clairière 3.0 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## À essayer en 3.0
+
+Dans **Carnet → Mes villages**, conserve une copie du village courant. **Carnet → Paysages et dioramas** remplace la carte active. La flèche Annuler permet de revenir en arrière pendant la session.
+
+1. Choisis **Côte sauvage**, la graine **Bruyère** et le format **Île flottante**. Varie la hauteur de la falaise, puis crée le paysage.
+2. Pour une autre silhouette, choisis **Contour libre** et dessine une boucle sur le papier bleu. Les falaises suivent la grille du terrain. Les petites îles très étroites peuvent être vides. Toutes les constructions restent accessibles dans le format **Vallon**.
+3. Lance **Carnet → Voyage au fil des saisons** pour faire tourner la caméra. La saison change toutes les 14 secondes. **Atelier** ou **Échap** rétablit la vue et la saison initiales.
+
+La graine, le paysage, le format et la hauteur de falaise permettent de régénérer le terrain initial. Pour transmettre un contour personnel ou les modifications apportées au village, utilise **Exporter JSON**. Les cinq paysages sont Méditerranée, Vallée alpine, Côte sauvage, Forêt enchantée et Marais sur pilotis.
+
+### Construire et décorer
+
+- **Mur → Fortifié** arrondit le tracé et ajoute des tours aux extrémités et aux angles marqués. Les tours font partie du mur.
+- **Bâtir → Tracé libre** suit ton geste avec une rangée de volumes que tu peux ensuite modifier séparément. **Surprise** varie le toit, le style et les proportions.
+- **Ajuster → Enduit** applique une finition à la façade touchée. Avec **Forme**, essaie les colombages, la galerie ou la terrasse. **Cheminée** et **Lucarne** règlent la position le long du toit. La lucarne est visible sur les maisons à deux pans suffisamment grandes.
+- **Ajuster → Groupe** permet de pivoter et de retourner une copie ou un modèle avant sa pose. Le miroir inverse les positions, les orientations et les ouvertures principales. Certains détails procéduraux restent asymétriques.
+- **Tracer → Ruisseau** suit la pente et dessine une chute aux ruptures de niveau. L’eau reste décorative. Ajoute des roseaux, nénuphars et souches avec **Jardin**.
+- **Jardin** accueille les poules et chevaux. Approche le pointeur et observe les réactions. Les promeneurs empruntent les chemins pendant la journée et les lanternes réagissent à leur passage. Leurs déplacements sont des animations locales.
+
+Le rendu détaillé ajoute un ciel dégradé aux dioramas, de la brume calculée à partir de la profondeur et des ombres de contact. L’éclairage indirect est approximé par les couleurs du ciel et du sol.
 
 ## Visiter les Deux Moulins
 
