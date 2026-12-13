@@ -118,7 +118,8 @@ function createAmbiance(){
   windows.emissiveIntensity=night*1.6
   scene.fog.color.copy(skyLight.color).multiplyScalar(.85-.72*night)
   scene.fog.density=(.009+.012*rain)*Math.min(1,camera.aspect)
-  scene.background.copy(scene.fog.color)
+  if(board)scene.background.set(board.background)
+  else scene.background.copy(scene.fog.color)
   // Reuse the shadow map between small changes in sun direction.
   if(Math.abs(shadowAngle-angle)>.015){
    shadowAngle=angle

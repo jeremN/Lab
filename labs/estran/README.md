@@ -1,4 +1,4 @@
-# Estran 1.4.1 · Atelier de sable
+# Estran 1.5 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
@@ -9,6 +9,16 @@ Un îlot en 3D à modeler librement. Le menu en haut à droite permet de commenc
 - Tracer un mur en glissant entre deux points, même dans l’eau. Utiliser Tourner ou la touche R pour orienter une pièce.
 - Retirer une construction en la touchant avec l’outil Retirer. Annuler et rétablir avec les flèches ou Ctrl/Cmd Z et Maj Ctrl/Cmd Z.
 - Pour tourner autour de l’île, utiliser Caméra, le bouton droit ou deux doigts. Pour zoomer, pincer ou utiliser la molette.
+
+## Plages sur mesure
+
+Dans **Plages → Sur mesure**, choisir un carré, un paysage ou un plateau allongé. Les sept terrains de départ sont Sable plein, Côte, Rivière, Banc de sable, Atoll, Îlots et Mer ouverte. L’aperçu indique le relief et les zones basses à marée moyenne. Une cuvette isolée peut rester sèche dans la simulation.
+
+Pour démarrer à plat, choisir **Sable plein**, mettre le relief à zéro et laisser les décors désactivés. Creuser depuis le bord sous le niveau de la mer pour alimenter un canal. Les quatre côtés du plateau échangent de l’eau avec la mer. La grille de 161 colonnes comporte 161, 121 ou 81 rangées actives selon le format.
+
+La teinte du sable est visuelle. La graine détermine les variations du relief, du tracé et des décors. Elle n’a aucun effet sur le sable plat sans décor. Les sauvegardes et exports conservent la carte modelée, son format, sa teinte et le fond.
+
+Pour atteindre les coins, choisir **Caméra → Déplacer** ou maintenir Maj en glissant. Le bouton de recentrage rétablit la vue d’ensemble. En cours de geste, les outils s’effacent pour dégager la vue.
 
 ## Plages et sauvegardes
 

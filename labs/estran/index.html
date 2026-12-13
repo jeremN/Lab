@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran 1.4.1 · Atelier de sable</title>
+<title>Estran 1.5 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
@@ -53,6 +53,7 @@
 </dialog>
 <footer>
  <div id="options">
+ <select id="movement" aria-label="Mouvement de caméra" hidden><option value="rotate">Tourner</option><option value="pan">Déplacer</option></select>
  <select id="finish" aria-label="Finition" hidden><option value="soft">Adoucir</option><option value="level">Aplanir</option></select>
  <select id="palette" aria-label="Décoration" hidden>
   <option value="flag">Fanion</option><option value="palm">Palmier</option>
@@ -65,7 +66,21 @@
 <dialog id="library">
  <form method="dialog"><button aria-label="Fermer">×</button></form>
  <h2>Mes plages</h2>
- <div class="tabs"><button id="gallery">Créations</button><button id="explore">Explorer</button></div>
+ <div class="tabs"><button id="gallery">Créations</button><button id="explore">Explorer</button><button id="custom">Sur mesure</button></div>
+ <section id="editor" hidden>
+  <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
+  <div id="parameters">
+   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option></select></label>
+   <label>Format <select id="format"><option value="0">Carré</option><option value="20">Paysage</option><option value="40">Allongé</option></select></label>
+   <label>Sable <select id="tint"><option value="sand">Doré</option><option value="ivory">Ivoire</option><option value="rose">Rosé</option><option value="lava">Volcanique</option></select></label>
+   <label>Largeur <input id="breadth" type="range" min="25" max="95" value="60"></label>
+   <label>Relief <input type="range" id="relief" min="0" max="100" value="0"></label>
+   <label>Fond <input type="color" id="backdrop" value="#ebddbd"></label>
+   <label>Graine <input type="number" id="seed" min="0" max="99999" value="42"></label>
+   <label>Décors <input type="checkbox" id="trees"></label>
+  </div>
+  <div class="actions"><button id="randomize">Au hasard</button><button id="createBoard">Créer ma plage</button></div>
+ </section>
  <section id="files">
   <div class="saveRow"><input id="beachName" aria-label="Nom de la plage" maxlength="48" placeholder="Nom de la plage"><button id="keep">Sauvegarder</button></div>
   <div class="links"><button id="exportBeach">Exporter</button><button id="sendBeach" hidden>Partager</button><button id="loadBeach">Importer</button></div>
@@ -95,5 +110,5 @@
  <p>Tu peux annuler ces deux actions.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="library.js"></script><script src="estran.js"></script>
+<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="estran.js"></script>
 </body></html>

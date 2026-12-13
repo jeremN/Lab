@@ -48,16 +48,16 @@ function mapThumbnail(h){
 function readBeach(data){
  const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
  const grid=(v,a,b)=>Array.isArray(v)&&v.length===N*N&&v.every(x=>valid(x,a,b))
- const {h,items,water:w}=data
+ const {h,items,water:w}=data,board=boardSettings(data.board)
  if(data.format!=='estran-1'||!grid(h,-12,3)||!grid(w.depth,0,20)||!grid(w.moisture,0,1)||
     !valid(w.phase,-TAU,TAU)||!['auto','low','high','hold'].includes(w.mode)||typeof w.erosion!=='boolean'||
     !Array.isArray(items)||items.length>1500)throw Error()
  const clean=items.map(({kind,size,x,z,angle,flag=0,len=0,lift=0})=>{
-  if(!built.includes(kind)||!valid(size,.4,1.6)||!valid(x,-7,7)||!valid(z,-7,7)||!valid(angle,-1e6,1e6)||
-     !valid(len,0,34)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
+  if(!built.includes(kind)||!valid(size,.4,1.6)||!valid(x,-8,8)||!valid(z,-8,8)||!valid(angle,-1e6,1e6)||
+     !valid(len,0,44)||!valid(lift,0,4)||![0,red,0x0b969a].includes(flag))throw Error()
   return {kind,size,x,z,angle,flag,len,lift}
  })
- return {h,items:clean,water:{depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
+ return {board,h,items:clean,water:{depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')
@@ -81,6 +81,7 @@ function createLibrary(){
  function load(state,label){
   const before=snapshot()
   hidePreview();restore(state);remember(before)
+  $('#home').click()
   name.value=label
   modal.close()
  }
@@ -92,7 +93,19 @@ function createLibrary(){
   wrap.append(button);cards.append(wrap)
   return wrap
  }
+ const renderEditor=customEditor(load)
+ $('#custom').onclick=()=>{
+  revision++
+  $('#files').hidden=true
+  $('#editor').hidden=false
+  $('#custom').setAttribute('aria-pressed','true')
+  for(const id of ['gallery','explore'])$('#'+id).setAttribute('aria-pressed','false')
+  notice.textContent='La mer peut entrer par les bords creusés sous son niveau.'
+  cards.replaceChildren();renderEditor()
+ }
  async function show(explore,message=''){
+  $('#editor').hidden=true
+  $('#custom').setAttribute('aria-pressed','false')
   const id=++revision
   cards.replaceChildren()
   $('#files').hidden=explore

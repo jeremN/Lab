@@ -10,10 +10,23 @@ class Shore {
   this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
+  this.setBounds(0)
+ }
+ setBounds(margin){
+  const n=this.n,last=n-1-margin
+  this.margin=margin
+  this.spill=null
   this.rim=[]
-  for(let i=0;i<n;i++){
-   this.rim.push(i,n*(n-1)+i)
-   if(i>0&&i<n-1)this.rim.push(n*i,n*i+n-1)
+  for(let x=0;x<n;x++)this.rim.push(margin*n+x,last*n+x)
+  for(let y=margin+1;y<last;y++)this.rim.push(y*n,y*n+n-1)
+  this.clearWalls()
+ }
+ clearWalls(){
+  const start=this.n*this.margin
+  this.blocked.fill(0)
+  if(start){
+   this.blocked.fill(1,0,start)
+   this.blocked.fill(1,this.blocked.length-start)
   }
  }
  get level(){return .28*Math.sin(this.phase)}
@@ -23,7 +36,7 @@ class Shore {
   const {blocked,n,depth,east,south}=this
   const mid=(n-1)/2
   this.spill=null
-  blocked.fill(0)
+  this.clearWalls()
   for(const wall of items){
    if(wall.kind!=='wall')continue
    const c=Math.cos(wall.angle),s=Math.sin(wall.angle)

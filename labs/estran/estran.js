@@ -32,12 +32,7 @@ const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
 const waterVertices=surface.attributes.position
 const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
-for(let i=0;i<N*N;i++){
- if(i%N===0)waterVertices.setX(i,-100)
- if(i%N===N-1)waterVertices.setX(i,100)
- if(i<N)waterVertices.setZ(i,-100)
- if(i>=N*(N-1))waterVertices.setZ(i,100)
-}
+const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
  const x=verts.getX(i),z=verts.getZ(i),a=Math.atan2(z,x)
  const r=hypot(x*.94,z*1.07)+.21*sin(5*a+.6)+.14*sin(a*8)+.38*cos(a*3+1)
@@ -58,6 +53,7 @@ function height(x,z,field=heights){
 }
 const wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
 function updateWater(){
+ seaSides()
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
   let shore=0
@@ -73,6 +69,7 @@ function updateWater(){
  waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
 function updateGround(){
+ sandSides()
  for(let i=0;i<heights.length;i++)verts.setY(i,heights[i])
  verts.needsUpdate=true
  groundGeom.computeVertexNormals();groundGeom.computeBoundingSphere()
@@ -327,7 +324,7 @@ for(let i=0;i<3;i++){
  birds.push({g,wings});scene.add(g)
 }
 function walkable(x,z){
- if(hypot(x,z)>5.5||height(x,z,sea.depth)>.007)return false
+ if((board&&Math.abs(z)>7.8-board.margin*step)||hypot(x,z)>5.5||height(x,z,sea.depth)>.007)return false
  for(const o of objects){
   const dx=x-o.x,dz=z-o.z
   if(o.kind==='wall'){
@@ -395,7 +392,7 @@ function demo(){
 }
 let objects=[]
 const undo=[],redo=[],key='estran-v1'
-function snapshot(){return {h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
+function snapshot(){return {board,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){return Array.from(values,v=>Math.round(v*100000)/100000)}
 function controls(){
  $('#tide').value=sea.mode
@@ -408,7 +405,7 @@ function controls(){
 function save(){
  try{
   const water={phase:sea.phase,mode:sea.mode,erosion:sea.erosion,loose:sea.loose,depth:packed(sea.depth),moisture:packed(sea.moisture)}
-  localStorage.setItem(key,JSON.stringify({h:packed(heights),items:objects,water}))
+  localStorage.setItem(key,JSON.stringify({board,h:packed(heights),items:objects,water}))
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
@@ -439,7 +436,7 @@ function batchParts(){
  for(const {mesh} of batches){scene.remove(mesh);mesh.dispose()}
  batches.length=0
  const groups=new Map()
- for(const g of [...decor,...structures.children])for(const part of g.children){
+ for(const g of [...(board?[]:decor),...structures.children])for(const part of g.children){
   if(!part.isMesh||part===g.userData.banner)continue
   part.visible=true
   const key=part.geometry.id+'-'+part.material.id
@@ -472,13 +469,16 @@ function rebuild(){
  batchParts();follow()
 }
 function restore(state){
+ applyBoard(state.board)
  heights.set(state.h);objects=state.items.slice()
  sea.setWalls(objects,step);sea.reset(state.water);controls()
  updateGround();rebuild()
 }
 function travel(from,to){
  if(!from.length)return
+ const old=board?.margin
  to.push(snapshot());restore(from.pop());save()
+ if(old!==board?.margin)$('#home').click()
 }
 let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
@@ -517,7 +517,9 @@ const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacit
 const ring=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,depthTest:false}))
 const circleBrush=ring.geometry,squareBrush=new T.RingGeometry(.96*Math.SQRT2,Math.SQRT2,4,1,PI/4)
 ring.rotation.x=-PI/2;ring.renderOrder=10;scene.add(ring)
-let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=.63,distance=17.2
+function homeDistance(){return board?36-board.margin*.18:17.2}
+let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=board ? .76 : .63,distance=homeDistance()
+let centerX=0,centerZ=0
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
 function hidePreview(){ring.visible=false;if(ghost)ghost.visible=false}
 $('#finish').onchange=()=>{$('#hint').textContent=$('#finish').value==='level'?'Étire la hauteur de départ':'Glisse sur le sable'}
@@ -525,11 +527,12 @@ function choose(id){
  tool=id;hidePreview()
  const build=built.includes(id),decorating=decorations.includes(id)
  $('#finish').hidden=id!=='smooth'
+ $('#movement').hidden=id!=='orbit'
  palette.hidden=!decorating
  if(decorating)palette.value=id
  $('#size').hidden=id==='erase'||id==='orbit'
  $('#rotate').hidden=!decorating&&!['gate','stairs','wall'].includes(id)
- $('#hint').textContent=id==='orbit'?'Glisser pour tourner · Pincer pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
+ $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
  for(const b of $('#tools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id===(decorating?'flag':id)))
  canvas.style.cursor=id==='orbit'?'grab':'crosshair'
@@ -549,17 +552,18 @@ $('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
 $('#close').onclick=()=>$('#help').close()
 for(const id of ['clear','demo'])$('#'+id).onclick=()=>{
  const before=snapshot()
- restore({h:original,items:id==='demo'?demo():[]})
+ restore({h:original,items:id==='demo'?demo():[]});$('#home').click()
  remember(before);$('#help').close()
 }
 function cameraView(){
  const d=distance*Math.max(1,.98/camera.aspect)
- camera.position.set(d*sin(yaw)*cos(pitch),d*sin(pitch)+.67,d*cos(yaw)*cos(pitch))
- camera.lookAt(0,.67,0);camera.updateMatrixWorld()
+ const y=board ? .5-1.6*clamp((distance-15)/20,0,1):.67
+ camera.position.set(centerX+d*sin(yaw)*cos(pitch),d*sin(pitch)+y,centerZ+d*cos(yaw)*cos(pitch))
+ camera.lookAt(centerX,y,centerZ);camera.updateMatrixWorld()
  hidePreview()
 }
-$('#home').onclick=()=>{yaw=.44;pitch=.63;distance=17.2;cameraView()}
-function zoom(f){distance=clamp(distance*f,6,30);cameraView()}
+$('#home').onclick=()=>{centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
+function zoom(f){distance=clamp(distance*f,6,board?44:30);cameraView()}
 window.onresize=()=>{
  renderer.setPixelRatio(Math.min(2,devicePixelRatio,1800/Math.max(innerWidth,innerHeight)))
  renderer.setSize(innerWidth,innerHeight,false)
@@ -587,13 +591,15 @@ function hit(e){
   p.x=Math.round(p.x*4)/4;p.z=Math.round(p.z*4)/4
   p.y=height(p.x,p.z)
  }
+ if(board)return p&&Math.abs(p.x)<=8&&Math.abs(p.z)<=8-board.margin*step?p:null
  return p&&hypot(p.x,p.z)<6.65?p:null
 }
 function brush(p){
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
  const radius=.68*size,copy=tool==='smooth'&&!level?heights.slice():heights
- for(let z=Math.max(2,Math.floor((p.z+8-radius)/step));z<Math.min(N-2,(p.z+8+radius)/step);z++){
-  for(let x=Math.max(2,Math.floor((p.x+8-radius)/step));x<Math.min(N-2,(p.x+8+radius)/step);x++){
+ const edge=board?board.margin:2,side=board?0:2
+ for(let z=Math.max(edge,Math.floor((p.z+8-radius)/step));z<Math.min(N-edge,(p.z+8+radius)/step);z++){
+  for(let x=Math.max(side,Math.floor((p.x+8-radius)/step));x<Math.min(N-side,(p.x+8+radius)/step);x++){
    const i=x+z*N,dx=verts.getX(i)-p.x,dz=verts.getZ(i)-p.z
    const d=(square?Math.max(Math.abs(dx),Math.abs(dz)):hypot(dx,dz))/radius
    if(d>=1)continue
@@ -603,7 +609,7 @@ function brush(p){
     sea.sculpt(i,old+(target-old)*Math.min(1,(1-d)*5))
    }else if(tool==='smooth'){
     let total=0
-    for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[i+j*N+k]
+    for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++)total+=copy[clamp(z+j,board?.margin||0,N-1-(board?.margin||0))*N+clamp(x+k,0,N-1)]
     sea.sculpt(i,old+weight*(total/25-copy[i]))
    }else sea.sculpt(i,clamp(old+weight*(tool==='add'?.105:-.105),-.95,2))
 
@@ -653,9 +659,10 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  document.body.classList.add("working")
  pointers.set(e.pointerId,e)
- if(pointers.size>1||e.button!==0||tool==='orbit'){
+ if(pointers.size>1||e.button!==0||e.shiftKey||tool==='orbit'){
   if(action?.changed)restore(action.before)
-  action={camera:gesture()};hidePreview();return
+  const pan=e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan')
+  action={camera:gesture(),pan};hidePreview();return
  }
  const p=hit(e)
  action={start:p,before:snapshot()}
@@ -670,8 +677,15 @@ canvas.onpointermove=e=>{
  pointers.set(e.pointerId,e)
  if(action?.camera){
   const g=gesture(),a=action.camera
-  yaw-=(g.x-a.x)*.008
-  pitch=clamp(pitch+(g.y-a.y)*.007,.25,1.48)
+  if(action.pan){
+   const f=distance*Math.max(1,.98/camera.aspect)*.65/innerHeight
+   const dx=(g.x-a.x)*f,dz=(g.y-a.y)*f/sin(pitch),maxZ=board?8-board.margin*step:7
+   centerX=clamp(centerX-dx*cos(yaw)-dz*sin(yaw),-8,8)
+   centerZ=clamp(centerZ+dx*sin(yaw)-dz*cos(yaw),-maxZ,maxZ)
+  }else{
+   yaw-=(g.x-a.x)*.008
+   pitch=clamp(pitch+(g.y-a.y)*.007,.25,1.48)
+  }
   zoom(a.d&&g.d?a.d/g.d:1);action.camera=g;return
  }
  const p=hit(e)
