@@ -13,22 +13,48 @@ sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:90})
 sun.shadow.mapSize.set(2048,2048)
 sun.shadow.bias=-.0002;sun.shadow.normalBias=.027
-renderer.shadowMap.type=T.PCFSoftShadowMap
+sun.shadow.radius=3.1
+renderer.shadowMap.type=T.PCFShadowMap
 renderer.shadowMap.autoUpdate=false
 const N=145,half=18,groundGeo=new T.PlaneGeometry(36,36,N-1,N-1).rotateX(-PI/2)
 const ground=new T.Mesh(groundGeo,new T.MeshLambertMaterial({vertexColors:true}))
 const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
 groundGeo.setAttribute('color',colors)
 ground.receiveShadow=true
-const lake=new T.Mesh(new T.PlaneGeometry(36,36).rotateX(-PI/2),new T.MeshLambertMaterial({color:0x61bbbc}))
+const lake=new T.Mesh(new T.PlaneGeometry(36,36).rotateX(-PI/2),new T.MeshLambertMaterial({color:0x62b9b3}))
 lake.receiveShadow=true
 scene.add(ground,lake)
+// Continue the outer rim below the water plane to mask the far side of the lake.
+const skirt=new T.BufferGeometry(),edge=new T.BufferAttribute(new Float32Array(4*(N-1)*18),3)
+skirt.setAttribute('position',edge)
+const rim=new T.Mesh(skirt,new T.MeshLambertMaterial({side:T.DoubleSide}))
+rim.frustumCulled=false;scene.add(rim)
+function closeRim(tint){
+ rim.material.color.copy(tint)
+ const top=groundGeo.attributes.position
+ let j=0
+ function wall(a,b){
+  for(const k of [a,b,a,b,b,a]){
+   const index=j%6
+   edge.setXYZ(j++,top.getX(k),index===2||index>=4?-3:top.getY(k),top.getZ(k))
+  }
+ }
+ for(let i=0;i<N-1;i++){
+  wall(i,i+1);wall(N*N-1-i,N*N-2-i)
+  wall(i*N,(i+1)*N);wall((i+2)*N-1,(i+1)*N-1)
+ }
+ edge.needsUpdate=true;skirt.computeVertexNormals()
+}
 const shapes={
  box:new T.BoxGeometry(),round:new T.IcosahedronGeometry(1,0),soft:new T.DodecahedronGeometry(1,0),
  post:new T.CylinderGeometry(1,1,1,16),cone:new T.ConeGeometry(1,1,16),
  pine:new T.ConeGeometry(1,1,7),rock:new T.IcosahedronGeometry(1,1)
 }
-const material=new T.MeshLambertMaterial({flatShading:true}),glass=new T.MeshBasicMaterial()
+for(let i=0;i<10;i++){
+ const taper=(9-i)/(10-i)
+ shapes['slate'+i]=new T.CylinderGeometry(taper*.94,1,1,20,1)
+}
+const material=new T.MeshLambertMaterial({flatShading:false}),glass=new T.MeshBasicMaterial()
 const matrix=new T.Object3D(),color=new T.Color(),local=new T.Matrix4(),base=new T.Matrix4()
 const groups={},targets=[],smoke=[]
 let borderCounts=null,owner=-1,seed=1,low=false,dirty=true
@@ -41,9 +67,9 @@ function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
  const key=tint==='lit'?'windows':type
  let g=groups[key]
  if(!g||g.mesh.count===g.mesh.instanceMatrix.count){
-  const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='windows'?glass:material,old?old.count*2:512)
+  const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='windows'?glass:key==='tuft'?foliage:['leaves','crown'].includes(key)?bough:material,old?old.count*2:512)
   mesh.count=old?.count||0;mesh.frustumCulled=false
-  mesh.castShadow=key!=='windows';mesh.receiveShadow=true
+  mesh.castShadow=!['windows','tuft','leaves','crown'].includes(key);mesh.receiveShadow=true
   mesh.setColorAt(0,color.set(0xffffff))
   if(old){
    mesh.instanceMatrix.array.set(old.instanceMatrix.array);mesh.instanceColor.array.set(old.instanceColor.array)
@@ -78,7 +104,7 @@ function brush(x,z,r,mode,amount){
 function terrain(){
  borderCounts=null
  const pos=groundGeo.attributes.position
- const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0xaac962,0xacc255,0xd3ab56][state.season])
+ const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0xb6cf74,0xadc364,0xd3ab56][state.season])
  seed=72
  for(let i=0;i<N*N;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=state.h[i]
@@ -87,6 +113,7 @@ function terrain(){
   if(h<.27)color.lerp(new T.Color(0xe4c181),clamp((.27-h)*5,0,1))
   colors.setXYZ(i,color.r,color.g,color.b)
  }
+ closeRim(tint)
  pos.needsUpdate=colors.needsUpdate=true
  groundGeo.computeVertexNormals();groundGeo.computeBoundingSphere()
  dirty=true
@@ -113,16 +140,32 @@ function tree(x,z,w,pine=false){
  const h=height(x,z)
  if(h<0)return
  origin(x,h,z)
- const leaf=[0x86b54e,0x68964a,0xe9943d,0xc3d3cc][state.season]
+ const leaf=[0x92b955,0x779946,0xe9943d,0xc3d3cc][state.season]
  part('post',0x76513c,0,w,0,.146*w,2.2*w,.146*w)
  if(pine||state.biome===2){
-  for(let i=0;i<3;i++)part('pine',state.season===3?0xeeeef1:[0x336353,0x487e58,0x639154][i],0,(1.5+.77*i)*w,0,w*(1.12-.2*i),2.16*w,w*(1.12-.2*i),0,i)
+  for(let i=0;i<6;i++){
+   const radius=w*(1.09-.133*i),y=(1.34+.42*i)*w
+   const c=state.season===3?0xe4e9e7:[0x375f54,0x376b5b,0x447663,0x497e61,0x568b69,0x6a996d][i]
+   part('pine',c,0,y,0,radius,1.93*w,radius,0,i)
+   if(!low)for(let j=0;j<7;j++){
+    const a=j*tau/7+i
+    part('pine',c,radius*.61*cos(a),y-.48*w,radius*.61*sin(a),radius*.39,.82*w,radius*.39,0,-a,.45)
+   }
+  }
  }else{
   const pink=state.season===0&&rand()<.18
-  const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x659746:leaf
+  const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x6da051:leaf
+  for(let i=0;i<4;i++){
+   const a=i*2.39
+   part('post',0x815b42,.31*w*sin(a),1.46*w,.31*w*cos(a),.076*w,1.58*w,.076*w,0,a,.55)
+  }
   for(let i=0;i<7;i++){
-   const a=i*2.4,r=i?.75:0,s=w*(.82+rand()*.44)
-   ball(i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c,r*w*cos(a),w*(i?2.36+rand()*.46:3.23),w*r*sin(a),s,s*.98,s,a)
+   const a=i*2.4,r=i?.65+rand()*.41:0,s=w*(.71+rand()*.53)
+   const tone=i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c
+   const u=r*w*cos(a),v=w*(i?2.1+rand()*.87:3.33),offset=r*w*sin(a)
+   const light=color.set(tone).multiplyScalar(i?.77+.28*sin(i*8):1.24).getHex()
+   part('rock',light,u,v,offset,s*.82,s*.79,s*.82,0,a)
+   part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s,s*.98,s,0,a)
   }
  }
 }
@@ -144,15 +187,15 @@ function border(){
  seed=561
  origin()
  for(let i=0;i<130;i++){
-  const a=rand()*tau,r=18+rand()*12
-  ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-2,sin(a)*r,8,3+rand()*3,7)
+  const a=rand()*tau,r=20+rand()*11
+  ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-2,sin(a)*r,7,3+rand()*2.9,7)
  }
  for(let i=0;i<185;i++){
   const x=rand()*35-17.5,z=rand()*35-17.5
   if(hypot(x,z)>12.5&&!(z>7&&x>-5&&x<14))tree(x,z,.58+rand()*.64,i%3===0)
  }
  origin()
- for(let i=0;i<(low?900:2600);i++){
+ for(let i=0;i<(low?1800:5300);i++){
   const x=rand()*30-15,z=rand()*30-15,y=height(x,z)
   if(y<0){
    if(y>-.38&&i%3===0){
@@ -165,7 +208,7 @@ function border(){
    else for(let j=0;j<3;j++)part('pine',0x719042,x+.065*j,y+.14,z,.045,.36+rand()*.39,.062,(j-1)*.27)
   }
   else if(i%6===0)ball(0xffedb5,x,y+.05,z,.05,.06,.05)
-  else part('round',state.season===3?0xd4dedb:0x91ae43,x,y+.03,z,.06,.11,.04,.5)
+  else part('tuft',state.season===3?0xd4dedb:0x99b852,x,y-.02,z,.18,.2,.17,0,i)
  }
  borderCounts=Object.fromEntries(Object.entries(groups).map(([key,g])=>[key,g.mesh.count]))
 }

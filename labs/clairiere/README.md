@@ -1,4 +1,4 @@
-# Clairière 1.0 · Le val aux hirondelles
+# Clairière 1.0.1 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
@@ -22,3 +22,9 @@ Le soleil ouvre les réglages de saison, paysage, lumière et météo. Le carnet
 Ouvrir le fichier index.html ou servir la racine du Lab avec `python3 -m http.server 3000`. Aucun paquet à installer. Le rendu WebGL s’appuie sur la copie locale de Three.js sous [licence MIT](LICENSE-three.txt). Les modèles, textures de terrain et icônes sont produits par le code de Clairière.
 
 Une seule carte est conservée dans le stockage local du navigateur sous la clé `clairiere-v1`. Une nouvelle carte remplace la précédente. Le fichier photo ne contient pas la sauvegarde du village.
+
+## Rendu 1.0.1
+
+Les tuiles, pierres, feuillages et touffes d’herbe sont générés localement. Les ombres au sol, les reflets sur l’eau et la lumière des fenêtres suivent la scène. Les villages déjà enregistrés utilisent automatiquement ce rendu.
+
+Dans **Carnet → Rendu**, choisis **Détaillé** pour profiter aussi des ombres de contact calculées en profondeur et du flou des plans éloignés sur WebGL 2. Le mode **Économe** conserve les détails de construction et réduit la densité du feuillage. **Auto** utilise ce mode sur petit écran ou lorsque le navigateur indique des ressources limitées.

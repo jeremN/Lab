@@ -48,15 +48,17 @@ function center(){yaw=.48;pitch=.63;zoom=18;cx=cz=0;view()}
 function light(){
  const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather===2
  sun.position.set(26*cos(angle),max(6,29*sin(angle)),14)
- sun.intensity=day*(rain?.55:1.92)
- sun.color.set(0xffaf75).lerp(color.set(0xffefcf),clamp(sin(angle),0,1))
- ambient.intensity=.7+day*.92
- ambient.color.set(0x779ada).lerp(color.set(0xfffcf6),day)
- ambient.groundColor.set(0x666994).lerp(color.set(0xf8d5be),day)
+ sun.intensity=day*(rain?.55:2.55)
+ sun.color.set(0xffb875).lerp(color.set(0xffe6bc),clamp(sin(angle),0,1))
+ ambient.intensity=.7+day*.83
+ ambient.color.set(0x779ada).lerp(color.set(0xfff8e9),day)
+ ambient.groundColor.set(0x666994).lerp(color.set(0xc0adbc),day)
+ glowMaterial.uniforms.strength.value=1-day
+ if(halos)halos.visible=day<1
  glass.color.set(0xffc15e).lerp(color.set(0x344953),day)
  scene.fog.color.set(0x263957).lerp(color.set(rain?0xb7c9c7:0xffe6c6),day)
  scene.background.copy(scene.fog.color)
- scene.fog.near=state.weather===1?32:47;scene.fog.far=state.weather===1?61:76
+ scene.fog.near=state.weather===1?32:44;scene.fog.far=state.weather===1?61:71
  renderer.shadowMap.needsUpdate=true
  $('#hour').value=String(Math.floor(t)).padStart(2,'0')+' h '+String(Math.floor(t*60)%60).padStart(2,'0')
  dirty=true
@@ -136,7 +138,7 @@ for(const id of ['season','weather','biome','time','cycle'])$('#'+id).oninput=e=
  light();clearTimeout(saveTimer);saveTimer=setTimeout(save,450)
 }
 function photo(){
- renderer.render(scene,camera)
+ painter()
  const link=document.createElement('a')
  link.href=canvas.toDataURL();link.download='Clairiere.png';link.click();$('#book').close()
 }
@@ -383,6 +385,7 @@ function stroll(t){
  for(;i<walkers.length;i++)walkers[i].visible=false
 }
 function animate(t){
+ breeze.value=t*1.36;rippleTime.value=t
  stroll(t)
  let n=0
  for(const [index,o] of state.items.entries())if(o.kind==='Mouton'){
@@ -420,6 +423,6 @@ function frame(now){
   if(clock>.45){light();$('#time').value=state.time;clock=0}
   clock+=dt
  }
- animate(still.matches?0:now/1000);renderer.render(scene,camera);dirty=false
+ animate(still.matches?0:now/1000);painter();dirty=false
 }
 requestAnimationFrame(frame)

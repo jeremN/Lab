@@ -1,6 +1,7 @@
 'use strict'
 const plaster=0xffe6b5,timber=0x774537,stone=0xcbb99e,trim=0xf9dfac
-const roofs=[0xbd4e34,0x405978,0xc18a39,0x468478]
+const roofs=[0xb95236,0x4d637d,0xc18a39,0x468478]
+const block=(...args)=>part('block',...args)
 function wallBase(o){
  return max(height(o.x,o.z),.09)
 }
@@ -17,12 +18,22 @@ function building(o,id){
   }
   for(let i=0;i<8;i++){
    const k=i*PI/4
-   if(!o.blind)box('lit',sin(k)*r,h-.98,cos(k)*r,.22,.59,.056,0,k)
+   if(!o.blind){
+    const c=cos(k),s=sin(k)
+    block(trim,s*r,h-.98,c*r,.41,.83,.112,0,k)
+    box('lit',s*(r+.062),h-.98,c*(r+.062),.245,.61,.038,0,k)
+    block(trim,s*r,h-1.38,c*r,.49,.09,.26,0,k)
+    box(timber,s*(r+.09),h-.94,c*(r+.09),.26,.043,.027,0,k)
+   }
    box(timber,sin(k)*r,h-.36,cos(k)*r,.16,.51,.28,0,k)
   }
-  for(let i=0;i<4;i++){
-   const s=(r+.28)*(1-i*.25)
-   part('cone',snow&&i>0?0xffffff:roof,0,h+w*(.59+.14*i),0,s,w*(1.22-.28*i),s)
+  // Layer the eaves in progressively smaller rings.
+  for(let i=0;i<10;i++){
+   const s=(r+.35)*(1-i*.1)
+   const height=w*.122
+   const shade=color.set(roof).multiplyScalar(.82+.21*sin(i*23)).getHex()
+   part('slate'+i,snow?0xfffaf4:shade,0,h+height*i+height/2,0,s,height+.015,s)
+   part('post',snow?0xf9f7ef:shade,0,h+w*.122*i,0,s+.023,.064,s+.023)
   }
   const top=h+w*1.24
   part('post',timber,0,top+.22,0,.033,.85,.033)
@@ -31,7 +42,14 @@ function building(o,id){
   return
  }
  box(plaster,0,h/2-.67,0,w,h+1.34,d)
- box(stone,0,-.57,0,w+.12,1.77,d+.12)
+ block(stone,0,-.57,0,w+.12,1.77,d+.12)
+ for(let row=0;row<2;row++){
+  const n=Math.ceil(w/.46),step=w/n
+  for(let i=0;i<n;i++)for(const side of [-1,1]){
+   const u=-w*.5+(i+.5)*step+row*.07
+   block(i%3?0xc6ad91:0xdec9ae,u,.09+row*.15,side*(d/2+.065),step-.009,.144,.084)
+  }
+ }
  for(const sign of [-1,1]){
   for(const side of [-1,1])box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
   box(timber,0,h-.09,sign*d/2,w+.1,.17,.13)
@@ -44,7 +62,8 @@ function building(o,id){
    const door=detail?detail==='Porte':sign===1&&i===Math.floor(n/2)&&!o.closed
    if(door){
     box(timber,xx,.68,front,.77,1.55,.14)
-    box(0x43665e,xx,.65,front+sign*.075,.59,1.32,.08)
+    for(let j=-2;j<=2;j++)box(j%2?0x476865:0x50736e,xx+j*.117,.65,front+sign*.075,.11,1.32,.08)
+    for(const t of [.4,1.05])box(0x58372d,xx-.19,t,front+sign*.13,.24,.055,.04)
     ball(0xffc64a,xx+.17,.67,front+sign*.145,.056,.055,.05)
     box(stone,xx,.08,front+sign*.18,1,.21,.45)
    }else if(detail?detail==='Fenêtre':!o.blind){
@@ -53,7 +72,15 @@ function building(o,id){
     box('lit',xx,yy,front+sign*.076,.48,.68,.054)
     box(timber,xx,yy,front+sign*.113,.046,.74,.05)
     box(timber,xx,yy+.07,front+sign*.113,.54,.054,.04)
-    box(trim,xx,yy-.48,front,.83,.09,.38)
+    block(trim,xx,yy-.48,front,.83,.09,.38)
+    if(!o.noIvy&&sign===1){
+     block(0xa8593e,xx,yy-.44,front+.18,.72,.155,.19)
+     for(let j=0;j<10;j++){
+      const u=xx-.3+j*.067
+      ball(0x588047,u,yy-.34+sin(j)*.04,front+.24,.086,.093,.092)
+      if(j%2)ball(j%3?0xff9689:0xffe6b2,u,yy-.26+sin(j)*.04,front+.25,.061,.064,.061)
+     }
+    }
     for(const s of [-1,1])box(0x558272,xx+s*.45,yy,front,.21,.8,.125)
    }
   }
@@ -63,17 +90,32 @@ function building(o,id){
    box(plaster,sign*w/2,h+rise*(i+.48)/12,0,.04,rise/11,b)
   }
   box(timber,sign*(w/2+.03),h+rise*.5,0,.12,rise,.11)
-  if(!o.blind)box('lit',sign*(w/2+.04),h*.55,0,.12,.76,.45)
+  if(!o.blind){
+   block(timber,sign*(w/2+.035),h*.55,0,.117,.88,.57)
+   box('lit',sign*(w/2+.074),h*.55,0,.12,.71,.42)
+   box(trim,sign*(w/2+.14),h*.55,0,.044,.76,.044)
+   box(trim,sign*(w/2+.14),h*.55+.08,0,.044,.044,.46)
+   block(trim,sign*(w/2+.11),h*.55-.45,0,.34,.11,.73)
+  }
   const run=d/2+.32,slope=Math.atan(1.08),length=run/cos(slope)
   const count=Math.ceil(length/.32)
   for(let i=0;i<count;i++){
    const t=(i+.5)/count
-   box(snow?0xfff8ef:roof,0,h+rise-run*t*1.08+.085,sign*run*t,w+.58,.14,length/count+.083,0,0,sign*(slope-.13))
+   const y=h+rise-run*t*1.08+.085
+   box(snow?0xfff8ef:roof,0,y-.045,sign*run*t,w+.58,.12,length/count+.083,0,0,sign*slope)
+   const cols=Math.ceil((w+.58)/.27),step=(w+.58)/cols
+   for(let j=0;j<cols;j++){
+    const u=(j+.5-cols/2)*step
+    const light=.84+rand()*.31
+    const tile=color.set(snow?0xfaf7ec:roof).multiplyScalar(light).getHex()
+    part(low?'box':'block',tile,u,y+rand()*.022,sign*run*t,step+.003,.108,length/count+.052,0,0,sign*(slope-.16))
+   }
   }
   box(timber,0,h-.33,sign*run,w+.63,.15,.17)
   for(const s of [-1,1])box(trim,s*(w/2+.28),h+rise-run*.54,sign*run/2,.14,.18,length+.11,0,0,sign*slope)
  }
- box(roof,0,h+d*.54+.13,0,w+.74,.19,.23)
+ const ridges=Math.ceil(w/.36),step=(w+.74)/ridges
+ for(let j=0;j<ridges;j++)block(snow?0xfffaf3:roof,(j+.5-ridges/2)*step,h+d*.54+.155,0,step-.005,.205,.28)
  if(w>3&&d>2){
   // A projecting timber dormer with its own little roof.
   const u=w*.14,v=d*.36,yy=h+d*.29
@@ -89,7 +131,8 @@ function building(o,id){
  if(!o.noChimney){
   const u=w*(o.leftChimney?-.29:.23),v=-d*.19,top=h+d*.54+.58
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
-  box(trim,u,top,v,.58,.21,.58)
+  for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
+  block(trim,u,top,v,.58,.21,.58)
   box(timber,u,top+.115,v,.36,.04,.36)
   smoke.push(new T.Vector3(u,top+.17,v).applyMatrix4(base))
  }
@@ -117,7 +160,7 @@ function path(o,id){
      if(i%5===0)box(timber,0,-.55,sign*o.w*.5,.12,2.32,.12)
     }
    }else{
-    box(0xe5bd82,0,-.14,0,step+.13,.36,o.w)
+    box(0xe5bd82,0,-.14,0,step+.13,.36,o.w*(.97+.08*rand()))
     if(i%2===0)ball(0xf1d398,0,.046,(rand()-.5)*o.w,.12,.025,.085)
    }
   }
@@ -152,10 +195,16 @@ function rampart(o,id,roads){
     if(d<r+1)top=max(top,2.22-min(1,max(0,d-r))*.85)
     if(d<r)bottom=max(bottom,1.13+.73*Math.sqrt(1-(d/r)**2))
    }
-   box(i%3?stone:0xc2aa92,0,(bottom+top)/2,0,len/n+.034,top-bottom,.41)
-   box(trim,0,top,0,len/n+.05,.14,.5)
-   if(i%3===0)box(stone,0,top+.18,0,.34,.34,.44)
-   if(bottom>0)box(0xf7dfb4,0,bottom,0,len/n+.03,.17,.51)
+   box(0xb49b82,0,(bottom+top)/2,0,len/n+.034,top-bottom,.36)
+   const rows=Math.ceil((top-max(bottom,-.25))/.235)
+   const step=(top-max(bottom,-.25))/rows
+   for(let j=0;j<rows;j++){
+    const tint=color.set(stone).multiplyScalar(.88+rand()*.23).getHex()
+    block(tint,0,top-(j+.5)*step,0,len/n+.013,step-.006,.406+rand()*.028)
+   }
+   block(trim,0,top,0,len/n+.05,.14,.5)
+   if(i%3===0)block(stone,0,top+.18,0,.34,.34,.44)
+   if(bottom>0)block(0xf7dfb4,0,bottom,0,len/n+.03,.21,.56)
    else if(i%2)box(0xaf967d,0,rand()*o.h*.8,0,.22,.12,.44)
   }
  })
@@ -195,10 +244,11 @@ function rebuild(){
    for(const [g,k] of before)g.ids.fill(i,k,g.mesh.count)
   }
  })
+ windowsAtDusk();contacts()
  for(const g of Object.values(groups)){
   g.mesh.instanceMatrix.needsUpdate=g.mesh.instanceColor.needsUpdate=true
   g.mesh.boundingSphere=null
-  targets.push(g.mesh)
+  if(g!==groups.tuft&&g!==groups.leaves&&g!==groups.crown)targets.push(g.mesh)
  }
  renderer.shadowMap.needsUpdate=true;dirty=true
 }

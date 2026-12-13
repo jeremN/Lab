@@ -1,0 +1,266 @@
+'use strict'
+// Reuse one leafy crown and one tuft across the meadow. The leaf normals
+// follow the whole bough so that light reads as a mass through the canopy.
+function sprig(crown,lightweight){
+ const vertices=[],normals=[],tints=[],uv=[]
+ function vertex(p,n,k,x=0,y=0){
+  vertices.push(...p);normals.push(...n);tints.push(k,k,.92*k);uv.push(x,y)
+ }
+ const count=crown?(lightweight?72:164):7
+ for(let i=0;i<count;i++){
+  const a=i*2.39996+.12*sin(17*i),y=crown?1-2*(i+.5)/count:0,r=Math.sqrt(1-y*y)
+  const n=[cos(a)*r,y,sin(a)*r],span=crown?.225+.055*sin(i*31):.16
+  const p=n.map(v=>v*(crown?.88+.073*cos(i*24):.48))
+  const u=[-sin(a)*span,0,cos(a)*span]
+  const v=crown?[-y*cos(a)*span,r*span,-y*sin(a)*span]:[n[0]*.37,.78+.3*sin(i*7),n[2]*.37]
+  const point=(s,t,b)=>p.map((x,j)=>x+u[j]*s+v[j]*t+n[j]*b)
+  const normal=crown?[n[0],y+.5,n[2]]:[n[0]*.25,1,n[2]*.25]
+  const k=.94+.2*sin(i*2.1)+y*.22
+  if(!crown){
+   vertex(point(-1,0,0),normal,k*.76);vertex(point(1,0,0),normal,k)
+   vertex(point(.4,1.3,.16),normal,k*1.35)
+   continue
+  }
+  const theta=i*17.24
+  for(const [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   const f=x*2-1,g=y*2-1
+   vertex(point(f*cos(theta)-g*sin(theta),f*sin(theta)+g*cos(theta),g*.055),normal,k*(.94+.16*y),x,y)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ for(const [name,data] of Object.entries({position:vertices,normal:normals,color:tints}))geo.setAttribute(name,new T.Float32BufferAttribute(data,3))
+ geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2))
+ return geo
+}
+shapes.crown=sprig(true,false);shapes.leaves=sprig(true,true);shapes.tuft=sprig(false)
+const foliage=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+// Rounded leaf silhouettes in a single alpha-tested card.
+const twig=document.createElement('canvas')
+twig.width=twig.height=128
+const pen=twig.getContext('2d')
+pen.fillStyle='white'
+for(let i=0;i<32;i++){
+ const a=i*2.39996,r=48*Math.sqrt(i/32)
+ pen.beginPath()
+ pen.ellipse(64+r*cos(a),64+r*sin(a),15,8,a+.7*sin(i*6),0,tau)
+ pen.fill()
+}
+const bough=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:new T.CanvasTexture(twig),alphaTest:.32})
+const breeze={value:0}
+bough.onBeforeCompile=foliage.onBeforeCompile=shader=>{
+ shader.uniforms.windTime=breeze
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+ #include <map_fragment>
+ #ifdef USE_MAP
+ diffuseColor.rgb/=max(.4,diffuseColor.a);
+ #endif
+ `)
+ shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+ if(!gl_FrontFacing)normal=-normal;`)
+ shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ float gust=windTime+instanceMatrix[3].x*.91+instanceMatrix[3].z*.56;
+ transformed.x+=.048*sin(gust+position.y)*(.5+position.y);
+ `)
+}
+// Rounded arrises catch fine strips of sunlight on blocks, trim and tiles.
+function bevel(){
+ const g=new T.BoxGeometry(1,1,1,3,3,3),pos=g.attributes.position
+ const radius=.072
+ for(let i=0;i<pos.count;i++){
+  const p=new T.Vector3().fromBufferAttribute(pos,i)
+  const inner=p.clone()
+  for(const axis of ['x','y','z'])inner[axis]=Math.sign(p[axis])*(.5-radius-(abs(p[axis])<.3?.002:0))
+  const n=p.clone()
+  for(const axis of ['x','y','z'])n[axis]=abs(n[axis])>.49?Math.sign(n[axis]):0
+  n.normalize()
+  const q=inner.addScaledVector(n,radius)
+  pos.setXYZ(i,q.x,q.y,q.z);g.attributes.normal.setXYZ(i,n.x,n.y,n.z)
+ }
+ return g
+}
+shapes.block=bevel()
+const grain=document.createElement('canvas')
+grain.width=grain.height=512
+const brushwork=grain.getContext('2d')
+brushwork.fillStyle='#efece7';brushwork.fillRect(0,0,512,512)
+for(let i=0;i<34000;i++){
+ brushwork.fillStyle=i%2?'#ffffff66':'#80593227'
+ brushwork.fillRect(rand()*512,rand()*512,rand()*4+1,rand()*2+1)
+}
+const paper=new T.CanvasTexture(grain)
+paper.wrapS=paper.wrapT=T.RepeatWrapping
+paper.repeat.set(6,6)
+ground.material.map=paper
+const rippleTime={value:0}
+lake.material.onBeforeCompile=shader=>{
+ shader.uniforms.rippleTime=rippleTime
+ shader.vertexShader='varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshore=position.xz;')
+ shader.fragmentShader='varying vec2 shore; uniform float rippleTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ float x=shore.x,z=shore.y,t=rippleTime;
+ float w=sin(3.*x+sin(7.*z+t)+t)+sin(32.*z+2.*sin(4.*x+t*.4)+t*1.5);
+ diffuseColor.rgb*=.91+.14*sin(x+z+sin(x*2.))+.07*w;
+ diffuseColor.rgb+=vec3(.59,.69,.66)*smoothstep(1.75,2.,w);
+ `)
+}
+// Orthographic depth is linear. Opposite samples cancel the slope of a flat
+// hillside, leaving soft contact shadows around objects and in crevices.
+const painter=(()=>{
+ const supported=renderer.capabilities.isWebGL2
+ const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
+ let target
+ const u={picture:{value:null},depthMap:{value:null},px:{value:new T.Vector2()},scale:{value:1},focus:{value:46}}
+ const ink=new T.ShaderMaterial({
+  uniforms:u,depthWrite:false,depthTest:false,
+  vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`
+  varying vec2 st;
+  uniform sampler2D picture,depthMap;
+  uniform vec2 px;
+  uniform float scale,focus;
+  float depth(vec2 p){return texture2D(depthMap,p).x*179.9+.1;}
+  float mask(float d,float r){
+   return clamp(d/(r+.01),-1.,1.)*(1.-smoothstep(.35,1.6,abs(d)));
+  }
+  void main(){
+   float z=depth(st);
+   float fuzz=smoothstep(5.,15.,abs(z-focus));
+   float ao=0.;
+   vec3 col=texture2D(picture,st).rgb;
+   vec3 blur=vec3(0.);
+   float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+   vec2 axis=vec2(cos(noise*.46),sin(noise*.46));
+   for(int i=0;i<8;i++){
+    float r=.048+.032*float(i);
+    vec2 delta=axis*px*max(1.35,r*scale);
+    float a=z-depth(st+delta),b=z-depth(st-delta);
+    ao+=max(0.,mask(a,r)+mask(b,r)-.09);
+    blur+=texture2D(picture,st+axis*px*(.85+fuzz*3.5)*(.45+.12*float(i))).rgb;
+    axis=mat2(-.737,.675,-.675,-.737)*axis;
+   }
+   blur*=.125;
+   col=mix(col,blur,.19+.72*fuzz);
+   col*=1.-min(.46,ao*.079)*vec3(.97,1.,.96);
+   col+=max(blur-.58,vec3(0.))*.19;
+   col=pow(max(col,vec3(0.)),vec3(.96,.974,1.01));
+   col+=vec3(.009,.013,.024)*(1.-col);
+   col*=1.04-.28*dot(st-.5,st-.5);
+   gl_FragColor=vec4(col,1.);
+   #include <colorspace_fragment>
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.852,.60),.1*pow(st.y,3.)*col.r);
+   gl_FragColor.rgb+=(noise-.5)*.011;
+  }`
+ })
+ pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
+ return function draw(){
+  if(!supported||low){
+   if(target){target.dispose();target=null}
+   renderer.render(scene,camera);return
+  }
+  const w=canvas.width,h=canvas.height
+  if(!target||target.width!==w||target.height!==h){
+   target?.dispose()
+   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2})
+   u.picture.value=target.texture;u.depthMap.value=target.depthTexture
+   u.px.value.set(1/w,1/h)
+  }
+  u.scale.value=h/(camera.top*2)
+  renderer.setRenderTarget(target);renderer.render(scene,camera)
+  renderer.setRenderTarget(null);renderer.render(pass,eye)
+ }
+})()
+
+// A small top-down map keeps paths clear and grounds the scenery, even
+// on devices without a depth pass. The canvas is reused for the path mask.
+const footprint=document.createElement('canvas')
+footprint.width=footprint.height=512
+const ink=footprint.getContext('2d',{willReadFrequently:true})
+const shadeCanvas=footprint.cloneNode()
+const shadeMap=new T.CanvasTexture(shadeCanvas)
+shadeMap.generateMipmaps=false;shadeMap.minFilter=T.LinearFilter
+ground.material.onBeforeCompile=shader=>{
+ shader.uniforms.contactMap={value:shadeMap}
+ shader.vertexShader='varying vec2 lawn;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlawn=position.xz/36.+.5;')
+ shader.fragmentShader='uniform sampler2D contactMap; varying vec2 lawn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ float contact=texture2D(contactMap,vec2(lawn.x,1.-lawn.y)).r;
+ diffuseColor.rgb*=mix(vec3(.32,.44,.47),vec3(1.),contact);
+ `)
+}
+function contacts(){
+ const unit=512/36
+ ink.setTransform(unit,0,0,unit,256,256);ink.clearRect(-18,-18,36,36)
+ ink.fillStyle='white';ink.fillRect(-18,-18,36,36)
+ function shade(x,z,w,d,a=0){
+  ink.save();ink.translate(x,z);ink.rotate(-a);ink.scale(w,d)
+  const gradient=ink.createRadialGradient(0,0,.22,0,0,1)
+  gradient.addColorStop(0,'#000000ce');gradient.addColorStop(.55,'#00000069');gradient.addColorStop(1,'#00000000')
+  ink.fillStyle=gradient;ink.fillRect(-1,-1,2,2);ink.restore()
+ }
+ for(const o of state.items){
+  if(o.points){
+   if(o.kind!=='Mur')continue
+   ink.beginPath()
+   for(const [x,z] of o.points)ink.lineTo(x,z)
+   ink.lineWidth=.71;ink.strokeStyle='#00000039';ink.stroke()
+  }else if(o.kind==='Maison')shade(o.x,o.z,o.w*.9+.5,o.d*.9+.5,o.a)
+  else if(o.kind==='Tour')shade(o.x,o.z,o.w,o.w)
+  else if(['Arbre','Sapin'].includes(o.kind))shade(o.x,o.z,o.w*2,o.w*1.72)
+  else shade(o.x,o.z,o.w*1.2,o.w*.9)
+ }
+ shadeCanvas.getContext("2d").drawImage(footprint,0,0)
+ shadeMap.needsUpdate=true
+ const tufts=groups.tuft?.mesh
+ if(!tufts)return
+ ink.clearRect(-18,-18,36,36)
+ ink.lineCap='round';ink.lineJoin='round';ink.strokeStyle='black'
+ for(const o of state.items)if(o.kind==='Chemin'||o.kind==='Pont'){
+  ink.beginPath()
+  for(const [x,z] of o.points)ink.lineTo(x,z)
+  ink.lineWidth=o.w;ink.stroke()
+ }
+ const mask=ink.getImageData(0,0,512,512).data
+ const data=tufts.instanceMatrix.array
+ for(let i=12;i<tufts.count*16;i+=16){
+  const x=data[i],z=data[i+2]
+  const pixel=Math.floor(256+x*unit)+512*Math.floor(256+z*unit)
+  data[i+1]=height(x,z)-(mask[pixel*4+3]>100?.45:.02)
+ }
+}
+
+// A soft, depth-tested glow anchored to each window, rendered in one call.
+const glowPlane=new T.PlaneGeometry(1,1)
+const glowMaterial=new T.ShaderMaterial({
+ transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ uniforms:{strength:{value:0}},
+ vertexShader:`
+ varying vec2 spot;
+ void main(){
+  spot=uv-.5;
+  vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+  p.xy+=position.xy*2.35;
+  p.z+=.28;
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`
+ varying vec2 spot;
+ uniform float strength;
+ void main(){
+  float d=dot(spot,spot);
+  gl_FragColor=vec4(1.,.47,.115,strength*(.22*exp(-20.*d)+.32*exp(-80.*d)));
+  #include <colorspace_fragment>
+ }`
+})
+let halos
+function windowsAtDusk(){
+ const panes=groups.windows?.mesh
+ if(!panes){if(halos)halos.count=0;return}
+ if(!halos||halos.instanceMatrix!==panes.instanceMatrix){
+  if(halos){scene.remove(halos);halos.dispose()}
+  halos=new T.InstancedMesh(glowPlane,glowMaterial,1)
+  halos.instanceMatrix=panes.instanceMatrix
+  halos.frustumCulled=false;scene.add(halos)
+ }
+ halos.count=panes.count
+}
