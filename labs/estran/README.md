@@ -1,8 +1,14 @@
-# Estran 2.13 · Atelier de sable
+# Estran 2.13.1 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Sable moulé en 2.13.1
+
+Les tours, remparts, arches et marches reprennent la teinte de la plage. Les grains restent ancrés sur les surfaces pendant la rotation de la caméra. Le sable fonce au contact de l’eau et du sol humide. Les bords des moules sont adoucis et les créneaux ont des hauteurs légèrement différentes.
+
+À partir du profil Équilibré, de petits amas de sable apparaissent au pied des constructions. Ces dépôts sont décoratifs. Ils laissent les ouvertures libres et ne modifient ni les sauvegardes ni la simulation hydraulique.
 
 ## Escaliers et angles en 2.13
 
@@ -51,7 +57,7 @@ Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, p
 
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
-Le jeu ouvre l’atelier 2.13. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+Le jeu ouvre l’atelier 2.13.1. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
 
 - **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
 - Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.

@@ -39,13 +39,14 @@ with sync_playwright() as p:
             run("""q=>{
               const menu=document.querySelector('#quality')
               menu.value=String(q);menu.onchange()
-              animateLife(1,0);renderBeach()
+              detailLevel();animateLife(1,0);renderBeach()
               physics.advance(.1*(q===3 ? .5:1))
             }""", level)
             page.wait_for_function('!physics.busy', polling=50, timeout=10000)
             expected += 3 if level == 3 else 6
             assert run('physics.parallel && ticks') == expected
             assert run('water.material.uniforms.tier.value') == level
+            assert run('deposits.mesh.visible') == (level>0)
             assert run('sea.depth.every(d=>Number.isFinite(d)&&d>=0)')
         run("""()=>{
             size=1
@@ -54,6 +55,9 @@ with sync_playwright() as p:
         }""")
         assert run('sea.passages.size===1 && structures.children[0].userData.bases.length===2')
         assert run('garden.mesh.count>0 && crabs[0].detail.visible && birds[0].detail.visible')
+        assert run('deposits.mesh.count>0 && castBed.image.data.some(x=>x>0)')
+        run("look.sand='coral';applyCoast(coast);updateWater();renderBeach()")
+        assert run('dry.getHex()===sandLooks.coral.color')
         run('objects.pop();rebuild();renderBeach()')
         assert run('sea.passages.size===0 && structures.children[0].userData.bases.length===1')
         page.screenshot()

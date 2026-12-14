@@ -40,6 +40,7 @@ function graphicsProfile(){
   }
   water.material.uniforms.simple.value=level===0
   water.material.uniforms.tier.value=level
+  deposits.enable(level>0)
   // Focus the Ultra lens on the waves rather than the submerged terrain.
   water.material.depthWrite=level===3
   resize()

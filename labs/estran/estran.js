@@ -52,7 +52,7 @@ const grain=new T.DataTexture(pixels,256,256)
 grain.wrapS=grain.wrapT=T.RepeatWrapping
 grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.repeat.set(10,10);grain.needsUpdate=true
 const sand=new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:1})
-const film=sandFilm()
+const film=sandFilm(),castBed=sandContactMap()
 const ground=new T.Mesh(groundGeom,sand)
 ground.receiveShadow=ground.castShadow=true
 scene.add(ground)
@@ -74,6 +74,10 @@ function updateWater(decay=0){
   }
   c.copy(dry).lerp(wet,Math.max(sea.moisture[i],shore*.58))
   if(sea.mud[i])c.lerp(clay,sea.mud[i]*(.52+.42*sea.moisture[i]))
+  const bedHeight=clamp(Math.round((h+3)*8192),0,65535)
+  castBed.image.data[i*4]=bedHeight>>8
+  castBed.image.data[i*4+1]=bedHeight&255
+  castBed.image.data[i*4+2]=255*Math.min(1,Math.max(shore*.6,sea.moisture[i],d*15))
   const packed=sea.compaction[i]
   film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
@@ -93,7 +97,8 @@ function updateWater(decay=0){
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
- garden.refresh()
+ castBed.needsUpdate=true
+ garden.refresh();deposits.refresh()
  lab?.paint()
  if(advanced)fluxVector.needsUpdate=true
  if(sea.live)froth.needsUpdate=true
@@ -223,12 +228,7 @@ function geo(key,make){if(!geometries.has(key))geometries.set(key,make());return
 function mat(color){
  if(!materials.has(color)){
   const material=new T.MeshStandardMaterial({color,roughness:1,flatShading:true})
-  if([gold,cream,brick].includes(color)){
-   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
-     '#include <color_fragment>\n diffuseColor.rgb *= .93+.14*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));')
-   }
-  }
+  if([gold,cream,brick].includes(color))sandCast(material,color)
   materials.set(color,material)
  }
  return materials.get(color)
@@ -241,10 +241,25 @@ function part(parent,g,m,x,y,z,sx=1,sy=1,sz=1){
 const cube=new T.BoxGeometry(),stone=new T.IcosahedronGeometry(1,1)
 const gold=0xe6b16c,cream=0xf5c985,brick=0xd39856,red=0xe84032
 const rock=(g,m,x,y,z,w,h,d)=>part(g,stone,m,x,y,z,w,h,d)
-const box=(g,m,x,y,z,w,h,d)=>part(g,cube,m,x,y,z,w,h,d)
+function box(g,m,x,y,z,w,h,d){
+ if(!m.userData.cast)return part(g,cube,m,x,y,z,w,h,d)
+ const tooth=y>1&&h>.16&&w<.55&&d<.53
+ const profile=tooth?'tooth':h>1&&d===.47?'wall':w>1.9*h&&w>d*1.6?'rim':w>=.84&&d<=.3?'step':'round'
+ const obj=part(g,castGeometry(profile),m,x,y,z,w,h,d)
+ if(tooth){
+  const seed=g.userData.seed+17*x+31*z
+  obj.scale.y*=1+.14*sin(seed)
+  obj.scale.x*=1+.082*cos(seed*3.2)
+  obj.position.y-=.016*(1+sin(seed*4))
+  obj.rotation.x=.066*sin(5*seed)
+  obj.rotation.z=.073*cos(3*seed)
+ }
+ return obj
+}
 function cylinder(g,m,x,y,z,r,h,ratio=1){
  const n=g.userData.sides||32
- const c=part(g,geo('c'+ratio+'/'+n,()=>new T.CylinderGeometry(ratio,1,1,n)),m,x,y,z,r,h,r)
+ const shape=m.userData.cast?castGeometry('bucket/'+n+'/'+ratio):geo('c'+ratio+'/'+n,()=>new T.CylinderGeometry(ratio,1,1,n))
+ const c=part(g,shape,m,x,y,z,r,h,r)
  if(n!==32)c.rotation.y=PI/n
  return c
 }
@@ -328,6 +343,7 @@ function ornament(g,kind,m){
 
 function mold(o,ghost=false){
  const g=new T.Group(),m=ghost?()=>previewMat:mat
+ g.userData.seed=7*o.x+13*o.z
  const density=o.teeth??1
  if(o.kind==='tower'){
   const arrivals=ghost?[]:parapets.arrivals.get(o)||[]
@@ -349,7 +365,7 @@ function mold(o,ghost=false){
   for(let i=0;i<windows;i++){
    const a=i*TAU/windows,r=.635*radius(a)
    if(atStair(a))continue
-   box(g,m(0x91512b),r*sin(a),1.19,r*cos(a),.091,.29,.05).rotation.y=a
+   part(g,castGeometry('round'),m(0x865631),r*sin(a),1.19,r*cos(a),.096,.28+.03*sin(a*7),.059).rotation.y=a
   }
   const top=towerRoof(g,o,m)
   delete g.userData.sides
@@ -566,7 +582,7 @@ function demo(){
  return list
 }
 let objects=[]
-const garden=duneGarden()
+const garden=duneGarden(),deposits=looseSand()
 const undo=[],redo=[],key='estran-v1'
 function snapshot(){return {board,coast,look,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
@@ -643,7 +659,7 @@ function place(g,o){
 // change topology when the camera moves far away.
 let reduced=null
 function detailLevel(){
- const small=distance>(graphics.level===0?14:23)||camera.aspect<.7&&distance>15
+ const small=graphics.level===0||distance>23||camera.aspect<.7&&distance>15
  if(reduced===small)return
  reduced=small
  for(const {mesh,parts} of batches){
@@ -651,6 +667,7 @@ function detailLevel(){
   const p=source.parameters
   mesh.geometry=source
   if(!small)continue
+  if(source.userData.profile)mesh.geometry=castGeometry(source.userData.profile,true)
   if(source===stone)mesh.geometry=geo('pebbleLow',()=>new T.IcosahedronGeometry(1,0))
   else if(source.type==='CylinderGeometry'&&p.radialSegments===32){
    mesh.geometry=geo('low'+source.id,()=>new T.CylinderGeometry(p.radiusTop,p.radiusBottom,p.height,12))
@@ -740,7 +757,7 @@ function rebuild(animate=false){
   }
   structures.add(g)
  }
- garden.sow();sandContacts();batchParts();follow()
+ deposits.scatter();garden.sow();sandContacts();batchParts();follow()
 }
 function restore(state){
  movingGroup=null
