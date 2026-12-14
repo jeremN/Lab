@@ -197,6 +197,36 @@ const painter=(()=>{
    gl_FragColor.rgb+=(noise-.5)*.011;
   }`
  })
+ if(typeof nextLab!=='undefined'){
+  ink.uniforms.cinema={value:0}
+  ink.fragmentShader='uniform float cinema;\n'+ink.fragmentShader
+   .replace('blur*=.125;',`
+    blur*=.125;
+    if(cinema>.5){
+     vec3 ring=vec3(0.);
+     float sum=0.;
+     for(int i=0;i<12;i++){
+      float r=(5.+float(i)*.53)*fuzz;
+      vec2 uv=st+px*r*axis;
+      vec3 sampleColor=texture2D(picture,uv).rgb;
+      float weight=(1.+dot(sampleColor,sampleColor))*(.2+.8*smoothstep(-1.,.2,depth(uv)-z));
+      ring+=weight*sampleColor;sum+=weight;
+      axis=mat2(-.737,.675,-.675,-.737)*axis;
+     }
+     blur=mix(blur,ring/max(.01,sum),.6*fuzz);
+    }`)
+   .replace('veil*=smoothstep',`
+    if(cinema>.5){
+     float lightPath=0.;
+     for(int j=0;j<9;j++){
+      float d=(float(j)+noise)/9.;
+      float nearby=depth(st+d*vec2(-.112,.21));
+      lightPath+=exp(-d*1.6)*smoothstep(-.4,.6,nearby-z+1.6*d);
+     }
+     col+=vec3(1.,.77,.41)*lightPath*.022*(gold+.6*mist)*(.37+shaft);
+    }
+    veil*=smoothstep`)
+ }
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
  return function draw(){
   horizon.visible=walking
@@ -221,6 +251,7 @@ const painter=(()=>{
   }
   u.island.value=state.outline?1:0
   u.scale.value=h/(camera.top*2)
+  if(u.cinema)u.cinema.value=ultra?1:0
   u.focus.value=46+Number($("#focus").value)
   u.dof.value=Number($('#blur').value)
   u.gold.value=state.weather===0?max(0,1-abs(abs(state.time-12)-4)/2.5):0

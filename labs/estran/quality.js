@@ -47,7 +47,7 @@ function graphicsProfile(){
   status.textContent=select.value==='auto'?'Profil actif · '+p.name+(scale<1?' · '+Math.round(scale*100)+' %':''):
    ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines','Sable en relief, eau détaillée et courants à 120 Hz'][level]
  }
- function chooseProfile(){apply(select.value==='auto'?(eco.checked?0:initial):Number(select.value))}
+ function chooseProfile(){apply(Math.min(3,select.value==='auto'?(eco.checked?0:window.nextProfile?.level()??initial):Number(select.value)),select.value==='4'?1.12:1)}
  select.onchange=()=>{
   chooseProfile()
   try{localStorage.setItem(storagePrefix+'quality',select.value)}catch{}
@@ -71,5 +71,5 @@ function graphicsProfile(){
    else if(level<(powerful?3:2))apply(level+1)
   }
  }
- return {resize,sample,get eco(){return eco.checked},get drops(){return profiles[level].drops},get level(){return level}}
+ return {choose:chooseProfile,resize,sample,get eco(){return eco.checked},get drops(){return profiles[level].drops},get level(){return level}}
 }

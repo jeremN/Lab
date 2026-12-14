@@ -7,6 +7,10 @@ function reflectedScene(){
  reflectAmount.value=(!low&&!walking&&waterSites.length)?(ultra?.61:.46):0
  if(reflectAmount.value&&rippleTime.value-lastReflection>(ultra?.19:.45))staleMirror=true
  if(!reflectAmount.value||!staleMirror||action)return
+ if(typeof nextLab!=='undefined'){
+  const width=ultra?896:512
+  reflection.setSize(width,Math.round(width*.625))
+ }
  const c=surfaceCamera.copy(camera)
  c.position.y*=-1;c.up.set(0,-1,0);c.lookAt(cx,-1.2,cz);c.updateMatrixWorld()
  mirrorMatrix.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)

@@ -60,7 +60,7 @@ function simulation(){
    const seed=dirty?sea.seed():null
    buffer??=new ArrayBuffer(heights.length*4*Shore.fields.length)
    try{
-    worker.postMessage({cpu:compute?.value==='cpu',seed,steps,precise,offset:ticks,rain,drying,storm:sea.storm,revision,buffer},[buffer])
+    worker.postMessage({resolution:window.nextProfile?.grid(),cpu:compute?.value==='cpu',seed,steps,precise,offset:ticks,rain,drying,storm:sea.storm,revision,buffer},[buffer])
     buffer=null;busy=true;dirty=false
     watchdog=setTimeout(fallback,5000)
     return

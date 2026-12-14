@@ -6,11 +6,15 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Versions expérimentales Next
 
-[Clairière Next](labs/clairiere-next/index.html) · [Estran Next](labs/estran-next/index.html)
+[Clairière Next 0.6](labs/clairiere-next/index.html) · [Estran Next 0.6](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next](labs/clairiere-next/README.md) et [Estran Next](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 0.6](labs/clairiere-next/README.md) et [Estran Next 0.6](labs/estran-next/README.md).
 
 Depuis la racine, lancer `python tests/next.py` avec Chromium et Playwright pour vérifier le calcul WebGPU logiciel, le repli sur le processeur, les sauvegardes et la conservation des volumes.
+
+Au premier lancement, un test court mesure le temps de calcul et de synchronisation WebGPU. Le résultat partagé par les deux expériences est conservé sept jours sur l’appareil. Ouvre **Diagnostic graphique** sous le choix du rendu pour relancer le test, consulter le profil, les images par seconde, les dimensions du rendu et le moteur actif. Les cinq profils manuels sont Éco, Équilibré, Élevé, Ultra et Cinématique. Le mode automatique ajuste la charge en cours de jeu. Le test ne mesure pas la consommation électrique.
+
+Les contrôles de changement de résolution et de géométrie Rust se lancent avec `node --test tests/refine.test.cjs`.
 
 ## Ajouter une expérience
 

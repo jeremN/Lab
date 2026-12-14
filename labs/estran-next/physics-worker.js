@@ -1,12 +1,15 @@
 'use strict'
-importScripts('../estran/hydro.js')
-let model,engine,failed=false,starting=false
+importScripts('../estran/hydro.js','refine.js')
+let model,engine,failed=false,refined,adapterDevice,slow=0,ceiling=513
 
 async function setup(n){
- const adapter=await navigator.gpu?.requestAdapter()
- if(!adapter)throw Error('Adaptateur WebGPU indisponible')
- const device=await adapter.requestDevice()
- device.lost.then(()=>{engine=null;failed=true})
+ if(!adapterDevice){
+  const adapter=await navigator.gpu?.requestAdapter()
+  if(!adapter)throw Error('Adaptateur WebGPU indisponible')
+  adapterDevice=await adapter.requestDevice()
+  adapterDevice.lost.then(()=>{engine=null;failed=true})
+ }
+ const device=adapterDevice
  const code=await (await fetch('flux.wgsl')).text()
  const module=device.createShaderModule({code})
  const U=GPUBufferUsage,count=n*n
@@ -14,10 +17,11 @@ async function setup(n){
  const cells=storage(count*16,U.COPY_DST|U.COPY_SRC),faces=storage(count*8),scaled=storage(count*8)
  const props=storage(count*16,U.COPY_DST),rim=storage(6*4*n*4,U.COPY_DST)
  const read=device.createBuffer({size:count*16,usage:U.MAP_READ|U.COPY_DST})
+ const areas=storage(count*4,U.COPY_DST)
  const constants=device.createBuffer({size:6*256,usage:U.UNIFORM|U.COPY_DST})
- const layout=device.createBindGroupLayout({entries:['storage','storage','storage','read-only-storage','read-only-storage','uniform']
+ const layout=device.createBindGroupLayout({entries:['storage','storage','storage','read-only-storage','read-only-storage','uniform','read-only-storage']
   .map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===5}}))})
- const group=device.createBindGroup({layout,entries:[cells,faces,scaled,props,rim,constants]
+ const group=device.createBindGroup({layout,entries:[cells,faces,scaled,props,rim,constants,areas]
   .map((buffer,binding)=>({binding,resource:binding===5?{buffer,size:32}:{buffer}}))})
  const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]})
  const pipelines={}
@@ -26,7 +30,13 @@ async function setup(n){
  }))
  const grid=new Float32Array(count*4),info=new Float32Array(count*4),levels=new Float32Array(6*4*n)
  const args=new Uint32Array(6*64),floats=new Float32Array(args.buffer)
- return async function run(m,steps,precise,shore){
+ const uniformArea=new Float32Array(count).fill(1)
+ let lastArea
+ async function runStep(m,steps,precise,shore){
+  if(lastArea!==(m.cellArea||uniformArea)){
+   lastArea=m.cellArea||uniformArea
+   device.queue.writeBuffer(areas,0,lastArea)
+  }
   // Use the canonical tide and pulse clock on a scratch rim. Nothing is
   // committed until the GPU has returned a complete, finite state.
   const tide=Object.create(m)
@@ -46,10 +56,11 @@ async function setup(n){
    m.rim.forEach((i,j)=>levels[k*4*n+j]=tide.depth[i])
    const o=64*k
    args[o]=n;args[o+1]=k*4*n;floats[o+2]=precise?Math.sqrt(m.drag):m.drag
-   floats[o+3]=precise?.5:1;args[o+4]=+m.erosion;args[o+5]=+m.loose
+   floats[o+3]=precise?.5:1;args[o+4]=+m.erosion;args[o+5]=+m.loose;floats[o+6]=Math.max(1,(n-1)/160)
    pass.setBindGroup(0,group,[k*256])
    run('boundary')
-   for(let j=0;j<(precise?2:1);j++){
+   const factor=Math.max(1,Math.round((n-1)/160))
+   for(let j=0;j<factor*(precise?2:1);j++){
     run('flow');run('limitFlow');run('gather')
    }
   }
@@ -74,38 +85,51 @@ async function setup(n){
   if(changed)m.eroded=true
   return changed
  }
+ return {run:runStep,n,dispose(){for(const b of [cells,faces,scaled,props,rim,areas,constants,read])b.destroy()}}
 }
 
 onmessage=async({data})=>{
  const {seed,steps,storm,rain,drying,buffer,revision,precise,offset}=data
  if(seed){
+  refined=null
   model=new Shore(seed.n,seed.bed)
   model.setBounds(seed.margin)
   Object.assign(model,seed)
  }
  model.storm=storm
- if(!data.cpu&&!engine&&!starting&&!failed){
-  starting=true
-  setup(model.n).then(run=>engine=run).catch(e=>{failed=true;console.warn(e.message)})
- }
  const plumbed=model.sources.length||model.pipes.length
+ const use=!data.cpu&&!failed&&!plumbed
+ const n=model.n===161&&[321,513].includes(data.resolution)?Math.min(ceiling,data.resolution):model.n
+ if(!use||engine?.n!==n){
+  engine?.dispose();engine=refined=null
+  if(use)try{engine=await setup(n)}catch(e){failed=true;console.warn(e.message)}
+ }
+ if(engine&&n!==model.n)refined??=subdivide(model,n)
+ const m=refined?.fine||model
+ m.storm=storm
+ const start=performance.now()
  let done=0,changed=false
- while(!data.cpu&&engine&&!plumbed&&done<steps){
+ while(engine&&done<steps){
   const remaining=6-(offset+done)%6,batch=Math.min(remaining,steps-done)
   try{
-   if(await engine(model,batch,precise,batch===remaining))changed=true
-  }catch(e){engine=null;failed=true;console.warn(e.message);break}
+   if(await engine.run(m,batch,precise,batch===remaining))changed=true
+  }catch(e){engine?.dispose();engine=null;failed=true;console.warn(e.message);break}
   done+=batch
   if(batch===remaining){
-   // Rain, absorption, drainage and compaction retain their CPU semantics.
-   const {erosion,loose}=model
-   model.erosion=model.loose=false
-   model.shore(rain,drying)
-   model.erosion=erosion;model.loose=loose
+   const {erosion,loose}=m
+   m.erosion=m.loose=false
+   m.shore(rain,drying)
+   m.erosion=erosion;m.loose=loose
   }
  }
+ if(done)refined?.commit()
  if(done<steps&&model.advance(steps-done,rain,drying,precise,offset+done))changed=true
- const backend=done===steps?'WebGPU · Eau et sédiments':plumbed?'Processeur · Ouvrages hydrauliques':'Processeur · Physique en parallèle'
+ const ms=performance.now()-start
+ if(done===steps&&n>161){
+  slow=ms>steps*22?slow+1:0
+  if(slow>=3){ceiling=n===513?321:161;slow=0}
+ }
+ const backend=done===steps?'WebGPU · Eau et sédiments · '+n+'²':plumbed?'Processeur · Ouvrages hydrauliques':'Processeur · Physique en parallèle'
  const result=new Float32Array(buffer)
  Shore.fields.forEach((name,i)=>result.set(model[name],i*model.bed.length))
  postMessage({revision,buffer,steps,changed,backend,pulse:model.pulse,phase:model.phase,waveTime:model.waveTime,

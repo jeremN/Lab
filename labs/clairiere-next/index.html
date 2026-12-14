@@ -1,15 +1,19 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Clairière Next · Les rives du bourg</title>
+<title>Clairière Next 0.6 · Les rives du bourg</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
 .badge{font:600 10px system-ui;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;border:1px solid #fff9;border-radius:20px;padding:3px 6px;background:#19362759}
 @media(max-width:410px){.badge{display:none}}
+#nativeView{max-width:none;max-height:none;width:100vw;height:100dvh;border:0;padding:0;background:#344d43}
+#nativeView nav{position:absolute;top:max(env(safe-area-inset-top),12px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:4px;padding:5px 10px}
+#gpuState{font-size:12px}
+#nativeView button{min-width:36px}
 </style></head><body>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 0.6</small></i></a>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
 <footer>
@@ -23,6 +27,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <legend>Les rives du bourg</legend>
 <label>Graine <input type="number" id="seedNext" min="0" max="999999" value="271" style="width:7em;font:inherit"></label>
 <button id="generate" disabled>Générer le village</button><button id="shuffle" disabled>Au hasard</button>
+<button id="openGPU">Vue WebGPU · Expérimentale</button>
 <p id="compute" role="status">Préparation de la lumière…</p>
 <a href="../clairiere/">Ouvrir Clairière 4.0</a></fieldset>
 <p id="status">Le village est enregistré sur cet appareil.</p>
@@ -41,7 +46,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <button id="reset">Retrouver le val aux hirondelles</button>
 <p>Chaque changement de carte peut être annulé pendant la session.</p>
 <label>Sons du vallon<input type="checkbox" id="sound"></label>
-<label>Rendu <select id="quality"><option value="auto">Auto</option><option value="low">Économe</option><option value="high">Détaillé</option><option value="ultra">Ultra</option></select></label>
+<label>Rendu <select id="quality"><option value="auto">Auto</option><option value="low">Éco</option><option value="high">Équilibré</option><option value="detail">Élevé</option><option value="ultra">Ultra</option><option value="cinema">Cinématique</option></select></label>
 <h3>Gestes</h3>
 <p>En mode Vue, glisse un doigt pour déplacer la carte. Même pendant la construction, déplace deux doigts, pince ou pivote autour du point entre eux. Les deux boutons près des outils permettent de déplacer ou d’incliner la vue avec un doigt. Retouche le bouton actif pour reprendre la pose. Sur ordinateur, glisse pour tourner, utilise le clic droit pour déplacer et la molette pour zoomer.</p>
 <p>Règle l’angle avant de poser. Maintiens un doigt immobile un instant puis glisse pour placer précisément une maison ou un accessoire. Dans Ajuster → Forme, touche la poignée verte pour pivoter de 45° ou fais-la glisser autour de l’objet.</p>
@@ -84,6 +89,9 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div><label>Hauteur <input type="range" id="eye" min=".5" max="2.6" value="1.19" step=".05"></label>
 <label>Champ de vision <input type="range" id="lens" min="30" max="92" value="64"></label></div>
 <div><button data-step="ArrowLeft" aria-label="Gauche">←</button><button data-step="ArrowUp" aria-label="Avancer">↑</button><button data-step="ArrowDown" aria-label="Reculer">↓</button><button data-step="ArrowRight" aria-label="Droite">→</button></div></section>
+<dialog id="nativeView"><canvas id="gpuCanvas" aria-label="Vue WebGPU du village"></canvas>
+<nav><button id="farther" aria-label="Éloigner">−</button><button id="closer" aria-label="Rapprocher">+</button>
+<span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au village">×</button></form></nav></dialog>
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
-<script src="../clairiere/three.min.js"></script><script src="../clairiere/icons.js"></script><script src="../clairiere/rendement.js"></script><script src="../clairiere/world.js"></script><script src="../clairiere/painting.js"></script><script src="../clairiere/finitions.js"></script><script src="../clairiere/noues.js"></script><script src="../clairiere/build.js"></script><script src="../clairiere/moulins.js"></script><script src="../clairiere/atelier.js"></script><script src="../clairiere/carnet.js"></script><script src="../clairiere/courbes.js"></script><script src="../clairiere/architecture.js"></script><script src="../clairiere/edition.js"></script><script src="../clairiere/voyages.js"></script><script src="../clairiere/saisons.js"></script><script src="../clairiere/rivieres.js"></script><script src="../clairiere/vallon.js"></script><script src="../clairiere/atlas.js"></script><script src="../clairiere/navigation.js"></script><script src="../clairiere/troupeau.js"></script><script src="../clairiere/game.js"></script>
-<script src="village.js"></script><script src="lumiere.js"></script></body></html>
+<script src="../clairiere/three.min.js"></script><script src="../clairiere/icons.js"></script><script src="../clairiere/rendement.js"></script><script src="../clairiere/world.js"></script><script src="../clairiere/painting.js"></script><script src="../clairiere/finitions.js"></script><script src="../clairiere/noues.js"></script><script src="../clairiere/build.js"></script><script src="../clairiere/moulins.js"></script><script src="../clairiere/atelier.js"></script><script src="../clairiere/carnet.js"></script><script src="../clairiere/courbes.js"></script><script src="../clairiere/architecture.js"></script><script src="../clairiere/edition.js"></script><script src="../clairiere/voyages.js"></script><script src="../clairiere/saisons.js"></script><script src="../clairiere/rivieres.js"></script><script src="../clairiere/vallon.js"></script><script src="../clairiere/atlas.js"></script><script src="../clairiere/navigation.js"></script><script src="../clairiere/troupeau.js"></script><script src="charpente.js"></script><script src="../clairiere/game.js"></script>
+<script src="prairie.js"></script><script src="village.js"></script><script src="lumiere.js"></script><script src="../next.js"></script><script src="panorama.js"></script></body></html>

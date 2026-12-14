@@ -129,6 +129,7 @@ function updateWater(decay=0){
   waterVertices.setY(i,surfaceY)
   waterDepth.setX(i,d)
  }
+ if(decay&&typeof surfNext!=='undefined')surfNext.breakers(decay)
  if(shorelineChanged){sea.oceanMask(ocean.array);ocean.needsUpdate=true}
  castBed.needsUpdate=true
  garden.refresh();deposits.refresh()
@@ -808,6 +809,10 @@ function settleBuildings(dt,inspect){
   if(!impact&&stress<=2)continue
   const prop=decorations.includes(o.kind)||o.kind==='mangrove'
   const damage=(o.damage||0)+.009*Math.max(0,stress-2)+impact*(prop?2:1)
+  if(typeof grains!=='undefined'&&sea.erosion&&impact&&damage>=.28&&grains.cast(o)){
+   effects.crumble(o);objects.splice(i,1);fallen=changed=true
+   continue
+  }
   if(damage>=1){
    // A collapsed mold leaves a shallow mound that can be sculpted again.
    effects.crumble(o)
@@ -1306,6 +1311,7 @@ function frame(t){
   $('#fps').textContent=Math.round(1000*frames/(t-fpsStart))+' FPS'
   fpsStart=t;frames=0
  }
+ window.nextProfile?.tick()
  const interval=t-last
  const dt=paused?0:Math.min(.2,Math.max(0,interval/1000)*Number($('#speed').value))
  last=t
@@ -1324,6 +1330,7 @@ function frame(t){
  moveBridges(dt)
  animateLife(elapsed,dt)
  if(!paused)effects.tick(dt)
+ if(typeof surfNext!=='undefined')surfNext.animate(dt)
  streams.animate(elapsed)
  const blend=water.material.uniforms.blend
  blend.value=paused||!waterBlendTime?1:Math.min(1,blend.value+dt/waterBlendTime)

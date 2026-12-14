@@ -35,14 +35,15 @@ function travel(from,to){
 }
 function resize(){
  const w=innerWidth,h=innerHeight,ratio=w/h
- const eco=low
- ultra=$('#quality').value==='ultra'
- low=$('#quality').value==='low'||($('#quality').value==='auto'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||w<700))
+ const eco=low,wasUltra=ultra
+ const level=window.nextProfile?.level()
+ ultra=level!=null?level>=3:$('#quality').value==='ultra'
+ low=level!=null?level===0:$('#quality').value==='low'||($('#quality').value==='auto'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||w<700))
  if($('#quality').value!=='auto')budget=1
- renderer.setPixelRatio(budget*min(devicePixelRatio*(ultra?1.35:1),low?1:ultra?2.25:1.75,Math.sqrt((low?1100000:ultra?5200000:3200000)/(w*h))))
+ renderer.setPixelRatio(budget*(level===4?1.13:level===1?.9:1)*min(devicePixelRatio*(ultra?1.35:1),low?1:ultra?2.25:1.75,Math.sqrt((low?1100000:ultra?5200000:3200000)/(w*h))))
  renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=!low
- if(eco!==low){borderCounts=null;rebuild()}
+ if(eco!==low||level!=null&&ultra!==wasUltra){borderCounts=null;rebuild()}
  view()
 }
 function view(){
@@ -552,6 +553,7 @@ let last=0,clock=0
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 function frame(now){
  requestAnimationFrame(frame)
+ if(typeof gpuView!=='undefined'&&gpuView.active)return
  if(document.hidden||(!dirty&&!walkKeys.size&&((!filming&&still.matches&&!state.cycle)||now-last<(low?55:33))))return
  if(deferred)rebuild()
  if(!still.matches)tune(now-last)
@@ -563,6 +565,7 @@ function frame(now){
  }
  if(filming)panorama(dt)
  if(walking)stepCamera(dt)
+ window.nextProfile?.tick()
  cropPlants()
  animate(still.matches?0:now/1000);painter();milestone();dirty=false
 }

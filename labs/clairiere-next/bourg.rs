@@ -28,3 +28,37 @@ pub extern "C" fn generate(mut seed: u32) {
         }
     }
 }
+
+// Output staggered courses in local façade coordinates. Emit separate
+// widths and projection depths instead of stretching a repeating texture.
+#[link(wasm_import_module = "bourg")]
+extern "C" {
+    fn ashlar(x: f64, y: f64, w: f64, h: f64, depth: f64, tilt: f64);
+}
+
+#[no_mangle]
+pub extern "C" fn masonry(width: f64, rows: u32, mut seed: u32) {
+    for row in 0..rows.min(48) {
+        let mut left = -width / 2.0;
+        while left < width / 2.0 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let variation = seed as f64 / 4294967296.0;
+            let block = if left == -width/2.0 && row % 2 == 1 { 0.21 }
+                        else { 0.32 + variation * 0.23 };
+            let rest = width/2.0-left;
+            let w = if rest-block < 0.16 { rest } else { block };
+            unsafe {
+                ashlar(left+w*0.5, 0.097+row as f64*0.194, w-0.007,
+                       0.181+variation*0.01, 0.087+variation*0.048, (variation-0.5)*0.043);
+            }
+            if w >= rest { break; }
+            left += w;
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn relief(col: u32, row: u32) -> f64 {
+    let n = col.wrapping_mul(73856093) ^ row.wrapping_mul(19349663);
+    0.012 + (n % 97) as f64 * 0.00029
+}

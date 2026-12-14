@@ -28,6 +28,7 @@ const bounce=(()=>{
   let p=vec2i(id.xy);
   let base=field[index].w;
   var radiance=vec3f(.502);
+  var occlusion=0.;
   for(var i=0;i<16;i++){
    let angle=f32(i)*.39269908;
    let dir=vec2f(cos(angle),sin(angle));
@@ -38,11 +39,12 @@ const bounce=(()=>{
     let dy=max(0.,hit.w-base-.04);
     let slope=dy/sqrt(dy*dy+f32(k*k)*.0625);
     let visibility=max(0.,slope-horizon);
-    radiance+=visibility*(hit.rgb*.25-.44)*(1.-f32(k)*.04)/16.;
+    radiance+=visibility*(hit.rgb*.32-.47)*(1.-f32(k)*.04)/16.;
+    occlusion+=visibility*(1.-smoothstep(.0,7.,f32(k)))/16.;
     horizon=max(horizon,slope);
    }
   }
-  result[index]=pack4x8unorm(vec4f(radiance,1.));
+  result[index]=pack4x8unorm(vec4f(radiance-vec3f(.105,.091,.065)*occlusion,1.));
  }`
  let device,pipeline,field,output,read,group,timer,revision=0,busy=false,bakes=0
  const status=async mode=>$('#compute').textContent=(await district.ready)+' · '+mode
@@ -97,7 +99,7 @@ const bounce=(()=>{
  rebuild=function(){build();schedule()}
  const original=state,initial=copy()
  district.ready.then(()=>{
-  try{if(!localStorage.getItem(key)&&!action&&original===state&&copy()===initial)district.generate(271,true)}catch(e){console.warn(e)}
+  try{if(!localStorage.getItem(key)&&!action&&original===state&&copy()===initial)district.generate(271,true);else rebuild()}catch(e){console.warn(e)}
  })
  ;(async()=>{
   if(location.search.includes('gpu=0'))return fallback()

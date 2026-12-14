@@ -245,7 +245,11 @@ function fort(){
   const waterway=Math.min(Math.abs(ring-1.28)-.32,Math.max(2.94-x,Math.abs(z+.22)-.39))
   const shore=clamp(5.1-r+.17*sin(x*2+z)+.12*sin(z*3-x),-1.5,.38)
   h[i]=Math.min(waterway*1.72,Math.max(h[i],shore))
-  if(waterway<0)h[i]=Math.max(h[i],-.43)
+  if(waterway<0){
+   // Fade the outlet into the seabed before the horizon triangles.
+   const fade=typeof nextLab!=='undefined'?clamp((x-4.45)/1.95,0,1):0
+   h[i]=Math.max(h[i],-.43-1.6*fade*fade*(3-2*fade))
+  }
  }
  for(const o of items){
   if(o.kind==='tower'){

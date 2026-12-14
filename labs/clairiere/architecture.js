@@ -56,6 +56,7 @@ function prepareVolumes(){
  for(const o of volumes){
   o.near=volumes.filter(q=>q!==o&&hypot(q.x-o.x,q.z-o.z)<hypot(q.w,q.d||q.w)*.5+hypot(o.w,o.d||o.w)*.5+1.6)
  }
+ if(typeof craft!=='undefined')craft.join()
  uniteRidges()
 }
 function shell(o,plaster,timber,stone){
@@ -96,6 +97,7 @@ function shell(o,plaster,timber,stone){
    if(!broken&&h>start)box(timber,u,h-.095,v,step+.01,.15,.152,0,k)
   }
  }
+ if(typeof district!=='undefined')craft.stones(o,stone)
  if(!o.arch)box(timber,0,.012,0,w,.065,d)
  if(o.levels)for(let l=0;l<o.levels;l++){
   const y=h-.9-1.55*l
@@ -118,6 +120,10 @@ function tiles(o,tint,snow){
   const left=i?i+shift:0,right=i===n-1?n:i+1+shift
   const x=(left+right)*.5*dx-w/2,z=(j+.5)*dz-d/2
   const y=roofY(o,x,z)
+  if(typeof district!=='undefined'&&!low&&!ruin){
+   craft.tile(o,x,z,(right-left)*dx,dz,snow?0xfffaf3:tint,i,j)
+   continue
+  }
   if(overlap(o,x,z,y,true))continue
   if(o.near.length&&[[-dx,0],[dx,0],[0,dz],[0,-dz]].some(([u,v])=>overlap(o,x+u,z+v,roofY(o,x+u,z+v),true))){
    box(snow?0xfffaf3:tint,x,y-.08,z,(right-left)*dx+.09,.225,dz+.1)
@@ -247,7 +253,8 @@ function cornerTowers(){
 }
 function frontage(o,wood,roof){
  const {w,h,d}=o
- if(o.frame)for(const sign of [-1,1]){
+ if(o.frame&&typeof craft!=='undefined')craft.framing(o,wood)
+ else if(o.frame)for(const sign of [-1,1]){
   const n=Math.ceil(w/1.35),span=w/n,z=sign*(d/2+.102)
   for(let i=0;i<n;i++){
    const x=(i+.5)*span-w/2

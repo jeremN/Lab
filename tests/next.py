@@ -34,6 +34,16 @@ with sync_playwright() as p:
         if gpu:
             assert E('Math.min(...bounce.data)<120')
         E('tick(1000)')
+        assert E("document.querySelector('#quality').options.length===6")
+        if gpu:
+            E("document.querySelector('#openGPU').click()")
+            t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            E("document.querySelector('#closer').click();document.querySelector('#nativeView').close()")
+            t.wait_for_function('!gpuView.active',polling=60)
+            E("tick(1400)")
+            assert E("!renderer.getContext().isContextLost()")
+        else:
+            assert E("document.querySelector('#openGPU').disabled")
         E("window.priorVillage=copy();district.generate(155)")
         assert E("copy()!==priorVillage")
         E("document.querySelector('#undo').click()")
@@ -58,6 +68,10 @@ with sync_playwright() as p:
         E("""const menu=document.querySelector('#quality');menu.value='3';menu.onchange()
           detailLevel();animateLife(1,0);renderBeach();save()""")
         assert E("renderer.getContext().getError()===0&&localStorage.getItem('estran-v1')==='original'")
+        E("window.countBefore=objects.length;document.querySelector('#releaseSand').click()")
+        assert E("sea.loose&&objects.length<countBefore&&Math.max(...heights)>1.4")
+        E("travel(undo,redo)")
+        assert E("objects.length===countBefore")
         assert not errors,errors
         t.close()
 
@@ -97,4 +111,20 @@ with sync_playwright() as p:
         assert abs(mass-.55)<1e-5 and leak==0 and error<1e-5
     volume,peak=result[3]
     assert abs(volume-1089.8)<1e-5 and peak<1.8
+    for resolution in [321,513]:
+        mass,leak,backend=t.evaluate("""async resolution=>{
+          const worker=new Worker('labs/estran-next/physics-worker.js')
+          const n=161,mid=80*n+80,m=new Shore(n,new Float32Array(n*n).fill(1))
+          m.depth[mid-1]=.55;m.mode='hold';m.erosion=false
+          for(let j=0;j<n;j++)m.blocked[j*n+80]=1
+          const r=await new Promise((resolve,reject)=>{
+           worker.onmessage=e=>resolve(e.data);worker.onerror=e=>reject(Error(e.message))
+           worker.postMessage({resolution,seed:m.seed(),steps:3,rain:0,drying:1,storm:0,offset:0,precise:false,
+            buffer:new ArrayBuffer(n*n*4*Shore.fields.length)})
+          })
+          worker.terminate()
+          const d=new Float32Array(r.buffer,n*n*4,n*n)
+          return [d.reduce((a,b)=>a+b),d[mid+1],r.backend]
+        }""",resolution)
+        assert abs(mass-.55)<1e-5 and leak==0 and str(resolution) in backend,backend
     print('OK')

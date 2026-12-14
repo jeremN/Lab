@@ -1,6 +1,7 @@
 'use strict'
 const district=(()=>{
- let wasm,lots
+ let wasm,lots,geometry,emit
+ function ashlar(...args){emit(...args)}
  function lot(bank,i,x,z,w,d,h,a,roof,arc){
   lots.push({bank,i,x,z,w,d,h,a,roof,arc})
  }
@@ -51,7 +52,8 @@ const district=(()=>{
  const ready=(async()=>{
   try{
    const bytes=await (await fetch('bourg.wasm')).arrayBuffer()
-   wasm=(await WebAssembly.instantiate(bytes,{bourg:{lot}})).instance.exports.generate
+   geometry=(await WebAssembly.instantiate(bytes,{bourg:{lot,ashlar}})).instance.exports
+   wasm=geometry.generate
   }catch{}
   const seed=$('#seedNext')
   function create(random){
@@ -63,5 +65,9 @@ const district=(()=>{
   $('#shuffle').disabled=$('#generate').disabled=false
   return wasm?'Rust / WASM':'JavaScript'
  })()
- return {ready,generate}
+ return {ready,generate,get geometry(){return geometry},stones(width,rows,seed,fn){
+  if(!geometry)return
+  emit=fn
+  try{geometry.masonry(width,rows,seed)}finally{emit=null}
+ }}
 })()
