@@ -147,5 +147,29 @@ with TemporaryDirectory() as temp, sync_playwright() as p:
     assert E('state.outline.length>8')
     click('undo')
     assert E("copy()")==first
+    # A mill is one editable prop, with a rotating wheel and stationary walls.
+    E("showcase();load();tick(4200)")
+    assert E("millParts.length===2 && millParts.every(m=>m.parts.length>0)")
+    assert E("""()=>{
+      const i=state.items.findIndex(o=>o.kind==='Moulin à eau')
+      const wheel=millParts.find(m=>!m.wind),g=groups.box
+      if(wheel.attached||wheel.spray||!groups.windows.ids.slice(0,groups.windows.mesh.count).includes(i))return false
+      const matrixAt=k=>{const m=new T.Matrix4();g.mesh.getMatrixAt(k,m);return m}
+      const first=wheel.offset,paddle=matrixAt(first),pier=matrixAt(first-1)
+      turnMills(7)
+      return !matrixAt(first).equals(paddle)&&matrixAt(first-1).equals(pier)&&
+        wheel.parts.every((_,j)=>g.ids[first+j]===i)
+    }""")
+    E("""()=>{
+      const o=state.items.find(q=>q.kind==='Moulin à eau')
+      o.a=1.04;o.x=5.04;o.z=1.1;o.w=1.08
+      state.items.push({kind:'Maison',x:6.4,z:.42,w:2.6,d:2.22,a:-.52,h:1.75,roof:0})
+      state=readVillage({format:'clairiere-2',village:JSON.parse(copy())})
+      load()
+    }""")
+    assert E("millParts.find(m=>!m.wind).attached?.kind==='Moulin à eau'")
+    E("state.items.pop();rebuild();turnMills(9)")
+    assert E("!millParts.find(m=>!m.wind).attached")
+    assert E("Object.values(groups).every(g=>g.mesh.instanceMatrix.array.every(Number.isFinite))")
     assert not errors,errors
     print('OK')

@@ -1,8 +1,16 @@
-# Clairière 3.5 · Le val aux hirondelles
+# Clairière 3.6 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## Les moulins du village en 3.6
+
+Dans **Jardin → Moulin à eau**, touche l’emplacement de la roue. L’atelier à colombages, le quai et le canal d’amenée suivent la roue quand tu déplaces, redimensionnes ou tournes le moulin. Au bord de l’étang ou sur un ruisseau, les pales soulèvent des gouttelettes en Détaillé et Ultra. La rotation et le filet d’eau sont décoratifs. Ils ne modifient pas le relief.
+
+Tout près d’une maison, la roue se fixe automatiquement à la façade la plus proche. Cette façade impose alors son orientation. Pour retrouver le bâtiment complet et régler son angle, éloigne la roue avec **Ajuster → Forme**. Une maison déjà présente dans une ancienne sauvegarde conserve ses propres réglages.
+
+Le moulin à vent a une galerie sur consoles et des ailes entoilées. La charrette repose sur deux roues à rayons et le puits présente une margelle maçonnée, un treuil et un seau. Ouvre **Carnet → Visiter le hameau des Deux Moulins** pour les voir ensemble.
 
 ## Toitures et façades en 3.5
 

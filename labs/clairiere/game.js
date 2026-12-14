@@ -146,7 +146,8 @@ function settings(){
  if(kind==='Groupe')groupPanel(el,hint)
  if(kind==='Pipette')hint.textContent='Touche le bâtiment dont tu veux reprendre l’aspect'
  if(kind==='Tirer')hint.textContent='Monte la porte ou le toit · Descends la fenêtre'
- orientation(el,o)
+ if(o?.kind==='Moulin à eau'&&millWall(o))hint.textContent='Roue fixée à la façade · Éloigne-la pour retrouver le moulin complet'
+ else orientation(el,o)
  constructionOptions(el,o,list,slider)
  const fold=$('#fold')
  fold.hidden=!el.childElementCount

@@ -165,37 +165,64 @@ function prop(o,id){
  const {kind,x,z,w}=o
  origin(x,max(.01,height(x,z)),z,o.a||0);owner=id
  base.scale(new T.Vector3(w,w,w))
- function barrel(u,v){
-  part('post',0xad6a3d,u,.36,v,.34,.76,.34)
-  for(const y of [.12,.62])part('post',0x514b44,u,y,v,.353,.068,.353)
+ function barrel(u,v,bottom=0,r=1){
+  part('post',0xad6a3d,u,bottom+.38*r,v,.34*r,.76*r,.34*r)
+  for(const y of [.12,.62])part('post',0x514b44,u,bottom+y*r,v,.353*r,.068*r,.353*r)
  }
  function lamp(u,y,v){
   box('lit',u,y,v,.235,.32,.235)
   for(const s of [-1,1])box(timber,u,y+.17*s,v,.31,.06,.31)
   part('cone',0x3e5554,u,y+.28,v,.245,.21,.245)
  }
- if(kind==='Banc'||kind==='Charrette'){
+ if(kind==='Banc'){
   for(const s of [-1,1]){
    box(timber,.61*s,.25,0,.13,.5,.5)
    box(0xbb7748,0,.51,.15*s,1.68,.115,.28)
-   if(kind==='Charrette'){
-    part('post',timber,0,.39,s*.42,.4,.12,.4,0,0,PI/2)
-    box(0xb1794a,0,.8,s*.34,1.67,.43,.09)
-    box(timber,1.16,.52,s*.26,1.38,.08,.08)
-   }else box(timber,.61*s,.73,-.24,.088,.7,.1)
+   box(timber,.61*s,.73,-.24,.088,.7,.1)
   }
-  if(kind==='Banc')box(0xb1794a,0,.95,-.24,1.65,.27,.11)
-  else barrel(-.36,0)
+  box(0xb1794a,0,.95,-.24,1.65,.27,.11)
+ }else if(kind==='Charrette'){
+  box(timber,-.09,.42,0,.14,.12,1.24)
+  for(const s of [-1,1]){
+   const z=s*.49,n=low?8:12
+   for(let j=0;j<n;j++){
+    const a=j*tau/n,c=cos(a),b=sin(a)
+    box(0x563832,-.09-.38*b,.42+.38*c,z,.77*Math.tan(PI/n),.082,.104,a)
+    if(j%2===0)box(0xb47943,-.09-.19*b,.42+.19*c,z,.046,.36,.055,a)
+   }
+   part('post',0x93542e,-.09,.42,z,.1,.21,.1,0,0,PI/2)
+   box(0xbe8452,0,.54,s*.18,1.68,.115,.35)
+   for(let j=0;j<3;j++)box(j%2?0xa1643a:0xb77848,0,.67+j*.147,s*.35,1.67,.132,.066)
+   for(const u of [-.74,.7])box(timber,u,.83,s*.399,.078,.59,.071)
+   box(timber,1.26,.56,s*.26,1.48,.083,.086,.084)
+  }
+  box(0x996039,-.81,.8,0,.067,.43,.7)
+  barrel(-.38,0,.6,.77)
+  for(const s of [-1,1])ball(0xdcb676,.32,.78,s*.134,.285,.23,.17)
  }else if(kind==='Tonneau')barrel(0,0)
  else if(kind==='Puits'){
-  part('post',stone,0,.38,0,.77,.84,.77)
-  part('post',0x25424b,0,.8,0,.575,.04,.575)
-  for(const s of [-1,1]){
-   box(timber,.65*s,1.23,0,.14,1.72,.14)
-   box(roofs[0],0,2,.36*s,1.94,.16,.99,0,0,s*.58)
+  const n=low?10:14
+  part('post',0x285561,0,.4,0,.59,.06,.59)
+  for(let j=0;j<4;j++)for(let i=0;i<n;i++){
+   const a=tau*(i+.5*(j%2))/n,cap=j===3
+   block(cap?trim:(i+j)%3?stone:0xb49c80,.666*sin(a),.09+.208*j,.666*cos(a),1.31*Math.tan(PI/n),.206,cap?.289:.225,0,a)
   }
-  box(timber,0,1.49,0,1.57,.14,.14)
-  box(0xb4946d,0,1.12,0,.039,.65,.039)
+  for(const s of [-1,1]){
+   box(timber,.65*s,1.36,0,.14,1.81,.14)
+   box(timber,.65*s,1.9,0,.14,.13,1.23)
+   const tiles=low?1:7
+   for(let i=0;i<tiles;i++)for(let j=0;j<3;j++){
+    const v=.15+j*.27
+    box(state.season===3?0xfff9f1:(i+j)%3?roofs[0]:0xc26742,2*((i+.5)/tiles-.5),2.29-v*.66,s*v,2/tiles-.009,.115,.39,0,0,s*.58)
+   }
+  }
+  block(0x854333,0,2.32,0,2.06,.16,.18)
+  part('post',timber,0,1.5,0,.086,1.79,.086,PI/2)
+  part('post',0xd1a66e,0,1.5,0,.125,.4,.125,PI/2)
+  box(timber,.91,1.39,0,.075,.34,.07)
+  box(0xa56638,1.02,1.24,0,.26,.071,.075)
+  box(0xb4946d,0,1.26,.11,.033,.48,.033)
+  barrel(0,.11,.75,.45)
  }else if(kind==='Lanterne'){
   box(timber,0,1,0,.1,2.12,.1);box(timber,.22,2,0,.68,.11,.11);lamp(.43,1.61,0)
  }else if(kind==='Linge'){
@@ -206,51 +233,13 @@ function prop(o,id){
    box([0xfff1de,0x79aabb,0xe69d91][i%3],u,y-.34,.035,.43,.68,.028,u*.13)
    laundry.push([groups.box.mesh.count-1,local.clone()])
   }
- }else{
-  const wind=kind==='Moulin à vent',y=wind?2.77:1.04
-  if(wind){
-   part('post',stone,0,1.64,0,1,3.54,1)
-   for(let j=0;j<10;j++){
-    const r=1.29*(1-j*.1)
-    part('slate'+j,j%2?roofs[0]:0x963c2b,0,3.38+j*.17,0,r,.183,r)
-   }
-   for(const y of [.22,1.82,3.21])part('post',y===.22?trim:timber,0,y,0,1.055,.128,1.055)
-   for(let i=0;i<8;i++){
-    const a=PI*i/4,c=cos(a),s=sin(a)
-    box(timber,s,2.54,c,.074,1.42,.09,0,a)
-    if(i%2===0)continue
-    block(trim,s,2.49,c,.51,.75,.152,0,a)
-    box('lit',s*1.092,2.49,c*1.092,.34,.57,.047,0,a)
-    box(timber,s*1.12,2.49,c*1.12,.39,.042,.044,0,a)
-   }
-   box(timber,0,.64,.99,.61,1.3,.12)
-   dressedArch(0,1.02,1.01,.36,.19,trim)
-  }else for(const s of [-1,1])box(timber,s*.85,.48,0,.16,1.39,.19)
-  const axle=base.clone().multiply(new T.Matrix4().makeTranslation(0,y,wind?1.18:0))
-  const offset=groups.box?.mesh.count||0
-  base.copy(axle)
-  for(let i=0;i<(wind?4:14);i++){
-   const a=tau*i/(wind?4:14)
-   const beam=(r,b,h,d,c)=>box(c,-r*sin(a),r*cos(a),0,b,h,d,a)
-   beam(wind?1.09:.52,.09,wind?2.18:1.05,.125,timber)
-   if(wind&&!low)for(let j=0;j<6;j++){
-    const r=.87+j*.23
-    box(0x916441,-r*sin(a),r*cos(a),.04,.47,.03,.044,a)
-   }
-   beam(wind?1.44:1.03,wind?.41:.145,wind?1.27:.26,wind?.047:.85,wind?0xffe6bb:0xb16f45)
-  }
-  const inv=axle.clone().invert(),parts=[]
-  for(let i=offset;i<groups.box.mesh.count;i++){
-   const m=new T.Matrix4();groups.box.mesh.getMatrixAt(i,m)
-   parts.push(m.premultiply(inv))
-  }
-  millParts.push({axle,parts,offset,wind})
-  ball(timber,0,0,.11,.21,.21,.21)
- }
+ }else if(kind==='Moulin à eau')waterMill(o,id)
+ else windMill()
 }
 function turnMills(t){
- for(const {axle,parts,offset,wind} of millParts){
-  local.makeRotationZ(t*(wind?.39:-.66)).premultiply(axle)
+ for(const {axle,parts,offset,wind,spray} of millParts){
+  if(spray)splashAtWheel(spray,t)
+  local.makeRotationZ(t*(wind?.39:.66)).premultiply(axle)
   parts.forEach((p,i)=>groups.box.mesh.setMatrixAt(i+offset,matrix.matrix.multiplyMatrices(local,p)))
  }
  if(millParts.length)groups.box.mesh.instanceMatrix.needsUpdate=true
@@ -312,7 +301,7 @@ function placeHandles(){
  const o=state.items[selected]
  for(const {field,b} of grips){
   if(field==='rotate'){
-   b.hidden=kind!=='Forme'||!(o?.points||canOrient(o?.kind))
+   b.hidden=kind!=='Forme'||!(o?.points||canOrient(o?.kind))||millParts.some(m=>m.attached===o)
    if(b.hidden)continue
    const c=pivot(o)
    const r=clamp((o.w||2)*innerHeight/(camera.top*4)+36,62,132)

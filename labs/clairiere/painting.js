@@ -265,6 +265,10 @@ function contacts(){
    for(const [x,z] of o.points)ink.lineTo(x,z)
    ink.lineWidth=.71;ink.strokeStyle='#00000039';ink.stroke()
   }else if(o.kind==='Maison')shade(o.x,o.z,o.w*.9+.5,o.d*.9+.5,o.a)
+  else if(o.kind==='Moulin à eau'&&!millWall(o)){
+   const a=o.a||0
+   shade(o.x+o.w*(.46*cos(a)-2.14*sin(a)),o.z-o.w*(.46*sin(a)+2.14*cos(a)),3.6*o.w,2.4*o.w,a)
+  }
   else if(o.kind==='Tour')shade(o.x,o.z,o.w,o.w)
   else if(['Arbre','Sapin'].includes(o.kind))shade(o.x,o.z,o.w*2,o.w*1.72)
   else shade(o.x,o.z,o.w*1.2,o.w*.9)
