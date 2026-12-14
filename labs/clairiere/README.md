@@ -1,8 +1,14 @@
-# Clairière 3.3 · Le val aux hirondelles
+# Clairière 3.4 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## Moutons en 3.4
+
+Passe en **Carnet → Rendu → Ultra**, puis approche du troupeau en promenade. Les mèches, les oreilles et les petits reflets dans les yeux sont visibles de près. Ce profil augmente aussi la résolution dans une limite de 5,2 millions de pixels. À distance, le troupeau reprend le modèle Détaillé. Le profil Auto garde son budget habituel.
+
+La tête accompagne le mouvement de broutage et les pattes bougent en diagonale pendant la marche. Les moutons partagent leurs géométries pour limiter le coût des grands troupeaux.
 
 ## Façades et chemins en 3.3
 

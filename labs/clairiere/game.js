@@ -36,8 +36,9 @@ function travel(from,to){
 function resize(){
  const w=innerWidth,h=innerHeight,ratio=w/h
  const eco=low
+ ultra=$('#quality').value==='ultra'
  low=$('#quality').value==='low'||($('#quality').value==='auto'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||w<700))
- renderer.setPixelRatio(min(devicePixelRatio,low?1:1.75,Math.sqrt((low?1100000:3200000)/(w*h))))
+ renderer.setPixelRatio(min(devicePixelRatio*(ultra?1.35:1),low?1:ultra?2.25:1.75,Math.sqrt((low?1100000:ultra?5200000:3200000)/(w*h))))
  renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=!low
  if(eco!==low){borderCounts=null;rebuild()}
@@ -441,18 +442,6 @@ const life=new T.Group()
 scene.add(life)
 const wool=new T.MeshLambertMaterial({color:0xfff5dc}),black=new T.MeshLambertMaterial({color:0x49342e}),mist=new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false,color:0xfffafa})
 const flock=[],puffs=[]
-function animal(){
- const g=new T.Group()
- function limb(m,x,y,z,w,h,d){
-  const piece=new T.Mesh(shapes.soft,m);piece.position.set(x,y,z);piece.scale.set(w,h,d);g.add(piece)
- }
- limb(wool,0,.39,0,.43,.3,.31);limb(black,.36,.45,0,.18,.2,.17)
- for(const s of [-1,1]){
-  limb(black,.33,.55,.18*s,.08,.07,.092)
-  for(const k of [-1,1])limb(black,.21*k,.135,.14*s,.054,.16,.056)
- }
- life.add(g);return g
-}
 seed=568
 const rainGeo=new T.BufferGeometry(),drops=new Float32Array(5400)
 for(let i=0;i<drops.length;i+=6){

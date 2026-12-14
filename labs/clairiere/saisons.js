@@ -113,5 +113,5 @@ function graze(g,o,t,i){
  g.visible=height(g.position.x,g.position.z)>0
  g.scale.setScalar(o.w)
  g.position.y=height(g.position.x,g.position.z)+(walk?.02*abs(sin(t*4)):0)
- g.children[1].position.y=walk?.43:.19+.04*sin(t*4)
+ sheepPose(g,t,i,walk,step>0&&dist>.02)
 }

@@ -67,17 +67,38 @@ function endPoints(o){
  const r=(o.len||1.8)*o.size/2
  return [-1,1].map(s=>({x:o.x+s*r*cos(o.angle),z:o.z-s*r*sin(o.angle)}))
 }
-function magnet(p){
+// A wall joins the actual centre line so the preview, saved segment
+// and hydraulic mask agree. Other tools keep their endpoint-only snap.
+function magnet(p,adjacent){
  if(!$('#magnet').checked)return p
- let best=.32,target=p
+ const wall=(tool==='wall'||tool==='curve')&&adjacent
+ const dx=wall?p.x-adjacent.x:0,dz=wall?p.z-adjacent.z:0
+ const length=hypot(dx,dz)
+ let best=wall ? .42 : .32,target,side,gap=.42
  for(const o of objects){
   if(!spans.includes(o.kind)&&o.kind!=='tower')continue
-  for(const q of o.kind==='tower'?[o]:endPoints(o)){
+  const ends=o.kind==='tower'?[o]:endPoints(o)
+  const c=cos(o.angle),s=sin(o.angle)
+  const parallel=wall&&o.kind==='wall'&&length>.001&&Math.abs(dx*s+dz*c)<.4*length
+  if(parallel&&Math.abs((p.x-o.x)*s+(p.z-o.z)*c)>.12)continue
+  for(const q of ends){
    const d=hypot(q.x-p.x,q.z-p.z)
    if(d<best){best=d;target=q}
   }
+  if(!wall||parallel||o.kind!=='wall'||length<.001)continue
+  const along=(p.x-o.x)*c-(p.z-o.z)*s
+  if(Math.abs(along)>(o.len||1.8)*o.size/2)continue
+  const d=Math.abs((p.x-o.x)*s+(p.z-o.z)*c)
+  if(d<gap){gap=d;side={x:o.x+c*along,z:o.z-s*along}}
  }
- return target
+ return target||side||p
+}
+function joinEnds(start,end,nearStart=end,nearEnd=start){
+ const a=anchor||magnet(start,nearStart),b=magnet(end,nearEnd)
+ // Do not turn a short intentional stroke into a default-length wall.
+ if(hypot(a.x-b.x,a.z-b.z)<=.23&&hypot(start.x-end.x,start.z-end.z)>.23)
+  return [anchor||start,end]
+ return [a,b]
 }
 function segment(kind,a,b){
  const dx=b.x-a.x,dz=b.z-a.z
@@ -97,7 +118,7 @@ function plan(p){
   obj=hypot(a.x-p.x,a.z-p.z)>.22?segment(kind,a,p):{...obj,kind,len:2}
  }
  if(spans.includes(tool)){
-  const a=anchor||magnet(action?.start||p),b=magnet(p)
+  const [a,b]=joinEnds(action?.start||p,p)
   if(hypot(a.x-b.x,a.z-b.z)>.23)obj=segment(tool,a,b)
   else obj={kind:tool,size,x:a.x,z:a.z,angle,len:tool==='wall'||tool==='lock'?1.8:3}
  }

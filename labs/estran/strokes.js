@@ -7,6 +7,15 @@ function freehand(){
 function strokeHint(){
  if(freehand())$('#hint').textContent='Tracé libre · Glisse pour dessiner'
 }
+function joinStroke(points,p){
+ const line=simplifyStroke(points.concat([p]),.085*size+.035)
+ const [a,b]=joinEnds(line[0],p,line[1],line.at(-2))
+ const close=points.length>3&&hypot(a.x-p.x,a.z-p.z)<.32
+ for(const [i,q] of [[0,a],[line.length-1,close?a:b]]){
+  line[i]={x:q.x,z:q.z,y:height(q.x,q.z)}
+ }
+ return line
+}
 function tracePreview(){
  const geometry=new T.BufferGeometry(),v=new T.BufferAttribute(new Float32Array(512*18),3)
  geometry.setAttribute('position',v)
@@ -24,6 +33,10 @@ function tracePreview(){
   }
   let n=0
   const wet=tool==='river'||tool==='ditch'
+  if(tool==='wall'){
+   points=joinStroke(points,p)
+   p=points.at(-1)
+  }
   mesh.material.color.setHex(wet?0x69edff:0xffe994)
   for(let i=0;i<points.length;i++){
    const a=points[i],b=points[i+1]||p,dx=b.x-a.x,dz=b.z-a.z
@@ -55,13 +68,7 @@ function simplifyStroke(points,tolerance){
 }
 function commitStroke(points,p){
  const wet=tool==='river'||tool==='ditch'
- points=points.concat([p])
- if(!wet){
-  points[0]=anchor||magnet(points[0])
-  points[points.length-1]=magnet(p)
-  if(points.length>4&&hypot(points[0].x-p.x,points[0].z-p.z)<.32)points[points.length-1]=points[0]
- }
- const line=simplifyStroke(points,.085*size+.035)
+ const line=wet?simplifyStroke(points.concat([p]),.085*size+.035):joinStroke(points,p)
  const parts=[]
  for(let i=1;i<line.length;i++){
   const o=segment(tool==='stairs'?$('#pathStyle').value:tool,line[i-1],line[i])
