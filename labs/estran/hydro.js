@@ -49,7 +49,34 @@ class Shore {
  get level(){return (this.live?.46:.28)*Math.sin(this.phase)}
  // Rebuild the footprint from saved wall transforms, including rotated and
  // overlapping sections. The cell mask stays independent of the erodible bed.
+ // Intervals are in the wall's local coordinates, shared by the masons
+ // and the cell mask. Only paths crossing both faces open a passage.
+ static passages(w,roads,towers){
+  const half=(w.len||1.8)/2,c=Math.cos(w.angle),s=Math.sin(w.angle)
+  const edge=.235*(w.thick||1),holes=[]
+  for(const r of roads){
+   const dx=(r.x-w.x)/w.size,dz=(r.z-w.z)/w.size
+   const x=dx*c-dz*s,z=dx*s+dz*c
+   const angle=r.angle-w.angle,slope=Math.sin(angle)
+   if(Math.abs(slope)<.45||Math.abs(z)+edge>Math.abs(slope)*r.len*r.size/(2*w.size))continue
+   const at=x+z*Math.cos(angle)/slope
+   const width=Math.min(.91,.48*r.size/w.size/Math.abs(slope))
+   if(Math.abs(at)+width+.13>half)continue
+   if(towers.some(t=>Math.hypot(w.x+at*c*w.size-t.x,w.z-at*s*w.size-t.z)<.7*t.size+width*w.size))continue
+   holes.push([at-width,at+width])
+  }
+  const spans=[]
+  for(const h of holes.sort((a,b)=>a[0]-b[0])){
+   const last=spans.at(-1)
+   if(last&&h[0]<last[1]+.2)last[1]=Math.max(last[1],h[1])
+   else spans.push(h)
+  }
+  return spans
+ }
  setWalls(items,spacing){
+  this.passages=new Map()
+  const roads=items.filter(o=>o.kind==='road'||o.kind==='paving')
+  const towers=items.filter(o=>o.kind==='tower')
   const {blocked,n,depth,east,south}=this
   const mid=(n-1)/2
   this.spill=null
@@ -87,12 +114,15 @@ class Shore {
      this.pipes.push({a,b,kind:'weir',sill:wall.sill??.12,rate:.035})
     }
    }
+   const holes=wall.kind==='wall'?Shore.passages(wall,roads,towers):[]
+   if(holes.length)this.passages.set(wall,holes)
    const r=Math.hypot(half,thickness)+spacing
    const lo=v=>Math.max(0,Math.floor(mid+(v-r)/spacing))
    const hi=v=>Math.min(n-1,Math.ceil(mid+(v+r)/spacing))
    for(let z=lo(wall.z);z<=hi(wall.z);z++)for(let x=lo(wall.x);x<=hi(wall.x);x++){
     const dx=(x-mid)*spacing-wall.x,dz=(z-mid)*spacing-wall.z
     if(Math.abs(dx*c-dz*s)>half+1e-6||Math.abs(dx*s+dz*c)>thickness+1e-6)continue
+    if(holes.length&&holes.some(([a,b])=>dx*c-dz*s>a*wall.size&&dx*c-dz*s<b*wall.size))continue
     const i=z*n+x
     blocked[i]=1
     depth[i]=east[i]=south[i]=0

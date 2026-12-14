@@ -39,7 +39,7 @@ with sync_playwright() as p:
             run("""q=>{
               const menu=document.querySelector('#quality')
               menu.value=String(q);menu.onchange()
-              renderer.render(scene,camera)
+              animateLife(1,0);renderBeach()
               physics.advance(.1*(q===3 ? .5:1))
             }""", level)
             page.wait_for_function('!physics.busy', polling=50, timeout=10000)
@@ -47,6 +47,15 @@ with sync_playwright() as p:
             assert run('physics.parallel && ticks') == expected
             assert run('water.material.uniforms.tier.value') == level
             assert run('sea.depth.every(d=>Number.isFinite(d)&&d>=0)')
+        run("""()=>{
+            size=1
+            objects=[segment('wall',{x:-2,z:0},{x:2,z:0}),segment('paving',{x:0,z:-2},{x:0,z:2})]
+            rebuild()
+        }""")
+        assert run('sea.passages.size===1 && structures.children[0].userData.bases.length===2')
+        assert run('garden.mesh.count>0 && crabs[0].detail.visible && birds[0].detail.visible')
+        run('objects.pop();rebuild();renderBeach()')
+        assert run('sea.passages.size===0 && structures.children[0].userData.bases.length===1')
         page.screenshot()
         assert not errors, errors
         page.close()

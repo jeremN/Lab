@@ -35,7 +35,8 @@ function horizon(){
      c+=night*smoothstep(.998,1.,hash(floor(d.xz/(h+.35)*260.)))*smoothstep(.08,.38,h);
     }
     c=mix(c,vec3(.57,.66,.72)*(.99-.74*night),cloud*.82);
-    gl_FragColor=vec4(c,1.);
+    gl_FragColor=vec4(mix(pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(.04045))),1.);
+    #include <colorspace_fragment>
    }`
  }))
  sky.renderOrder=-5;scene.add(sky)
@@ -179,4 +180,65 @@ function shoreMix(){
   streamGain=(.23+2*s.rate)/(1+.095*distance)
  }
  return {surfPan:sum?clamp(balance/sum*1.7,-.85,.85):0,surfGain:Math.min(1,.17*sum),streamPan,streamGain}
+}
+
+// Perspective version of the contact shadows and selective focus in Clairière.
+// Keep a single depth target, only while the Ultra profile is in use.
+function beachLens(){
+ let target
+ const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
+ const u={photo:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},focus:{value:12},projectionScale:{value:1}}
+ const lens=new T.ShaderMaterial({
+  uniforms:u,depthWrite:false,depthTest:false,
+  vertexShader:`varying vec2 st;
+   void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`varying vec2 st;
+   uniform sampler2D photo,depthMap;
+   uniform vec2 pixel;
+   uniform float focus,projectionScale;
+   float depth(vec2 p){return 18./(180.-texture2D(depthMap,p).r*179.9);}
+   float shade(float d,float r){
+    return clamp(d/r,-1.,1.)*(1.-smoothstep(.22,.86,abs(d)));
+   }
+   void main(){
+    float z=depth(st);
+    float blur=smoothstep(.15,.55,abs(z-focus)/focus);
+    vec3 col=texture2D(photo,st).rgb;
+    float occlusion=0.;
+    vec3 sum=vec3(0.);
+    vec2 axis=vec2(1.,0.);
+    for(int i=0;i<8;i++){
+     float r=.032+float(i)*.026;
+     vec2 offset=axis*pixel*clamp(r*projectionScale/z,1.3,36.);
+     float d=z-depth(st+offset),e=z-depth(st-offset);
+     occlusion+=max(0.,shade(d,r)+shade(e,r)-.085);
+     if(blur>.01)sum+=texture2D(photo,st+axis*pixel*(.7+blur*4.)*(.46+.09*float(i))).rgb;
+     axis=mat2(-.737,.675,-.675,-.737)*axis;
+    }
+    if(blur>.01)col=mix(col,sum*.125,.85*blur);
+    col*=1.-min(.47,occlusion*.084)*vec3(1.,.92,.8);
+    gl_FragColor=vec4(col,1.);
+    #include <colorspace_fragment>
+   }`
+ })
+ pass.add(new T.Mesh(new T.PlaneGeometry(2,2),lens))
+ return ()=>{
+  const active=graphics.level===3&&renderer.capabilities.isWebGL2
+  const w=canvas.width,h=canvas.height
+  if(target&&(!active||target.width!==w||target.height!==h)){
+   target.dispose();target=null;u.photo.value=u.depthMap.value=null
+  }
+  if(!active)return renderer.render(scene,camera)
+  if(!target){
+   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2})
+   u.photo.value=target.texture;u.depthMap.value=target.depthTexture
+   u.pixel.value.set(1/w,1/h)
+  }
+  u.projectionScale.value=.5*h*camera.projectionMatrix.elements[5]
+  u.focus.value=shoreView?Math.max(1,shoreRange):distance*Math.max(1,.98/camera.aspect)
+  renderer.setRenderTarget(target)
+  renderer.render(scene,camera)
+  renderer.setRenderTarget(null)
+  renderer.render(pass,eye)
+ }
 }

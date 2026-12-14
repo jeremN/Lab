@@ -92,6 +92,7 @@ function createWildlife(){
   sparks.needsUpdate=tints.needsUpdate=true
  }
  function tick(t,dt){
+  fish.renderOrder=graphics.level===3?-1:2
   fish.visible=lights.visible=false
   if(!enabled.checked)return
   const small=graphics.level===0,night=water.material.uniforms.night.value
@@ -115,4 +116,66 @@ function createWildlife(){
   positions.needsUpdate=colors.needsUpdate=true
  }
  return {tick,reset(){for(const s of schools){s.active=false;s.retry=0}}}
+}
+
+// A single batch of salt-tolerant grasses and flowers. Seeded by position
+// so undo, reload and terrain edits keep each tuft where it grew.
+function duneGarden(){
+ const mesh=new T.InstancedMesh(stone,new T.MeshLambertMaterial({flatShading:true}),960)
+ const sprout=new T.Object3D(),color=new T.Color()
+ mesh.count=0;mesh.receiveShadow=true;mesh.frustumCulled=false
+ scene.add(mesh)
+ let sites=[]
+ function sow(){
+  sites=[]
+  const roads=objects.filter(o=>paths.includes(o.kind))
+  for(const o of objects){
+   if(sites.length>=80)break
+   const tower=o.kind==='tower'
+   if(!tower&&o.kind!=='wall')continue
+   const seed=o.x*31+o.z*57+o.angle
+   const count=tower?5:Math.min(5,Math.floor(o.len*1.1))
+   for(let j=0;j<count&&sites.length<80;j++){
+    const a=seed+j*2.4
+    const u=tower ? .87*sin(a):o.len*(.5-(j+.48)/count)
+    const v=tower ? .87*cos(a):Math.sign(cos(a))*(.245*(o.thick||1)+.14)
+    const x=o.x+o.size*(u*cos(o.angle)+v*sin(o.angle))
+    const z=o.z+o.size*(v*cos(o.angle)-u*sin(o.angle))
+    if(Math.abs(x)>7.8||Math.abs(z)>7.8-sea.margin*step)continue
+    if(roads.some(r=>Math.abs((x-r.x)*sin(r.angle)+(z-r.z)*cos(r.angle))<r.size*.54&&
+      Math.abs((x-r.x)*cos(r.angle)-(z-r.z)*sin(r.angle))<r.len*r.size/2+.1))continue
+    sites.push({x,z,a})
+   }
+  }
+  refresh()
+ }
+ function refresh(){
+  let n=0,changed=false
+  for(const site of sites){
+   const y=height(site.x,site.z)
+   const level=y<.055||height(site.x,site.z,sea.depth)>.055?null:y
+   if(site.level!==level){site.level=level;changed=true}
+  }
+  if(!changed&&sites.length)return
+  const leaves=coast==='boreal'?[0x426e61,0x679867,0xa5bc6b]:[0x578544,0x8dab43,0xc0c955]
+  function bud(x,y,z,w,h,d,angle,lean,tint){
+   sprout.position.set(x,y,z);sprout.scale.set(w,h,d)
+   sprout.rotation.set(lean,angle,0,'YXZ')
+   sprout.updateMatrix();mesh.setMatrixAt(n,sprout.matrix);mesh.setColorAt(n++,color.setHex(tint))
+  }
+  for(const {x,z,a,level:y} of sites){
+   if(y===null)continue
+   for(let j=0;j<7;j++){
+    const angle=a+j*2.4,h=.092+.046*sin(angle*7)
+    bud(x+.055*sin(angle),y+.45*h,z+.055*cos(angle),.031,h,.019,angle,.6+.42*cos(angle*3),leaves[j%3])
+   }
+   if(sin(a)>(coast==='bloom'?-.8:.2)){
+    for(let j=0;j<4;j++)bud(x+.035*sin(j*PI/2),y+.15,z+.035*cos(j*PI/2),.032,.021,.036,0,0,coast==='bloom'?0xff8a91:0xfff6d5)
+    bud(x,y+.168,z,.025,.02,.025,0,0,0xffad29)
+   }
+  }
+  mesh.count=n;mesh.instanceMatrix.needsUpdate=true
+  if(n)mesh.instanceColor.needsUpdate=true
+ }
+ return {sow,refresh,mesh}
 }

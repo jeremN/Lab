@@ -93,6 +93,7 @@ function updateWater(decay=0){
   waterVertices.setY(i,h+(d>.002?d:-.035))
   waterDepth.setX(i,d)
  }
+ garden.refresh()
  lab?.paint()
  if(advanced)fluxVector.needsUpdate=true
  if(sea.live)froth.needsUpdate=true
@@ -211,7 +212,8 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
   c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.15,.61,foamNoise));
-  gl_FragColor=vec4(c,opacity);
+  gl_FragColor=vec4(mix(pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(.04045))),opacity);
+    #include <colorspace_fragment>
  }`
 }))
 scene.add(water)
@@ -334,7 +336,7 @@ function mold(o,ghost=false){
   cylinder(g,m(brick),0,.13,0,.78,.26,.95)
   cylinder(g,m(cream),0,1.72,0,.69,.19)
   cylinder(g,m(brick),0,1.84,0,.48,.06)
-  const count=Math.round((n===32?10:n*2)*density)
+  const count=o.roof==='spire'?0:Math.round((n===32?10:n*2)*density)
   const radius=a=>n===32?1:cos(PI/n)/cos(a-Math.round(a*n/TAU)*TAU/n)
   for(let i=0;i<count;i++){
    const a=i*TAU/count,r=.56*radius(a)
@@ -349,12 +351,7 @@ function mold(o,ghost=false){
   delete g.userData.sides
   if(o.flag)pole(g,m,top,o.flag)
  }else if(o.kind==='wall'){
-  const len=o.len||1.8
-  box(g,m(gold),0,.37,0,len,1.18,.47)
-  box(g,m(cream),0,.95,0,len,.16,.53)
-  rampart(g,o,m,len)
-  const count=Math.ceil(density*len/.43)
-  for(let i=0;i<count;i++)box(g,m(cream),len*((i+.5)/count-.5),1.13,0,len/count*.57,.21,.45)
+  masonry(g,o,m,ghost)
  }else if(o.kind==='gate'){
   const gate=geo('gate',()=>{
    const s=new T.Shape()
@@ -419,38 +416,62 @@ const crabs=[],birds=[]
 const fauna=createWildlife(),wildlifeToggle=$('#wildlife')
 function makeCrab(x,z,heading){
  const g=new T.Group(),legs=[],claws=[],orange=mat(0xf04c24)
+ const detail=new T.Group(),coral=mat(0xfa7443)
+ g.add(detail)
+ rock(detail,coral,0,.115,.118,.165,.075,.069)
+ for(let i=-1;i<=1;i++)rock(detail,mat(0xffad61),i*.064,.226-.01*Math.abs(i),-.032,.019,.009,.014)
  rock(g,orange,0,.12,0,.22,.115,.16)
  for(const side of [-1,1]){
   for(let j=0;j<3;j++){
    const leg=rock(g,orange,side*.195,.065,(j-1)*.095,.12,.028,.03)
    leg.rotation.z=-side*.43
+   const toe=rock(detail,coral,side*.305,.036,(j-1)*.112,.065,.016,.018)
+   toe.rotation.z=-side*.62
+   leg.userData.toe=toe
    legs.push(leg)
   }
-  claws.push(rock(g,orange,side*.23,.157,.15,.082,.08,.105))
+  const claw=new T.Group()
+  claw.position.set(side*.24,.157,.15)
+  g.add(claw);claws.push(claw)
+  rock(claw,orange,0,0,0,.089,.08,.1)
+  const tips=new T.Group();claw.add(tips);claw.userData.tips=tips
+  for(const k of [-1,1])rock(tips,coral,0,k*.041,.085,.044,.024,.069).rotation.x=.26*k
+  rock(detail,mat(0xffffff),side*.085+.01,.251,.136,.009,.009,.009)
   rock(g,mat(0xfff6d5),side*.085,.222,.079,.047,.061,.041)
   rock(g,mat(0x291e1a),side*.085,.24,.11,.029,.035,.021)
  }
- for(const child of g.children)child.castShadow=false
+ g.traverse(child=>child.castShadow=false)
  const shadow=part(g,geo('shade',()=>new T.CircleGeometry(.21,16)),new T.MeshBasicMaterial({color:0x73402b,transparent:true,opacity:.26}),0,.012,0)
  shadow.rotation.x=-PI/2;shadow.castShadow=false
  g.position.set(x,0,z);scene.add(g)
- crabs.push({g,legs,claws,heading,wait:1})
+ crabs.push({g,detail,legs,claws,heading,wait:1})
 }
 makeCrab(.75,3.02,0)
 makeCrab(-3.1,.78,1.5)
 makeCrab(3.21,-.67,2.1)
 for(let i=0;i<3;i++){
- const g=new T.Group(),white=mat(0xfffcf2),wings=[]
+ const g=new T.Group(),white=mat(0xfffcf2),wings=[],detail=new T.Group()
+ g.add(detail)
+ rock(detail,white,0,.05,.135,.071,.071,.078)
+ for(const s of [-1,1]){
+  rock(detail,mat(0x282e36),s*.055,.07,.17,.013,.014,.014)
+  rock(detail,white,s*.03,.016,-.178,.052,.025,.091).rotation.y=-s*.22
+ }
  rock(g,white,0,0,0,.066,.07,.187)
  rock(g,mat(0xe69d30),0,.01,.198,.032,.029,.068)
  for(const side of [-1,1]){
   const wing=new T.Group()
   rock(wing,white,side*.195,0,0,.24,.028,.093)
   rock(wing,mat(0x334452),side*.425,-.035,-.035,.13,.017,.05).rotation.z=-.33*side
+  const feathers=new T.Group();wing.add(feathers);wing.userData.feathers=feathers
+  for(let k=0;k<4;k++){
+   const feather=rock(feathers,mat(k===3?0x303947:0xc9d5df),side*(.244+k*.069),-.012-k*.008,-.075,.05,.017,.106-k*.011)
+   feather.rotation.y=-side*(.22+k*.17)
+  }
   g.add(wing);wings.push(wing)
  }
  g.traverse(o=>o.castShadow=false)
- birds.push({g,wings});scene.add(g)
+ birds.push({g,wings,detail});scene.add(g)
 }
 function walkable(x,z){
  if((board&&Math.abs(z)>7.8-board.margin*step)||hypot(x,z)>5.5||height(x,z,sea.depth)>.007)return false
@@ -458,13 +479,17 @@ function walkable(x,z){
   const dx=x-o.x,dz=z-o.z
   if(o.kind==='wall'){
    const a=dx*cos(o.angle)-dz*sin(o.angle),b=dx*sin(o.angle)+dz*cos(o.angle)
-   if(Math.abs(a)<(o.len||1.8)*o.size/2+.18&&Math.abs(b)<.235*o.size+.2)return false
+   if(Math.abs(a)<(o.len||1.8)*o.size/2+.18&&Math.abs(b)<.235*o.size*(o.thick||1)+.2){
+    if(!sea.passages.get(o)?.some(([l,r])=>a>l*o.size+.18&&a<r*o.size-.18))return false
+   }
   }else if(hypot(dx,dz)<o.size*(o.kind==='tower'?.92:.46))return false
  }
  return true
 }
 function animateLife(t,dt){
  const alive=wildlifeToggle.checked
+ const detailed=graphics.level>=2
+ garden.mesh.visible=alive&&graphics.level>0
  fauna.tick(t,dt)
  for(const [i,c] of crabs.entries()){
   if(!alive){c.g.visible=false;continue}
@@ -489,12 +514,22 @@ function animateLife(t,dt){
   g.visible=true
   p.y=height(p.x,p.z)
   g.rotation.y=-c.heading
-  legs.forEach((l,k)=>l.position.y=.065+(c.wait<0?.028*sin(21*t+k*PI):0))
-  claws.forEach((l,k)=>l.position.y=.16+.03*sin(5*t+i+k))
+  c.detail.visible=detailed
+  legs.forEach((l,k)=>{
+   const lift=c.wait<0?.028*sin(21*t+k*PI):0
+   l.position.y=.065+lift;l.userData.toe.position.y=.036+lift
+  })
+  claws.forEach((l,k)=>{
+   l.position.y=.16+.03*sin(5*t+i+k)
+   l.userData.tips.visible=detailed
+   l.rotation.x=-.26+.2*sin(t*4+i+k)
+  })
  }
  for(const [i,b] of birds.entries()){
   b.g.visible=alive&&sea.storm<.85
   if(!b.g.visible)continue
+  b.detail.visible=detailed
+  for(const wing of b.wings)wing.userData.feathers.visible=detailed
   const a=t*.16-i*.091+.78,r=6.9+.38*i
   b.g.position.set(r*cos(a),2.16+.19*i+.18*sin(a*3),r*sin(a))
   b.g.rotation.y=-a;b.g.rotation.z=.14
@@ -527,6 +562,7 @@ function demo(){
  return list
 }
 let objects=[]
+const garden=duneGarden()
 const undo=[],redo=[],key='estran-v1'
 function snapshot(){return {board,coast,look,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
@@ -593,8 +629,10 @@ function place(g,o){
  if(o.kind!=='wall'){g.position.y=Math.max(high,.32-.4*o.size);return}
  g.position.y=Math.max(high,.5-.95*g.scale.y)
  const bottom=(low-g.position.y)/g.scale.y-.22
- g.children[0].position.y=(bottom+.96)/2
- g.children[0].scale.y=.96-bottom
+ for(const base of g.userData.bases){
+  base.position.y=(bottom+.96)/2
+  base.scale.y=.96-bottom
+ }
 }
 // Render identical static parts together. Keep the originals for picking.
 // The raycaster keeps the full geometry. Only the rendered instances
@@ -682,7 +720,9 @@ function settleBuildings(){
  if(fallen){updateGround();rebuild()}
  else if(changed)follow()
 }
+let parapets=new Map()
 function rebuild(animate=false){
+ parapets=joints(objects)
  physics.invalidate()
  movingBridges.clear()
  sea.setWalls(objects,step);updateWater()
@@ -695,7 +735,7 @@ function rebuild(animate=false){
   }
   structures.add(g)
  }
- sandContacts();batchParts();follow()
+ garden.sow();sandContacts();batchParts();follow()
 }
 function restore(state){
  movingGroup=null
@@ -829,7 +869,7 @@ function cameraView(){
 installView()
 $('#home').onclick=()=>{beachMode(false);centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
 function zoom(f){if(shoreView){shoreRange=clamp(shoreRange*f,.6,24);cameraView();return}distance=clamp(distance*f,6,board?44:30);cameraView()}
-const graphics=graphicsProfile()
+const graphics=graphicsProfile(),renderBeach=beachLens()
 window.onresize=()=>{
  graphics.resize()
  camera.aspect=innerWidth/innerHeight
@@ -1150,7 +1190,7 @@ function frame(t){
  last=t
  detailLevel()
  if(ambiance.photo){
-  if(photoDirty){renderer.render(scene,camera);photoDirty=false}
+  if(photoDirty){renderBeach();photoDirty=false}
   return
  }
  if(!paused&&!$('#help').open)graphics.sample(interval)
@@ -1165,7 +1205,7 @@ function frame(t){
  if(!paused)effects.tick(dt)
  streams.animate(elapsed)
  water.material.uniforms.t.value=elapsed
- renderer.render(scene,camera)
+ renderBeach()
 }
 frame(0)
 $('#startLab').onclick=async()=>{

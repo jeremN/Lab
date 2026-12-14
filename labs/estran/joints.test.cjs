@@ -49,3 +49,37 @@ test('Le tracé libre projette ses extrémités sur une digue inclinée',()=>{
  const line=e.joinStroke([p(-1,-.7),p(-1,1),p(0,1.6)],p(1,1.3))
  for(const q of [line[0],line.at(-1)])assert.ok(Math.abs(q.x-q.z)<1e-6)
 })
+test('Une voie traversante ouvre la digue et son retrait la referme',()=>{
+ const e=editor(),n=65,w=new Shore(n,new Float32Array(n*n))
+ const wall=e.segment('wall',p(-3.2,0),p(3.2,0))
+ const path=e.segment('road',p(0,-2),p(0,2))
+ const centre=32*n+32
+ for(const extra of [[],[e.segment('road',p(0,-2),p(0,.1))],[e.segment('paving',p(-1,0),p(1,0))],[path,{kind:'tower',size:1,x:0,z:0}]]){
+  w.setWalls([wall,...extra],.1)
+  assert.equal(w.blocked[centre],1)
+ }
+ w.mode='fixed'
+ w.setWalls([wall,path,{...path,kind:'paving'}],.1)
+ assert.equal(w.passages.get(wall).length,1)
+ assert.equal(w.blocked[centre],0)
+ assert.equal(w.blocked[centre+6],1)
+ w.depth[centre-n*4]=1
+ for(let i=0;i<50;i++)w.step(true)
+ assert.ok(w.depth[centre+n*4]>0)
+ w.setWalls([wall],.1)
+ assert.equal(w.blocked[centre],1)
+ assert.equal(w.depth[centre],0)
+})
+test('Les créneaux laissent la place aux tours et au parapet continu du T',()=>{
+ const e=editor()
+ vm.runInContext(fs.readFileSync(require.resolve('./remparts.js'),'utf8'),e)
+ const wall=e.segment('wall',p(-2,0),p(2,0))
+ const cross=e.segment('wall',p(0,0),p(0,2))
+ const tower={kind:'tower',size:1,x:-2,z:0}
+ const trim=e.joints([cross,wall,tower])
+ assert.equal(trim.get(wall).length,1)
+ assert.ok(trim.get(wall)[0][0]<-2&&trim.get(wall)[0][1]>-2)
+ assert.equal(trim.get(cross).length,1)
+ assert.ok(trim.get(cross)[0][1]>-1)
+ assert.equal(e.joints([wall]).size,0)
+})

@@ -202,7 +202,9 @@ function fitRoute(g,o){
    tile.scale.y=Math.max(.15,(top-Math.min(a,b))/o.size+.08)
    tile.position.y=top/o.size-tile.scale.y*.5
   }else{
-   tile.rotation.z=Math.atan2(b-a,w*o.size)
+   const slope=(b-a)/o.size
+   tile.scale.x=hypot(w,slope)
+   tile.rotation.z=Math.atan2(slope,w)
    tile.position.y=((a+b)/2)/o.size-.013
   }
  }
@@ -242,6 +244,6 @@ function planIcon(items){
  renderer.render(mini,eye)
  thumb.getContext('2d').drawImage(canvas,0,canvas.height-side,side,side,0,0,side,side)
  renderer.setViewport(viewport)
- renderer.render(scene,camera)
+ renderBeach()
  return thumb.toDataURL('image/webp',.8)
 }

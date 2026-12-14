@@ -164,7 +164,7 @@ function createAmbiance(){
   $('#photo').focus()
  }
  $('#capture').onclick=()=>{
-  renderer.render(scene,camera)
+  renderBeach()
   canvas.toBlob(blob=>{
    if(!blob)return
    const link=document.createElement('a')

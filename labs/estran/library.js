@@ -155,7 +155,7 @@ function createLibrary(){
  $('#keep').onclick=async()=>{
   const mini=document.createElement('canvas')
   mini.width=320;mini.height=200
-  renderer.render(scene,camera)
+  renderBeach()
   const scale=Math.max(320/canvas.width,200/canvas.height)
   mini.getContext('2d').drawImage(canvas,(320-canvas.width*scale)/2,(200-canvas.height*scale)/2,canvas.width*scale,canvas.height*scale)
   const item={id:Date.now(),label:title(),image:mini.toDataURL('image/webp'),state:snapshot()}

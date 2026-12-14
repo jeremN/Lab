@@ -40,6 +40,8 @@ function graphicsProfile(){
   }
   water.material.uniforms.simple.value=level===0
   water.material.uniforms.tier.value=level
+  // Focus the Ultra lens on the waves rather than the submerged terrain.
+  water.material.depthWrite=level===3
   resize()
   status.textContent=select.value==='auto'?'Profil actif · '+p.name+(scale<1?' · '+Math.round(scale*100)+' %':''):
    ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines','Sable en relief, eau détaillée et courants à 120 Hz'][level]
