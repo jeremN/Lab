@@ -1,14 +1,16 @@
 'use strict'
 // Pick a starting budget from local hints, then measure actual frame intervals.
-// The simulation grid and its 60 Hz time step are identical on every profile.
+// The simulation grid and its 60 Hz clock are identical on every profile.
 function graphicsProfile(){
  const profiles=[
   {name:'Fluide',ratio:1,edge:1000,shadow:512,drops:320},
   {name:'Équilibré',ratio:1.45,edge:1400,shadow:1024,drops:800},
-  {name:'Détaillé',ratio:2,edge:2000,shadow:1536,drops:1500}
+  {name:'Détaillé',ratio:2,edge:2000,shadow:1536,drops:1500},
+  {name:'Ultra',ratio:2.4,edge:2560,shadow:2048,drops:1500}
  ]
  const mobile=matchMedia('(pointer:coarse)').matches
  const modest=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
+ const powerful=!mobile&&!modest&&navigator.hardwareConcurrency>=8
  const initial=modest?0:mobile?1:2
  const select=$('#quality'),status=$('#qualityInfo')
  try{select.value=localStorage.getItem('estran-quality')||'auto'}catch{}
@@ -22,7 +24,7 @@ function graphicsProfile(){
  let scale=1,level=-1,count=0,time=0,slow=0,fast=0
  function resize(){
   const p=profiles[level]
-  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio,p.edge/Math.max(innerWidth,innerHeight))*scale)
+  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio*(level===3?1.35:1),p.edge/Math.max(innerWidth,innerHeight))*scale)
   renderer.setSize(innerWidth,innerHeight,false)
  }
  function apply(next,factor=1){
@@ -37,9 +39,10 @@ function graphicsProfile(){
    renderer.shadowMap.needsUpdate=true
   }
   water.material.uniforms.simple.value=level===0
+  water.material.uniforms.tier.value=level
   resize()
   status.textContent=select.value==='auto'?'Profil actif · '+p.name+(scale<1?' · '+Math.round(scale*100)+' %':''):
-   ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines'][level]
+   ['Priorité à la fluidité et à l’autonomie','Compromis entre netteté et fluidité','Résolution et ombres plus fines','Sable en relief, eau détaillée et courants à 120 Hz'][level]
  }
  function chooseProfile(){apply(select.value==='auto'?(eco.checked?0:initial):Number(select.value))}
  select.onchange=()=>{
@@ -62,7 +65,7 @@ function graphicsProfile(){
    else if(scale>.7)apply(0,Math.max(.7,Math.round(scale*10-(mean>65?2:1))/10))
   }else if(fast>=8&&!eco.checked){
    if(scale<1)apply(0,Math.min(1,(Math.round(scale*10)+1)/10))
-   else if(level<2)apply(level+1)
+   else if(level<(powerful?3:2))apply(level+1)
   }
  }
  return {resize,sample,get eco(){return eco.checked},get drops(){return profiles[level].drops},get level(){return level}}

@@ -1,6 +1,6 @@
 # Lab
 
-[Accueil](index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 4.3](labs/strates-worlds/index.html) · [Estran 2.9.1](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 3.2](labs/clairiere/index.html)
+[Accueil](index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 4.3](labs/strates-worlds/index.html) · [Estran 2.10](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 3.3](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 

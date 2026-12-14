@@ -336,16 +336,16 @@ test('Le worker et le calcul local conservent les mêmes grilles après une édi
  let buffer=new ArrayBuffer(4*n*n*Shore.fields.length)
  for(let k=0;k<16;k++){
   if(k===8){w.sculpt(center,-.33);w.mode='high'}
-  const steps=k%2?12:6
-  const data={revision:k,seed:k%8?null:w.seed(),steps,storm:.5,rain:1,drying:.4,buffer}
+  const precise=k>=8,steps=precise?3:k%2?12:6,offset=precise?k%2*3:0
+  const data={precise,offset,revision:k,seed:k%8?null:w.seed(),steps,storm:.5,rain:1,drying:.4,buffer}
   scope.onmessage({data:structuredClone(data,{transfer:[buffer]})})
   assert.equal(buffer.byteLength,0)
   buffer=reply.buffer
   w.storm=.5
   let changed=false
   for(let i=1;i<=steps;i++){
-   w.step()
-   if(i%6===0&&w.shore(1,.4))changed=true
+   w.step(precise)
+   if((offset+i)%6===0&&w.shore(1,.4))changed=true
   }
   assert.equal(reply.changed,changed)
   assert.equal(reply.revision,k)
@@ -382,4 +382,36 @@ test('Le courant dépose du sable en aval sans franchir un mur ni perdre de mass
  assert.ok(w.bed[center]<0&&w.bed[center+1]>0)
  assert.equal(w.bed[center+2],0)
  assert.ok(Math.abs(w.bed.reduce((a,b)=>a+b,0))<1e-8)
+})
+
+test('Ultra conserve le volume et ne traverse pas une digue, même en changeant de profil',()=>{
+ const w=new Shore(n,new Float32Array(n*n))
+ w.erosion=false
+ w.mode='fixed'
+ for(const i of w.rim)w.blocked[i]=1
+ for(let y=0;y<n;y++)w.blocked[y*n+32]=1
+ w.depth[center-1]=1
+ w.depth[center-2]=.75
+ for(let i=0;i<180;i++)w.step(i%30<21)
+ assert.ok(Math.abs(w.depth.reduce((a,b)=>a+b,0)-1.75)<1e-5)
+ assert.ok(w.depth.every((d,i)=>d>=0&&(i%n<32||d===0)))
+ assert.ok(w.depth[center-7]>0)
+})
+
+test('Ultra synchronise pluie, marée et érosion par lots de trois ou douze',()=>{
+ const a=fixture(),b=fixture()
+ a.erosion=b.erosion=true
+ a.waves=b.waves=.19
+ a.advance(60,.001,.0002,true)
+ for(let i=0;i<60;i+=3)b.advance(3,.001,.0002,true,i)
+ for(const name of Shore.fields)assert.deepEqual(a[name],b[name])
+ assert.equal(a.phase,b.phase)
+ assert.equal(a.waveTime,b.waveTime)
+ const c=fixture()
+ let shores=0
+ c.shore=()=>{shores++}
+ c.advance(3,0,0,true)
+ c.advance(6,0,0,false,3)
+ c.advance(3,0,0,true,9)
+ assert.equal(shores,2)
 })

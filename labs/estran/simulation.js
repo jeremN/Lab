@@ -40,23 +40,25 @@ function simulation(){
  }
  function advance(dt){
   accumulator=Math.min(.3,accumulator+dt)
-  if(busy||accumulator<.1-1e-9)return
+  const precise=graphics.level===3
+  const batch=precise?3:6
+  if(busy||accumulator<batch/60-1e-9)return
   // Stop at building inspection boundaries so collapsed structures are
   // reflected in the next substep, including at accelerated speeds.
-  const steps=accumulator>=.2-1e-9&&(!sea.fragile||ticks%30!==24)?12:6
+  const steps=Math.min(30-ticks%30,12,batch*Math.floor((accumulator*60+1e-7)/batch))
   accumulator=Math.max(0,accumulator-steps/60)
   const {rain,drying}=ambiance
   if(ready){
    const seed=dirty?sea.seed():null
    buffer??=new ArrayBuffer(heights.length*4*Shore.fields.length)
    try{
-    worker.postMessage({seed,steps,rain,drying,storm:sea.storm,revision,buffer},[buffer])
+    worker.postMessage({seed,steps,precise,offset:ticks,rain,drying,storm:sea.storm,revision,buffer},[buffer])
     buffer=null;busy=true;dirty=false
     watchdog=setTimeout(fallback,5000)
     return
    }catch{fallback()}
   }
-  finish(steps,sea.advance(steps,rain,drying))
+  finish(steps,sea.advance(steps,rain,drying,precise,ticks))
  }
  if(location.protocol!=='file:'&&typeof Worker!=='undefined'){
   try{

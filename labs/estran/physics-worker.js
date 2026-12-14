@@ -12,7 +12,7 @@ onmessage=({data})=>{
   Object.assign(model,seed)
  }
  model.storm=storm
- const changed=model.advance(steps,rain,drying)
+ const changed=model.advance(steps,rain,drying,data.precise,data.offset)
  const cells=model.bed.length
  const result=new Float32Array(buffer)
  Shore.fields.forEach((name,i)=>result.set(model[name],i*cells))

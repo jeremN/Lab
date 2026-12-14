@@ -84,6 +84,22 @@ function details(o){
   const y=h*.53,b=w*.66
   box(timber,0,y,d/2+.48,b,.16,1.05)
   for(const s of [-1,1])box(timber,s*b*.41,y-.35,d/2+.35,.105,1,.105,0,0,.8)
+  if(!o.blind&&h-y>1.17){
+   box(timber,0,y+.61,d/2+.1,.93,1.31,.19)
+   for(const s of [-1,1]){
+    box('lit',s*.195,y+.69,d/2+.21,.32,.94,.045)
+    box(trim,s*.195,y+.72,d/2+.24,.34,.038,.045)
+   }
+   block(trim,0,y+1.26,d/2+.11,1.05,.094,.36)
+  }
+  if(!o.noIvy&&!low)for(const s of [-1,1]){
+   block(0xa45c40,s*b*.31,y+.51,d/2+1.04,b*.23,.17,.23)
+   for(let j=0;j<12;j++){
+    const x=s*b*(.21+j*.018)
+    ball(0x648543,x,y+.61+.03*sin(j),d/2+1.06,.091,.11,.11)
+    ball(j%3?0xff8c84:0xffe6c6,x,y+.706+.06*sin(j*4),d/2+1.08,.06,.062,.061)
+   }
+  }
   for(let i=0;i<=10;i++)box(timber,b*(i/10-.5),y+.32,d/2+.96,.068,.62,.068)
   block(trim,0,y+.61,d/2+.96,b+.15,.085,.12);base.copy(original)
  }
@@ -194,8 +210,21 @@ function prop(o,id){
   const wind=kind==='Moulin à vent',y=wind?2.77:1.04
   if(wind){
    part('post',stone,0,1.64,0,1,3.54,1)
-   part('cone',roofs[0],0,4.12,0,1.29,1.7,1.29)
+   for(let j=0;j<10;j++){
+    const r=1.29*(1-j*.1)
+    part('slate'+j,j%2?roofs[0]:0x963c2b,0,3.38+j*.17,0,r,.183,r)
+   }
+   for(const y of [.22,1.82,3.21])part('post',y===.22?trim:timber,0,y,0,1.055,.128,1.055)
+   for(let i=0;i<8;i++){
+    const a=PI*i/4,c=cos(a),s=sin(a)
+    box(timber,s,2.54,c,.074,1.42,.09,0,a)
+    if(i%2===0)continue
+    block(trim,s,2.49,c,.51,.75,.152,0,a)
+    box('lit',s*1.092,2.49,c*1.092,.34,.57,.047,0,a)
+    box(timber,s*1.12,2.49,c*1.12,.39,.042,.044,0,a)
+   }
    box(timber,0,.64,.99,.61,1.3,.12)
+   dressedArch(0,1.02,1.01,.36,.19,trim)
   }else for(const s of [-1,1])box(timber,s*.85,.48,0,.16,1.39,.19)
   const axle=base.clone().multiply(new T.Matrix4().makeTranslation(0,y,wind?1.18:0))
   const offset=groups.box?.mesh.count||0
@@ -204,6 +233,10 @@ function prop(o,id){
    const a=tau*i/(wind?4:14)
    const beam=(r,b,h,d,c)=>box(c,-r*sin(a),r*cos(a),0,b,h,d,a)
    beam(wind?1.09:.52,.09,wind?2.18:1.05,.125,timber)
+   if(wind&&!low)for(let j=0;j<6;j++){
+    const r=.87+j*.23
+    box(0x916441,-r*sin(a),r*cos(a),.04,.47,.03,.044,a)
+   }
    beam(wind?1.44:1.03,wind?.41:.145,wind?1.27:.26,wind?.047:.85,wind?0xffe6bb:0xb16f45)
   }
   const inv=axle.clone().invert(),parts=[]

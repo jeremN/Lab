@@ -25,7 +25,7 @@ lake.material.onBeforeCompile=shader=>{
  if(reflectAmount>0.){
   vec4 q=mirrorMatrix*vec4(shore.x,0.,shore.y,1.);
   vec2 uv=q.xy/q.w*.5+.5+vec2(.001,.006)*w;
-  outgoingLight=mix(outgoingLight,texture2D(mirror,uv).rgb,reflectAmount);
+  outgoingLight=mix(outgoingLight,texture2D(mirror,uv).rgb,reflectAmount*(.41+.51*deep));
  }
  #include <opaque_fragment>`)
 }
@@ -43,7 +43,7 @@ function lights(){
  const t=abs(state.time-12)
  for(let i=0;i<panes.mesh.count;i++){
   const k=panes.ids[i],on=clamp((t-4.9-.94*(.5+.5*sin(k*77)))*5,0,1)
-  panes.mesh.setColorAt(i,color.set(0x364856).lerp(new T.Color(0xffc15e),on))
+  panes.mesh.setColorAt(i,color.set(0x304057).lerp(new T.Color(0xffc15e),on))
  }
  panes.mesh.instanceColor.needsUpdate=true
 }

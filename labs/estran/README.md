@@ -1,8 +1,14 @@
-# Estran 2.9.1 · Atelier de sable
+# Estran 2.10 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Sable et courants · 2.10
+
+Dans **Menu → Graphismes**, choisis **Détaillé** pour voir les rides du sable, les ombres au pied des constructions et les remous près des berges. **Ultra** ajoute des grains visibles en gros plan, de petites ondulations en relief et des réseaux de lumière animés dans les faibles profondeurs. L’image est suréchantillonnée si le budget de 2 560 pixels sur le plus grand axe le permet.
+
+En automatique, Ultra est accessible après une période fluide sur les appareils à pointeur fin qui annoncent au moins huit processeurs logiques et plus de 4 Go de mémoire si cette donnée est disponible. Le mode manuel permet de le tester sur tous les appareils.
 
 ## Palette et outils illustrés · 2.9.1
 
@@ -26,7 +32,7 @@ Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, p
 
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
-Le jeu ouvre l’atelier 2.9.1. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+Le jeu ouvre l’atelier 2.10. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
 
 - **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
 - Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.
@@ -117,13 +123,13 @@ Ouvrir **Ambiance → Paysage** ou **Plages → Sur mesure** pour choisir le lag
 
 ## Performances et graphismes
 
-**Menu → Graphismes** propose Automatique, Fluide, Équilibré et Détaillé. En mode automatique, le profil initial dépend des indications de mémoire, du nombre de processeurs logiques et du pointeur tactile. Le navigateur mesure les intervalles entre images par périodes de 1,2 seconde. La qualité baisse après deux périodes lentes ou une période très lente. Si le profil Fluide reste lent, le jeu peut abaisser la résolution à 90 %, 80 % ou 70 % par axe. La qualité remonte par paliers après huit périodes fluides. Les réglages manuels gardent leur résolution.
+**Menu → Graphismes** propose Automatique, Fluide, Équilibré, Détaillé et Ultra. En mode automatique, le profil initial dépend des indications de mémoire, du nombre de processeurs logiques et du pointeur tactile. Le navigateur mesure les intervalles entre images par périodes de 1,2 seconde. La qualité baisse après deux périodes lentes ou une période très lente. Si le profil Fluide reste lent, le jeu peut abaisser la résolution à 90 %, 80 % ou 70 % par axe. La qualité remonte par paliers après huit périodes fluides. Les réglages manuels gardent leur résolution.
 
 **Économie d’énergie** limite le rendu à 30 images par seconde. En mode automatique, elle démarre sur Fluide et évite les remontées de qualité. Le réglage est conservé sur cet appareil. La pause suspend le rendu quand la vue reste immobile. Les interactions et les modifications restent visibles. Masquer l’onglet suspend la simulation et coupe le son.
 
-Le menu indique **Physique en parallèle** lorsque le calcul de l’eau, des courants et de l’érosion utilise un Web Worker. La grille de 161 × 161 cases avance par pas de 1/60 s, regroupés par six ou douze. Le navigateur réutilise un tampon de transfert et ignore les résultats antérieurs à une modification. **Physique locale** utilise le même modèle sur le fil principal si le worker est indisponible, notamment si la page est ouverte directement depuis un fichier. Pour utiliser le worker après décompression, servir ce dossier en HTTP, par exemple avec `python3 -m http.server 8000`, puis ouvrir [localhost](http://localhost:8000/).
+Le menu indique **Physique en parallèle** lorsque le calcul de l’eau, des courants et de l’érosion utilise un Web Worker. La grille de 161 × 161 cases avance par pas de 1/60 s, regroupés par six ou douze en temps normal. Ultra recalcule les flux deux fois par pas (120 Hz de simulation) et peut afficher les résultats tous les trois pas, soit 20 mises à jour par seconde à vitesse normale. Le navigateur réutilise un tampon de transfert et ignore les résultats antérieurs à une modification. **Physique locale** utilise le même modèle sur le fil principal si le worker est indisponible, notamment si la page est ouverte directement depuis un fichier. Pour utiliser le worker après décompression, servir ce dossier en HTTP, par exemple avec `python3 -m http.server 8000`, puis ouvrir [localhost](http://localhost:8000/).
 
-Le menu permet d’afficher les FPS et de basculer en plein écran sur les navigateurs compatibles. Les pièces répétées utilisent un niveau de détail réduit à distance. Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille de simulation, la quantité de pluie et la physique restent identiques. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
+Le menu permet d’afficher les FPS et de basculer en plein écran sur les navigateurs compatibles. Les pièces répétées utilisent un niveau de détail réduit à distance. Les profils modifient la résolution du rendu, les ombres, les reflets et la densité de pluie visible. La grille, les sauvegardes et la cadence de pluie et d’érosion sont communes aux profils. Les trajectoires peuvent varier avec la précision des courants. Les gestes rapprochés sont regroupés pour limiter les écritures de sauvegarde. Sur un téléphone qui chauffe, essayer Fluide.
 
 ## Eau et sable
 

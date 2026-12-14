@@ -28,6 +28,7 @@ function building(o,id,[plaster,timber,stone,trim]){
    }
    box(timber,sin(k)*r,h-.36,cos(k)*r,.16,.51,.28,0,k)
   }
+  belfry(o,r,n,stone,timber,trim)
   // Layer the eaves in progressively smaller rings.
   if(o.sides&&low)part('spire'+n,snow?0xfffaf4:roof,0,h,0,r+.39,w*1.22,r+.39)
   else if(o.sides){
@@ -47,12 +48,16 @@ function building(o,id,[plaster,timber,stone,trim]){
   const top=h+w*1.24
   part('post',timber,0,top+.22,0,.033,.85,.033)
   ball(0xebaf47,0,top+.65,0,.097,.097,.097)
-  box(0xe55034,.39,top+.4,0,.78,.34,.05,-.09)
+  for(let i=0;i<6;i++){
+   const k=i/5
+   box(i===1?0xffce73:0xc8533e,.071+i*.13,top+.4-.08*k,.066*sin(k*5),.145,.34-.16*k,.036,-.1,-.38*cos(k*5))
+  }
   return
  }
  details(o)
  frontage(o,timber,roof)
  shell(o,plaster,timber,stone)
+ houseTrim(o,timber,stone,trim)
  for(const sign of [-1,1]){
   for(const side of [-1,1])box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
   const n=max(1,Math.floor(w/1.26)),entry=entrance(o,sign)
@@ -66,7 +71,8 @@ function building(o,id,[plaster,timber,stone,trim]){
    const detail=o.openings?.[sign+','+i]
    const door=detail?detail==='Porte':(entry!=null||sign===1)&&i===doorSlot&&!o.closed
    if(door){
-    box(timber,xx,.68,front,.77,1.55,.14)
+    portal(o,xx,front,sign,stone,trim)
+    box(timber,xx,.68,front,.74,1.45,.14)
     for(let j=-2;j<=2;j++)box(j%2?0x476865:0x50736e,xx+j*.117,.65,front+sign*.075,.11,1.32,.08)
     for(const t of [.4,1.05])box(0x58372d,xx-.19,t,front+sign*.13,.24,.055,.04)
     ball(0xffc64a,xx+.17,.67,front+sign*.145,.056,.055,.05)
@@ -93,7 +99,11 @@ function building(o,id,[plaster,timber,stone,trim]){
       if(j%2)ball(j%3?0xff9689:0xffe6b2,u,yy-.26+sin(j)*.04,front+.25,.061,.064,.061)
      }
     }
-    for(const s of [-1,1])box(0x558272,xx+s*.45,yy,front,.21,.8,.125)
+    block(trim,xx,yy+.49,front,.84,.098,.218)
+    for(const s of [-1,1]){
+     box(o.style==='Alpes'?0x885136:0x507774,xx+s*.455,yy,front,.2,.79,.125)
+     if(!low)for(const y of [-.23,.23])box(0x37423c,xx+s*.455,yy+y,front+sign*.075,.194,.037,.026)
+    }
    }
   }
   if(!o.blind&&!overlap(o,sign*w/2,0,h*.55)){
@@ -174,15 +184,15 @@ function path(o,id){
     box(0xa19781,0,-.115,0,step+.1,.28,o.w)
     for(let j=0;j<4;j++)block([0xc3b29a,0xe0c9aa,0xd4b89c][(i+j)%3],0,.04,(j-1.5)*o.w/4,step*.97,.072,o.w*.24)
    }else{
-    box(0xe5bd82,0,-.14,0,step+.13,.36,o.w*(.97+.08*rand()))
-    if(i%2===0)ball(0xf1d398,0,.046,(rand()-.5)*o.w,.12,.025,.085)
+    part('track',0xffffff,0,-.14,0,step+.13,.36,o.w)
+    if(i%2===0)part('rock',i%4?0xd4b68e:0xe9d2ad,0,.004,(rand()-.5)*o.w,.105,.024,.062)
    }
   }
   for(const t of [0,len]){
    const u=x+c*t,v=z+s*t,h=height(u,v)
-   if(h>.27&&o.kind!=='Pont'){
+   if(h>.27&&o.kind==='Pavés'){
     origin(u,h,v);owner=id
-    part('post',o.kind==='Pavés'?0xb3a38b:0xe5bd82,0,-.074,0,o.w/2,.22,o.w/2)
+    part('post',0xb3a38b,0,-.074,0,o.w/2,.22,o.w/2)
    }
   }
  })
@@ -197,9 +207,20 @@ function rampart(o,id,roads){
    const det=c*b-s*a
    if(abs(det)<.05)return
    const t=((u-x)*b-(v-z)*a)/det,j=((u-x)*s-(v-z)*c)/det
-   if(t>=0&&t<=len&&j>=0&&j<=l)gates.push([x+c*t,z+s*t,road.w*.55+.21])
+   if(t>=0&&t<=len&&j>=0&&j<=l&&!gates.some(([gx,gz])=>hypot(gx-x-c*t,gz-z-s*t)<.15))
+    gates.push([x+c*t,z+s*t,road.w*.55+.21,c,s])
   })
  })
+ for(const [x,z,r,c,s] of gates){
+  origin(x,max(0,height(x,z)),z,-Math.atan2(s,c));owner=id
+  for(let i=0;i<13;i++){
+   const a=PI*(i+.5)/13,key=i===6
+   const dy=.73*r*cos(a),dx=-r*sin(a)
+   block(key?trim:0xdbc7a8,r*cos(a),1.13+.73*r*sin(a),0,hypot(dx,dy)*PI/13+.012,key?.36:.25,.62,Math.atan2(dy,dx))
+  }
+  for(const sign of [-1,1])for(let i=0;i<5;i++)
+   block(i===4?trim:stone,sign*(r+.09),.11+i*.224,0,i===4?.36:.24,.218,.58)
+ }
  eachEdge(o,(x,z,c,s,len)=>{
   const n=Math.ceil(len/.28)
   for(let i=0;i<n;i++){
@@ -228,8 +249,7 @@ function rampart(o,id,roads){
    }
    block(trim,0,top,0,len/n+.02,.14,.5)
    if(distance>=nextMerlon){block(stone,0,top+.18,0,.34,.34,.44);nextMerlon+=clamp(o.h*.48,.6,1.02)}
-   if(bottom>0)block(0xf7dfb4,0,bottom,0,len/n+.03,.21,.56)
-   else if(i%2)box(0xaf967d,0,rand()*o.h*.8,0,.22,.12,.44)
+   if(bottom<0&&i%2)box(0xaf967d,0,rand()*o.h*.8,0,.22,.12,.44)
   }
  })
 }
@@ -281,7 +301,7 @@ function rebuild(){
  for(const g of Object.values(groups)){
   g.mesh.instanceMatrix.needsUpdate=g.mesh.instanceColor.needsUpdate=true
   g.mesh.boundingSphere=null
-  if(g!==groups.tuft&&g!==groups.leaves&&g!==groups.crown)targets.push(g.mesh)
+  if(g!==groups.blossom&&g!==groups.tuft&&g!==groups.leaves&&g!==groups.crown)targets.push(g.mesh)
  }
  renderer.shadowMap.needsUpdate=true;dirty=true
 }

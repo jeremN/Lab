@@ -1,0 +1,53 @@
+"""Profile selection, shaders and worker timing on desktop and touch screens."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+url = 'http://localhost/Lab/'
+
+def serve(route):
+    file = root / route.request.url.removeprefix(url)
+    if file.is_file():
+        route.fulfill(path=file)
+    else:
+        route.fulfill(status=404)
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
+    for mobile in [False, True]:
+        errors = []
+        page = browser.new_page(has_touch=mobile, viewport=dict(width=390 if mobile else 900, height=700))
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        page.context.route(url+'**', serve)
+        page.add_init_script("""
+          Object.defineProperty(navigator,'hardwareConcurrency',{value:12})
+          Object.defineProperty(navigator,'deviceMemory',{value:8})
+          window.requestAnimationFrame=f=>{if(f.name==='frame')window.tick=f;else setTimeout(f,10)}
+        """)
+        page.goto(url+'labs/estran/index.html')
+        run = page.evaluate
+        assert run('graphics.level') == (1 if mobile else 2)
+        run('for(let i=0;i<1200;i++)graphics.sample(16)')
+        assert run('graphics.level') == (2 if mobile else 3)
+        run('for(let i=0;i<40;i++)graphics.sample(60)')
+        assert run('graphics.level') == (1 if mobile else 2)
+        run('paused=false;accumulator=ticks=0')
+        expected = 0
+        for level in [3, 0, 1, 2, 3]:
+            run("""q=>{
+              const menu=document.querySelector('#quality')
+              menu.value=String(q);menu.onchange()
+              renderer.render(scene,camera)
+              physics.advance(.1*(q===3 ? .5:1))
+            }""", level)
+            page.wait_for_function('!physics.busy', polling=50, timeout=10000)
+            expected += 3 if level == 3 else 6
+            assert run('physics.parallel && ticks') == expected
+            assert run('water.material.uniforms.tier.value') == level
+            assert run('sea.depth.every(d=>Number.isFinite(d)&&d>=0)')
+        page.screenshot()
+        assert not errors, errors
+        page.close()
+    print('OK')

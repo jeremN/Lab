@@ -68,6 +68,7 @@ function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
  let g=groups[key]
  if(!g||g.mesh.count===g.mesh.instanceMatrix.count){
   const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='windows'?glass:key==='tuft'?foliage:['leaves','crown'].includes(key)?bough:material,old?old.count*2:512)
+  if(type==='track')mesh.visible=false
   mesh.count=old?.count||0;mesh.frustumCulled=false
   mesh.castShadow=!['windows','tuft','leaves','crown'].includes(key);mesh.receiveShadow=true
   mesh.setColorAt(0,color.set(0xffffff))
@@ -83,6 +84,9 @@ function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
  g.mesh.setColorAt(i,color.set(tint==='lit'?0xffffff:tint))
  g.ids[i]=owner
 }
+// Earth paths are shaded on the terrain. Invisible boxes retain selection.
+shapes.track=shapes.box
+shapes.blossom=shapes.round
 const box=(...args)=>part('box',...args),ball=(...args)=>part('soft',...args)
 function meadow(x,z){return .57+.12*sin(x*.53+z*.28)+.09*cos(z*.84)+.06*sin(x*1.1-z*.6)+max(0,hypot(x,z)-8)*.21*(1+.58*sin(x*.38+z*.21))}
 function height(x,z){
@@ -105,15 +109,17 @@ function terrain(){
  tunnelStamp=null
  borderCounts=null
  const pos=groundGeo.attributes.position
- const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0x94bb70,0xa9be5f,0xd3ab56][state.season])
+ const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0x89b870,0xa4b95d,0xd3ab56][state.season])
  seed=72
  for(let i=0;i<N*N;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=state.h[i]
+  bedDepth.image.data[i]=Math.round(255*clamp((.08-h)/1.35,0,1))
   pos.setY(i,state.outline?max(-.18,h):h)
   color.copy(tint).multiplyScalar(.91+.15*sin(x*1.6+sin(z*2))*cos(z*.68)+rand()*.12)
   if(h<.27)color.lerp(new T.Color(0xe4c181),clamp((.27-h)*5,0,1))
   colors.setXYZ(i,color.r,color.g,color.b)
  }
+ bedDepth.needsUpdate=true
  cutLand();closeRim(tint)
  pos.needsUpdate=colors.needsUpdate=true
  groundGeo.computeVertexNormals();groundGeo.computeBoundingSphere()
@@ -195,7 +201,7 @@ function border(){
  seed=561
  origin()
  for(let i=0;i<130&&!state.outline;i++){
-  const a=rand()*tau,r=20+rand()*11
+  const a=rand()*tau,r=24+rand()*11
   ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-4.8,sin(a)*r,7,3+rand()*2.9,7)
  }
  for(let i=0;i<185&&!state.outline;i++){
@@ -210,13 +216,20 @@ function border(){
    if(y>-.38&&i%3===0){
     ball(0x82a34e,x,.023,z,.17,.028,.16)
     if(i%2)ball(0xffc3af,x,.075,z,.071,.06,.073)
-   }else box(0xb4e4d7,x,.012,z,.1+rand()*.35,.01,.025)
+   }else if(y>-.6&&i%7===0)ball(0x86a455,x,.016,z,.12,.018,.14)
   }
   else if(y<.3){
    if(i%3===0)ball(0xa6a090,x,y,z,.27,.25,.23)
    else for(let j=0;j<3;j++)part('pine',0x719042,x+.065*j,y+.14,z,.045,.36+rand()*.39,.062,(j-1)*.27)
   }
-  else if(i%6===0)ball(0xffedb5,x,y+.05,z,.05,.06,.05)
+  else if(i%6===0&&state.season!==3){
+   const flower=i%18===0?0xffce68:0xfff0d7
+   part('blossom',flower,x,y+.065,z,.049,.057,.046)
+   if(!low&&sin(x+z*.44)>.2)for(let k=1;k<=4;k++){
+    const u=x+.34*cos(k*8+x),v=z+.3*sin(k*7+z)
+    if(inside(u,v))part('blossom',flower,u,height(u,v)+.085,v,.044,.036,.045)
+   }
+  }
   else part('tuft',state.season===3?0xd4dedb:0x99b852,x,y-.02,z,.18,.2,.17,0,i)
  }
  borderCounts=Object.fromEntries(Object.entries(groups).map(([key,g])=>[key,g.mesh.count]))

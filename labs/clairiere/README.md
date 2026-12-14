@@ -1,8 +1,12 @@
-# Clairière 3.2 · Le val aux hirondelles
+# Clairière 3.3 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## Façades et chemins en 3.3
+
+Dans **Deux Moulins**, approche la caméra des pignons et des arches, puis passe du jour à la nuit pour voir les carreaux en losange. Les chemins épousent le relief et se fondent dans les fleurs. La profondeur colore les rives et le ciel se couvre d’étoiles en promenade.
 
 ## Raccords et lumière en 3.2
 

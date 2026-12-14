@@ -46,19 +46,68 @@ function horizon(){
   sky.visible=shoreView||pitch<.53
  }
 }
+// Soft contact at the feet of structures, baked only when the layout changes.
+function sandContacts(){
+ const attr=groundGeom.attributes.contact
+ attr.array.fill(0)
+ for(const o of objects){
+  if(paths.includes(o.kind)||['tunnel','bridge','drawbridge'].includes(o.kind))continue
+  const half=(o.len||0)*o.size*.5
+  const radius=(half ? .55:o.kind==='tower'?1.18:.82)*o.size
+  const limit=half+radius,cs=cos(o.angle),sn=sin(o.angle)
+  const left=Math.max(0,Math.floor((o.x+8-limit)/step)),top=Math.max(0,Math.floor((o.z+8-limit)/step))
+  for(let z=top;z<N&&z*step<=o.z+8+limit;z++)for(let x=left;x<N&&x*step<=o.x+8+limit;x++){
+   const dx=x*step-8-o.x,dz=z*step-8-o.z
+   const along=clamp(dx*cs-dz*sn,-half,half)
+   const d2=((dx-along*cs)**2+(dz+along*sn)**2)/(radius*radius)
+   if(d2<1)attr.array[z*N+x]=Math.max(attr.array[z*N+x],(1-d2)**2)
+  }
+ }
+ attr.needsUpdate=true
+}
 function sandFilm(){
+ groundGeom.setAttribute('contact',new T.BufferAttribute(new Float32Array(N*N),1))
  const film=new T.BufferAttribute(new Float32Array(N*N),1)
  groundGeom.setAttribute('film',film)
  sand.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float film;varying float damp;varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n damp=film;site=position;')
+  shader.vertexShader='attribute float film,contact;varying float damp,shade;varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n damp=film;shade=contact;site=position;')
   const u=water.material.uniforms
-  Object.assign(shader.uniforms,{solar:u.solar,twilight:u.dusk,dark:u.night})
-  shader.fragmentShader='varying float damp;varying vec3 site;uniform vec3 solar;uniform float twilight,dark;\n'+shader.fragmentShader
+  Object.assign(shader.uniforms,{tier:u.tier,solar:u.solar,twilight:u.dusk,dark:u.night})
+  shader.fragmentShader='varying float damp,shade;varying vec3 site;uniform vec3 solar;uniform float twilight,dark,tier;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`
+    #include <color_fragment>
+    if(tier>1.5){
+     vec2 q=site.xz;
+     float wind=q.y*29.+q.x*9.+2.8*sin(q.x*3.+q.y*2.)+sin(q.y*7.-q.x*5.);
+     float fade=1.-smoothstep(.65,2.4,fwidth(wind));
+     float ripple=(sin(wind)+.32*sin(wind*2.))*fade;
+     float mottling=sin(q.x*4.+sin(q.y*6.))*sin(q.y*3.+q.x);
+     diffuseColor.rgb*=vec3(.98,.94,.9)+vec3(.06,.085,.12)*mottling+.045*ripple;
+     if(tier>2.5){
+      vec2 uv=q*62.;
+      vec2 grid=floor(uv);
+      vec3 seed=fract(grid.xyx*vec3(.1031,.11369,.13787));
+      seed+=dot(seed,seed.yzx+19.19);
+      vec2 grain=fract((seed.xx+seed.yz)*seed.zy);
+      float fleck=1.-smoothstep(.11,.35,length(fract(uv)-.26-.48*grain));
+      float detail=1.-smoothstep(.72,2.1,length(fwidth(uv)));
+      diffuseColor.rgb*=1.+detail*fleck*(grain.x>.76 ? .63:grain.x<.19?-.52:0.);
+     }
+    }`)
+   .replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    if(tier>1.5){
+     vec2 q=site.xz;
+     float w=q.y*29.+q.x*9.+2.8*sin(q.x*3.+q.y*2.)+sin(q.y*7.-q.x*5.);
+     float slope=(cos(w)+.45*cos(2.*w))*(1.-smoothstep(.65,2.4,fwidth(w)));
+     normal=normalize(normal+mat3(viewMatrix)*vec3(.039,0.,.11)*slope*(1.-.6*damp));
+    }`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.24,damp);')
    .replace('#include <opaque_fragment>',`
     vec3 viewRay=normalize(site-cameraPosition);
     float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
     float shine=pow(max(0.,dot(reflect(viewRay,vec3(0.,1.,0.)),solar)),32.);
+    if(tier>1.5)outgoingLight*=1.-.48*shade;
     outgoingLight+=damp*(1.-dark)*(.28*edgeLight*mix(vec3(.53,.8,1.),vec3(1.,.48,.23),twilight)+shine*vec3(.68,.35,.11));
     #include <opaque_fragment>`)
  }

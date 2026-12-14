@@ -9,11 +9,11 @@ class Shore {
   for(const name of Shore.fields)state[name]=this[name]
   return state
  }
- advance(steps,rain,drying){
+ advance(steps,rain,drying,precise=false,offset=0){
   let changed=false
   for(let i=1;i<=steps;i++){
-   this.step()
-   if(i%6===0&&this.shore(rain,drying))changed=true
+   this.step(precise)
+   if((i+offset)%6===0&&this.shore(rain,drying))changed=true
   }
   return changed
  }
@@ -195,8 +195,8 @@ class Shore {
  }
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
- step(){
-  const {n,bed,depth,east,south,scale}=this
+ step(precise=false){
+  const {n,bed,depth}=this
   if(this.mode==='auto')this.phase=(this.phase+Math.PI/2700)%(2*Math.PI)
   else if(this.mode==='high'||this.mode==='low'){
    const target=this.mode==='high'?Math.PI/2:-Math.PI/2
@@ -237,6 +237,18 @@ class Shore {
    link.flow=q
    depth[a]-=q;depth[b]+=q
   }
+  // Fluxes retain units per 60 Hz tick across profile changes. Two half
+  // steps reproduce the drag and pressure response for a constant slope.
+  if(precise){
+   this.integrate(.5)
+   this.integrate(.5)
+  }else this.integrate(1)
+ }
+ integrate(dt){
+  const {n,bed,depth,east,south,scale}=this
+  const first=this.margin*n,end=depth.length-first
+  const drag=dt===1?this.drag:Math.sqrt(this.drag)
+  const push=dt===1 ? .17:.17/(1+drag)
   for(let y=this.margin;y<n-this.margin;y++)for(let x=0;x<n;x++){
    const i=y*n+x
    // The dry stencil cannot donate water. Clear any residual momentum.
@@ -244,29 +256,29 @@ class Shore {
     east[i]=south[i]=0;scale[i]=1;continue
    }
    const h=bed[i]+depth[i]
-   if(x<n-1)east[i]=this.flux(i,i+1,h,east[i])
-   if(y<n-1)south[i]=this.flux(i,i+n,h,south[i])
+   if(x<n-1)east[i]=this.flux(i,i+1,h,east[i],drag,push)
+   if(y<n-1)south[i]=this.flux(i,i+n,h,south[i],drag,push)
    const demand=Math.max(0,east[i])+Math.max(0,south[i])
       +(x?Math.max(0,-east[i-1]):0)+(y?Math.max(0,-south[i-n]):0)
-   scale[i]=demand>depth[i]?depth[i]/demand:1
+   scale[i]=demand*dt>depth[i]?depth[i]/(demand*dt):1
   }
   for(let i=first;i<end;i++){
    if(east[i]){
-    const f=east[i]*=scale[east[i]>0?i:i+1]
+    const f=dt*(east[i]*=scale[east[i]>0?i:i+1])
     depth[i]-=f;depth[i+1]+=f
    }
    if(south[i]){
-    const f=south[i]*=scale[south[i]>0?i:i+n]
+    const f=dt*(south[i]*=scale[south[i]>0?i:i+n])
     depth[i]-=f;depth[i+n]+=f
    }
    if(depth[i]<0)depth[i]=0
   }
  }
- flux(i,j,h,old){
+ flux(i,j,h,old,drag=this.drag,push=.17){
   const {depth,bed}=this
   if(this.blocked[i]||this.blocked[j]||(!depth[i]&&!depth[j]))return 0
   const other=bed[j]+depth[j]
-  const q=this.drag*old+.17*(h-other)
+  const q=drag*old+push*(h-other)
   // Momentum cannot push a film of water over a higher dry sill.
   if(q>0)return depth[i]>0&&h>bed[j]?q:0
   return depth[j]>0&&other>bed[i]?q:0

@@ -93,16 +93,26 @@ const paper=new T.CanvasTexture(grain)
 paper.wrapS=paper.wrapT=T.RepeatWrapping
 paper.repeat.set(6,6)
 ground.material.map=paper
+// Sample the same height grid as the terrain, including custom shorelines.
+const bedDepth=new T.DataTexture(new Uint8Array(N*N),N,N,T.RedFormat)
+bedDepth.minFilter=bedDepth.magFilter=T.LinearFilter
 const rippleTime={value:0}
 lake.material.onBeforeCompile=shader=>{
  shader.uniforms.rippleTime=rippleTime
+ shader.uniforms.bedDepth={value:bedDepth}
  shader.vertexShader='varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshore=position.xz;')
- shader.fragmentShader='varying vec2 shore; uniform float rippleTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='varying vec2 shore; uniform float rippleTime; uniform sampler2D bedDepth;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  float x=shore.x,z=shore.y,t=rippleTime;
  float w=sin(3.*x+sin(7.*z+t)+t)+sin(32.*z+2.*sin(4.*x+t*.4)+t*1.5);
- diffuseColor.rgb*=.91+.14*sin(x+z+sin(x*2.))+.07*w;
- diffuseColor.rgb+=vec3(.59,.69,.66)*smoothstep(1.75,2.,w);
+ vec2 grid=vec2(${N}.);
+ float level=texture2D(bedDepth,(shore/36.*(grid-1.)+.5*grid)/grid).r;
+ float deep=smoothstep(.04,.77,level+.029*w);
+ diffuseColor.rgb=mix(vec3(.29,.55,.41),vec3(.025,.205,.226),deep);
+ diffuseColor.rgb*=.91+.11*sin(x+z+sin(x*2.))+.056*w;
+ float ring=abs(level-.096-.018*sin(t*1.6+x+z)-.007*w);
+ diffuseColor.rgb+=vec3(.29,.35,.27)*(1.-smoothstep(.004,.024,ring));
+ diffuseColor.rgb+=vec3(.76,.87,.81)*smoothstep(1.74,2.,w);
  `)
 }
 // Orthographic depth is linear. Opposite samples cancel the slope of a flat
@@ -126,7 +136,8 @@ const painter=(()=>{
   }
   void main(){
    float z=depth(st);
-   float fuzz=clamp(smoothstep(3.8,12.5,abs(z-focus))*dof,0.,1.);
+   float defocus=abs(z-focus)*clamp(scale/50.,.85,1.65);
+   float fuzz=clamp(smoothstep(3.6,12.,defocus)*dof,0.,1.);
    float ao=0.;
    vec3 col=texture2D(picture,st).rgb;
    vec3 blur=vec3(0.);
@@ -141,11 +152,11 @@ const painter=(()=>{
     axis=mat2(-.737,.675,-.675,-.737)*axis;
    }
    blur*=.125;
-   col=mix(col,blur,.12+.81*fuzz);
+   col=mix(col,blur,.12+.84*fuzz);
    col*=1.-min(.55,ao*.10)*vec3(1.,.91,.73);
    float luma=dot(col,vec3(.2126,.7152,.0722));
    float shade=1.-smoothstep(.025,.35,luma);
-   col*=mix(vec3(1.035,1.,.98),vec3(.79,.94,1.16),shade);
+   col*=mix(vec3(1.035,1.,.98),vec3(.82,.92,1.19),shade);
    col+=max(blur-.5,vec3(0.))*.24;
    col=pow(max(col,vec3(0.)),vec3(.997,.99,1.01));
    col+=vec3(.005,.009,.018)*(1.-col);
@@ -177,9 +188,13 @@ const painter=(()=>{
  })
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
  return function draw(){
+  horizon.visible=walking
   reflectedScene()
   if(walking){
    scene.fog.near=state.weather===1?2:9;scene.fog.far=state.weather===1?24:42
+   horizon.position.copy(visitor.position)
+   horizon.material.uniforms.noon.value=clamp(sin((state.time-6)*PI/12)*2+.22,0,1)
+   horizon.material.uniforms.cloudy.value=state.weather===0?0:1
    renderer.render(scene,visitor);return
   }
   if(!supported||low){
@@ -222,7 +237,11 @@ ground.material.onBeforeCompile=shader=>{
  vec2 meadow=lawn*36.;
  float blades=sin(5.*meadow.x+sin(7.*meadow.y))*cos(4.*meadow.y+meadow.x);
  diffuseColor.rgb*=1.+blades*.074;
- vec2 lightMapSample=texture2D(contactMap,vec2(lawn.x,1.-lawn.y)).rg;
+ vec3 lightMapSample=texture2D(contactMap,vec2(lawn.x,1.-lawn.y)).rgb;
+ float speck=fract(dot(floor(meadow*23.),vec2(.754877,.569841)));
+ float trail=smoothstep(.12,.77,lightMapSample.b+.23*blades+.18*(speck-.5));
+ vec3 dust=vec3(.69,.46,.255)*(.89+.16*speck+.1*blades);
+ diffuseColor.rgb=mix(diffuseColor.rgb,dust,trail*.94);
  diffuseColor.rgb*=mix(vec3(.22,.32,.41),vec3(1.),lightMapSample.r);
  totalEmissiveRadiance+=vec3(.62,.27,.078)*lamplight*lightMapSample.g;
  `)
@@ -231,7 +250,7 @@ let pathStamp,tuftStamp
 function contacts(){
  const unit=512/36
  ink.setTransform(unit,0,0,unit,256,256);ink.clearRect(-18,-18,36,36)
- // Red stores occlusion and green holds the pools of evening light.
+ // R stores contact shadows, G evening light, B the footpath coverage.
  ink.fillStyle='#ff0000';ink.fillRect(-18,-18,36,36)
  function shade(x,z,w,d,a=0){
   ink.save();ink.translate(x,z);ink.rotate(-a);ink.scale(w,d)
@@ -252,6 +271,14 @@ function contacts(){
  }
  ink.save()
  ink.globalCompositeOperation='lighter'
+ ink.lineCap='round';ink.lineJoin='round'
+ for(const o of roadsNow)if(o.kind==='Chemin'){
+  ink.beginPath()
+  for(const [x,z] of o.points)ink.lineTo(x,z)
+  for(const [size,alpha] of [[1.32,.19],[1.08,.29],[.84,.5]]){
+   ink.lineWidth=o.w*size;ink.strokeStyle='rgba(0,0,255,'+alpha+')';ink.stroke()
+  }
+ }
  for(const o of state.items){
   if(o.kind!=='Lanterne'&&(o.kind!=='Maison'||o.closed||o.lift||o.onTop))continue
   const house=o.kind==='Maison',d=house?o.d/2+.24:0
@@ -277,6 +304,14 @@ function contacts(){
   ink.lineWidth=o.w;ink.stroke()
  }
  const mask=ink.getImageData(0,0,512,512).data
+ const blooms=groups.blossom?.mesh
+ if(blooms){
+  const m=blooms.instanceMatrix.array
+  for(let i=12;i<blooms.count*16;i+=16){
+   const pixel=Math.floor(256+m[i]*unit)+512*Math.floor(256+m[i+2]*unit)
+   m[i+1]=height(m[i],m[i+2])+(mask[pixel*4+3]>75?-.3:.078)
+  }
+ }
  const data=tufts.instanceMatrix.array
  for(let i=12;i<tufts.count*16;i+=16){
   const x=data[i],z=data[i+2]
@@ -333,6 +368,56 @@ material.onBeforeCompile=shader=>{
  vec3 cell=floor(pigment*29.);
  float fleck=fract(52.982*fract(dot(cell,vec3(.06711,.005837,.093))));
  float wash=sin(9.*pigment.y+sin(3.*pigment.x+pigment.z));
- diffuseColor.rgb*=.99+.09*(fleck-.5)+.043*wash;
+ float band=sin(dot(pigment,vec3(3.,.8,2.))+wash);
+ diffuseColor.rgb*=.98+.11*(fleck-.5)+.041*wash+.042*band;
+ diffuseColor.rgb*=mix(vec3(.78,.82,.83),vec3(1.),smoothstep(.15,1.45,pigment.y+.09*wash));
  diffuseColor.rgb+=vec3(.026,.015,.007)*max(0.,-normalize(vNormal).y);`)
 }
+
+// A leaded diamond lattice fades into plain glass below pixel resolution.
+glass.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec2 panesUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ panesUV=uv*vec2(2.,3.);
+ `)
+ shader.fragmentShader='varying vec2 panesUV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ vec2 grid=vec2(panesUV.x+panesUV.y,panesUV.x-panesUV.y);
+ vec2 seam=abs(fract(grid)-.5);
+ float px=clamp(fwidth(grid.x),.008,.5);
+ float lead=1.-smoothstep(.028,.048+.55*px,min(seam.x,seam.y));
+ diffuseColor.rgb*=1.-lead*.84*(1.-smoothstep(.15,.43,px));
+ diffuseColor.rgb+=vec3(.039,.068,.084)*pow(panesUV.y/3.,2.);
+ `)
+}
+
+// The sky is only visible from the perspective camera, beyond the fog.
+const horizon=new T.Mesh(new T.SphereGeometry(76,32,20),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,
+ uniforms:{haze:{value:scene.fog.color},noon:{value:1},cloudy:{value:0},clock:rippleTime},
+ vertexShader:`
+ varying vec3 direction;
+ void main(){
+  direction=position;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 direction;
+ uniform vec3 haze;
+ uniform float noon,cloudy,clock;
+ void main(){
+  vec3 v=normalize(direction);
+  float h=smoothstep(-.05,.68,v.y);
+  vec3 zenith=mix(vec3(.005,.011,.078),vec3(.147,.477,.77),noon);
+  vec3 sky=mix(haze,zenith,h*(1.-.72*cloudy));
+  vec2 p=v.xz/max(.11,v.y)*2.+vec2(clock*.013,0.);
+  float cloud=sin(p.x+sin(p.y))+sin(p.y*1.7)+.42*cos(4.*p.x+p.y)+.22*sin(8.*p.y);
+  sky=mix(sky,mix(haze,vec3(1.,.945,.84),.69),smoothstep(.78,2.1,cloud)*h*noon*.65);
+  vec3 cell=floor(v*178.);
+  float spark=fract(52.982*fract(dot(cell,vec3(.06711,.005837,.093))));
+  sky+=step(.998,spark)*h*(1.-noon)*(1.-cloudy)*.55;
+  gl_FragColor=vec4(sky,1.);
+  #include <colorspace_fragment>
+ }`
+}))
+horizon.visible=false;horizon.renderOrder=-2;scene.add(horizon)
