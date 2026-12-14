@@ -1,5 +1,5 @@
 'use strict'
-const key='clairiere-v1',past=[],future=[]
+const key=storagePrefix+'v1',past=[],future=[]
 let yaw=.48,pitch=.63,zoom=18,cx=0,cz=0,tool='Vue',kind='',size=1,roof=0,selected=-1,action=null,saveTimer
 let deferred=false,petal='Prairie'
 const tools={

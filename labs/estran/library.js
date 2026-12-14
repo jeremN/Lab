@@ -74,7 +74,7 @@ function createLibrary(){
  let revision=0
  function database(op){
   return new Promise((resolve,reject)=>{
-   const open=indexedDB.open('estran-gallery',1)
+   const open=indexedDB.open(storagePrefix+'gallery',1)
    open.onupgradeneeded=()=>open.result.createObjectStore('beaches',{autoIncrement:true})
    open.onerror=reject
    open.onsuccess=()=>{

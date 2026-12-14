@@ -47,13 +47,13 @@ function template(){
  return items.map(o=>shifted(o,-x,-z))
 }
 function models(){
- try{return JSON.parse(localStorage.getItem('clairiere-models')||'[]')}catch{return []}
+ try{return JSON.parse(localStorage.getItem(storagePrefix+'models')||'[]')}catch{return []}
 }
 function saveModel(){
  const name=prompt('Nom de la construction')
  if(!name?.trim())return
  try{
-  localStorage.setItem('clairiere-models',JSON.stringify([...models(),{name:name.slice(0,40),items:template()}]))
+  localStorage.setItem(storagePrefix+'models',JSON.stringify([...models(),{name:name.slice(0,40),items:template()}]))
   settings()
  }catch{$('#hint').textContent='Stockage local plein'}
 }
@@ -92,7 +92,7 @@ function groupPanel(el,hint){
   if(entries[modelIndex])control(el,'Oublier le modèle',()=>{
    if(!confirm('Retirer « '+entries[modelIndex].name+' » de la bibliothèque ?'))return
    entries.splice(modelIndex,1)
-   localStorage.setItem('clairiere-models',JSON.stringify(entries))
+   localStorage.setItem(storagePrefix+'models',JSON.stringify(entries))
    clearGroup();settings()
   })
  }

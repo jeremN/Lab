@@ -4,6 +4,14 @@
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
+## Versions expérimentales Next
+
+[Clairière Next](labs/clairiere-next/index.html) · [Estran Next](labs/estran-next/index.html)
+
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next](labs/clairiere-next/README.md) et [Estran Next](labs/estran-next/README.md).
+
+Depuis la racine, lancer `python tests/next.py` avec Chromium et Playwright pour vérifier le calcul WebGPU logiciel, le repli sur le processeur, les sauvegardes et la conservation des volumes.
+
 ## Ajouter une expérience
 
 1. Créer `labs/mon-lab/index.html` avec ses fichiers locaux.

@@ -2,6 +2,11 @@
 function simulation(){
  let worker=null,ready=false,busy=false,dirty=true,revision=0,buffer,watchdog
  const info=$('#solverInfo')
+ const compute=$('#compute')
+ if(compute){
+  if(new URLSearchParams(location.search).get('gpu')==='0')compute.value='cpu'
+  compute.onchange=invalidate
+ }
  function fallback(){
   clearTimeout(watchdog)
   worker?.terminate()
@@ -29,6 +34,7 @@ function simulation(){
   clearTimeout(watchdog)
   busy=false
   buffer=data.buffer
+  if(data.backend&&info.textContent!==data.backend)info.textContent=data.backend
   // A delayed reply must never undo a brush stroke, a load, or a pause.
   if(data.revision!==revision||paused||document.hidden||ambiance.photo||$('#library').open||action?.changed){
    dirty=true
@@ -54,7 +60,7 @@ function simulation(){
    const seed=dirty?sea.seed():null
    buffer??=new ArrayBuffer(heights.length*4*Shore.fields.length)
    try{
-    worker.postMessage({seed,steps,precise,offset:ticks,rain,drying,storm:sea.storm,revision,buffer},[buffer])
+    worker.postMessage({cpu:compute?.value==='cpu',seed,steps,precise,offset:ticks,rain,drying,storm:sea.storm,revision,buffer},[buffer])
     buffer=null;busy=true;dirty=false
     watchdog=setTimeout(fallback,5000)
     return

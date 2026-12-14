@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estran Next · Atelier de sable</title>
+<link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
+<script>const nextLab=true</script><style>
+dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
+.badge{font:600 10px system-ui;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;border:1px solid #fff9;border-radius:20px;padding:3px 6px;background:#19362759}
+@media(max-width:410px){.badge{display:none}}
+</style></head><body>
+<canvas aria-label="Îlot de sable en trois dimensions"></canvas>
+<header>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next</small></h1><span>Atelier des courants</span></div>
+ <div class="bar">
+  <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
+  <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
+  <button id="home" aria-label="Recentrer" title="Recentrer la caméra"></button>
+  <button id="photo" aria-label="Mode photo" title="Mode photo (P)"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="menu" aria-label="Ma plage" title="Ma plage et aide"></button>
+  <button id="quickToggle" aria-label="Commandes de la plage" aria-expanded="false" aria-controls="quickPanel"></button>
+ </div>
+</header>
+<div id="shoreBar" class="bar">
+ <button id="leaveShore">← Atelier</button>
+ <label>Hauteur <input type="range" id="eyeHeight" min="14" max="230" value="44"></label>
+ <button id="sunset" title="Ciel clair à 17 h 38"><svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2"/></svg>Soir</button>
+</div>
+<div id="quickPanel" role="group" aria-label="Commandes de la plage">
+<div id="shortcuts">
+ <button id="beaches" aria-label="Explorer les plages"><svg viewBox="0 0 24 24"><path d="M2 19q10-6 20 0M11 16q0-5-3-9m0 0Q3 4 2 10q3-3 6-3Q6 1 3 3m5 4q2-6 7-3l-7 3q6-1 7 5L8 7"/></svg>Plages</button>
+ <button id="personalize"></button>
+ <button id="audioToggle" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+</div>
+<div id="playback">
+ <button id="eye" aria-label="Vue au ras du sable" title="Vue au ras du sable" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+ <button id="freeze" title="Pause (Espace)" aria-label="Mettre en pause"></button>
+ <select id="speed" aria-label="Vitesse de simulation"><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
+</div>
+<button id="sea" aria-label="Marée et érosion" title="Marée et érosion">
+ <svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0t7 0M2 15q3-3 6 0t6 0t7 0"/></svg>
+ <span id="tideLabel">Montante</span><meter id="level" min="-0.28" max="0.28" value="0" aria-label="Niveau de la mer"></meter>
+</button>
+<button id="sky" aria-label="Heure, météo et son" title="Heure, météo et son">
+ <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+ <span id="clock"></span><span id="forecast"></span>
+</button>
+</div>
+<dialog id="coastPanel" aria-labelledby="coastTitle">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2 id="coastTitle">Ma palette</h2>
+ <h3>Sable</h3><div id="sandLooks" class="swatches"></div>
+ <h3>Eau</h3><div id="waterLooks" class="swatches"></div>
+ <h3>À poser</h3><div id="rockChoices"></div>
+ <button id="cove">Essayer la crique des Aigrettes →</button>
+ <small>Remplace la plage. Annuler permet de revenir.</small>
+</dialog>
+<dialog id="atmos">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Ambiance</h2>
+ <label>Paysage <select id="climate"></select></label>
+ <label>Heure <input type="range" id="hour" min="0" max="1439" step="1"><output id="hourText" for="hour"></output></label>
+ <label><input id="cycle" type="checkbox"> Cycle jour et nuit · 4 min</label>
+ <label>Météo <select id="weather"><option value="auto">Variable</option><option value="clear">Soleil</option><option value="cloud">Couvert</option><option value="rain">Pluie</option><option value="storm">Tempête</option></select></label>
+ <label><input id="wildlife" type="checkbox" checked> Vie du littoral</label>
+ <label><input type="checkbox" id="sound" autocomplete="off"> Sons du rivage · stéréo</label>
+ <label>Volume <input type="range" min="0" max="100" value="45" id="volume"></label>
+ <small id="audioError" hidden>Son indisponible sur ce navigateur.</small>
+</dialog>
+<div id="shoot" hidden>
+ <button id="back">← Retour</button><button id="capture">Enregistrer le PNG</button>
+</div>
+<dialog id="tides">
+ <button id="closeTides" aria-label="Fermer">×</button>
+ <h2>La marée</h2>
+ <label>Provenance <select id="direction"><option value="all">Tous les bords</option><option value="north">Nord</option><option value="south">Sud</option><option value="east">Est</option><option value="west">Ouest</option></select></label>
+ <div class="waveMaker">
+  <label for="waveSize">Vague ponctuelle <output id="waveName" for="waveSize">Moyenne</output></label>
+  <input id="waveSize" type="range" min="1" max="5" step="1" value="3" aria-valuetext="Moyenne">
+  <div class="waveScale" aria-hidden="true"><span>Petite</span><span>Géante</span></div>
+  <label for="waveDamage">Dégâts sur les constructions <input type="checkbox" id="waveDamage" checked></label>
+  <button id="swell"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M1 22Q7 22 11 11C15 0 27 3 28 12Q18 7 19 15Q20 22 30 22M2 25Q6 28 11 25T20 25T30 25"/></svg><span>Lancer la vague</span></button>
+ </div>
+ <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
+ <label>Houle continue <select id="waves"><option value="0">Aucune</option><option value="0.07">Douce</option><option value="0.16">Forte</option></select></label>
+ <label><input id="liveOcean" type="checkbox" autocomplete="off"> Océan vivant</label>
+ <div id="oceanOptions" hidden><small>Grandes marées, déferlantes et écume. Avec l’érosion, les courants déplacent le sable. Les modifications du terrain restent après désactivation.</small></div>
+ <label>Écoulement <select id="drag"><option value="0.88">Amorti</option><option value="0.94">Normal</option><option value="0.975">Vif</option></select></label>
+ <label><input type="checkbox" id="currents"> Montrer les courants</label>
+ <label><input id="fragile" type="checkbox"> Constructions fragiles</label>
+ <small>Les tours et arches inondées ou privées de fondations peuvent s’effondrer. Les murs bloquent le courant tant qu’ils tiennent debout.</small>
+ <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
+ <label><input id="loose" type="checkbox"> Sable meuble</label>
+ <small>Les pentes raides s’affaissent. Le sable humide tient mieux.</small>
+ <p>La pluie remplit aussi les cuvettes isolées. Pour la déclencher, touche l’heure puis choisis Pluie.</p>
+ <p>Creuse un bassin, puis ouvre un chenal jusqu’à la mer. L’eau suit le relief. Si tu rebouches le chenal, une partie de l’eau peut rester piégée.</p>
+ <p>Trace un mur d’une rive à l’autre, même dans l’eau. Les murs bloquent le courant, les arches laissent passer l’eau. L’eau déjà entrée peut rester piégée.</p>
+</dialog>
+<output id="fps" hidden></output>
+<dialog id="plansDialog">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Mes plans</h2>
+ <p id="plansNotice" role="status"></p>
+ <form id="planForm" hidden>
+  <input id="planName" aria-label="Nom du plan" maxlength="32" required>
+  <button>Enregistrer</button>
+ </form>
+ <button id="moveArea" hidden>Déplacer le groupe</button>
+ <button id="selectArea">Sélectionner sur la plage</button>
+ <div id="plansList"></div>
+</dialog>
+<dialog id="tuning">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Atelier</h2>
+ <label data-for="river ditch wall stairs"><input type="checkbox" id="freehand" autocomplete="off"> Tracé libre</label>
+ <label data-for="stairs">Tracé <select id="pathStyle"><option value="stairs">Escalier fixe</option><option value="flight">Escalier adapté</option><option value="road">Chemin</option><option value="paving">Pavés</option></select></label>
+ <label data-for="tower wall curve gate stairs">Répétition autour du centre <select id="radial"><option value="1">Aucune</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+ <label data-for="tower">Forme <select id="sides"><option value="32">Ronde</option><option value="5">Pentagonale</option><option value="12">Dodécagonale</option><option value="4">Carrée</option><option value="6">Hexagonale</option><option value="8">Octogonale</option></select></label>
+ <label data-for="tower">Sommet <select id="roof"><option value="plain">Terrasse</option><option value="spire">Flèche</option><option value="keep">Donjon à étages</option></select></label>
+ <label data-for="wall curve">Façade <select id="face"><option value="plain">Lisse</option><option value="braced">Contreforts</option><option value="slits">Meurtrières</option></select></label>
+ <label data-for="tower wall curve gate">Hauteur <input type="range" min="50" max="200" value="100" id="rise"></label>
+ <label data-for="wall curve">Épaisseur <input type="range" min="65" max="180" value="100" id="thick"></label>
+ <label data-for="tower wall curve gate">Créneaux <select id="teeth"><option value="1">Classiques</option><option value="1.5">Serrés</option><option value="0">Aucun</option></select></label>
+ <label data-for="curve">Courbure <input type="range" min="-60" max="60" value="30" id="bend"></label>
+ <label data-for="spring river pump">Débit <select id="rate"><option value="0.012">Filet</option><option value="0.035" selected>Normal</option><option value="0.085">Torrent</option></select></label>
+ <label data-for="weir">Seuil <input id="sill" type="range" min="-35" max="120" value="12"><output id="meter">0,12</output></label>
+ <label data-for="ditch">Profondeur <input type="range" min="5" max="90" value="40" id="cut"></label>
+ <label data-for="dig add smooth terrace">Dureté <input type="range" min="0" max="98" value="0" id="hardness"></label>
+ <label data-for="add">Matière <select id="mix"><option value="local">Locale</option><option value="dry">Sable sec</option><option value="wet">Sable humide</option><option value="mud">Boue</option></select></label>
+ <label data-for="terrace">Profil <select id="rimShape"><option value="shelf">Falaise</option><option value="tiers">Terrasses</option></select></label>
+ <label data-for="terrace">Altitude <input type="range" min="-60" max="190" value="110" id="altitude"></label>
+ <label data-for="stamp">Moule <select id="pattern"><option value="star">Étoile</option><option value="shell">Coquillage</option><option value="ring">Anneau</option><option value="steps">Pyramide</option><option value="sample">Copier un relief</option><option value="custom">Mon relief</option></select></label>
+ <label data-for="stamp">Creux / relief <input type="range" min="-160" max="160" value="100" step="10" id="emboss"></label>
+ <label data-for="dig add smooth">Intensité <input type="range" min="10" max="180" value="100" id="strength"></label>
+ <label data-for="wall curve lock canal bridge drawbridge tunnel pump weir"><input type="checkbox" checked id="magnet"> Aimant · extrémités et raccords en T des murs</label>
+ <label data-for="wall curve"><input id="chain" type="checkbox"> Continuer le rempart</label>
+ <label data-for="tower wall curve gate lock canal bridge drawbridge tunnel stairs ditch"><input type="checkbox" id="mirror"> Symétrie gauche / droite</label>
+ <form method="dialog"><button>Terminé</button></form>
+</dialog>
+<footer>
+ <div id="options">
+ <select id="movement" aria-label="Mouvement de caméra" hidden><option value="rotate">Tourner</option><option value="pan">Déplacer</option></select>
+ <select id="finish" aria-label="Finition" hidden><option value="soft">Adoucir</option><option value="level">Aplanir</option></select>
+ <select id="palette" aria-label="Décoration" hidden>
+  <option value="flag">Fanion</option><option value="palm">Arbre local</option>
+  <option value="pine">Pin</option><option value="basalt">Basalte</option><option value="blossom">Arbre en fleurs</option><option value="grass">Fleurs</option>
+  <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
+  <option value="star">Étoile de mer</option><option value="stones">Galets</option>
+  <option value="granite">Granit</option><option value="sandstone">Grès</option><option value="reef">Récif</option><option value="duneGrass">Oyats</option><option value="kelp">Herbier</option>
+  <option value="wood">Bois flotté</option>
+ </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="stopChain" hidden>Fin</button><button id="adjust">Réglages</button><b id="activeTool"></b><span id="hint" role="status"></span></div>
+ <div id="dock">
+ <div id="categories" role="group" aria-label="Familles d’outils"><button id="collapse" aria-label="Masquer les outils">↓</button></div>
+ <nav id="tools" aria-label="Outils"></nav>
+ </div>
+</footer>
+<dialog id="library">
+ <form method="dialog"><button aria-label="Fermer">×</button></form>
+ <h2>Mes plages</h2>
+ <div class="tabs"><button id="gallery">Créations</button><button id="explore">Explorer</button><button id="custom">Sur mesure</button></div>
+ <section id="editor" hidden>
+  <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
+  <div id="parameters">
+   <label>Paysage <select id="habitat"></select></label>
+   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="image">Image de relief</option></select></label>
+   <div id="importRow" hidden><input id="heightImage" type="file" accept="image/png,image/jpeg,image/webp"><small>Noir → mer · blanc → sommet. Lecture locale.</small></div>
+   <label>Sol <select id="soil"><option value="sand">Sable</option><option value="packed">Tassé</option><option value="mud">Boue</option><option value="mixed">Mixte</option></select></label>
+   <label>Format <select id="format"><option value="0">Carré</option><option value="20">Paysage</option><option value="40">Allongé</option></select></label>
+   <label>Sable <select id="tint"><option value="sand">Doré</option><option value="ivory">Ivoire</option><option value="rose">Rosé</option><option value="lava">Volcanique</option></select></label>
+   <label>Largeur <input id="breadth" type="range" min="25" max="95" value="60"></label>
+   <label>Relief <input type="range" id="relief" min="0" max="100" value="0"></label>
+   <label>Fond <input type="color" id="backdrop" value="#ebddbd"></label>
+   <label>Graine <input type="number" id="seed" min="0" max="99999" value="42"></label>
+   <label>Décors <input type="checkbox" id="trees"></label>
+  </div>
+  <div class="actions"><button id="randomize">Au hasard</button><button id="shareSeed">Lien</button><button id="createBoard">Créer ma plage</button></div>
+  <input id="seedURL" hidden readonly aria-label="Lien de la carte">
+ </section>
+ <section id="files">
+  <div class="saveRow"><input id="beachName" aria-label="Nom de la plage" maxlength="48" placeholder="Nom de la plage"><button id="keep">Sauvegarder</button></div>
+  <div class="links"><button id="exportBeach">Exporter</button><button id="sendBeach" hidden>Partager</button><button id="loadBeach">Importer</button></div>
+  <input id="upload" type="file" accept=".json,application/json" hidden>
+  <small>Exporte la plage actuelle pour l’envoyer ou la garder sur un autre appareil.</small>
+ </section>
+ <p id="notice" role="status"></p>
+ <div id="cards"></div>
+ <small>Ouvrir une plage remplace la scène actuelle. Annuler permet de revenir en arrière.</small>
+</dialog>
+<dialog id="help">
+ <button id="close" aria-label="Fermer">×</button>
+ <h2>Ma plage</h2><a href="../estran/">Ouvrir Estran 2.16</a>
+ <button id="openLibrary">Plages et sauvegardes →</button>
+ <button id="startLab">Laboratoire 3.0 →</button>
+ <small id="labIntro">Expérimenter sur une copie de la plage.</small>
+ <label id="performance">Graphismes <select id="quality"><option value="auto">Automatique</option><option value="0">Fluide</option><option value="1">Équilibré</option><option value="2">Détaillé</option><option value="3">Ultra</option></select></label>
+ <small id="qualityInfo"></small>
+ <label id="power"><input id="eco" type="checkbox"> Économie d’énergie · 30 images/s max.</label>
+ <label>Simulation <select id="compute"><option value="auto">Auto · WebGPU</option><option value="cpu">Processeur</option></select></label>
+ <small id="solverInfo"></small>
+ <label id="counter"><input id="showFPS" type="checkbox"> Afficher les FPS</label>
+ <button id="full">Plein écran</button>
+ <details id="precision"><summary>Outils de précision</summary>
+  <label><input id="snap" type="checkbox"> Aligner sur une grille de 0,25</label>
+  <label><input id="square" type="checkbox"> Pinceau carré</label>
+  <label><input id="fine" type="checkbox"> Rotation fine de 15°</label>
+  <small>Dans Lisser, choisis Aplanir pour prolonger la hauteur du premier point touché.</small>
+ </details>
+ <details class="guide"><summary>Construire et modifier</summary>
+ <p>Dans Sable, choisis Relief pour façonner des terrasses. Pour créer un moule, sélectionne Copier un relief dans Réglages, puis touche le terrain à reproduire.</p>
+ <p>Dans Bâtir, glisse pour tracer un mur ou une courbe. Ouvre Réglages pour choisir la hauteur, les créneaux, la forme des tours ou la symétrie.</p>
+ <p>Dans Ouvrages, trace un pont-levis depuis sa charnière. Touche-le avec Vanne pour le lever ou le baisser.</p>
+ <p>Dans Éditer → Plans, délimite un groupe en glissant pour le déplacer ou l’enregistrer. Dans Bâtir → Escalier → Réglages, choisis un chemin, des pavés ou un escalier adapté et glisse entre deux points.</p>
+ <p>Dans Éditer, touche une pièce puis sa destination pour la déplacer ou la copier. Avec Décor, pose un fanion sur une tour pour la pavoiser.</p>
+ </details>
+ <details class="guide"><summary>Eau et sable</summary>
+ <p>Dans Réglages, coche Tracé libre pour dessiner une rivière, une douve, un mur ou un chemin en un seul geste. Dans Eau, trace une rivière vers la mer ou une pompe du bassin de départ vers sa destination. Pose un seuil en travers du courant. Vanne permet aussi de couper une source ou une pompe.</p>
+ <p>Avec Seau, touche l’eau puis le sable. Tasser renforce le sable humide. Glisse avec Douve pour creuser un chenal droit.</p>
+ <p>Dans Ouvrages, trace un pont, un aqueduc ou une écluse entre deux points. Choisis Vanne puis touche une écluse pour changer sa position. Le témoin vert indique le passage libre.</p>
+ <p>Dans Marée, active les flèches des courants. Dans Ambiance, choisis le paysage et la météo.</p>
+ </details>
+ <details class="guide"><summary>Caméra et raccourcis</summary>
+ <p>Touche l’œil pour descendre au ras du sable. Glisse pour regarder autour de l’île et pince pour approcher. Soir fixe l’heure à 17 h 38 par ciel clair. Atelier retrouve la vue précédente.</p>
+ <p>Glisse avec deux doigts ou le bouton droit. Pince ou utilise la molette pour zoomer. Maj permet de déplacer la vue. La touche R tourne les pièces, P fige la scène pour la photo et Échap quitte la photo.</p>
+ </details>
+ <p id="storage">Tes créations sont sauvegardées dans ce navigateur.</p>
+ <button id="fort">Fort des marées</button><button id="cascade">Cascade des pins</button><button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
+ <p>Ces changements de plage sont annulables.</p>
+</dialog>
+<p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
+<script src="../estran/three.min.js"></script><script src="../estran/hydro.js"></script><script src="../estran/ambiance.js"></script><script src="../estran/terrain.js"></script><script src="../estran/library.js"></script><script src="../estran/quality.js"></script><script src="../estran/biomes.js"></script><script src="../estran/workshop.js"></script><script src="../estran/currents.js"></script><script src="../estran/sculpture.js"></script><script src="../estran/river.js"></script><script src="../estran/wildlife.js"></script><script src="../estran/architecture.js"></script><script src="../estran/immersion.js"></script><script src="../estran/simulation.js"></script><script src="../estran/strokes.js"></script><script src="../estran/sketches.js"></script><script src="../estran/coastline.js"></script><script src="../estran/remparts.js"></script><script src="../estran/sable.js"></script><script src="../estran/estran.js"></script>
+<script src="lagon.js"></script></body></html>

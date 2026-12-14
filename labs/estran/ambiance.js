@@ -1,7 +1,8 @@
 'use strict'
+const storagePrefix=typeof nextLab!=='undefined'?'estran-next-':'estran-'
 // Weather and time are independent of the beach history and the tide.
 function createAmbiance(){
- const settingsKey='estran-atmos-v1'
+ const settingsKey=storagePrefix+'atmos-v1'
  let prefs={}
  try{prefs=JSON.parse(localStorage.getItem(settingsKey))||{}}catch{}
  let minutes=Number.isFinite(prefs.minutes)?clamp(prefs.minutes,0,1439):720

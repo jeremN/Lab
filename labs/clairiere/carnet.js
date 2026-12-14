@@ -31,7 +31,7 @@ $('#showcase').onclick=()=>{
 let database
 async function villageStore(mode,fn){
  if(!database)database=await new Promise((resolve,reject)=>{
-  const r=indexedDB.open('clairiere-library',1)
+  const r=indexedDB.open(storagePrefix+'library',1)
   r.onupgradeneeded=()=>r.result.createObjectStore('villages',{keyPath:'id',autoIncrement:true})
   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
  })

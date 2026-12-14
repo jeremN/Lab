@@ -661,7 +661,7 @@ function demo(){
 }
 let objects=[]
 const garden=duneGarden(),deposits=looseSand()
-const undo=[],redo=[],key='estran-v1'
+const undo=[],redo=[],key=storagePrefix+'v1'
 function snapshot(){return {board,coast,look,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
  const result=new Array(values.length)
@@ -1342,7 +1342,8 @@ $('#startLab').onclick=async()=>{
     if(tag==='link'){el.rel='stylesheet';el.href=url}else el.src=url
     document.head.append(el)
    })
-   await Promise.all([load('link','laboratory.css'),load('script','laboratory.js')])
+   const basePath=typeof nextLab!=='undefined'?'../estran/':''
+   await Promise.all([load('link',basePath+'laboratory.css'),load('script',basePath+'laboratory.js')])
   }
   $('#help').close()
   startLaboratory()

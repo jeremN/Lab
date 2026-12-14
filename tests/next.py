@@ -1,0 +1,100 @@
+"""Integration checks with Chromium's software WebGPU adapter and WebGL."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+url='http://localhost/'
+def serve(route):
+    path=root/route.request.url.removeprefix(url).split('?')[0]
+    if path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404)
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=which('chromium'),
+            args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    for gpu in [True,False]:
+        t=browser.new_page(viewport={'width':886 if gpu else 390,'height':660 if gpu else 844},has_touch=not gpu)
+        errors=[]
+        t.on('pageerror',lambda e: errors.append(str(e)))
+        t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
+        t.context.route(url+'**',serve)
+        t.add_init_script("""window.requestAnimationFrame=f=>{if(f.name==='frame')window.tick=f;else setTimeout(f,20)}
+          localStorage.setItem('clairiere-v1','original')
+          localStorage.setItem('estran-v1','original')""")
+        if not gpu:
+            t.add_init_script("Object.defineProperty(navigator,'gpu',{value:undefined})")
+        E=t.evaluate
+        t.goto(url+'labs/clairiere-next/index.html')
+        t.wait_for_function("!document.querySelector('#generate').disabled",polling=50)
+        t.wait_for_function("bounce.bakes>0" if gpu else "document.querySelector('#compute').textContent.includes('WebGL')",polling=60)
+        assert E('district.ready')=='Rust / WASM'
+        assert E("key==='clairiere-next-v1'&&state.items.filter(q=>q.kind==='Maison').length===8")
+        if gpu:
+            assert E('Math.min(...bounce.data)<120')
+        E('tick(1000)')
+        E("window.priorVillage=copy();district.generate(155)")
+        assert E("copy()!==priorVillage")
+        E("document.querySelector('#undo').click()")
+        assert E("copy()===priorVillage")
+        E("district.generate(271)")
+        assert E("copy()===priorVillage&&localStorage.getItem('clairiere-v1')==='original'")
+        assert E("readVillage({format:'clairiere-2',village:JSON.parse(copy())}).items.length===state.items.length")
+        assert not errors,errors
+        t.goto(url+'labs/estran-next/index.html'+('' if gpu else '?gpu=0'))
+        assert E("key==='estran-next-v1'")
+        E("paused=false;accumulator=ticks=0;sea.launchWave(2);physics.invalidate()")
+        for i in range(24 if gpu else 2):
+            E("physics.advance(.1)")
+            t.wait_for_function('!physics.busy',polling=60,timeout=10000)
+            if gpu and E("document.querySelector('#solverInfo').textContent.startsWith('WebGPU')"):
+                break
+            t.wait_for_timeout(160)
+        backend=E("document.querySelector('#solverInfo').textContent")
+        print(backend,flush=True)
+        assert backend.startswith('WebGPU' if gpu else 'Processeur')
+        assert E("sea.depth.every(d=>Number.isFinite(d)&&d>=0)&&sea.pulse.tick===ticks")
+        E("""const menu=document.querySelector('#quality');menu.value='3';menu.onchange()
+          detailLevel();animateLife(1,0);renderBeach();save()""")
+        assert E("renderer.getContext().getError()===0&&localStorage.getItem('estran-v1')==='original'")
+        assert not errors,errors
+        t.close()
+
+    # Compare both time steps against the CPU solver in a sealed basin.
+    t=browser.new_page()
+    t.context.route(url+'**',serve)
+    t.goto(url+'index.html')
+    t.add_script_tag(url=url+'labs/estran/hydro.js')
+    result=t.evaluate("""async()=>{
+ const w=new Worker('labs/estran-next/physics-worker.js')
+ const n=33,mid=16*n+16,m=new Shore(n,new Float32Array(n*n).fill(1))
+ m.erosion=false;m.mode='low';m.depth[mid-1]=.55
+ for(let j=0;j<n;j++)m.blocked[j*n+16]=1
+ const run=(steps,precise=false)=>new Promise((resolve,reject)=>{
+  w.onmessage=e=>resolve(e.data);w.onerror=e=>reject(Error(e.message))
+  w.postMessage({seed:m.seed(),steps,rain:0,drying:1,storm:0,offset:0,precise,buffer:new ArrayBuffer(n*n*4*Shore.fields.length)})
+ })
+ let r=await run(6)
+ for(let i=0;i<20&&!r.backend.startsWith('WebGPU');i++){
+  await new Promise(resolve=>setTimeout(resolve,200));r=await run(6)
+ }
+ const results=[r.backend]
+ for(const precise of [true,false]){
+  r=await run(6,precise)
+  const d=new Float32Array(r.buffer,n*n*4,n*n)
+  const cpu=new Shore(n,m.bed.slice());Object.assign(cpu,structuredClone(m.seed()));cpu.advance(6,0,1,precise)
+  results.push([d.reduce((a,b)=>a+b),d[mid+1],Math.max(...d.map((v,i)=>Math.abs(v-cpu.depth[i])))])
+ }
+ m.loose=true;m.bed[mid-3]=1.8
+ r=await run(6)
+ const h=new Float32Array(r.buffer,0,n*n)
+ results.push([h.reduce((a,b)=>a+b),h[mid-3]])
+ return results
+}""")
+    assert result[0].startswith('WebGPU')
+    for mass,leak,error in result[1:3]:
+        assert abs(mass-.55)<1e-5 and leak==0 and error<1e-5
+    volume,peak=result[3]
+    assert abs(volume-1089.8)<1e-5 and peak<1.8
+    print('OK')

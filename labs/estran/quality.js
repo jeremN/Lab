@@ -13,12 +13,12 @@ function graphicsProfile(){
  const powerful=!mobile&&!modest&&navigator.hardwareConcurrency>=8
  const initial=modest?0:mobile?1:2
  const select=$('#quality'),status=$('#qualityInfo')
- try{select.value=localStorage.getItem('estran-quality')||'auto'}catch{}
+ try{select.value=localStorage.getItem(storagePrefix+'quality')||'auto'}catch{}
  if(!select.value)select.value='auto'
  const eco=$('#eco')
- try{eco.checked=localStorage.getItem('estran-eco')==='1'}catch{}
+ try{eco.checked=localStorage.getItem(storagePrefix+'eco')==='1'}catch{}
  eco.onchange=()=>{
-  try{localStorage.setItem('estran-eco',eco.checked?'1':'0')}catch{}
+  try{localStorage.setItem(storagePrefix+'eco',eco.checked?'1':'0')}catch{}
   chooseProfile()
  }
  let scale=1,level=-1,count=0,time=0,slow=0,fast=0
@@ -50,7 +50,7 @@ function graphicsProfile(){
  function chooseProfile(){apply(select.value==='auto'?(eco.checked?0:initial):Number(select.value))}
  select.onchange=()=>{
   chooseProfile()
-  try{localStorage.setItem('estran-quality',select.value)}catch{}
+  try{localStorage.setItem(storagePrefix+'quality',select.value)}catch{}
  }
  chooseProfile()
  function sample(ms){

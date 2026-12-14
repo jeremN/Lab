@@ -78,7 +78,7 @@ function pieceIndex(mesh){
  return structures.children.indexOf(mesh)
 }
 
-const plansKey='estran-plans-v1'
+const plansKey=storagePrefix+'plans-v1'
 let template=null,planAngle=0,movingGroup=null
 function openPlans(selection=null){
  const dialog=$('#plansDialog'),list=$('#plansList'),notice=$('#plansNotice')
