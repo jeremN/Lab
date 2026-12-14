@@ -1,8 +1,14 @@
-# Clairière 3.4 · Le val aux hirondelles
+# Clairière 3.5 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## Toitures et façades en 3.5
+
+Fais se croiser deux maisons en T ou en biais. Une noue suit la rencontre des pans inclinés, même avec deux pentes différentes. Les façades s’ajustent à la hauteur du toit voisin et les ouvertures, balcons et lucarnes masqués s’effacent. Si une cheminée manque de place, elle change de position ou disparaît jusqu’à ce que sa place se libère. Sa position enregistrée est conservée.
+
+Les toits-terrasses et les ruines avancées ne reçoivent pas de noue. Lance `node noues.test.cjs` pour contrôler les intersections et les cheminées.
 
 ## Moutons en 3.4
 

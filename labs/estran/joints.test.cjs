@@ -6,7 +6,7 @@ const Shore=require('./hydro.js')
 function editor(){
  const context=vm.createContext({
   objects:[],tool:'wall',size:1,magnetOn:true,
-  cos:Math.cos,sin:Math.sin,hypot:Math.hypot,
+  PI:Math.PI,cos:Math.cos,sin:Math.sin,hypot:Math.hypot,
   clamp:(n,a,b)=>Math.max(a,Math.min(n,b)),height:()=>.2
  })
  context.$=()=>({checked:context.magnetOn})
@@ -82,4 +82,32 @@ test('Les créneaux laissent la place aux tours et au parapet continu du T',()=>
  assert.equal(trim.get(cross).length,1)
  assert.ok(trim.get(cross)[0][1]>-1)
  assert.equal(e.joints([wall]).size,0)
+})
+test('La marche haute rejoint une digue, puis s’en détache après rotation',()=>{
+ const e=editor()
+ vm.runInContext(fs.readFileSync(require.resolve('./remparts.js'),'utf8'),e)
+ const wall=e.segment('wall',p(-2,0),p(2,0))
+ const stairs={kind:'stairs',x:0,z:1,size:1,angle:0}
+ const flight=e.segment('flight',p(0,2),p(0,.3))
+ for(const o of [stairs,flight]){
+  const trim=e.joints([wall,o])
+  assert.equal(trim.links.get(o).q,wall)
+  assert.ok(Math.abs(trim.arrivals.get(wall)[0][0])<1e-6)
+  assert.equal(e.joints([o]).links.size,0)
+ }
+ assert.equal(e.joints([wall,{...stairs,angle:Math.PI}]).links.size,0)
+ const tower={kind:'tower',size:1,x:0,z:-.4,angle:0}
+ assert.equal(e.joints([tower,stairs]).links.size,1)
+ assert.equal(e.joints([{...tower,roof:'spire'},stairs]).links.size,0)
+})
+test('Angles arrondis, croix et portions communes',()=>{
+ const e=editor()
+ vm.runInContext(fs.readFileSync(require.resolve('./remparts.js'),'utf8'),e)
+ const main=e.segment('wall',p(-2,0),p(2,0))
+ const second=e.segment('wall',p(0,0),p(3,0))
+ const corner=e.segment('wall',p(2,0),p(2,2))
+ const cross=e.segment('wall',p(0,-1),p(0,1))
+ assert.equal(e.joints([main,corner]).corners.size,1)
+ assert.equal(e.joints([main,cross]).get(cross).length,1)
+ assert.equal(e.joints([main,second]).get(second).length,1)
 })

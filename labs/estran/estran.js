@@ -330,6 +330,8 @@ function mold(o,ghost=false){
  const g=new T.Group(),m=ghost?()=>previewMat:mat
  const density=o.teeth??1
  if(o.kind==='tower'){
+  const arrivals=ghost?[]:parapets.arrivals.get(o)||[]
+  const atStair=a=>arrivals.some(([u,r])=>cos(a-u)>cos(Math.min(1.38,.78*r+.16)))
   const n=o.sides||32
   g.userData.sides=n
   cylinder(g,m(gold),0,.76,0,.73,1.96,.79)
@@ -340,11 +342,13 @@ function mold(o,ghost=false){
   const radius=a=>n===32?1:cos(PI/n)/cos(a-Math.round(a*n/TAU)*TAU/n)
   for(let i=0;i<count;i++){
    const a=i*TAU/count,r=.56*radius(a)
+   if(atStair(a))continue
    box(g,m(cream),r*sin(a),1.96,r*cos(a),.24/density,.32,.23).rotation.y=a
   }
   const windows=n===32?6:n
   for(let i=0;i<windows;i++){
    const a=i*TAU/windows,r=.635*radius(a)
+   if(atStair(a))continue
    box(g,m(0x91512b),r*sin(a),1.19,r*cos(a),.091,.29,.05).rotation.y=a
   }
   const top=towerRoof(g,o,m)
@@ -678,6 +682,7 @@ function batchParts(){
 function follow(){
  for(const g of decor){g.position.y=height(g.position.x,g.position.z);g.updateMatrixWorld(true)}
  structures.children.forEach((g,i)=>place(g,objects[i]))
+ fitLandings()
  structures.updateMatrixWorld(true)
  for(const {mesh,parts} of batches){
   for(let i=0;i<parts.length;i++)mesh.setMatrixAt(i,parts[i].matrixWorld)
@@ -1044,7 +1049,7 @@ function end(e){
    if(a.changed)restore(a.before)
   }else{
    turnStair(e)
-   if(a.changed)remember(a.before)
+   if(a.changed){rebuild();remember(a.before)}
   }
   action=null;hidePreview();return
  }

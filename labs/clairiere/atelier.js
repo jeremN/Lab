@@ -79,7 +79,7 @@ function details(o){
    for(const s of [-1,1])box(i%2?0xa66940:0xb8784a,(i+.5)*step-w/2,h/2,s*(d/2+.009),step-.009,h,.045)
   }
  }
- if(o.balcony||o.pair){
+ if((o.balcony||o.pair)&&!facadeBlocked(o,0,(o.back?-1:1)*(d/2+.45),h*.53,w*.32)){
   const original=base.clone();if(o.back)base.multiply(new T.Matrix4().makeRotationY(PI))
   const y=h*.53,b=w*.66
   box(timber,0,y,d/2+.48,b,.16,1.05)

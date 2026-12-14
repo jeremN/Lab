@@ -59,14 +59,14 @@ function building(o,id,[plaster,timber,stone,trim]){
  shell(o,plaster,timber,stone)
  houseTrim(o,timber,stone,trim)
  for(const sign of [-1,1]){
-  for(const side of [-1,1])box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
+  for(const side of [-1,1])if(!overlap(o,sign*w/2,side*d/2,h*.5))box(timber,sign*w/2,h/2,side*d/2,.145,h+.04,.145)
   const n=max(1,Math.floor(w/1.26)),entry=entrance(o,sign)
   const doorSlot=entry==null?Math.floor(n/2):clamp(Math.floor((entry/w+.5)*n),0,n-1)
   let previous
   for(let i=0;i<n;i++){
    const slot=sign+','+i,placement=o.placements?.[slot]
    const xx=clamp(placement?placement.u*w:w*((i+.5)/n-.5),-w/2+.45,w/2-.45),front=sign*(d/2+.065)
-   if(overlap(o,xx,sign*d*.5,1.1)||o.arch&&abs(xx)<1.02)continue
+   if(facadeBlocked(o,xx,front,1.1,.49)||o.arch&&abs(xx)<1.02)continue
    if(i)box(timber,w*(i/n-.5),h/2,sign*d/2,.095,h,.1)
    const detail=o.openings?.[sign+','+i]
    const door=detail?detail==='Porte':(entry!=null||sign===1)&&i===doorSlot&&!o.closed
@@ -115,7 +115,8 @@ function building(o,id,[plaster,timber,stone,trim]){
   }
  }
  tiles(o,roof,snow)
- if(w>3&&d>2&&age<.85&&(!o.form||o.form==='Deux pans')&&!overlap(o,w*(o.dormer??.14),d*.36,h+d*gradient*.27,true)){
+ flashRoof(o,snow)
+ if(w>3&&d>2&&age<.85&&(!o.form||o.form==='Deux pans')&&dormerFits(o)){
   // A projecting timber dormer with its own little roof.
   const u=w*(o.dormer??.14),v=d*.36,yy=h+d*gradient*.27
   box(plaster,u,yy-.24,v,.85,.96,.74)
@@ -127,8 +128,9 @@ function building(o,id,[plaster,timber,stone,trim]){
    box(trim,u+s*.29,yy+.24,v+.54,.84,.13,.09,-s*.65)
   }
  }
- if(!o.noChimney&&age<.94){
-  const u=w*(o.chimney??(o.leftChimney?-.29:.23)),v=-d*.19,top=roofY(o,u,0)+.58
+ const site=!o.noChimney&&age<.94&&stackSite(o)
+ if(site){
+  const {u,v,top}=site
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
   for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
   block(trim,u,top,v,.58,.21,.58)
@@ -141,7 +143,8 @@ function building(o,id,[plaster,timber,stone,trim]){
  }
  if(!o.noIvy)for(let i=0;i<42;i++){
   const t=rand()
-  ball(i%3?0x618439:0x91aa43,-w/2+rand()*.36+t*t*w*.25,(h-.55)*t,d/2+.12,.14,.17,.13)
+  const u=-w/2+rand()*.36+t*t*w*.25
+  if(!overlap(o,u,d/2+.12,(h-.55)*t))ball(i%3?0x618439:0x91aa43,u,(h-.55)*t,d/2+.12,.14,.17,.13)
  }
 }
 function eachEdge(o,fn){

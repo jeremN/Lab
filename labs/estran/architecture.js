@@ -194,7 +194,7 @@ function fitRoute(g,o){
  const half=o.len/2,start=bed(-half),end=bed(half)
  g.position.y=0
  for(const tile of g.children){
-  const {x,z}=tile.position,w=tile.scale.x
+  const {x,z}=tile.position,w=tile.userData.run??=tile.scale.x
   const a=bed(x-w/2,z),b=bed(x+w/2,z)
   if(o.kind==='flight'){
    const y=start+(end-start)*(x/Math.max(.001,o.len)+.5)

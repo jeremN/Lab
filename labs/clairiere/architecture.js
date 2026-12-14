@@ -58,7 +58,9 @@ function shell(o,plaster,timber,stone){
    let start=bottom
    if(o.near.length)for(const q of o.near){
     if(q.floor>o.floor+.32||!footprintAt(q,x+s*.06*o.c+c*.06*o.s,z+c*.06*o.c-s*.06*o.s))continue
-    start=max(start,q.floor+q.h-o.floor)
+    const [a,b]=relativeTo(q,x,z)
+    const cap=q.kind==='Tour'?q.h:roofY(q,a,b)
+    start=max(start,q.floor+cap-o.floor)
    }
    if(o.arch&&!side&&abs(t)<.66)start=max(start,.95+Math.sqrt(.66**2-t*t))
    if(start>=top-.01)continue
@@ -84,7 +86,7 @@ function shell(o,plaster,timber,stone){
   const y=h-.9-1.55*l
   box(timber,0,y-.69,0,w+.12,.14,d+.12)
   if(!o.blind)for(const sign of [-1,1])for(let x=-w*.5+.7;x<w*.5-.38;x+=1.32){
-   if(overlap(o,x,sign*d/2,y))continue
+   if(facadeBlocked(o,x,sign*d/2,y,.31))continue
    block(timber,x,y,sign*(d/2+.065),.56,.86,.14)
    box('lit',x,y,sign*(d/2+.14),.41,.63,.055)
    box(trim,x,y,sign*(d/2+.176),.039,.64,.04)
@@ -103,7 +105,7 @@ function tiles(o,tint,snow){
   const y=roofY(o,x,z)
   if(overlap(o,x,z,y,true))continue
   if(o.near.length&&[[-dx,0],[dx,0],[0,dz],[0,-dz]].some(([u,v])=>overlap(o,x+u,z+v,roofY(o,x+u,z+v),true))){
-   block(snow?0xfffaf3:0x945541,x,y+.012,z,dx+.14,.29,dz+.13)
+   box(snow?0xfffaf3:tint,x,y-.08,z,(right-left)*dx+.09,.225,dz+.1)
   }
   const sy=(roofY(o,x,z+dz/2)-roofY(o,x,z-dz/2))/dz
   const sx=(roofY(o,x+dx/2,z)-roofY(o,x-dx/2,z))/dx
