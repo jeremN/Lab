@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Clairière 3.0 · Le val aux hirondelles</title>
+<title>Clairière 3.1 · Le val aux hirondelles</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <canvas aria-label="Village en trois dimensions"></canvas>
@@ -10,7 +10,7 @@
 <div id="handles"></div>
 <footer>
 <div id="settings" hidden></div>
-<div class="cue"><span id="hint" role="status"></span><button hidden id="fold" aria-label="Afficher ou masquer les réglages" aria-controls="settings"></button></div>
+<div class="cue"><div id="navTouch"><button id="move" aria-label="Déplacer la carte"></button><button id="orbit" aria-label="Tourner et incliner la vue"></button></div><span id="hint" role="status"></span><button hidden id="fold" aria-label="Afficher ou masquer les réglages" aria-controls="settings"></button></div>
 <nav id="tools" aria-label="Outils"></nav>
 </footer>
 <dialog id="book"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
@@ -32,7 +32,8 @@
 <label>Sons du vallon<input type="checkbox" id="sound"></label>
 <label>Rendu <select id="quality"><option value="auto">Auto</option><option value="low">Économe</option><option value="high">Détaillé</option></select></label>
 <h3>Gestes</h3>
-<p>Glisse pour tourner la vue. Utilise deux doigts pour décaler et zoomer, ou le clic droit et la molette. Double-touche le terrain en mode Vue pour le centrer.</p>
+<p>En mode Vue, glisse un doigt pour déplacer la carte. Même pendant la construction, déplace deux doigts, pince ou pivote autour du point entre eux. Les deux boutons près des outils permettent de déplacer ou d’incliner la vue avec un doigt. Retouche le bouton actif pour reprendre la pose. Sur ordinateur, glisse pour tourner, utilise le clic droit pour déplacer et la molette pour zoomer.</p>
+<p>Règle l’angle avant de poser. Maintiens un doigt immobile un instant puis glisse pour placer précisément une maison ou un accessoire. Dans Ajuster → Forme, touche la poignée verte pour pivoter de 45° ou fais-la glisser autour de l’objet.</p>
 <p>Choisis Maison ou Tour et étire au sol. Avec Ajuster, touche un bâtiment ou tire sur sa façade. Les poignées règlent la largeur, la profondeur, la hauteur et la pente du toit. Un chemin qui traverse un mur crée un passage voûté.</p>
 <p>Dans Ajuster, sélectionne Porte, Fenêtre ou Mur plein et touche la façade à la hauteur voulue. Choisis Cheminée puis touche un côté du toit.</p>
 <p>Avec Tirer, monte une porte pour ouvrir une arche, descends une fenêtre pour créer un balcon ou soulève le toit pour ajouter un étage.</p>
@@ -70,5 +71,5 @@
 <label>Champ de vision <input type="range" id="lens" min="30" max="92" value="64"></label></div>
 <div><button data-step="ArrowLeft" aria-label="Gauche">←</button><button data-step="ArrowUp" aria-label="Avancer">↑</button><button data-step="ArrowDown" aria-label="Reculer">↓</button><button data-step="ArrowRight" aria-label="Droite">→</button></div></section>
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
-<script src="three.min.js"></script><script src="icons.js"></script><script src="world.js"></script><script src="painting.js"></script><script src="build.js"></script><script src="atelier.js"></script><script src="carnet.js"></script><script src="architecture.js"></script><script src="edition.js"></script><script src="voyages.js"></script><script src="saisons.js"></script><script src="vallon.js"></script><script src="atlas.js"></script><script src="game.js"></script>
+<script src="three.min.js"></script><script src="icons.js"></script><script src="world.js"></script><script src="painting.js"></script><script src="build.js"></script><script src="atelier.js"></script><script src="carnet.js"></script><script src="architecture.js"></script><script src="edition.js"></script><script src="voyages.js"></script><script src="saisons.js"></script><script src="vallon.js"></script><script src="atlas.js"></script><script src="navigation.js"></script><script src="game.js"></script>
 </body></html>

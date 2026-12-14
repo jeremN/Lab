@@ -86,3 +86,17 @@ button svg{pointer-events:none}
 #stopFilm{position:fixed;left:16px;top:16px;background:var(--paper);padding:10px 18px;border-radius:32px}
 .cinema :is(header,footer,#handles){display:none}
 .cinema>canvas{pointer-events:none}
+#navTouch{display:none;pointer-events:auto;background:var(--paper);border-radius:24px;padding:3px;box-shadow:var(--shadow)}
+#navTouch button{width:39px;height:39px;padding:6px;background:transparent}
+#navTouch button[aria-pressed=true]{background:#b3dfcf;box-shadow:none;transform:none}
+@media(any-pointer:coarse){#navTouch{display:flex}}
+.navigating :is(#settings,#fold,#handles){display:none}
+.bearing{display:flex;align-items:center;background:#e6ead4;border-radius:22px}
+.bearing output{width:40px;font-variant-numeric:tabular-nums;text-align:center}
+.bearing button{font-size:20px;line-height:1;background:transparent}
+#handles button[title="Pivoter"]{background:#386960;color:ivory;border-color:#fff8e7;font:24px system-ui;width:42px;height:42px}
+@media(any-pointer:coarse){
+ .cue{width:min(96vw,540px)}
+ #hint{flex:1}
+ #navTouch{flex:none}
+}

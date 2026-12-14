@@ -216,23 +216,33 @@ function turnMills(t){
 
 // Screen-space handles use the projected local axes. The opposite edge stays put.
 const grips=[]
-for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'],['slope','Pente du toit','⌃'],['h','Hauteur','↕']]){
+for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'],['slope','Pente du toit','⌃'],['h','Hauteur','↕'],['rotate','Pivoter','↻']]){
  const b=document.createElement('button')
  b.textContent=symbol;b.title=title;b.setAttribute('aria-label',title);b.hidden=true
  $('#handles').append(b)
  const grip={b,field};grips.push(grip)
  b.onpointerdown=e=>{
+  if(pointers.size){canvas.onpointerdown(e);return}
   if(action)return
+  pointers.set(e.pointerId,e)
   b.setPointerCapture(e.pointerId)
   const o=state.items[selected]
   action={grip,before:copy(),original:{...o},x:e.clientX,y:e.clientY}
  }
  b.onpointermove=e=>{
+  if(action?.camera){canvas.onpointermove(e);return}
   if(action?.grip!==grip||!b.hasPointerCapture(e.pointerId))return
+  pointers.set(e.pointerId,e)
   const o=state.items[selected],q=action.original
   const dx=e.clientX-action.x,dy=e.clientY-action.y,unit=2*camera.top/innerHeight
   const delta=-dy*unit/max(.32,cos(pitch))
-  if(field==='slope')o.slope=clamp((q.slope??1.08)+2*delta/q.d,.42,1.56)
+  if(field==='rotate'){
+   if(!action.changed&&hypot(dx,dy)<5)return
+   const c=pivot(q)
+   const angle=(x,y)=>Math.atan2((y-c.y)/sin(pitch),x-c.x)
+   if(hypot(e.clientX-c.x,e.clientY-c.y)<14)return
+   rotateItem(o,q,angle(action.x,action.y)-angle(e.clientX,e.clientY))
+  }else if(field==='slope')o.slope=clamp((q.slope??1.08)+2*delta/q.d,.42,1.56)
   else if(field==='h')o.h=clamp(q.h+delta,1.5,8)
   else{
    const a=q.a-(field==='d'?PI/2:0),c=cos(a),s=sin(a)
@@ -246,15 +256,28 @@ for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'
   action.changed=deferred=dirty=true;placeHandles()
  }
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-  if(action?.grip!==grip)return
-  if(e.type==='pointercancel')cancel()
-  else if(action.changed){record(action.before);rebuild()}
+  if(action?.camera){end(e);return}
+  if(!pointers.delete(e.pointerId)||action?.grip!==grip)return
+  if(e.type!=='pointerup')cancel()
+  else{
+   if(field==='rotate'&&!action.changed)rotateItem(state.items[selected],action.original,-PI/4)
+   if(action.changed){record(action.before);rebuild()}
+  }
   action=null;settings()
  }
 }
 function placeHandles(){
  const o=state.items[selected]
  for(const {field,b} of grips){
+  if(field==='rotate'){
+   b.hidden=kind!=='Forme'||!(o?.points||canOrient(o?.kind))
+   if(b.hidden)continue
+   const c=pivot(o)
+   const r=clamp((o.w||2)*innerHeight/(camera.top*4)+36,62,132)
+   b.style.left=clamp(c.x-r,24,innerWidth-24)+'px'
+   b.style.top=clamp(c.y-22,72,innerHeight-100)+'px'
+   continue
+  }
   const show=kind==='Forme'&&o?.roof!=null&&(o.kind==='Maison'||['w','h'].includes(field))
   if(!show){b.hidden=true;continue}
   const u=field==='w'?o.w/2:0,v=field==='d'?o.d/2:0

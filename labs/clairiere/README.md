@@ -1,4 +1,4 @@
-# Clairière 3.0 · Le val aux hirondelles
+# Clairière 3.1 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
@@ -55,7 +55,9 @@ En automne, observe les feuilles sous les arbres. Au crépuscule, les fenêtres 
 
 ## Premiers gestes
 
-- **Vue** — glisse pour tourner, pince pour zoomer et décale la scène avec deux doigts. Sur ordinateur, utilise la molette et le clic droit. Le viseur recentre la caméra.
+- **Vue** — sur écran tactile, glisse un doigt pour déplacer la carte. Avec tous les outils, pince et pivote à deux doigts pour zoomer et tourner autour de leur milieu. Les boutons à côté du conseil activent le déplacement ou la rotation et l’inclinaison à un doigt. Retouche le bouton actif pour revenir à ton outil. Sur ordinateur, glisse pour tourner, utilise la molette et le clic droit. Le viseur recentre la caméra.
+- **Placement tactile** — les flèches changent l’orientation par pas de 45° et le curseur la règle au degré près. Touche pour poser ou maintiens 300 ms avant de glisser pour positionner une maison ou un accessoire. Un glissement immédiat conserve le dessin de l’emprise. Un deuxième doigt annule l’aperçu en cours.
+- **Rotation** — dans Ajuster → Forme, touche la poignée verte pour pivoter de 45° ou glisse autour du centre. Pour un tracé, le pivot est le milieu entre ses extrémités.
 - **Bâtir** — touche le sol ou étire une emprise. Deux maisons droites de même couverture posées côte à côte fusionnent si leurs bords sont proches et leurs centres alignés en profondeur.
 - **Mur** — tire un segment droit ou dessine à main levée. Le même outil permet de tracer une clôture.
 - **Tracer** — fais traverser un rempart par un chemin pour ouvrir une voûte. La traversée d’un étang devient une passerelle. Les promeneurs suivent les chemins assez longs.
@@ -80,4 +82,4 @@ Dans **Carnet → Rendu**, choisis **Détaillé** pour profiter aussi des ombres
 
 ## Test de régression
 
-Depuis la racine du dépôt, lance `python3 tests/clairiere.py` avec Playwright Python et Chromium installés. Le test utilise un profil temporaire. Il vérifie entre autres les gestes, les modèles, l’import, la promenade et l’export vidéo.
+Depuis la racine du dépôt, lance `python3 tests/clairiere.py` et `python3 tests/clairiere_touch.py` avec Playwright Python et Chromium installés. Le test utilise un profil temporaire. Il vérifie entre autres les gestes, les modèles, l’import, la promenade et l’export vidéo.
