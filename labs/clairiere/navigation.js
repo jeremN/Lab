@@ -21,7 +21,7 @@ for(const id of ['move','orbit']){
 }
 // Chrome may suppress a tap immediately after a swipe. Handle touch release
 // directly on stationary controls and suppress the duplicate synthetic click.
-for(const bar of document.querySelectorAll('header nav,#tools,#navTouch')){
+for(const bar of document.querySelectorAll('header nav,#tools,#navTouch,#settings')){
  bar.addEventListener('touchend',e=>{
   const b=e.target.closest('button'),p=e.changedTouches[0]
   if(!b||!p)return

@@ -96,7 +96,10 @@ function tiles(o,tint,snow){
  const w=o.w+2*lip,d=o.d+2*lip,n=Math.ceil(w/(low?.49:.27)),m=Math.ceil(d/.42)*2
  const dx=w/n,dz=d/m
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
-  const x=(i+.5)*dx-w/2,z=(j+.5)*dz-d/2
+  // Stagger courses and keep the two gable edges flush.
+  const shift=j%2?.42:0
+  const left=i?i+shift:0,right=i===n-1?n:i+1+shift
+  const x=(left+right)*.5*dx-w/2,z=(j+.5)*dz-d/2
   const y=roofY(o,x,z)
   if(overlap(o,x,z,y,true))continue
   if(o.near.length&&[[-dx,0],[dx,0],[0,dz],[0,-dz]].some(([u,v])=>overlap(o,x+u,z+v,roofY(o,x+u,z+v),true))){
@@ -108,8 +111,21 @@ function tiles(o,tint,snow){
   const lost=ruin>0&&sin(x*2+z)+cos(z*2.7-x)+rand()*.45>2.42-ruin*2.34
   if(lost&&i%3!==0&&j%6!==0)continue
   const c=color.set(lost?0x7d5238:snow?0xfff9f1:tint).multiplyScalar(.86+rand()*(.22+age*.24))
+  if(!lost&&!snow)c.multiplyScalar(.94+.053*cos(4*x+z*3)+.052*sin(j*9))
   if(!snow&&sin(x*3+i*.13)+cos(j*1.49-x)>2.17-age*1.54)c.lerp(new T.Color(0x6d783f),age*.8)
-  part(low?'box':'block',c.getHex(),x,y+(lost?-.05:.055)+rand()*.023,z,dx/cos(b)+.025,.146,dz/cos(a)+.045,b,0,a*.93+(rand()-.5)*age*.1)
+  part(low?'box':'block',c.getHex(),x,y+(lost?-.05:.055)+rand()*.023,z,(right-left)*dx/cos(b)+.008,.126,dz/cos(a)+.068,b,0,a*.88+(rand()-.5)*age*.1)
+ }
+ if((!o.form||o.form==='Deux pans')&&ruin<.15){
+  for(const s of [-1,1]){
+   const z=s*d/2,y=roofY(o,0,z)
+   const steps=Math.ceil(w/.6)
+   for(let j=0;j<steps;j++){
+    const u=w*((j+.5)/steps-.5)
+    if(overlap(o,u,z,y,true))continue
+    box(0x653f33,u,y-.065,z,w/steps+.012,.145,.12)
+    box(0xad7850,u,y-.13,z-s*.13,.09,.13,.34)
+   }
+  }
  }
  if(o.form==='Terrasse'){
   for(const s of [-1,1]){
@@ -210,4 +226,43 @@ function frontage(o,wood,roof){
   for(let j=0;j<5;j++)block(roof,0,y+.34-j*.075,d/2+(j+.5)*reach/5,w+.27,.14,reach/5+.13,0,0,.31)
  }
  for(let j=0;j<3;j++)box(wood,0,.08-j*.12,d/2+reach+.15+.29*j,min(w,1.46),.15,.33)
+}
+
+// Snap a copy so passing near a wall never adds a kink to a freehand stroke.
+function joinWall(points,index,fence=false){
+ if(!snap)return points
+ const last=points.length-1,joined=points.slice()
+ const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])
+ for(const k of [0,last]){
+  const p=points[k],adjacent=points[k===0?1:last-1]
+  let tip,side,tipGap=.45,sideGap=.45
+  function consider(q){
+   const gap=distance(p,q)
+   if(gap<tipGap){tip=q;tipGap=gap}
+  }
+  for(const tower of volumes){
+   if(tower.kind==='Tour'&&tower.id!==index)consider([tower.x,tower.z])
+  }
+  if(!fence)for(let i=0;i<state.items.length;i++){
+   const wall=state.items[i]
+   if(i===index||wall.kind!=='Mur')continue
+   consider(wall.points[0]);consider(wall.points.at(-1))
+   const path=wall.curved?{points:roundWall(wall.points)}:wall
+   eachEdge(path,(x,z,c,s,len)=>{
+    // A nearby parallel segment should not pull a whole wall sideways.
+    const dx=p[0]-adjacent[0],dz=p[1]-adjacent[1]
+    if(abs(c*dz-s*dx)<.4*hypot(dx,dz))return
+    const t=clamp((p[0]-x)*c+(p[1]-z)*s,0,len)
+    const q=[x+c*t,z+s*t],gap=distance(p,q)
+    if(gap<sideGap){side=q;sideGap=gap}
+   })
+  }
+  const target=tip||side
+  if(target)joined[k]=target.slice()
+ }
+ if(last===1&&distance(joined[0],joined[1])<.1)return points
+ if(!fence&&last>=4&&distance(joined[0],joined[last])<.45&&points.some(p=>distance(p,joined[0])>1)){
+  joined[last]=joined[0].slice()
+ }
+ return joined
 }

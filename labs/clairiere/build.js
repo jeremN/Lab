@@ -1,6 +1,6 @@
 'use strict'
 const plaster=0xffe6b5,timber=0x774537,stone=0xcbb99e,trim=0xf9dfac
-const roofs=[0xb95236,0x4d637d,0xc18a39,0x468478]
+const roofs=[0xa54a35,0x465f76,0xc18a39,0x468478]
 const block=(...args)=>part('block',...args)
 function wallBase(o){
  return max(height(o.x,o.z),.09)
@@ -29,7 +29,14 @@ function building(o,id,[plaster,timber,stone,trim]){
    box(timber,sin(k)*r,h-.36,cos(k)*r,.16,.51,.28,0,k)
   }
   // Layer the eaves in progressively smaller rings.
-  if(o.sides)part('spire'+n,snow?0xfffaf4:roof,0,h+w*.61,0,r+.39,w*1.22,r+.39)
+  if(o.sides&&low)part('spire'+n,snow?0xfffaf4:roof,0,h,0,r+.39,w*1.22,r+.39)
+  else if(o.sides){
+   for(let j=0;j<9;j++){
+    const scale=(r+.39)*(1-j/9)
+    const shade=color.set(roof).multiplyScalar(.84+.19*sin(j*9)).getHex()
+    part('spire'+n+'row'+j,snow?0xfffaf4:shade,0,h+w*1.22*(j+.5)/9,0,scale,w*1.22/9+.014,scale)
+   }
+  }
   else for(let i=0;i<10;i++){
    const s=(r+.35)*(1-i*.1)
    const height=w*.122
@@ -210,10 +217,16 @@ function rampart(o,id,roads){
    const rows=Math.ceil((top-max(bottom,-.25))/.235)
    const step=(top-max(bottom,-.25))/rows
    for(let j=0;j<rows;j++){
-    const tint=color.set(stone).multiplyScalar(.88+rand()*.23).getHex()
-    block(tint,0,top-(j+.5)*step,0,len/n+.013,step-.006,.406+rand()*.028,.026*sin(j*9+i*3))
+    const tint=color.set(stone).multiplyScalar(.79+rand()*.38).getHex()
+    const stagger=i>0&&i<n-1&&j%2?.085:0
+    block(tint,stagger,top-(j+.5)*step,0,len/n-.006,step-.015,.415+rand()*.051,.026*sin(j*9+i*3))
    }
-   block(trim,0,top,0,len/n+.05,.14,.5)
+   if(bottom<0&&state.season!==3&&y>.09&&sin(4*u+v*1.8)>.38){
+    const side=cos(2*u-v)>0?1:-1
+    for(let k=0;k<3;k++)ball(k%2?0x698b39:0x507e4d,.11*sin(k*7),.12,.34*side+.12*cos(k*8),.16,.19+.11*sin(k+u),.19)
+    if(!low&&i%2===0)foxglove(.09,.03,.48*side,.63+.24*cos(u*18),i)
+   }
+   block(trim,0,top,0,len/n+.02,.14,.5)
    if(distance>=nextMerlon){block(stone,0,top+.18,0,.34,.34,.44);nextMerlon+=clamp(o.h*.48,.6,1.02)}
    if(bottom>0)block(0xf7dfb4,0,bottom,0,len/n+.03,.21,.56)
    else if(i%2)box(0xaf967d,0,rand()*o.h*.8,0,.22,.12,.44)

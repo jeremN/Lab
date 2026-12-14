@@ -1,8 +1,14 @@
-# Clairière 3.1 · Le val aux hirondelles
+# Clairière 3.2 · Le val aux hirondelles
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## Raccords et lumière en 3.2
+
+**Mur → Aimant** rapproche les extrémités distantes de moins de 0,45 unité, environ l’épaisseur d’un rempart. Un tracé qui arrive de côté peut rejoindre le milieu du mur et former un T. Le raccord fonctionne aussi en déplaçant un mur avec **Ajuster**. Chaque mur reste modifiable séparément. Désactive Aimant pour garder une petite ouverture. Les anciens villages conservent leurs tracés tant que tu ne les modifies pas.
+
+Visite les Deux Moulins pour voir les tuiles décalées, les feuillages et les fleurs au pied des pierres. Essaie la même vue à 16 h 30 puis à 22 h pour comparer la lumière du soir et les reflets des lanternes au sol. Le mode économe simplifie les tours et limite les détails végétaux.
 
 ## À essayer en 3.0
 

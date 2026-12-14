@@ -105,7 +105,7 @@ function terrain(){
  tunnelStamp=null
  borderCounts=null
  const pos=groundGeo.attributes.position
- const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0xb6cf74,0xadc364,0xd3ab56][state.season])
+ const tint=new T.Color(state.season===3?0xf5f2e6:state.biome===1?0xc1b080:state.biome===2?0x8bad72:[0x94bb70,0xa9be5f,0xd3ab56][state.season])
  seed=72
  for(let i=0;i<N*N;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=state.h[i]
@@ -141,7 +141,7 @@ function tree(x,z,w,pine=false){
  const h=height(x,z)
  if(h<0)return
  origin(x,h,z)
- const leaf=[0x92b955,0x779946,0xe9943d,0xc3d3cc][state.season]
+ const leaf=[0x98be63,0x72a04e,0xe9943d,0xc3d3cc][state.season]
  part('post',0x76513c,0,w,0,.146*w,2.2*w,.146*w,-.16*sin(x+z))
  if(!low&&hypot(x,z)<13)for(let k=0;k<5;k++){
   const a=k*1.257+x
@@ -159,18 +159,18 @@ function tree(x,z,w,pine=false){
   }
  }else{
   const pink=state.season===0&&rand()<.18
-  const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x6da051:leaf
+  const c=pink?0xf6b6ae:state.season<2&&rand()<.45?0x559861:leaf
   for(let i=0;i<4;i++){
    const a=i*2.39+sin(x+z+i)*.49
    part('post',0x815b42,.31*w*sin(a),1.29*w,.31*w*cos(a),.076*w,1.58*w,.076*w,0,a,.55)
   }
   for(let i=0;i<7;i++){
-   const a=i*2.4,r=i?.65+rand()*.41:0,s=w*(.71+rand()*.53)
+   const a=i*2.4+x*.59,r=i?.67+rand()*.44:0,s=w*(.71+rand()*.53)
    const tone=i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c
    const u=r*w*cos(a)+w*.39*sin(x+z),v=w*(i?1.98+rand()*1.14:3.33+.36*sin(x+z)),offset=r*w*sin(a)
    const light=color.set(tone).multiplyScalar(i?.77+.28*sin(i*8):1.24).getHex()
-   part('rock',light,u,v,offset,s*.82,s*.79,s*.82,0,a)
-   part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s*1.08,s*(.76+.22*cos(a)),s,.27*sin(a),a)
+   part('rock',light,u,v,offset,s*.69,s*.59,s*.69,0,a)
+   part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s*1.11,s*(.84+.18*cos(a)),s,.34*sin(a),a)
   }
  }
 }
@@ -182,6 +182,8 @@ function flowers(x,z,w,species,density=1){
   if(h<0)continue
   const s=.07+rand()*.17
   part('round',0x638d37,u,h+s*.44,v,.1,s,.09,rand()-.5)
+  if((species==='Lavande'||!petal||species==='Prairie')&&i%(low?11:7)===0&&state.season!==3)
+   foxglove(u,h,v,.37+s*1.5,i)
   if(i%2)ball(petal||[0xfffaf0,0xffbf21,0xef7371,0xbc8de5][i%4===1?Math.floor(rand()*4):0],u,h+s*1.35,v,.082,.065,.08)
  }
 }
@@ -194,7 +196,7 @@ function border(){
  origin()
  for(let i=0;i<130&&!state.outline;i++){
   const a=rand()*tau,r=20+rand()*11
-  ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-2,sin(a)*r,7,3+rand()*2.9,7)
+  ball(state.season===3?0xe5ebec:0x8dac63,cos(a)*r,-4.8,sin(a)*r,7,3+rand()*2.9,7)
  }
  for(let i=0;i<185&&!state.outline;i++){
   const x=rand()*35-17.5,z=rand()*35-17.5
@@ -218,4 +220,14 @@ function border(){
   else part('tuft',state.season===3?0xd4dedb:0x99b852,x,y-.02,z,.18,.2,.17,0,i)
  }
  borderCounts=Object.fromEntries(Object.entries(groups).map(([key,g])=>[key,g.mesh.count]))
+}
+
+// A tapering spire of bells nestled in a basal rosette.
+function foxglove(x,y,z,h,k){
+ const c=k%3?0x9762da:0xe9a1d3
+ part('box',0x587641,x,y+h*.47,z,.027,h,.028)
+ for(let j=0;j<5;j++){
+  const a=j*2.39+k,s=.083-.009*j
+  part('round',j===4?0xf9dae9:c,x+s*.54*cos(a),y+h*(.48+j*.13),z+s*.54*sin(a),s,.087,s,a)
+ }
 }

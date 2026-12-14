@@ -9,13 +9,13 @@ function sprig(crown,lightweight){
  const count=crown?(lightweight?72:164):7
  for(let i=0;i<count;i++){
   const a=i*2.39996+.12*sin(17*i),y=crown?1-2*(i+.5)/count:0,r=Math.sqrt(1-y*y)
-  const n=[cos(a)*r,y,sin(a)*r],span=crown?.225+.055*sin(i*31):.16
-  const p=n.map(v=>v*(crown?.88+.073*cos(i*24):.48))
+  const n=[cos(a)*r,y,sin(a)*r],span=crown?.286+.065*sin(i*31):.16
+  const p=n.map(v=>v*(crown?.88+.12*cos(i*24):.48))
   const u=[-sin(a)*span,0,cos(a)*span]
   const v=crown?[-y*cos(a)*span,r*span,-y*sin(a)*span]:[n[0]*.37,.78+.3*sin(i*7),n[2]*.37]
   const point=(s,t,b)=>p.map((x,j)=>x+u[j]*s+v[j]*t+n[j]*b)
   const normal=crown?[n[0],y+.5,n[2]]:[n[0]*.25,1,n[2]*.25]
-  const k=.94+.2*sin(i*2.1)+y*.22
+  const k=1.04+.25*sin(i*2.1)+y*.29
   if(!crown){
    vertex(point(-1,0,0),normal,k*.76);vertex(point(1,0,0),normal,k)
    vertex(point(.4,1.3,.16),normal,k*1.35)
@@ -39,10 +39,10 @@ const twig=document.createElement('canvas')
 twig.width=twig.height=128
 const pen=twig.getContext('2d')
 pen.fillStyle='white'
-for(let i=0;i<32;i++){
- const a=i*2.39996,r=48*Math.sqrt(i/32)
+for(let i=0;i<24;i++){
+ const a=i*2.39996,r=49*Math.sqrt(i/24)
  pen.beginPath()
- pen.ellipse(64+r*cos(a),64+r*sin(a),15,8,a+.7*sin(i*6),0,tau)
+ pen.ellipse(64+r*cos(a),64+r*sin(a),13,7,a+.7*sin(i*6),0,tau)
  pen.fill()
 }
 const bough=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:new T.CanvasTexture(twig),alphaTest:.32})
@@ -52,7 +52,8 @@ bough.onBeforeCompile=foliage.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
  #include <map_fragment>
  #ifdef USE_MAP
- diffuseColor.rgb/=max(.4,diffuseColor.a);
+ diffuseColor.rgb/=max(.34,diffuseColor.a);
+ diffuseColor.rgb*=mix(vec3(.64,.89,1.08),vec3(1.16,1.06,.96),smoothstep(.0,.97,vMapUv.y));
  #endif
  `)
  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
@@ -125,7 +126,7 @@ const painter=(()=>{
   }
   void main(){
    float z=depth(st);
-   float fuzz=clamp(smoothstep(5.,15.,abs(z-focus))*dof,0.,1.);
+   float fuzz=clamp(smoothstep(3.8,12.5,abs(z-focus))*dof,0.,1.);
    float ao=0.;
    vec3 col=texture2D(picture,st).rgb;
    vec3 blur=vec3(0.);
@@ -136,15 +137,18 @@ const painter=(()=>{
     vec2 delta=axis*px*max(1.35,r*scale);
     float a=z-depth(st+delta),b=z-depth(st-delta);
     ao+=max(0.,mask(a,r)+mask(b,r)-.09);
-    blur+=texture2D(picture,st+axis*px*(.85+fuzz*3.5)*(.45+.12*float(i))).rgb;
+    blur+=texture2D(picture,st+axis*px*(.85+fuzz*4.6)*(.45+.12*float(i))).rgb;
     axis=mat2(-.737,.675,-.675,-.737)*axis;
    }
    blur*=.125;
-   col=mix(col,blur,.19+.72*fuzz);
-   col*=1.-min(.57,ao*.103)*vec3(.89,1.,.84);
-   col+=max(blur-.58,vec3(0.))*.19;
-   col=pow(max(col,vec3(0.)),vec3(.96,.974,1.01));
-   col+=vec3(.009,.013,.024)*(1.-col);
+   col=mix(col,blur,.12+.81*fuzz);
+   col*=1.-min(.55,ao*.10)*vec3(1.,.91,.73);
+   float luma=dot(col,vec3(.2126,.7152,.0722));
+   float shade=1.-smoothstep(.025,.35,luma);
+   col*=mix(vec3(1.035,1.,.98),vec3(.79,.94,1.16),shade);
+   col+=max(blur-.5,vec3(0.))*.24;
+   col=pow(max(col,vec3(0.)),vec3(.997,.99,1.01));
+   col+=vec3(.005,.009,.018)*(1.-col);
    col*=1.04-.28*dot(st-.5,st-.5);
    float ray=st.x+st.y*.46+shift;
    float shaft=pow(.5+.5*sin(ray*23.+sin(ray*39.)),5.)+.25*pow(.5+.5*sin(ray*84.),4.);
@@ -167,7 +171,7 @@ const painter=(()=>{
    }
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.852,.60),.1*pow(st.y,3.)*col.r);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.852,.60),.054*pow(st.y,3.)*col.r);
    gl_FragColor.rgb+=(noise-.5)*.011;
   }`
  })
@@ -211,18 +215,24 @@ const shadeMap=new T.CanvasTexture(shadeCanvas)
 shadeMap.generateMipmaps=false;shadeMap.minFilter=T.LinearFilter
 ground.material.onBeforeCompile=shader=>{
  shader.uniforms.contactMap={value:shadeMap}
+ shader.uniforms.lamplight=glowMaterial.uniforms.strength
  shader.vertexShader='varying vec2 lawn;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlawn=position.xz/36.+.5;')
- shader.fragmentShader='uniform sampler2D contactMap; varying vec2 lawn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D contactMap; uniform float lamplight; varying vec2 lawn;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
- float contact=texture2D(contactMap,vec2(lawn.x,1.-lawn.y)).r;
- diffuseColor.rgb*=mix(vec3(.32,.44,.47),vec3(1.),contact);
+ vec2 meadow=lawn*36.;
+ float blades=sin(5.*meadow.x+sin(7.*meadow.y))*cos(4.*meadow.y+meadow.x);
+ diffuseColor.rgb*=1.+blades*.074;
+ vec2 lightMapSample=texture2D(contactMap,vec2(lawn.x,1.-lawn.y)).rg;
+ diffuseColor.rgb*=mix(vec3(.22,.32,.41),vec3(1.),lightMapSample.r);
+ totalEmissiveRadiance+=vec3(.62,.27,.078)*lamplight*lightMapSample.g;
  `)
 }
 let pathStamp,tuftStamp
 function contacts(){
  const unit=512/36
  ink.setTransform(unit,0,0,unit,256,256);ink.clearRect(-18,-18,36,36)
- ink.fillStyle='white';ink.fillRect(-18,-18,36,36)
+ // Red stores occlusion and green holds the pools of evening light.
+ ink.fillStyle='#ff0000';ink.fillRect(-18,-18,36,36)
  function shade(x,z,w,d,a=0){
   ink.save();ink.translate(x,z);ink.rotate(-a);ink.scale(w,d)
   const gradient=ink.createRadialGradient(0,0,.22,0,0,1)
@@ -240,6 +250,18 @@ function contacts(){
   else if(['Arbre','Sapin'].includes(o.kind))shade(o.x,o.z,o.w*2,o.w*1.72)
   else shade(o.x,o.z,o.w*1.2,o.w*.9)
  }
+ ink.save()
+ ink.globalCompositeOperation='lighter'
+ for(const o of state.items){
+  if(o.kind!=='Lanterne'&&(o.kind!=='Maison'||o.closed||o.lift||o.onTop))continue
+  const house=o.kind==='Maison',d=house?o.d/2+.24:0
+  const x=o.x+sin(o.a)*d,z=o.z+cos(o.a)*d,r=house?1.35:2.1
+  const spot=ink.createRadialGradient(x,z,0,x,z,r)
+  spot.addColorStop(0,house?'#00ff0066':'#00ff00be')
+  spot.addColorStop(.52,'#00ff0029');spot.addColorStop(1,'#00ff0000')
+  ink.fillStyle=spot;ink.fillRect(x-r,z-r,2*r,2*r)
+ }
+ ink.restore()
  shadeCanvas.getContext("2d").drawImage(footprint,0,0)
  shadeMap.needsUpdate=true
  const tufts=groups.tuft?.mesh
@@ -269,8 +291,9 @@ const glowMaterial=new T.ShaderMaterial({
  transparent:true,blending:T.AdditiveBlending,depthWrite:false,
  uniforms:{strength:{value:0}},
  vertexShader:`
- varying vec2 spot;
+ varying vec2 spot; varying float lit;
  void main(){
+  lit=smoothstep(.12,.85,instanceColor.r);
   spot=uv-.5;
   vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
   p.xy+=position.xy*2.35;
@@ -278,11 +301,11 @@ const glowMaterial=new T.ShaderMaterial({
   gl_Position=projectionMatrix*p;
  }`,
  fragmentShader:`
- varying vec2 spot;
+ varying vec2 spot; varying float lit;
  uniform float strength;
  void main(){
   float d=dot(spot,spot);
-  gl_FragColor=vec4(1.,.47,.115,strength*(.22*exp(-20.*d)+.32*exp(-80.*d)));
+  gl_FragColor=vec4(1.,.47,.115,lit*strength*(.22*exp(-20.*d)+.32*exp(-80.*d)));
   #include <colorspace_fragment>
  }`
 })
@@ -294,6 +317,7 @@ function windowsAtDusk(){
   if(halos){scene.remove(halos);halos.dispose()}
   halos=new T.InstancedMesh(glowPlane,glowMaterial,1)
   halos.instanceMatrix=panes.instanceMatrix
+  halos.instanceColor=panes.instanceColor
   halos.frustumCulled=false;scene.add(halos)
  }
  halos.count=panes.count

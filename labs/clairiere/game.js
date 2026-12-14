@@ -55,16 +55,16 @@ function light(){
  staleMirror=true;lights()
  const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather===2
  sun.position.set(26*cos(angle),max(6,29*sin(angle)),14)
- sun.intensity=day*(rain?.55:2.55)
- sun.color.set(0xffb875).lerp(color.set(0xffe6bc),clamp(sin(angle),0,1))
- ambient.intensity=.72+day*.9
- ambient.color.set(0x779ada).lerp(color.set(0xfff1de),day)
- ambient.groundColor.set(0x666994).lerp(color.set(0xf1ba96),day)
+ sun.intensity=day*(rain?.68:3.18)
+ sun.color.set(0xff9a62).lerp(color.set(0xffedcd),clamp(sin(angle),0,1))
+ ambient.intensity=.74+day*.53
+ ambient.color.set(0x6694f5).lerp(color.set(0xd3e7ff),day)
+ ambient.groundColor.set(0x515389).lerp(color.set(0xd8b69e),day)
  material.color.set(rain?0xbfc6ce:0xffffff)
  glowMaterial.uniforms.strength.value=1-day
  if(halos)halos.visible=day<1
  glass.color.set(0xffffff)
- scene.fog.color.set(0x263957).lerp(color.set(rain?0xb7c9c7:0xffe6c6),day)
+ scene.fog.color.set(0x17326a).lerp(color.set(rain?0xb7c9c7:0xffebd0),day)
  scene.background.copy(scene.fog.color)
  scene.fog.near=state.weather===1?32:44;scene.fog.far=state.weather===1?61:71
  renderer.shadowMap.needsUpdate=true
@@ -205,7 +205,7 @@ function pick(){
  }
  return -1
 }
-function apply(p){
+function apply(p,ending=false){
  const a=action,x=p.x,z=p.z,dx=x-a.p.x,dz=z-a.p.z
  if(tool==='Relief'){
   const last=a.last||p
@@ -249,9 +249,10 @@ function apply(p){
   const points=a.line,l=points.at(-1)
   if(kind==='Droit'||kind==='Escalier'||kind==='Tunnel'){if(hypot(dx,dz)<.1)return;points.splice(1,1,[x,z])}
   else if(hypot(x-l[0],z-l[1])>.36)points.push([x,z])
+  else if(ending&&tool==='Mur'&&points.length>1)points[points.length-1]=[x,z]
   else return
-  if(tool==='Mur'&&snap)for(const q of volumes)if(q.kind==='Tour')for(const point of [points[0],points.at(-1)])if(hypot(q.x-point[0],q.z-point[1])<.43){point[0]=q.x;point[1]=q.z}
-  state.items[a.index]={kind:tool==='Mur'&&kind!=='Clôture'?'Mur':kind,points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{curved:kind==='Courbe'||kind==='Fortifié',fort:kind==='Fortifié',h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
+  const wall=tool==='Mur'&&kind!=='Clôture'
+  state.items[a.index]={kind:wall?'Mur':kind,points:tool==='Mur'?joinWall(points,a.index,!wall):points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{curved:kind==='Courbe'||kind==='Fortifié',fort:kind==='Fortifié',h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
  }else if(tool==='Ajuster'){
   if(a.batch){moveGroup(dx,dz);return}
   const q=a.original,o=state.items[selected]
@@ -263,7 +264,10 @@ function apply(p){
    o[axis]=clamp(q[axis]+sign*change,q.plan&&axis==='w'?5.7:1.5,max(8,q[axis]))
    const move=sign*(o[axis]-q[axis])/2
    o.x=q.x+move*(axis==='w'?c:s);o.z=q.z+move*(axis==='w'?-s:c)
-  }else if(q.points)o.points=q.points.map(([u,v])=>[u+dx,v+dz])
+  }else if(q.points){
+   const moved=q.points.map(([u,v])=>[u+dx,v+dz])
+   o.points=q.kind==='Mur'?joinWall(moved,selected):moved
+  }
   else{o.x=x-a.p.x+q.x;o.z=z-a.p.z+q.z}
  }
  deferred=dirty=true
@@ -409,7 +413,7 @@ function end(e){
  }
  if(!action.camera&&(['Mur','Tracer'].includes(tool)||kind==='Tracé libre')){
   const p=point(e)
-  if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p)
+  if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p,true)
  }
  if(action.preview)$('#hint').textContent=action.hint
  if(action.batch&&!action.changed){if(action.was)selection.delete(action.target);mark();settings()}

@@ -12,7 +12,16 @@ const millParts=[]
 let roadsNow=[],selectedStyle='Vallon',age=.24
 for(const n of [4,8]){
  shapes['shaft'+n]=new T.CylinderGeometry(1,1,1,n).rotateY(PI/n)
- shapes['spire'+n]=new T.ConeGeometry(1,1,n).rotateY(PI/n)
+ const outline=[new T.Vector2(0,0)]
+ for(let j=0;j<9;j++){
+  outline.push(new T.Vector2(1-j/9,j/9),new T.Vector2(.91*(8-j)/9,(j+1)/9))
+  const taper=(8-j)/(9-j)
+  shapes['spire'+n+'row'+j]=new T.CylinderGeometry(.91*taper,1,1,n).rotateY(PI/n)
+ }
+ // Keep the stepped silhouette in one draw call on smaller devices.
+ const spire=new T.LatheGeometry(outline,n).rotateY(PI/n).toNonIndexed()
+ spire.computeVertexNormals()
+ shapes['spire'+n]=spire
 }
 function entrance(o,sign){
  const c=cos(o.a),s=sin(o.a)

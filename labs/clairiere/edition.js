@@ -138,8 +138,10 @@ function pull(e){
  action.changed=dirty=deferred=true
 }
 function constructionOptions(el,o,list,slider){
- if(tool==='Bâtir'){
+ if(tool==='Bâtir'||tool==='Mur'&&kind!=='Clôture'||o?.kind==='Mur'){
   control(el,'Aimant',()=>{snap=!snap;settings()},snap)
+ }
+ if(tool==='Bâtir'){
   if(kind==='Maison')control(el,'Empiler',()=>{stack=!stack;settings()},stack)
   if(finish)control(el,'Réinitialiser',()=>{finish=null;age=.24;profile=forms[0];settings()})
  }
