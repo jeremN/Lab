@@ -33,6 +33,17 @@ with sync_playwright() as p:
         assert run('graphics.level') == (2 if mobile else 3)
         run('for(let i=0;i<40;i++)graphics.sample(60)')
         assert run('graphics.level') == (1 if mobile else 2)
+        # At rest the shore shader moves without modifying stored water.
+        run("""()=>{
+            const saved=sea.depth.slice()
+            sea.mode='hold'
+            sea.waves=0
+            updateWater()
+            water.material.uniforms.t.value=1.5
+            renderBeach()
+            if(!ocean.array.some(Boolean)||!saved.every((d,i)=>d===sea.depth[i]))
+                throw Error('Ressac ou volume incorrect')
+        }""")
         run('paused=false;accumulator=ticks=0')
         if not page.is_visible('#sea'):
             page.click('#quickToggle')
@@ -55,6 +66,9 @@ with sync_playwright() as p:
             assert run('physics.parallel && ticks') == expected
             assert run('sea.pulse.tick') == expected
             assert run('water.material.uniforms.tier.value') == level
+            assert run('renderer.getContext().getError()') == 0
+            assert run('!!water.material.uniforms.bedView.value') == (level==3)
+            assert run('water.material.uniforms.pixelSize.value.x>0') == (level==3)
             assert run('deposits.mesh.visible') == (level>0)
             assert run('sea.depth.every(d=>Number.isFinite(d)&&d>=0)')
         run("""()=>{

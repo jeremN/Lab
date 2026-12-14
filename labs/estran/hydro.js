@@ -133,9 +133,34 @@ class Shore {
    }
   }
  }
+ // Four-connected flood. Visit marks a cell on admission, so each cell
+ // can enter the reusable queue only once. Never cross closed walls.
+ fromSea(visit){
+  const {n,blocked}=this
+  const queue=this.floodQueue??=new Uint32Array(n*n)
+  let end=0
+  function enter(i){if(!blocked[i]&&visit(i))queue[end++]=i}
+  for(const i of this.rim)enter(i)
+  for(let j=0;j<end;j++){
+   const i=queue[j]
+   if(i%n)enter(i-1)
+   if(i%n<n-1)enter(i+1)
+   if(i>=n)enter(i-n)
+   if(i<blocked.length-n)enter(i+n)
+  }
+ }
+ oceanMask(mask){
+  mask.fill(0)
+  const {depth}=this
+  this.fromSea(i=>{
+   if(mask[i]||depth[i]<=.002)return false
+   mask[i]=1
+   return true
+  })
+ }
  // For old saves and new beaches, flood only the connected sea at startup.
  reset(state={}){
-  const {bed,depth,moisture,n,blocked}=this
+  const {bed,depth,moisture,blocked}=this
   this.phase=state.phase??0
   this.mode=state.mode??'auto'
   this.erosion=state.erosion??true
@@ -156,20 +181,12 @@ class Shore {
   if(state.depth?.length===depth.length)depth.set(state.depth)
   else{
    depth.fill(0)
-   const queue=[],sea=this.level
-   function visit(i){
-    if(!blocked[i]&&depth[i]===0&&bed[i]<sea){
-     depth[i]=sea-bed[i];queue.push(i)
-    }
-   }
-   for(const i of this.rim)visit(i)
-   for(let j=0;j<queue.length;j++){
-    const i=queue[j]
-    if(i%n)visit(i-1)
-    if(i%n<n-1)visit(i+1)
-    if(i>=n)visit(i-n)
-    if(i<depth.length-n)visit(i+n)
-   }
+   const sea=this.level
+   this.fromSea(i=>{
+    if(depth[i]!==0||bed[i]>=sea)return false
+    depth[i]=sea-bed[i]
+    return true
+   })
   }
   for(let i=0;i<depth.length;i++)if(blocked[i])depth[i]=0
   if(state.moisture?.length===depth.length)moisture.set(state.moisture)

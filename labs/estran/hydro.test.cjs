@@ -508,3 +508,19 @@ test('Le choc dépend de la montée locale et du compactage des appuis',()=>{
  w.reset()
  assert.equal(w.waveHit(wall,.1),0)
 })
+test('Le ressac suit un chenal ouvert et épargne un bassin isolé même rempli',()=>{
+ const w=new Shore(n,new Float32Array(n*n))
+ w.setBounds(4)
+ w.reset({mode:'hold'})
+ const mask=new Uint8Array(n*n)
+ for(let row=4;row<=32;row++)w.depth[row*n+32]=.09
+ w.depth[center+2]=.18
+ w.oceanMask(mask)
+ assert.equal(mask[center],1)
+ assert.equal(mask[center+2],0)
+ w.setWalls([{kind:'wall',x:0,z:-1,len:2,size:1,angle:0}],.1)
+ w.oceanMask(mask)
+ assert.equal(mask[center],0)
+ assert.equal(w.depth[center],Math.fround(.09))
+ assert.equal(mask[4*n+32],1)
+})

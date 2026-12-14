@@ -1,8 +1,14 @@
-# Estran 2.15 · Atelier de sable
+# Estran 2.16 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Eau calme et ressac en 2.16
+
+Pour observer le rivage, choisir **Marée → Niveau fixe**, **Houle continue → Aucune** et laisser le temps défiler. Un léger ressac découvre le sable humide même au repos. Il reste dans la zone déjà mouillée et ne change ni les volumes ni l’érosion. Seules les cellules reliées à la mer par un passage en eau reçoivent ce mouvement. Une digue fermée protège donc aussi les bassins du ressac visuel.
+
+La couleur et la transparence varient avec la profondeur et l’angle de vue. Les reflets suivent les petites rides. En **Détaillé** et **Ultra**, des grains sombres et des ondulations restent ancrés au fond. En **Ultra** avec WebGL 2, le rendu copie la scène juste avant de dessiner l’eau pour réfracter le sable, les objets et les poissons. Cette passe utilise un lissage des contours à l’écran et libère la texture lors du retour à un profil plus léger.
 
 ## Vagues destructrices en 2.15
 
@@ -71,7 +77,7 @@ Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, p
 
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
-Le jeu ouvre l’atelier 2.15. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Vague ponctuelle → Lancer la vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+Le jeu ouvre l’atelier 2.16. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Vague ponctuelle → Lancer la vague**. Choisir la couche Érosion et laisser passer quelques secondes.
 
 - **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
 - Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.

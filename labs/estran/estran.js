@@ -34,10 +34,14 @@ const surface=new T.PlaneGeometry(world,world,N-1,N-1).rotateX(-PI/2)
 const waterVertices=surface.attributes.position
 const waterDepth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('waterDepth',waterDepth)
+const ocean=new T.BufferAttribute(new Uint8Array(N*N),1)
+surface.setAttribute('ocean',ocean)
 const current=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('current',current)
 const fluxVector=new T.BufferAttribute(new Float32Array(N*N*2),2)
 surface.setAttribute('fluxVector',fluxVector)
+const previousWave=new T.BufferAttribute(new Float32Array(N*N*4),4)
+surface.setAttribute('previousWave',previousWave)
 const froth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('froth',froth)
 // Keep the previous surface and depth for interpolation between solver replies.
@@ -68,14 +72,18 @@ function height(x,z,field=heights){
 const clay=new T.Color(0x754838),wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
 function updateWater(decay=0){
  seaSides();showCurrents();streams.collect()
+ // A change in level alone does not affect the ocean connectivity.
+ let shorelineChanged=!decay
  const retention=decay>0?Math.pow(.83,decay*10):.83
  const advanced=water.material.uniforms.tier.value>=2
+ water.material.uniforms.seaLevel.value=sea.level
  waterBlendTime=decay
  water.material.uniforms.blend.value=decay?0:1
  const first=N*sea.margin,end=heights.length-first
  const depth=sea.depth
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
+  if((d>.002)!==(waterDepth.array[i]>.002))shorelineChanged=true
   let shore=0
   if(i>N&&i<heights.length-N-1){
    shore=Math.max(sea.moisture[i-1],sea.moisture[i+1],sea.moisture[i-N],sea.moisture[i+N])
@@ -101,6 +109,7 @@ function updateWater(decay=0){
    sx=(heights[l]+depth[l]-heights[r]-depth[r])/(step*Math.max(1,r-l))
    sz=(heights[u]+depth[u]-heights[v]-depth[v])/(step*Math.max(1,(v-u)/N))
   }
+  if(decay)previousWave.setXYZW(i,swellShape.getX(i),swellShape.getY(i),froth.getX(i),current.getX(i))
   swellShape.setXYZW(i,sx,sz,decay?waterVertices.getY(i):surfaceY,decay?waterDepth.array[i]:d)
   if(advanced)fluxVector.setXY(i,sea.east[i],sea.south[i])
   if(sea.live||sea.pulse||froth.array[i]>0||flow>.002){
@@ -108,7 +117,7 @@ function updateWater(decay=0){
    const wash=Math.min(1,flow*(sea.live?80:38))*shallow
    const breaking=Math.min(1,Math.max(0,rise)*.58)*Math.min(1,(sx*sx+sz*sz)*6)
    const burst=d>.004?Math.max(wash,breaking):0
-   const foam=Math.max(burst,froth.array[i]-decay*.42)
+   const foam=Math.max(burst,froth.array[i]-decay*(.54+Math.min(1,d)*1.24))
    froth.array[i]=foam
    if(foam>0&&d<=.004){
     const j=i*3,k=foam*(.42+.23*sin(i*31))
@@ -120,10 +129,12 @@ function updateWater(decay=0){
   waterVertices.setY(i,surfaceY)
   waterDepth.setX(i,d)
  }
+ if(shorelineChanged){sea.oceanMask(ocean.array);ocean.needsUpdate=true}
  castBed.needsUpdate=true
  garden.refresh();deposits.refresh()
  lab?.paint()
  if(advanced)fluxVector.needsUpdate=true
+ if(decay)previousWave.needsUpdate=true
  swellShape.needsUpdate=froth.needsUpdate=true
  film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
@@ -147,28 +158,36 @@ function updateGround(decay=0){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{blend:{value:1},tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{seaLevel:{value:0},bedView:{value:null},pixelSize:{value:new T.Vector2()},blend:{value:1},tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`attribute vec2 fluxVector;
- attribute vec4 swellShape;
- uniform float blend;
+ attribute vec4 swellShape,previousWave;
+ uniform float blend,seaLevel;
  varying vec2 drift,p,tilt;
  varying float surfaceY;
  uniform float t,tier;
- attribute float waterDepth,current,froth; varying float surf;varying float flow;varying float depth;
+ attribute float ocean,waterDepth,current,froth;varying float tidal; varying float surf;varying float flow;varying float depth;
  void main(){
-  surf=froth;flow=current;p=position.xz;
-  depth=mix(swellShape.w,waterDepth,blend);
+  surf=mix(previousWave.z,froth,blend);flow=mix(previousWave.w,current,blend);p=position.xz;
+  // Use the signed distance to the sand also on dry vertices. This keeps
+  // the foam line continuous across triangles intersecting the shoreline.
+  depth=mix(swellShape.w>.002?swellShape.w:-.035,waterDepth>.002?waterDepth:-.035,blend);
   surfaceY=mix(swellShape.z,position.y,blend);
-  tilt=clamp(swellShape.xy,vec2(-1.3),vec2(1.3));
+  tilt=clamp(mix(previousWave.xy,swellShape.xy,blend),vec2(-1.3),vec2(1.3));
   drift=fluxVector/(.013+length(fluxVector));
-  float lift=froth*.024;
+  // The backwash reveals wet sand within the already flooded area.
+  // Leave elevated pools and the front of a simulated wave alone.
+  tidal=ocean;
+  float shore=ocean*(1.-smoothstep(.06,.22,abs(surfaceY-seaLevel)))*(1.-smoothstep(.07,.38,depth));
+  float breath=.5+.5*sin(t*1.41+p.x*.88+p.y*.63+1.23*sin(p.y*1.6-p.x*.71-t*.46));
+  float lift=surf*.018-.056*breath*breath*shore*(1.-surf);
+  depth+=lift;
   if(tier>2.5){
    float chop=sin(dot(p,vec2(4.,2.))-t*1.9)+.53*sin(dot(p,vec2(-3.,8.))+t*2.7);
    lift+=.013*chop*smoothstep(.03,.38,depth);
   }
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,surfaceY+lift,position.z,1.);
  }`,
- fragmentShader:`varying vec2 drift,tilt;varying float surfaceY;uniform float tier;varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud,clarity,lace;
+ fragmentShader:`varying float tidal;uniform sampler2D bedView;uniform vec2 pixelSize;varying vec2 drift,tilt;varying float surfaceY;uniform float tier;varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud,clarity,lace;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -188,62 +207,71 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
  }
  void main(){
   if(depth<.002)discard;
-  float n=noise(p*.72+t*.075);
-  float foamNoise=noise(p*8.-t*.32);
-
-  float wave=.55+.45*sin(t*1.55+p.x*1.6+p.y*1.2+n*5.);
-  float breaker=smoothstep(.002,.021,flow)*(1.-smoothstep(.06,.45,depth));
-  float d=depth+.076*n+.036*foamNoise;
-  vec3 c=mix(shallow,deep,smoothstep(.0,.9,d));
-  c=mix(c,far,smoothstep(5.,16.,length(p)+n*2.));
-  if(!simple&&tier<1.5){
-  float caustic=abs(noise(p*2.7+sin(p.yx*3.+t*.67)*.31)-.52);
-  c+=.09*exp(-caustic*28.)+.075*(n-.5);
-  }
-  vec2 ripples=p*vec2(3.2,12.)+t*.41;
-  float spec=noise(ripples+(simple?n:noise(p*2.-t*.16))*3.);
-  if(tier<1.5)c+=.53*smoothstep(.847,.99,spec);
-  float edge=d-.055-.123*wave;
-  float foam=(1.-smoothstep(.005,.052,abs(edge)))*(.38+.62*foamNoise);
-  foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
-  float opacity=clamp((.37+.7*smoothstep(.0,.48,depth))*clarity+foam,.26,1.);
+  // Light travels farther through water seen at a grazing angle.
+  vec3 ray=normalize(cameraPosition-vec3(p.x,surfaceY,p.y));
+  float path=depth*inversesqrt(.45+.55*ray.y*ray.y);
+  float n=noise(p*.81+t*.046);
+  float breaker=smoothstep(.003,.042,flow)*(1.-smoothstep(.055,.43,depth));
+  float sunDepth=smoothstep(.012,.48,path);
+  vec2 uv=p+.092*tilt*sunDepth+.052*sin(p.yx*3.1+t*.9)+.032*sin(p*5.2-t*.73);
+  float spec=noise(uv*vec2(3.2,11.)+t*.41+n*2.);
+  float swell=sin(dot(p,vec2(2.4,4.2))-t*1.54+2.6*n);
+  float crossWave=sin(dot(p,vec2(-4.3,1.8))+t*1.24+2.*n);
+  float foamNoise=noise(p*10.-t*.32);
+  float wake=foamNoise;
+  vec2 slope=tilt+vec2(.036*swell-.023*crossWave,.059*swell+.027*crossWave)*sunDepth;
   if(tier>1.5){
-   float sunDepth=smoothstep(.01,.5,depth);
-   vec2 uv=p+.123*tilt*sunDepth+.092*sin(p.yx*3.1+t*.9)+.057*sin(p*5.2-t*.73);
-   // Cross-fade two advected samples so eddies never stretch indefinitely.
+   // Fade between two drifting samples before the flow can stretch the foam.
    float a=fract(t*.48),b=fract(a+.5);
-   float wake=mix(noise(13.*(uv-.41*drift*a)),noise(13.*(uv-.41*drift*b)),abs(a*2.-1.));
-   float sunlit=1.-smoothstep(.42,1.52,depth);
-   float net=tier>2.5?caustics(uv*2.65):exp(-26.*abs(noise(uv*3.)-.5));
-   c=mix(c,shallow,.16*sunlit);
-   c+=vec3(.72,1.,.88)*(.25*net*sunlit+.13*(n-.5)+.058*(wake-.5));
+   wake=mix(noise(17.*(uv-.41*drift*a)),noise(17.*(uv-.41*drift*b)),abs(a*2.-1.));
    vec2 slopes=vec2(noise(uv*vec2(6.,14.)-t*.55),spec)-.5;
-   vec2 slope=tilt+slopes*vec2(.34,.48)*(.5+.5*sunDepth);
-   vec3 norm=normalize(vec3(slope.x,1.,slope.y));
-   vec3 ray=normalize(cameraPosition-vec3(p.x,surfaceY,p.y));
-   float fresnel=pow(1.-clamp(dot(ray,norm),0.,1.),4.);
-   vec3 reflectionRay=reflect(-ray,norm);
-   float clouds=noise(reflectionRay.xz*4.3+t*.04);
-   vec3 sky=mix(vec3(.86,.95,1.),vec3(.24,.68,.92),max(0.,reflectionRay.y));
-   c=mix(c,sky+.16*clouds,.075+.62*fresnel);
-   c+=vec3(.11,.18,.15)*clamp(dot(tilt,solar.xz),-.6,.75);
-   c+=vec3(.07,.1,.07)*sunlit*(.35+wake);
-   float gleam=max(dot(reflect(-ray,norm),solar),0.);
-   c+=vec3(1.,.96,.81)*(.85*pow(gleam,95.)+.51*smoothstep(.79,.98,spec)*smoothstep(.33,.66,wake));
-   float strand=abs(depth-.055-.037*sin(t*1.55+p.y*2.+n*5.)-.045*(wake-.5));
-   foam=(1.-smoothstep(.003,.043,strand))*(.36+.7*wake);
-   foam+=.62*smoothstep(.57,.84,wake)*(1.-smoothstep(.03,.17,strand));
-   foam*=.65+.35*smoothstep(.002,.021,flow);
-   breaker*=smoothstep(.18,.75,wake);
-   float bubbles=smoothstep(.27,.69,.56*wake+.44*foamNoise);
-   c=mix(c,vec3(.93,1.,.98),surf*(.28+.72*bubbles));
-   opacity=clamp((.12+.87*(1.-exp(-2.45*depth))+.22*fresnel)*clarity+.67*foam+.23*breaker+.42*surf,.12,1.);
+   slope+=slopes*vec2(.21,.32)*(.35+.65*sunDepth);
   }
-  c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+breaker*(.32+.68*foamNoise),0.,1.));
-  if(lace>0.){
-   float thread=abs(depth-.055-.027*sin(t*1.6+p.x*2.+n*5.));
-   c=mix(c,vec3(1.,.992,.91),(1.-smoothstep(.006,.026,thread))*.94);
+  vec3 norm=normalize(vec3(slope.x,1.,slope.y));
+  float fresnel=pow(1.-clamp(dot(ray,norm),0.,1.),4.);
+  vec3 reflectionRay=reflect(-ray,norm);
+  float light=1.-.75*cloud;
+  float sunlit=1.-smoothstep(.3,1.48,path);
+  vec3 c=mix(shallow,deep,smoothstep(.03,1.08,path+.09*(n-.5)));
+  c=mix(c,far,smoothstep(.64,2.65,path)*.68);
+  c+=vec3(.07,.105,.1)*(n-.5);
+  c+=vec3(.013,.029,.026)*sunDepth*(swell+.54*crossWave);
+  float net=0.;
+  if(!simple&&sunlit>0.){
+   vec2 pool=uv+.088*sin(5.2*uv.yx+t*.64)+.031*sin(uv*12.-t*.72);
+   net=tier>2.5?caustics(pool*2.15):exp(-24.*abs(noise(pool*3.)-.5));
+   net*=sunlit*sunDepth*light*(.27+.68*foamNoise);
+   c+=vec3(.08,.11,.08)*net;
   }
+  vec3 sky=mix(vec3(.86,.95,1.),vec3(.24,.68,.92),max(0.,reflectionRay.y));
+  if(tier>1.5)sky+=.12*noise(reflectionRay.xz*4.3+t*.04);
+  c=mix(c,sky,.035+.76*fresnel);
+  c+=vec3(.1,.16,.13)*clamp(dot(tilt,solar.xz),-.6,.75);
+  float gleam=max(dot(reflectionRay,solar),0.);
+  float sparkle=light*(.47*pow(gleam,228.)+.24*smoothstep(.86,.99,spec)*smoothstep(.4,.75,wake));
+  c+=vec3(1.,.96,.81)*sparkle;
+  // A thin advancing rim sheds detached bubbles in a wider trailing band.
+  // Local depth follows the shore even inside channels and inland pools.
+  float agitation=clamp(surf+breaker,0.,1.);
+  float front=.019+.009*tidal*sin(t*1.65+p.y*2.+n*5.)+.022*(wake-.5);
+  float width=.023+.02*agitation+.009*lace;
+  float rim=1.-smoothstep(.002,width,abs(depth-front));
+  float trail=smoothstep(.0,.034,depth-front)*(1.-smoothstep(.045,.19+.16*agitation,depth-front));
+  float grain=foamNoise;
+  if(tier>.5){
+   vec2 fleck=p*43.+uv*7.+t*.42;
+   float fade=smoothstep(.72,2.1,max(fwidth(fleck.x),fwidth(fleck.y)));
+   grain=mix(noise(fleck),wake,fade);
+  }
+  float bubbles=smoothstep(.43,.75,.54*grain+.29*wake+.17*foamNoise);
+  float patches=surf>.001?smoothstep(.32,.68,.44*foamNoise+.56*noise(uv*4.6-t*.28)):0.;
+  float crest=surf*mix(1.,.34+.31*patches,smoothstep(.24,1.05,depth));
+  crest*=.48+.52*patches;
+  float foam=rim*(.29+.45*grain+.14*lace)+trail*bubbles*(.42+.35*agitation);
+  foam=clamp(foam+crest*(.21+.75*bubbles)+breaker*bubbles*.19,0.,1.);
+  foam*=mix(.12,1.,max(tidal,agitation));
+  c=mix(c,vec3(.97,.995,.98),foam);
+  float opacity=clamp((.035+.965*(1.-exp(-1.34*path))+.42*fresnel)*clarity+foam+.48*sparkle,.035,1.);
   float glint=smoothstep(.57,.98,spec);
   vec2 look=p-cameraPosition.xz;
   float alignment=dot(look/max(.001,length(look)),solar.xz);
@@ -255,8 +283,19 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   c+=dusk*reflection*(.18+glint+smoothstep(.6,.9,spec))*vec3(1.,.64,.26);
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
-  c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.27,.78,foamNoise)*(tier>1.5?.45:1.));
-  gl_FragColor=vec4(mix(pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(.04045))),opacity);
+  vec3 linearColor=mix(pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(.04045)));
+  if(pixelSize.x>0.){
+   // Refract the scene already drawn behind the surface, in linear light.
+   vec2 st=gl_FragCoord.xy*pixelSize;
+   vec2 bend=(mat3(viewMatrix)*vec3(slope.x,0.,slope.y)).xy;
+   vec2 delta=clamp(bend,vec2(-.3),vec2(.3))*min(.6,depth)*.085;
+   delta.x*=pixelSize.x/pixelSize.y;
+   vec3 bed=texture2D(bedView,st-delta).rgb;
+   bed*=exp(-vec3(1.36,.27,.12)*path*clarity)*(1.+.22*net);
+   linearColor=mix(bed,linearColor,opacity);
+   opacity=1.;
+  }
+  gl_FragColor=vec4(linearColor,opacity);
     #include <colorspace_fragment>
  }`
 }))

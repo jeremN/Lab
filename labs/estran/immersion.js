@@ -67,14 +67,15 @@ function sandContacts(){
  attr.needsUpdate=true
 }
 function sandFilm(){
+ groundGeom.setAttribute('submerged',waterDepth)
  groundGeom.setAttribute('contact',new T.BufferAttribute(new Float32Array(N*N),1))
  const film=new T.BufferAttribute(new Float32Array(N*N),1)
  groundGeom.setAttribute('film',film)
  sand.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float film,contact;varying float damp,shade;varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n damp=film;shade=contact;site=position;')
+  shader.vertexShader='attribute float submerged,film,contact;varying float poolDepth,damp,shade;varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n poolDepth=submerged;damp=film;shade=contact;site=position;')
   const u=water.material.uniforms
   Object.assign(shader.uniforms,{tier:u.tier,solar:u.solar,twilight:u.dusk,dark:u.night})
-  shader.fragmentShader='varying float damp,shade;varying vec3 site;uniform vec3 solar;uniform float twilight,dark,tier;\n'+shader.fragmentShader
+  shader.fragmentShader='varying float poolDepth,damp,shade;varying vec3 site;uniform vec3 solar;uniform float twilight,dark,tier;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
     if(tier>1.5){
@@ -84,6 +85,22 @@ function sandFilm(){
      float ripple=(sin(wind)+.32*sin(wind*2.))*fade;
      float mottling=sin(q.x*4.+sin(q.y*6.))*sin(q.y*3.+q.x);
      diffuseColor.rgb*=vec3(.98,.94,.9)+vec3(.06,.085,.12)*mottling+.045*ripple;
+     // Mottled sand and small dark inclusions stay attached to the bed
+     // as the ripples above them shift the refracted view.
+     if(poolDepth>.002){
+      float wetBed=smoothstep(.002,.17,poolDepth);
+      float mottledBed=sin(q.x*6.+1.9*sin(q.y*4.))*cos(q.y*5.+sin(q.x*5.));
+      diffuseColor.rgb*=1.+wetBed*(.11*ripple+.22*mottledBed);
+      vec2 cell=q*10.;
+      vec2 id=floor(cell);
+      vec3 rnd=fract(id.xyx*vec3(.113,.173,.147));
+      rnd+=dot(rnd,rnd.yzx+31.7);
+      rnd=fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+      vec2 local=fract(cell)-.25-.5*rnd.xy;
+      float pebble=1.-smoothstep(.06,.18,length(local*vec2(.86,1.2)));
+      float fleck=pebble*smoothstep(.83,.99,rnd.z)*wetBed;
+      diffuseColor.rgb*=1.-fleck*.86;
+     }
      if(tier>2.5){
       vec2 uv=q*62.;
       vec2 grid=floor(uv);
@@ -186,6 +203,13 @@ function shoreMix(){
 // Keep a single depth target, only while the Ultra profile is in use.
 function beachLens(){
  let target
+ const {bedView,pixelSize}=water.material.uniforms
+ const origin=new T.Vector2()
+ // Capture opaque geometry and submerged fish just before the transparent
+ // water draw. A framebuffer copy needs a single-sample color attachment.
+ water.onBeforeRender=()=>{
+  if(target&&renderer.getRenderTarget()===target)renderer.copyFramebufferToTexture(origin,bedView.value)
+ }
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
  const u={photo:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},focus:{value:12},projectionScale:{value:1}}
  const lens=new T.ShaderMaterial({
@@ -204,6 +228,14 @@ function beachLens(){
     float z=depth(st);
     float blur=smoothstep(.15,.55,abs(z-focus)/focus);
     vec3 col=texture2D(photo,st).rgb;
+    // Smooth only contrasting silhouettes in the single-sample lens.
+    float contrast=length(fwidth(col));
+    if(contrast>.16&&blur<.5){
+     vec2 offset=pixel*.46;
+     vec3 nearColor=texture2D(photo,st+offset).rgb+texture2D(photo,st-offset).rgb
+                   +texture2D(photo,st+vec2(offset.x,-offset.y)).rgb+texture2D(photo,st+vec2(-offset.x,offset.y)).rgb;
+     col=mix(col,nearColor*.25,.53*smoothstep(.16,.67,contrast));
+    }
     float occlusion=0.;
     vec3 sum=vec3(0.);
     vec2 axis=vec2(1.,0.);
@@ -226,11 +258,15 @@ function beachLens(){
   const active=graphics.level===3&&renderer.capabilities.isWebGL2
   const w=canvas.width,h=canvas.height
   if(target&&(!active||target.width!==w||target.height!==h)){
+   bedView.value.dispose();bedView.value=null;pixelSize.value.set(0,0)
    target.dispose();target=null;u.photo.value=u.depthMap.value=null
   }
   if(!active)return renderer.render(scene,camera)
   if(!target){
-   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2})
+   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h)})
+   bedView.value=new T.FramebufferTexture(w,h)
+   bedView.value.minFilter=bedView.value.magFilter=T.LinearFilter
+   pixelSize.value.set(1/w,1/h)
    u.photo.value=target.texture;u.depthMap.value=target.depthTexture
    u.pixel.value.set(1/w,1/h)
   }
