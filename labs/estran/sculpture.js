@@ -70,6 +70,14 @@ function sandEffects(){
  }
  return {
   clear(){grains.clear();tracks.clear()},
+  crumble(p){
+   const y=height(p.x,p.z)+height(p.x,p.z,sea.depth)+.12*p.size
+   for(let j=0;j<(graphics.level?26:9);j++){
+    const a=Math.random()*TAU,d=(Math.random()-.5)*(p.len||.6)*p.size
+    const x=p.x+d*cos(p.angle),z=p.z-d*sin(p.angle)
+    Object.assign(grains.next(),{x,z,y,vx:cos(a)*1.5,vz:sin(a)*1.5,vy:1+Math.random()*1.7,life:.8})
+   }
+  },
   scatter(p){
    if(height(p.x,p.z,sea.depth)>.04)return
    const y=height(p.x,p.z)+.055

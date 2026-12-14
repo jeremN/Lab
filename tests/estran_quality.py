@@ -70,6 +70,32 @@ with sync_playwright() as p:
         run('objects.pop();rebuild();renderBeach()')
         assert run('sea.passages.size===0 && structures.children[0].userData.bases.length===1')
         page.screenshot()
+        # Exercise the actual worker, including reseeding after breached walls.
+        run("""()=>{
+            restore(fort())
+            sea.mode='hold'
+            sea.direction='all'
+            sea.erosion=false
+            ticks=accumulator=0
+        }""")
+        before = run('objects.length')
+        run("document.querySelector('#sea').click()")
+        assert page.is_checked('#waveDamage')
+        page.click('#swell')
+        run("""async()=>{
+            for(let i=0;i<24;i++){
+                physics.advance(.2)
+                while(physics.busy)await new Promise(r=>setTimeout(r,5))
+            }
+        }""")
+        assert run('physics.parallel && objects.length') < before
+        assert run('physics.parallel && !objects.some(o=>o.kind==="wall")')
+        run("document.querySelector('#undo').click()")
+        assert run('!sea.pulse && objects.length') == before
+        run("document.querySelector('#sea').click()")
+        page.uncheck('#waveDamage')
+        page.click('#swell')
+        assert run('sea.pulse.size===5 && !sea.waveBase')
         assert not errors, errors
         page.close()
     print('OK')

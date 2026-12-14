@@ -236,3 +236,4 @@ footer.mini #dock #categories{padding:0;border:0}
 #swell:disabled{opacity:.7}
 #tides select{min-width:0;max-width:60%}
 #tides input[type=checkbox]{width:18px;height:18px;accent-color:#126568}
+#tides .waveMaker label[for=waveDamage]{align-items:center;margin-bottom:9px;font-size:13px}

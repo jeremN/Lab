@@ -672,7 +672,7 @@ function place(g,o){
  g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)
  if(o.damage){
   g.scale.y=o.size*(o.rise||1)*(1-.86*o.damage)
-  g.rotation.z=o.damage*.32
+  g.rotation.z=o.damage*(o.len?Math.min(.12,.22/o.len):.32)
  }
  if(paths.includes(o.kind)){fitRoute(g,o);return}
  if(o.kind==='weir'){g.position.y=o.sill??.12;return}
@@ -747,28 +747,33 @@ function follow(){
  }
  renderer.shadowMap.needsUpdate=true
 }
-// Inspect the perimeter of each foundation twice a second. Damage is
+// Check wave impacts each batch and slow subsidence twice a second. Damage is
 // immutable so undo snapshots keep their own building state.
-function settleBuildings(){
- if(!sea.fragile||action||selected||movingGroup||$('#plansDialog').open)return
+function settleBuildings(dt,inspect){
+ if((!dt&&!sea.fragile)||(action&&!action.camera)||movingGroup||$('#plansDialog').open)return
  let changed=false,fallen=false
  for(let i=objects.length-1;i>=0;i--){
   const o=objects[i]
-  if(o.kind!=='tower'&&o.kind!=='gate')continue
+  if(o===selected||o.kind==='spring'||o.kind==='basalt'||o.kind==='stones')continue
+  const impact=dt?sea.waveHit(o,step)*dt:0
+  const fragile=inspect&&sea.fragile&&(o.kind==='tower'||o.kind==='gate')
+  if(!impact&&!fragile)continue
   const base=height(o.x,o.z)
   let stress=0
-  for(let k=0;k<8;k++){
+  if(fragile)for(let k=0;k<8;k++){
    const a=k*PI/4,x=o.x+.65*o.size*cos(a),z=o.z+.65*o.size*sin(a)
    const gap=Math.abs(base-height(x,z))>.36*o.size
    const flood=height(x,z,sea.depth)>.14
    if(gap||flood)stress+=1-.8*height(x,z,sea.compaction)
   }
-  if(stress<=2)continue
-  const damage=(o.damage||0)+.009*(stress-2)
+  if(!impact&&stress<=2)continue
+  const prop=decorations.includes(o.kind)||o.kind==='mangrove'
+  const damage=(o.damage||0)+.009*Math.max(0,stress-2)+impact*(prop?2:1)
   if(damage>=1){
    // A collapsed mold leaves a shallow mound that can be sculpted again.
-   const radius=.88*o.size
-   for(let z=Math.max(sea.margin,Math.floor((o.z+8-radius)/step));z<N-sea.margin&&z*step<=o.z+8+radius;z++){
+   effects.crumble(o)
+   const radius=prop?0:.88*o.size
+   if(radius)for(let z=Math.max(sea.margin,Math.floor((o.z+8-radius)/step));z<N-sea.margin&&z*step<=o.z+8+radius;z++){
     for(let x=Math.max(0,Math.floor((o.x+8-radius)/step));x<N&&x*step<=o.x+8+radius;x++){
      const cell=z*N+x,d=hypot(x*step-8-o.x,z*step-8-o.z)/radius
      if(d<1&&!sea.blocked[cell])sea.sculpt(cell,Math.min(2,heights[cell]+.32*o.size*(1-d*d)))
@@ -781,6 +786,7 @@ function settleBuildings(){
  }
  if(fallen){updateGround();rebuild()}
  else if(changed)follow()
+ if(fallen||changed&&dt)queueSave()
 }
 let parapets=new Map()
 function rebuild(animate=false){
@@ -843,7 +849,7 @@ function waveControls(){
 $('#waveSize').oninput=waveControls
 $('#swell').onclick=()=>{
  const before=snapshot()
- sea.launchWave(Number($('#waveSize').value))
+ sea.launchWave(Number($('#waveSize').value),$('#waveDamage').checked)
  remember(before)
  $('#tides').close()
  requestDraw()

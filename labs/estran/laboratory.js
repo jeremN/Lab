@@ -38,7 +38,7 @@ function startLaboratory(){
  const available=!!(canvas.captureStream&&window.MediaRecorder)
  const legends={plain:'Copie de la plage · 1 point / 2 s',flux:'Flèches · sens et force du courant',wet:'Sable sec → bleu humide',delta:'Corail · perte / turquoise · dépôt'}
  function state(){
-  return {...snapshot(),pulse:sea.pulse&&{...sea.pulse},east:sea.east.slice(),south:sea.south.slice(),foam:froth.array.slice(),
+  return {...snapshot(),waveBase:sea.waveBase,pulse:sea.pulse&&{...sea.pulse},east:sea.east.slice(),south:sea.south.slice(),foam:froth.array.slice(),
    time:ticks-prior.ticks,ticks,elapsed,live:sea.live,climate:ambiance.capture(),storm:sea.storm}
  }
  const originalState=state()
@@ -94,6 +94,7 @@ function startLaboratory(){
   sea.storm=entry.storm
   ambiance.restoreClimate(entry.climate)
   restore(entry)
+  sea.waveBase=entry.waveBase
   sea.pulse=entry.pulse&&{...entry.pulse}
   sea.east.set(entry.east);sea.south.set(entry.south)
   froth.array.set(entry.foam);froth.needsUpdate=true

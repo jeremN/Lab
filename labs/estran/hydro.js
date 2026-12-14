@@ -19,6 +19,7 @@ class Shore {
  }
  constructor(n,bed){
   this.pulse=null
+  this.waveBase=null
   this.live=false
   this.n=n
   this.blocked=new Uint8Array(n*n)
@@ -144,6 +145,7 @@ class Shore {
   this.direction=state.direction??'all'
   this.drag=state.drag??.94
   this.pulse=null
+  this.waveBase=null
   this.waveTime=state.waveTime??0
   this.bucket=state.bucket??0
   if(state.mud?.length===depth.length)this.mud.set(state.mud)
@@ -226,10 +228,50 @@ class Shore {
   return {...this.settings(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
  // One pulse of finite duration, independent of the continuous swell.
- launchWave(size){
+ launchWave(size,destructive=true){
   if(!Number.isInteger(size)||size<1||size>5)return false
+  this.waveBase=destructive&&size>=3?this.depth.slice():null
   this.pulse={size,side:this.direction,tick:0}
   return true
+ }
+ // Compare against the water already present when the player launched the
+ // wave. A deep pool at rest must not damage the structures around it.
+ waveHit(o,spacing){
+  if(!this.pulse||!this.waveBase||this.pulse.size<3)return 0
+  const {n,margin,depth,bed,blocked,east,south,compaction,waveBase}=this
+  const mid=(n-1)/2,c=Math.cos(o.angle),s=Math.sin(o.angle)
+  const length=o.len||(o.kind==='wall'||o.kind==='lock'||o.kind==='weir'?1.8:0)
+  const level=this.level
+  let peak=0
+  const sample=(x,z)=>{
+   const col=Math.round(mid+x/spacing),row=Math.round(mid+z/spacing)
+   if(col<0||col>=n||row<margin||row>=n-margin)return
+   const i=row*n+col
+   if(blocked[i]||depth[i]<.04)return
+   const head=Math.min(depth[i]-waveBase[i],bed[i]+depth[i]-level)-(o.lift||0)
+   if(head<=.045)return
+   const flow=Math.abs(east[i])+Math.abs(south[i])
+   peak=Math.max(peak,(head-.045+Math.min(head,flow*2))*(1-.65*compaction[i]))
+  }
+  if(length){
+   // The centre of a closed wall is dry. Probe along both wet faces,
+   // including the ends of long and rotated segments.
+   const width=.235*o.size*(o.thick||1)+spacing
+   const count=Math.ceil(length*o.size/(2*spacing))
+   for(let j=0;j<=count;j++){
+    const d=(j/count-.5)*length*o.size
+    const x=o.x+d*c,z=o.z-d*s
+    sample(x+s*width,z+c*width)
+    sample(x-s*width,z-c*width)
+    if(o.kind!=='wall')sample(x,z)
+   }
+  }else{
+   sample(o.x,o.z)
+   const r=(o.kind==='tower'||o.kind==='gate' ? .63 : .26)*o.size
+   for(let j=0;j<12;j++)sample(o.x+r*Math.cos(j*Math.PI/6),o.z+r*Math.sin(j*Math.PI/6))
+  }
+  const strength=[0,0,0,1.3,4,10][this.pulse.size]
+  return strength*peak/(Math.sqrt(o.size)*(o.thick||1)*(o.face==='braced'?1.25:1))
  }
  static waveDuration(size){return 48+size*15}
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a

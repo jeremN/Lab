@@ -1,8 +1,16 @@
-# Estran 2.14 · Atelier de sable
+# Estran 2.15 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Vagues destructrices en 2.15
+
+Dans **Marée**, choisir **Tous les bords** et **Géante** pour mettre le fort à l’épreuve. **Dégâts sur les constructions** est coché par défaut pour les vagues ponctuelles. Décocher cette case pour préserver les pièces. **Annuler** juste après la vague restaure la plage d’avant le lancement.
+
+Les deux premières tailles épargnent les pièces. À partir de **Moyenne**, les dégâts dépendent de la montée de l’eau et du courant au pied de chaque pièce. Les appuis tassés et les murs épais ou renforcés résistent mieux. Un mur effondré ouvre une brèche et le courant peut alors atteindre l’intérieur. Les rochers et les sources restent en place.
+
+L’érosion du terrain et l’affaissement lent des constructions fragiles restent deux réglages indépendants. La houle continue seule ne déclenche pas les dégâts de choc.
 
 ## Vagues à la demande en 2.14
 
@@ -63,7 +71,7 @@ Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, p
 
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
-Le jeu ouvre l’atelier 2.14. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Vague ponctuelle → Lancer la vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+Le jeu ouvre l’atelier 2.15. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Vague ponctuelle → Lancer la vague**. Choisir la couche Érosion et laisser passer quelques secondes.
 
 - **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
 - Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.
@@ -167,7 +175,7 @@ Le menu permet d’afficher les FPS et de basculer en plein écran sur les navig
 - **Seau** prélève de l’eau en touchant une surface mouillée puis la verse au prochain toucher. Le seau transporte un volume limité. Le remplissage, le versement et le tassement sont annulables.
 - **Tasser** consolide le sable humide émergé. Le sable tassé fonce et résiste mieux au glissement et à l’érosion. La submersion et la sécheresse diminuent sa résistance. Le séchage dépend de l’ensoleillement, des nuages, du vent et de la pluie.
 - Dans **Marée**, choisir des vagues calmes, une houle douce ou des vagues fortes. Choisir la provenance de la houle et l’amortissement de l’écoulement. Les oscillations se propagent depuis les bords. L’écume réagit aux courants en eau peu profonde. Le modèle à hauteur d’eau unique ne simule pas de rouleaux en trois dimensions.
-- **Constructions fragiles** est désactivé par défaut. Les tours et arches inondées ou privées de soutien s’affaissent et finissent par laisser un tas de sable. Le compactage de leurs appuis ralentit les dégâts. Les murs conservent leur fonction de digue.
+- **Constructions fragiles** est désactivé par défaut. Les tours et arches inondées ou privées de soutien s’affaissent et finissent par laisser un tas de sable. Le compactage de leurs appuis ralentit les dégâts. Les murs font barrage tant qu’ils tiennent debout.
 
 ## Plages sur mesure
 

@@ -467,3 +467,44 @@ test('La crête arrive plus tôt en eau profonde dans les deux modes de calcul',
  }
  for(const precise of [true,false])assert.ok(arrival(1,precise)<arrival(.15,precise))
 })
+test('Une brèche laisse passer la vague géante, une petite vague épargne la digue',()=>{
+ const wall={kind:'wall',angle:0,x:0,z:0,len:6.4,size:1}
+ const tower={kind:'tower',angle:0,x:0,z:1,size:.8}
+ for(const [size,enabled] of [[1,true],[5,false],[5,true]]){
+  const w=new Shore(n,new Float32Array(n*n))
+  w.reset({mode:'hold',erosion:false,direction:'north'})
+  w.setWalls([wall],.1)
+  w.launchWave(size,enabled)
+  let damage=0,behind=0
+  for(let i=0;i<60;i++){
+   w.advance(6,0,0,false)
+   if(damage<1){
+    assert.equal(w.waveHit(tower,.1),0)
+    damage+=.1*w.waveHit(wall,.1)
+    if(damage>=1)w.setWalls([],.1)
+   }
+   behind=Math.max(behind,w.depth[42*n+32])
+  }
+  if(size===5&&enabled){
+   assert.ok(damage>=1)
+   assert.ok(behind>.1)
+  }else{
+   assert.equal(damage,0)
+   assert.equal(behind,0)
+  }
+ }
+})
+test('Le choc dépend de la montée locale et du compactage des appuis',()=>{
+ const w=new Shore(n,new Float32Array(n*n).fill(-1))
+ const wall={kind:'wall',angle:Math.PI/2,x:0,z:0,len:4,size:1}
+ w.reset({mode:'hold'});w.setWalls([wall],.1)
+ w.launchWave(5)
+ assert.equal(w.waveHit(wall,.1),0)
+ w.depth[center+18*n+3]+=.4
+ const loose=w.waveHit(wall,.1)
+ assert.ok(loose>0)
+ w.compaction.fill(1)
+ assert.ok(w.waveHit(wall,.1)<loose)
+ w.reset()
+ assert.equal(w.waveHit(wall,.1),0)
+})
