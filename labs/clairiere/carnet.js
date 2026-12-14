@@ -22,6 +22,9 @@ function showcase(){
  put('Arbre',9.2,6.8,1.26)
  put('Jardin fleuri',-3.4,7,.87,.28);put('Potager',-5.3,7,.89,.28)
 }
+$('#willows').onclick=()=>{
+ const before=copy();willowCourt();load();center();yaw=.17;pitch=.53;zoom=min(19,max(15,15*innerHeight/innerWidth));view();record(before);$('#book').close()
+}
 $('#showcase').onclick=()=>{
  const before=copy();showcase();load();center();record(before);$('#book').close()
 }

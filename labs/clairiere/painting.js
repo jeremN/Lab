@@ -99,20 +99,29 @@ bedDepth.minFilter=bedDepth.magFilter=T.LinearFilter
 const rippleTime={value:0}
 lake.material.onBeforeCompile=shader=>{
  shader.uniforms.rippleTime=rippleTime
+ shader.uniforms.disturbance={value:disturbances}
  shader.uniforms.bedDepth={value:bedDepth}
  shader.vertexShader='varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshore=position.xz;')
- shader.fragmentShader='varying vec2 shore; uniform float rippleTime; uniform sampler2D bedDepth;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='varying vec2 shore; uniform float rippleTime; uniform sampler2D disturbance,bedDepth;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  float x=shore.x,z=shore.y,t=rippleTime;
- float w=sin(3.*x+sin(7.*z+t)+t)+sin(32.*z+2.*sin(4.*x+t*.4)+t*1.5);
- vec2 grid=vec2(${N}.);
- float level=texture2D(bedDepth,(shore/36.*(grid-1.)+.5*grid)/grid).r;
- float deep=smoothstep(.04,.77,level+.029*w);
- diffuseColor.rgb=mix(vec3(.29,.55,.41),vec3(.025,.205,.226),deep);
- diffuseColor.rgb*=.91+.11*sin(x+z+sin(x*2.))+.056*w;
- float ring=abs(level-.096-.018*sin(t*1.6+x+z)-.007*w);
- diffuseColor.rgb+=vec3(.29,.35,.27)*(1.-smoothstep(.004,.024,ring));
- diffuseColor.rgb+=vec3(.76,.87,.81)*smoothstep(1.74,2.,w);
+ vec3 flow=texture2D(disturbance,shore/36.+.5).rgb;
+ float level=texture2D(bedDepth,(shore*${N-1}./36.+${N/2})/${N}.).r;
+ float wave=sin(x*2.7+z*4.8-t*1.6+sin(z*2.3+t*.53));
+ float crossRip=cos(z*2.9-x*3.1+t*1.15);
+ float pulse=sin(36.*flow.b-t*(3.7+flow.g*4.)+.64*wave);
+ float wake=flow.r+flow.g;
+ float w=.54*wave+.33*crossRip+.19*sin(z*31.+t*2.+wave)+wake*pulse*.92;
+ float deep=smoothstep(.04,.77,level+.015*w);
+ diffuseColor.rgb=mix(vec3(.32,.61,.49),vec3(.024,.185,.217),deep);
+ diffuseColor.rgb*=.91+.085*sin(x+z+sin(x*2.))+.065*w;
+ float lace=.5+.5*sin(x*23.+wave+t)*cos(z*27.-crossRip);
+ float ring=abs(level-.091-.012*wave-.008*crossRip);
+ float foam=(1.-smoothstep(.002,.021,ring))*(.19+.45*lace);
+ foam+=wake*(.17+.84*smoothstep(.35,.99,pulse))*(.36+.64*lace);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.96,.89),clamp(foam,0.,.86));
+ diffuseColor.rgb+=vec3(.33,.41,.42)*smoothstep(.84,1.14,w);
+ diffuseColor.a=clamp(.24+.73*(1.-exp(-3.6*level))+foam,.27,.99);
  `)
 }
 // Orthographic depth is linear. Opposite samples cancel the slope of a flat
@@ -164,15 +173,17 @@ const painter=(()=>{
    float ray=st.x+st.y*.46+shift;
    float shaft=pow(.5+.5*sin(ray*23.+sin(ray*39.)),5.)+.25*pow(.5+.5*sin(ray*84.),4.);
    // Integrate drifting haze along the visible portion of each ray.
-   float veil=0.;
+   float veil=0.,shaftLight=0.;
    for(int i=0;i<5;i++){
     float f=(float(i)+noise)*.2;
     vec2 p=st*6.+vec2(.31,-.42)*f*max(z-31.,0.);
+    float occ=texture2D(depthMap,st+vec2(-.046,.10)*f).r;
+    shaftLight+=.2*smoothstep(-.012,.025,occ-texture2D(depthMap,st).r);
     veil+=.2*smoothstep(.15,.95,.6+.24*sin(p.x+shift*53.)+.23*cos(p.y+p.x*.7));
    }
    veil*=smoothstep(32.,53.,z);
-   col+=vec3(1.,.78,.49)*gold*shaft*(.38+st.y)*(.053+.18*veil);
-   col=mix(col,vec3(.98,.85,.77),mist*veil*.34);
+   col+=vec3(1.,.78,.49)*(gold+.69*mist)*(.46*shaft+.73*shaftLight)*(.38+st.y)*(.06+.16*veil);
+   col=mix(col,vec3(.98,.85,.77),mist*veil*(.25+.29*(1.-st.y)));
    col=mix(col,vec3(.98,.84,.71),mist*smoothstep(42.,54.,z)*.27);
    if(island>.5&&z>170.){
     vec3 sky=mix(vec3(1.,.84,.69),vec3(.39,.73,.81),smoothstep(.05,1.,st.y));

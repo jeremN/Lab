@@ -10,12 +10,13 @@ function valleys(o,emit){
   const pad=q.eave??.32,U=q.w/2+pad,V=q.d/2+pad
   const [cx,cz]=relativeTo(o,q.x,q.z),c=cos(q.a-o.a),s=sin(q.a-o.a)
   const rx=abs(c)*U+abs(s)*V,rz=abs(s)*U+abs(c)*V
-  const l=max(-w,cx-rx),r=min(w,cx+rx),b=max(-d,cz-rz),t=min(d,cz+rz)
+  const bent=o.k||q.k
+  const l=bent?-w:max(-w,cx-rx),r=bent?w:min(w,cx+rx),b=bent?-d:max(-d,cz-rz),t=bent?d:min(d,cz+rz)
   if(l>=r||b>=t||q.floor>o.floor+roofY(o,0,0)||o.floor>q.floor+roofY(q,0,0))continue
   const spacing=low ? .32:.19
   const nx=Math.ceil((r-l)/spacing),nz=Math.ceil((t-b)/spacing)
   function sample(x,z){
-   const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c
+   const [u,v]=bent?relativeTo(q,...worldAt(o,x,z)):[(x-cx)*c-(z-cz)*s,(x-cx)*s+(z-cz)*c]
    const delta=o.floor+roofY(o,x,z)-q.floor-roofY(q,u,v)
    return [x,z,abs(delta)<1e-7?0:delta]
   }
@@ -25,7 +26,7 @@ function valleys(o,emit){
   }
   function segment(a,b){
    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2
-   if(abs((x-cx)*c-(z-cz)*s)>U||abs((x-cx)*s+(z-cz)*c)>V)return
+   if(bent?!footprintAt(q,...worldAt(o,x,z),pad):abs((x-cx)*c-(z-cz)*s)>U||abs((x-cx)*s+(z-cz)*c)>V)return
    const y=roofY(o,x,z)
    if(overlap(o,x,z,y+.09,true))return
    const dx=b[0]-a[0],dz=b[1]-a[1],span=hypot(dx,dz)
@@ -66,7 +67,8 @@ function stackSite(o){
   const u=o.w*fraction,v=o.d*depth
   if(o.near.length&&[-.25,0,.25].some(x=>[-.25,.25].some(z=>
    overlap(o,u+x,v+z,roofY(o,u+x,v+z)-.02,true))))continue
-  const pos=new T.Vector3(u,0,v).applyMatrix4(base)
+  const [x,z]=arcAt(o,u,v)
+  const pos=new T.Vector3(x,0,z).applyMatrix4(base)
   if(smoke.some(p=>hypot(pos.x-p.x,pos.z-p.z)<.83))continue
   return {u,v,top:max(roofY(o,u,0),roofY(o,u,v))+.58}
  }

@@ -157,6 +157,7 @@ function waterMill(o,id){
  }
  const mill=registerMill(axle,offset,false)
  mill.attached=wall?o:null
+ if(wet)markCurrent(x,z,cos(a),-sin(a),w,true)
  if(wet&&!low)millSpray(mill,frame)
 }
 function registerMill(axle,offset,wind){

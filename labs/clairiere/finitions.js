@@ -39,6 +39,7 @@ function houseTrim(o,wood,stone,trim){
     block(j%3?stone:trim,sign*(w/2+.104-sx/2),.148+j*.286,edge*(d/2+.103-sz/2),sx,.278,sz)
    }
   }
+  if(o.seams?.includes(sign))continue
   if(o.form&&o.form!=='Deux pans'||overlap(o,side,0,h))continue
   const rise=roofY(o,0,0)-h
   box(wood,side,h-.044,0,.142,.135,d+.14)
@@ -81,5 +82,84 @@ function belfry(o,r,n,stone,wood,trim){
    }
   }
   block(wood,s*(reach+.08),h-.195,c*(reach+.08),.176,.21,.39,0,a)
+ }
+}
+
+// Search the exposed part of a bay before giving up an opening. Keep
+// neighbouring windows in their own bay, including after a resize.
+function bayCenter(o,x,z,y,i,n,door){
+ const span=door?.53:.48
+ function free(u){
+  return !atLanding(o,u,z)&&!facadeBlocked(o,u,z,y,span)&&!facadeBlocked(o,u,z,y-.39,span)&&!facadeBlocked(o,u,z,y+.36,span)
+ }
+ if(free(x))return x
+ const l=(i/n-.5)*o.w+span,r=((i+1)/n-.5)*o.w-span
+ for(let j=0;j<=12;j++){
+  const u=clamp(x,l,r)
+  for(const sign of [-1,1]){
+   const at=u+sign*j*.095
+   if(at>=l&&at<=r&&free(at))return at
+  }
+ }
+ return null
+}
+function footing(u,v,angle,width,bottom){
+ if(low||bottom>-.42)return
+ const rows=Math.min(16,Math.ceil(-bottom/.27)),step=-bottom/rows
+ for(let i=0;i<rows;i++){
+  const tint=i%3===0?0xac9881:i%3===1?0xbba78e:0xc2b39f
+  block(tint,u,-step*(i+.5),v,width+.008,step-.012,.255+.02*sin(i*3+u),0,angle)
+ }
+}
+function balconySides(width,y,z){
+ for(const s of [-1,1]){
+  const x=s*width*.49
+  box(timber,x,y+.6,z+.5,.085,.085,1)
+  for(let i=1;i<=3;i++)box(timber,x,y+.32,z+.225*i,.06,.57,.06)
+  block(stone,x*.84,y-.58,z+.09,.23,.26,.29)
+  box(timber,x*.84,y-.14,z+.44,.16,.13,.95)
+ }
+ if(!low)for(let i=0;i<Math.ceil(width/.22);i++){
+  const n=Math.ceil(width/.22)
+  box(i%2?0xa46c47:0xb67c4c,width*((i+.5)/n-.5),y+.081,z+.48,width/n-.007,.038,1.02)
+ }
+}
+
+// Grow stems up the outside corners, branching around openings. Coordinates
+// are local so the growth stays attached when rotating the house.
+function wallGarden(o){
+ const {w,d,h,age=.15}=o
+ if(o.noIvy||age<.075)return
+ const winter=state.season===3,fall=state.season===2
+ for(const side of [-1,1]){
+  const steps=Math.ceil((low?6:15)*min(3,h)*(.33+age))
+  let last
+  for(let i=0;i<=steps;i++){
+   const t=i/steps
+   const x=side*(w*.5-.16-.09*sin(11*t+side)-.16*sin(t*4)**2)
+   const y=.1+t*h*min(.96,age+.24)*(side<0?.84:1),z=d/2+.135
+   if(overlap(o,x,z,y)){last=null;continue}
+   if(last&&!low){
+    const dx=x-last.x,dy=y-last.y
+    box(0x73613a,x-dx*.5,y-dy*.5,z,hypot(dx,dy)+.02,.024,.024,Math.atan2(dy,dx))
+   }
+   last={x,y}
+   if(winter&&i%3)continue
+   const tone=winter?0x909574:fall?i%3?0xb65f37:0xd9a440:i%3?0x587a39:0x88a44b
+   const r=(low?.17:.116)*(.78+.36*sin(i*7)+.21*age)
+   part('soft',tone,x,y,z+.03,r*1.38,r,.07,.63*sin(i*6.8))
+   if(i%6===0&&!low)for(let k=1;k<=4;k++){
+    const u=x-side*.094*k,v=y+.04*sin(k+i)-k*.061
+    if(v<.05||v>.56&&v<1.6||overlap(o,u,z,v))break
+    ball(tone,u,v,z,.102,.083,.059)
+   }
+  }
+  if(low||winter)continue
+  for(let i=0;i<5;i++){
+   const x=side*(w*.5-.14*i),z=d*.5+.19,y=height(...worldAt(o,x,z))-o.floor
+   if(y+o.floor<.08||y>.31||overlap(o,x,z,y))continue
+   ball(0x738539,x,y+.05,z,.13,.083,.12)
+   if(i%2)foxglove(x,y,z+.12,.29+.3*age,i)
+  }
  }
 }

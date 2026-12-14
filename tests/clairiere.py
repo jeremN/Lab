@@ -171,5 +171,19 @@ with TemporaryDirectory() as temp, sync_playwright() as p:
     E("state.items.pop();rebuild();turnMills(9)")
     assert E("!millParts.find(m=>!m.wind).attached")
     assert E("Object.values(groups).every(g=>g.mesh.instanceMatrix.array.every(Number.isFinite))")
+    E("document.querySelector('#willows').click();tick(5000)")
+    assert E("spansByItem.size===1&&volumes.some(q=>q.k)&&volumes.filter(q=>q.derived).length===2")
+    E("state=readVillage({format:'clairiere-2',village:JSON.parse(copy())});load();rebuild()")
+    assert E("spansByItem.size===1&&volumes.some(q=>q.k)&&volumes.filter(q=>q.derived).length===2")
+    assert E("reuse.built===0&&reuse.reused===3")
+    assert E("Object.values(groups).every(g=>g.mesh.instanceMatrix.array.every(Number.isFinite))")
+    assert E("""()=>{
+      fresh(false)
+      state.items=[-9,9].map(x=>({kind:'Maison',x,z:0,w:3,d:2,h:2.4,a:0,roof:0}))
+      load()
+      state.items[0].h+=.4
+      rebuild()
+      return reuse.built===1&&reuse.reused===1
+    }""")
     assert not errors,errors
     print('OK')

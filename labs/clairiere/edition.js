@@ -120,7 +120,7 @@ function sample(o){
  $('#hint').textContent='Aspect prélevé · Dessine le nouveau bâtiment'
 }
 function describeGesture(o,hit,e){
- const v=hit.clone().sub(new T.Vector3(o.x,wallBase(o)+(o.lift||0)+(o.onTop||0),o.z)).applyAxisAngle(new T.Vector3(0,1,0),-o.a)
+ const v=facadePoint(o,hit)
  const n=max(1,Math.floor(o.w/1.26)),index=clamp(Math.floor((v.x/o.w+.5)*n),0,n-1)
  const sign=Math.sign(v.z),detail=o.openings?.[sign+','+index]
  const entry=entrance(o,sign)
@@ -152,8 +152,17 @@ function constructionOptions(el,o,list,slider){
   })
  }
  if(o?.kind==='Maison'){
+  if(!o.plan){
+   slider('Courbure du mur',-1.8,1.8,o.arc||0,v=>{o.arc=v;rebuild()})
+   list('Extension',['Aucune','Aile','Tour intégrée'],o.extra||'Aucune',v=>{
+    const before=copy()
+    if(v==='Aucune')delete o.extra
+    else o.extra=v
+    record(before);rebuild()
+   })
+  }
   slider('Débord',.05,.64,o.eave??.32,v=>{o.eave=v;rebuild()})
-  slider('Courbe',-.65,.65,o.bow||0,v=>{o.bow=v;rebuild()})
+  slider('Courbe du toit',-.65,.65,o.bow||0,v=>{o.bow=v;rebuild()})
   slider('Étages',0,4,o.levels||0,v=>{o.levels=Math.round(v);rebuild()},1)
   control(el,'Arche',()=>{const before=copy();o.arch=!o.arch;rebuild();record(before);settings()},o.arch||false)
  }

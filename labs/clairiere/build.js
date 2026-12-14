@@ -19,7 +19,7 @@ function building(o,id,[plaster,timber,stone,trim]){
   }
   for(let i=0;i<n;i++){
    const k=i*tau/n,r=apothem
-   if(!o.blind){
+   if(!o.blind&&!atLanding(o,sin(k)*r,cos(k)*r)&&!overlap(o,sin(k)*r,cos(k)*r,h-.98)){
     const c=cos(k),s=sin(k)
     block(trim,s*r,h-.98,c*r,.41,.83,.112,0,k)
     box('lit',s*(r+.062),h-.98,c*(r+.062),.245,.61,.038,0,k)
@@ -65,11 +65,13 @@ function building(o,id,[plaster,timber,stone,trim]){
   let previous
   for(let i=0;i<n;i++){
    const slot=sign+','+i,placement=o.placements?.[slot]
-   const xx=clamp(placement?placement.u*w:w*((i+.5)/n-.5),-w/2+.45,w/2-.45),front=sign*(d/2+.065)
-   if(facadeBlocked(o,xx,front,1.1,.49)||o.arch&&abs(xx)<1.02)continue
+   let xx=clamp(placement?placement.u*w:w*((i+.5)/n-.5),-w/2+.45,w/2-.45),front=sign*(d/2+.065)
    if(i)box(timber,w*(i/n-.5),h/2,sign*d/2,.095,h,.1)
    const detail=o.openings?.[sign+','+i]
    const door=detail?detail==='Porte':(entry!=null||sign===1)&&i===doorSlot&&!o.closed
+   const centerY=door?.91:clamp(placement?placement.v*(h-1.55*(o.levels||0)):1.17,.54,h-.55)
+   xx=bayCenter(o,xx,front,centerY,i,n,door)
+   if(xx==null||o.arch&&abs(xx)<1.02)continue
    if(door){
     portal(o,xx,front,sign,stone,trim)
     box(timber,xx,.68,front,.74,1.45,.14)
@@ -78,7 +80,7 @@ function building(o,id,[plaster,timber,stone,trim]){
     ball(0xffc64a,xx+.17,.67,front+sign*.145,.056,.055,.05)
     box(stone,xx,.08,front+sign*.18,1,.21,.45)
    }else if(detail?detail==='Fenêtre':!o.blind){
-    let yy=clamp(placement?placement.v*(h-1.55*(o.levels||0)):1.17,.54,h-.55)
+    let yy=centerY
     if(detail==='Fenêtre'){
      if(previous?.index===i-1&&abs(previous.y-yy)<.45){
       yy=previous.y
@@ -106,7 +108,7 @@ function building(o,id,[plaster,timber,stone,trim]){
     }
    }
   }
-  if(!o.blind&&!overlap(o,sign*w/2,0,h*.55)){
+  if(!o.blind&&!atLanding(o,sign*w/2,0)&&!overlap(o,sign*w/2,0,h*.55)){
    block(timber,sign*(w/2+.035),h*.55,0,.117,.88,.57)
    box('lit',sign*(w/2+.074),h*.55,0,.12,.71,.42)
    box(trim,sign*(w/2+.14),h*.55,0,.044,.76,.044)
@@ -134,18 +136,19 @@ function building(o,id,[plaster,timber,stone,trim]){
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
   for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
   block(trim,u,top,v,.58,.21,.58)
-  box(timber,u,top+.115,v,.36,.04,.36)
-  smoke.push(new T.Vector3(u,top+.17,v).applyMatrix4(base))
+  for(const s of [-1,1]){
+   part('post',0x965139,u+s*.128,top+.237,v,.109,.31,.109)
+   part('post',0xdb8959,u+s*.128,top+.373,v,.131,.086,.131)
+   part('post',0x43332e,u+s*.128,top+.423,v,.085,.016,.085)
+  }
+  const [sx,sz]=arcAt(o,u,v)
+  smoke.push(new T.Vector3(sx,top+.43,sz).applyMatrix4(base))
  }
  if(!o.noIvy&&age>.3)for(const side of [-1,1])for(let i=0;i<38;i++){
   const t=i/38,u=side*(w/2+.088),v=clamp(-d*.36+t*.54*d+sin(11*t)*.17,-d/2,d/2)
   if(!overlap(o,u,v,h*t))ball(i%2?0x658449:0x91ad52,u,h*t*age,v,.09,.13,.115)
  }
- if(!o.noIvy)for(let i=0;i<42;i++){
-  const t=rand()
-  const u=-w/2+rand()*.36+t*t*w*.25
-  if(!overlap(o,u,d/2+.12,(h-.55)*t))ball(i%3?0x618439:0x91aa43,u,(h-.55)*t,d/2+.12,.14,.17,.13)
- }
+ wallGarden(o)
 }
 function eachEdge(o,fn){
  for(let i=1;i<o.points.length;i++){
@@ -181,7 +184,10 @@ function path(o,id){
     box(i%2?0xa4623a:0xbf8656,0,.025,0,step+.008,.12,o.w+.13)
     for(const sign of [-1,1]){
      box(timber,0,.51,sign*o.w*.5,step+.02,.08,.08)
-     if(i%5===0)box(timber,0,-.55,sign*o.w*.5,.12,2.32,.12)
+     if(i%5===0){
+      box(timber,0,-.55,sign*o.w*.5,.12,2.32,.12)
+      if(y<.08)markCurrent(u-s*sign*o.w*.5,v+c*sign*o.w*.5,-s,c,.78)
+     }
     }
    }else if(o.kind==='Pavés'){
     box(0xa19781,0,-.115,0,step+.1,.28,o.w)
@@ -243,6 +249,8 @@ function rampart(o,id,roads){
    for(let j=0;j<rows;j++){
     const tint=color.set(stone).multiplyScalar(.79+rand()*.38).getHex()
     const stagger=i>0&&i<n-1&&j%2?.085:0
+    if(!low&&j===rows-1&&bottom<0&&state.season!==3&&sin(12*u+4*v)>.32)
+     ball(0x798243,.02,.08,.23,.17,.1,.064)
     block(tint,stagger,top-(j+.5)*step,0,len/n-.006,step-.015,.415+rand()*.051,.026*sin(j*9+i*3))
    }
    if(bottom<0&&state.season!==3&&y>.09&&sin(4*u+v*1.8)>.38){
@@ -268,17 +276,20 @@ function fence(o,id){
  })
 }
 function rebuild(){
+ disturbances.image.data.fill(0)
+ resetPlants()
  deferred=false
  for(const g of Object.values(groups))g.mesh.count=0
  smoke.length=0;targets.length=0
  border()
  millParts.length=laundry.length=0
- excavate();prepareVolumes();cornerTowers()
+ excavate();prepareVolumes();cornerTowers();prepareBridges()
  const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
  state.items.forEach((o,i)=>{
   seed=1+Math.floor(abs((o.x??0)*35643+(o.z??0)*79873))%2000000
   if(extras.includes(o.kind))prop(o,i)
   else if(greens.includes(o.kind))garden(o,i)
+  else if(o.kind==='Passerelle')footbridge(o,i)
   else if(o.kind==='Escalier')stair(o,i)
   else if(o.kind==='Clôture')fence(o,i)
   else if(o.kind==='Rocher'){
@@ -291,7 +302,7 @@ function rebuild(){
   else if(['Souche','Roseaux','Nénuphar'].includes(o.kind))shorePlant(o,i)
   else if(['Poule','Cheval'].includes(o.kind))return
   else if(o.points){path(o,i);verge(o,i)}
-  else if(o.kind==='Maison'||o.kind==='Tour'){for(const q of volumes)if(q.id===i)building(q,i,q.styleColors)}
+  else if(o.kind==='Maison'||o.kind==='Tour'){drawHouse(o,i,volumes.filter(q=>q.id===i))}
   else if(o.kind==='Mouton')return
   else{
    const before=Object.values(groups).map(g=>[g,g.mesh.count])
@@ -300,6 +311,7 @@ function rebuild(){
    for(const [g,k] of before)g.ids.fill(i,k,g.mesh.count)
   }
  })
+ disturbances.needsUpdate=true
  windowsAtDusk();lights();contacts();habitat()
  for(const g of Object.values(groups)){
   g.mesh.instanceMatrix.needsUpdate=g.mesh.instanceColor.needsUpdate=true

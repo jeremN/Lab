@@ -4,14 +4,26 @@ let volumes=[],profile=forms[0],snap=true,finish=null
 function collect(o,id,style){
  const part={...o,id,styleColors:style,order:volumes.length,c:cos(o.a),s:sin(o.a)}
  if(o.kind==='Maison'){
+  if(o.arc)part.k=Math.sign(o.arc)*min(abs(o.arc)/o.w,.72/(o.d/2+1.15))
   part.h+=1.55*(o.levels||0)
   if(o.onTop)part.floor+=o.onTop
  }
  volumes.push(part)
 }
+function arcAt(q,u,v){
+ if(!q.k)return [u,v]
+ const a=q.k*u
+ return [sin(a)*(1/q.k-v),v*cos(a)+(1-cos(a))/q.k]
+}
+function worldAt(q,u,v){
+ const [a,b]=arcAt(q,u,v)
+ return [q.x+a*q.c+b*q.s,q.z-a*q.s+b*q.c]
+}
 function relativeTo(q,x,z){
  const dx=x-q.x,dz=z-q.z
- return [q.c*dx-q.s*dz,q.s*dx+q.c*dz]
+ const u=q.c*dx-q.s*dz,v=q.s*dx+q.c*dz
+ if(!q.k)return [u,v]
+ return [Math.atan2(q.k*u,1-q.k*v)/q.k,(1-hypot(q.k*u,1-q.k*v))/q.k]
 }
 function footprintAt(q,x,z,pad=0){
  const [u,v]=relativeTo(q,x,z)
@@ -28,7 +40,7 @@ function roofY(o,u,v){
 }
 function overlap(o,u,v,y,roof=false){
  if(!o.near.length)return false
- const x=o.x+u*o.c+v*o.s,z=o.z+v*o.c-u*o.s
+ const [x,z]=worldAt(o,u,v)
  for(const q of o.near){
   if(q.floor>o.floor+y+.12||!footprintAt(q,x,z,roof?(q.eave??.32)-.07:.008))continue
   const [a,b]=relativeTo(q,x,z)
@@ -40,9 +52,11 @@ function overlap(o,u,v,y,roof=false){
 function prepareVolumes(){
  volumes=[]
  state.items.forEach((o,i)=>{if(o.kind==='Tour'||o.kind==='Maison')manor(o,i)})
+ annexes()
  for(const o of volumes){
   o.near=volumes.filter(q=>q!==o&&hypot(q.x-o.x,q.z-o.z)<hypot(q.w,q.d||q.w)*.5+hypot(o.w,o.d||o.w)*.5+1.6)
  }
+ uniteRidges()
 }
 function shell(o,plaster,timber,stone){
  const {w,d,h,age=0}=o
@@ -52,7 +66,7 @@ function shell(o,plaster,timber,stone){
   const n=Math.ceil(length/.29),step=length/n
   for(let i=0;i<n;i++){
    const t=(i+.5)*step-length/2,u=t*c+r*s,v=-t*s+r*c
-   const x=o.x+u*o.c+v*o.s,z=o.z-u*o.s+v*o.c
+   const [x,z]=worldAt(o,u,v)
    const bottom=o.lift||o.onTop?0:min(-.14,height(x,z)-o.floor-.19)
    const top=max(h,roofY(o,u,v))
    let start=bottom
@@ -74,6 +88,7 @@ function shell(o,plaster,timber,stone){
     for(let y=start+.28;y<cap-.08;y+=.32)block(i%2?0xbcb2a0:0xc9beab,u,y,v,step-.008,.302,.145,0,k)
    }
    if(start<.31){
+    if(start<0)footing(u,v,k,step,start)
     const high=min(cap,.31)
     block(stone,u,(high+start)/2,v,step+.016,high-start,.212,0,k)
     if(age>.38&&i%3===0)ball(0x718239,u,high,v,.17,age*.17,.18)
@@ -115,6 +130,8 @@ function tiles(o,tint,snow){
   const c=color.set(lost?0x7d5238:snow?0xfff9f1:tint).multiplyScalar(.86+rand()*(.22+age*.24))
   if(!lost&&!snow)c.multiplyScalar(.94+.053*cos(4*x+z*3)+.052*sin(j*9))
   if(!snow&&sin(x*3+i*.13)+cos(j*1.49-x)>2.17-age*1.54)c.lerp(new T.Color(0x6d783f),age*.8)
+  if(!low&&!snow&&!o.noIvy&&age>.34&&sin(x*2.7+z)+cos(j*.73-x)>2.35-1.42*age)
+   ball(0x7d803b,x,y+.135,z,.133,.038,.105)
   part(low?'box':'block',c.getHex(),x,y+(lost?-.05:.055)+rand()*.023,z,(right-left)*dx/cos(b)+.008,.126,dz/cos(a)+.068,b,0,a*.88+(rand()-.5)*age*.1)
  }
  if((!o.form||o.form==='Deux pans')&&ruin<.15){
@@ -147,10 +164,28 @@ function snapTo(o,index){
  if(!snap)return
  for(const q of state.items){
   if(q===o||q===state.items[index])continue
+  if(o.kind==='Tour'&&q.kind==='Maison'){
+   const core=volumes.find(v=>v.id===state.items.indexOf(q)&&!v.wing)
+   if(!core)continue
+   const [u,v]=relativeTo(core,o.x,o.z)
+   if(abs(abs(u)-q.w/2)<.49&&abs(abs(v)-q.d/2)<.49){
+    const x=Math.sign(u)*q.w/2,z=Math.sign(v)*q.d/2
+    ;[o.x,o.z]=worldAt(core,x,z);return
+   }
+  }
   if(o.kind==='Tour'&&q.kind==='Mur')for(const [x,z] of [q.points[0],q.points.at(-1)]){
    if(hypot(o.x-x,o.z-z)<.46){o.x=x;o.z=z;return}
   }
-  if(o.kind!=='Maison'||q.kind!=='Maison'||o.a!==q.a||q.a!==0)continue
+  if(o.kind!=='Maison'||q.kind!=='Maison'||o.arc||q.arc||o.a!==q.a)continue
+  if(q.a!==0){
+   const frame={...q,c:cos(q.a),s:sin(q.a)}
+   const [u,v]=relativeTo(frame,o.x,o.z),edge=(o.w+q.w)/2
+   if(abs(abs(u)-edge)<.39&&abs(v)<.5){
+    ;[o.x,o.z]=worldAt(frame,Math.sign(u)*edge,0)
+    o.d=q.d;return
+   }
+   continue
+  }
   for(const [a,b,w,d] of [['x','z','w','d'],['z','x','d','w']]){
    const edge=(q[w]+o[w])/2
    if(abs(q[b]-o[b])<(q[d]+o[d])/2&&abs(abs(q[a]-o[a])-edge)<.32){
@@ -185,7 +220,14 @@ function roundWall(points){
  const out=[points[0]]
  for(let i=1;i<points.length-1;i++){
   const p=points[i],a=points[i-1],b=points[i+1]
-  for(const q of [a,b])out.push(p.map((v,k)=>v+.28*(q[k]-v)))
+  const reach=min(.42*hypot(p[0]-a[0],p[1]-a[1]),.42*hypot(p[0]-b[0],p[1]-b[1]),2)
+  if(reach<.06){out.push(p);continue}
+  const trim=q=>p.map((v,k)=>v+reach*(q[k]-v)/hypot(p[0]-q[0],p[1]-q[1]))
+  const l=trim(a),r=trim(b),n=Math.ceil(reach/.15)
+  for(let j=0;j<=n;j++){
+   const t=j/n
+   out.push(p.map((v,k)=>(1-t)**2*l[k]+2*(1-t)*t*v+t*t*r[k]))
+  }
  }
  out.push(points.at(-1))
  return out
@@ -199,7 +241,7 @@ function cornerTowers(){
    if(i&&i<p.length-1&&(x-a[0])*(b[0]-x)+(z-a[1])*(b[1]-z)>.69*hypot(x-a[0],z-a[1])*hypot(b[0]-x,z-b[1]))continue
    if(volumes.some(q=>q.kind==='Tour'&&hypot(q.x-x,q.z-z)<1.9))continue
    const tower={kind:'Tour',x,z,w:1.55,h:o.h+1.04,a:0,roof:1,sides:8,floor:max(.09,height(x,z))}
-   collect(tower,id,styles.Vallon);building(tower,id,styles.Vallon)
+   collect(tower,id,styles.Vallon);const q=volumes.at(-1);q.near=volumes.slice(0,-1).filter(v=>footprintAt(v,x,z,1));building(q,id,styles.Vallon)
   }
  })
 }
@@ -267,4 +309,23 @@ function joinWall(points,index,fence=false){
   joined[last]=joined[0].slice()
  }
  return joined
+}
+
+// Snap compatible ridges in render space. Saved floors and pitches are
+// untouched, and separating the buildings restores the individual roofs.
+function uniteRidges(){
+ for(const o of volumes){
+  if(o.kind!=='Maison'||o.k||o.form&&o.form!=='Deux pans')continue
+  for(const q of o.near){
+   if(q.kind!=='Maison'||q.order>=o.order||q.k||q.form&&q.form!=='Deux pans')continue
+   if(abs(sin(q.a-o.a))>.015||abs(q.d-o.d)>.12||abs((q.slope??1.08)-(o.slope??1.08))>.07)continue
+   const [u,v]=relativeTo(o,q.x,q.z)
+   if(abs(v)>.04||abs(abs(u)-(o.w+q.w)/2)>.15||abs(q.floor+q.h-o.floor-o.h)>.26)continue
+   o.h=q.floor+q.h-o.floor
+   o.d=q.d;o.slope=q.slope
+   ;(o.seams??=[]).push(Math.sign(u))
+   ;(q.seams??=[]).push(-Math.sign(u)*Math.sign(cos(q.a-o.a)))
+   break
+  }
+ }
 }

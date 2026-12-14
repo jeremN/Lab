@@ -83,6 +83,7 @@ function details(o){
   const original=base.clone();if(o.back)base.multiply(new T.Matrix4().makeRotationY(PI))
   const y=h*.53,b=w*.66
   box(timber,0,y,d/2+.48,b,.16,1.05)
+  balconySides(b,y,d/2)
   for(const s of [-1,1])box(timber,s*b*.41,y-.35,d/2+.35,.105,1,.105,0,0,.8)
   if(!o.blind&&h-y>1.17){
    box(timber,0,y+.61,d/2+.1,.93,1.31,.19)
@@ -110,27 +111,36 @@ function details(o){
    box(timber,0,h-.82,side*(d/2+.28),w+.26,.12,.17)
   }
  }
- if(!o.noIvy)for(let i=0;i<wear*76;i++){
-  const t=rand(),u=w/2-.17-sin(t*4)*.17-rand()*.35
-  ball(i%3?0x629043:0x829e41,u,h*t*.86,d/2+.14,.115,.14,.095)
- }
+
 }
 function stair(o,id){
  const first=o.points[0],last=o.points.at(-1),dx=last[0]-first[0],dz=last[1]-first[1],length=hypot(dx,dz)
  const start=max(.15,height(...first)),end=max(.15,height(...last))+(o.rise??1.2)
- const n=clamp(Math.ceil(max(abs(end-start)/.19,length/.32)),2,120)
+ const rise=end-start
+ const rests=length>4&&abs(rise)>.56?min(3,Math.floor(length/4)):0
+ const landing=min(o.w,.98),run=(length-rests*landing)/(rests+1)
+ const count=clamp(Math.ceil(max(abs(rise)/(rests+1)/.19,run/.32)),2,120)
  origin(first[0],start,first[1],-Math.atan2(dz,dx));owner=id
- for(let i=0;i<n;i++){
-  const y=(end-start)*(i+1)/n,u=length*(i+.5)/n
-  const bottom=min(y-.15,height(first[0]+dx*i/n,first[1]+dz*i/n)-start-.19)
+ let u=0
+ function tread(span,y,dy,i,flat){
+  const center=u+span/2,f=center/max(.001,length)
+  const bottom=min(y-.16,height(first[0]+dx*f,first[1]+dz*f)-start-.19)
   if(o.wood){
-   box(i%2?0xa66940:0xb8784a,u,y-.07,0,length/n+.012,.14,o.w)
-   if(i%3===0)for(const side of [-1,1])box(timber,u,(bottom+y)/2,side*o.w*.41,.11,y-bottom,.11)
-  }else box(i%2?stone:trim,u,(bottom+y)/2,0,length/n+.015,y-bottom,o.w)
-  if(!o.noRail)for(const s of [-1,1]){
-   box(timber,u,y+.31,s*.46*o.w,.066,.64,.066)
-   box(timber,u,y+.62,s*.46*o.w,hypot(length,end-start)/n+.016,.076,.085,Math.atan2(end-start,length))
+   box(i%2?0xa66940:0xb8784a,center,y-.07,0,span+.012,.14,o.w)
+   if(flat||i%3===0||i===count)for(const side of [-1,1])box(timber,center,(bottom+y)/2,side*o.w*.41,.11,y-bottom,.11)
+  }else block(i%2?stone:trim,center,(bottom+y)/2,0,span+.015,y-bottom,o.w)
+  if(!o.noRail)for(const sign of [-1,1]){
+   const z=sign*.46*o.w
+   box(timber,center,y+.31,z,.072,.67,.072)
+   box(timber,center,y+.71-dy/2,z,hypot(span,dy)+.032,.084,.085,Math.atan2(dy,span))
+   if(flat)block(trim,center,y+.77,z,.16,.12,.16)
   }
+  u+=span
+ }
+ for(let j=0;j<=rests;j++){
+  const dy=rise/(count*(rests+1))
+  for(let i=1;i<=count;i++)tread(run/count,(j*count+i)*dy,dy,i,false)
+  if(j<rests)tread(landing,(j+1)*count*dy,0,count+1,true)
  }
 }
 function garden(o,id){
@@ -313,7 +323,8 @@ function placeHandles(){
   if(!show){b.hidden=true;continue}
   const u=field==='w'?o.w/2:0,v=field==='d'?o.d/2:0
   const y=field==='slope'?o.h+o.d*(o.slope??1.08)/2+.34:field==='h'?o.h:o.h*.49
-  const p=new T.Vector3(u,y,v).applyAxisAngle(new T.Vector3(0,1,0),o.a)
+  const [a,bentZ]=arcAt(volumes.find(q=>q.id===selected&&!q.wing)||o,u,v)
+  const p=new T.Vector3(a,y,bentZ).applyAxisAngle(new T.Vector3(0,1,0),o.a)
   p.add(new T.Vector3(o.x,wallBase(o)+(o.lift||0)+(o.onTop||0)+(o.levels||0)*1.55,o.z)).project(camera)
   b.hidden=false;b.style.left=(1+p.x)*50+'%';b.style.top=(1-p.y)*50+'%'
  }

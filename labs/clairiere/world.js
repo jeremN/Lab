@@ -22,7 +22,7 @@ const colors=new T.BufferAttribute(new Float32Array(N*N*3),3)
 groundGeo.setAttribute('color',colors)
 ground.receiveShadow=true
 const lake=new T.Mesh(new T.PlaneGeometry(36,36).rotateX(-PI/2),new T.MeshLambertMaterial({color:0x62b9b3}))
-lake.receiveShadow=true
+lake.material.transparent=true;lake.receiveShadow=true
 scene.add(ground,lake)
 // Continue the outer rim below the water plane to mask the far side of the lake.
 const skirt=new T.BufferGeometry(),edge=new T.BufferAttribute(new Float32Array(4*(N-1)*18),3)
@@ -46,6 +46,7 @@ function closeRim(tint){
  edge.needsUpdate=true;skirt.computeVertexNormals()
 }
 const shapes={
+ farPost:new T.CylinderGeometry(1,1,1,8),farRock:new T.IcosahedronGeometry(1,0),
  box:new T.BoxGeometry(),round:new T.IcosahedronGeometry(1,0),soft:new T.DodecahedronGeometry(1,0),
  post:new T.CylinderGeometry(1,1,1,16),cone:new T.ConeGeometry(1,1,16),
  pine:new T.ConeGeometry(1,1,7),rock:new T.IcosahedronGeometry(1,1)
@@ -63,11 +64,10 @@ function origin(x=0,y=0,z=0,a=0){
  base.makeRotationY(a);base.setPosition(x,y,z);owner=-1
 }
 // Write directly into recycled instance buffers. Picking uses the parallel owner list.
-function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
- const key=tint==='lit'?'windows':type
+function reserve(key,type,amount){
  let g=groups[key]
- if(!g||g.mesh.count===g.mesh.instanceMatrix.count){
-  const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='windows'?glass:key==='tuft'?foliage:['leaves','crown'].includes(key)?bough:material,old?old.count*2:512)
+ if(!g||g.mesh.count+amount>g.mesh.instanceMatrix.count){
+  const old=g?.mesh,mesh=new T.InstancedMesh(shapes[type],key==='rill'?streamSurface:key==='windows'?glass:key==='tuft'?foliage:['leaves','crown'].includes(key)?bough:material,max(old?old.count*2:512,(old?.count||0)+amount))
   if(type==='track')mesh.visible=false
   mesh.count=old?.count||0;mesh.frustumCulled=false
   mesh.castShadow=!['windows','tuft','leaves','crown'].includes(key);mesh.receiveShadow=true
@@ -78,6 +78,12 @@ function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
   }
   g=groups[key]={mesh,ids:g?.ids||[]};scene.add(mesh)
  }
+ return g
+}
+function part(type,tint,x,y,z,w,h,d,az=0,ay=0,ax=0){
+ if(bent)return curvedPart(type,tint,x,y,z,w,h,d,az,ay,ax)
+ const key=tint==='lit'?'windows':type
+ const g=reserve(key,type,1)
  const i=g.mesh.count++
  matrix.position.set(x,y,z);matrix.rotation.set(ax,ay,az,'YXZ');matrix.scale.set(w,h,d);matrix.updateMatrix()
  g.mesh.setMatrixAt(i,local.multiplyMatrices(base,matrix.matrix))
@@ -92,7 +98,9 @@ function meadow(x,z){return .57+.12*sin(x*.53+z*.28)+.09*cos(z*.84)+.06*sin(x*1.
 function height(x,z){
  const u=clamp((x+half)*4,0,N-1.001),v=clamp((z+half)*4,0,N-1.001),i=Math.floor(u)+Math.floor(v)*N,h=state.h
  const row=j=>h[j]+(h[j+1]-h[j])*(u%1)
- return row(i)+(row(i+N)-row(i))*(v%1)
+ const y=row(i)+(row(i+N)-row(i))*(v%1)
+ if(probes)probes.push([x,z,y])
+ return y
 }
 function brush(x,z,r,mode,amount){
  for(let j=max(0,Math.floor((z-r+half)*4));j<=min(N-1,(z+r+half)*4);j++)
@@ -175,6 +183,13 @@ function tree(x,z,w,pine=false){
    const tone=i===0&&state.season===3?0xffffff:i===0&&pink?0xffc7ba:c
    const u=r*w*cos(a)+w*.39*sin(x+z),v=w*(i?1.98+rand()*1.14:3.33+.36*sin(x+z)),offset=r*w*sin(a)
    const light=color.set(tone).multiplyScalar(i?.77+.28*sin(i*8):1.24).getHex()
+   if(i&&!low){
+    // Forks terminate inside the actual canopy, including asymmetric crowns.
+    const a=Math.atan2(u,offset),len=hypot(u,offset),bend=.64*len
+    const y=1.02*w,elbow=y+.54*(v-y)
+    part('post',0x815b42,.32*u,(y+elbow)/2,.32*offset,w*.065,hypot(bend,elbow-y),w*.065,0,a,Math.atan2(bend,elbow-y))
+    part('post',0x906346,.82*u,(v+elbow)/2,.82*offset,w*.041,hypot(len-bend,v-elbow),w*.041,0,a,Math.atan2(len-bend,v-elbow))
+   }
    part('rock',light,u,v,offset,s*.69,s*.59,s*.69,0,a)
    part(low||hypot(x,z)>12?'leaves':'crown',tone,u,v,offset,s*1.11,s*(.84+.18*cos(a)),s,.34*sin(a),a)
   }

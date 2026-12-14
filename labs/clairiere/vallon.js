@@ -34,6 +34,7 @@ function verge(o,id){
  })
 }
 function brook(o,id){
+ let distance=0
  eachEdge(o,(x,z,c,s,len)=>{
   const n=Math.ceil(len/.26),l=len/n
   for(let j=0;j<n;j++){
@@ -42,7 +43,8 @@ function brook(o,id){
    if(abs(dy)>.18){
     box(0x76cdd5,l/2,dy/2,0,l+.1,abs(dy)+.09,o.w)
     for(let i=0;i<5;i++)ball(0xd3f1e7,dy>0?0:l,min(dy,0)+.09,o.w*(i-2)/5,.15,.096,.14)
-   }else box(j%2?0x56b6b5:0x60bfbf,l*.5,.014+dy*.5,0,hypot(l,dy)+.12,.13,o.w,Math.atan2(dy,l))
+    }else part('rill',color.setRGB(distance,l,0),l*.5,.014+dy*.5,0,hypot(l,dy)+.012,.13,o.w,Math.atan2(dy,l))
+   distance+=l
    for(const k of [-1,1])ball(j%2?0x8e926f:0xb1a488,0,.02,o.w*k*.5,.18,.13+rand()*.12,.14)
   }
  })

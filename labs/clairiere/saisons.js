@@ -2,9 +2,10 @@
 const surfaceCamera=new T.OrthographicCamera()
 const reflection=new T.WebGLRenderTarget(512,320)
 const mirror={value:reflection.texture},mirrorMatrix={value:new T.Matrix4()},reflectAmount={value:0}
-let staleMirror=true,waterSites=[],meadows=[],homes=[],groves=[]
+let lastReflection=-1,staleMirror=true,waterSites=[],meadows=[],homes=[],groves=[]
 function reflectedScene(){
- reflectAmount.value=(!low&&!walking&&waterSites.length)?.3:0
+ reflectAmount.value=(!low&&!walking&&waterSites.length)?(ultra?.61:.46):0
+ if(reflectAmount.value&&rippleTime.value-lastReflection>(ultra?.19:.45))staleMirror=true
  if(!reflectAmount.value||!staleMirror||action)return
  const c=surfaceCamera.copy(camera)
  c.position.y*=-1;c.up.set(0,-1,0);c.lookAt(cx,-1.2,cz);c.updateMatrixWorld()
@@ -15,7 +16,7 @@ function reflectedScene(){
  renderer.setRenderTarget(reflection)
  renderer.render(scene,c)
  renderer.setRenderTarget(null)
- hidden.forEach((o,i)=>o.visible=flags[i]);staleMirror=false
+ hidden.forEach((o,i)=>o.visible=flags[i]);staleMirror=false;lastReflection=rippleTime.value
 }
 const baseLake=lake.material.onBeforeCompile
 lake.material.onBeforeCompile=shader=>{
@@ -24,8 +25,8 @@ lake.material.onBeforeCompile=shader=>{
  shader.fragmentShader='uniform sampler2D mirror; uniform float reflectAmount; uniform mat4 mirrorMatrix;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
  if(reflectAmount>0.){
   vec4 q=mirrorMatrix*vec4(shore.x,0.,shore.y,1.);
-  vec2 uv=q.xy/q.w*.5+.5+vec2(.001,.006)*w;
-  outgoingLight=mix(outgoingLight,texture2D(mirror,uv).rgb,reflectAmount*(.41+.51*deep));
+  vec2 uv=q.xy/q.w*.5+.5+vec2(.0025*crossRip,.006*w)*(1.+wake);
+  outgoingLight=mix(outgoingLight,texture2D(mirror,uv).rgb,reflectAmount*(.33+.52*deep)*(1.-.7*foam));
  }
  #include <opaque_fragment>`)
 }

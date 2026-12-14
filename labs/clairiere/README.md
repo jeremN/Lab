@@ -1,8 +1,27 @@
-# Clairière 3.6 · Le val aux hirondelles
+# Clairière 4.0 · La cour des Saules
 
 [Ouvrir Clairière](https://jeremn.github.io/Lab/labs/clairiere/) · [Retour au Lab](../../index.html)
 
 Un village miniature à façonner librement. Le hameau de départ est entièrement modifiable. Ouvre le carnet pour retrouver la scène d’origine, partir d’une prairie vide ou télécharger une photo PNG.
+
+## La cour des Saules en 4.0
+
+Dans **Carnet → Visiter la cour des Saules**, découvre une maison incurvée et sa tour, une passerelle au-dessus du ruisseau et un jardin en terrasse. La visite remplace la scène active. **Annuler** restaure le village précédent. Pour le retrouver plus tard, conserve aussi une copie dans le carnet.
+
+- Étire **Bâtir → Maison courbe**, puis ouvre **Ajuster → Forme**. Le curseur **Courbure du mur** fonctionne dans les deux sens sur les maisons simples. Les plans composés gardent leur forme.
+- Dans **Extension**, choisis une aile ou une tour intégrée. Le jeu cherche un côté libre. L’extension suit sa maison. Les toits à deux pans voisins se raccordent si leurs hauteurs, orientations et pentes sont assez proches.
+- Avec **Tracer → Passerelle**, glisse entre deux bâtiments. Les extrémités cherchent les façades voisines. Un bout libre repose sur des tréteaux. Déplace la passerelle avec les maisons en mode Groupe pour conserver le tracé.
+- **Mur → Courbe** arrondit les virages du tracé en conservant ses extrémités.
+
+### Détails du village et rendu
+
+Les balcons gagnent des consoles, des garde-corps et des jardinières. Les longs escaliers ont des paliers. Les ouvertures cherchent de la place près des raccords. Les soubassements suivent le relief et la fumée varie avec le vent. Lierre, mousse, fleurs et branches apparentes habillent les façades et les jardins.
+
+Le matin, observe la brume et la lumière à travers les arbres. Les ruisseaux montrent la direction du courant. Les remous près des piles et des roues sont des effets visuels sans simulation de débit.
+
+Le réglage **Auto** adapte la résolution au temps de rendu. À distance, plusieurs formes utilisent des maillages simplifiés. Le jeu écarte du rendu une partie de la végétation hors champ et réutilise la géométrie des maisons inchangées si le terrain et leurs voisins le permettent. Les tampons communs sont toujours réassemblés.
+
+Les anciens villages restent lisibles. Vérifications depuis la racine du dépôt avec `node --test labs/clairiere/*.test.cjs`, puis `python tests/clairiere.py` et `python tests/clairiere_touch.py` avec Chromium et Playwright.
 
 ## Les moulins du village en 3.6
 
