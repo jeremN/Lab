@@ -40,6 +40,10 @@ const fluxVector=new T.BufferAttribute(new Float32Array(N*N*2),2)
 surface.setAttribute('fluxVector',fluxVector)
 const froth=new T.BufferAttribute(new Float32Array(N*N),1)
 surface.setAttribute('froth',froth)
+// Keep the previous surface and depth for interpolation between solver replies.
+const swellShape=new T.BufferAttribute(new Float32Array(N*N*4),4)
+surface.setAttribute('swellShape',swellShape)
+let waterBlendTime=0
 const showCurrents=currentOverlay(),effects=sandEffects(),streams=riverEffects()
 const sandSides=boardSides(false),seaSides=boardSides(true)
 for(let i=0;i<original.length;i++){
@@ -66,6 +70,10 @@ function updateWater(decay=0){
  seaSides();showCurrents();streams.collect()
  const retention=decay>0?Math.pow(.83,decay*10):.83
  const advanced=water.material.uniforms.tier.value>=2
+ waterBlendTime=decay
+ water.material.uniforms.blend.value=decay?0:1
+ const first=N*sea.margin,end=heights.length-first
+ const depth=sea.depth
  for(let i=0;i<heights.length;i++){
   const h=heights[i],d=sea.depth[i]
   let shore=0
@@ -82,9 +90,24 @@ function updateWater(decay=0){
   film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
   const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
+  const surfaceY=h+(d>.002?d:-.035)
+  const rise=decay?(d-waterDepth.array[i])/decay:0
+  let sx=0,sz=0
+  if(d>.002&&(advanced||sea.pulse||sea.live)){
+   const x=i%N
+   // One-sided differences at dry banks avoid reflecting cliffs in the water.
+   const l=x&&depth[i-1]>.002?i-1:i,r=x<N-1&&depth[i+1]>.002?i+1:i
+   const u=i>=first+N&&depth[i-N]>.002?i-N:i,v=i<end-N&&depth[i+N]>.002?i+N:i
+   sx=(heights[l]+depth[l]-heights[r]-depth[r])/(step*Math.max(1,r-l))
+   sz=(heights[u]+depth[u]-heights[v]-depth[v])/(step*Math.max(1,(v-u)/N))
+  }
+  swellShape.setXYZW(i,sx,sz,decay?waterVertices.getY(i):surfaceY,decay?waterDepth.array[i]:d)
   if(advanced)fluxVector.setXY(i,sea.east[i],sea.south[i])
-  if(sea.live){
-   const burst=d>.004&&d<.31?Math.min(1,flow*80)*(1-d/.31):0
+  if(sea.live||sea.pulse||froth.array[i]>0||flow>.002){
+   const shallow=Math.max(0,1-d/.34)
+   const wash=Math.min(1,flow*(sea.live?80:38))*shallow
+   const breaking=Math.min(1,Math.max(0,rise)*.58)*Math.min(1,(sx*sx+sz*sz)*6)
+   const burst=d>.004?Math.max(wash,breaking):0
    const foam=Math.max(burst,froth.array[i]-decay*.42)
    froth.array[i]=foam
    if(foam>0&&d<=.004){
@@ -94,14 +117,14 @@ function updateWater(decay=0){
   }
   current.setX(i,d>.002?Math.max(current.getX(i)*retention,flow):0)
   // Place dry vertices below the sand so dry depressions cannot show the ocean.
-  waterVertices.setY(i,h+(d>.002?d:-.035))
+  waterVertices.setY(i,surfaceY)
   waterDepth.setX(i,d)
  }
  castBed.needsUpdate=true
  garden.refresh();deposits.refresh()
  lab?.paint()
  if(advanced)fluxVector.needsUpdate=true
- if(sea.live)froth.needsUpdate=true
+ swellShape.needsUpdate=froth.needsUpdate=true
  film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
 function updateGround(decay=0){
@@ -124,22 +147,28 @@ function updateGround(decay=0){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ transparent:true,depthWrite:false,uniforms:{blend:{value:1},tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
  vertexShader:`attribute vec2 fluxVector;
- varying vec2 drift,p;
+ attribute vec4 swellShape;
+ uniform float blend;
+ varying vec2 drift,p,tilt;
+ varying float surfaceY;
  uniform float t,tier;
  attribute float waterDepth,current,froth; varying float surf;varying float flow;varying float depth;
  void main(){
-  surf=froth;flow=current;p=position.xz;depth=waterDepth;
+  surf=froth;flow=current;p=position.xz;
+  depth=mix(swellShape.w,waterDepth,blend);
+  surfaceY=mix(swellShape.z,position.y,blend);
+  tilt=clamp(swellShape.xy,vec2(-1.3),vec2(1.3));
   drift=fluxVector/(.013+length(fluxVector));
-  float lift=froth*.085;
+  float lift=froth*.024;
   if(tier>2.5){
    float chop=sin(dot(p,vec2(4.,2.))-t*1.9)+.53*sin(dot(p,vec2(-3.,8.))+t*2.7);
    lift+=.013*chop*smoothstep(.03,.38,depth);
   }
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,lift,0.),1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,surfaceY+lift,position.z,1.);
  }`,
- fragmentShader:`varying vec2 drift;uniform float tier;varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud,clarity,lace;
+ fragmentShader:`varying vec2 drift,tilt;varying float surfaceY;uniform float tier;varying float surf;varying vec2 p;varying float depth;varying float flow;uniform bool simple;uniform vec3 shallow,deep,far,solar;uniform float t,night,dusk,cloud,clarity,lace;
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
@@ -179,7 +208,8 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   foam+=.62*(1.-smoothstep(.0,.017,abs(edge-.087)))*smoothstep(.3,.72,foamNoise);
   float opacity=clamp((.37+.7*smoothstep(.0,.48,depth))*clarity+foam,.26,1.);
   if(tier>1.5){
-   vec2 uv=p+.092*sin(p.yx*3.1+t*.9)+.057*sin(p*5.2-t*.73);
+   float sunDepth=smoothstep(.01,.5,depth);
+   vec2 uv=p+.123*tilt*sunDepth+.092*sin(p.yx*3.1+t*.9)+.057*sin(p*5.2-t*.73);
    // Cross-fade two advected samples so eddies never stretch indefinitely.
    float a=fract(t*.48),b=fract(a+.5);
    float wake=mix(noise(13.*(uv-.41*drift*a)),noise(13.*(uv-.41*drift*b)),abs(a*2.-1.));
@@ -188,17 +218,26 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
    c=mix(c,shallow,.16*sunlit);
    c+=vec3(.72,1.,.88)*(.25*net*sunlit+.13*(n-.5)+.058*(wake-.5));
    vec2 slopes=vec2(noise(uv*vec2(6.,14.)-t*.55),spec)-.5;
-   vec3 norm=normalize(vec3(slopes.x*.46,1.,slopes.y*.58));
-   vec3 ray=normalize(cameraPosition-vec3(p.x,0.,p.y));
+   vec2 slope=tilt+slopes*vec2(.34,.48)*(.5+.5*sunDepth);
+   vec3 norm=normalize(vec3(slope.x,1.,slope.y));
+   vec3 ray=normalize(cameraPosition-vec3(p.x,surfaceY,p.y));
    float fresnel=pow(1.-clamp(dot(ray,norm),0.,1.),4.);
-   c=mix(c,vec3(.76,.92,1.),.55*fresnel);
+   vec3 reflectionRay=reflect(-ray,norm);
+   float clouds=noise(reflectionRay.xz*4.3+t*.04);
+   vec3 sky=mix(vec3(.86,.95,1.),vec3(.24,.68,.92),max(0.,reflectionRay.y));
+   c=mix(c,sky+.16*clouds,.075+.62*fresnel);
+   c+=vec3(.11,.18,.15)*clamp(dot(tilt,solar.xz),-.6,.75);
+   c+=vec3(.07,.1,.07)*sunlit*(.35+wake);
    float gleam=max(dot(reflect(-ray,norm),solar),0.);
    c+=vec3(1.,.96,.81)*(.85*pow(gleam,95.)+.51*smoothstep(.79,.98,spec)*smoothstep(.33,.66,wake));
    float strand=abs(depth-.055-.037*sin(t*1.55+p.y*2.+n*5.)-.045*(wake-.5));
    foam=(1.-smoothstep(.003,.043,strand))*(.36+.7*wake);
    foam+=.62*smoothstep(.57,.84,wake)*(1.-smoothstep(.03,.17,strand));
+   foam*=.65+.35*smoothstep(.002,.021,flow);
    breaker*=smoothstep(.18,.75,wake);
-   opacity=clamp((.12+.87*(1.-exp(-2.45*depth))+.22*fresnel)*clarity+.67*foam+.23*breaker,.12,1.);
+   float bubbles=smoothstep(.27,.69,.56*wake+.44*foamNoise);
+   c=mix(c,vec3(.93,1.,.98),surf*(.28+.72*bubbles));
+   opacity=clamp((.12+.87*(1.-exp(-2.45*depth))+.22*fresnel)*clarity+.67*foam+.23*breaker+.42*surf,.12,1.);
   }
   c=mix(c,vec3(.96,1.,.98),clamp(foam*smoothstep(2.,4.,length(p))+breaker*(.32+.68*foamNoise),0.,1.));
   if(lace>0.){
@@ -216,7 +255,7 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   c+=dusk*reflection*(.18+glint+smoothstep(.6,.9,spec))*vec3(1.,.64,.26);
   c=mix(c,c*vec3(.24,.29,.51)+vec3(.01,.015,.05)+reflection*glint*vec3(.43,.64,.87),night);
   c=mix(c,c*vec3(.48,.64,.73)+vec3(.09,.07,.07)*(1.-night),cloud);
-  c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.15,.61,foamNoise));
+  c=mix(c,vec3(.86,.99,1.)*(1.-.6*night),surf*smoothstep(.27,.78,foamNoise)*(tier>1.5?.45:1.));
   gl_FragColor=vec4(mix(pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(.04045))),opacity);
     #include <colorspace_fragment>
  }`
@@ -601,6 +640,7 @@ function controls(){
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
  $('#level').value=sea.level
+ waveControls()
 }
 // Combine quick edits into one write and keep serialization off the gesture.
 let pendingSave
@@ -790,9 +830,23 @@ $('#liveOcean').onchange=e=>{
  froth.array.fill(0);froth.needsUpdate=true
  controls();updateWater()
 }
+function waveControls(){
+ if(!$('#tides').open)return
+ const size=Number($('#waveSize').value)
+ const name=['','Petite','Douce','Moyenne','Grande','Géante'][size]
+ $('#waveName').textContent=name
+ $('#waveSize').setAttribute('aria-valuetext',name)
+ const active=sea.pulse&&sea.pulse.tick<Shore.waveDuration(sea.pulse.size)
+ $('#swell').disabled=!!active
+ $('#swell span').textContent=active?(paused?'Vague en attente':'Vague en cours…'):paused?'Lancer à la reprise':'Lancer la vague'
+}
+$('#waveSize').oninput=waveControls
 $('#swell').onclick=()=>{
- if(!sea.live)return
- sea.waveTime=0;physics.invalidate();$('#tides').close()
+ const before=snapshot()
+ sea.launchWave(Number($('#waveSize').value))
+ remember(before)
+ $('#tides').close()
+ requestDraw()
 }
 $('#tides').addEventListener('change',physics.invalidate)
 $('#photo').addEventListener('click',physics.invalidate)
@@ -804,7 +858,7 @@ $('#waves').onchange=e=>{sea.waves=Number(e.target.value);save()}
 $('#direction').onchange=e=>{sea.direction=e.target.value;queueSave()}
 $('#drag').onchange=e=>{sea.drag=Number(e.target.value);queueSave()}
 $('#currents').onchange=showCurrents
-$('#sea').onclick=()=>$('#tides').showModal()
+$('#sea').onclick=()=>{$('#tides').showModal();waveControls()}
 $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!action)save()})
@@ -1226,6 +1280,8 @@ function frame(t){
  animateLife(elapsed,dt)
  if(!paused)effects.tick(dt)
  streams.animate(elapsed)
+ const blend=water.material.uniforms.blend
+ blend.value=paused||!waterBlendTime?1:Math.min(1,blend.value+dt/waterBlendTime)
  water.material.uniforms.t.value=elapsed
  renderBeach()
 }

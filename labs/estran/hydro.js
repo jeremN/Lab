@@ -5,7 +5,7 @@ class Shore {
  static get fields(){return ['bed','depth','moisture','compaction','east','south']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
-  const state={live:this.live,n,margin,blocked,sources,pipes,mud,...this.settings()}
+  const state={pulse:this.pulse&&{...this.pulse},live:this.live,n,margin,blocked,sources,pipes,mud,...this.settings()}
   for(const name of Shore.fields)state[name]=this[name]
   return state
  }
@@ -18,6 +18,7 @@ class Shore {
   return changed
  }
  constructor(n,bed){
+  this.pulse=null
   this.live=false
   this.n=n
   this.blocked=new Uint8Array(n*n)
@@ -142,6 +143,7 @@ class Shore {
   this.waves=state.waves??0
   this.direction=state.direction??'all'
   this.drag=state.drag??.94
+  this.pulse=null
   this.waveTime=state.waveTime??0
   this.bucket=state.bucket??0
   if(state.mud?.length===depth.length)this.mud.set(state.mud)
@@ -223,6 +225,13 @@ class Shore {
  snapshot(){
   return {...this.settings(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
+ // One pulse of finite duration, independent of the continuous swell.
+ launchWave(size){
+  if(!Number.isInteger(size)||size<1||size>5)return false
+  this.pulse={size,side:this.direction,tick:0}
+  return true
+ }
+ static waveDuration(size){return 48+size*15}
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
  step(precise=false){
@@ -241,12 +250,21 @@ class Shore {
    crest+=.17*Math.sin(t*Math.PI*.75)+.085*Math.sin(t*Math.PI*1.5)
    crest+=.62*Math.exp(-((t-2)**2)/.26)
   }
+  let surge=0
+  if(this.pulse){
+   const {size}=this.pulse
+   const age=++this.pulse.tick
+   const duration=Shore.waveDuration(size)
+   if(age<=duration){
+    const t=age/duration
+    surge=[0,.14,.31,.57,.91,1.35][size]*Math.sin(Math.PI*t)**2
+   }else if(age>=duration+300)this.pulse=null
+  }
   const level=this.level,first=this.margin*n,end=depth.length-first
   for(const i of this.rim){
-   const side=this.direction
-   const active=side==='all'||(side==='north'&&i<first+n)||(side==='south'&&i>=end-n)||
-    (side==='west'&&i%n===0)||(side==='east'&&i%n===n-1)
-   depth[i]=this.blocked[i]?0:Math.max(0,level+(active?crest:0)-bed[i])
+   const wave=(this.onSide(i,this.direction,first,end)?crest:0)+
+     (surge&&this.onSide(i,this.pulse.side,first,end)?surge:0)
+   depth[i]=this.blocked[i]?0:Math.max(0,level+wave-bed[i])
   }
   // A conduit carries water between its two ends, down the surface gradient.
   for(const {i,rate} of this.sources){
@@ -273,6 +291,11 @@ class Shore {
    this.integrate(.5)
    this.integrate(.5)
   }else this.integrate(1)
+ }
+ onSide(i,side,first,end){
+  const n=this.n
+  return side==='all'||(side==='north'&&i<first+n)||(side==='south'&&i>=end-n)||
+   (side==='west'&&i%n===0)||(side==='east'&&i%n===n-1)
  }
  integrate(dt){
   const {n,bed,depth,east,south,scale}=this
@@ -308,7 +331,12 @@ class Shore {
   const {depth,bed}=this
   if(this.blocked[i]||this.blocked[j]||(!depth[i]&&!depth[j]))return 0
   const other=bed[j]+depth[j]
-  const q=drag*old+push*(h-other)
+  // Use only the column above the higher sill. Deep water carries
+  // momentum farther. Bound the wave speed for the explicit grid.
+  const column=Math.max(0,(h+other)*.5-Math.max(bed[i],bed[j]))
+  const deep=Math.min(1,Math.max(0,(column-.32)*2))
+  const retention=drag+(1-drag)*.79*deep
+  const q=retention*old+push*(1+.9*deep)*(h-other)
   // Momentum cannot push a film of water over a higher dry sill.
   if(q>0)return depth[i]>0&&h>bed[j]?q:0
   return depth[j]>0&&other>bed[i]?q:0

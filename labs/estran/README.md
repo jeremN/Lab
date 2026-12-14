@@ -1,8 +1,14 @@
-# Estran 2.13.1 · Atelier de sable
+# Estran 2.14 · Atelier de sable
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
 Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Vagues à la demande en 2.14
+
+Dans **Marée**, choisir la **Provenance**, régler **Vague ponctuelle** sur l’une des cinq tailles et appuyer sur **Lancer la vague**. En pause, la vague attend la reprise. La houle continue et Océan vivant restent facultatifs. Changer la provenance après le départ ne dévie pas la vague en cours.
+
+En eau profonde, la vague se propage plus vite. Près du rivage, elle ralentit et s’étale. La pente de la surface oriente les reflets et l’écume persiste brièvement au reflux. Pour comparer deux tailles, essayer la même plage à marée fixe et sans érosion.
 
 ## Sable moulé en 2.13.1
 
@@ -57,7 +63,7 @@ Choisir **Eau → Rivière** ou **Douve**, **Bâtir → Mur** ou **Escalier**, p
 
 ## [Laboratoire 3.0](https://jeremn.github.io/Lab/labs/estran/#laboratoire) · mode facultatif
 
-Le jeu ouvre l’atelier 2.13.1. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Océan vivant → Grande vague**. Choisir la couche Érosion et laisser passer quelques secondes.
+Le jeu ouvre l’atelier 2.14. Dans **Menu → Laboratoire 3.0**, lancer une expérience sur une copie de la plage. L’interface de suivi et l’historique se chargent uniquement à la demande. Pour un premier essai, prendre le Fort des marées, ouvrir le Laboratoire, sélectionner ×4 puis **Marée → Vague ponctuelle → Lancer la vague**. Choisir la couche Érosion et laisser passer quelques secondes.
 
 - **Plage** montre le paysage. **Courants** affiche les flux. **Humidité** colore en bleu le sable humide. **Érosion** compare les altitudes à l’état initial de l’expérience. Le corail signale une perte, le turquoise un dépôt. Cette couche inclut aussi les glissements et les effondrements.
 - Le curseur conserve les 32 derniers instants à deux secondes de simulation d’intervalle, soit environ une minute. Le déplacer suspend la simulation. **Reprendre** continue à partir de cet instant et remplace la suite. Les instantanés concernent le terrain, les ouvrages, l’eau et le climat. La faune décorative n’est pas enregistrée.
@@ -74,7 +80,7 @@ Dans **Plages → Sur mesure**, choisir un archipel, des falaises, une crique, u
 
 ## Océan vivant · 2.7
 
-Dans **Marée**, cocher **Océan vivant** pour augmenter le marnage, animer les déferlantes et prolonger l’écume sur le sable. Une vague exceptionnelle revient toutes les 24 secondes de simulation. Le bouton Grande vague relance ce cycle deux secondes avant la crête. Si Érosion du rivage est active, le sable suit les courants et se dépose quand ils ralentissent. La surface reste une grille sans rouleaux en surplomb. Le mode est désactivé à chaque ouverture et ne fait pas partie des sauvegardes. Le terrain déjà remodelé est conservé.
+Dans **Marée**, cocher **Océan vivant** pour augmenter le marnage, animer les déferlantes et prolonger l’écume sur le sable. Une vague exceptionnelle revient toutes les 24 secondes de simulation. Si Érosion du rivage est active, le sable suit les courants et se dépose quand ils ralentissent. La surface reste une grille sans rouleaux en surplomb. Le mode est désactivé à chaque ouverture et ne fait pas partie des sauvegardes. Le terrain déjà remodelé est conservé.
 
 ## Performances · 2.6
 

@@ -34,7 +34,7 @@ function simulation(){
   }
   const cells=heights.length
   Shore.fields.forEach((name,i)=>sea[name].set(new Float32Array(buffer,i*cells*4,cells)))
-  sea.phase=data.phase;sea.waveTime=data.waveTime
+  sea.pulse=data.pulse;sea.phase=data.phase;sea.waveTime=data.waveTime
   data.flows.forEach((flow,i)=>sea.pipes[i].flow=flow)
   finish(data.steps,data.changed)
  }

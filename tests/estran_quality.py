@@ -34,6 +34,14 @@ with sync_playwright() as p:
         run('for(let i=0;i<40;i++)graphics.sample(60)')
         assert run('graphics.level') == (1 if mobile else 2)
         run('paused=false;accumulator=ticks=0')
+        if not page.is_visible('#sea'):
+            page.click('#quickToggle')
+        page.click('#sea')
+        page.select_option('#direction', 'north')
+        page.locator('#waveSize').fill('5')
+        assert page.inner_text('#waveName') == 'Géante'
+        page.click('#swell')
+        assert run("!sea.live && sea.pulse.size===5 && sea.pulse.side==='north'")
         expected = 0
         for level in [3, 0, 1, 2, 3]:
             run("""q=>{
@@ -45,6 +53,7 @@ with sync_playwright() as p:
             page.wait_for_function('!physics.busy', polling=50, timeout=10000)
             expected += 3 if level == 3 else 6
             assert run('physics.parallel && ticks') == expected
+            assert run('sea.pulse.tick') == expected
             assert run('water.material.uniforms.tier.value') == level
             assert run('deposits.mesh.visible') == (level>0)
             assert run('sea.depth.every(d=>Number.isFinite(d)&&d>=0)')

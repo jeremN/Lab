@@ -225,3 +225,14 @@ footer.mini #dock #categories{padding:0;border:0}
 #plansList button:first-child{justify-content:flex-start;text-align:left;gap:10px}
 #plansList button:first-child:has(img){padding:5px}
 #labIntro{display:block;margin:4px;color:#367075}#startLab{background:#173d49;color:white}
+
+#tides .waveMaker{padding:13px 15px 15px;border-radius:17px;background:#dcefe8;color:#164749}
+#tides .waveMaker label,.waveScale{display:flex;justify-content:space-between;margin:0;font-weight:600}
+#waveName{font-weight:700;color:#116561}
+#waveSize{width:100%;margin:2px 0 0;height:30px;accent-color:#117972;display:block}
+.waveScale{font-size:11px;font-weight:500;margin-bottom:10px}
+#swell{width:100%;color:#fff9e9;background:#116764;margin:0;border-radius:13px;font-weight:650;gap:10px;min-height:44px}
+#swell:hover:enabled{background:#114f51}
+#swell:disabled{opacity:.7}
+#tides select{min-width:0;max-width:60%}
+#tides input[type=checkbox]{width:18px;height:18px;accent-color:#126568}

@@ -333,6 +333,7 @@ test('Le worker et le calcul local conservent les mêmes grilles après une édi
  w.setWalls([{kind:'spring',x:1,z:0,rate:.035},
   {kind:'pump',size:1,len:2,x:0,z:0,angle:0,rate:.012}],.1)
  w.loose=true;w.waves=.07;w.mud[center]=.8
+ w.launchWave(4)
  let buffer=new ArrayBuffer(4*n*n*Shore.fields.length)
  for(let k=0;k<16;k++){
   if(k===8){w.sculpt(center,-.33);w.mode='high'}
@@ -351,6 +352,7 @@ test('Le worker et le calcul local conservent les mêmes grilles après une édi
   assert.equal(reply.revision,k)
   assert.equal(reply.phase,w.phase)
   assert.equal(reply.waveTime,w.waveTime)
+  assert.deepEqual(reply.pulse,w.pulse)
   assert.equal(reply.flows[0],w.pipes[0].flow)
   Shore.fields.forEach((field,index)=>assert.deepEqual(new Float32Array(buffer,4*index*n*n,n*n),w[field]))
  }
@@ -414,4 +416,54 @@ test('Ultra synchronise pluie, marée et érosion par lots de trois ou douze',()
  c.advance(6,0,0,false,3)
  c.advance(3,0,0,true,9)
  assert.equal(shores,2)
+})
+test('Les cinq vagues ponctuelles donnent des crêtes croissantes sans houle continue',()=>{
+ let last=0
+ for(let size=1;size<=5;size++){
+  const w=new Shore(n,new Float32Array(n*n).fill(-1))
+  w.reset({mode:'hold',erosion:false,direction:'north'})
+  assert.ok(w.launchWave(size))
+  assert.equal(w.live,false)
+  assert.equal(w.waves,0)
+  let peak=0
+  for(let i=0;i<120;i++){
+   w.step()
+   peak=Math.max(peak,w.depth[12*n+32]-1)
+  }
+  assert.ok(peak>last+.05)
+  last=peak
+ }
+})
+test('La vague conserve son cap sur une carte réduite et respecte la digue',()=>{
+ const w=new Shore(n,new Float32Array(n*n))
+ w.setBounds(5)
+ w.reset({mode:'hold',erosion:false,direction:'north'})
+ w.setWalls([{kind:'wall',x:0,z:0,len:6.4,size:1,angle:0}],.1)
+ w.launchWave(5)
+ w.direction='south'
+ for(let i=0;i<180;i++){
+  w.step(true)
+  if(i===60)assert.ok(w.depth[5*n+32]>.5)
+  if(i===90)assert.ok(w.depth[28*n+32]>.1)
+  assert.ok(w.depth.subarray(35*n).every(d=>d===0))
+ }
+ run(w,5)
+ assert.equal(w.pulse,null)
+ w.direction='all'
+ w.launchWave(5)
+ run(w,8)
+ assert.equal(w.pulse,null)
+})
+test('La crête arrive plus tôt en eau profonde dans les deux modes de calcul',()=>{
+ function arrival(depth,precise){
+  const w=new Shore(n,new Float32Array(n*n).fill(-depth))
+  w.reset({mode:'hold',erosion:false,direction:'north'})
+  w.launchWave(2)
+  for(let i=0;i<140;i++){
+   w.step(precise)
+   if(w.depth[20*n+32]-depth>.02)return i
+  }
+  assert.fail('Le front de la vague n’a pas atteint la sonde')
+ }
+ for(const precise of [true,false])assert.ok(arrival(1,precise)<arrival(.15,precise))
 })

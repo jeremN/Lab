@@ -16,6 +16,6 @@ onmessage=({data})=>{
  const cells=model.bed.length
  const result=new Float32Array(buffer)
  Shore.fields.forEach((name,i)=>result.set(model[name],i*cells))
- postMessage({revision,buffer,steps,changed,phase:model.phase,waveTime:model.waveTime,
+ postMessage({revision,buffer,steps,changed,pulse:model.pulse,phase:model.phase,waveTime:model.waveTime,
   flows:model.pipes.map(p=>p.flow)},[buffer])
 }
