@@ -21,3 +21,6 @@ h1 span, a:hover, a:focus-visible { color: #c3fb86 }
 .cover { aspect-ratio: 1.8; display: grid; place-items: center; background: #272d26 center / cover }
 .icon { width: 39%; aspect-ratio: 1; background: center / contain no-repeat; filter: drop-shadow(0 6px 5px #000b) }
 .title { padding: 20px; font-size: 20px; font-weight: 600; letter-spacing: -.025em }
+.title { justify-content:flex-start; gap:10px }
+.title svg { margin-left:auto; flex:none }
+.version { padding:4px 8px; border:1px solid #c3fb8638; border-radius:20px; font:600 12px/1.1 system-ui; letter-spacing:0; color:#d5f8ac; background:#c3fb8610; white-space:nowrap }
