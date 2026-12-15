@@ -1,0 +1,28 @@
+'use strict'
+// Probe the two wetted faces, ignoring dry ground and intentional openings.
+window.damLoad=o=>{
+ if(o.kind!=='wall'||!sea.erosion)return 0
+ const c=cos(o.angle),s=sin(o.angle),half=(o.len||1.8)*o.size*.5
+ const offset=.235*o.size*(o.thick||1)+.16
+ let load=0
+ for(let d=-half+.1;d<half;d+=.22){
+  const x=o.x+d*c,z=o.z-d*s
+  if(!height(x,z,sea.blocked))continue
+  const wet=side=>height(x+s*offset*side,z+c*offset*side,sea.depth)
+  const a=wet(1),b=wet(-1),support=height(x,z,sea.compaction)
+  load=Math.max(load,Math.abs(a*a-b*b)*(1-.68*support))
+ }
+ return Math.min(.09,Math.max(0,load-.04)*.044/((o.thick||1)*o.size))
+}
+window.fissure=(g,o)=>{
+ if(o.kind!=='wall'||!o.damage)return
+ if(!g.userData.cracks){
+  const cracks=g.userData.cracks=[]
+  for(const s of [-1,1])for(let i=0;i<6;i++){
+   const line=box(g,mat(0x71442b),.085*sin(i*1.7),.97-i*.155,s*.241,.027,.207,.03)
+   line.rotation.z=.67*cos(i*1.7)
+   line.userData.moves=true;cracks.push(line)
+  }
+ }
+ g.userData.cracks.forEach((m,i)=>m.visible=o.damage*7>i%6)
+}

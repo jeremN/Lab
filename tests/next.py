@@ -38,12 +38,16 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            E('window.oldCycle=state.cycle;state.cycle=true')
             before=E('state.items.length')
             E("document.querySelector('#gpuTool').value='Tour'")
             t.mouse.click(271,460)
             assert E('state.items.length')==before+1
             E("document.querySelector('#gpuUndo').click()")
             assert E('state.items.length')==before
+            t.wait_for_timeout(500)
+            assert E("!document.querySelector('#gpuState').textContent.includes('interrompu')")
+            E("state.cycle=oldCycle")
             E("document.querySelector('#closer').click();document.querySelector('#nativeView').close()")
             t.wait_for_function('!gpuView.active',polling=60)
             E("tick(1400)")
@@ -56,6 +60,16 @@ with sync_playwright() as p:
           village.weather=3
           const v=readVillage({format:'clairiere-2',village})
           return v.weather===3&&v.items.find(q=>q.kind==='Maison').overhang===.45
+        }""")
+        assert E("""()=>{
+          const before=copy()
+          state.items=[{kind:'Maison',x:0,z:0,a:0,w:4,d:2,h:2.6,roof:0},{kind:'Chemin',w:.8,points:[[.3,-4],[.3,4]]}]
+          rebuild()
+          const passage=volumes[0].arch&&Math.abs(volumes[0].passage-.3)<.001
+          state.items.pop();rebuild()
+          const closed=!volumes[0].arch
+          state=JSON.parse(before);load()
+          return passage&&closed
         }""")
         E("window.priorVillage=copy();district.generate(155)")
         assert E("copy()!==priorVillage")
@@ -85,7 +99,20 @@ with sync_playwright() as p:
         assert E("sea.loose&&objects.length<countBefore&&Math.max(...heights)>1.4")
         E("travel(undo,redo)")
         assert E("objects.length===countBefore")
-        assert E("async()=>!!(await archSand.ready)")
+        assert E("async()=>!!(await archSand.ready)&&!!(await soilReady)")
+        assert E("""()=>{
+          const before=snapshot()
+          heights.fill(.25);objects=[{kind:'wall',x:0,z:0,size:1,len:2,angle:0}]
+          rebuild();sea.erosion=true;sea.depth.fill(.8)
+          const balanced=damLoad(objects[0])
+          sea.depth.fill(0,81*N)
+          settleBuildings(0,true)
+          const cracked=objects[0].damage>0&&structures.children[0].userData.cracks.length>0
+          for(let i=0;i<55&&objects.length;i++)settleBuildings(0,true)
+          const broken=!objects.length
+          restore(before)
+          return !balanced&&cracked&&broken
+        }""")
         E("""heights.fill(.25);objects=[{kind:'gate',x:0,z:0,size:1,angle:0}]
           rebuild();document.querySelector('#releaseSand').click();save()""")
         assert E("archSand.dump().length>0&&!archSand.check(0)&&!sea.blocked[80*N+80]")
@@ -101,6 +128,15 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            E("document.querySelector('#gpuTool').value='tower'")
+            t.mouse.click(442,330)
+            assert E("objects.length===1")
+            E("document.querySelector('#gpuUndo').click()")
+            assert E("objects.length===0")
+            E("window.startTick=ticks;tick(2000)")
+            t.wait_for_function('ticks>window.startTick',polling=80)
+            t.wait_for_timeout(650)
+            assert E("!document.querySelector('#gpuState').textContent.includes('interrompu')")
             E("document.querySelector('#nativeView').close()")
         assert not errors,errors
         t.close()
@@ -110,6 +146,7 @@ with sync_playwright() as p:
     t.context.route(url+'**',serve)
     t.goto(url+'index.html')
     t.add_script_tag(url=url+'labs/estran/hydro.js')
+    t.add_script_tag(url=url+'labs/estran-next/cycle.js')
     result=t.evaluate("""async()=>{
  const w=new Worker('labs/estran-next/physics-worker.js')
  const n=33,mid=16*n+16,m=new Shore(n,new Float32Array(n*n).fill(1))
@@ -128,7 +165,8 @@ with sync_playwright() as p:
   r=await run(6,precise)
   const d=new Float32Array(r.buffer,n*n*4,n*n)
   const cpu=new Shore(n,m.bed.slice());Object.assign(cpu,structuredClone(m.seed()));cpu.advance(6,0,1,precise)
-  results.push([d.reduce((a,b)=>a+b),d[mid+1],Math.max(...d.map((v,i)=>Math.abs(v-cpu.depth[i])))])
+  const wet=new Float32Array(r.buffer,n*n*8,n*n)
+  results.push([d.reduce((a,b)=>a+b)+.025*wet.reduce((a,b)=>a+b),d[mid+1],Math.max(...d.map((v,i)=>Math.abs(v-cpu.depth[i])))])
  }
  m.loose=true;m.bed[mid-3]=1.8
  r=await run(6)

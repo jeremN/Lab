@@ -227,6 +227,23 @@ const painter=(()=>{
     }
     veil*=smoothstep`)
  }
+ if(typeof nextLab!=='undefined'){
+  u.worldRay={value:new T.Matrix4()}
+  ink.fragmentShader='uniform mat4 worldRay;\n'+ink.fragmentShader.replace('veil*=smoothstep(32.,53.,z);',`
+   if(mist>.02){
+    vec3 surface=(worldRay*vec4(st*2.-1.,(z-.1)/89.95-1.,1.)).xyz;
+    vec3 along=normalize(worldRay[2].xyz);
+    float haze=0.;
+    for(int k=0;k<8;k++){
+     vec3 q=surface-along*(float(k)+noise)*.66;
+     float layer=1.38+.48*sin(q.x*.74+shift*31.)+.32*sin(q.z*1.03-q.x*.41);
+     haze+=.125*(1.-smoothstep(.0,2.1,q.y-layer));
+    }
+    veil=mix(veil,haze,.72);
+    col=mix(col,vec3(.92,.9,.82),mist*haze*.38);
+   }
+   veil*=smoothstep(32.,53.,z);`)
+ }
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
  return function draw(){
   horizon.visible=walking
@@ -238,14 +255,14 @@ const painter=(()=>{
    horizon.material.uniforms.cloudy.value=state.weather===0?0:1
    renderer.render(scene,visitor);return
   }
-  if(!supported||low){
+  if(!supported||low&&!window.cameraNext?.exporting){
    if(target){target.dispose();target=null}
    renderer.render(scene,camera);return
   }
   const w=canvas.width,h=canvas.height
   if(!target||target.width!==w||target.height!==h){
    target?.dispose()
-   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2})
+   target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:w*h>6000000?0:2})
    u.picture.value=target.texture;u.depthMap.value=target.depthTexture
    u.px.value.set(1/w,1/h)
   }
@@ -254,6 +271,8 @@ const painter=(()=>{
   if(u.cinema)u.cinema.value=ultra?1:0
   u.focus.value=46+Number($("#focus").value)
   u.dof.value=Number($('#blur').value)
+  if(window.cameraNext?.exporting){u.focus.value=46+cameraNext.focus;u.dof.value=cameraNext.blur}
+  if(u.worldRay)u.worldRay.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   u.gold.value=state.weather===0?max(0,1-abs(abs(state.time-12)-4)/2.5):0
   u.shift.value=skyTime.value*.002
   u.mist.value=state.weather===1?.4:max(0,1-abs(state.time-6.45)/1.6)

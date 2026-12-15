@@ -211,7 +211,7 @@ function beachLens(){
   if(target&&renderer.getRenderTarget()===target)renderer.copyFramebufferToTexture(origin,bedView.value)
  }
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2)
- const u={photo:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},focus:{value:12},projectionScale:{value:1}}
+ const u={photo:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},focus:{value:12},aperture:{value:1},projectionScale:{value:1}}
  const lens=new T.ShaderMaterial({
   uniforms:u,depthWrite:false,depthTest:false,
   vertexShader:`varying vec2 st;
@@ -219,14 +219,14 @@ function beachLens(){
   fragmentShader:`varying vec2 st;
    uniform sampler2D photo,depthMap;
    uniform vec2 pixel;
-   uniform float focus,projectionScale;
+   uniform float aperture,focus,projectionScale;
    float depth(vec2 p){return 18./(180.-texture2D(depthMap,p).r*179.9);}
    float shade(float d,float r){
     return clamp(d/r,-1.,1.)*(1.-smoothstep(.22,.86,abs(d)));
    }
    void main(){
     float z=depth(st);
-    float blur=smoothstep(.15,.55,abs(z-focus)/focus);
+    float blur=min(1.,aperture*smoothstep(.15,.55,abs(z-focus)/focus));
     vec3 col=texture2D(photo,st).rgb;
     // Smooth only contrasting silhouettes in the single-sample lens.
     float contrast=length(fwidth(col));
@@ -255,12 +255,13 @@ function beachLens(){
  })
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),lens))
  return ()=>{
-  const active=graphics.level===3&&renderer.capabilities.isWebGL2
+  const active=(graphics.level===3||window.cameraNext?.exporting)&&renderer.capabilities.isWebGL2
   const w=canvas.width,h=canvas.height
   if(target&&(!active||target.width!==w||target.height!==h)){
    bedView.value.dispose();bedView.value=null;pixelSize.value.set(0,0)
    target.dispose();target=null;u.photo.value=u.depthMap.value=null
   }
+  if(window.cameraNext)water.material.depthWrite=!!active
   if(!active)return renderer.render(scene,camera)
   if(!target){
    target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h)})
@@ -272,6 +273,8 @@ function beachLens(){
   }
   u.projectionScale.value=.5*h*camera.projectionMatrix.elements[5]
   u.focus.value=shoreView?Math.max(1,shoreRange):distance*Math.max(1,.98/camera.aspect)
+  u.aperture.value=window.cameraNext?.exporting?cameraNext.blur:1
+  if(window.cameraNext?.exporting)u.focus.value=Math.max(.5,u.focus.value+cameraNext.focus)
   renderer.setRenderTarget(target)
   renderer.render(scene,camera)
   renderer.setRenderTarget(null)

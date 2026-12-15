@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran Next 1.0 · Atelier de sable</title>
+<title>Estran Next 1.5 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
@@ -14,7 +14,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"></head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 1.0</small></h1><span>Atelier des courants</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 1.5</small></h1><span>Atelier des courants</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -192,7 +192,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </dialog>
 <dialog id="help">
  <button id="close" aria-label="Fermer">×</button>
- <h2>Ma plage</h2><button id="openGPU">Vue WebGPU · Expérimentale</button><a href="../estran/">Ouvrir Estran 2.16</a>
+ <h2>Ma plage</h2><button id="openGPU">Atelier WebGPU</button><a href="../estran/">Ouvrir Estran 2.16</a>
  <button id="openLibrary">Plages et sauvegardes →</button>
  <button id="startLab">Laboratoire 3.0 →</button>
  <small id="labIntro">Expérimenter sur une copie de la plage.</small>
@@ -232,7 +232,10 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </dialog>
 <dialog id="nativeView"><canvas id="gpuCanvas" aria-label="Vue WebGPU du rivage"></canvas>
 <nav><button id="farther" aria-label="Éloigner">−</button><button id="closer" aria-label="Rapprocher">+</button>
-<span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au rivage">×</button></form></nav></dialog>
+<span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au rivage">×</button></form></nav>
+<div id="gpuTools"><select aria-label="Outil de plage" id="gpuTool">
+<option>Caméra</option><option value="dig">Creuser</option><option value="add">Ajouter</option><option value="tamp">Tasser</option><option value="wall">Mur</option><option value="tower">Tour</option><option value="gate">Arche</option><option value="wave">Vague</option></select>
+<button id="gpuRotate" aria-label="Tourner la pièce">↻ 0°</button><button id="gpuUndo">Annuler</button></div></dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../estran/three.min.js"></script><script src="../estran/hydro.js"></script><script src="../estran/ambiance.js"></script><script src="../estran/terrain.js"></script><script src="../estran/library.js"></script><script src="../estran/quality.js"></script><script src="../estran/biomes.js"></script><script src="../estran/workshop.js"></script><script src="../estran/currents.js"></script><script src="../estran/sculpture.js"></script><script src="../estran/river.js"></script><script src="../estran/wildlife.js"></script><script src="../estran/architecture.js"></script><script src="../estran/immersion.js"></script><script src="../estran/simulation.js"></script><script src="../estran/strokes.js"></script><script src="../estran/sketches.js"></script><script src="../estran/coastline.js"></script><script src="../estran/remparts.js"></script><script src="../estran/sable.js"></script><script src="../estran/estran.js"></script>
-<script src="vaults.js"></script><script src="grains.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script><script src="../clairiere-next/panorama.js"></script><script src="../studio.js"></script></body></html>
+<script src="cycle.js"></script><script src="vaults.js"></script><script src="barrage.js"></script><script src="grains.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script><script src="../clairiere-next/panorama.js"></script><script src="../studio.js"></script><script src="../camera-next.js"></script></body></html>

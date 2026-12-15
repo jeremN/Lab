@@ -1,5 +1,5 @@
 'use strict'
-importScripts('../estran/hydro.js','refine.js')
+importScripts('../estran/hydro.js','refine.js','cycle.js')
 let model,engine,failed=false,refined,adapterDevice,slow=0,ceiling=513
 
 async function setup(n){

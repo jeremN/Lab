@@ -69,7 +69,7 @@ fn shade(i:Surface)->vec4f{
   let knot=sin(dot(i.world,vec3f(2.4,6.1,1.5)));
   base*=1.+grain*.076*(1.-smoothstep(.17,.48,base.r))+.038*knot;
  }
- if i.color.w==4.{return vec4f(mix(vec3f(1.,.61,.14),vec3f(.13,.21,.23),smoothstep(.1,.8,sun.w)),1.);}
+ if i.color.w==4.{return vec4f(mix(vec3f(1.,.61,.14)*(.82+.18*sin(frame.lens.x*.65+floor(i.world.x*2.)*31.)),vec3f(.13,.21,.23),smoothstep(.1,.8,sun.w)),1.);}
  if i.color.w==5.{base=vec3f(.12,.48,.51);}
  let c=base*(max(ambient,vec3f(.05))+vec3f(1.05,.82,.59)*direct);
  return vec4f(c,1.);
@@ -114,7 +114,7 @@ fn depth(p:vec2f)->f32{
   let hit=world-ray*((world.y-frame.lens.w)/ray.y);
   let loc=clamp((world.xz+8.)*10.,vec2f(0.),vec2f(160.));
   let wet=textureSampleLevel(contacts,smoothTex,(loc+.5)/512.,0.);
-  let shore=select(wet.r,1.,z>.9999);
+  let shore=select(wet.r*(1.-smoothstep(.015,.092,world.y-(wet.a*4.25-1.))),1.,z>.9999);
   let t=frame.lens.x;
   let drift=sin(2.4*hit.z+1.6*hit.x+t*.63)+.7*cos(3.2*hit.x-t);
   let r=sin(8.*hit.x+4.2*hit.z-t*2.7+sin(7.*hit.z+t)+drift*2.3);

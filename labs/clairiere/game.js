@@ -23,6 +23,7 @@ function save(){
  catch{$('#status').textContent='Stockage indisponible sur cet appareil.'}
 }
 function record(before){
+ window.cameraNext?.changed()
  captureNext=true
  past.push(before);if(past.length>25)past.shift()
  future.length=0;updateHistory();clearTimeout(saveTimer);saveTimer=setTimeout(save,400)
@@ -137,6 +138,7 @@ function settings(){
    slider('Patine · Neuf → Ruines',0,1,o.age??.12,v=>{o.age=v;rebuild()})
    slider('Pilotis',0,2.5,o.lift||0,v=>{o.lift=v;rebuild()})
   }
+  if(typeof craft!=='undefined'&&o.kind==='Passerelle')slider('Flèche du pont',-.6,1.8,o.camber??.28,v=>{o.camber=v;rebuild()})
   if(o.kind==='Escalier')slider('Palier',0,4,o.rise??1.2,v=>{o.rise=v;rebuild()})
   const options=o.kind==='Escalier'?{noRail:'Rampe',wood:'Bois'}:{blind:'Fenêtres',closed:'Porte',noChimney:'Cheminée',noIvy:'Lierre',balcony:'Balcon',jetty:'Encorbellement',wood:'Bois',frame:'Colombages',gallery:'Galerie',deck:'Terrasse'}
   for(const [id,title] of Object.entries(options)){

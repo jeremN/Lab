@@ -66,12 +66,12 @@ function building(o,id,[plaster,timber,stone,trim]){
   for(let i=0;i<n;i++){
    const slot=sign+','+i,placement=o.placements?.[slot]
    let xx=clamp(placement?placement.u*w:w*((i+.5)/n-.5),-w/2+.45,w/2-.45),front=sign*(d/2+.065)
-   if(i)box(timber,w*(i/n-.5),h/2,sign*d/2,.095,h,.1)
+   if(i&&(!o.arch||abs(w*(i/n-.5)-(o.passage||0))>.73))box(timber,w*(i/n-.5),h/2,sign*d/2,.095,h,.1)
    const detail=o.openings?.[sign+','+i]
    const door=detail?detail==='Porte':(entry!=null||sign===1)&&i===doorSlot&&!o.closed
    const centerY=door?.91:clamp(placement?placement.v*(h-1.55*(o.levels||0)):1.17,.54,h-.55)
    xx=bayCenter(o,xx,front,centerY,i,n,door)
-   if(xx==null||o.arch&&abs(xx)<1.02)continue
+   if(xx==null||o.arch&&abs(xx-(o.passage||0))<1.02)continue
    if(door){
     portal(o,xx,front,sign,stone,trim)
     box(timber,xx,.68,front,.74,1.45,.14)

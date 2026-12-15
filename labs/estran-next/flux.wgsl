@@ -77,7 +77,7 @@ fn drift(i:u32,j:u32,q:f32)->f32{
  }
  if p.loose!=0u||(p.erosion!=0u&&b.y>.012&&shear>.0005){
   let wet=clamp(props[i].z-max(a.y-.015,0.)*4.,0.,1.);
-  let cohesion=wet*(1.-.6*smoothstep(.04,.21,a.y));
+  let cohesion=4.*wet*(1.-wet)*(1.-.6*smoothstep(.04,.21,a.y));
   let repose=(.075+.155*cohesion+.26*compact)/p.ratio;
   moved+=min(.007,max(0.,slope-repose)*.095);
  }

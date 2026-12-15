@@ -46,3 +46,27 @@ test('Voûte de sable · portée, vide et perte des appuis',()=>{
  support(8)
  assert.equal(result.some(Boolean),false)
 })
+test('Sol · pluie, infiltration, saturation et conservation',async()=>{
+ const bytes=fs.readFileSync(__dirname+'/../labs/estran-next/soil.wasm')
+ const cycle=fs.readFileSync(__dirname+'/../labs/estran-next/cycle.js','utf8')
+ const run=async wasm=>{
+  class Beach extends Shore{}
+  const scope={Shore:Beach,URL,location:{href:'https://example.org/'},
+   fetch:async()=>({arrayBuffer:()=>wasm?bytes:new Uint8Array()})}
+  vm.runInNewContext(cycle,scope)
+  assert.equal(!!await scope.soilReady,wasm)
+  const n=17,m=new Beach(n,new Float32Array(n*n)),i=8*n+8
+  m.blocked[i-1]=1
+  m.compaction[i+1]=1
+  m.infiltrate(1,0)
+  assert.equal(m.depth[i-1],0)
+  assert.equal(m.moisture[i-1],0)
+  assert(m.depth[i+1]>m.depth[i])
+  for(let t=1;t<45;t++)m.infiltrate(1,0)
+  assert.equal(m.moisture[i],1)
+  assert(Math.abs(m.depth[i]+.025-.0018*45)<1e-6)
+  return m.depth
+ }
+ const a=await run(true),b=await run(false)
+ assert(a.every((v,i)=>Math.abs(v-b[i])<1e-6))
+})

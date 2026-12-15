@@ -43,9 +43,10 @@ function roofY(o,u,v){
  if(o.form==='Quatre pans')t=max(t,1-(o.w/2-abs(u))/r)
  if(o.form==='Cône')t=hypot(u/(o.w*.5),v/r)/Math.SQRT2
  const slope=o.form==='Mansarde'?max(.43*t,1.81*t-.81):t
+ if(extra&&o.seams?.includes(Math.sign(u)))extra*=clamp((o.w/2-abs(u))/.55,0,1)
  // Taper the deformation as the roof reaches the wall plate.
  const rise=gradient*r*(1-slope+(o.bow||0)*t*(1-t))
- return o.h+rise+extra*clamp(rise/.58,0,1)
+ return o.h+rise+extra*max(0,min(1,rise/.58))
 }
 function overlap(o,u,v,y,roof=false){
  if(!o.near.length)return false
@@ -65,7 +66,7 @@ function prepareVolumes(){
  for(const o of volumes){
   o.near=volumes.filter(q=>q!==o&&hypot(q.x-o.x,q.z-o.z)<hypot(q.w,q.d||q.w)*.5+hypot(o.w,o.d||o.w)*.5+1.6)
  }
- if(typeof craft!=='undefined')craft.join()
+ if(typeof craft!=='undefined'){craft.join();craft.adapt()}
  uniteRidges()
 }
 function shell(o,plaster,timber,stone){
@@ -86,7 +87,8 @@ function shell(o,plaster,timber,stone){
     const cap=q.kind==='Tour'?q.h:roofY(q,a,b)
     start=max(start,q.floor+cap-o.floor)
    }
-   if(o.arch&&!side&&abs(t)<.66)start=max(start,.95+Math.sqrt(.66**2-t*t))
+   const offset=t-(o.passage||0)*c
+   if(o.arch&&!side&&abs(offset)<.66)start=max(start,.95+Math.sqrt(.66**2-offset*offset))
    if(start>=top-.01)continue
    const damage=(age-.72)*3.58
    const broken=damage>0&&sin(i*.75+edge*2)>.98-damage*.9
@@ -103,11 +105,11 @@ function shell(o,plaster,timber,stone){
     const high=min(cap,.31)
     block(stone,u,(high+start)/2,v,step+.016,high-start,.212,0,k)
     if(age>.38&&i%3===0)ball(0x718239,u,high,v,.17,age*.17,.18)
-   }else if(o.arch&&!side&&abs(t)<.66)block(0xe4caa2,u,start,v,step+.025,.18,.28,0,k)
+   }else if(o.arch&&!side&&abs(offset)<.66)block(0xe4caa2,u,start,v,step+.025,.18,.28,0,k)
    if(!broken&&h>start)box(timber,u,h-.095,v,step+.01,.15,.152,0,k)
   }
  }
- if(typeof district!=='undefined')craft.stones(o,stone)
+ if(typeof district!=='undefined'){craft.stones(o,stone);craft.growth(o)}
  if(!o.arch)box(timber,0,.012,0,w,.065,d)
  if(o.levels)for(let l=0;l<o.levels;l++){
   const y=h-.9-1.55*l

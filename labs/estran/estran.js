@@ -707,6 +707,7 @@ function save(){
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
 }
 function remember(state){
+ window.cameraNext?.changed()
  physics.invalidate()
  undo.push(state);if(undo.length>35)undo.shift()
  redo.length=0;queueSave()
@@ -714,6 +715,7 @@ function remember(state){
 function place(g,o){
  g.position.set(o.x,height(o.x,o.z)+(o.lift||0),o.z)
  if(o.damage){
+  window.fissure?.(g,o)
   g.scale.y=o.size*(o.rise||1)*(1-.86*o.damage)
   g.rotation.z=o.damage*(o.len?Math.min(.12,.22/o.len):.32)
  }
@@ -793,14 +795,15 @@ function follow(){
 // Check wave impacts each batch and slow subsidence twice a second. Damage is
 // immutable so undo snapshots keep their own building state.
 function settleBuildings(dt,inspect){
- if((!dt&&!sea.fragile)||(action&&!action.camera)||movingGroup||$('#plansDialog').open)return
+ if((!dt&&!sea.fragile&&!(inspect&&window.damLoad&&sea.erosion))||(action&&!action.camera)||movingGroup||$('#plansDialog').open)return
  let changed=false,fallen=false
  for(let i=objects.length-1;i>=0;i--){
   const o=objects[i]
   if(o===selected||o.kind==='spring'||o.kind==='basalt'||o.kind==='stones')continue
   const impact=dt?sea.waveHit(o,step)*dt:0
   const fragile=inspect&&sea.fragile&&(o.kind==='tower'||o.kind==='gate')
-  if(!impact&&!fragile)continue
+  const load=inspect&&window.damLoad?damLoad(o):0
+  if(!impact&&!fragile&&!load)continue
   const base=height(o.x,o.z)
   let stress=0
   if(fragile)for(let k=0;k<8;k++){
@@ -809,10 +812,10 @@ function settleBuildings(dt,inspect){
    const flood=height(x,z,sea.depth)>.14
    if(gap||flood)stress+=1-.8*height(x,z,sea.compaction)
   }
-  if(!impact&&stress<=2)continue
+  if(!impact&&!load&&stress<=2)continue
   const prop=decorations.includes(o.kind)||o.kind==='mangrove'
-  const damage=(o.damage||0)+.009*Math.max(0,stress-2)+impact*(prop?2:1)
-  if(typeof grains!=='undefined'&&sea.erosion&&impact&&damage>=.28&&grains.cast(o)){
+  const damage=(o.damage||0)+load+.009*Math.max(0,stress-2)+impact*(prop?2:1)
+  if(typeof grains!=='undefined'&&sea.erosion&&(impact&&damage>=.28||load&&damage>=.91)&&grains.cast(o)){
    effects.crumble(o);objects.splice(i,1);fallen=changed=true
    continue
   }
@@ -1032,7 +1035,8 @@ function hit(e){
  if(board)return p&&Math.abs(p.x)<=8&&Math.abs(p.z)<=8-board.margin*step?p:null
  return p&&hypot(p.x,p.z)<6.65?p:null
 }
-function brush(p){
+function brush(p,toolOverride=tool){
+ const tool=toolOverride
  const strength=tool==='tamp'?1:Number($('#strength').value)/100
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
  const hardness=tool==='tamp'?0:Number($('#hardness').value)/100
@@ -1115,7 +1119,7 @@ function sculpt(p){
 }
 function gesture(){
  const [a,b]=pointers.values()
- return b?{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.max(1,hypot(a.clientX-b.clientX,a.clientY-b.clientY))}:{x:a.clientX,y:a.clientY,d:0}
+ return b?{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,twist:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX),d:Math.max(1,hypot(a.clientX-b.clientX,a.clientY-b.clientY))}:{x:a.clientX,y:a.clientY,d:0}
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
@@ -1125,7 +1129,7 @@ canvas.onpointerdown=e=>{
  pointers.set(e.pointerId,e)
  if(pointers.size>1||e.button!==0||e.shiftKey||tool==='orbit'){
   if(action?.changed)restore(action.before)
-  const pan=!shoreView&&(e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan'))
+  const pan=!shoreView&&(window.cameraNext&&pointers.size===2||e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan'))
   action={camera:gesture(),pan};hidePreview();return
  }
  const p=hit(e)
@@ -1147,6 +1151,10 @@ canvas.onpointermove=e=>{
  if(action?.turn){turnStair(e);return}
  if(action?.camera){
   const g=gesture(),a=action.camera
+  if(window.cameraNext&&a.d&&g.d){
+   const angle=g.twist-a.twist
+   if(Math.min(a.d,g.d)>28)yaw+=Math.atan2(sin(angle),cos(angle))
+  }
   if(action.pan){
    const f=distance*Math.max(1,.98/camera.aspect)*.65/innerHeight
    const dx=(g.x-a.x)*f,dz=(g.y-a.y)*f/sin(pitch),maxZ=board?8-board.margin*step:7
@@ -1303,7 +1311,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function frame(t){
  requestAnimationFrame(frame)
- if(window.beachView?.active||document.hidden||$('#library').open){last=t;return}
+ if(document.hidden||$('#library').open){last=t;return}
  const resting=!action&&!dirtyFrame&&!ambiance.photo&&window.studioNext?.idle()
  if(resting&&t-last<65)return
  if(graphics.eco&&!ambiance.photo){
@@ -1336,6 +1344,7 @@ function frame(t){
  moveBridges(dt)
  animateLife(elapsed,dt)
  if(!paused){effects.tick(dt);window.archSand?.tick(dt)}
+ if(window.beachView?.active)return
  if(typeof surfNext!=='undefined')surfNext.animate(dt)
  streams.animate(elapsed)
  const blend=water.material.uniforms.blend

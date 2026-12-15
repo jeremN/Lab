@@ -1,8 +1,14 @@
-# Estran Next 1.0 · Atelier des courants
+# Estran Next 1.5 · Atelier des courants
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
 Creuse un chenal, ouvre **La marée**, active l’érosion et lance une vague. Observe les talus et les dépôts après le reflux. **Ma plage → Simulation** indique le moteur actif et permet de choisir le processeur pour la session. Le mode Ultra active la réfraction du fond. Les réglages, plans et sauvegardes sont indépendants du jeu classique.
+
+## De la pluie à la rupture
+
+La pluie alimente le sol et l’eau de surface. Les pores contiennent jusqu’à 25 mm d’eau équivalente. Le tassement et l’argile ralentissent l’infiltration. L’excédent s’écoule vers les creux. En sable meuble, les pentes tiennent mieux à humidité intermédiaire. La saturation réduit la cohésion et défait le tassement.
+
+Construis un mur dans un chenal, coche **Érosion** et remplis un seul côté. La différence entre les carrés des hauteurs d’eau sur les deux faces accumule des dégâts. L’épaisseur et le tassement ralentissent la rupture. Des fissures apparaissent, puis le mur se transforme en sable érodable. Il s’agit d’une approximation de la poussée sur le mur. Le débit réel entre cellules déclenche les filets de cascade et l’écume.
 
 ## Démouler le château
 
@@ -18,8 +24,10 @@ Un worker pilote le calcul WebGPU. Le programme WGSL calcule les débits entre c
 
 Les scènes qui utilisent les sources ou les conduites du solveur basculent sur le processeur, tout comme les appareils sans WebGPU. Le paramètre `?gpu=0` force ce choix au démarrage. Les deux modèles d’érosion diffèrent et peuvent produire des plages différentes. L’éditeur et les sauvegardes gardent 161 × 161 cellules. Le worker calcule sur 161² ou 321² selon le profil et le test initial. Cinématique permet 513² sur les configurations disposant de ressources suffisantes. La résolution baisse après plusieurs lots de calcul trop lents. Le menu indique la taille active sous **Simulation**. Le retour sur la grille d’édition fait la moyenne des cellules fines. Les détails inférieurs à la taille d’une cellule d’édition sont donc perdus après une modification ou un rechargement. Les transferts de données entre WebGPU et WebGL ont un coût qui dépend de l’appareil.
 
-**Ma plage → Vue WebGPU** ouvre une vue expérimentale en orbite sur la plage. La simulation est suspendue pendant la visite. La surface utilise la profondeur, les courants et l’écume à l’ouverture pour animer les reflets. Ferme la vue pour reprendre la simulation et les outils.
+**Ma plage → Atelier WebGPU** conserve la simulation active si le jeu tourne. Choisis un outil et touche le terrain pour creuser, ajouter, tasser, placer des tours, des murs ou des arches, ou déclencher une vague. La rotation et l’annulation sont disponibles. La vue native reprend la profondeur et le courant du solveur. Ferme-la pour retrouver les tracés continus et tous les effets du rendu WebGL.
 
 Le rendu Three.js de l’éditeur reste en WebGL. Les effets de réfraction, d’écume et de lumière sur le fond sont calculés dans le shader de surface. Ils ne modifient pas le volume d’eau.
 
 Pour reconstruire le module des appuis depuis ce dossier après installation de la cible Rust, exécuter `rustc --target wasm32-unknown-unknown -O -C strip=symbols --crate-type cdylib support.rs`.
+
+Le module d’infiltration se reconstruit avec la même commande en remplaçant `support.rs` par `soil.rs`. Le moteur utilise le calcul JavaScript équivalent en attendant le chargement de WebAssembly ou si ce dernier échoue.

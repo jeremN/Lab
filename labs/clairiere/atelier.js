@@ -127,7 +127,10 @@ function details(o){
 }
 function stair(o,id){
  const first=o.points[0],last=o.points.at(-1),dx=last[0]-first[0],dz=last[1]-first[1],length=hypot(dx,dz)
- const start=max(.15,height(...first)),end=max(.15,height(...last))+(o.rise??1.2)
+ const start=max(.15,height(...first)),groundEnd=max(.15,height(...last))
+ const adaptive=typeof craft!=='undefined'&&o.rise==null
+ const target=adaptive&&volumes.find(q=>footprintAt(q,...last,.35))
+ const end=target?target.floor+.17:groundEnd+(adaptive&&abs(groundEnd-start)>.38?0:o.rise??1.2)
  const rise=end-start
  const rests=length>4&&abs(rise)>.56?min(3,Math.floor(length/4)):0
  const landing=min(o.w,.98),run=(length-rests*landing)/(rests+1)

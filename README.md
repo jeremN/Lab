@@ -6,17 +6,23 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Versions expérimentales Next
 
-[Clairière Next 1.0](labs/clairiere-next/index.html) · [Estran Next 1.0](labs/estran-next/index.html)
+[Clairière Next 1.5](labs/clairiere-next/index.html) · [Estran Next 1.5](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 1.0](labs/clairiere-next/README.md) et [Estran Next 1.0](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 1.5](labs/clairiere-next/README.md) et [Estran Next 1.5](labs/estran-next/README.md).
 
 Dans **Mon carnet** ou **Ma plage**, ouvre **Historique et comparaison** pour retrouver jusqu’à cinq sauvegardes locales antérieures (IndexedDB, au moins 15 secondes entre deux archives automatiques), masquer les outils ou comparer deux vues de la session au curseur. Le test de scène dense mesure séparément un rendu WebGL de 12 000 instances à 640 × 480 avec lecture du résultat. Le diagnostic indique le poids des tableaux de géométrie, sans les textures ni les allocations du pilote. Sur les appareils tactiles et les profils économiques, la cadence baisse après sept secondes d’inactivité.
+
+### Photo, vidéo et commandes tactiles
+
+Dans **Mon carnet** ou **Ma plage**, ouvre **Photo et accéléré**. Les deux curseurs règlent le plan de netteté et le flou du PNG 4K. En vue extérieure, la caméra reprend le centre du cadrage et passe en 16:9 ou 9:16. La capture nécessite des ressources graphiques suffisantes. Pour enregistrer une construction, démarre un accéléré puis reviens au même endroit pour exporter la vidéo. Les modifications rapprochées sont regroupées. Le film conserve jusqu’à 120 vues dans l’onglet et nécessite la prise en charge de MediaRecorder et captureStream.
+
+Sur écran tactile, une tape à deux doigts ouvre les outils courants à proximité du geste dans l’éditeur WebGL. Écarte ou rapproche les doigts pour zoomer, déplace-les ensemble pour faire glisser la carte et pivote pour changer l’angle. Dans les deux ateliers WebGPU, le profil automatique module la résolution en fonction de la durée des images sur adaptateur matériel.
 
 Depuis la racine, lancer `python tests/next.py` avec Chromium et Playwright pour vérifier le calcul WebGPU logiciel, le repli sur le processeur, les sauvegardes et la conservation des volumes.
 
 Au premier lancement, un test court mesure le temps de calcul et de synchronisation WebGPU. Le résultat partagé par les deux expériences est conservé sept jours sur l’appareil. Ouvre **Diagnostic graphique** sous le choix du rendu pour relancer le test, consulter le profil, les images par seconde, les dimensions du rendu et le moteur actif. Les cinq profils manuels sont Éco, Équilibré, Élevé, Ultra et Cinématique. Le mode automatique ajuste la charge en cours de jeu. Le test ne mesure pas la consommation électrique.
 
-Les contrôles de changement de résolution et de géométrie Rust se lancent avec `node --test tests/refine.test.cjs`.
+Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi que les exports PNG 4K et vidéo dans Chromium. Les contrôles de changement de résolution et de géométrie Rust se lancent avec `node --test tests/refine.test.cjs`.
 
 ## Ajouter une expérience
 

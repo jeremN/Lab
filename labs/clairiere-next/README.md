@@ -1,8 +1,17 @@
-# Clairière Next 1.0 · Les rives du bourg
+# Clairière Next 1.5 · Les rives du bourg
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
 Le premier lancement crée un village de huit maisons sur deux rives. Dans **Carnet**, saisis une graine de 0 à 999999 et choisis **Générer le village** ou **Au hasard**. Chaque maison reste modifiable dans **Ajuster**. Générer remplace la scène active. **Annuler** restaure la précédente. Les sauvegardes, modèles et villages de Next ont leur propre espace. Les anciens villages restent lisibles. Le ciel de neige est spécifique à Next.
+
+## Au fil des chemins
+
+1. Place deux maisons à deux pans avec leurs pignons presque en contact. Les raccords ajustent les volumes visibles et adoucissent la courbure à la jonction des faîtages. Sur un talus, une partie du rez-de-chaussée peut s’enfoncer dans la pente.
+2. Trace un chemin ou des pavés à travers les deux grandes façades d’une maison droite, près du centre. Le passage voûté se referme si le tracé disparaît. Les maisons courbes, sur pilotis ou trop étroites conservent leurs ouvertures.
+3. Relie deux bâtiments par une **Passerelle** puis sélectionne-la dans **Ajuster** pour modifier la flèche. Un nouvel escalier suit le dénivelé ou le seuil voisin. Le réglage **Palier** permet ensuite de reprendre la main.
+4. De jour, observe les promeneurs sur les chemins et les ponts. Ils suivent leur tracé dans les deux sens. La nuit, les fenêtres varient en intensité. La patine influence le lierre, la mousse et les fleurs au pied des façades.
+
+Active **Brume** pour voir la lumière traverser les nappes basses dans les profils détaillés. Le mode promenade garde son rendu direct.
 
 ## Construire et observer
 

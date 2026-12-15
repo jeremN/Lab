@@ -121,6 +121,19 @@ function footbridge(o,id){
  if(len<.1)return
  const w=o.w,angle=-Math.atan2(dz,dx),count=Math.ceil(len/.21),tilt=Math.atan2(dy,len)
  origin(a.x,a.y,a.z,angle);owner=id
+ if(typeof craft!=='undefined'){
+  const arch=t=>dy*t+4*t*(1-t)*(o.camber??min(.28,len*.08))
+  const run=len/count
+  for(let j=0;j<count;j++){
+   const x=(j+.5)*run,a=arch(j/count),b=arch((j+1)/count),y=(a+b)*.5
+   const pitch=Math.atan2(b-a,run),size=hypot(run,b-a)+.022
+   box(j%2?0xa66940:0xb77b50,x,y,0,size,.12,w+.11,pitch)
+   for(const s of [-1,1]){
+    for(const h of [-.14,.73])box(timber,x,y+h,s*w*.47,size,.108,.105,pitch)
+    if(j%4===0||j===count-1)box(timber,x,y+.33,s*w*.47,.09,.91,.09)
+   }
+  }
+ }else{
  for(let i=0;i<count;i++){
   const t=(i+.5)/count
   box(i%2?0xa66940:0xb77b50,t*len,t*dy,0,hypot(len,dy)/count+.008,.12,w+.11,tilt)
@@ -138,6 +151,7 @@ function footbridge(o,id){
     box(0x935837,len*(j+.5)/bays,dy*(j+.5)/bays+.38,z,hypot(len/bays,rise),.059,.063,Math.atan2(rise,len/bays))
    }
   }
+ }
  }
  for(const [end,t] of [[a,0],[b,1]]){
   const u=len*t,y=dy*t

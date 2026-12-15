@@ -12,7 +12,8 @@
    vec2 ripple=pool*vec2(14.,21.);
    float focus=sin(ripple.x+sin(ripple.y+t*.63)-t*1.17)
               +sin(ripple.y+1.6*cos(ripple.x*.75+t*.51));
-   float beam=exp(-6.*abs(focus));
+   vec2 warp=pool*3.1+vec2(swell,crossWave)*.14;
+   float beam=exp(-6.*abs(focus))+.55*caustics(warp+vec2(.14*t,-.09*t));
    net=net*1.27+.54*beam*light*sunlit*sunDepth;
   }
   c+=vec3(.11,.18,.13)*net;`)
@@ -24,6 +25,11 @@
   }
   foam*=mix`)
  .replace('vec3 bed=texture2D(bedView,st-delta).rgb;',`
+  // Refract the view ray at an air-water interface and trace it to the bed.
+  vec3 transmitted=refract(-ray,norm,.752);
+  vec2 hitShift=depth*(transmitted.xz/max(.24,-transmitted.y)+ray.xz/max(.24,ray.y));
+  vec2 offset=(mat3(viewMatrix)*vec3(hitShift.x,0.,hitShift.y)).xy;
+  delta=mix(delta,-clamp(offset,vec2(-.52),vec2(.52))*vec2(pixelSize.x/pixelSize.y,1.)*.071,.66);
   // Soften the displacement beside a shallow lip and near the screen edge.
   vec2 edgeDist=min(st,1.-st);
   delta*=smoothstep(.0,.026,min(edgeDist.x,edgeDist.y))*smoothstep(.01,.16,depth);
@@ -35,6 +41,9 @@
   float whorl=sin(8.*dot(p,turn)+sin(7.*p.x+t)+t*1.21);
   uv+=turn*.073*whorl*surf;
   float wake=foamNoise;`)
+ mat.fragmentShader=mat.fragmentShader.replace('linearColor=mix(bed,linearColor,opacity);',`
+  float offshore=tidal*smoothstep(6.7,7.77,max(abs(p.x),abs(p.y)));
+  linearColor=mix(bed,linearColor,mix(opacity,1.,offshore));`)
  mat.needsUpdate=true
 }
 // A single instanced draw for the paired wings above the island plants.

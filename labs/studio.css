@@ -21,3 +21,8 @@ body.immersiveStudio #studioBack {display:block;position:fixed;bottom:max(15px,e
 .studio summary {padding:4px 0}
 #help .studio button,#book .studio button {height:auto;white-space:normal;padding:9px;line-height:1.35}
 #help .studio #immerse,#book .studio #immerse {background:#216459;color:#fff}
+.studio label {display:flex;align-items:center;justify-content:space-between;margin:12px 0;gap:8px;font-size:13px}
+.studio input[type=range] {max-width:45%;accent-color:#216459}
+#quickNext:not([hidden]) {display:flex;position:fixed;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 12px);background:#fff8e9;box-shadow:0 6px 26px #16232340;border-radius:22px;z-index:25;padding:4px}
+#quickNext button {min-height:44px;background:transparent;color:#22534b;font:600 13px system-ui;padding:6px 8px}
+#gpuCanvas {touch-action:none}

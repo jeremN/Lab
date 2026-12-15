@@ -6,8 +6,35 @@ const surfNext=(()=>{
  const spray=new T.Points(geometry,new T.PointsMaterial({color:0xf2ffff,transparent:true,opacity:.76,size:.026,depthWrite:false}))
  spray.frustumCulled=false;spray.visible=false;scene.add(spray)
  const advected=new Float32Array(N*N),trail=new Float32Array(N*N)
- let cursor=0
+ // One sheet per spilling edge. Flux sign selects the upstream cell.
+ const strips=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(320*6*3),3)
+ strips.setAttribute('position',positions);strips.setDrawRange(0,0)
+ const falls=new T.Mesh(strips,new T.MeshBasicMaterial({color:0xb5f8ee,opacity:.63,transparent:true,side:T.DoubleSide,depthWrite:false}))
+ falls.frustumCulled=false;scene.add(falls)
+ let cursor=0,used=0
+ function spillEdge(i,k,q){
+  if(used>=positions.count||Math.abs(q)<.001||sea.blocked[i]||sea.blocked[i+k])return
+  const a=q>0?i:i+k,b=q>0?i+k:i
+  const top=heights[a]+sea.depth[a],bottom=heights[b]+sea.depth[b]
+  if(top-bottom<.125||sea.depth[a]<.003)return
+  const side=Math.sign(q),dx=k===1?side:0,dz=k===N?side:0
+  const x=a%N*step-8,z=Math.floor(a/N)*step-8
+  const width=Math.min(.052,.012+Math.abs(q)*3)
+  for(const [low,s] of [[0,-1],[0,1],[1,-1],[1,-1],[0,1],[1,1]]){
+   const f=low?.116:.012
+   positions.setXYZ(used++,x+dx*f+s*width*dz,low?bottom+.012:top+.015,z+dz*f-s*width*dx)
+  }
+  froth.array[b]=Math.max(.82,froth.array[b])
+ }
+
  function breakers(dt){
+  used=0
+  if(graphics.level>0)for(let i=N*(sea.margin+1);i<N*(N-sea.margin-1);i++){
+   if(i%N===N-1)continue
+   spillEdge(i,1,sea.east[i]);spillEdge(i,N,sea.south[i])
+  }
+  strips.setDrawRange(0,used);falls.visible=used>0
+  if(used)positions.needsUpdate=true
   advected.set(froth.array)
   const decay=Math.exp(-dt*1.35)
   if(sea.waveTime===0&&!sea.pulse)trail.fill(0)
@@ -22,9 +49,10 @@ const surfNext=(()=>{
    const steep=hypot(swellShape.getX(i),swellShape.getY(i))
    const spill=clamp(speed*33+rise*.24-.14,0,1)*clamp(steep*2+.24-h*.52,0,1)
    const curl=(sea.south[i+1]-sea.south[i-1]-sea.east[i+N]+sea.east[i-N])
-   const mix=clamp(curl*12,-.78,.78)
+   const bank=(sea.blocked[i+1]-sea.blocked[i-1])*u+(sea.blocked[i+N]-sea.blocked[i-N])*v
+   const mix=clamp(curl*12+bank*15,-.78,.78)
    const incoming=height(x-clamp((u-v*mix)*dt*35,-.16,.16),z-clamp((v+u*mix)*dt*35,-.16,.16),advected)
-   trail[i]=Math.max(trail[i]*decay,clamp(Math.abs(curl)*7,0,1))
+   trail[i]=Math.max(trail[i]*decay,clamp(Math.abs(curl)*7+Math.abs(bank)*23,0,1))
    const reflux=Math.max(0,-rise)*steep*clamp(1-h/.42,0,1)
    const foam=Math.min(.83,.57*trail[i]+.37*reflux)
    froth.array[i]=Math.max(advected[i],foam,spill,incoming*.78+previousWave.getZ(i)*.22-dt*.17,previousWave.getZ(i)-dt*(.24+h*.33))

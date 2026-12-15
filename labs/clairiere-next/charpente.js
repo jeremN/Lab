@@ -8,7 +8,7 @@ const craft=(()=>{
    const rows=o.faces?.[edge]==='Pierre'?Math.floor(o.h/.194):2
    district.stones(span,rows,(o.x*41123+o.z*2737+edge*349)|0,(x,y,w,h,d,a)=>{
     const u=x*c+(r+.073)*s,v=(r+.073)*c-x*s
-    if(overlap(o,u,v,y)||atLanding(o,u,v)||o.arch&&!side&&abs(x)<.79)return
+    if(overlap(o,u,v,y)||atLanding(o,u,v)||o.arch&&!side&&abs(u-(o.passage||0))<.79)return
     const tone=color.set(tint).multiplyScalar(.92+a*6+.08*sin(x*3+y*11)).getHex()
     block(tone,u,y,v,w,h,d,a,k)
    })
@@ -25,7 +25,13 @@ const craft=(()=>{
     if(skew>.02)continue
     const [u,v]=relativeTo(o,q.x,q.z),turn=abs(sin(angle))>.5
     const x=abs(u)-(o.w+(turn?q.d:q.w))/2,z=abs(v)-(o.d+(turn?q.w:q.d))/2
-    if(x>0&&x<.23&&z<-.5){
+    if(!turn&&abs(v)<.19&&abs(x)<.31&&abs(o.d-q.d)<.32&&abs(o.floor+o.h-q.floor-q.h)<.4&&
+       (q.form||'Deux pans')==='Deux pans'&&(o.form||'Deux pans')==='Deux pans'){
+     // Bring almost aligned gables onto one ridge without changing the saved plan.
+     const du=Math.sign(u)*x*.5
+     o.x+=o.c*du+o.s*v;o.z+=o.c*v-o.s*du
+     o.w+=x;o.d=q.d;o.h=q.floor+q.h-o.floor;o.slope=q.slope
+    }else if(x>0&&x<.23&&z<-.5){
      const nudge=Math.sign(u)*x*.5
      o.w+=x;o.x+=o.c*nudge;o.z-=o.s*nudge
     }else if(z>0&&z<.23&&x<-.5){
@@ -89,3 +95,51 @@ const craft=(()=>{
  }
  return {stones,join,framing,tile}
 })()
+
+// Resolve only the rendered shells. Moving a road restores the original door.
+craft.adapt=()=>{
+ const paths=state.items.filter(p=>p.kind==='Chemin'||p.kind==='Pavés')
+ for(const o of volumes){
+  if(o.kind!=='Maison'||o.k||o.lift||o.onTop)continue
+  const rim=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>height(...worldAt(o,x*o.w*.5,z*o.d*.5)))
+  if(max(...rim)-min(...rim)>.85)o.floor=max(.13,min(o.floor,min(...rim)+.36))
+  if(o.h<1.88||o.w<2)continue
+  for(const path of paths){
+   const ends=[null,null]
+   eachEdge(path,(x,z,c,s,len)=>{
+    const [u,v]=relativeTo(o,x,z),[a,b]=relativeTo(o,x+c*len,z+s*len)
+    if(abs(b-v)<.001)return
+    for(const k of [0,1]){
+     const t=((k-.5)*o.d-v)/(b-v)
+     if(t>=0&&t<=1)ends[k]=u+t*(a-u)
+    }
+   })
+   if(ends.some(x=>x==null||abs(x)>o.w/2-.84)||abs(ends[1]-ends[0])>.75)continue
+   o.arch=true;o.passage=(ends[0]+ends[1])/2
+   break
+  }
+ }
+}
+craft.growth=o=>{
+ if(low||o.noIvy||o.kind!=='Maison'||state.season===3)return
+ const age=o.age??.12
+ for(const sign of [-1,1]){
+  const z=sign*(o.d/2+.134),x=(o.w/2-.24)*sign
+  if(overlap(o,x,z,.4)||atLanding(o,x,z))continue
+  for(let i=0;i<5+age*18;i++){
+   const y=.08+i*.115,u=x+sin(i*.79+o.x)*.088
+   if(y>o.h-.12)break
+   box(0x60602c,u,y,z,.021,.153,.022,-.47*cos(i*.79+o.x))
+   const side=i%2?1:-1
+   ball(i%3?0x658047:0x9dab48,u+.065*side,y+.04,z+sign*.026,.109,.068,.071,.62*side)
+   if(i%5===1)ball(state.season===2?0xefaa46:0xf9d1c1,u+.09*side,y+.1,z+sign*.08,.061,.061,.05)
+  }
+  for(let j=0;j<4+age*9;j++){
+   const u=x-sign*j*.13
+   if(o.arch&&abs(u-(o.passage||0))<.8)break
+   const y=height(...worldAt(o,u,z))-o.floor
+   ball(0x74843f,u,y+.015,z,.14,.064,.148)
+   if(j%3===0)ball(0xffdf83,u,y+.134,z+sign*.09,.046,.048,.048)
+  }
+ }
+}

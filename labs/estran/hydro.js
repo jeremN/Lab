@@ -467,7 +467,8 @@ class Shore {
  // with faster abrasion where currents run. Leave still, dry sand alone.
  shore(rain=0,drying=1){
   const {n,bed,depth,east,south,moisture}=this
-  const raining=rain>.001
+  if(this.infiltrate)this.infiltrate(rain,drying)
+  const raining=!this.infiltrate&&rain>.001
   if(raining&&(!this.spill||(this.eroded&&this.spillAge>=10))){
    this.spill=this.drainage()
    this.eroded=false;this.spillAge=0
@@ -480,20 +481,21 @@ class Shore {
     const limit=this.spill[i]===Infinity?bed[i]+.85:this.spill[i]
     depth[i]+=Math.min(.0018*rain,Math.max(0,limit-bed[i]-depth[i]))
    }
-   moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006*drying/(1+this.mud[i]*2),Math.min(.55*rain,moisture[i]+.025))
+   if(!this.infiltrate)moisture[i]=depth[i]>.003?1:Math.max(0,moisture[i]-.006*drying/(1+this.mud[i]*2),Math.min(.55*rain,moisture[i]+.025))
    if(this.compaction[i]>0){
     const wear=depth[i]>.025?.018:moisture[i]<.12?.002*drying:0
     this.compaction[i]=Math.max(0,this.compaction[i]-wear)
    }
    if(this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
-   if(this.loose&&depth[i]<.003){
+   if(this.loose&&depth[i]<(this.infiltrate ? .085 : .003)){
     // Moist grains support steeper slopes. Transfer to the lowest free
     // neighbour, preserving sand volume and leaving wall foundations intact.
     let low=i
     for(const k of [i-1,i+1,i-n,i+n]){
      if(!this.blocked[k]&&bed[k]<bed[low])low=k
     }
-    const excess=bed[i]-bed[low]-(.079+.12*moisture[i]*(1-.86*this.mud[i])+.23*this.compaction[i])
+    const cohesion=this.infiltrate?4*moisture[i]*(1-moisture[i]):moisture[i]
+    const excess=bed[i]-bed[low]-(.079+.12*cohesion*(1-.86*this.mud[i])+.23*this.compaction[i])
     if(excess>.0001){
      const slide=Math.min(.012,excess*.24)
      bed[i]-=slide;bed[low]+=slide
