@@ -11,6 +11,35 @@ def serve(route):
     else:
         route.fulfill(status=404)
 
+def two_fingers(t):
+    cdp=t.context.new_cdp_session(t)
+    cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
+    def touch(what,*points):
+        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+what,touchPoints=[
+            dict(x=x,y=y,id=i+1) for i,(x,y) in enumerate(points)]))
+    touch('Start',(360,310))
+    touch('Move',(390,330))
+    touch('Start',(390,330),(510,330))
+    touch('Move',(405,290),(580,360))
+    touch('End')
+    assert not t.evaluate("document.querySelector('#strokePreview polyline').points.length")
+    cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
+    cdp.detach()
+
+def trace(t,kind,changed,restored):
+    t.select_option('#gpuTool',kind)
+    t.mouse.move(368,354)
+    t.mouse.down()
+    t.mouse.move(512,373,steps=6)
+    assert t.evaluate("document.querySelector('#strokePreview polyline').points.length>2")
+    t.mouse.up()
+    assert t.evaluate(changed)
+    for button,check in [('Undo',restored),('Redo',changed),('Undo',restored)]:
+        t.evaluate(f"document.querySelector('#gpu{button}').click()")
+        assert t.evaluate(check)
+    two_fingers(t)
+    assert t.evaluate(restored)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=which('chromium'),
             args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
@@ -38,6 +67,8 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            E("window.initialPaths=state.items.length")
+            trace(t,'Chemin',"state.items.length===initialPaths+1&&state.items.at(-1).points.length>2","state.items.length===initialPaths")
             E('window.oldTime=state.time;window.oldCycle=state.cycle;state.cycle=true')
             before=E('state.items.length')
             E("document.querySelector('#gpuTool').value='Tour'")
@@ -133,6 +164,8 @@ with sync_playwright() as p:
             assert E("objects.length===1")
             E("document.querySelector('#gpuUndo').click()")
             assert E("objects.length===0")
+            E("window.startGround=heights.slice()")
+            trace(t,'add',"heights.some((h,i)=>h>startGround[i])","heights.every((h,i)=>h===startGround[i])")
             E("window.startTick=ticks;tick(2000)")
             t.wait_for_function('ticks>window.startTick',polling=80)
             t.wait_for_timeout(650)

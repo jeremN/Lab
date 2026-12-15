@@ -1,4 +1,4 @@
-# Clairière Next 2.0 · Les rives du bourg
+# Clairière Next 2.1 · Les rives du bourg
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -27,7 +27,11 @@ Active **Brume** pour voir la lumière traverser les nappes basses dans les prof
 
 **Ajuster → Forme** permet de cintrer la toiture, de la tordre ou de l’incliner, de modifier les façades et de régler l’encorbellement. Les découpes des tuiles suivent les toits voisins. Le calcul de lumière indirecte tient compte de la hauteur locale des pans. En WebGL, le bois, les enduits et la terre cuite reçoivent des nuances procédurales. Survole les herbes ou traverse-les en promenade. Essaie **Saisons et lumière → Ciel → Neige**.
 
-**Mon carnet → Atelier WebGPU** ouvre un éditeur expérimental. Glisse pour tourner, pince pour zoomer. Sélectionne une pièce, règle sa rotation, puis touche le sol. Pour déplacer une pièce, touche-la puis touche sa destination. Les animaux restent animés. La vue reprend la mise au point et le flou du carnet. Ferme-la pour retrouver les tracés, les matériaux détaillés et tous les outils WebGL.
+**Mon carnet → Atelier WebGPU** ouvre un éditeur expérimental. Glisse pour tourner, pince pour zoomer. Sélectionne une pièce, règle sa rotation, puis touche le sol. Pour déplacer une pièce, touche-la puis touche sa destination. Les animaux restent animés. La vue reprend la mise au point et le flou du carnet. Ferme-la pour retrouver les matériaux détaillés et tous les outils WebGL.
+
+Dans l’atelier WebGPU, glisse avec deux doigts pour déplacer la carte, pince pour zoomer autour du milieu du geste et pivote pour tourner. À la souris, déplace la carte avec le bouton droit ou Maj + glisser. La molette zoome autour du pointeur. Avec **Caméra**, un doigt ou le bouton gauche fait tourner la vue.
+
+Avec **Chemin**, **Pavés** ou **Ruisseau**, dessine directement sur le terrain. Pour un ruisseau, commence en amont. Le trait en pointillés est validé au relâchement. Pose un deuxième doigt pour abandonner le trait et naviguer. **Annuler** et **Rétablir** agissent sur un geste entier.
 
 Le moteur natif charge les géométries une fois, produit une carte d’ombres, un reflet sur le plan de l’eau et une passe de couleur et profondeur. La dernière passe applique ombres de contact, lumière et profondeur de champ. Sur les adaptateurs logiciels, il transfère l’image calculée à un canevas 2D pour éviter les incompatibilités de présentation. La fermeture libère les ressources de la vue.
 

@@ -70,11 +70,18 @@ window.archSand=(()=>{
   build()
  }
  function stroke(a,b,steps,radius,level,adding){
+  strokePath([a,b],radius,level,adding,steps)
+ }
+ function strokePath(points,radius,level,adding,steps){
   batchCells=mesh?.userData.cells||0
   let changed=false
-  for(let k=1;k<=steps;k++){
-   const x=a.x+(b.x-a.x)*k/steps,z=a.z+(b.z-a.z)*k/steps
-   if(sculpt(x,z,radius,level,adding,true))changed=true
+  for(let i=steps?1:0;i<points.length;i++){
+   const a=points[i-1]||points[i],b=points[i]
+   const n=steps||Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(.48*radius)))
+   for(let k=1;k<=n;k++){
+    const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n
+    if(sculpt(x,z,radius,level,adding,true))changed=true
+   }
   }
   if(changed)refresh()
  }
@@ -288,5 +295,5 @@ window.archSand=(()=>{
   if(keep.length!==parts.length){build();sea.erosion=true;sea.loose=true;controls()}
   return keep
  }
- return {stroke,sculpt,convert,get revision(){return revision},cast,dump,load,check,tick,ready,get mesh(){return mesh}}
+ return {strokePath,stroke,sculpt,convert,get revision(){return revision},cast,dump,load,check,tick,ready,get mesh(){return mesh}}
 })()

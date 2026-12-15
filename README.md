@@ -6,11 +6,17 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Versions expérimentales Next
 
-[Clairière Next 2.0](labs/clairiere-next/index.html) · [Estran Next 2.0](labs/estran-next/index.html)
+[Clairière Next 2.1](labs/clairiere-next/index.html) · [Estran Next 2.1](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 2.0](labs/clairiere-next/README.md) et [Estran Next 2.0](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 2.1](labs/clairiere-next/README.md) et [Estran Next 2.1](labs/estran-next/README.md).
 
 Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
+
+### Gestes dans l’atelier WebGPU
+
+Dans l’atelier WebGPU, glisse avec deux doigts pour déplacer la carte, pince pour zoomer autour du milieu du geste et pivote pour tourner. À la souris, déplace la carte avec le bouton droit ou Maj + glisser. La molette zoome autour du pointeur. Avec **Caméra**, un doigt ou le bouton gauche fait tourner la vue.
+
+Trace un chemin, des pavés ou un ruisseau sur Clairière. Sur Estran, fais glisser les outils de sable. Le trait est validé quand tu relâches le doigt. Un deuxième doigt annule le geste en cours. Les deux flèches permettent d’annuler ou de rétablir un tracé entier.
 
 ### Affichage et installation
 

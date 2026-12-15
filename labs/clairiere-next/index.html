@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
-<title>Clairière Next 2.0 · Les rives du bourg</title>
+<title>Clairière Next 2.1 · Les rives du bourg</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
@@ -15,7 +15,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 #nativeView button{min-width:36px}
 </style><link rel="stylesheet" href="../studio.css"></head><body>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 2.0</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 2.1</small></i></a>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
 <footer>
@@ -97,8 +97,8 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <nav><button id="farther" aria-label="Éloigner">−</button><button id="closer" aria-label="Rapprocher">+</button>
 <span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au village">×</button></form></nav>
 <div id="gpuTools"><select aria-label="Outil de construction" id="gpuTool">
-<option>Caméra</option><option>Maison</option><option>Tour</option><option>Arbre</option><option>Mouton</option><option>Déplacer</option><option>Retirer</option></select>
-<button id="gpuRotate" aria-label="Tourner la prochaine pièce">↻ 0°</button><button id="gpuUndo">Annuler</button></div></dialog>
+<option>Caméra</option><option>Chemin</option><option>Pavés</option><option>Ruisseau</option><option>Maison</option><option>Tour</option><option>Arbre</option><option>Mouton</option><option>Déplacer</option><option>Retirer</option></select>
+<button id="gpuRotate" aria-label="Tourner la prochaine pièce">↻ 0°</button><button id="gpuUndo">Annuler</button><button id="gpuRedo" aria-label="Rétablir">Rétablir</button></div></dialog>
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
 <script src="../clairiere/three.min.js"></script><script src="../clairiere/icons.js"></script><script src="../clairiere/rendement.js"></script><script src="../clairiere/world.js"></script><script src="../clairiere/painting.js"></script><script src="../clairiere/finitions.js"></script><script src="../clairiere/noues.js"></script><script src="../clairiere/build.js"></script><script src="../clairiere/moulins.js"></script><script src="../clairiere/atelier.js"></script><script src="../clairiere/carnet.js"></script><script src="../clairiere/courbes.js"></script><script src="../clairiere/architecture.js"></script><script src="../clairiere/edition.js"></script><script src="../clairiere/voyages.js"></script><script src="../clairiere/saisons.js"></script><script src="../clairiere/rivieres.js"></script><script src="../clairiere/vallon.js"></script><script src="../clairiere/atlas.js"></script><script src="../clairiere/navigation.js"></script><script src="../clairiere/troupeau.js"></script><script src="charpente.js"></script><script src="parcel.js"></script><script src="../clairiere/game.js"></script>
-<script src="prairie.js"></script><script src="village.js"></script><script src="lumiere.js"></script><script src="pigments.js"></script><script src="alley.js"></script><script src="valley.js"></script><script src="../next.js"></script><script src="panorama.js"></script><script src="../studio.js"></script><script src="../camera-next.js"></script><script src="../engine.js"></script></body></html>
+<script src="prairie.js"></script><script src="village.js"></script><script src="lumiere.js"></script><script src="pigments.js"></script><script src="alley.js"></script><script src="valley.js"></script><script src="../next.js"></script><script src="../gestures.js"></script><script src="panorama.js"></script><script src="../studio.js"></script><script src="../camera-next.js"></script><script src="../engine.js"></script></body></html>

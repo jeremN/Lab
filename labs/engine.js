@@ -36,6 +36,7 @@ window.engine20=(()=>{
  back.innerHTML=ink('tools')+'<span>Tous les outils</span>'
  back.title='Éditeur complet WebGL'
  $('#gpuUndo').innerHTML=ink('undo')
+ $('#gpuRedo').innerHTML=ink('undo')
  $('#gpuUndo').setAttribute('aria-label','Annuler')
  $('#gpuRotate').insertAdjacentHTML('afterbegin',ink('rotate'))
  const view=$('#nativeView')

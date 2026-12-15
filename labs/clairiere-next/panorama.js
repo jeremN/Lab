@@ -172,7 +172,7 @@ const gpuView=(()=>{
    }
    illuminate()
    let output,readback,stride,image,lastLight=0
-   let turn=yaw,angle=pitch,span=beach?max(5.5,5.4*innerHeight/innerWidth):camera.top,drag=null,views=[],post,shade=true,last=0
+   let turn=yaw,angle=pitch,span=beach?max(5.5,5.4*innerHeight/innerWidth):camera.top,views=[],post,shade=true,last=0
    const constrained=navigator.deviceMemory<=4||navigator.connection?.saveData
    let scale=1,period=0,samples=0
    function resizeView(){
@@ -191,29 +191,90 @@ const gpuView=(()=>{
     post=bind(finish,{0:source[0],4:filter,5:views[0].createView(),6:views[1].createView(),7:views[2].createView(),8:paths.createView()})
    }
    resizeView()
-   const pointers=new Map()
-   const pinch=()=>{const [a,b]=pointers.values();return hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-   let tap=null,rotation=0,chosen=null
+   let [centerU,centerV]=sceneCenter()
+   const plane=new T.Plane(new T.Vector3(0,1,0),0)
+   function updateView(){
+    const aspect=screen.width/screen.height
+    Object.assign(view,{left:-span*aspect,right:span*aspect,top:span,bottom:-span})
+    view.position.set(centerU+46*sin(turn)*cos(angle),1.2+46*sin(angle),centerV+46*cos(turn)*cos(angle))
+    view.lookAt(centerU,1.2,centerV);view.updateProjectionMatrix();view.updateMatrixWorld()
+   }
+   function pointAt(x,y,flat=false){
+    ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),view)
+    return flat?ray.ray.intersectPlane(plane,new T.Vector3()):ray.intersectObject(ground)[0]?.point
+   }
+   function move(dx,dz){
+    const limit=beach?8:18
+    centerU=clamp(centerU+dx,-limit,limit);centerV=clamp(centerV+dz,-limit,limit)
+    updateView()
+   }
+   function orbit(dx,dy,ratio){
+    turn+=dx;angle=clamp(angle+dy,.24,1.35);span=clamp(span*ratio,2,30)
+    updateView()
+   }
+   updateView()
+   let rotation=0,chosen=null
    {
     const select=$('#gpuTool'),rotate=$('#gpuRotate')
-    select.value='Caméra';rotate.innerHTML=rotate.querySelector('svg').outerHTML+'0°'
+    const draws=()=> (beach?['dig','add','tamp']:['Chemin','Pavés','Ruisseau']).includes(select.value)
+    select.value='Caméra';rotate.hidden=true;rotate.innerHTML=rotate.querySelector('svg').outerHTML+'0°'
     rotate.onclick=()=>{rotation=(rotation+30)%360;rotate.innerHTML=rotate.querySelector('svg').outerHTML+rotation+'°'}
-    select.onchange=()=>{chosen=null;status.textContent=select.value==='Caméra'?'Glisse pour tourner':'Touche le sol · '+select.value}
-    $('#gpuUndo').onclick=()=>{chosen=null;if(beach)travel(undo,redo);else travel(past,future);revise=true}
-    screen.onpointerup=e=>{
-     if(!tap||tap.pointerId!==e.pointerId||select.value==='Caméra'||hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>7)return
-     const pointer=new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
-     ray.setFromCamera(pointer,view)
-     const point=ray.intersectObject(ground)[0]?.point
+    select.onchange=()=>{
+     chosen=null
+     rotate.hidden=draws()||['Caméra','wave','Retirer','Déplacer','Mouton','Arbre'].includes(select.value)
+     status.textContent=draws()?'Glisse pour tracer':select.value==='Caméra'?'Deux doigts pour déplacer':'Touche le sol'
+    }
+    function history(back){
+     chosen=null
+     const [a,b]=beach?[undo,redo]:[past,future]
+     if(back)travel(a,b);else travel(b,a)
+     revise=true
+    }
+    $('#gpuUndo').onclick=()=>history(true)
+    $('#gpuRedo').onclick=()=>history(false)
+    function stroke(samples){
+     const points=[],k=select.value
+     for(const e of samples){
+      const p=pointAt(e.clientX,e.clientY)
+      if(!p||(beach?abs(p.x)>7.8||abs(p.z)>7.8-sea.margin*step:!inside(p.x,p.z))){
+       status.textContent='Trace à l’intérieur de la carte';return
+      }
+      const prev=points.at(-1)
+      if(!prev||hypot(p.x-prev.x,p.z-prev.z)>(beach?.12*size:.28))points.push(p)
+     }
+     if(beach){
+      const before=snapshot()
+      physics.invalidate()
+      if($('#volumeBrush').checked&&k!=='tamp'){
+       archSand.strokePath(points,.39*size,Number($('#cutLevel').value)/8,k==='add')
+      }else{
+       brush(points[0],k)
+       for(let j=1;j<points.length;j++){
+        const a=points[j-1],b=points[j],n=Math.ceil(hypot(a.x-b.x,a.z-b.z)/(.19*size))
+        for(let i=1;i<=n;i++)brush({x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n},k)
+       }
+      }
+      archSand.check();updateGround();follow();remember(before);requestDraw()
+     }else{
+      if(points.length<2){status.textContent='Glisse pour tracer';return}
+      const before=JSON.stringify(state)
+      state.items.push({kind:k,w:k==='Ruisseau'?1:1.15,points:points.map(p=>[p.x,p.z])})
+      rebuild();record(before)
+     }
+     revise=true;status.textContent='Tracé terminé'
+    }
+    session.cleanup=mapGestures(screen,(x,y)=>pointAt(x,y,true),move,orbit,draws,commit,()=>{chosen=null})
+    function commit(e,samples){
+     if(draws()){stroke(samples||[e]);return}
+     if(select.value==='Caméra')return
+     const point=pointAt(e.clientX,e.clientY)
      if(!point)return
      if(beach){
       const {x,z}=point,k=select.value
       if(abs(x)>7.8||abs(z)>7.8-sea.margin*step)return
       const old=snapshot()
       if(k==='wave'){sea.launchWave(Number($('#waveSize').value)||2)}
-      else if(['dig','add','tamp'].includes(k)){
-       brush(point,k);archSand.check();updateGround();follow()
-      }else{
+      else{
        objects.push(...archSand.convert([{kind:k,x,z,size,angle:rotation*Math.PI/180,len:k==='wall'?1.8:0}]))
        rebuild()
       }
@@ -242,21 +303,6 @@ const gpuView=(()=>{
      rebuild();record(before);revise=true
     }
    }
-   screen.onpointerdown=e=>{tap=pointers.size?null:e;screen.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);drag=e}
-   screen.onpointermove=e=>{
-    if(!pointers.has(e.pointerId))return
-    if(pointers.size===2){
-     const length=pinch()
-     pointers.set(e.pointerId,e)
-     span=clamp(span*max(length,4)/max(pinch(),4),2,30)
-     return
-    }
-    pointers.set(e.pointerId,e)
-    if(drag?.pointerId!==e.pointerId)return
-    turn-=(e.clientX-drag.clientX)*.009;angle=clamp(angle+(e.clientY-drag.clientY)*.008,.24,1.35);drag=e
-   }
-   screen.onlostpointercapture=e=>{pointers.delete(e.pointerId);drag=pointers.values().next().value}
-   screen.onwheel=e=>{e.preventDefault();span=clamp(span*Math.exp(e.deltaY*.0012),2,30)}
    $('#closer').onclick=()=>span=max(2,span*.82)
    $('#farther').onclick=()=>span=min(30,span*1.22)
    const draw=now=>renderFrame(now).catch(e=>{
@@ -278,7 +324,6 @@ const gpuView=(()=>{
     const delta=min(.1,(now-last)/1000)
     last=now
     if(abs(screen.width/screen.height-innerWidth/innerHeight)>.01)resizeView()
-    const [centerU,centerV]=sceneCenter()
     const time=still.matches?0:now*.001
     if(beach){
      if(lastBatch!==beachBatches()[0]||lastVault!==archSand.mesh||lastCount!==archSand.revision)revise=true
@@ -331,10 +376,7 @@ const gpuView=(()=>{
      }
      device.queue.writeBuffer(buffer,0,data)
     }
-    const aspect=screen.width/screen.height
-    Object.assign(view,{left:-span*aspect,right:span*aspect,top:span,bottom:-span})
-    view.position.set(centerU+46*sin(turn)*cos(angle),1.2+46*sin(angle),centerV+46*cos(turn)*cos(angle))
-    view.lookAt(centerU,1.2,centerV);view.updateProjectionMatrix();view.updateMatrixWorld()
+    updateView()
     stateData.set(pv.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).elements)
     stateData.set(pv.invert().elements,16)
     stateData.set(beach?[time,46,.55,sea.level]:[time,46+Number($('#focus').value),Number($('#blur').value),max(.15,abs(state.time-12)/7)],52)
@@ -379,9 +421,9 @@ const gpuView=(()=>{
   const session=current;current=null
   if(session){
    cancelAnimationFrame(session.id);session.context?.unconfigure();session.device?.destroy()
-   screen.onpointerdown=screen.onpointermove=screen.onlostpointercapture=screen.onwheel=null
+   session.cleanup?.()
    $('#closer').onclick=$('#farther').onclick=null
-   screen.onpointerup=null
+   $('#gpuRedo').onclick=null
    $('#gpuTool').onchange=$('#gpuRotate').onclick=$('#gpuUndo').onclick=null
    if(beach)requestDraw()
    else dirty=true

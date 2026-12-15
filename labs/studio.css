@@ -41,3 +41,8 @@ body.immersiveStudio #studioBack {display:block;position:fixed;bottom:max(15px,e
 #nativeView #gpuTools select {max-width:40vw}
 #nativeView #gpuState {font:600 12px system-ui;max-width:38vw}
 @media(max-width:440px){#nativeView nav form button{padding:5px;font-size:12px}#nativeView nav form button svg{display:none}#nativeView nav{padding:5px}}
+#nativeView #gpuRedo svg{transform:scaleX(-1);margin:0}
+#nativeView #gpuRotate[hidden]{display:none}
+#nativeView #gpuTools select{min-width:0}
+#strokePreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#strokePreview polyline{fill:none;stroke:#fff9de;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 7;filter:drop-shadow(0 1px 2px #184941)}

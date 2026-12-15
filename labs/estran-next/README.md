@@ -1,4 +1,4 @@
-# Estran Next 2.0 · Atelier des courants
+# Estran Next 2.1 · Atelier des courants
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -32,7 +32,11 @@ Un worker pilote le calcul WebGPU. Le programme WGSL calcule les débits entre c
 
 Les scènes qui utilisent les sources ou les conduites du solveur basculent sur le processeur, tout comme les appareils sans WebGPU. Le paramètre `?gpu=0` force ce choix au démarrage. Les deux modèles d’érosion diffèrent et peuvent produire des plages différentes. L’éditeur et les sauvegardes gardent 161 × 161 cellules. Le worker calcule sur 161² ou 321² selon le profil et le test initial. Cinématique permet 513² sur les configurations disposant de ressources suffisantes. La résolution baisse après plusieurs lots de calcul trop lents. Le menu indique la taille active sous **Simulation**. Le retour sur la grille d’édition fait la moyenne des cellules fines. Les détails inférieurs à la taille d’une cellule d’édition sont donc perdus après une modification ou un rechargement. Les transferts de données entre WebGPU et WebGL ont un coût qui dépend de l’appareil.
 
-**Ma plage → Atelier WebGPU** conserve la simulation active si le jeu tourne. Choisis un outil et touche le terrain pour creuser, ajouter, tasser, placer des tours, des murs ou des arches, ou déclencher une vague. La rotation et l’annulation sont disponibles. La vue native reprend la profondeur et le courant du solveur. Ferme-la pour retrouver les tracés continus et tous les effets du rendu WebGL.
+**Ma plage → Atelier WebGPU** conserve la simulation active si le jeu tourne. Choisis un outil et touche le terrain pour creuser, ajouter, tasser, placer des tours, des murs ou des arches, ou déclencher une vague. La rotation et l’annulation sont disponibles. La vue native reprend la profondeur et le courant du solveur. Ferme-la pour retrouver tous les effets du rendu WebGL.
+
+Dans l’atelier WebGPU, glisse avec deux doigts pour déplacer la carte, pince pour zoomer autour du milieu du geste et pivote pour tourner. À la souris, déplace la carte avec le bouton droit ou Maj + glisser. La molette zoome autour du pointeur. Avec **Caméra**, un doigt ou le bouton gauche fait tourner la vue.
+
+Avec **Creuser**, **Ajouter** ou **Tasser**, touche un point ou dessine directement sur la plage. Le trait en pointillés est validé au relâchement. Pose un deuxième doigt pour abandonner le trait et naviguer. **Annuler** et **Rétablir** agissent sur un geste entier.
 
 Le rendu Three.js de l’éditeur reste en WebGL. Les effets de réfraction, d’écume et de lumière sur le fond sont calculés dans le shader de surface. Ils ne modifient pas le volume d’eau.
 

@@ -1,4 +1,4 @@
-const revision='793a2e88c8d1357f'
+const revision='5b9011be8a7b7f3f'
 const assets=[
  "../camera-next.js",
  "../clairiere-next/panorama.js",
@@ -28,6 +28,7 @@ const assets=[
  "../estran/three.min.js",
  "../estran/wildlife.js",
  "../estran/workshop.js",
+ "../gestures.js",
  "../next.js",
  "../studio.css",
  "../studio.js",
