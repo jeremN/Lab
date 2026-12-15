@@ -129,7 +129,7 @@ function shoreBoard(kind='bare'){
   h[i]=clamp(d*.41,-1.06,dune)
  }
  const add=(kind,x,z,size,angle=0)=>items.push({kind,x,z,size,angle})
- if(kind!=='bare'){
+ if(kind!=='bare'&&kind!=='compact'){
   for(let i=0;i<11;i++){
    const x=-7.18+i*.9,z=-5.25+.25*sin(i)
    if(height(x,z,h)>.2)add('bluff',x,z,1.04+.26*cos(i*1.14),i*.56)
@@ -159,7 +159,7 @@ function shoreBoard(kind='bare'){
    }
   }
  }
- return {h,items,board:{margin:20,tint:'sand',background:'#bfa58e',diorama:true},
+ return {h,items,board:{margin:kind==='compact'?40:20,tint:'sand',background:'#bfa58e',diorama:true},
   coast:'lagoon',look:{water:'postcard'},water:{mode:'hold',erosion:false,waves:.07,direction:'east'}}
 }
 function gardenProp(g,kind,m){

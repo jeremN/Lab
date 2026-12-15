@@ -126,12 +126,13 @@ function createLibrary(){
   notice.textContent=message
   if(explore){
    notice.textContent='Pars du sable nu ou ouvre un paysage à modifier. Annuler restaure ta plage.'
-   for(const [kind,label] of [['bare','Plage libre'],['garden','Jardin des lanternes'],['delta','Rivière des pins'],['inlet','Baie ouverte']]){
+   for(const [kind,label] of [['bare','Plage libre'],['compact','Plage compacte · 16 × 8'],['garden','Jardin des lanternes'],['delta','Rivière des pins'],['inlet','Baie ouverte']]){
     const state=shoreBoard(kind)
     card(label,mapThumbnail(state.h),()=>{
      load(state,label)
-     if(kind==='bare')$('#freehand').checked=true
-     choose(kind==='bare'?'ditch':'rake')
+     const blank=kind==='bare'||kind==='compact'
+     if(blank)$('#freehand').checked=true
+     choose(blank?'ditch':'rake')
     })
    }
    layouts.forEach(([label,shape],i)=>{

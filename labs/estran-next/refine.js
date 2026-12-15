@@ -10,7 +10,7 @@ function subdivide(source,n){
  fine.setBounds(starts[source.margin],source.eastOnly)
  Object.assign(fine,source.settings(),{pulse:source.pulse,live:source.live})
  const slopes=(a,b,c)=>Math.sign(c-a)*Math.max(0,Math.min(Math.abs(c-b),Math.abs(b-a)))*((b-a)*(c-b)>0?1:0)
- for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+ for(let z=fine.margin;z<n-fine.margin;z++)for(let x=0;x<n;x++){
   const i=z*n+x,u=index[x],v=index[z],k=owner[i]=v*width+u
   const w=starts[u+1]-starts[u],h=starts[v+1]-starts[v]
   areas[i]=1/(w*h)
@@ -32,9 +32,9 @@ function subdivide(source,n){
   for(const name of Shore.fields){
    sums.fill(0)
    const field=fine[name]
-   for(let i=0;i<cells;i++)sums[owner[i]]+=field[i]
+   for(let i=fine.margin*n;i<cells-fine.margin*n;i++)sums[owner[i]]+=field[i]
    const dest=source[name]
-   for(let j=0;j<width;j++)for(let k=0;k<width;k++){
+   for(let j=source.margin;j<width-source.margin;j++)for(let k=0;k<width;k++){
     dest[j*width+k]=sums[j*width+k]/((starts[j+1]-starts[j])*(starts[k+1]-starts[k]))
    }
   }

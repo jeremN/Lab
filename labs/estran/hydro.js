@@ -455,7 +455,8 @@ class Shore {
  transport(){
   const {bed,depth,east,south,n,blocked,compaction}=this
   const delta=this.deposit??=new Float32Array(bed.length)
-  delta.fill(0)
+  const start=this.margin*n,end=bed.length-start
+  delta.fill(0,start,end)
   let changed=false
   for(let i=(this.margin+1)*n;i<bed.length-(this.margin+1)*n;i++){
    if(depth[i]<.009||depth[i]>.46||blocked[i]||bed[i]<-1.6)continue
@@ -473,7 +474,7 @@ class Shore {
    if(j===i)continue
    delta[i]-=amount;delta[j]+=amount;changed=true
   }
-  if(changed)for(let i=0;i<bed.length;i++)bed[i]+=delta[i]
+  if(changed)for(let i=start;i<end;i++)bed[i]+=delta[i]
   return changed
  }
  // Ten shoreline updates per second. Transfer sediment down the wet bank,

@@ -2,7 +2,7 @@
 importScripts('../estran/hydro.js','refine.js','cycle.js')
 let model,engine,failed=false,refined,adapterDevice,slow=0,ceiling=513
 
-async function setup(n){
+async function setup(n,margin){
  if(!adapterDevice){
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)throw Error('Adaptateur WebGPU indisponible')
@@ -12,7 +12,10 @@ async function setup(n){
  const device=adapterDevice
  const code=await (await fetch('flux.wgsl')).text()
  const module=device.createShaderModule({code})
- const U=GPUBufferUsage,count=n*n
+ // Storage and dispatch cover the playable rectangle only. The editor keeps
+ // square arrays for compatibility with the other board formats and saves.
+ const rows=n-2*margin,base=n*margin
+ const U=GPUBufferUsage,count=n*rows
  const storage=(size,extra=0)=>device.createBuffer({size,usage:U.STORAGE|extra})
  const cells=storage(count*16,U.COPY_DST|U.COPY_SRC),faces=storage(count*8),scaled=storage(count*8)
  const props=storage(count*16,U.COPY_DST),rim=storage(6*4*n*4,U.COPY_DST)
@@ -35,27 +38,27 @@ async function setup(n){
  async function runStep(m,steps,precise,shore){
   if(lastArea!==(m.cellArea||uniformArea)){
    lastArea=m.cellArea||uniformArea
-   device.queue.writeBuffer(areas,0,lastArea)
+   device.queue.writeBuffer(areas,0,m.cellArea?lastArea.subarray(base,base+count):lastArea)
   }
   // Use the canonical tide and pulse clock on a scratch rim. Nothing is
   // committed until the GPU has returned a complete, finite state.
   const tide=Object.create(m)
-  tide.depth=new Float32Array(count);tide.integrate=()=>{}
+  tide.depth=new Float32Array(m.bed.length);tide.integrate=()=>{}
   tide.pulse=m.pulse&&{...m.pulse}
   for(let i=0;i<count;i++){
-   grid[4*i]=m.bed[i];grid[4*i+1]=m.depth[i];grid[4*i+2]=m.east[i];grid[4*i+3]=m.south[i]
-   info[4*i]=m.blocked[i];info[4*i+1]=m.compaction[i];info[4*i+2]=m.moisture[i];info[4*i+3]=-1
+   grid[4*i]=m.bed[base+i];grid[4*i+1]=m.depth[base+i];grid[4*i+2]=m.east[base+i];grid[4*i+3]=m.south[base+i]
+   info[4*i]=m.blocked[base+i];info[4*i+1]=m.compaction[base+i];info[4*i+2]=m.moisture[base+i];info[4*i+3]=-1
   }
-  m.rim.forEach((i,j)=>info[4*i+3]=j)
+  m.rim.forEach((i,j)=>info[4*(i-base)+3]=j)
   const cmd=device.createCommandEncoder(),pass=cmd.beginComputePass()
   const run=name=>{
-   pass.setPipeline(pipelines[name]);pass.dispatchWorkgroups(Math.ceil(n/8),Math.ceil(n/8))
+   pass.setPipeline(pipelines[name]);pass.dispatchWorkgroups(Math.ceil(n/8),Math.ceil(rows/8))
   }
   for(let k=0;k<steps;k++){
    tide.step()
    m.rim.forEach((i,j)=>levels[k*4*n+j]=tide.depth[i])
    const o=64*k
-   args[o]=n;args[o+1]=k*4*n;floats[o+2]=precise?Math.sqrt(m.drag):m.drag
+   args[o+7]=rows;args[o]=n;args[o+1]=k*4*n;floats[o+2]=precise?Math.sqrt(m.drag):m.drag
    floats[o+3]=precise?.5:1;args[o+4]=+m.erosion;args[o+5]=+m.loose;floats[o+6]=Math.max(1,(n-1)/160)
    pass.setBindGroup(0,group,[k*256])
    run('boundary')
@@ -78,14 +81,14 @@ async function setup(n){
   if(!grid.every(Number.isFinite)||failed)throw Error('Calcul interrompu')
   let changed=false
   for(let i=0;i<count;i++){
-   if(m.bed[i]!==grid[4*i])changed=true
-   m.bed[i]=grid[4*i];m.depth[i]=grid[4*i+1];m.east[i]=grid[4*i+2];m.south[i]=grid[4*i+3]
+   if(m.bed[base+i]!==grid[4*i])changed=true
+   m.bed[base+i]=grid[4*i];m.depth[base+i]=grid[4*i+1];m.east[base+i]=grid[4*i+2];m.south[base+i]=grid[4*i+3]
   }
   m.phase=tide.phase;m.pulse=tide.pulse;m.waveTime=tide.waveTime
   if(changed)m.eroded=true
   return changed
  }
- return {run:runStep,n,dispose(){for(const b of [cells,faces,scaled,props,rim,areas,constants,read])b.destroy()}}
+ return {run:runStep,n,margin,dispose(){for(const b of [cells,faces,scaled,props,rim,areas,constants,read])b.destroy()}}
 }
 
 onmessage=async({data})=>{
@@ -100,9 +103,10 @@ onmessage=async({data})=>{
  const plumbed=model.sources.length||model.pipes.length
  const use=!data.cpu&&!failed&&!plumbed
  const n=model.n===161&&[321,513].includes(data.resolution)?Math.min(ceiling,data.resolution):model.n
- if(!use||engine?.n!==n){
+ const margin=Math.round(model.margin*n/model.n)
+ if(!use||engine?.n!==n||engine.margin!==margin){
   engine?.dispose();engine=refined=null
-  if(use)try{engine=await setup(n)}catch(e){failed=true;console.warn(e.message)}
+  if(use)try{engine=await setup(n,margin)}catch(e){failed=true;console.warn(e.message)}
  }
  if(engine&&n!==model.n)refined??=subdivide(model,n)
  const m=refined?.fine||model
@@ -130,7 +134,7 @@ onmessage=async({data})=>{
   slow=ms>steps*22?slow+1:0
   if(slow>=3){ceiling=n===513?321:161;slow=0}
  }
- const backend=done===steps?'WebGPU · Eau et sédiments · '+n+'²':plumbed?'Processeur · Ouvrages hydrauliques':'Processeur · Physique en parallèle'
+ const backend=done===steps?'WebGPU · Eau et sédiments · '+n+(margin?' × '+(n-2*margin):'²'):plumbed?'Processeur · Ouvrages hydrauliques':'Processeur · Physique en parallèle'
  const result=new Float32Array(buffer)
  Shore.fields.forEach((name,i)=>result.set(model[name],i*model.bed.length))
  postMessage({revision,buffer,steps,changed,backend,pulse:model.pulse,phase:model.phase,waveTime:model.waveTime,

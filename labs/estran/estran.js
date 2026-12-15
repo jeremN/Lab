@@ -144,7 +144,7 @@ function updateWater(decay=0){
 }
 function updateGround(decay=0){
  sandSides()
- for(let i=0;i<heights.length;i++)verts.setY(i,heights[i])
+ for(let i=sea.margin*N;i<heights.length-sea.margin*N;i++)verts.setY(i,heights[i])
  verts.needsUpdate=true
  // Central differences on the regular grid avoid iterating every triangle.
  const normals=groundGeom.attributes.normal

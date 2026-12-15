@@ -259,10 +259,11 @@ with sync_playwright() as p:
         assert abs(mass-.55)<1e-5 and leak==0 and error<1e-5
     volume,peak=result[3]
     assert abs(volume-1089.8)<1e-5 and peak<1.8
-    for resolution in [321,513]:
-        mass,leak,backend=t.evaluate("""async resolution=>{
+    for resolution,margin in [(321,0),(513,0),(321,20),(513,40),(161,40)]:
+        mass,leak,backend=t.evaluate("""async ([resolution,margin])=>{
           const worker=new Worker('labs/estran-next/physics-worker.js')
           const n=161,mid=80*n+80,m=new Shore(n,new Float32Array(n*n).fill(1))
+          m.setBounds(margin,true)
           m.depth[mid-1]=.55;m.mode='hold';m.erosion=false
           for(let j=0;j<n;j++)m.blocked[j*n+80]=1
           const r=await new Promise((resolve,reject)=>{
@@ -273,6 +274,8 @@ with sync_playwright() as p:
           worker.terminate()
           const d=new Float32Array(r.buffer,n*n*4,n*n)
           return [d.reduce((a,b)=>a+b),d[mid+1],r.backend]
-        }""",resolution)
+        }""",[resolution,margin])
         assert abs(mass-.55)<1e-5 and leak==0 and str(resolution) in backend,backend
+        if margin:
+            assert str(resolution-2*round(margin*resolution/161)) in backend,backend
     print('OK')

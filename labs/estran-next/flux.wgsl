@@ -1,5 +1,5 @@
 // A unique owner for every face. Positive flux points east or south.
-struct Params { n:u32, rim:u32, drag:f32, dt:f32, erosion:u32, loose:u32, ratio:f32 }
+struct Params { n:u32, rim:u32, drag:f32, dt:f32, erosion:u32, loose:u32, ratio:f32, rows:u32 }
 @group(0) @binding(0) var<storage,read_write> cells:array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> faces:array<vec2f>;
 @group(0) @binding(2) var<storage,read_write> scaled:array<vec2f>;
@@ -9,10 +9,10 @@ struct Params { n:u32, rim:u32, drag:f32, dt:f32, erosion:u32, loose:u32, ratio:
 
 @group(0) @binding(6) var<storage,read> area:array<f32>;
 fn cell(id:vec3u)->u32 {return id.y*p.n+id.x;}
-fn outside(id:vec3u)->bool {return id.x>=p.n||id.y>=p.n;}
+fn outside(id:vec3u)->bool {return id.x>=p.n||id.y>=p.rows;}
 fn edges(i:u32)->vec4u {
  let n=p.n;
- return vec4u(select(i,i+1,i%n<n-1),select(i,i+n,i<n*n-n),
+ return vec4u(select(i,i+1,i%n<n-1),select(i,i+n,i<n*p.rows-n),
               select(i,i-1,i%n>0),select(i,i-n,i>=n));
 }
 @compute @workgroup_size(8,8)
