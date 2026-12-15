@@ -6,7 +6,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Ateliers et jeux
 
-[Sillage](labs/sillage/README.md) propose un duel spatial contre un adversaire piloté par le jeu. Servir le dossier avec HTTP pour les modules JavaScript.
+[Sillage](labs/sillage/README.md) propose un duel spatial, une campagne à embranchements et dix secteurs reliés en exploration continue. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 

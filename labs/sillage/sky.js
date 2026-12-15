@@ -2,6 +2,10 @@ import {random} from './render.js'
 
 // Each sector has one baked, deterministic sky. The same palette lights the hulls.
 export const skies={
+  giant:{light:[.61,.39,.19],rock:[207,132,71],air:[255,195,132]},
+  orbit:{light:[.08,.44,.55],rock:[46,139,194],air:[106,250,231]},
+  flare:{light:[.84,.22,.07],rock:[250,94,29],air:[255,200,83]},
+  well:{light:[.52,.23,.47],rock:[104,62,149],air:[237,147,251]},
   wreck:{light:[.47,.31,.16],rock:[142,106,65],air:[250,203,138]},
   comet:{light:[.073,.45,.37],rock:[33,155,148],air:[85,219,196]},
   relay:{light:[.55,.14,.26],rock:[135,70,100],air:[224,91,131]},
@@ -32,9 +36,9 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
     }
     return sum
   }
-  const radius=Math.max(w*.69,h*.73)
-  const empty=sector==='comet'||sector==='relay'
-  const cx=empty?-radius*2:w*(sector==='duel'?.34:.46)-radius,cy=h*.66
+  const radius=sector==='orbit'?Math.max(w,h)*1.62:Math.max(w*.69,h*.73)
+  const empty=sector==='well'||sector==='comet'||sector==='relay'
+  const cx=sector==='orbit'?w*.34:empty?-radius*2:w*(sector==='duel'?.34:.46)-radius,cy=sector==='orbit'?h*.42+radius:h*.66
   const span=Math.min(w,h)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=x/span,v=y/span,i=(y*w+x)*4
@@ -53,7 +57,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
       const z=Math.sqrt(1-d*d)
       const lon=Math.atan2(a,z),lat=Math.asin(b)
       const t=clouds(lon*4,lat*4,4)
-      const banded=sector==='ice'||sector==='moon'
+      const banded=sector==='giant'||sector==='ice'||sector==='moon'
       const belt=lat*27+lon*4+t*2
       const f=banded?clouds(lon*3,belt,6)+.14*Math.sin(belt*2):
         clouds(lon*7+t*2,lat*8+t,7)+.21*clouds(lon*50,lat*46,4)
@@ -64,6 +68,15 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
       r=6+daylight*(rock[0]+87*haze)
       g=6+daylight*(rock[1]+106*haze)
       l=13+daylight*(rock[2]+115*haze)
+      if(sector==='flare'){
+        const fire=Math.max(.08,.75+f*.79+t*.51)
+        r=255*fire;g=fire*102;l=fire*32
+      }
+      if(sector==='orbit'){
+        const veil=Math.exp(-Math.abs(b+.965+.01*Math.sin(a*33)+.008*t)*120)
+        g+=veil*(68+52*Math.sin(135*a));l+=veil*64
+        if(f>.14&&t>.08&&dust>2.65){r+=154;g+=93;l+=23}
+      }
       if(!banded&&sun<.12&&t>.08&&f>.12&&dust>2.66){
         r+=83;g+=51;l+=12
       }
@@ -71,7 +84,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
       const star=rand()**3*160
       r+=star;g+=star;l+=star
     }
-    const rim=scatter*Math.max(0,.99*a-.45*b)
+    const rim=scatter*(sector==='flare'?2:Math.max(0,.99*a-.45*b))
     im.data[i]=r+rim*air[0];im.data[i+1]=g+rim*air[1];im.data[i+2]=l+rim*air[2];im.data[i+3]=255
   }
   ctx.putImageData(im,0,0)
@@ -115,10 +128,30 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
   halo.addColorStop(0,'#ffffff');halo.addColorStop(.025,'#e5f7ff')
   halo.addColorStop(.12,'#b3dcff77');halo.addColorStop(.39,'#649fc632');halo.addColorStop(1,'#619dc700')
   ctx.fillStyle=halo;ctx.fillRect(0,0,w,h)
+  if(!compact){
+    ctx.save();ctx.globalCompositeOperation='lighter'
+    const beam=ctx.createRadialGradient(sx,sy,0,sx,sy,span*.88)
+    beam.addColorStop(0,'#ffe8c91c');beam.addColorStop(1,'#abcfff00')
+    ctx.fillStyle=beam
+    for(let i=0;i<38;i++){
+      const angle=2+rand()*.83
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.arc(sx,sy,span*.88,angle,angle+rand()*.053);ctx.fill()
+    }
+    ctx.restore()
+  }
   const flare=ctx.createLinearGradient(sx-span*.29,0,sx+span*.29,0)
   flare.addColorStop(0,'#97ceff00');flare.addColorStop(.5,'#c7e9ffaa');flare.addColorStop(1,'#97ceff00')
   ctx.fillStyle=flare;ctx.fillRect(sx-span*.29,sy-1,span*.58,1.5)
-  if(sector==='ice'){
+  if(sector==='giant'){
+    for(const [a,b,size] of [[.67,.31,.053],[.79,.4,.019]]){
+      const x=w*a,y=h*b,r=span*size
+      const light=ctx.createRadialGradient(x+r*.68,y-r*.56,0,x+r*.55,y-r*.48,r*1.35)
+      light.addColorStop(0,'#ffe5bc');light.addColorStop(.38,'#9b795a')
+      light.addColorStop(.58,'#292632');light.addColorStop(1,'#0b1425')
+      ctx.fillStyle=light;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+    }
+  }
+  if(sector==='ice'||sector==='giant'){
     ctx.translate(cx,cy);ctx.rotate(-.29);ctx.scale(radius,radius*.183)
     for(let k=0;k<280;k++){
       const r=1.12+rand()*.63

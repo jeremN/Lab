@@ -47,3 +47,35 @@ Dans **Réglages → Rendu**, quatre profils sont disponibles et le choix est m�
 - **Cinéma** est un essai à activer manuellement. Il ajoute des détails mécaniques, des pièces en céramique, des reflets métalliques plus contrastés et une vue de voyage rapprochée. [Inspecter les quatre modèles en plein écran](./index.html#cinema) ne modifie pas les préférences de vol.
 
 Les quatre profils partagent le même pas de simulation et les mêmes collisions.
+
+## 2.0 · Les voix de la Passe
+
+[Commencer ou reprendre la campagne](./index.html#passe). Une frégate escorte un convoi d’eau vers Lys. La deuxième mission raconte les conséquences du premier vol du point de vue du contrôle orbital. Les échecs font avancer le récit. Six missions sont réparties sur trois actes et un contrat facultatif. Trois fins sont possibles. Le journal reste dans le navigateur à chaque fin de mission.
+
+Pour les rendez-vous, maintiens **Guide** ou **G**. En manuel, reste près de la cible à moins de 1,25 u/s de vitesse relative jusqu’à la fin du relevé. Le remorquage démarre automatiquement. Évite les accélérations brutales qui peuvent rompre le câble. Termine au quai sous 0,95 u/s.
+
+### Réacteur
+
+Le bouton ϟ indique la priorité et la charge thermique. L’ouvrir ralentit la simulation au quart de sa vitesse. La sélection est facultative. Au clavier, utilise les chiffres de la rangée supérieure.
+
+| Touche | Priorité | Effet |
+|---|---|---|
+| 1 | Équilibre | Réglage initial |
+| 2 | Moteurs | Poussée accrue, chauffe plus rapide |
+| 3 | Bouclier | Recharge accélérée et réserve supérieure |
+| 4 | Impulsions en duel, capteurs en voyage | Cadence accrue, prévision plus longue en vol inertiel et relevés de campagne plus rapides |
+
+Le circuit prioritaire reçoit 150 % de son allocation normale et chacun des deux autres 75 %. Un arc vert indique une protection prête. Les radiateurs se déploient automatiquement. À saturation, coupe la poussée et laisse refroidir. Un choc violent peut endommager le moteur, le refroidissement ou la proue.
+
+### Exploration continue
+
+Coche **Exploration continue** dans **Vol libre**. Les deux passages latéraux se trouvent à hauteur du centre du secteur. Les dix secteurs forment une boucle. La vitesse, les dégâts et la chaleur suivent la coque au passage. Les portes recentrent le vaisseau dans le secteur suivant. Un seul secteur est simulé à la fois. La reprise restaure le dernier secteur, les découvertes et les secours accomplis. Elle relance les trajectoires locales.
+
+Approche les signaux SOS à moins de 2 u/s de vitesse relative pour recueillir un pilote. Le quai répare la coque. **Photo** suspend le vol pour régler le cadrage, l’exposition et le flou du ciel avant l’export PNG. Les rayons lumineux et la lentille de Janus sont des approximations graphiques. Le profil Éco évite la déformation du ciel.
+
+### Références de conception
+
+- [Colony Wars](https://en.wikipedia.org/wiki/Colony_Wars) pour les conséquences d’une mission manquée.
+- [Vengeance](https://en.wikipedia.org/wiki/Colony_Wars:_Vengeance) pour le changement de point de vue.
+- [Red Sun](https://en.wikipedia.org/wiki/Colony_Wars:_Red_Sun) pour les contrats facultatifs.
+- [Star Wars Squadrons](https://en.wikipedia.org/wiki/Star_Wars:_Squadrons) pour la distribution de puissance entre trois circuits.

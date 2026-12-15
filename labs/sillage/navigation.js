@@ -1,3 +1,4 @@
+import {resumeSpace} from './passage.js'
 import {phenomena,chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
 
 export function navigation($,depart,home,review){
@@ -45,11 +46,22 @@ export function navigation($,depart,home,review){
       $('mapTitle').textContent='Prélèvement · Éos'
       $('brief').textContent='Reste 3 s dans la zone dorée, à moins de 1,15 u/s de vitesse relative. Rapporte la poussière au quai. Maintiens Guide ou G pour synchroniser ta vitesse.'
     }
+    plan.space=!plan.contract&&$('space').checked
+    $('spaceOption').hidden=plan.contract
+    $('resumeSpace').hidden=plan.contract||!resumeSpace()
+    $('marksOption').hidden=plan.contract||plan.space
+    $('motor').disabled=plan.space
+    if(plan.space){
+      plan.marks=0;plan.flight='inertia';$('motor').value='inertia'
+      plan.visited=[plan.sector]
+      $('brief').textContent='Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
+    }
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
     plot([plan.sector])
   }
   function open(contract,preset=chart()){
+    $('space').checked=false
     arrived=false
     plan={contract,path:[],damage:0}
     $('vessel').value=contract?'tanker':$('hull').value
@@ -122,6 +134,7 @@ export function navigation($,depart,home,review){
   }
   $('short').onclick=()=>go('moon')
   $('repair').onclick=()=>go('yard')
+  $('resumeSpace').onclick=()=>{const saved=resumeSpace();if(saved){modal.close();depart(saved)}}
   $('explore').onclick=()=>open(false)
   $('contracts').onclick=()=>open(true)
   $('closeMap').onclick=()=>{modal.close();if(arrived)home()}

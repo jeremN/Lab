@@ -1,8 +1,13 @@
+import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
 
-export const sectors={ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
+export const sectors={giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
 export const phenomena={
+  giant:'Des fragments de glace traversent les anneaux.',
+  orbit:'Au-dessus des villes de Lys, observe les aurores.',
+  flare:'Mets une roche entre toi et le front solaire venu de droite.',
+  well:'La gravité courbe la trajectoire. Garde tes distances avec Janus.',
   wreck:'Des cargos éventrés encadrent la passe. Les coques sont solides.',
   comet:'Les queues des comètes dévient le vaisseau. Traverse-les de biais.',
   relay:'Les relais repoussent les vaisseaux pendant deux secondes. Traverse au vert.'
@@ -79,21 +84,25 @@ export function voyage(world,options){
     q.deadline=12+i*10
     return {x:q.x,y:q.y,a:rand()*6.28}
   }):[]
-  const convoy=job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
+  const convoy=options.chapter==='convoy'||job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
   const {objects,contacts,advance}=frontier(sector,seed,science)
   const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
     get next(){return targets[this.index]},update,steer,impact}
-  // Keep the approach corridor clear at launch. Only the ice field drifts.
+  // Keep the approach corridor clear at launch.
   const background=rocks.filter(o=>o!==moon)
   rocks.length=0
   if(moon)rocks.push(moon)
-  for(const [i,o] of background.slice(0,phenomena[sector]?0:density).entries()){
-    const a=6.283*(i+rand()*.32)/density,r=16+rand()*6
+  const rockCount=['giant','flare'].includes(sector)?16:phenomena[sector]?0:density
+  for(const [i,o] of background.slice(0,rockCount).entries()){
+    const a=6.283*(i+rand()*.32)/rockCount,r=16+rand()*6
     o.x=Math.cos(a)*r;o.y=Math.sin(a)*r
-    if(sector==='ice'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
+    if(sector==='ice'||sector==='giant'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
+    if(options.space&&Math.abs(o.y)<5)o.y=o.y>0?7:-7
     rocks.push(o)
   }
   Object.assign(p,{vx:0,vy:0,a:0})
+  if(options.chapter)prepareLeg(route,options,p)
+  if(sector==='flare')for(const [i,x] of [-7,1,7].entries())Object.assign(rocks[i],{x,y:-4,r:1.55})
   function impact(speed){
     if(job==='tanker'&&speed>3&&!p.flash){
       route.damage=Math.min(3,route.damage+1);p.flash=.7
@@ -128,6 +137,12 @@ export function voyage(world,options){
   function update(dt){
     const time=world.time
     advance(time,p,dt)
+    if(sector==='flare'){
+      route.front=24-time%10*5
+      route.sheltered=rocks.some(o=>o.x>p.x&&Math.abs(o.y-p.y)<o.r)
+      route.exposed=!route.sheltered&&Math.abs(p.x-route.front)<3
+      if(route.exposed){p.vx-=dt*1.8;p.shield=Math.max(0,p.shield-dt*.72)}
+    }
     if(sector==='comet'){
       route.density=cometField(objects,p,time,dt)
       if(science){
@@ -159,6 +174,10 @@ export function voyage(world,options){
       s.x+=(x-s.x)*gain*dt;s.y+=(y-s.y)*gain*dt
     }
     const t=route.next
+    if(route.chapter){
+      legStep(route,p,time,dt)
+      if(!t.port||route.failed)return
+    }
     if(t.deadline&&time>=t.deadline){
       survivors[route.index].lost=true
       route.hold=0;route.index++
@@ -184,7 +203,10 @@ export function voyage(world,options){
     if(route.hold>=(t.port?.65:.06)){
       route.hold=0
       if(rescue&&!t.port){survivors[route.index].safe=true;route.saved++}
-      if(t.port)route.done=true
+      if(t.port){
+        route.done=true
+        Object.assign(p,{x:t.x,y:t.y,vx:t.vx,vy:t.vy})
+      }
       else route.index++
     }
   }

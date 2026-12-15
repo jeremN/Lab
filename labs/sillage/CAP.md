@@ -2,7 +2,7 @@
 
 [Vol libre dans la glace](./index.html#carte=ice.652.22.6.4) · [Accueil et traversées](./index.html)
 
-Une première version jouable couvre les six chantiers. Les traversées se déroulent en deux dimensions dans des secteurs bornés. Le duel reste accessible directement.
+[La version 2.0](README.md) ajoute une campagne, quatre secteurs et des passages en exploration continue. Les traversées se déroulent en deux dimensions dans des secteurs bornés. Le duel reste accessible directement.
 
 ## 1. Pilotage
 

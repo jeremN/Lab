@@ -296,3 +296,79 @@ test('Éos expires if the sampling window is missed',()=>{
  g.step(idle,tick)
  assert.equal(g.route.failed,'Comète hors de portée')
 })
+
+import {chapters,readLog,resolveLeg,assignment,canSalvage,takeSalvage} from '../labs/sillage/odyssey.js'
+import {circuits,strike,systems,rotateHull} from '../labs/sillage/systems.js'
+import {crossing,passages} from '../labs/sillage/passage.js'
+
+test('Les échecs changent la route et les trois fins sont accessibles',()=>{
+ const first=readLog(null)
+ assert.equal(resolveLeg(first,false).node,'sos')
+ const rescue=resolveLeg(resolveLeg(first,false),true)
+ assert.equal(resolveLeg(rescue,true).node,'refuge')
+ assert.equal(resolveLeg(rescue,false).node,'silence')
+ const main=resolveLeg(resolveLeg(first,true),true)
+ assert.ok(canSalvage(main))
+ const paid=resolveLeg(takeSalvage(main),true)
+ assert.equal(paid.node,'divert')
+ assert.ok(paid.bonus&&!canSalvage(paid))
+ assert.deepEqual(readLog(JSON.stringify(paid)),paid)
+ assert.equal(resolveLeg(paid,true).node,'accord')
+ assert.equal(readLog('{"journal":[{"node":"evac","ok":true}]}').node,'convoy')
+})
+for(const node of Object.keys(chapters))test('La frégate peut terminer la mission · '+node,()=>{
+ const opts=assignment({node,journal:[]})
+ for(const power of circuits.keys()){
+  const g=duel(opts.seed,0,()=>{},'inertia','frigate',opts)
+  while(!g.route.done&&!g.route.failed&&g.time<35)g.step({...idle,guide:true,power},tick)
+  assert.ok(g.route.done,node+' · '+power)
+  assert.equal(dist(g.player,g.route.port),0)
+ }
+ const late=duel(opts.seed,0,()=>{},'inertia','frigate',opts)
+ late.time=opts.limit
+ late.step(idle,tick)
+ assert.ok(late.route.failed)
+})
+test('Budget constant, inertie angulaire, surchauffe, recharge et dégâts localisés',()=>{
+ const p=duel(6,0,()=>{}).player
+ for(const c of circuits)assert.equal(c.engine+c.shield+c.pulse,3)
+ rotateHull(p,1,tick)
+ assert.ok(p.omega>0&&p.a<1)
+ systems(p,{power:1},tick)
+ assert.equal(p.drive,1.5)
+ p.thrust=1
+ for(let i=0;i<600;i++)systems(p,{},tick,{exposed:true})
+ assert.ok(p.hot&&p.drive<1&&p.radiator>.9)
+ p.thrust=0
+ for(let i=0;i<600;i++)systems(p,{power:2},tick)
+ assert.ok(!p.hot&&p.shield>1)
+ strike(p,1,0)
+ assert.equal(p.hp,5)
+ p.lock=0;p.a=0
+ strike(p,1,0)
+ assert.equal(p.hp,4)
+ assert.equal(p.fault,'engine')
+})
+test('Passages réversibles, vitesse préservée et secteurs dédupliqués',()=>{
+ const p=duel(6,0,()=>{}).player
+ p.vx=7
+ let plan={sector:'yard',visited:['yard']}
+ for(const direction of [1,-1])for(let i=0;i<passages.length;i++)plan=crossing(plan,direction,p)
+ assert.equal(plan.sector,'yard')
+ assert.equal(plan.entry.vx,7)
+ assert.equal(plan.visited.length,passages.length)
+})
+test('La roche abrite du front de plasma et un câble trop tendu rompt',()=>{
+ const g=duel(1,0,()=>{},'inertia','frigate',{sector:'flare'})
+ g.time=5
+ Object.assign(g.player,{x:-2,y:-4})
+ g.step(idle,tick)
+ assert.ok(g.route.sheltered&&!g.route.exposed)
+ g.player.y=0
+ g.step(idle,tick)
+ assert.ok(g.route.exposed)
+ const tow=duel(1,0,()=>{},'inertia','frigate',assignment({node:'salvage',journal:[]}))
+ tow.route.tow={x:10,y:0,vx:0,vy:0}
+ tow.step(idle,tick)
+ assert.equal(tow.route.failed,'Câble rompu')
+})

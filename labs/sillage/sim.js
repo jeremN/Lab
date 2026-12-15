@@ -1,3 +1,4 @@
+import {systems,strike,rotateHull} from './systems.js'
 import {voyage} from './voyage.js'
 import {random} from './render.js'
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -103,9 +104,10 @@ function escort(state,launch,dt,event){
  }
 }
 export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null){
-  const inertial=flight!=='assist'||trip?.sector==='moon'
+  const inertial=flight!=='assist'||['moon','well'].includes(trip?.sector)
   const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
   Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
+  Object.assign(player,{baseDrive:player.drive,power:0,omega:0,shield:0,lock:0,heat:0,radiator:0,pulse:1})
   Object.assign(bot,fleet.frigate,{maxHp:5,span:.51})
   const rocks=[[-14,-5,2.7],[15,5,3],[-1,-10,2],[3,11,1.8]].map(([x,y,r])=>({x,y,r}))
   for(let i=0;i<140&&rocks.length<22;i++){
@@ -114,7 +116,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     if(rocks.every(o=>dist(o,p)>o.r+p.r+1.6)&&dist(player,p)>6&&dist(bot,p)>6)rocks.push(p)
   }
   rocks.forEach((o,i)=>Object.assign(o,{vx:0,vy:0,spin:i*2.31,rate:.03,meshId:i,hp:Math.ceil(o.r*1.6),flash:0}))
-  const moon=(trip?trip.sector==='moon':flight==='orbit')?{x:-1,y:trip?-9:-4.6,r:2.28,mu:178}:null
+  const moon=trip?.sector==='well'?{x:-1,y:-8,r:1.65,mu:242}:(trip?trip.sector==='moon':flight==='orbit')?{x:-1,y:trip?-9:-4.6,r:2.28,mu:178}:null
   if(moon){
     rocks.push(moon)
     for(const p of [player,bot]){
@@ -130,7 +132,8 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     const d=Math.max(1,Math.hypot(x,y))
     x/=d;y/=d
     const delta=angle-p.a
-    p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
+    if(p===player)rotateHull(p,angle,dt)
+    else p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
     p.charge=Math.min(1,p.charge+dt*.49);p.cd-=dt
     if(dash&&p.charge>=1){
@@ -165,10 +168,11 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       if(o.r<0?overlap>=0:overlap<=0)continue
       p.x+=dx*overlap;p.y+=dy*overlap
       const speed=(p.vx-(o.vx||0))*dx+(p.vy-(o.vy||0))*dy
-      if(speed*overlap<0){state.route?.impact(Math.abs(speed));p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
+      if(speed*overlap<0){state.route?.impact(Math.abs(speed));if(trip&&Math.abs(speed)>4.5)strike(p,dx,dy);p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(fire&&p.cd<=0){
-      p.cd=p===player?.54:1.55-level*.28+rand()*.32
+      p.cd=p===player?.54/p.pulse:1.55-level*.28+rand()*.32
+      if(p===player)p.heat=Math.min(1,p.heat+.105)
       const speed=p===player?24:15+level*2
       state.pulses.push({x:p.x,y:p.y,vx:Math.cos(p.a)*speed,vy:Math.sin(p.a)*speed,owner:p})
       event('pulse',p)
@@ -176,6 +180,12 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
   }
   function step(input,dt){
     if(!player.hp||!bot.hp)return
+    systems(player,input,dt,state.route)
+    if(player.panel){
+      const o=player.panel
+      o.x+=dt*o.vx;o.y+=dt*o.vy
+      if((o.life-=dt)<=0)player.panel=null
+    }
     state.time+=dt
     advanceRocks(state,dt)
     if(trip){
@@ -183,6 +193,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       move(player,bot,x,y,false,input.dash,a,dt,input.brake)
       if(kind==='flagship')escort(state,input.launch,dt,event)
       state.route.update(dt)
+      if(!player.hp)state.route.failed="Coque perdue"
       return
     }
     const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
@@ -205,7 +216,9 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
         b.vx=(b.owner.x-b.x)*30/l;b.vy=(b.owner.y-b.y)*30/l
         b.owner=target;state.slow=.24;event('parry',b);return true
       }
-      target.hp=Math.max(0,target.hp-1);target.flash=.24;event('hit',target)
+      if(target===player)strike(player,-b.vx/24,-b.vy/24)
+      else {target.hp=Math.max(0,target.hp-1);target.flash=.24}
+      event('hit',target)
       return false
     })
   }
