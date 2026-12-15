@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sillage · Lab</title>
+<link rel="icon" href="../../lab.svg">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="sky"></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
+<header>
+<a href="../../" aria-label="Retour au Lab"><svg viewBox="0 0 42 36" width="42" fill="currentColor"><path d="M0 32 23 2h7L12 26zm15 0L34 7l7 25-11-8z"/></svg>SILLAGE</a>
+<div id="score" hidden></div>
+<nav>
+<button id="sound" aria-label="Son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12"/><path id="mute" d="M3 3l18 18"/></svg></button>
+<button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+</nav>
+</header>
+<section id="panel">
+<small id="sector">SECTEUR 07 &nbsp; / &nbsp; CEINTURE D’OPALE</small>
+<h1 id="title">Duel orbital</h1>
+<p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
+<div id="settings" hidden>
+<label>Coque <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
+<label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
+</div>
+<button id="start">Lancer le duel</button>
+<button id="setup">Réglages</button>
+</section>
+<footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
+<div id="controls" hidden><div id="stick"><i></i></div><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
+<script type="module" src="game.js"></script>
+</body></html>
