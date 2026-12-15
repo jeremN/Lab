@@ -12,6 +12,7 @@ for game in ('clairiere','estran'):
            '../clairiere-next/panorama.wgsl'}
     files.update(re.findall(r'(?:src|href)="([^"]+\.(?:js|css|svg))"',html))
     if game=='estran':
+        files.update('../estran/previews/'+p.name for p in (labs/'estran/previews').glob('*.webp'))
         files.update(['physics-worker.js','refine.js','soil.wasm','support.wasm','flux.wgsl'])
     else:
         files.add('bourg.wasm')

@@ -112,9 +112,11 @@ function cascadeScene(){
   const bank=.38+1.25*(1-T.MathUtils.smoothstep(z,-.95,-.53))+.05*sin(3*x-z)
   const channel=Math.max(Math.abs(x-center(z))-.49,-3.3-z)
   const bed=(z<-.74?1.26:-.05)-.035*(z+1)
-  h[i]=Math.max(-1.5,Math.min(bank,(5.1-d)*.75,bed+Math.max(0,channel)*1.8))
+  h[i]=Math.max(-1.1,Math.min(bank,(5.1-d)*.75,bed+Math.max(0,channel)*1.8))
  }
+ const {board}=islandScene({h})
  const model=new Shore(N,h)
+ model.setBounds(board.margin)
  model.reset({mode:'hold',erosion:false})
  for(let i=0;i<h.length;i++){
   const z=verts.getZ(i)
@@ -128,5 +130,5 @@ function cascadeScene(){
  for(const [x,z,size] of [[-2,-1.7,1],[-2.65,-1.4,.74],[-1.4,-2.36,.71],[1.56,-2.3,.96],[2,-1.76,.66],[3.6,.68,1],[3.1,1.28,.78],[-3.4,1.65,.8]])add('pine',x,z,size)
  for(const [x,z,size] of [[-1.42,-.8,.58],[.62,-.9,.45],[1.15,-.65,.65],[-1.62,-.35,.72],[-2.1,-.28,.4],[3.55,1.55,.56]])add('basalt',x,z,size)
  for(const [x,z] of [[-2.5,0],[1.46,0],[2.8,1.7],[1.36,2.6],[-1.72,2.87],[-3.22,2.15],[-1.9,-2.7]])add('grass',x,z,.88)
- return {h,items,coast:'boreal',water:model.snapshot()}
+ return {board,h,items,coast:'boreal',water:model.snapshot()}
 }

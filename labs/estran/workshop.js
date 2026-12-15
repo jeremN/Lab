@@ -28,7 +28,7 @@ function workshop(){
  }
  $('#fort').onclick=()=>{
   const before=snapshot()
-  restore(fort());remember(before)
+  restore(islandScene(fort()));remember(before)
   $('#home').click();choose('switcher');$('#help').close()
  }
  $('#sill').oninput=e=>$('#meter').textContent=(e.target.value/100).toFixed(2).replace('.',',')

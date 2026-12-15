@@ -156,6 +156,15 @@ function eachEdge(o,fn){
   if(len>.01)fn(x,z,(u-x)/len,(v-z)/len,len)
  }
 }
+// Sample both axes in the local paving frame, including cross-slopes.
+function paving(tint,x,z,c,s,w,d){
+ const y=height(x,z)
+ const rise=height(x+c*w/2,z+s*w/2)-height(x-c*w/2,z-s*w/2)
+ const bank=height(x-s*d/2,z+c*d/2)-height(x+s*d/2,z-c*d/2)
+ const id=owner
+ origin(x,y,z,-Math.atan2(s,c));owner=id
+ block(tint,0,-.021,0,hypot(w,rise)*.985,.15,hypot(d,bank)*.985,Math.atan2(rise,w),0,-Math.atan2(bank,d))
+}
 function path(o,id){
  eachEdge(o,(x,z,c,s,len)=>{
   const n=Math.ceil(len/.21),step=len/n
@@ -190,18 +199,26 @@ function path(o,id){
      }
     }
    }else if(o.kind==='Pavés'){
-    box(0xa19781,0,-.115,0,step+.1,.28,o.w)
-    for(let j=0;j<4;j++)block([0xc3b29a,0xe0c9aa,0xd4b89c][(i+j)%3],0,.04,(j-1.5)*o.w/4,step*.97,.072,o.w*.24)
+    const rows=low?2:4,d=o.w/rows
+    for(let j=0;j<rows;j++){
+     const off=(j+.5-rows*.5)*d
+     paving([0xc3b29a,0xe0c9aa,0xd4b89c][(i+j)%3],u-s*off,v+c*off,c,s,step,d)
+    }
    }else{
     part('track',0xffffff,0,-.14,0,step+.13,.36,o.w)
-    if(i%2===0)part('rock',i%4?0xd4b68e:0xe9d2ad,0,.004,(rand()-.5)*o.w,.105,.024,.062)
+    if(i%2===0){
+     const off=(rand()-.5)*o.w
+     part('rock',i%4?0xd4b68e:0xe9d2ad,0,height(u-s*off,v+c*off)-y+.004,off,.105,.024,.062)
+    }
    }
   }
   for(const t of [0,len]){
    const u=x+c*t,v=z+s*t,h=height(u,v)
    if(h>.27&&o.kind==='Pavés'){
     origin(u,h,v);owner=id
-    part('post',0xb3a38b,0,-.074,0,o.w/2,.22,o.w/2)
+    const r=o.w/2
+    const rise=height(u+r,v)-height(u-r,v),bank=height(u,v+r)-height(u,v-r)
+    part('post',0xb3a38b,0,-.081,0,hypot(r,rise/2),.22,hypot(r,bank/2),Math.atan2(rise,o.w),0,-Math.atan2(bank,o.w))
    }
   }
  })

@@ -5,7 +5,7 @@ const houseCache=new WeakMap(),reuse={built:0,reused:0}
 let probes=null
 function drawHouse(item,id,parts){
  const signature=JSON.stringify([item,low,ultra,typeof district!=='undefined'&&!!district.geometry,state.season,state.biome,parts.map(o=>[
-  o.x,o.z,o.a,o.w,o.k,o.slope,o.floor,o.h,o.d,o.arch,o.passage,o.seams,o.landings,entrance(o,1),entrance(o,-1),
+  o.x,o.z,o.a,o.w,o.k,o.slope,o.floor,o.h,o.d,o.arch,o.passage,o.seam,o.seams,o.landings,entrance(o,1),entrance(o,-1),
   o.near.map(q=>[q.order<o.order,q.x,q.z,q.w,q.d,q.a,q.h,q.floor,q.kind,q.slope,q.eave,q.form,q.bow,q.sag,q.twist,q.lean,q.overhang,q.k,q.age,q.sides]),
   smoke.filter(p=>hypot(p.x-o.x,p.z-o.z)<hypot(o.w,o.d||o.w)+1)
  ])])

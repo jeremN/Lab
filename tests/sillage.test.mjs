@@ -51,10 +51,10 @@ test('Freinage actif et prévision de la dérive',()=>{
 })
 
 import {ship,rock} from '../labs/sillage/render.js'
-test('Les deux coques et leurs niveaux de détail ont des normales et des indices valides',()=>{
- for(const heavy of [false,true]){
-  const game=ship([74,151,192],heavy)
-  const detail=ship([74,151,192],heavy,true)
+test('Les coques et leurs niveaux de détail ont des normales et des indices valides',()=>{
+ for(const [heavy,kind] of [[true,'frigate'],...Object.keys(fleet).map(k=>[false,k])]){
+  const game=ship([74,151,192],heavy,false,kind)
+  const detail=ship([74,151,192],heavy,true,kind)
   assert.ok(detail.faces.length>game.faces.length)
   for(const {points,faces} of [game,detail]){
    assert.ok(points.every(Number.isFinite))
@@ -72,4 +72,34 @@ test('Les fragments, astéroïdes et la lune ont des sommets et indices valides'
   assert.ok(m.faces.every(i=>i<m.points.length/10))
   assert.ok(m.faces.length%3===0)
  }
+})
+import {dragCommand,fleet} from '../labs/sillage/sim.js'
+test('Le doigt corrige la dérive en assistance et conserve l’inertie en orbite',()=>{
+ const grip={x:100,y:100,dx:0,dy:0},p={vx:1,vy:0}
+ assert.ok(dragCommand(grip,p,100,100,10,false,false).x<0)
+ assert.equal(dragCommand(grip,p,100,100,10,true,false).x,0)
+})
+test('Escorte réservée à l’amiral, une seule réparation par retour',()=>{
+ for(const kind of Object.keys(fleet)){
+  const g=duel(6,0,()=>{},false,kind)
+  g.player.hp=3;g.bot.cd=100
+  g.step({...idle,launch:true},tick)
+  assert.equal(g.drones.length,kind==='flagship'?8:0)
+  for(let i=0;i<720;i++)g.step({...idle,launch:true},tick)
+  assert.equal(g.drones.length,0)
+  assert.equal(g.player.hp,kind==='flagship'?4:3)
+ }
+})
+test('Impact, fragmentation et disparition des éclats',()=>{
+ const g=duel(1,0,()=>{})
+ const rock=g.rocks[0]
+ g.bot.cd=100
+ for(let i=0;i<8&&g.rocks.includes(rock);i++){
+  g.pulses.push({x:rock.x,y:rock.y,vx:8,vy:0,owner:g.player})
+  g.step(idle,tick)
+ }
+ assert.ok(rock.vx>0&&!g.rocks.includes(rock))
+ assert.ok(g.rocks.some(o=>o.fragment))
+ for(let i=0;i<1800;i++)g.step(idle,tick)
+ assert.ok(!g.rocks.some(o=>o.fragment))
 })

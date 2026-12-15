@@ -2,11 +2,15 @@
 // A board is a contiguous band of the original grid. The simulation and
 // both indexed meshes share the same first and last row.
 let board=null
+function islandScene(state){
+ const board={island:true,diorama:true,margin:20,tint:'sand',background:'#bfa58e'}
+ return {...state,board,h:Float32Array.from(state.h,v=>Math.max(-1.1,v))}
+}
 function boardSettings(value){
  if(!value)return null
  if(![0,20,40].includes(value.margin)||!['sand','ivory','rose','lava'].includes(value.tint)||
     !/^#[0-9a-f]{6}$/i.test(value.background))throw Error('Plateau invalide')
- return {diorama:value.diorama===true,margin:value.margin,tint:value.tint,background:value.background}
+ return {...(value.island===true?{island:true}:{}),diorama:value.diorama===true,margin:value.margin,tint:value.tint,background:value.background}
 }
 function makeBoard(kind,margin,seed,relief,width){
  const phase=(seed*2.39996)%TAU
@@ -170,7 +174,7 @@ function applyBoard(settings){
  if(baseShadow)baseShadow.visible=!!board?.diorama
  document.body.classList.toggle('onBoard',!!board)
  const margin=board?.margin||0
- sea.setBounds(margin,!!board?.diorama)
+ sea.setBounds(margin,!!board?.diorama&&!board.island)
  for(const mesh of [surface,groundGeom])mesh.setDrawRange(margin*(N-1)*6,(N-1-2*margin)*(N-1)*6)
  for(let i=0;i<N*N;i++){
   const x=verts.getX(i),z=verts.getZ(i)

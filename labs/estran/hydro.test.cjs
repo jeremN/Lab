@@ -524,3 +524,17 @@ test('Le ressac suit un chenal ouvert et épargne un bassin isolé même rempli'
  assert.equal(w.depth[center],Math.fround(.09))
  assert.equal(mask[4*n+32],1)
 })
+test('Le ressac efface les sillons mouillés sans aplanir le terrain',()=>{
+ const s=fixture()
+ for(const i of [center,center+1,center+2]){
+  s.ridges[i]=i===center?-.04:.04
+  s.bed[i]+=s.ridges[i]
+ }
+ s.depth[center]=s.depth[center+1]=.09
+ assert.ok(s.shore())
+ assert.ok(s.bed[center]>.46&&s.bed[center]<.5)
+ s.reset(s.snapshot())
+ for(let i=0;i<100;i++)s.shore()
+ assert.ok(Math.abs(s.bed[center]-.5)<1e-5&&Math.abs(s.bed[center+1]-.5)<1e-5)
+ assert.ok(s.bed[center+2]>.539)
+})

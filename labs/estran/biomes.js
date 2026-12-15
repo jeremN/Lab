@@ -42,12 +42,12 @@ function applyCoast(id){
  coast=Object.hasOwn(coasts,id)?id:'lagoon'
  const profile=waterLooks[look.water]||coasts[coast]
  $('#climate').value=coast
- dry.set(sandLooks[look.sand]?.color??(board?sands[board.tint]:coasts[coast].sand))
+ dry.set(sandLooks[look.sand]?.color??(board&&!board.island?sands[board.tint]:coasts[coast].sand))
  grain.repeat.setScalar(sandLooks[look.sand]?.grain||10)
  water.material.uniforms.clarity.value=profile.clarity??1
  water.material.uniforms.lace.value=profile.lace??0
  wet.copy(dry).multiplyScalar(.42)
- if(!look.sand&&!board&&coast==='lagoon')wet.set(0xb57c53)
+ if(!look.sand&&(!board||board.island)&&coast==='lagoon')wet.set(0xb57c53)
  for(const name of ['shallow','deep','far']){
   water.material.uniforms[name].value.set(profile[name]).convertLinearToSRGB()
  }

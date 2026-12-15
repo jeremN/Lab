@@ -706,7 +706,7 @@ function save(){
  if(lab)return
  clearTimeout(pendingSave)
  try{
-  const water={...sea.settings(),mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
+  const water={...sea.settings(),ridges:sea.ridges.some(Boolean)?packed(sea.ridges):undefined,mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
   const raw=JSON.stringify({board,coast,look,h:packed(heights),items:objects,water,
    vaults:window.archSand?.dump()??stored?.vaults})
   window.studioNext?.archive(raw)
@@ -994,7 +994,7 @@ $('#menu').onclick=()=>{hidePreview();$('#help').showModal()}
 $('#close').onclick=()=>$('#help').close()
 for(const id of ['clear','demo'])$('#'+id).onclick=()=>{
  const before=snapshot()
- restore({h:original,items:id==='demo'?demo():[]});$('#home').click()
+ restore(islandScene({h:original,items:id==='demo'?demo():[]}));$('#home').click()
  remember(before);$('#help').close()
 }
 const paintSky=horizon()
@@ -1400,3 +1400,9 @@ $('#startLab').onclick=async()=>{
  }finally{button.disabled=false}
 }
 if(location.hash==='#laboratoire')$('#startLab').click()
+// Link to the gallery without replacing the current beach or its autosave.
+function openBeachGallery(){
+ if(location.hash==='#paysages'&&!$('#library').open)$('#beaches').click()
+}
+if(location.hash==='#paysages')requestAnimationFrame(openBeachGallery)
+addEventListener('hashchange',openBeachGallery)

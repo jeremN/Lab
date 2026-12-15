@@ -55,3 +55,7 @@ Le module compilé est fourni. Pour le reconstruire depuis ce dossier avec Rust 
 rustup target add wasm32-unknown-unknown
 rustc --target wasm32-unknown-unknown -O -C strip=symbols --crate-type cdylib bourg.rs
 ```
+
+## Passage sous les ailes
+
+Dessine une **Cour libre** assez large pour laisser un jardin entre les ailes. Le portail s’ouvre sur le plus long côté. Des dalles prolongent le passage et longent la cour. Sur les pentes, chaque pavé suit le dénivelé et le dévers du terrain. Les maisons aux pignons alignés peuvent partager une descente de gouttière.

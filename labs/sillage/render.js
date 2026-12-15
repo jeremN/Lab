@@ -201,7 +201,7 @@ export function rock(detail,moon=false){
   }
   return {points,faces,projected:new Float32Array(points.length/10*6)}
 }
-export function ship(accent,heavy=false,detail=false){
+export function ship(accent,heavy=false,detail=false,kind="frigate"){
   const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
   const shell=heavy?[170,130,103]:[135,165,175]
   const paint=accent.map(v=>v*.65)
@@ -254,131 +254,228 @@ export function ship(accent,heavy=false,detail=false){
   function panel(x,y,z,l,w,h,c,taper=1){
     loft(y,z,[[x-l/2,w,h],[x+l/2,w*taper,h]],c)
   }
-  const span=heavy?.51:.38
-  loft(0,0,[[-1.42,.24,.18],[-1.1,.37,.31],[-.47,.45,.36],[.36,.35,.29],[1.27,.18,.17],[1.63,.085,.1]],coal)
-  // Armoured bow with a recessed centre seam and an elevated observation deck.
-  for(const s of [-1,1]){
-    loft(.094*s,.045,[[.28,.181,.235],[.5,.197,.26],[1.18,.129,.19],[1.55,.069,.121],[1.63,.04,.07]],shell)
-    panel(.72,s*.208,.212,.48,.035,.038,paint,.4)
-    panel(1.34,s*.13,.196,.16,.026,.014,lamp,.62)
-    panel(-.46,s*.29,0,1.56,span*.7,.19,steel,.53)
-    panel(-.42,s*.38,.112,1.36,.18,.12,coal,.5)
-    loft(s*span,.01,[[-1.39,.14,.14],[-1.19,.224,.24],[-.65,.23,.26],[-.22,.18,.18],[heavy?.53:.23,.071,.084]],shell)
-    panel(-.79,s*span,.264,.51,.125,.02,coal)
-    for(let i=0;i<6;i++)panel(-.99+i*.079,s*span,.29,.031,.102,.017,steel)
-    panel(-1.105,s*span,.254,.123,.14,.016,paint)
-    panel(-.4,s*span,.231,.14,.091,.017,paint)
-    panel(-.63,s*(span+.225),.02,.98,.035,.048,steel,.38)
-    panel(-.97,s*(span+.241),.072,.09,.028,.018,lamp)
-    // Engine bells, alternating compression bands and bright exhaust cores.
-    loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal,1)
-    for(let i=0;i<3;i++)panel(-1.58+i*.09,s*span,0,.03,.175-i*.02,.175-i*.02,steel)
-    panel(-1.65,s*span,0,.025,.135,.135,lamp)
-    for(let i=0;i<(heavy?4:3);i++){
-      const x=-.86+i*.324
-      panel(x,s*.177,.292,.294,.13,.091,i===1?paint:silver,.88)
-      panel(x,s*.205,.39,.17,.052,.014,steel)
-    }
-    // External conduits and maintenance covers along the recessed flanks.
-    for(let i=0;i<5;i++){
-      const x=-1.1+i*.192
-      panel(x,s*(span+.197-i*.012),.023,.166,.028,.098,i===2?paint:steel)
-      panel(x,s*(span+.218-i*.012),.029,.078,.018,.036,coal)
-    }
-    for(const z of [.085,.145])panel(-.76,s*(span+.19),z,.82,.014,.017,silver,.75)
-    for(let i=0;i<4;i++){
-      const x=.52+i*.237
-      panel(x,s*(.286-.022*i),.08,.205,.034,.082,i===1?paint:steel,.77)
-      panel(x,s*(.301-.022*i),.112,.065,.019,.016,i===2?warm:coal)
-    }
-    if(heavy){
-      panel(-.8,s*.72,.025,.92,.106,.114,coal,.62)
-      for(let i=0;i<4;i++)panel(-1.1+.215*i,s*.727,.11,.176,.088,.07,shell)
-      panel(-.51,s*.727,.187,.055,.05,.016,warm)
-    }
+  function drive(y,r){
+    loft(y,0,[[-1.64,r,r],[-1.37,r*.71,r*.71],[-1.19,r,r]],steel,1)
+    panel(-1.65,y,0,.03,r*.83,r*.83,lamp)
+    for(let i=0;i<3;i++)panel(-1.57+i*.135,y,0,.042,r,r,coal)
   }
-  loft(0,.026,[[-1.58,.105,.115],[-1.31,.085,.085],[-.91,.145,.16]],steel)
-  panel(-1.59,0,.03,.044,.086,.084,lamp)
-  panel(-.86,0,.323,.59,.117,.086,steel)
-  panel(-.99,0,.415,.18,.078,.018,silver)
-  loft(0,.333,[[-.54,.12,.064],[-.31,.187,.185],[.065,.16,.153],[.32,.093,.05]],coal)
-  panel(-.15,0,.496,.32,.115,.045,silver,.68)
-  for(const s of [-1,1])panel(.068,s*.074,.461,.072,.054,.022,warm)
-  panel(-.44,0,.52,.064,.043,.115,steel)
-  panel(-.44,0,.637,.04,.034,.02,lamp)
-  for(let i=0;i<5;i++)panel(.4+i*.158,0,.322-.017*i,.119,.037,.018,i===0?lamp:steel)
-  if(detail){
-    const copper=[182,108,58],ceramic=[211,214,209],glass=[14,44,61]
+  function bridge(x,z,width){
+    panel(x,0,z,.47,width,.115,steel,.8)
+    panel(x+.06,0,z+.102,.34,width,.06,coal,.75)
+    for(let i=-3;i<=3;i++)panel(x+.229,i*width*.17,z+.105,.024,width*.066,.019,i%2?lamp:warm)
+    panel(x+.04,0,z+.174,.345,width,.026,shell,.74)
+    panel(x-.08,0,z+.255,.026,.016,.088,steel)
+    panel(x-.08,0,z+.346,.024,.016,.012,warm)
+  }
+  function corvette(){
+    loft(0,0,[[-1.42,.19,.16],[-.81,.32,.24],[.24,.29,.27],[1.22,.155,.13],[1.69,.024,.045]],silver)
+    loft(0,.214,[[-.76,.11,.08],[-.28,.197,.193],[.25,.148,.118],[.69,.041,.018]],coal)
+    panel(-.13,0,.388,.33,.111,.022,paint,.41)
     for(const s of [-1,1]){
-      // Reinforced heat shields and the annular engine manifold.
-      for(let j=0;j<20;j++){
-        const a=j*Math.PI/10,u=Math.cos(a),v=Math.sin(a)
-        panel(-1.48,s*span+.154*u,.154*v,.266,.009,.009,j%5?steel:copper,.74)
+      drive(.48*s,.16)
+      panel(-.62,.28*s,0,1.14,.24,.085,steel,.21)
+      loft(.48*s,0,[[-1.31,.182,.203],[-.91,.197,.177],[-.26,.109,.133],[.58,.021,.036]],shell)
+      panel(-.95,s*.48,.187,.241,.141,.029,paint)
+      panel(-.76,s*.634,.02,.99,.053,.13,coal,.12)
+      panel(-1.12,s*.648,.164,.13,.024,.022,lamp)
+      panel(.83,s*.172,.129,.89,.063,.032,paint,.16)
+      panel(.18,s*.143,.291,.16,.031,.023,lamp,.51)
+      if(detail)for(let i=0;i<10;i++){
+        panel(-.68+i*.061,s*.49,.161-i*.005,.036,.087,.013,steel)
+        panel(-.87+i*.097,s*.237,.171,.066,.023,.022,i%3?coal:silver)
       }
-      for(let j=0;j<3;j++){
-        const y=s*(span+.096-.036*j)
-        panel(-.685,y,.286,.86,.009,.009,j===1?copper:steel)
-        for(let i=0;i<5;i++)panel(-1.012+i*.157,y,.296,.022,.015,.013,silver)
-      }
-      // Individual side service modules and thin ceramic armour scales.
-      for(let j=0;j<5;j++){
-        const x=-1.095+j*.178,y=s*(span+.112-.013*j)
-        panel(x,y,.206,.163,.061,.025,j===1?paint:shell,.91)
-        panel(x-.035,y,.232,.053,.029,.006,coal)
-        for(const v of [-1,1])panel(x+.05,y+v*.031,.232,.014,.006,.007,silver)
-      }
-      // The service spine is set into individually removable, sloping plates.
-      for(let j=0;j<5;j++){
-        const x=.526+j*.146,y=s*(.098-.007*j),z=.312-.014*j
-        loft(y,z,[[x-.071,.079,.011],[x+.07,.072,.011,-.014]],j===1?paint:j===0?steel:shell)
-        if(j===0||j===3){
-          panel(x-.012,y,z+.01,.081,.034,.005,coal)
-          for(let k=0;k<4;k++)panel(x-.038+.017*k,y,z+.017,.009,.027,.003,steel)
-        }
-        for(const v of [-1,1])panel(x-.05,y+v*.056,z+.013,.009,.004,.003,ceramic)
-      }
-      // Fine silver markings on the upper radiator housings.
-      for(let i=0;i<6;i++)panel(-.334+.016*i,s*span,.222-i*.004,.009,.051,.003,i%3?steel:ceramic)
-      for(let i=0;i<3;i++)panel(-1.16+i*.028,s*span,.278,.012,.08,.005,ceramic)
-      for(let j=0;j<3;j++){
-        const x=-.85+j*.324
-        for(let i=0;i<3;i++)panel(x-.089,s*(.092+.021*i),.388,.085-i*.012,.004,.003,coal)
-      }
-      for(let j=0;j<10;j++){
-        const x=-1.02+j*.104
-        panel(x,s*.305,.284,.064,.022,.026,j%3===0?copper:coal)
-      }
-      for(let j=0;j<6;j++){
-        const x=-.35+j*.067
-        panel(x,s*.15,.424,.059,.02,.035,glass)
-        panel(x,s*.17,.431,.041,.004,.012,j===1||j===3?warm:lamp)
-      }
-      panel(-.77,s*.065,.413,.48,.015,.012,copper)
-      panel(-.77,s*.032,.413,.48,.01,.012,steel)
-      for(let j=0;j<4;j++){
-        panel(-.94+j*.114,s*.059,.425,.014,.04,.008,silver)
-      }
-      for(let j=0;j<3;j++){
-        panel(.74+j*.039,s*.296,.12,.02,.012,.039,warm)
-      }
-      // Narrow handrails stand proud of the inspection walkway.
-      for(let j=0;j<7;j++){
-        panel(-1.06+j*.126,s*.274,.407,.012,.006,.034,steel)
-      }
-      panel(-.685,s*.274,.441,.78,.006,.006,silver)
-      panel(1.47,s*.122,.098,.47,.008,.008,steel,.48)
-      panel(1.698,s*.122,.098,.022,.009,.01,lamp)
     }
-    // A painted two-digit deck number on a recessed graphite identification plate.
-    panel(-.15,0,.547,.222,.087,.009,coal)
-    const numerals=heavy?['111101101101111','111001111100111']:['111101101101111','111001010010010']
-    for(let j=0;j<2;j++)for(let i=0;i<15;i++){
-      if(numerals[j][i]==='1')panel(-.214+j*.084+(i%3)*.022,-.048+Math.floor(i/3)*.024,.557,.022,.012,.001,ceramic)
-    }
-    panel(-.47,0,.563,.082,.043,.015,silver)
-    panel(-.47,0,.635,.014,.009,.091,steel)
-    panel(-.47,0,.727,.017,.012,.01,warm)
   }
+  function tanker(){
+    panel(0,0,0,2.96,.29,.246,steel)
+    panel(-1.15,0,0,.46,.88,.253,coal)
+    panel(1.235,0,0,.57,.72,.289,shell,.73)
+    bridge(1.166,.35,.37)
+    for(const s of [-1,1]){
+      drive(s*.54,.251)
+      const y=s*.53
+      for(const x of [-.47,.5]){
+        const tank=[[-.48,.13],[-.442,.225],[-.36,.32],[-.264,.35],[.264,.35],[.36,.32],[.442,.225],[.48,.13]]
+        loft(y,.06,tank.map(([d,r])=>[x+d,r,r]),[206,191,150],1)
+        for(const v of [-1,1]){
+          const band=x+v*.251
+          loft(y,.06,[[band-.042,.359,.359],[band+.042,.359,.359]],v>0?paint:steel,1)
+          if(detail)for(let i=0;i<3;i++)panel(x,s*(.42+.105*i),.414-Math.abs(i-1)*.019,.72,.014,.017,i===1?[189,104,50]:steel)
+        }
+        panel(x+.027,y,.413,.18,.088,.028,coal)
+        panel(x+.027,y,.444,.12,.068,.015,paint)
+      }
+      panel(-1.143,y,.282,.28,.284,.071,shell)
+      panel(1.421,s*.44,.214,.108,.103,.052,warm)
+      if(detail)for(let i=0;i<9;i++)panel(-1.27+.036*i,y,.355,.021,.16,.025,steel)
+    }
+    for(let i=0;i<12;i++)panel(-.944+.159*i,0,.31,.141,.153,.061,i%4===0?paint:coal)
+    for(const s of [-1,1])panel(-.05,s*.12,.391,2,.014,.015,silver)
+  }
+  function flagship(){
+    loft(0,0,[[-1.44,.45,.27],[-.65,.53,.33],[.4,.4,.32],[1.57,.14,.118]],steel)
+    panel(-.29,0,.31,1.82,.322,.111,shell,.51)
+    bridge(-.48,.456,.275)
+    for(const s of [-1,1]){
+      drive(.63*s,.235)
+      drive(.23*s,.167)
+      panel(-.53,s*.54,0,1.62,.37,.11,coal,.79)
+      const y=s*.747
+      loft(y,0,[[-1.34,.213,.241],[-.77,.265,.285],[.81,.202,.191],[1.32,.081,.11]],shell)
+      panel(-.01,y,.243,2.27,.13,.048,coal,.64)
+      for(const side of [-1,1]){
+        panel(-.04,y+side*.111,.294,2.21,.021,.013,paint)
+        panel(.01,y+side*.078,.294,2.09,.009,.009,lamp)
+      }
+      for(let i=0;i<7;i++){
+        const x=-1.05+i*.282
+        panel(x,y+s*.19,.07,.224,.082,.135,i%3?steel:paint)
+        panel(x,y,.294,.023,.05,.007,warm)
+        if(detail)for(let j=0;j<4;j++)panel(x-.076+j*.049,y+s*.198,.206,.014,.064,.012,silver)
+      }
+      for(let i=0;i<5;i++){
+        panel(.24+i*.23,s*.236,.28-i*.031,.204,.128,.071,i===1?paint:shell,.73)
+      }
+      panel(-1.01,s*.21,.41,.38,.077,.07,coal)
+      panel(-1.17,s*.21,.53,.032,.022,.152,silver)
+    }
+  }
+  function drone(){
+    panel(0,0,0,1.8,.47,.29,silver,.21)
+    for(const s of [-1,1]){
+      panel(-.46,.46*s,0,1.15,.185,.16,paint,.3)
+      panel(-1.05,.46*s,0,.084,.144,.151,lamp)
+    }
+  }
+  function frigate(){
+    const span=heavy?.51:.38
+    loft(0,0,[[-1.42,.24,.18],[-1.1,.37,.31],[-.47,.45,.36],[.36,.35,.29],[1.27,.18,.17],[1.63,.085,.1]],coal)
+    // Armoured bow with a recessed centre seam and an elevated observation deck.
+    for(const s of [-1,1]){
+      loft(.094*s,.045,[[.28,.181,.235],[.5,.197,.26],[1.18,.129,.19],[1.55,.069,.121],[1.63,.04,.07]],shell)
+      panel(.72,s*.208,.212,.48,.035,.038,paint,.4)
+      panel(1.34,s*.13,.196,.16,.026,.014,lamp,.62)
+      panel(-.46,s*.29,0,1.56,span*.7,.19,steel,.53)
+      panel(-.42,s*.38,.112,1.36,.18,.12,coal,.5)
+      loft(s*span,.01,[[-1.39,.14,.14],[-1.19,.224,.24],[-.65,.23,.26],[-.22,.18,.18],[heavy?.53:.23,.071,.084]],shell)
+      panel(-.79,s*span,.264,.51,.125,.02,coal)
+      for(let i=0;i<6;i++)panel(-.99+i*.079,s*span,.29,.031,.102,.017,steel)
+      panel(-1.105,s*span,.254,.123,.14,.016,paint)
+      panel(-.4,s*span,.231,.14,.091,.017,paint)
+      panel(-.63,s*(span+.225),.02,.98,.035,.048,steel,.38)
+      panel(-.97,s*(span+.241),.072,.09,.028,.018,lamp)
+      // Engine bells, alternating compression bands and bright exhaust cores.
+      loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal,1)
+      for(let i=0;i<3;i++)panel(-1.58+i*.09,s*span,0,.03,.175-i*.02,.175-i*.02,steel)
+      panel(-1.65,s*span,0,.025,.135,.135,lamp)
+      for(let i=0;i<(heavy?4:3);i++){
+        const x=-.86+i*.324
+        panel(x,s*.177,.292,.294,.13,.091,i===1?paint:silver,.88)
+        panel(x,s*.205,.39,.17,.052,.014,steel)
+      }
+      // External conduits and maintenance covers along the recessed flanks.
+      for(let i=0;i<5;i++){
+        const x=-1.1+i*.192
+        panel(x,s*(span+.197-i*.012),.023,.166,.028,.098,i===2?paint:steel)
+        panel(x,s*(span+.218-i*.012),.029,.078,.018,.036,coal)
+      }
+      for(const z of [.085,.145])panel(-.76,s*(span+.19),z,.82,.014,.017,silver,.75)
+      for(let i=0;i<4;i++){
+        const x=.52+i*.237
+        panel(x,s*(.286-.022*i),.08,.205,.034,.082,i===1?paint:steel,.77)
+        panel(x,s*(.301-.022*i),.112,.065,.019,.016,i===2?warm:coal)
+      }
+      if(heavy){
+        panel(-.8,s*.72,.025,.92,.106,.114,coal,.62)
+        for(let i=0;i<4;i++)panel(-1.1+.215*i,s*.727,.11,.176,.088,.07,shell)
+        panel(-.51,s*.727,.187,.055,.05,.016,warm)
+      }
+    }
+    loft(0,.026,[[-1.58,.105,.115],[-1.31,.085,.085],[-.91,.145,.16]],steel)
+    panel(-1.59,0,.03,.044,.086,.084,lamp)
+    panel(-.86,0,.323,.59,.117,.086,steel)
+    panel(-.99,0,.415,.18,.078,.018,silver)
+    loft(0,.333,[[-.54,.12,.064],[-.31,.187,.185],[.065,.16,.153],[.32,.093,.05]],coal)
+    panel(-.15,0,.496,.32,.115,.045,silver,.68)
+    for(const s of [-1,1])panel(.068,s*.074,.461,.072,.054,.022,warm)
+    panel(-.44,0,.52,.064,.043,.115,steel)
+    panel(-.44,0,.637,.04,.034,.02,lamp)
+    for(let i=0;i<5;i++)panel(.4+i*.158,0,.322-.017*i,.119,.037,.018,i===0?lamp:steel)
+    if(detail){
+      const copper=[182,108,58],ceramic=[211,214,209],glass=[14,44,61]
+      for(const s of [-1,1]){
+        // Reinforced heat shields and the annular engine manifold.
+        for(let j=0;j<20;j++){
+          const a=j*Math.PI/10,u=Math.cos(a),v=Math.sin(a)
+          panel(-1.48,s*span+.154*u,.154*v,.266,.009,.009,j%5?steel:copper,.74)
+        }
+        for(let j=0;j<3;j++){
+          const y=s*(span+.096-.036*j)
+          panel(-.685,y,.286,.86,.009,.009,j===1?copper:steel)
+          for(let i=0;i<5;i++)panel(-1.012+i*.157,y,.296,.022,.015,.013,silver)
+        }
+        // Individual side service modules and thin ceramic armour scales.
+        for(let j=0;j<5;j++){
+          const x=-1.095+j*.178,y=s*(span+.112-.013*j)
+          panel(x,y,.206,.163,.061,.025,j===1?paint:shell,.91)
+          panel(x-.035,y,.232,.053,.029,.006,coal)
+          for(const v of [-1,1])panel(x+.05,y+v*.031,.232,.014,.006,.007,silver)
+        }
+        // The service spine is set into individually removable, sloping plates.
+        for(let j=0;j<5;j++){
+          const x=.526+j*.146,y=s*(.098-.007*j),z=.312-.014*j
+          loft(y,z,[[x-.071,.079,.011],[x+.07,.072,.011,-.014]],j===1?paint:j===0?steel:shell)
+          if(j===0||j===3){
+            panel(x-.012,y,z+.01,.081,.034,.005,coal)
+            for(let k=0;k<4;k++)panel(x-.038+.017*k,y,z+.017,.009,.027,.003,steel)
+          }
+          for(const v of [-1,1])panel(x-.05,y+v*.056,z+.013,.009,.004,.003,ceramic)
+        }
+        // Fine silver markings on the upper radiator housings.
+        for(let i=0;i<6;i++)panel(-.334+.016*i,s*span,.222-i*.004,.009,.051,.003,i%3?steel:ceramic)
+        for(let i=0;i<3;i++)panel(-1.16+i*.028,s*span,.278,.012,.08,.005,ceramic)
+        for(let j=0;j<3;j++){
+          const x=-.85+j*.324
+          for(let i=0;i<3;i++)panel(x-.089,s*(.092+.021*i),.388,.085-i*.012,.004,.003,coal)
+        }
+        for(let j=0;j<10;j++){
+          const x=-1.02+j*.104
+          panel(x,s*.305,.284,.064,.022,.026,j%3===0?copper:coal)
+        }
+        for(let j=0;j<6;j++){
+          const x=-.35+j*.067
+          panel(x,s*.15,.424,.059,.02,.035,glass)
+          panel(x,s*.17,.431,.041,.004,.012,j===1||j===3?warm:lamp)
+        }
+        panel(-.77,s*.065,.413,.48,.015,.012,copper)
+        panel(-.77,s*.032,.413,.48,.01,.012,steel)
+        for(let j=0;j<4;j++){
+          panel(-.94+j*.114,s*.059,.425,.014,.04,.008,silver)
+        }
+        for(let j=0;j<3;j++){
+          panel(.74+j*.039,s*.296,.12,.02,.012,.039,warm)
+        }
+        // Narrow handrails stand proud of the inspection walkway.
+        for(let j=0;j<7;j++){
+          panel(-1.06+j*.126,s*.274,.407,.012,.006,.034,steel)
+        }
+        panel(-.685,s*.274,.441,.78,.006,.006,silver)
+        panel(1.47,s*.122,.098,.47,.008,.008,steel,.48)
+        panel(1.698,s*.122,.098,.022,.009,.01,lamp)
+      }
+      // A painted two-digit deck number on a recessed graphite identification plate.
+      panel(-.15,0,.547,.222,.087,.009,coal)
+      const numerals=heavy?['111101101101111','111001111100111']:['111101101101111','111001010010010']
+      for(let j=0;j<2;j++)for(let i=0;i<15;i++){
+        if(numerals[j][i]==='1')panel(-.214+j*.084+(i%3)*.022,-.048+Math.floor(i/3)*.024,.557,.022,.012,.001,ceramic)
+      }
+      panel(-.47,0,.563,.082,.043,.015,silver)
+      panel(-.47,0,.635,.014,.009,.091,steel)
+      panel(-.47,0,.727,.017,.012,.01,warm)
+    }
+  }
+  const builders={frigate,tanker,corvette,flagship,drone}
+  builders[kind]()
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
   return {points,faces,projected:new Float32Array(points.length/10*6)}

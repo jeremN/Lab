@@ -14,7 +14,7 @@ function subdivide(source,n){
   const i=z*n+x,u=index[x],v=index[z],k=owner[i]=v*width+u
   const w=starts[u+1]-starts[u],h=starts[v+1]-starts[v]
   areas[i]=1/(w*h)
-  for(const name of ['blocked','compaction','mud','moisture','east','south'])fine[name][i]=source[name][k]
+  for(const name of ['blocked','ridges','compaction','mud','moisture','east','south'])fine[name][i]=source[name][k]
   const ox=(x-starts[u]+.5)/w-.5,oz=(z-starts[v]+.5)/h-.5
   for(const name of ['bed','depth']){
    const a=source[name]

@@ -47,3 +47,7 @@ Le rendu Three.js de l’éditeur reste en WebGL. Les effets de réfraction, d�
 Pour reconstruire le module des appuis depuis ce dossier après installation de la cible Rust, exécuter `rustc --target wasm32-unknown-unknown -O -C strip=symbols --crate-type cdylib support.rs`.
 
 Le module d’infiltration se reconstruit avec la même commande en remplaçant `support.rs` par `soil.rs`. Le moteur utilise le calcul JavaScript équivalent en attendant le chargement de WebAssembly ou si ce dernier échoue.
+
+## Plages sur plateau
+
+[Explorer les quinze paysages](./#paysages). Les cinq plages côtières donnent sur la mer à l’est. Les dix îles gardent la mer sur tout le pourtour du plateau de 16 × 12. Les anciennes sauvegardes conservent leurs dimensions. Le râteau laisse des sillons qui s’effacent progressivement au passage de l’eau, même quand l’érosion générale est désactivée.

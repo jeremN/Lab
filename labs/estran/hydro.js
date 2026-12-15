@@ -2,7 +2,7 @@
 // Each cell stores a depth, never an absolute water level. Only the perimeter
 // exchanges water with the ocean. Fluxes live on faces, not on diagonal edges.
 class Shore {
- static get fields(){return ['bed','depth','moisture','compaction','east','south']}
+ static get fields(){return ['bed','depth','moisture','compaction','east','south','ridges']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
   const state={pulse:this.pulse&&{...this.pulse},live:this.live,eastOnly:this.eastOnly,n,margin,blocked,sources,pipes,mud,...this.settings()}
@@ -25,7 +25,7 @@ class Shore {
   this.blocked=new Uint8Array(n*n)
   this.bed=bed
   const grid=()=>new Float32Array(n*n)
-  this.sources=[];this.storm=0;this.pipes=[];this.mud=grid();this.compaction=grid();this.depth=grid();this.moisture=grid()
+  this.sources=[];this.storm=0;this.pipes=[];this.ridges=grid();this.mud=grid();this.compaction=grid();this.depth=grid();this.moisture=grid()
   this.east=grid();this.south=grid();this.scale=grid()
   this.direction='all';this.drag=.94;this.waves=0;this.waveTime=0;this.bucket=0;this.fragile=false
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
@@ -180,6 +180,8 @@ class Shore {
   this.bucket=state.bucket??0
   if(state.mud?.length===depth.length)this.mud.set(state.mud)
   else this.mud.fill(0)
+  if(state.ridges?.length===depth.length)this.ridges.set(state.ridges)
+  else this.ridges.fill(0)
   if(state.compaction?.length===depth.length)this.compaction.set(state.compaction)
   else this.compaction.fill(0)
   this.east.fill(0);this.south.fill(0)
@@ -201,6 +203,7 @@ class Shore {
  sculpt(i,h){
   if(h>this.bed[i])this.depth[i]=Math.max(0,this.depth[i]-(h-this.bed[i]))
   this.spill=null
+  this.ridges[i]=0
   this.compaction[i]=0
   this.bed[i]=h
  }
@@ -247,7 +250,7 @@ class Shore {
   return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket,direction:this.direction,drag:this.drag}
  }
  snapshot(){
-  return {...this.settings(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
+  return {...this.settings(),ridges:this.ridges.slice(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
  }
  // One pulse of finite duration, independent of the continuous swell.
  launchWave(size,destructive=true){
@@ -499,6 +502,15 @@ class Shore {
    if(this.compaction[i]>0){
     const wear=depth[i]>.025?.018:moisture[i]<.12?.002*drying:0
     this.compaction[i]=Math.max(0,this.compaction[i]-wear)
+   }
+   // The rake adds signed relief. Wash away this layer alone, even on a
+   // protected beach with large-scale erosion switched off.
+   const ridge=this.ridges[i]
+   if(ridge&&!this.blocked[i]&&depth[i]>.005){
+    const wash=Math.abs(ridge)<.0001?ridge:ridge*Math.min(.16,.025+depth[i]*.95)
+    bed[i]-=wash
+    this.ridges[i]-=wash
+    changed=true
    }
    if(this.blocked[i]||i%n===0||i%n===n-1||depth[i]>.14)continue
    if(this.loose&&depth[i]<(this.infiltrate ? .085 : .003)){

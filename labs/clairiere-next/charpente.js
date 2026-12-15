@@ -2,6 +2,19 @@
 const craft=(()=>{
  function stones(o,tint){
   if(low||o.age>.72||!district.geometry)return
+  // A shared drainpipe marks the former gable on the exposed facades.
+  if(o.seam){
+   const x=o.seam*(o.w/2-.06)
+   for(const side of [-1,1]){
+    const z=side*(o.d/2+.18)
+    if(overlap(o,x,z,.6)||atLanding(o,x,z))continue
+    const y=height(...worldAt(o,x,z))-o.floor+.1,h=o.h-y
+    if(h<.5)continue
+    block(0x536960,x,y+h/2,z,.088,h,.088)
+    for(const f of [.15,.78])block(0x895f43,x,y+h*f,z,.127,.067,.21)
+    block(0x647972,x,y,z+side*.07,.094,.1,.23,0,0,side*.4)
+   }
+  }
   for(let edge=0;edge<4;edge++){
    const k=edge*PI/2,c=cos(k),s=sin(k),side=edge%2
    const span=side?o.d:o.w,r=(side?o.w:o.d)/2
@@ -30,6 +43,7 @@ const craft=(()=>{
      // Bring almost aligned gables onto one ridge without changing the saved plan.
      const du=Math.sign(u)*x*.5
      o.x+=o.c*du+o.s*v;o.z+=o.c*v-o.s*du
+     o.seam=Math.sign(u)
      o.w+=x;o.d=q.d;o.h=q.floor+q.h-o.floor;o.slope=q.slope
     }else if(x>0&&x<.23&&z<-.5){
      const nudge=Math.sign(u)*x*.5

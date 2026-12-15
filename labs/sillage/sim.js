@@ -1,6 +1,6 @@
 import {random} from './render.js'
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-const pilot=(s)=>({x:-s*8,y:s*4,vx:0,vy:0,a:s>0?-.46:Math.PI-.46,hp:5,charge:1,cd:0,guard:0,flash:0})
+const createPilot=(s)=>({x:-s*8,y:s*4,vx:0,vy:0,a:s>0?-.46:Math.PI-.46,hp:5,charge:1,cd:0,guard:0,flash:0})
 // Dimensionless arena units. The same integrator drives the flight forecast.
 export function drift(p,moon,dt,ax=0,ay=0){
   const dx=moon.x-p.x,dy=moon.y-p.y
@@ -8,14 +8,104 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.vx+=(dx*factor+ax)*dt;p.vy+=(dy*factor+ay)*dt
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
-export function duel(seed,level,event,orbital=false){
-  const rand=random(seed),player=pilot(1),bot=pilot(-1)
+export const fleet={
+ frigate:{size:1,hp:5,drive:1,span:.38},
+ corvette:{size:.79,hp:4,drive:1.38,span:.48},
+ tanker:{size:1.23,hp:8,drive:.66,span:.54},
+ flagship:{size:1.32,hp:6,drive:.77,span:.63}
+}
+function advanceRocks(state,dt){
+ const {rocks,moon}=state
+ for(let i=rocks.length-1;i>=0;i--){
+  const a=rocks[i]
+  if(a===moon)continue
+  if(a.fragment&&(a.life-=dt)<=0){rocks.splice(i,1);continue}
+  a.spin+=a.rate*dt
+  a.flash=Math.max(0,a.flash-dt)
+  if(!a.vx&&!a.vy)continue
+  a.x+=a.vx*dt;a.y+=a.vy*dt
+  const limit=26-a.r,l=Math.hypot(a.x,a.y)
+  if(l>limit){
+   a.x*=limit/l;a.y*=limit/l
+   const outward=Math.max(0,(a.vx*a.x+a.vy*a.y)/limit)
+   a.vx-=1.7*outward*a.x/limit;a.vy-=1.7*outward*a.y/limit
+  }
+  for(const b of rocks){
+   if(b===a)continue
+   const x=a.x-b.x,y=a.y-b.y,d2=x*x+y*y
+   if(!d2||d2>=(a.r+b.r)**2)continue
+   const d=Math.sqrt(d2),nx=x/d,ny=y/d
+   const share=b===moon?1:b.r**3/(a.r**3+b.r**3)
+   const impulse=-1.65*Math.min(0,(a.vx-(b.vx||0))*nx+(a.vy-(b.vy||0))*ny)
+   const overlap=a.r+b.r-d
+   a.x+=nx*overlap*share;a.y+=ny*overlap*share
+   a.vx+=nx*impulse*share;a.vy+=ny*impulse*share
+   if(b!==moon){
+    b.x-=nx*overlap*(1-share);b.y-=ny*overlap*(1-share)
+    b.vx-=nx*impulse*(1-share);b.vy-=ny*impulse*(1-share)
+   }
+  }
+ }
+}
+function fracture(state,o,b,rand){
+ const {rocks}=state
+ if(o===state.moon)return
+ const l=Math.hypot(b.vx,b.vy)||1
+ const kick=.76/Math.max(.7,o.r**2)
+ o.vx+=kick*b.vx/l;o.vy+=kick*b.vy/l
+ o.rate+=(rand()-.5)*.51;o.flash=.18
+ const broken=--o.hp<=0
+ if(broken)rocks.splice(rocks.indexOf(o),1)
+ if(o.fragment)return
+ const limit=16-rocks.filter(q=>q.fragment).length
+ const start=Math.atan2(b.y-o.y,b.x-o.x)
+ for(let i=0;i<Math.min(limit,broken?4:1);i++){
+  const a=start+i*1.571,r=broken?o.r*(.23+rand()*.16):.2
+  const offset=broken?o.r*.63:o.r+r
+  const speed=.9+rand()*1.7
+  rocks.push({x:o.x+Math.cos(a)*offset,y:o.y+Math.sin(a)*offset,r,
+   vx:o.vx+speed*Math.cos(a),vy:o.vy+speed*Math.sin(a),fragment:true,
+   hp:1,life:9+rand()*5,spin:a,rate:rand()*3-1.5,flash:.12,meshId:4+Math.floor(rand()*18)})
+ }
+}
+// Launch in pairs, fan out, then converge on the moving hangar.
+function escort(state,launch,dt,event){
+ const {player:p,drones}=state
+ state.recharge=Math.max(0,state.recharge-dt)
+ if(launch&&!state.recharge){
+  state.recharge=12
+  for(let i=0;i<8;i++)drones.push({age:-Math.floor(i/2)*.15,side:i%2?1:-1,index:i})
+  event('launch',p)
+ }
+ for(let i=drones.length-1;i>=0;i--){
+  const d=drones[i],t=d.age+=dt
+  if(t<0)continue
+  if(t>=5){
+   drones.splice(i,1)
+   if(!drones.length){p.hp=Math.min(p.maxHp,p.hp+1);event('dock',p)}
+   continue
+  }
+  const f=Math.min(1,t/.94,(5-t)/.91)
+  const angle=p.a+d.side*1.57
+  const a=d.side*(t*1.53+Math.floor(d.index/2)*1.57)
+  const radius=3.12+.43*Math.cos(t*2+d.index)
+  const x=p.x+(1-f)*Math.cos(angle)+f*radius*Math.cos(a)
+  const y=p.y+(1-f)*Math.sin(angle)+f*radius*Math.sin(a)
+  d.angle=d.x==null?angle:Math.atan2(y-d.y,x-d.x)
+  d.x=x;d.y=y
+ }
+}
+export function duel(seed,level,event,orbital=false,kind='frigate'){
+  const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
+  Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
+  Object.assign(bot,fleet.frigate,{maxHp:5,span:.51})
   const rocks=[[-14,-5,2.7],[15,5,3],[-1,-10,2],[3,11,1.8]].map(([x,y,r])=>({x,y,r}))
   for(let i=0;i<140&&rocks.length<22;i++){
     const a=rand()*Math.PI*2,l=14+rand()*12
     const p={x:l*Math.cos(a),y:l*Math.sin(a),r:.55+rand()*2.2}
     if(rocks.every(o=>dist(o,p)>o.r+p.r+1.6)&&dist(player,p)>6&&dist(bot,p)>6)rocks.push(p)
   }
+  rocks.forEach((o,i)=>Object.assign(o,{vx:0,vy:0,spin:i*2.31,rate:.03,meshId:i,hp:Math.ceil(o.r*1.6),flash:0}))
   const moon=orbital?{x:-1,y:-4.6,r:2.28,mu:178}:null
   if(moon){
     rocks.push(moon)
@@ -24,13 +114,13 @@ export function duel(seed,level,event,orbital=false){
       p.vx=-(p.y-moon.y)*rate;p.vy=(p.x-moon.x)*rate
     }
   }
-  const state={player,bot,moon,rocks,pulses:[],time:0,slow:0,step}
+  const state={player,bot,moon,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
   bot.cd=1.2
   function move(p,other,x,y,fire,dash,angle,dt,brake=false){
     const d=Math.max(1,Math.hypot(x,y))
     x/=d;y/=d
     const delta=angle-p.a
-    p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12)
+    p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
     p.charge=Math.min(1,p.charge+dt*.49);p.cd-=dt
     if(dash&&p.charge>=1){
@@ -45,19 +135,19 @@ export function duel(seed,level,event,orbital=false){
         const speed=Math.max(11*dt,Math.hypot(p.vx,p.vy))
         x=-p.vx/speed;y=-p.vy/speed
       }
-      drift(p,moon,dt,x*11,y*11)
+      drift(p,moon,dt,x*11*p.drive,y*11*p.drive)
     }else{
-      const drag=Math.exp(-dt*3.1)
-      p.vx=p.vx*drag+x*dt*22;p.vy=p.vy*drag+y*dt*22
+      const drag=Math.exp(-dt*3.1*Math.sqrt(p.drive))
+      p.vx=p.vx*drag+x*dt*22*p.drive;p.vy=p.vy*drag+y*dt*22*p.drive
       p.x+=p.vx*dt;p.y+=p.vy*dt
     }
     p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
     for(const o of [...rocks,other,{x:0,y:0,r:-26}]){
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
-      const overlap=o.r<0?25-l:(o.r||1.1)+1.08-l
+      const overlap=o.r<0?25-l:(o.r||1.1*other.size)+1.08*p.size-l
       if(o.r<0?overlap>=0:overlap<=0)continue
       p.x+=dx*overlap;p.y+=dy*overlap
-      const speed=p.vx*dx+p.vy*dy
+      const speed=(p.vx-(o.vx||0))*dx+(p.vy-(o.vy||0))*dy
       if(speed*overlap<0){p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(fire&&p.cd<=0){
@@ -70,6 +160,7 @@ export function duel(seed,level,event,orbital=false){
   function step(input,dt){
     if(!player.hp||!bot.hp)return
     state.time+=dt
+    advanceRocks(state,dt)
     const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
     const evasive=level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
@@ -77,12 +168,14 @@ export function duel(seed,level,event,orbital=false){
     const lead=moon?d/(15+level*2):0
     move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
     move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-bot.vy*(moon?d/24:0),-dx-bot.vx*(moon?d/24:0)),dt,input.brake)
+    if(kind==='flagship')escort(state,input.launch,dt,event)
     state.pulses=state.pulses.filter(b=>{
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false
-      if(rocks.some(o=>dist(b,o)<o.r)){event('spark',b);return false}
+      const hit=rocks.find(o=>dist(b,o)<o.r)
+      if(hit){fracture(state,hit,b,rand);event('spark',b);return false}
       const target=b.owner===player?bot:player
-      if(dist(b,target)>(target.guard?2.45:1.12))return true
+      if(dist(b,target)>(target.guard?2.45:1.12)*target.size)return true
       if(target.guard){
         const l=dist(b,b.owner)||1
         b.vx=(b.owner.x-b.x)*30/l;b.vy=(b.owner.y-b.y)*30/l
@@ -93,4 +186,21 @@ export function duel(seed,level,event,orbital=false){
     })
   }
   return state
+}
+
+// Assisted flight compensates for momentum near the finger. Orbital flight
+// uses the displacement as thrust, so lifting the finger leaves velocity intact.
+export function dragCommand(grip,p,screenX,screenY,scale,orbital,dash){
+  const dx=grip.x+grip.dx-screenX,dy=(grip.y+grip.dy-screenY)/.84
+  const distance=Math.hypot(dx,dy)
+  if(orbital||dash){
+    if(distance<4)return {x:0,y:0}
+    const length=dash?distance:Math.max(distance,48)
+    return {x:dx/length,y:dy/length}
+  }
+  // With the simulator's linear drag this gives a near-critically damped approach.
+  const x=(distance<3?0:dx*2.2/scale)-p.vx*.48
+  const y=(distance<3?0:dy*2.2/scale)-p.vy*.48
+  const length=Math.max(1,Math.hypot(x,y))
+  return {x:x/length,y:y/length}
 }

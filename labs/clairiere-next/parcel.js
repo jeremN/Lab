@@ -64,7 +64,7 @@ const parcel=(()=>{
   const baseY=max(.15,p.reduce((y,q)=>y+height(...q),0)/p.length)
   const [lime,wood,rock,trim]=styles[o.style]||styles.Vallon
   const court=o.kind==='Cour libre',top=baseY+o.h
-  let longest=0,entry=0
+  let longest=0,entry=0,passage=null
   const edges=p.map(([x,z],i)=>{
    const [u,v]=p[(i+1)%p.length],len=hypot(u-x,v-z)
    if(len>longest){longest=len;entry=i}
@@ -77,6 +77,15 @@ const parcel=(()=>{
    for(let j=0;j<bays;j++){
     const u=(j+.5)*step,door=i===entry&&j===Math.floor(bays/2)
     const gate=court&&door&&step>.66
+    if(gate){
+     const c=cos(angle),s=-sin(angle),cx=x+c*u,cz=z+s*u
+     const inward=dist(cx-s*.04,cz+c*.04)>0?1:-1
+     passage=(a,b)=>{
+      const depth=((b-cz)*c-(a-cx)*s)*inward
+      return depth>-.36&&depth<o.w+.55&&abs((a-cx)*c+(b-cz)*s)<step*.49
+     }
+     block(rock,u,min(1.72,o.h*.76)+.04,0,step+.08,.16,.32)
+    }
     const start=gate?min(1.72,o.h*.76):bottom
     box(lime,u,(start+o.h)/2,0,step+.026,o.h-start,.17)
     box(wood,j*step,o.h*.5,0,.112,o.h+.09,.213)
@@ -95,6 +104,16 @@ const parcel=(()=>{
   const l=min(...xs)-.18,r=max(...xs)+.18,b=min(...zs)-.18,t=max(...zs)+.18
   const step=max(low?.35:.215,Math.sqrt((r-l)*(t-b)/2400))
   const relief=d=>min(2.4,court?min(d,o.w-d):d)*.86
+  if(court){
+   const tile=max(low?.57:.38,Math.sqrt((r-l)*(t-b)/600))
+   owner=id
+   for(let x=l+tile/2;x<r;x+=tile)for(let z=b+tile/2;z<t;z+=tile){
+    const d=dist(x,z),gate=passage?.(x,z)
+    if(!gate&&(d<o.w+.1||d>o.w+tile*2.35))continue
+    if(height(x,z)<.27)continue
+    paving(gate?0xe4caa2:sin(x*42+z*13)>0?0xc2b39c:0xd6c6ae,x,z,1,0,tile,tile)
+   }
+  }
   origin(0,top,0);owner=id
   for(let x=l;x<=r;x+=step)for(let z=b;z<=t;z+=step){
    const d=dist(x,z)
@@ -103,7 +122,11 @@ const parcel=(()=>{
    const dz=(relief(dist(x,z+step*.5))-relief(dist(x,z-step*.5)))/step
    const shade=color.set(state.season===3?0xfffcf1:roofs[o.roof]).multiplyScalar(.96+.076*sin(x*22+z*37)).getHex()
    box(shade,x,relief(d)+.09,z,step*hypot(1,dx)+.044,.18,step*hypot(1,dz)+.044,Math.atan(dx),0,-Math.atan(dz))
-   if(court&&abs(d-o.w)<step*.57)box(lime,x,-o.h*.5,z,step*1.4,o.h+.15,step*1.4)
+   if(court&&abs(d-o.w)<step*.57){
+    const gap=passage?.(x,z)?min(1.72,o.h*.76):min(0,height(x,z)-baseY-.08)
+    box(lime,x,(gap-o.h)*.5,z,step*1.4,o.h-gap+.15,step*1.4)
+    if(gap<=0)block(rock,x,gap-o.h+.1,z,step*1.47,.24,step*1.47)
+   }
   }
  }
  return {is,draw,trace,valid,distance}

@@ -72,3 +72,8 @@ body:has(#settings:not([hidden])) #fx:active{cursor:grabbing!important}
 section:has(#settings:not([hidden])) #sector{display:none}
 section:has(#settings:not([hidden])) h1{font-size:clamp(25px,3vw,38px)}
 @media(max-height:650px){section:has(#settings:not([hidden])){padding-bottom:10px}section:has(#settings:not([hidden])) ~ footer{display:none}#inspect{margin:0}}
+#swarm{position:fixed;left:5vw;bottom:calc(6vh + 118px);z-index:3;min-height:44px;border-color:#76eaff}
+#swarm:disabled{opacity:.65}
+body:has(#stick[hidden]) #swarm{bottom:max(6vh,env(safe-area-inset-bottom))}
+#settings{max-height:36vh;overflow-y:auto;pointer-events:auto}
+#settings,#settings *{touch-action:pan-y}

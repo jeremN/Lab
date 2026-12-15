@@ -21,8 +21,10 @@
 <p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
 <div id="settings" hidden>
 <div id="inspect"><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
+<label id="pilotOption" hidden>Pilotage <select id="pilot"><option value="direct">Au doigt</option><option value="stick">Manche</option></select></label>
 <label>Vol <select id="flight"><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
-<label>Coque <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
+<label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option></select></label>
+<label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
 <button id="start">Lancer le duel</button>
@@ -30,6 +32,7 @@
 </section>
 <output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
+<button id="swarm" hidden>Drones</button>
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script type="module" src="game.js"></script>
 </body></html>

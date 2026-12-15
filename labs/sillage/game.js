@@ -1,5 +1,5 @@
 import {renderer,model,ship,rock,random} from './render.js'
-import {duel,drift} from './sim.js'
+import {fleet,duel,drift,dragCommand} from './sim.js'
 import {backdrop} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
@@ -12,6 +12,23 @@ async function fallback(){
 draw=await renderer(scene, fallback).catch(e=>{$('info').textContent=e.message;throw e})
 backdrop($('sky'))
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const hull=$('hull'),swarm=$('swarm')
+let droneHull
+try{
+  const saved=localStorage.getItem('sillage-hull')
+  if(Object.hasOwn(fleet,saved))hull.value=saved
+}catch{}
+hull.onchange=()=>{
+  try{localStorage.setItem('sillage-hull',hull.value)}catch{}
+  paint()
+  if(mode==='intro')reset()
+  pilotTip()
+}
+const pilot=$('pilot')
+$('pilotOption').hidden=!touch
+try{if(localStorage.getItem('sillage-pilot')==='stick')pilot.value='stick'}catch{}
+const direct=()=>touch&&pilot.value==='direct'
+let grip=null
 const keys=new Set(),input={x:0,y:0},joystick={x:0,y:0}
 let w,h,dpr,scale,cx,cy,top,mode='intro',world,mouse,clock=0,parry=0,particles=[],audio
 let inspectionAngle=-.56,inspectionTilt=.67,turn=null,displayHull,displayRival,hue,inspectRival=false,zoom=1
@@ -24,6 +41,7 @@ const debris=Array.from({length:160},(_,i)=>({x:rand()*60-30,y:rand()*46-23,r:.0
 const tau=Math.PI*2
 const X=x=>w/2+(x-cx)*scale,Y=y=>top+(y-cy)*scale*.84
 function resize(){
+  if(w!==innerWidth||h!==innerHeight)grip=null
   w=innerWidth;h=innerHeight;redraw=true;dpr=Math.min(devicePixelRatio,2)*quality
   canvas.width=w*dpr;canvas.height=h*dpr
   sizeScene()
@@ -38,7 +56,9 @@ resize();addEventListener('resize',resize)
 function paint(){
   redraw=true;blue=$('paint').value
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
-  hero=ship(hue);displayHull=null;inspectRival=false
+  hero=ship(hue,false,false,hull.value)
+  droneHull=hull.value==='flagship'?ship(hue,false,false,'drone'):null
+  displayHull=null;inspectRival=false
 }
 paint();$('paint').onchange=paint
 $('swap').onclick=()=>{inspectRival=!inspectRival;redraw=true}
@@ -51,7 +71,7 @@ function tone(freq,duration){
   o.connect(g).connect(audio.destination);o.start();o.stop(t+duration)
 }
 function effect(type,p){
-  tone({hit:120,dash:350,pulse:780,parry:1420,spark:210}[type],type==='pulse'?.13:.36)
+  tone({launch:630,dock:990,hit:120,dash:350,pulse:780,parry:1420,spark:210}[type],type==='pulse'?.13:.36)
   if(type==='parry')parry=.8
   if(type==='pulse')return
   for(let i=0;i<32;i++){
@@ -61,18 +81,19 @@ function effect(type,p){
 }
 const orbital=()=>$('flight').value==='orbit'
 function reset(){
-  world=duel(Date.now(),Number($('level').value),effect,orbital())
+  world=duel(Date.now(),Number($('level').value),effect,orbital(),hull.value)
   particles=[];parry=0;cx=cy=0;scale=0
 }
 reset()
 function clear(){
-  turn=null;keys.clear();input.dash=input.fire=input.braking=false;mouse=null
+  grip=turn=null;keys.clear();input.launch=input.dash=input.fire=input.braking=false;mouse=null
   joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''
 }
 function screen(next){
   mode=next;clear();redraw=true
   const run=mode==='run',paused=mode==='pause'
   $('panel').hidden=run;$('score').hidden=mode==='intro'
+  $('stick').hidden=direct()
   $('controls').hidden=!run||!touch;$('tips').hidden=run||touch
   $('pause').hidden=mode==='intro'||mode==='end'
   $('settings').hidden=!paused;sizeScene()
@@ -80,19 +101,23 @@ function screen(next){
   $('setup').textContent='Réglages'
   $('title').textContent=paused?'En pause':mode==='end'?(world.player.hp?'Victoire':'Défaite'):'Duel orbital'
   $('start').textContent=paused?'Reprendre':mode==='end'?'Rejouer':'Lancer le duel'
-  $('info').textContent=touch?'Pilote à gauche. Maintiens Pulse pour viser automatiquement. Esquive juste avant le contact.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
-  $('level').disabled=$('flight').disabled=paused
+  pilotTip()
+  swarm.hidden=!run||world.kind!=='flagship'
+  hull.disabled=$('level').disabled=$('flight').disabled=paused
   $('brake').hidden=$('telemetry').hidden=!run||!world.moon
-  if(orbital())flightTip()
   canvas.style.cursor=run?'crosshair':'default'
 }
-function flightTip(){
-  $('info').textContent='La poussée change ta vitesse. Les points indiquent ta dérive sous gravité. '+(touch?'Maintiens Freiner pour ralentir.':'Maintiens Maj pour freiner.')
+function pilotTip(){
+  const steer=direct()?'Glisse depuis ton vaisseau ou juste en dessous. ':'Pilote avec le manche à gauche. '
+  if(touch)$('info').textContent=steer+(orbital()?'Relâche pour dériver. Maintiens Freiner pour ralentir.':'Maintiens Pulse avec un deuxième doigt pour tirer.')
+  else $('info').textContent=orbital()?'Les points indiquent ta dérive sous gravité. Maintiens Maj pour freiner.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
+  if(hull.value==='flagship')$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
 }
-$('flight').onchange=()=>{
-  if(orbital())flightTip()
-  else $('info').textContent='Freinage automatique dès que tu relâches les commandes.'
+pilot.onchange=()=>{
+  try{localStorage.setItem('sillage-pilot',pilot.value)}catch{}
+  pilotTip()
 }
+$('flight').onchange=pilotTip
 screen('intro')
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
@@ -126,11 +151,15 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&!e.repeat)pause()
   if(mode!=='run')return
   keys.add(e.code)
+  if(e.code==='KeyE'&&!e.repeat)input.launch=true
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)input.dash=true}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
 canvas.onpointermove=e=>{
-  if(turn?.id===e.pointerId){
+  if(grip?.id===e.pointerId){
+    grip.x=e.clientX;grip.y=e.clientY
+    if(Math.hypot(grip.x-grip.startX,grip.y-grip.startY)>5)grip.moving=true
+  }else if(turn?.id===e.pointerId){
     inspectionTilt=Math.max(-1.1,Math.min(1.37,turn.tilt+(e.clientY-turn.y)*4/h))
     inspectionAngle=turn.angle+(e.clientX-turn.x)*tau/w
     redraw=true
@@ -140,7 +169,20 @@ function hold(el,start,stop){
   el.onpointerdown=e=>{if(mode==='run'){el.setPointerCapture(e.pointerId);start(e)}}
   el.onlostpointercapture=stop
 }
-hold(canvas,e=>{if(e.pointerType==='mouse'){mouse=e;input.fire=true}},()=>input.fire=false)
+// Capture only the steering finger. Pulse, dodge and braking remain independent.
+hold(canvas,e=>{
+  if(e.pointerType==='mouse'){mouse=e;input.fire=true;return}
+  if(!direct()||grip||!scale)return
+  const p=world.player,x=e.clientX,y=e.clientY
+  const dx=X(p.x)-x,dy=Y(p.y)-y
+  const radius=Math.max(42,scale*2.15*world.player.size)
+  if(Math.hypot(dx,dy)>radius&&Math.hypot(dx,dy+48)>radius)return
+  mouse=null
+  grip={id:e.pointerId,x,y,startX:x,startY:y,dx,dy,moving:false}
+},e=>{
+  if(e.pointerType==='mouse')input.fire=false
+  if(e.pointerId===grip?.id)grip=null
+})
 hold($('brake'),()=>input.braking=true,()=>input.braking=false)
 canvas.addEventListener('pointerdown',e=>{
   if($('settings').hidden)return
@@ -149,6 +191,7 @@ canvas.addEventListener('pointerdown',e=>{
 })
 canvas.addEventListener('lostpointercapture',()=>turn=null)
 hold($('fire'),()=>{mouse=null;input.fire=true},()=>input.fire=false)
+swarm.onclick=()=>input.launch=true
 $('dash').onpointerdown=()=>input.dash=true
 function steer(e){
   const b=$('stick').getBoundingClientRect()
@@ -163,10 +206,14 @@ function step(dt){
   input.x=joystick.x+key('KeyD','ArrowRight')-key('KeyA','KeyQ','ArrowLeft')
   input.y=joystick.y+key('KeyS','ArrowDown')-key('KeyW','KeyZ','ArrowUp')
   const p=world.player
+  if(grip?.moving&&scale){
+    const command=dragCommand(grip,p,X(p.x),Y(p.y),scale,!!world.moon,input.dash)
+    input.x=command.x;input.y=command.y
+  }
   input.angle=mouse?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
   world.step({...input,fire:input.fire||keys.has('KeyF')},dt)
-  input.dash=false
+  input.dash=input.launch=false
   for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
   particles=particles.filter(a=>a.life>0)
   if(!p.hp||!world.bot.hp)screen('end')
@@ -183,11 +230,11 @@ function ring(x,y,r,start,end,c,width){
   ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.ellipse(x,y,r,r*.84,0,start,end);ctx.stroke()
 }
 function hud(p,c){
-  const x=X(p.x),y=Y(p.y),r=scale,co=Math.cos(p.a),si=Math.sin(p.a)
+  const x=X(p.x),y=Y(p.y),r=scale*p.size,co=Math.cos(p.a),si=Math.sin(p.a)
   ctx.shadowColor=c;ctx.shadowBlur=9
-  for(let i=0;i<5;i++){
-    const a=.31+i*.5
-    ring(x,y,r*2.08,a,a+.44,i<p.hp?c:c+'33',Math.max(2,r*.07))
+  for(let i=0;i<p.maxHp;i++){
+    const a=.31+i*2.5/p.maxHp
+    ring(x,y,r*2.08,a,a+2.2/p.maxHp,i<p.hp?c:c+'33',Math.max(2,r*.07))
   }
   ring(x,y,r*2.08,3.43,6,c+'44',1)
   ring(x,y,r*2.08,3.43,3.43+p.charge*2.57,c,1.6)
@@ -204,7 +251,7 @@ function hud(p,c){
     if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward*.45,v)
   }
   for(const s of [-1,1]){
-    const span=p===world.player?.38:.51
+    const span=p.span
     const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
     const len=r*(.27+.92*Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+.07*Math.sin(clock*31)+(p.guard?.85:0))
     const plume=ctx.createLinearGradient(a,b,a-len*co,b-len*si*.84)
@@ -248,10 +295,10 @@ function render(dt){
     $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
     $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
     const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
-    displayHull??=ship(hue,false,true)
+    displayHull??=ship(hue,false,true,hull.value)
     if(inspectRival)displayRival??=ship([255,95,34],true,true)
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
-    const span=inspectRival?.51:.38
+    const span=inspectRival?.51:fleet[hull.value].span
     for(const side of [-span,0,span]){
       const dx=side?-1.66:-1.6
       glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*Math.cos(inspectionTilt)*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),inspectRival?red:blue)
@@ -277,8 +324,11 @@ function render(dt){
         ctx.lineTo(x-3.7*r+d,y+3.7*r+d);ctx.lineTo(x-3.7*r-d,y+3.7*r-d);ctx.fill()
       }
     }
-    model(o.mesh||((quality<.8||r<30)&&i<4?rocks[i+4]:rocks[i]),x,y,clock*(o.mesh?.19:.03)+i*2.31,r,w,h)
-    if(!o.mesh&&r>18){
+    const id=o.meshId
+    const mesh=o.mesh||(o.fragment?fragments[id%12]:rocks[(quality<.8||r<30)&&id<4?id+4:id])
+    model(mesh,x,y,o.spin??(clock*.19+i*2.31),r,w,h)
+    if(o.flash)glow(x,y,r*1.4,'#ffb36b')
+    if(!o.mesh&&!o.fragment&&r>18){
       for(let j=0;j<(quality<.8?6:14);j++){
         const a=i*53+j*2.4+clock*.014
         const reach=r*(1.07+.032*j*j/6),size=r*(.012+.053*Math.cos(i+j)**6)
@@ -287,11 +337,28 @@ function render(dt){
       }
     }
   }
+  for(const d of world.drones){
+    if(!droneHull||d.age<0)continue
+    const r=Math.max(scale*.26,5)
+    model(droneHull,X(d.x),Y(d.y),d.angle,r,w,h)
+    glow(X(d.x)-r*Math.cos(d.angle),Y(d.y)-r*.84*Math.sin(d.angle),r*.63,blue)
+  }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
-    model(m,X(o.x),Y(o.y),o.a,scale,w,h)
+    model(m,X(o.x),Y(o.y),o.a,scale*o.size,w,h)
     hud(o,c)
   }
   draw()
+  if(grip){
+    const x=X(p.x),y=Y(p.y)
+    const tx=grip.moving?grip.x+grip.dx:x,ty=grip.moving?grip.y+grip.dy:y
+    ctx.save()
+    ctx.setLineDash([4,5])
+    line(x,y,tx,ty,blue+'b0',1.6)
+    ctx.setLineDash([])
+    ring(tx,ty,12,0,tau,blue,1.8)
+    ring(grip.x,grip.y,28,0,tau,blue+'aa',1.5)
+    ctx.restore()
+  }
   ctx.globalCompositeOperation='lighter'
   for(const a of world.pulses){
     const c=a.owner===p?blue:'#ff994a',x=X(a.x),y=Y(a.y)
@@ -306,6 +373,11 @@ function render(dt){
   if(parry>0){
     ctx.fillStyle='white';ctx.font='bold 17px monospace';ctx.textAlign='center'
     ctx.fillText('P A R A D E',w/2,h*.25);parry-=dt
+  }
+  if(!swarm.hidden){
+    swarm.disabled=world.recharge>0
+    const label=world.recharge?'Drones · '+Math.ceil(world.recharge)+' s':touch?'Drones':'E · Drones'
+    if(swarm.textContent!==label)swarm.textContent=label
   }
   const score=p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score

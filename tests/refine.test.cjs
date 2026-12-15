@@ -11,6 +11,7 @@ for(const n of [321,513])test('Changement de résolution '+n+'²',()=>{
   m.depth[i]=m.blocked[i]?0:Math.max(0,.27-m.bed[i])
   m.moisture[i]=.45
   m.compaction[i]=.31
+  m.ridges[i]=i%2 ? .02 : -.04
  }
  const baseline=structuredClone(m.seed())
  const {fine,commit}=subdivide(m,n)

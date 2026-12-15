@@ -1,4 +1,4 @@
-const revision='51de0c31915852ea'
+const revision='afc3cf7af47c99e1'
 const assets=[
  "../arrival.js",
  "../atelier.css",
@@ -17,6 +17,21 @@ const assets=[
  "../estran/immersion.js",
  "../estran/library.js",
  "../estran/notebook.css",
+ "../estran/previews/bare.webp",
+ "../estran/previews/compact.webp",
+ "../estran/previews/delta.webp",
+ "../estran/previews/garden.webp",
+ "../estran/previews/inlet.webp",
+ "../estran/previews/island-0.webp",
+ "../estran/previews/island-1.webp",
+ "../estran/previews/island-2.webp",
+ "../estran/previews/island-3.webp",
+ "../estran/previews/island-4.webp",
+ "../estran/previews/island-5.webp",
+ "../estran/previews/island-6.webp",
+ "../estran/previews/island-7.webp",
+ "../estran/previews/island-8.webp",
+ "../estran/previews/island-9.webp",
  "../estran/quality.js",
  "../estran/remparts.js",
  "../estran/river.js",

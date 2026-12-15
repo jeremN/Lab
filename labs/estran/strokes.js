@@ -151,7 +151,10 @@ function rakeSand(a,b){
   stroke.nearest=new Float32Array(N*N).fill(Infinity)
   stroke.circle=[]
  }else if(stroke.circle.length){
-  for(const i of stroke.circle)heights[i]=stroke.before.h[i]
+  for(const i of stroke.circle){
+   heights[i]=stroke.before.h[i]
+   sea.ridges[i]=stroke.before.water.ridges[i]
+  }
   stroke.circle.length=0
  }
  const radius=l?width:width*1.85
@@ -166,7 +169,9 @@ function rakeSand(a,b){
    if(l)stroke.nearest[i]=d
    else stroke.circle.push(i)
    const offset=.047*cos(d*TAU/.36)*clamp((radius-d)/.22,0,1)
-   heights[i]=clamp(stroke.before.h[i]+offset,-12,3)
+   const base=stroke.before.h[i]-stroke.before.water.ridges[i]
+   heights[i]=clamp(base+offset,-12,3)
+   sea.ridges[i]=heights[i]-base
   }
  }
  sea.spill=null

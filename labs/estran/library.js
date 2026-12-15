@@ -34,17 +34,6 @@ function beachDecor(h,index){
  }
  return items
 }
-function mapThumbnail(h){
- const map=document.createElement('canvas')
- map.width=N;map.height=102
- const ctx=map.getContext('2d')
- for(let z=0;z<102;z++)for(let x=0;x<N;x++){
-  const y=h[(z+29)*N+x]
-  ctx.fillStyle=y>.33?'#f7ce8c':y>0?'#ffe5ac':y>-.09?'#d5fff2':y>-.45?'#44c4bd':'#087f98'
-  ctx.fillRect(x,z,1,1)
- }
- return map.toDataURL()
-}
 function cleanPiece({roof="plain",face="plain",kind,size,x,z,angle,flag=0,len=0,lift=0,damage=0,sides=32,teeth=1,thick=1,rise=1,open=false,rate=.035,sill=.12,off=false}){
   const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
   if(!['plain','spire','keep'].includes(roof)||!['plain','slits','braced'].includes(face))throw Error()
@@ -62,14 +51,14 @@ function readBeach(data){
     !valid(w.phase,-TAU,TAU)||!['auto','low','high','hold'].includes(w.mode)||typeof w.erosion!=='boolean'||
     !Array.isArray(items)||items.length>1500)throw Error()
  if(!['all','north','south','east','west'].includes(w.direction??'all')||![.88,.94,.975].includes(w.drag??.94))throw Error()
- if((w.mud!=null&&!grid(w.mud,0,1))||(w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
+ if((w.ridges!=null&&!grid(w.ridges,-.05,.05))||(w.mud!=null&&!grid(w.mud,0,1))||(w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
     !valid(w.waveTime??0,0,24)||!valid(w.bucket??0,0,10))throw Error()
  const clean=items.map(cleanPiece)
  const vaults=data.vaults??[]
  if(!Array.isArray(vaults)||vaults.length>N*N||!vaults.every(q=>Array.isArray(q)&&q.length===2&&Number.isInteger(q[0])&&q[0]>N&&q[0]<N*N-N&&q[0]%N>0&&q[0]%N<N-1&&Number.isInteger(q[1])&&q[1]>0&&q[1]<=4294967295))throw Error()
  let grains=0
  for(const [,mask] of vaults)for(let b=mask;b;b&=b-1)if(++grains>50000)throw Error()
- return {board,vaults,look:validLook(data.look),coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{mud:w.mud,direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
+ return {board,vaults,look:validLook(data.look),coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{ridges:w.ridges,mud:w.mud,direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')
@@ -128,7 +117,7 @@ function createLibrary(){
    notice.textContent='Pars du sable nu ou ouvre un paysage à modifier. Annuler restaure ta plage.'
    for(const [kind,label] of [['bare','Plage libre'],['compact','Plage compacte · 16 × 8'],['garden','Jardin des lanternes'],['delta','Rivière des pins'],['inlet','Baie ouverte']]){
     const state=shoreBoard(kind)
-    card(label,mapThumbnail(state.h),()=>{
+    card(label,'../estran/previews/'+kind+'.webp',()=>{
      load(state,label)
      const blank=kind==='bare'||kind==='compact'
      if(blank)$('#freehand').checked=true
@@ -137,7 +126,7 @@ function createLibrary(){
    }
    layouts.forEach(([label,shape],i)=>{
     const h=terrain(i,shape)
-    card(label,mapThumbnail(h),()=>load({h,coast:["lagoon","lagoon","boreal","lagoon","bloom","basalt","boreal","bloom","lagoon","basalt"][i],items:beachDecor(h,i)},label))
+    card(label,'../estran/previews/island-'+i+'.webp',()=>load(islandScene({h,coast:["lagoon","lagoon","boreal","lagoon","bloom","basalt","boreal","bloom","lagoon","basalt"][i],items:beachDecor(h,i)}),label))
    })
    return
   }
@@ -180,7 +169,7 @@ function createLibrary(){
  function file(){
   const state=snapshot()
   state.h=packed(state.h)
-  for(const field of ['depth','moisture','compaction','mud'])state.water[field]=packed(state.water[field])
+  for(const field of ['depth','moisture','compaction','mud','ridges'])state.water[field]=packed(state.water[field])
   const content=JSON.stringify({format:'estran-1',name:title(),...state})
   return new File([content],title().replace(/[^a-zA-Z0-9À-ÿ_-]/g,'-')+'.estran.json',{type:'application/json'})
  }

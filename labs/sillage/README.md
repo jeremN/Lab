@@ -1,12 +1,16 @@
 # Sillage · Duel orbital
 
-Ouvre [le jeu](index.html) depuis le serveur du Lab. Cinq segments de coque par pilote. Les impulsions disparaissent au contact des astéroïdes. L’arc supérieur indique la recharge de l’esquive. Esquive juste avant le contact pour renvoyer une impulsion au rival.
+Ouvre [le jeu](index.html) depuis le serveur du Lab. Les impacts déplacent les astéroïdes et en détachent des éclats qui dérivent quelques secondes. L’arc supérieur indique la recharge de l’esquive. Esquive juste avant le contact pour renvoyer une impulsion au rival.
 
 - ZQSD, WASD ou flèches pour piloter, souris pour orienter, clic maintenu pour émettre des impulsions. Espace pour esquiver et Échap pour la pause.
-- Sur écran tactile, glisse sur le manche à gauche et maintiens Pulse pour suivre le rival. Le bouton Esquive tient compte de la direction du manche.
+- Sur écran tactile, pose le doigt sur la coque bleue ou juste en dessous, puis glisse. Un deuxième doigt commande Pulse ou Esquive. Tu peux rétablir le manche dans **Réglages → Pilotage**.
 - Réglages permet de changer de couleur et de choisir entre trois niveaux de difficulté. Le son est facultatif.
 
 Simulation à 120 pas par seconde, rendu WebGPU ou WebGL 2, nébuleuse et modèles générés localement. Aucun téléchargement externe. Depuis la racine, lancer `node --test tests/sillage.test.mjs`.
+
+## Flotte
+
+Dans **Réglages → Coque**, choisis la frégate équilibrée (5 PV), la corvette agile (4 PV), le tanker lourd (8 PV) ou le vaisseau amiral (6 PV). Avec ce dernier, touche **Drones** ou presse **E** pour lancer huit appareils. Leur retour répare un point de coque. La recharge dure douze secondes à compter du départ.
 
 ## Vol orbital
 
