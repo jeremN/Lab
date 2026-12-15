@@ -3,9 +3,12 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const createPilot=(s)=>({x:-s*8,y:s*4,vx:0,vy:0,a:s>0?-.46:Math.PI-.46,hp:5,charge:1,cd:0,guard:0,flash:0})
 // Dimensionless arena units. The same integrator drives the flight forecast.
 export function drift(p,moon,dt,ax=0,ay=0){
-  const dx=moon.x-p.x,dy=moon.y-p.y
-  const factor=moon.mu/Math.max(moon.r,Math.hypot(dx,dy))**3
-  p.vx+=(dx*factor+ax)*dt;p.vy+=(dy*factor+ay)*dt
+  if(moon){
+    const dx=moon.x-p.x,dy=moon.y-p.y
+    const factor=moon.mu/Math.max(moon.r,Math.hypot(dx,dy))**3
+    ax+=dx*factor;ay+=dy*factor
+  }
+  p.vx+=ax*dt;p.vy+=ay*dt
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
@@ -95,7 +98,8 @@ function escort(state,launch,dt,event){
   d.x=x;d.y=y
  }
 }
-export function duel(seed,level,event,orbital=false,kind='frigate'){
+export function duel(seed,level,event,flight='inertia',kind='frigate'){
+  const inertial=flight!=='assist'
   const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
   Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
   Object.assign(bot,fleet.frigate,{maxHp:5,span:.51})
@@ -106,7 +110,7 @@ export function duel(seed,level,event,orbital=false,kind='frigate'){
     if(rocks.every(o=>dist(o,p)>o.r+p.r+1.6)&&dist(player,p)>6&&dist(bot,p)>6)rocks.push(p)
   }
   rocks.forEach((o,i)=>Object.assign(o,{vx:0,vy:0,spin:i*2.31,rate:.03,meshId:i,hp:Math.ceil(o.r*1.6),flash:0}))
-  const moon=orbital?{x:-1,y:-4.6,r:2.28,mu:178}:null
+  const moon=flight==='orbit'?{x:-1,y:-4.6,r:2.28,mu:178}:null
   if(moon){
     rocks.push(moon)
     for(const p of [player,bot]){
@@ -114,7 +118,7 @@ export function duel(seed,level,event,orbital=false,kind='frigate'){
       p.vx=-(p.y-moon.y)*rate;p.vy=(p.x-moon.x)*rate
     }
   }
-  const state={player,bot,moon,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  const state={player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
   bot.cd=1.2
   function move(p,other,x,y,fire,dash,angle,dt,brake=false){
     const d=Math.max(1,Math.hypot(x,y))
@@ -125,17 +129,23 @@ export function duel(seed,level,event,orbital=false,kind='frigate'){
     p.charge=Math.min(1,p.charge+dt*.49);p.cd-=dt
     if(dash&&p.charge>=1){
       if(!x&&!y){x=-Math.sin(p.a);y=Math.cos(p.a)}
-      if(moon){p.vx+=x*5.4;p.vy+=y*5.4}
+      if(inertial){p.vx+=x*5.4;p.vy+=y*5.4}
       else {p.vx=x*21;p.vy=y*21}
       p.guard=.27;p.charge=0
       event('dash',p)
     }
-    if(moon){
+    if(inertial){
+      const acceleration=11*p.drive
       if(brake){
-        const speed=Math.max(11*dt,Math.hypot(p.vx,p.vy))
-        x=-p.vx/speed;y=-p.vy/speed
-      }
-      drift(p,moon,dt,x*11*p.drive,y*11*p.drive)
+        // Apply at most one tick of retrograde thrust. Never reverse at rest.
+        const speed=Math.hypot(p.vx,p.vy),limit=acceleration*dt
+        const norm=Math.max(limit,speed)
+        x=-p.vx/norm;y=-p.vy/norm
+        if(speed<=limit){
+          p.vx=p.vy=0
+          drift(p,moon,dt)
+        }else drift(p,moon,dt,x*acceleration,y*acceleration)
+      }else drift(p,moon,dt,x*acceleration,y*acceleration)
     }else{
       const drag=Math.exp(-dt*3.1*Math.sqrt(p.drive))
       p.vx=p.vx*drag+x*dt*22*p.drive;p.vy=p.vy*drag+y*dt*22*p.drive
@@ -164,10 +174,10 @@ export function duel(seed,level,event,orbital=false,kind='frigate'){
     const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
     const evasive=level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
-    const damping=moon ? .15 : 0
-    const lead=moon?d/(15+level*2):0
+    const damping=inertial ? .15 : 0
+    const lead=inertial?d/(15+level*2):0
     move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
-    move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-bot.vy*(moon?d/24:0),-dx-bot.vx*(moon?d/24:0)),dt,input.brake)
+    move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-bot.vy*(inertial?d/24:0),-dx-bot.vx*(inertial?d/24:0)),dt,input.brake)
     if(kind==='flagship')escort(state,input.launch,dt,event)
     state.pulses=state.pulses.filter(b=>{
       b.x+=b.vx*dt;b.y+=b.vy*dt

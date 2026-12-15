@@ -88,9 +88,13 @@ function effect(type,p){
     particles.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.2+rand()*.45,color:type==='dash'||type==='parry'?blue:'#ffba64'})
   }
 }
-const orbital=()=>$('flight').value==='orbit'
+const flight=$('flight')
+try{
+  const saved=localStorage.getItem('sillage-flight')
+  if(['inertia','assist','orbit'].includes(saved))flight.value=saved
+}catch{}
 function reset(){
-  world=duel(Date.now(),Number($('level').value),effect,orbital(),hull.value)
+  world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   particles=[];parry=0;cx=cy=0;scale=0
 }
 reset()
@@ -113,7 +117,7 @@ function screen(next){
   pilotTip()
   swarm.hidden=!run||world.kind!=='flagship'
   hull.disabled=$('level').disabled=$('flight').disabled=paused
-  $('brake').hidden=$('telemetry').hidden=!run||!world.moon
+  $('brake').hidden=$('telemetry').hidden=!run||!world.inertial
   canvas.style.cursor=run?'crosshair':'default'
 }
 function pilotTip(){
@@ -121,15 +125,20 @@ function pilotTip(){
   const steer=thumb()?'Pose le pouce où tu veux et glisse pour piloter. ':
     pilot.value==='direct'?'Glisse depuis ton vaisseau ou juste en dessous. ':'Pilote avec le manche à gauche. '
   const pulse=thumb()&&autoPulse.checked?'Pulse se déclenche au toucher. ':'Maintiens Pulse pour tirer. '
-  if(touch)$('info').textContent=steer+pulse+(orbital()?'Relâche pour dériver.':'Relâche pour ralentir.')
-  else $('info').textContent=orbital()?'Les points indiquent ta dérive sous gravité. Maintiens Maj pour freiner.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
+  const coast=flight.value==='orbit'?'La lune dévie ta trajectoire.':'Relâche pour garder ta vitesse.'
+  if(touch)$('info').textContent=steer+pulse+(flight.value==='assist'?'Relâche pour ralentir.':coast+' Maintiens Freiner pour ralentir.')
+  else $('info').textContent=flight.value!=='assist'?coast+' Maintiens Maj pour freiner.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
   if(hull.value==='flagship')$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
 }
 pilot.onchange=()=>{
   try{localStorage.setItem('sillage-pilot',pilot.value)}catch{}
   pilotTip()
 }
-$('flight').onchange=pilotTip
+flight.onchange=()=>{
+  try{localStorage.setItem('sillage-flight',flight.value)}catch{}
+  if(mode==='intro')reset()
+  pilotTip()
+}
 screen('intro')
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
@@ -170,7 +179,7 @@ addEventListener('keyup',e=>keys.delete(e.code))
 canvas.onpointermove=e=>{
   if(grip?.id===e.pointerId){
     grip.x=e.clientX;grip.y=e.clientY
-    if(thumb())grip.command=thumbCommand(grip,grip.x,grip.y)
+    if(grip.command)grip.command=thumbCommand(grip,grip.x,grip.y)
     else if(Math.hypot(grip.x-grip.startX,grip.y-grip.startY)>5)grip.moving=true
   }else if(turn?.id===e.pointerId){
     inspectionTilt=Math.max(-1.1,Math.min(1.37,turn.tilt+(e.clientY-turn.y)*4/h))
@@ -199,6 +208,7 @@ hold(canvas,e=>{
   if(Math.hypot(dx,dy)>radius&&Math.hypot(dx,dy+48)>radius)return
   mouse=null
   grip={id:e.pointerId,x,y,startX:x,startY:y,dx,dy,moving:false}
+  if(world.inertial)grip.command={x:0,y:0}
 },e=>{
   if(e.pointerType==='mouse')input.fire=false
   if(e.pointerId===grip?.id)grip=null
@@ -234,7 +244,7 @@ function step(dt){
   }
   input.angle=mouse?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
-  world.step({...input,fire:input.fire||keys.has('KeyF')||(!!grip?.command&&autoPulse.checked)},dt)
+  world.step({...input,fire:input.fire||keys.has('KeyF')||(thumb()&&!!grip&&autoPulse.checked)},dt)
   input.dash=input.launch=false
   for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
   particles=particles.filter(a=>a.life>0)
@@ -272,6 +282,7 @@ function hud(p,c){
     if(Math.abs(lateral)>.1)for(const u of [-.9,.61])jet(u,-Math.sign(lateral)*(u<0?.65:.31),0,-lateral*.41)
     if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward*.45,v)
   }
+  if(world.inertial&&mode==='run'&&!p.guard&&p.tx*co+p.ty*si<=.01)return
   for(const s of [-1,1]){
     const span=p.span
     const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
@@ -283,18 +294,20 @@ function hud(p,c){
     glow(a,b,r*.33,c)
   }
 }
-function gravityView(m,p){
+function drawMoon(m){
   const x=X(m.x),y=Y(m.y),r=m.r*scale
   const halo=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.5)
   halo.addColorStop(0,'#62bfff1f');halo.addColorStop(1,'#52b9ff00')
   ctx.fillStyle=halo;ctx.fillRect(x-2*r,y-2*r,r*4,r*4)
   model(lunarSurface,x,y,.3+clock*.01,r,w,h)
+}
+function forecast(m,p){
   const q={...p}
   ctx.fillStyle=blue
-  for(let i=1;i<=180;i++){
+  for(let i=1;i<=180&&(q.vx||q.vy||m);i++){
     drift(q,m,1/120)
     if(i%9)continue
-    if(Math.hypot(q.x,q.y)>25||world.rocks.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08))break
+    if(Math.hypot(q.x,q.y)>25||world.rocks.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08*p.size))break
     ctx.globalAlpha=1-i/200
     ctx.beginPath();ctx.arc(X(q.x),Y(q.y),1.65,0,tau);ctx.fill()
   }
@@ -328,7 +341,8 @@ function render(dt){
     draw()
     return
   }
-  if(world.moon)gravityView(world.moon,p)
+  if(world.moon)drawMoon(world.moon)
+  if(world.inertial&&mode==='run')forecast(world.moon,p)
   ring(X(0),Y(0),26*scale,0,tau,'#b3edff66',2)
   for(const [i,o] of [...world.rocks,...debris].entries()){
     if(o===world.moon)continue

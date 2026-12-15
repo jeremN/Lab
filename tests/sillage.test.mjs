@@ -41,7 +41,7 @@ test('Une orbite circulaire reste stable pendant une révolution',()=>{
  assert.ok(dist(p,{x:10,y:0})<.03)
 })
 test('Freinage actif et prévision de la dérive',()=>{
- const g=duel(6,1,()=>{},true),q={...g.player}
+ const g=duel(6,1,()=>{},'orbit'),q={...g.player}
  drift(q,g.moon,1/120);g.step(idle,1/120)
  assert.ok(dist(q,g.player)<1e-8)
  const speed=()=>Math.hypot(g.player.vx,g.player.vy)
@@ -81,7 +81,7 @@ test('Le doigt corrige la dérive en assistance et conserve l’inertie en orbit
 })
 test('Escorte réservée à l’amiral, une seule réparation par retour',()=>{
  for(const kind of Object.keys(fleet)){
-  const g=duel(6,0,()=>{},false,kind)
+  const g=duel(6,0,()=>{},'inertia',kind)
   g.player.hp=3;g.bot.cd=100
   g.step({...idle,launch:true},tick)
   assert.equal(g.drones.length,kind==='flagship'?8:0)
@@ -114,4 +114,28 @@ test('Pouce libre, zone neutre, vitesse progressive et inversion après un grand
  assert.ok(thumbCommand(g,160,20).x<0)
  const diagonal=thumbCommand(g,10,250)
  assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-8)
+})
+test('La vitesse acquise dépend de la durée et de la puissance, puis reste constante',()=>{
+ for(const kind of Object.keys(fleet)){
+  const g=duel(6,0,()=>{},'inertia',kind),p=g.player
+  for(let i=0;i<30;i++)g.step({x:.5,y:0},tick)
+  const speed=p.vx
+  assert.ok(Math.abs(speed-11*fleet[kind].drive*.125)<1e-10)
+  for(let i=0;i<15;i++)g.step({x:0,y:-1},tick)
+  assert.ok(Math.abs(p.vy+speed)<1e-10)
+  const {x,y,vx,vy}=p
+  for(let i=0;i<120;i++)g.step(idle,tick)
+  assert.equal(p.vx,vx);assert.equal(p.vy,vy)
+  assert.ok(Math.hypot(p.x-x-vx,p.y-y-vy)<1e-9)
+  for(let i=0;i<60;i++)g.step({...idle,brake:true},tick)
+  assert.equal(p.vx,0);assert.equal(p.vy,0)
+ }
+})
+test('Le vol par défaut conserve la vitesse, le vol assisté ralentit',()=>{
+ for(const flight of [undefined,'assist']){
+  const g=duel(4,0,()=>{},flight)
+  g.player.vx=2
+  for(let i=0;i<60;i++)g.step(idle,tick)
+  assert.ok(flight?g.player.vx<1:g.player.vx===2)
+ }
 })
