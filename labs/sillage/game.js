@@ -663,7 +663,8 @@ function forecast(m,p){
   ctx.globalAlpha=1
   const speed=Math.hypot(p.vx,p.vy).toFixed(1)
   const force=Math.round((p.thrust||0)*100)
-  const message=speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
+  const load=world.route?.ionLoad||0
+  const message=load>.1?speed+' u/s · '+(world.route.sector==='flare'?'Vent':'Gaz')+' '+Math.round(load*100)+' %':speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
   if($('telemetry').textContent!==message)$('telemetry').textContent=message
 }
 let cometTail
@@ -733,6 +734,10 @@ function drawComets(route){
   ctx.restore()
 }
 function drawFrontier(r){
+  for(const s of r.survivors)if(!s.lost){
+    model(tug,X(s.x),Y(s.y),s.a,scale*.71,w,h)
+    glow(X(s.x),Y(s.y),scale*.39,s.safe?'#80ffad':'#ffb865')
+  }
   if(r.sector==='wreck'){
     for(const o of r.objects){
       model(wreckHull,X(o.x),Y(o.y),o.a,scale*o.r,w,h)
@@ -740,10 +745,6 @@ function drawFrontier(r){
         const a=k*1.7+o.x
         model(fragments[k],X(o.x+Math.cos(a)*3.1),Y(o.y+Math.sin(a)*1.6),a,scale*.14,w,h)
       }
-    }
-    for(const s of r.survivors)if(!s.lost){
-      model(tug,X(s.x),Y(s.y),s.a,scale*.71,w,h)
-      glow(X(s.x),Y(s.y),scale*.39,s.safe?'#80ffad':'#ffb865')
     }
   }else if(r.sector==='comet'){
     drawComets(r)
@@ -874,7 +875,7 @@ function routeStatus(r){
   }
   const n=r.targets.length-1
   if(r.next.sample)return 'Éos · '+Math.floor(r.hold*100/3)+' % · Δv '+r.relative.toFixed(2)+' / 1,15'
-  if(r.survivors.length&&!r.next.port)return 'Vesta · '+r.saved+'/3 sauvés · '+Math.max(0,Math.ceil(r.next.deadline-world.time))+' s'
+  if(r.survivors.length&&!r.next.port)return (r.sector==='nebula'?'Myr':'Vesta')+' · '+r.saved+'/3 sauvés · '+Math.max(0,Math.ceil(r.next.deadline-world.time))+' s'
   if(r.next.port)return 'Quai · Δv '+r.relative.toFixed(1)+' / 0,95'+(r.job==='tanker'?' · Fret '+(3-r.damage)+'/3':'')
   if(r.job==='corvette')return 'Scan '+(r.index+1)+'/3 · '+Math.ceil(40-world.time)+' s'
   if(r.job==='flagship')return 'Capsule '+(r.index+1)+'/3 · Lance les drones'

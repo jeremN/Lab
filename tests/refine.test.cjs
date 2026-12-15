@@ -118,3 +118,12 @@ test('Incidence, retour de houle et transfert conservatif dans le delta',()=>{
  assert.ok(m.bed[j]<-.23&&m.bed[j+1+n]>-.35)
  assert.ok(Math.abs(mass()-before)<1e-6)
 })
+
+test('La vive-eau conserve la période et le niveau sur la grille fine',()=>{
+ const m=new Shore(17,new Float32Array(17*17))
+ m.mode='spring';m.phase=Math.PI/2
+ const {fine}=subdivide(m,33)
+ assert.equal(fine.level,.54)
+ for(let i=0;i<2700;i++)m.step()
+ assert.ok(Math.abs(m.level+.54)<1e-6)
+})

@@ -1,4 +1,4 @@
-# Estran Next 3.0 · Atelier du littoral
+# Estran Next 3.1 · Atelier du littoral
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -59,3 +59,7 @@ Ouvre **Ma plage → Sur mesure** puis choisis **Estuaire à bras**, **Cap perc�
 Dans **La marée**, règle **Incidence** de −35° à +35°. La houle atteint successivement les cellules du bord marin. Les obstacles dévient les flux et les reflux passent par les chenaux. La diffraction est approximée par la propagation sur la grille. Avec **Érosion**, une digue sous pression s’ouvre près de son point faible et le courant redistribue les grains vers les zones plus calmes. L’eau sous les voûtes reste une simulation de surface.
 
 Active **Vie du littoral** pour voir les oiseaux et les crabes dès le deuxième niveau graphique. Les petites empreintes disparaissent avec le temps ou l’eau. Les profils Élevé et Ultra calculent aussi les reflets des plateaux avec une résolution réduite.
+
+## 3.1 · Vive-eau
+
+Dans **La marée → Niveau**, choisis **Vive-eau · 90 s**. La mer monte et descend de 0,54 unité autour du niveau moyen, contre 0,28 en cycle normal. Avec **Érosion du rivage**, le courant transporte davantage de sable meuble. Creuse une entaille dans un banc bas et observe le chenal au jusant. La vive-eau est sauvegardée avec la plage.

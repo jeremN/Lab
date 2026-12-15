@@ -21,8 +21,9 @@ export function solarFront(route,p,rocks,time,dt){
   route.pressure=transmission*Math.exp(-distance*distance)
   route.exposed=!route.sheltered&&route.pressure>.13
   const area=p.size*(.6+.4*Math.abs(Math.sin(p.a)))
-  p.vx-=dt*route.pressure*.72*area
-  p.shield=Math.max(0,p.shield-dt*route.pressure*.72)
+  p.vx-=dt*route.pressure*1.28*area
+  route.ionLoad=route.pressure
+  p.shield=Math.max(0,p.shield-dt*route.pressure*(p.power===2?.51:.72))
 }
 
 let fog
@@ -49,7 +50,8 @@ export function atmosphere(ctx,r,t,X,Y,scale,quality,film,rocks){
   const dense=r.sector==='nebula'
   ctx.save()
   fog??=cloudSprite()
-  ctx.globalAlpha=dense?.5:.23
+  if(dense)drawGas(ctx,r,t,X,Y,quality,film)
+  ctx.globalAlpha=dense?.32:.23
   for(let i=0;i<(quality<.76?3:7);i++){
     ctx.save()
     ctx.translate(X(12*Math.cos(i*3.7+t*.014)),Y(7*Math.sin(i*2.3+t*.022)))
@@ -82,6 +84,127 @@ export function atmosphere(ctx,r,t,X,Y,scale,quality,film,rocks){
     ctx.lineWidth=ion?1.45:.9
     ctx.beginPath();ctx.moveTo(px,py)
     ctx.lineTo(px+scale*(dense?.07:.21),py-scale*u*(ion?.31:-1.18));ctx.stroke()
+  }
+  ctx.restore()
+}
+
+// A thin slice through the cloud. Velocities and lengths are in game units.
+// Advect gas, excitation and residual velocity together. Only the background
+// flow is divergence-free: exhaust deliberately creates local expansion.
+export function nebulaFlow(resolution=112){
+  const n=resolution,h=n*3/4,dx=56/n
+  const grid=()=>new Float32Array(n*h)
+  let gas=grid(),hot=grid(),u=grid(),v=grid(),next=[grid(),grid(),grid(),grid()]
+  const source=grid(),windX=grid(),windY=grid()
+  const {sin,cos,min,max}=Math
+  for(let j=0,i=0;j<h;j++)for(let k=0;k<n;k++,i++){
+    const x=(k+.5)*dx-28,y=(j+.5)*dx-21
+    const a=x*.42+sin(y*.45),b=y*.53+cos(x*.31)
+    const filament=b+1.6*sin(a+.45*sin(b))+sin(2.4*a+b)*.38
+    gas[i]=source[i]=.07+.74*(.5+.5*cos(filament*2))**4+.16*(.5+.5*sin(5*a+3*b))
+    windX[i]=-.51+.42*sin(x*.37)*cos(y*.37)+.15*cos(y*1.22)
+    windY[i]=-.42*cos(x*.37)*sin(y*.37)+.17*sin(x*.86)
+  }
+  u.set(windX);v.set(windY)
+  function sample(field,x,y){
+    x=max(0,min(n-1.001,x));y=max(0,min(h-1.001,y))
+    const i=(x|0)+n*(y|0),a=x%1,b=y%1
+    return (field[i]*(1-a)+field[i+1]*a)*(1-b)+(field[i+n]*(1-a)+field[i+n+1]*a)*b
+  }
+  function inject(p,dt){
+    if(!p||!Number.isFinite(p.x+p.y)||p.moored)return
+    const tx=p.tx??Math.cos(p.a||0)*.35,ty=p.ty??Math.sin(p.a||0)*.35
+    const vx=p.vx??tx*4,vy=p.vy??ty*4
+    const speed=min(1,Math.hypot(vx,vy)/7),burn=min(1,Math.hypot(tx,ty))
+    if(!speed&&!burn)return
+    const offset=1.96*(p.size||.64)/max(burn,.01)
+    const cx=(p.x+28)/dx-.5,cy=(p.y+21)/dx-.5,r=4/dx
+    for(let j=max(0,Math.floor(cy-r));j<=min(h-1,cy+r);j++)
+    for(let k=max(0,Math.floor(cx-r));k<=min(n-1,cx+r);k++){
+      const i=k+j*n,x=(k-cx)*dx,y=(j-cy)*dx
+      const nose=Math.exp(-(x*x+y*y)*1.55)*speed
+      const jet=Math.exp(-((x+tx*offset)**2+(y+ty*offset)**2)*1.35)*burn
+      const a=dt*(nose+jet)
+      u[i]+=dt*(nose*(vx*.45+x*9)-jet*tx*12)
+      v[i]+=dt*(nose*(vy*.45+y*9)-jet*ty*12)
+      hot[i]=min(1,hot[i]+a*(1+gas[i])*2.65)
+      gas[i]*=max(0,1-a*.93)
+    }
+  }
+  // Dust has a finite response time and slips through tight eddies.
+  const grains=Array.from({length:n*5},(_,i)=>({
+    x:(i*.618034%1-.5)*56,y:(i*.328171%1-.5)*42,vx:-.4,vy:0,lag:.4+(i%7)*.32
+  }))
+  function step(dt,player,route){
+    inject(player,dt)
+    if(route){
+      inject(route.convoy,dt)
+      for(const s of route.ships)inject(s,dt)
+    }
+    const [g,e,a,b]=next,decay=Math.exp(-dt*.86),cool=Math.exp(-dt*.74)
+    for(let j=0,i=0;j<h;j++)for(let k=0;k<n;k++,i++){
+      const x=k-u[i]*dt/dx,y=j-v[i]*dt/dx
+      g[i]=sample(gas,x,y)*(1-dt*.24)+source[i]*dt*.24
+      e[i]=sample(hot,x,y)*cool
+      a[i]=windX[i]+(sample(u,x,y)-windX[i])*decay
+      b[i]=windY[i]+(sample(v,x,y)-windY[i])*decay
+    }
+    next=[gas,hot,u,v];gas=g;hot=e;u=a;v=b
+    for(const d of grains){
+      const x=(d.x+28)/dx-.5,y=(d.y+21)/dx-.5
+      d.vx+=(sample(u,x,y)-d.vx)*dt/d.lag
+      d.vy+=(sample(v,x,y)-d.vy)*dt/d.lag
+      d.x=(d.x+d.vx*dt+84)%56-28;d.y=(d.y+d.vy*dt+63)%42-21
+    }
+  }
+  function expose(route,p,dt){
+    const x=(p.x+28)/dx-.5,y=(p.y+21)/dx-.5
+    const load=route.ionLoad=min(1,max(0,(sample(gas,x,y)-.25)*1.8)+sample(hot,x,y)*.48)
+    if(!load)return
+    p.shield=max(0,p.shield-dt*load*(p.power===2?.42:.63))
+    // A weak impulse relative to the flow, never a global damping term.
+    const coupling=dt*load*.081/p.size
+    p.vx+=(sample(u,x,y)-p.vx)*coupling
+    p.vy+=(sample(v,x,y)-p.vy)*coupling
+  }
+  return {step,expose,n,h,grains,get gas(){return gas},get hot(){return hot}}
+}
+
+let cloud
+function drawGas(ctx,route,t,X,Y,quality,film){
+  const flow=route.cloud
+  if(!flow)return
+  const n=flow.n
+  if(!cloud||cloud.flow!==flow){
+    const c=document.createElement('canvas')
+    c.width=n;c.height=flow.h
+    const ink=c.getContext('2d')
+    cloud={flow,c,ink,pixels:ink.createImageData(n,flow.h),time:-1}
+  }
+  const {c,ink,pixels}=cloud
+  if(cloud.time!==route.cloudTick){
+    cloud.time=route.cloudTick
+    const {hot,gas}=flow,data=pixels.data
+    for(let i=0;i<gas.length;i++){
+      const g=gas[i],e=hot[i],rim=Math.abs(g-gas[i+1]||0)
+      data[4*i]=105+142*g+88*rim
+      data[4*i+1]=52+181*e+85*rim
+      data[4*i+2]=122+164*e+95*rim
+      data[4*i+3]=g*g*95+rim*43+e*162
+    }
+    ink.putImageData(pixels,0,0)
+  }
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  ctx.drawImage(c,X(-28),Y(-21),X(28)-X(-28),Y(21)-Y(-21))
+  ctx.globalCompositeOperation='source-over'
+  ctx.fillStyle='#ffddac'
+  const {gas}=flow
+  for(const d of flow.grains){
+    if(quality<.76&&d.lag<1.6||!film&&d.lag<.7)continue
+    const i=Math.floor((d.x+28)*flow.n/56)+flow.n*Math.floor((d.y+21)*flow.h/42)
+    ctx.globalAlpha=.11+gas[i]*.66
+    ctx.fillRect(X(d.x),Y(d.y),d.lag,d.lag)
   }
   ctx.restore()
 }

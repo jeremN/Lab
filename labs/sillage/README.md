@@ -95,3 +95,11 @@ La radio affiche des messages courts avec un signal sonore si le son est actif. 
 Le fond de Myr est calculé à partir de champs de bruit déformés, avec des filaments lumineux et des bandes d’absorption. Des nappes de poussière plus proches dérivent devant le décor. Dans la couronne, deux populations de charges de signes opposés tournent autour de leur centre de guidage. La fréquence et le rayon changent avec le champ local. Le flux diminue derrière les roches puis revient progressivement. La pression sur la coque et la perte de bouclier sont calculées indépendamment du nombre de particules affichées. Les unités, couleurs et rapports charge sur masse sont adaptés à la lisibilité du jeu.
 
 Sélectionne la coque dans **Vol libre**, **Traversée** ou les réglages du duel. **Flèche** est un courrier très rapide à 3 PV. **Étau** est un remorqueur à fourche à 7 PV qui accepte les contrats de fret. **Prisme** est un observatoire à panneaux à 4 PV. Prisme et Flèche peuvent relever les balises et prélever la poussière d’Éos. La campagne garde sa frégate.
+
+## 2.3 · Gaz et poussières
+
+Dans les [Dentelles de Myr](./index.html#carte=nebula.721.0.2.3), maintiens Guide ou accélère à la main. Le passage des coques déplace le gaz, les propulseurs créent une émission bleutée qui se refroidit et les poussières suivent les tourbillons avec retard.
+
+La couche locale utilise une grille 2D et transporte la densité, la vitesse et l’excitation du gaz par advection semi-lagrangienne. Le champ lointain reste peint par le générateur du ciel. La physique utilise 112 × 84 cellules à 20 Hz sur tous les appareils. La quantité de poussière affichée dépend de la qualité graphique. Les distances et l’émission sont amplifiées pour rendre la scène lisible.
+
+Le gaz entraîne légèrement les coques vers la vitesse du courant. Le front solaire les pousse vers la gauche, avec un abri derrière les roches. Dans les deux cas, l’exposition affichée réduit le bouclier, la recharge de l’esquive et la poussée disponible tout en chauffant le réacteur. Le mode **Bouclier** atténue ces effets. Pour [SOS dans les Dentelles](./index.html#myr), sélectionne la frégate et les Dentelles de Myr pour secourir trois navettes.

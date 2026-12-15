@@ -138,7 +138,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     if(p===player)rotateHull(p,angle,dt)
     else p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
-    p.charge=Math.min(1,p.charge+dt*.49);p.cd-=dt
+    p.charge=Math.min(1,p.charge+dt*.49*(p.rechargeFactor??1));p.cd-=dt
     if(dash&&p.charge>=1){
       if(!x&&!y){x=-Math.sin(p.a);y=Math.cos(p.a)}
       if(inertial){p.vx+=x*5.4;p.vy+=y*5.4}

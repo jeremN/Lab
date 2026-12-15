@@ -48,7 +48,7 @@ function readBeach(data){
  const grid=(v,a,b)=>Array.isArray(v)&&v.length===N*N&&v.every(x=>valid(x,a,b))
  const {h,items,water:w}=data,board=boardSettings(data.board)
  if(data.format!=='estran-1'||!grid(h,-12,3)||!grid(w.depth,0,20)||!grid(w.moisture,0,1)||
-    !valid(w.phase,-TAU,TAU)||!['auto','low','high','hold'].includes(w.mode)||typeof w.erosion!=='boolean'||
+    !valid(w.phase,-TAU,TAU)||(!['auto','low','high','hold'].includes(w.mode)&&!(w.mode==='spring'&&typeof nextLab!=='undefined'))||typeof w.erosion!=='boolean'||
     !Array.isArray(items)||items.length>1500)throw Error()
  if(!['all','north','south','east','west'].includes(w.direction??'all')||![.88,.94,.975].includes(w.drag??.94))throw Error()
  if((w.ridges!=null&&!grid(w.ridges,-.05,.05))||(w.mud!=null&&!grid(w.mud,0,1))||(w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||

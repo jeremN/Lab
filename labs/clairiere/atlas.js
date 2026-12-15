@@ -40,7 +40,7 @@ $('#atlas').onclick=()=>{
  $('#shape').onchange();$('#land').showModal()
 }
 $('#roll').onclick=()=>$('#code').value=Math.random().toString(36).slice(2,9)
-$('#generate').onclick=()=>{
+$('#land').querySelector('#createLandscape,#generate').onclick=()=>{
  const before=copy(),theme=$('#theme').selectedIndex,shape=$('#shape').selectedIndex
  const code=$('#code').value.trim()||'Bruyère'
  let hash=31

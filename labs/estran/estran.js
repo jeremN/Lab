@@ -688,6 +688,8 @@ function controls(){
  $('#drag').value=String(sea.drag)
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
+ const limit=sea.mode==='spring'?.54:sea.live?.46:.28
+ $('#level').min=-limit;$('#level').max=limit
  $('#level').value=sea.level
  waveControls()
 }
@@ -917,7 +919,15 @@ $('#swell').onclick=()=>{
 }
 $('#tides').addEventListener('change',physics.invalidate)
 $('#photo').addEventListener('click',physics.invalidate)
-$('#tide').onchange=e=>{sea.mode=e.target.value;controls();save()}
+$('#tide').onchange=e=>{
+ const level=sea.level,rising=cos(sea.phase)>=0
+ if(sea.mode==='spring'||e.target.value==='spring'){
+  const amplitude=e.target.value==='spring'?.54:sea.live?.46:.28
+  const phase=Math.asin(Math.max(-1,Math.min(1,level/amplitude)))
+  sea.phase=rising?phase:Math.PI-phase
+ }
+ sea.mode=e.target.value;controls();save()
+}
 $('#erosion').onchange=e=>{sea.erosion=e.target.checked;save()}
 $('#loose').onchange=e=>{sea.loose=e.target.checked;save()}
 $('#fragile').onchange=e=>{sea.fragile=e.target.checked;save()}

@@ -1,4 +1,4 @@
-import {solarFront} from './plasma.js'
+import {solarFront,nebulaFlow} from './plasma.js'
 import {civilTraffic} from './transit.js'
 import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
@@ -6,7 +6,7 @@ import {random} from './render.js'
 
 export const sectors={nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
 export const phenomena={
-  nebula:'Les nuages absorbent la lumière. Observe les filaments ionisés.',
+  nebula:'Traverse les filaments. Observe le gaz bleu derrière tes propulseurs.',
   giant:'Des fragments de glace traversent les anneaux.',
   orbit:'Au-dessus des villes de Lys, observe les aurores.',
   flare:'Mets une roche entre toi et le front solaire venu de droite.',
@@ -83,7 +83,7 @@ export function voyage(world,options){
   if(science)targets[0].sample=true
   targets.push(port)
   const ships=Array.from({length:traffic},(_,i)=>({phase:rand()*6.28,lane:i%2?8+i:-10-i}))
-  const rescue=sector==='wreck'&&job==='frigate'
+  const rescue=(sector==='wreck'||sector==='nebula')&&job==='frigate'
   const survivors=rescue?targets.slice(0,-1).map((q,i)=>{
     q.deadline=12+i*10
     return {x:q.x,y:q.y,a:rand()*6.28}
@@ -92,6 +92,10 @@ export function voyage(world,options){
   const {objects,contacts,advance}=frontier(sector,seed,science)
   const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
     get next(){return targets[this.index]},update,steer,impact}
+  if(sector==='nebula'){
+    route.cloud=nebulaFlow(112)
+    route.cloudTick=0
+  }
   // Keep the approach corridor clear at launch.
   const background=rocks.filter(o=>o!==moon)
   rocks.length=0
@@ -141,6 +145,16 @@ export function voyage(world,options){
   function update(dt){
     const time=world.time
     advance(time,p,dt)
+    if(route.cloud){
+      // Independent of rendering rate and graphics preset.
+      const target=Math.floor(time*20+1e-7)
+      route.cloudTick=Math.max(route.cloudTick,target-4)
+      while(route.cloudTick<target){
+        route.cloud.step(.05,p,route)
+        route.cloudTick++
+      }
+      route.cloud.expose(route,p,dt)
+    }
     if(sector==='flare'){
       solarFront(route,p,rocks,time,dt)
     }

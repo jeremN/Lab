@@ -33,6 +33,18 @@ with sync_playwright() as p:
             E("document.querySelector('#raiseSpan').checked=true;for(let i=0;i<42;i++)animate(1+i/30);tick(2600)")
             assert E('domain.spans[0].angle>1')
             assert E("['Flandres','Hauts plateaux','Riviera'].every(s=>volumes.some(o=>o.style===s))")
+            E("document.querySelector('#valleyStyle').value='mix';document.querySelector('#region').click();tick(2900)")
+            assert E("""(()=>{const items=readVillage({format:'clairiere-2',village:JSON.parse(copy())}).items
+              return Object.entries(regionalGardens).every(([style,[tree,prop]])=>
+                volumes.some(o=>o.style===style)&&items.some(o=>o.style===style)&&
+                [tree,prop].every(k=>items.some(o=>o.kind===k)))})()""")
+            E("""window.sampleHouses=state.items.filter(o=>o.kind==='Maison').slice(0,2)
+              sampleHouses.forEach(o=>selection.add(state.items.indexOf(o)))
+              const panel=document.createElement('div')
+              groupPanel(panel,document.createElement('p'))
+              const picker=panel.querySelector('[aria-label="Région du quartier"]')
+              picker.value='Nordique';picker.onchange();clearGroup()""")
+            assert E("sampleHouses.every(o=>o.style==='Nordique')")
             E("document.querySelector('#weir').click();tick(3200)")
             assert E("Object.values(groups).every(g=>g.mesh.instanceMatrix.array.every(Number.isFinite))")
         else:
@@ -44,6 +56,10 @@ with sync_playwright() as p:
                 if kind!='estuary':assert E('archSand.dump().length>0')
                 assert E("readBeach({...JSON.parse(localStorage.getItem(key)),format:'estran-1'}).vaults.length===archSand.dump().length")
             E("document.querySelector('#incidence').value='35';document.querySelector('#incidence').onchange();sea.step();tick(2100)")
+            E("""const tide=document.querySelector('#tide')
+              tide.value='spring';tide.dispatchEvent(new Event('change',{bubbles:true}))
+              sea.phase=Math.PI/2;sea.step();controls();save();tick(3000)""")
+            assert E("sea.level>.53&&readBeach({...JSON.parse(localStorage.getItem(key)),format:'estran-1'}).water.mode==='spring'")
             assert E("sea.depth.every(Number.isFinite)&&sea.seed().incidence===35")
         t.screenshot(path='/tmp/'+game+'30.png')
         t.set_viewport_size({'width':390,'height':844})

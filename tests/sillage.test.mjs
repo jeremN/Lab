@@ -468,7 +468,7 @@ test('Les secours dérivent vers la zone de vol et varient avec le trajet',()=>{
  assert.ok(q.x*q.vx<0&&q.start>=5&&q.start<14)
 })
 
-import {gyration,solarFront} from '../labs/sillage/plasma.js'
+import {gyration,solarFront,nebulaFlow} from '../labs/sillage/plasma.js'
 test('Le signe de la charge inverse la rotation et le champ resserre la spirale',()=>{
  const a=gyration(.5,1,1,2,0),b=gyration(.5,-1,1,2,0)
  assert.equal(a[0],b[0])
@@ -483,4 +483,49 @@ test('Le sillage solaire se comble à distance et la coque exposée dérive dava
  }
  const near=wind(2),far=wind(8),open=wind(-2)
  for(let i=0;i<3;i++)assert.ok(near[i]<far[i]&&far[i]<open[i])
+})
+
+test('Le gaz se déplace, les propulseurs excitent le sillage puis il refroidit',()=>{
+ const flow=nebulaFlow(80),idle=nebulaFlow(80),initial=idle.gas.slice()
+ const ship={x:0,y:0,tx:1,ty:0,vx:2,vy:0}
+ for(let i=0;i<18;i++){
+  flow.step(1/30,ship)
+  idle.step(1/30)
+ }
+ assert.notDeepEqual(initial,idle.gas)
+ assert.notDeepEqual(flow.grains,idle.grains)
+ assert.equal(Math.max(...idle.hot),0)
+ const peak=Math.max(...flow.hot)
+ assert.ok(peak>.45)
+ assert.ok(flow.hot.indexOf(peak)%80<40)
+ for(let i=0;i<180;i++)flow.step(1/15)
+ assert.ok(Math.max(...flow.hot)<.001)
+ assert.ok(flow.gas.every(g=>g>=0&&g<=1))
+ assert.ok(flow.grains.every(d=>Math.abs(d.x)<=28&&Math.abs(d.y)<=21))
+})
+
+test('Le bouclier prioritaire limite les pertes dans le plasma et le vent ralentit la recharge',()=>{
+ function flight(sector,power){
+  const g=duel(1,0,()=>{},'inertia','frigate',{sector,traffic:0})
+  g.time=4.8
+  Object.assign(g.player,{x:0,y:0,charge:0,shield:1,vx:3,vy:0})
+  for(let i=0;i<20;i++){
+   if(g.route.cloud)g.route.cloud.gas.fill(.96)
+   g.step({...idle,power},tick)
+  }
+  return g.player
+ }
+ const free=flight('orbit',0)
+ for(const sector of ['nebula','flare']){
+  const p=flight(sector,0),guarded=flight(sector,2)
+  assert.ok(p.shield<guarded.shield&&p.charge<guarded.charge)
+  assert.ok(p.heat>guarded.heat&&p.heat>free.heat)
+  assert.ok(p.vx<free.vx&&p.drive<free.drive&&p.charge<free.charge)
+ }
+})
+test('Les trois secours de Myr restent accessibles au guidage dans le gaz',()=>{
+ const g=duel(1,0,()=>{},'inertia','frigate',{sector:'nebula',contract:true})
+ for(let i=0;i<4400&&!g.route.done;i++)g.step({...idle,guide:true},tick)
+ assert.ok(g.route.done)
+ assert.equal(g.route.saved,3)
 })

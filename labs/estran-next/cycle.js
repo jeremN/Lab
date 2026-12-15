@@ -70,7 +70,7 @@ Shore.prototype.oblique=function(i,first,end,crest){
    const d=Math.abs(x)>Math.abs(z)?Math.sign(x):n*Math.sign(z),k=i+d,l=Math.abs(d)===1?n:1
    if(blocked[k]||depth[k]<.008||bed[k]>=bed[i])continue
    const fan=Math.abs(east[k])+Math.abs(south[k])<speed*.34
-   const amount=Math.min(.002,speed*.031,(bed[i]-bed[k])*.06)*(1-this.compaction[i])
+   const amount=Math.min(.002,speed*(this.mode==='spring'?.052:.031),(bed[i]-bed[k])*.06)*(1-this.compaction[i])
    if(amount<=0)continue
    for(let j=-1;j<=1;j++){
     const b=k+j*l

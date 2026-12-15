@@ -94,7 +94,9 @@ const domain=(()=>{
   b.onclick=()=>{const before=copy();o.drawbridge=!o.drawbridge;record(before);rebuild();settings()}
   $('#settings').append(b)
  }
- function generate(seed){
+ function generate(seed,theme=''){
+  const names=Object.keys(regionalGardens)
+  const region=i=>theme==='mix'?names[i]:theme
   const before=copy()
   fresh(false)
   const put=(kind,x,z,w,props={})=>state.items.push({kind,x,z,w,a:0,...props})
@@ -111,9 +113,14 @@ const domain=(()=>{
    const z=side*5,x=side*7.6
    for(let i=0;i<4;i++){
     const a=side<0?0:PI,u=x+(i%2?1:-1)*1.46,v=z+(i<2?0:side*3.35)
-    put('Maison',u,v,3.04,{a,h:2.46+.14*cos(seed+i),d:2.51,roof:side<0?0:1,style:side<0?'Riviera':'Flandres',frame:side>0,age:.31,extra:i===2?'Aile':undefined})
+    const style=region(i)||(side<0?'Riviera':'Flandres')
+    put('Maison',u,v,3.04,{a,h:2.46+.14*cos(seed+i),d:2.51,roof:regionalGardens[style]?.[2]??(side<0?0:1),style,frame:!theme&&side>0,age:.31,extra:i===2?'Aile':undefined})
     road('Chemin',.88,[[side*3.4,v],[u,v]])
-    put('Lanterne',side*3.6,v+.47,.7)
+    if(theme){
+     const [tree,prop]=regionalGardens[style]
+     put(tree,u,side*(i<2?2:11),.82)
+     put(prop,u+.64,v-side*1.91,.65,{a})
+    }else put('Lanterne',side*3.6,v+.47,.7)
    }
    road('Pavés',1.18,[[side*3.4,-12],[side*3.4,12]])
    put('Puits',side*5,z-side*2.5,1)
@@ -138,7 +145,7 @@ const domain=(()=>{
   const corners=[[5,-9],[11,-9],[11,-3],[5,-3]]
   road('Mur',.6,[...corners,corners[0]],{h:1.55,fort:true})
   for(const [x,z] of corners)put('Tour',x,z,1.46,{h:2.93,roof:1,sides:8})
-  put('Maison',8,-6.8,3.45,{h:3.58,d:2.8,roof:1,style:'Hauts plateaux',extra:'Tour intégrée',frame:true})
+  put('Maison',8,-6.8,3.45,{h:3.58,d:2.8,roof:regionalGardens[theme]?.[2]??1,style:regionalGardens[theme]?theme:'Hauts plateaux',extra:'Tour intégrée',frame:true})
   road('Pont',1.45,[[8,-3.6],[8,.1]],{drawbridge:true})
   road('Pavés',1.14,[[8,.1],[3.4,.1]])
   const points=[]
@@ -165,7 +172,7 @@ const domain=(()=>{
   load();center();zoom=innerWidth<600?34:27;pitch=.78;yaw=.22;view()
   record(before);save()
  }
- $('#region').onclick=()=>{generate(clamp(Math.round(Number($('#seedNext').value)),0,999999));$('#book').close()}
+ $('#region').onclick=()=>{generate(clamp(Math.round(Number($('#seedNext').value)),0,999999),$('#valleyStyle').value);$('#book').close()}
  $('#raiseSpan').onchange=()=>{dirty=true}
  rebuild()
  return {generate,spans}

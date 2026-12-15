@@ -53,7 +53,7 @@ class Shore {
    this.blocked.fill(1,this.blocked.length-start)
   }
  }
- get level(){return (this.live?.46:.28)*Math.sin(this.phase)}
+ get level(){return (this.mode==="spring"?.54:this.live?.46:.28)*Math.sin(this.phase)}
  // Rebuild the footprint from saved wall transforms, including rotated and
  // overlapping sections. The cell mask stays independent of the erodible bed.
  // Intervals are in the wall's local coordinates, shared by the masons
@@ -304,7 +304,7 @@ class Shore {
  // shallow puddle cannot send the same water to four neighbours at once.
  step(precise=false){
   const {n,bed,depth}=this
-  if(this.mode==='auto')this.phase=(this.phase+Math.PI/2700)%(2*Math.PI)
+  if(this.mode==='auto'||this.mode==='spring')this.phase=(this.phase+Math.PI/2700)%(2*Math.PI)
   else if(this.mode==='high'||this.mode==='low'){
    const target=this.mode==='high'?Math.PI/2:-Math.PI/2
    this.phase=Math.asin(Math.sin(this.phase))

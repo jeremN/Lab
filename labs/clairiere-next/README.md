@@ -1,4 +1,4 @@
-# Clairière Next 3.0 · Les vallées habitées
+# Clairière Next 3.1 · Maisons et jardins
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -69,3 +69,18 @@ Dans **Bâtir → Région** ou **Ajuster** sur une maison, trois styles s’ajou
 Pour lever le tablier du château, coche **Lever les ponts-levis** dans le carnet. Pour en créer un, trace un **Pont** droit à deux points, sélectionne-le avec **Ajuster** puis active **Pont-levis**. Le pont levé bloque le passage à pied. Le type du pont est sauvegardé. La position des tabliers et le barrage sont des réglages de session.
 
 Dans **Au fil des heures**, active le barrage pour retenir l’eau à mi-parcours de chaque ruisseau. Les dénivelés créent des cascades. Dans **Jardin**, place un **Verger**, du **Blé** ou un **Potager** puis change la saison. À proximité des portes et des chemins, les habitants rejoignent un lieu de travail, marquent une pause et repartent avec un panier. Les itinéraires locaux ne contournent pas tous les obstacles. Les animations et détails régionaux sont conçus pour l’éditeur principal WebGL.
+
+## 3.1 · Maisons et jardins
+
+Dans **Mon carnet → Style de la vallée**, choisis une région ou **Quatre régions**, puis **Générer la vallée**. Cette commande remplace la scène active et peut être annulée. **Bâtir → Région** permet aussi de placer des maisons une à une. Utilise **Ajuster** pour modifier une maison existante et **Jardin** pour disposer librement les arbres et les décors.
+
+| Région | Façade | Jardin |
+| --- | --- | --- |
+| Japon traditionnel | Impostes à claire-voie et toiture incurvée | Cerisier et tōrō |
+| Nordique | Pignons à poutres croisées | Bouleau et séchoir |
+| Toscane | Loggia couverte | Cyprès et jarre |
+| Gothique | Contreforts et rosaces | If et pinacle |
+
+Les éléments de pignon sont visibles sur les toits à deux pans. Les anciens villages toscans profitent des nouvelles loggias sur les façades compatibles. Ces modèles utilisent le rendu principal WebGL. L’aperçu WebGPU reste simplifié.
+
+Pour modifier un quartier, ouvre **Ajuster → Groupe**, sélectionne plusieurs maisons et choisis **Région du quartier**. Les autres objets du groupe restent intacts. Les hauteurs et les réglages explicites de toiture sont conservés. Une seule annulation restaure le quartier.
