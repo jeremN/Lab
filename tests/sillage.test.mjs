@@ -49,3 +49,27 @@ test('Freinage actif et prévision de la dérive',()=>{
  for(let i=0;i<20;i++)g.step({...idle,brake:true},1/120)
  assert.ok(speed()<before)
 })
+
+import {ship,rock} from '../labs/sillage/render.js'
+test('Les deux coques et leurs niveaux de détail ont des normales et des indices valides',()=>{
+ for(const heavy of [false,true]){
+  const game=ship([74,151,192],heavy)
+  const detail=ship([74,151,192],heavy,true)
+  assert.ok(detail.faces.length>game.faces.length)
+  for(const {points,faces} of [game,detail]){
+   assert.ok(points.every(Number.isFinite))
+   assert.ok(faces.every(i=>i<points.length/10))
+   for(let i=3;i<points.length;i+=10){
+    const l=Math.hypot(points[i],points[i+1],points[i+2])
+    assert.ok(l>.2&&l<1.001)
+   }
+  }
+ }
+})
+test('Les fragments, astéroïdes et la lune ont des sommets et indices valides',()=>{
+ for(const m of [rock(1),rock(3),rock(4),rock(4,true)]){
+  assert.ok(m.points.every(Number.isFinite))
+  assert.ok(m.faces.every(i=>i<m.points.length/10))
+  assert.ok(m.faces.length%3===0)
+ }
+})

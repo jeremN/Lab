@@ -1,5 +1,88 @@
-// Both backends consume the same triangle stream (clip coordinates + RGB).
-const data=new Float32Array(900000)
+// Shared material shader. Local coordinates keep surface detail anchored to the model.
+const wgsl=`
+struct Out {
+  @builtin(position) pos: vec4f,
+  @location(0) color: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) local: vec3f
+}
+@vertex fn vert(@location(0) p:vec3f,@location(1) c:vec3f,@location(2) n:vec3f,@location(3) q:vec3f)->Out{
+  return Out(vec4f(p,1.),c,n,q);
+}
+fn hash(p:vec3f)->f32{
+  var v=fract(p*.1031);
+  v+=vec3f(dot(v,v.yzx+vec3f(33.33)));
+  return fract((v.x+v.y)*v.z);
+}
+fn stoneNoise(p:vec3f)->f32{
+  let b=floor(p);
+  let u=fract(p);
+  let v=u*u*(vec3f(3.)-2.*u);
+  let x=vec3f(1.,0.,0.);
+  let y=vec3f(0.,1.,0.);
+  let z=vec3f(0.,0.,1.);
+  return mix(mix(mix(hash(b),hash(b+x),v.x),mix(hash(b+y),hash(b+x+y),v.x),v.y),
+             mix(mix(hash(b+z),hash(b+z+x),v.x),mix(hash(b+z+y),hash(b+z+x+y),v.x),v.y),v.z);
+}
+@fragment fn frag(input:Out)->@location(0) vec4f{
+  let q=input.local;
+  let c=input.color;
+  let normal=input.normal;
+  let pitch=vec3f(6.,12.,11.);
+  let uv=q*pitch;
+  let dx=fwidth(uv);
+  if(dot(normal,normal)<.001){return vec4f(c,1.);}
+  let n=normalize(normal);
+  let view=vec3f(0.,.54,.84);
+  let key=normalize(vec3f(.49,-.62,.61));
+  if(c.x<0.){
+    let crag=stoneNoise(q*7.);
+    let strata=stoneNoise(q*21.+vec3f(crag*2.));
+    let fleck=stoneNoise(q*51.);
+    let fissure=abs(strata-.46);
+    let chip=hash(floor(q*154.));
+    let fade=clamp(1.1-dot(dx,vec3f(.43)),0.,1.);
+    let scatter=vec3f(fleck-.5,crag-.5,chip-.5);
+    let relief=normalize(n+scatter*fade*.57);
+    let sun=max(0.,dot(relief,key));
+    let graininess=.64+crag*.3+strata*.23+fade*(fleck*.32+chip*.21-.26);
+    let shadow=.72+.28*smoothstep(.002,.074,fissure);
+    let mineral=abs(c)*(vec3f(.105,.18,.31)+vec3f(1.95,1.73,1.44)*sun)*shadow*graininess;
+    return vec4f(mineral,1.);
+  }
+  let light=max(0.,dot(n,key));
+  let grazing=pow(max(0.,1.-dot(n,view)),3.);
+  let spec=max(0.,dot(n,normalize(key+view)));
+  let sky=reflect(-view,n);
+  let sheen=pow(max(0.,sky.z),6.);
+  let grain=hash(floor(q*230.))-.5;
+  let scuff=stoneNoise(q*vec3f(9.,164.,164.));
+  let patina=stoneNoise(q*vec3f(12.,17.,21.));
+  let tile=hash(floor(uv));
+  let edge=abs(fract(uv)-vec3f(.5));
+  let seam=smoothstep(vec3f(.477)-dx*.55,vec3f(.499)+dx*.55,edge)*clamp(vec3f(1.)-dx*2.,vec3f(0.),vec3f(1.));
+  let cut=max(seam.x,max(seam.y,seam.z));
+  let ao=clamp(length(normal),.23,1.);
+  let albedo=c*(.72+tile*.13+grain*.11+patina*.21+scuff*.18)*(1.-cut*.38);
+  let base=albedo*(vec3f(.21,.32,.49)+vec3f(1.14,1.06,.92)*light);
+  let shine=vec3f(1.,.92,.76)*(pow(spec,58.)*(.09+.4*scuff)+pow(spec,9.)*.09);
+  let bounce=vec3f(.26,.65,.95)*(grazing*.58+sheen*.18+pow(max(0.,-sky.x),18.)*.32);
+  return vec4f((base+shine+bounce)*ao,1.);
+}`
+// Translate the small shared expression set to GLSL ES 3 for the fallback.
+const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; out vec4 pixel;\n'+
+  wgsl.slice(wgsl.indexOf('fn hash')).replace('fn hash(p:vec3f)->f32','float hash(vec3 p)')
+  .replace('fn stoneNoise(p:vec3f)->f32','float stoneNoise(vec3 p)')
+  .replace('return vec4f(mineral,1.);','pixel=vec4f(mineral,1.);return;')
+  .replace('var v=', 'vec3 v=')
+  .replace(/@fragment fn frag[^\n]+/,'void main(){')
+  .replace('input.local','P').replace('input.color','tint').replace('input.normal','N')
+  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
+  .replaceAll('vec3f','vec3').replaceAll('vec4f','vec4')
+  .replace('return vec4(c,1.);','pixel=vec4(c,1.);return;').replace('return vec4(','pixel=vec4(')
+// Both backends consume the same triangle stream (position, colour, normal, hull coordinates).
+// Enough for both ships, the moon, 22 asteroids and their fragment clouds.
+const data=new Float32Array(80000*3*12)
 let count=0
 export async function renderer(canvas, fallback, forceGL=false){
   if(!forceGL&&navigator.gpu) try{
@@ -8,15 +91,9 @@ export async function renderer(canvas, fallback, forceGL=false){
       const device=await adapter.requestDevice()
       device.lost.then(fallback);device.onuncapturederror=e=>console.warn(e.error.message)
       canvas.gpu=adapter;const ctx=canvas.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat()
-      const module=device.createShaderModule({code:`
-        struct Out { @builtin(position) pos: vec4f, @location(0) color: vec3f }
-        @vertex fn vert(@location(0) p:vec3f,@location(1) c:vec3f)->Out{
-          return Out(vec4f(p,1.),c);
-        }
-        @fragment fn frag(in:Out)->@location(0) vec4f{return vec4f(in.color,1.);}
-      `})
+      const module=device.createShaderModule({code:wgsl})
       const pipeline=device.createRenderPipeline({layout:'auto',
-        vertex:{module,entryPoint:'vert',buffers:[{arrayStride:24,attributes:[0,1].map(i=>({shaderLocation:i,offset:12*i,format:'float32x3'}))}]},
+        vertex:{module,entryPoint:'vert',buffers:[{arrayStride:48,attributes:[0,1,2,3].map(i=>({shaderLocation:i,offset:12*i,format:'float32x3'}))}]},
         fragment:{module,entryPoint:'frag',targets:[{format}]},
         depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}})
       const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
@@ -31,7 +108,7 @@ export async function renderer(canvas, fallback, forceGL=false){
         const encoder=device.createCommandEncoder()
         const pass=encoder.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}],
           depthStencilAttachment:{view:depth.createView(),depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}})
-        pass.setPipeline(pipeline);pass.setVertexBuffer(0,buffer);pass.draw(count/6);pass.end()
+        pass.setPipeline(pipeline);pass.setVertexBuffer(0,buffer);pass.draw(count/12);pass.end()
         device.queue.submit([encoder.finish()]); count=0
       }
     }
@@ -39,21 +116,26 @@ export async function renderer(canvas, fallback, forceGL=false){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!gl)throw Error('WebGPU ou WebGL 2 requis')
   const program=gl.createProgram()
-  for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec3 p,c; varying vec3 v; void main(){gl_Position=vec4(p,1.);v=c;}'],
-    [gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 v; void main(){gl_FragColor=vec4(v,1.);}']]){
+  const vertex=`#version 300 es
+    in vec3 p,c,n,q;
+    out vec3 tint,N,P;
+    void main(){gl_Position=vec4(p,1.);tint=c;N=n;P=q;}`
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,glFragment]]){
     const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(program,shader)
   }
-  gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-  for(const [i,name] of ['p','c'].entries()){
+  for(const [i,name] of ['p','c','n','q'].entries()){
     const loc=gl.getAttribLocation(program,name)
-    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,i*12)
+    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,48,i*12)
   }
   return function draw(){
     gl.viewport(0,0,canvas.width,canvas.height)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,count),gl.DYNAMIC_DRAW)
-    gl.drawArrays(gl.TRIANGLES,0,count/6);count=0
+    gl.drawArrays(gl.TRIANGLES,0,count/12);count=0
   }
 }
 
@@ -61,45 +143,113 @@ export function random(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
 const rng=random(729)
-const mid=(a,b)=>a.map((v,i)=>(v+b[i])/2)
-export function rock(detail){
-  const mesh=[],stretch=.75+rng()*.32,phase=rng()*6
-  function distort(p){
-    const l=Math.hypot(...p),[x,y,z]=p.map(v=>v/l)
-    const r=1+.13*Math.cos(x*7+y*4+phase)+.09*Math.sin(z*12+x*9-phase)+.06*Math.cos(y*29+x*25)
-    return [x*r,y*r*stretch,z*r*.78]
+// Indexed displaced spheres with shared normals across all octants.
+// Negative red selects the mineral shader. The moon uses the same surface.
+export function rock(detail,moon=false){
+  const n=moon?48:2**(detail+1),phase=rng()*60
+  const points=new Float32Array((n+1)*n*2*10),faces=new Uint32Array((n-1)*n*12)
+  const stretch=moon?1:.75+rng()*.26
+  const craters=Array.from({length:moon?68:9},()=>{
+    const a=rng()*6.283,z=rng()*2-1,w=Math.sqrt(1-z*z)
+    return [w*Math.sin(a),w*Math.cos(a),z,.05+.25*rng()**2]
+  })
+  function elevation(x,y,z){
+    let h=1
+    if(!moon){
+      h+=.11*Math.sin(3*x+2*y+phase)*Math.cos(3*z+phase)
+      h+=.08*Math.sin(5*y-3*z+phase)+.055*Math.cos(8*x+5*y-z)
+    }
+    const rough=moon?.012:.051
+    h+=rough*(Math.sin(x*11+phase+4*z)*Math.cos(y*13+z*9)+.52*Math.cos(21*z-25*y+12*x)+.3*Math.sin(37*x+phase-28*z))
+    for(const [a,b,c,r] of craters){
+      const d=((a-x)**2+(b-y)**2+(c-z)**2)/(r*r)
+      if(d<1.6)h+=r*(.09*Math.exp(-15*(d-.9)**2)-.27*Math.max(0,1-d))
+    }
+    return h
   }
-  function split(a,b,c,n){
-    if(!n){mesh.push([distort(a),distort(b),distort(c),[125,121,118].map(v=>v*(.94+.12*rng()))]);return}
-    const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a)
-    split(a,ab,ca,n-1);split(ab,b,bc,n-1);split(ca,bc,c,n-1);split(ab,bc,ca,n-1)
+  let f=0
+  for(let j=0;j<=n;j++){
+    const latitude=Math.PI*j/n,sz=Math.sin(latitude),z=Math.cos(latitude)
+    for(let i=0;i<2*n;i++){
+      const angle=Math.PI*i/n,x=Math.cos(angle)*sz,y=Math.sin(angle)*sz
+      const radius=elevation(x,y,z)
+      const id=j*2*n+i,k=id*10
+      points[k]=x*radius;points[k+1]=y*radius*stretch;points[k+2]=z*radius
+      const tone=Math.max(.56,Math.min(1.13,.91+(radius-1)*(moon?5:1.55)))
+      points[k+6]=-(moon?.35:.54)*tone
+      points[k+7]=.49*tone
+      points[k+8]=(moon?.64:.44)*tone
+      if(j===0)continue
+      const next=j*2*n+(i+1)%(2*n)
+      if(j<n){faces[f++]=id-2*n;faces[f++]=id;faces[f++]=next}
+      if(j>1){faces[f++]=id-2*n;faces[f++]=next;faces[f++]=next-2*n}
+    }
   }
-  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]){
-    const a=[x,0,0],b=[0,y,0],c=[0,0,z]
-    split(a,x*y*z>0?b:c,x*y*z>0?c:b,detail)
+  for(let i=0;i<f;i+=3){
+    const a=10*faces[i],b=10*faces[i+1],c=10*faces[i+2]
+    const x=points[b]-points[a],y=points[b+1]-points[a+1],z=points[b+2]-points[a+2]
+    const u=points[c]-points[a],v=points[c+1]-points[a+1],w=points[c+2]-points[a+2]
+    for(const k of [a,b,c]){
+      points[k+3]+=y*w-z*v;points[k+4]+=z*u-x*w;points[k+5]+=x*v-y*u
+    }
   }
-  return mesh
+  for(let k=0;k<points.length;k+=10){
+    const magnitude=Math.hypot(points[k+3],points[k+4],points[k+5])
+    if(k<20*n||k>=points.length-20*n){
+      points[k+3]=points[k+4]=0;points[k+5]=Math.sign(points[k+2])
+    }else for(let i=3;i<6;i++)points[k+i]/=magnitude
+  }
+  return {points,faces,projected:new Float32Array(points.length/10*6)}
 }
-export function ship(accent,heavy=false){
-  const mesh=[],coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
+export function ship(accent,heavy=false,detail=false){
+  const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
   const shell=heavy?[170,130,103]:[135,165,175]
   const paint=accent.map(v=>v*.65)
   const lamp=[...accent,1],warm=[255,190,97,1]
-  // Successive octagonal frames describe the pressure hull, machinery and cladding.
-  function loft(y,z,frames,color){
-    let prev
-    for(const [x,w,h,offset=0] of frames){
-      const ring=[[-1,.35],[-.55,1],[.55,1],[1,.35],[1,-.38],[.53,-1],[-.53,-1],[-1,-.38]]
-        .map(([u,v])=>[x,y+w*u,z+h*v+offset])
-      for(let j=0;j<8;j++){
-        const k=(j+1)%8
-        if(prev)mesh.push([prev[j],ring[j],ring[k],color],[prev[j],ring[k],prev[k],color])
-        else mesh.push([ring[k],ring[j],[x,y,z+offset],color])
+  // Tangents around and along each superellipse produce a continuous normal
+  // on the curved plating. End caps have separate vertices for crisp seams.
+  const vertices=[],indices=[]
+  function vertex(x,y,z,nx,ny,nz,color){
+    const len=Math.hypot(nx,ny,nz)||1
+    vertices.push(x,y,z,nx/len,ny/len,nz/len,color[0]/255,color[1]/255,color[2]/255,color[3]||0)
+    return vertices.length/10-1
+  }
+  function loft(y,z,frames,color,shape=.58){
+    const [x0,w0,h0]=frames[0],last=frames.at(-1),length=last[0]-x0
+    const major=Math.max(w0,h0,last[1],last[2])
+    const sides=detail?(major>.09?32:major>.033?16:8):(major>.08?12:8)
+    const bevel=Math.min(length*.16,major*.13,.022)
+    const rounded=detail&&major>.022&&length>.019
+    const inset=([x,w,h,d])=>[x,w*.91,h*.91,d]
+    const profile=rounded?[inset(frames[0]),[x0+bevel,w0,h0,frames[0][3]],...frames.slice(1,-1),
+      [last[0]-bevel,...last.slice(1)],inset(last)]:frames
+    const power=v=>Math.sign(v)*Math.pow(Math.abs(v),shape)
+    const base=vertices.length/10
+    for(const [j,[x,w,h,offset=0]] of profile.entries()){
+      const a=profile[Math.max(0,j-1)],b=profile[Math.min(j+1,profile.length-1)]
+      const dx=b[0]-a[0]
+      for(let i=0;i<sides;i++){
+        const angle=i*Math.PI*2/sides
+        const u=power(Math.sin(angle)),v=power(Math.cos(angle))
+        const ny=Math.sign(u)*Math.abs(u)**(2/shape-1)/w
+        const nz=Math.sign(v)*Math.abs(v)**(2/shape-1)/h
+        const nx=-(ny*u*(b[1]-a[1])+nz*(v*(b[2]-a[2])+(b[3]||0)-(a[3]||0)))/dx
+        const id=vertex(x,y+w*u,z+h*v+offset,nx,ny,nz,color)
+        if(j){
+          const k=id+(i===sides-1?1-sides:1)
+          indices.push(id-sides,id,k,id-sides,k,k-sides)
+        }
       }
-      prev=ring
     }
-    const [x,,,offset=0]=frames.at(-1)
-    for(let i=0;i<8;i++)mesh.push([prev[i],prev[(i+1)%8],[x,y,z+offset],color])
+    for(const sign of [-1,1]){
+      const row=base+(sign<0?0:profile.length-1)*sides
+      const start=vertices.length/10
+      for(let i=0;i<sides;i++){
+        const k=(row+i)*10
+        vertex(vertices[k],vertices[k+1],vertices[k+2],sign,0,0,color)
+        if(i>1)indices.push(start,start+i-(sign>0?1:0),start+i-(sign>0?0:1))
+      }
+    }
   }
   function panel(x,y,z,l,w,h,c,taper=1){
     loft(y,z,[[x-l/2,w,h],[x+l/2,w*taper,h]],c)
@@ -120,8 +270,8 @@ export function ship(accent,heavy=false){
     panel(-.4,s*span,.231,.14,.091,.017,paint)
     panel(-.63,s*(span+.225),.02,.98,.035,.048,steel,.38)
     panel(-.97,s*(span+.241),.072,.09,.028,.018,lamp)
-    // Faceted engine bells, alternating compression bands and bright exhaust cores.
-    loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal)
+    // Engine bells, alternating compression bands and bright exhaust cores.
+    loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal,1)
     for(let i=0;i<3;i++)panel(-1.58+i*.09,s*span,0,.03,.175-i*.02,.175-i*.02,steel)
     panel(-1.65,s*span,0,.025,.135,.135,lamp)
     for(let i=0;i<(heavy?4:3);i++){
@@ -157,38 +307,149 @@ export function ship(accent,heavy=false){
   panel(-.44,0,.52,.064,.043,.115,steel)
   panel(-.44,0,.637,.04,.034,.02,lamp)
   for(let i=0;i<5;i++)panel(.4+i*.158,0,.322-.017*i,.119,.037,.018,i===0?lamp:steel)
-  return mesh
-}
-// Orthographic camera tilted towards the playfield. Depth is measured along its axis.
-export function model(mesh,x,y,angle,r,w,h){
-  const co=Math.cos(angle),si=Math.sin(angle)
-  for(const face of mesh){
-    const [a,b,c,color]=face
-    if(face.length===4){
-      const u=b[0]-a[0],v=b[1]-a[1],t=b[2]-a[2],i=c[0]-a[0],j=c[1]-a[1],k=c[2]-a[2]
-      const nx=v*k-t*j,ny=t*i-u*k,nz=u*j-v*i
-      const length=Math.hypot(nx,ny,nz)||1
-      face.push(nx/length,ny/length,nz/length)
+  if(detail){
+    const copper=[182,108,58],ceramic=[211,214,209],glass=[14,44,61]
+    for(const s of [-1,1]){
+      // Reinforced heat shields and the annular engine manifold.
+      for(let j=0;j<20;j++){
+        const a=j*Math.PI/10,u=Math.cos(a),v=Math.sin(a)
+        panel(-1.48,s*span+.154*u,.154*v,.266,.009,.009,j%5?steel:copper,.74)
+      }
+      for(let j=0;j<3;j++){
+        const y=s*(span+.096-.036*j)
+        panel(-.685,y,.286,.86,.009,.009,j===1?copper:steel)
+        for(let i=0;i<5;i++)panel(-1.012+i*.157,y,.296,.022,.015,.013,silver)
+      }
+      // Individual side service modules and thin ceramic armour scales.
+      for(let j=0;j<5;j++){
+        const x=-1.095+j*.178,y=s*(span+.112-.013*j)
+        panel(x,y,.206,.163,.061,.025,j===1?paint:shell,.91)
+        panel(x-.035,y,.232,.053,.029,.006,coal)
+        for(const v of [-1,1])panel(x+.05,y+v*.031,.232,.014,.006,.007,silver)
+      }
+      // The service spine is set into individually removable, sloping plates.
+      for(let j=0;j<5;j++){
+        const x=.526+j*.146,y=s*(.098-.007*j),z=.312-.014*j
+        loft(y,z,[[x-.071,.079,.011],[x+.07,.072,.011,-.014]],j===1?paint:j===0?steel:shell)
+        if(j===0||j===3){
+          panel(x-.012,y,z+.01,.081,.034,.005,coal)
+          for(let k=0;k<4;k++)panel(x-.038+.017*k,y,z+.017,.009,.027,.003,steel)
+        }
+        for(const v of [-1,1])panel(x-.05,y+v*.056,z+.013,.009,.004,.003,ceramic)
+      }
+      // Fine silver markings on the upper radiator housings.
+      for(let i=0;i<6;i++)panel(-.334+.016*i,s*span,.222-i*.004,.009,.051,.003,i%3?steel:ceramic)
+      for(let i=0;i<3;i++)panel(-1.16+i*.028,s*span,.278,.012,.08,.005,ceramic)
+      for(let j=0;j<3;j++){
+        const x=-.85+j*.324
+        for(let i=0;i<3;i++)panel(x-.089,s*(.092+.021*i),.388,.085-i*.012,.004,.003,coal)
+      }
+      for(let j=0;j<10;j++){
+        const x=-1.02+j*.104
+        panel(x,s*.305,.284,.064,.022,.026,j%3===0?copper:coal)
+      }
+      for(let j=0;j<6;j++){
+        const x=-.35+j*.067
+        panel(x,s*.15,.424,.059,.02,.035,glass)
+        panel(x,s*.17,.431,.041,.004,.012,j===1||j===3?warm:lamp)
+      }
+      panel(-.77,s*.065,.413,.48,.015,.012,copper)
+      panel(-.77,s*.032,.413,.48,.01,.012,steel)
+      for(let j=0;j<4;j++){
+        panel(-.94+j*.114,s*.059,.425,.014,.04,.008,silver)
+      }
+      for(let j=0;j<3;j++){
+        panel(.74+j*.039,s*.296,.12,.02,.012,.039,warm)
+      }
+      // Narrow handrails stand proud of the inspection walkway.
+      for(let j=0;j<7;j++){
+        panel(-1.06+j*.126,s*.274,.407,.012,.006,.034,steel)
+      }
+      panel(-.685,s*.274,.441,.78,.006,.006,silver)
+      panel(1.47,s*.122,.098,.47,.008,.008,steel,.48)
+      panel(1.698,s*.122,.098,.022,.009,.01,lamp)
     }
-    const X=face[4]*co-face[5]*si,Y=face[4]*si+face[5]*co,Z=face[6]
-    const facing=Z*.84+Y*.54
-    if(facing<=0)continue
-    const light=Math.max(0,X*.57-Y*.69+Z*.45)
-    const glint=Math.max(0,.4*X-.11*Y+.91*Z)**20
-    const rim=(1-facing)**3
-    const bright=color[3]
-    const rr=(color[0]*(bright?1:.13+light*1.52)+glint*62+rim*12)/255
-    const gg=(color[1]*(bright?1:.24+light*1.28)+glint*64+rim*27)/255
-    const bb=(color[2]*(bright?1:.38+light*.98)+glint*61+rim*39)/255
-    for(let index=0;index<3;index++){
-      const p=face[index]
-      const dy=p[0]*si+p[1]*co
-      data[count++]=(x+r*(p[0]*co-p[1]*si))*2/w-1
-      data[count++]=1-(y+r*(dy*.84-p[2]*.54))*2/h
-      data[count++]=.6-(y*.54/.84+r*(dy*.54+p[2]*.84))/(h*3)
-      data[count++]=rr
-      data[count++]=gg
-      data[count++]=bb
+    // A painted two-digit deck number on a recessed graphite identification plate.
+    panel(-.15,0,.547,.222,.087,.009,coal)
+    const numerals=heavy?['111101101101111','111001111100111']:['111101101101111','111001010010010']
+    for(let j=0;j<2;j++)for(let i=0;i<15;i++){
+      if(numerals[j][i]==='1')panel(-.214+j*.084+(i%3)*.022,-.048+Math.floor(i/3)*.024,.557,.022,.012,.001,ceramic)
+    }
+    panel(-.47,0,.563,.082,.043,.015,silver)
+    panel(-.47,0,.635,.014,.009,.091,steel)
+    panel(-.47,0,.727,.017,.012,.01,warm)
+  }
+  const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+  occlusion(points,faces)
+  return {points,faces,projected:new Float32Array(points.length/10*6)}
+}
+
+// Bake ambient visibility from orthographic depth maps once per hull.
+// Visibility is packed in the normal length for interpolation in the shader.
+function occlusion(points,faces){
+  const n=points.length/10,res=320,screen=new Float32Array(n*3)
+  const depth=new Float32Array(res*res),sum=new Float32Array(n),blocked=new Float32Array(n)
+  for(let pass=0;pass<14;pass++){
+    const a=pass*2.4,s=Math.sin(a),c=Math.cos(a),e=(pass+.5)/7-1,t=Math.sqrt(1-e*e)
+    depth.fill(-10)
+    for(let i=0;i<n;i++){
+      const k=i*10,x=points[k],y=points[k+1],z=points[k+2],u=x*c+y*s
+      screen[i*3]=160+80*(y*c-x*s)
+      screen[i*3+1]=160+80*(z*t-u*e)
+      screen[i*3+2]=u*t+z*e
+    }
+    for(let i=0;i<faces.length;i+=3){
+      const j=3*faces[i],k=3*faces[i+1],l=3*faces[i+2]
+      const x=screen[j],y=screen[j+1],z=screen[j+2]
+      const u=screen[k]-x,v=screen[k+1]-y,r=screen[l]-x,b=screen[l+1]-y
+      const det=u*b-v*r
+      if(det<.001)continue
+      const x1=Math.ceil(x+Math.min(0,u,r)),x2=x+Math.max(0,u,r)
+      const y1=Math.ceil(y+Math.min(0,v,b)),y2=y+Math.max(0,v,b)
+      for(let py=y1;py<=y2;py++)for(let px=x1;px<=x2;px++){
+        const m=((px-x)*b-(py-y)*r)/det,p=((py-y)*u-(px-x)*v)/det
+        if(m<0||p<0||m+p>1)continue
+        const idx=py*res+px
+        depth[idx]=Math.max(depth[idx],z+m*(screen[k+2]-z)+p*(screen[l+2]-z))
+      }
+    }
+    for(let i=0;i<n;i++){
+      const k=i*10,w=Math.max(0,(points[k+3]*c+points[k+4]*s)*t+points[k+5]*e)
+      const z=depth[Math.round(screen[3*i+1])*res+Math.round(screen[3*i])]
+      sum[i]+=w
+      if(z>screen[3*i+2]+.013/Math.max(.15,w))blocked[i]+=w
+    }
+  }
+  for(let i=0;i<n;i++){
+    const shade=1-.76*blocked[i]/Math.max(.01,sum[i])
+    for(let j=3;j<=5;j++)points[i*10+j]*=shade
+  }
+}
+
+export function model(mesh,x,y,angle,r,w,h,tilt=.57){
+  const {points:p,faces,projected:v}=mesh
+  const ca=Math.cos(tilt-.57),sa=Math.sin(tilt-.57)
+  const c=Math.cos(angle),s=Math.sin(angle),up=Math.cos(tilt),forward=Math.sin(tilt)
+  for(let k=0,j=0;k<p.length;k+=10,j+=6){
+    const dy=p[k]*s+p[k+1]*c
+    v[j]=(x+r*(p[k]*c-p[k+1]*s))*2/w-1
+    v[j+1]=1-(y+r*(dy*up-p[k+2]*forward))*2/h
+    v[j+2]=.6-(y*.54/.84+r*(dy*forward+p[k+2]*up))/(h*3)
+    const ny=p[k+3]*s+p[k+4]*c
+    v[j+3]=p[k+3]*c-p[k+4]*s
+    v[j+4]=ny*ca-p[k+5]*sa
+    v[j+5]=ny*sa+p[k+5]*ca
+  }
+  for(let i=0;i<faces.length;i+=3){
+    const a=faces[i]*6,b=faces[i+1]*6,d=faces[i+2]*6
+    if((v[b]-v[a])*(v[d+1]-v[a+1])>=(v[d]-v[a])*(v[b+1]-v[a+1]))continue
+    for(let j=i;j<i+3;j++){
+      const k=faces[j]*10,m=faces[j]*6
+      data[count++]=v[m];data[count++]=v[m+1];data[count++]=v[m+2]
+      data[count++]=p[k+6];data[count++]=p[k+7];data[count++]=p[k+8]
+      const lit=p[k+9]?0:1
+      data[count++]=v[m+3]*lit;data[count++]=v[m+4]*lit;data[count++]=v[m+5]*lit
+      data[count++]=p[k];data[count++]=p[k+1];data[count++]=p[k+2]
     }
   }
 }

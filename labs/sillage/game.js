@@ -14,24 +14,35 @@ backdrop($('sky'))
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 const keys=new Set(),input={x:0,y:0},joystick={x:0,y:0}
 let w,h,dpr,scale,cx,cy,top,mode='intro',world,mouse,clock=0,parry=0,particles=[],audio
-let inspectionAngle=-.56,turn=null
+let inspectionAngle=-.56,inspectionTilt=.67,turn=null,displayHull,displayRival,hue,inspectRival=false,zoom=1
 let blue,hero,red='#ff835e',quality=1,samples=0,sampleTime=0
 const rival=ship([255,95,34],true),rocks=Array.from({length:22},(_,i)=>rock(i<4?4:3))
+const lunarSurface=rock(4,true)
 const rand=random(723)
-const debris=Array.from({length:160},()=>({x:rand()*60-30,y:rand()*46-23,r:.04+.24*rand()**3,mesh:rock(1)}))
+const fragments=Array.from({length:12},()=>rock(1))
+const debris=Array.from({length:160},(_,i)=>({x:rand()*60-30,y:rand()*46-23,r:.04+.24*rand()**3,mesh:fragments[i%12]}))
 const tau=Math.PI*2
 const X=x=>w/2+(x-cx)*scale,Y=y=>top+(y-cy)*scale*.84
 function resize(){
   w=innerWidth;h=innerHeight;redraw=true;dpr=Math.min(devicePixelRatio,2)*quality
-  for(const c of [scene,canvas]){c.width=w*dpr;c.height=h*dpr}
+  canvas.width=w*dpr;canvas.height=h*dpr
+  sizeScene()
   ctx.setTransform(dpr,0,0,dpr,0,0)
+}
+function sizeScene(){
+  // Supersample static inspection views without raising the duel's pixel budget.
+  const ratio=$('settings').hidden?dpr:Math.max(dpr,Math.min(2,2600/Math.max(w,h)))
+  scene.width=w*ratio;scene.height=h*ratio
 }
 resize();addEventListener('resize',resize)
 function paint(){
   redraw=true;blue=$('paint').value
-  hero=ship([parseInt(blue.slice(1,3),16),255,parseInt(blue.slice(5),16)])
+  hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
+  hero=ship(hue);displayHull=null;inspectRival=false
 }
 paint();$('paint').onchange=paint
+$('swap').onclick=()=>{inspectRival=!inspectRival;redraw=true}
+$('magnify').onclick=()=>{zoom=zoom===1?1.42:1;redraw=true}
 function tone(freq,duration){
   if(!audio||audio.state!=='running')return
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
@@ -64,7 +75,7 @@ function screen(next){
   $('panel').hidden=run;$('score').hidden=mode==='intro'
   $('controls').hidden=!run||!touch;$('tips').hidden=run||touch
   $('pause').hidden=mode==='intro'||mode==='end'
-  $('settings').hidden=!paused
+  $('settings').hidden=!paused;sizeScene()
   $('setup').hidden=paused
   $('setup').textContent='Réglages'
   $('title').textContent=paused?'En pause':mode==='end'?(world.player.hp?'Victoire':'Défaite'):'Duel orbital'
@@ -85,6 +96,7 @@ $('flight').onchange=()=>{
 screen('intro')
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
+  sizeScene()
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
 $('start').onclick=()=>{
@@ -119,6 +131,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code))
 canvas.onpointermove=e=>{
   if(turn?.id===e.pointerId){
+    inspectionTilt=Math.max(-1.1,Math.min(1.37,turn.tilt+(e.clientY-turn.y)*4/h))
     inspectionAngle=turn.angle+(e.clientX-turn.x)*tau/w
     redraw=true
   }else if(e.pointerType==='mouse')mouse=e
@@ -131,7 +144,7 @@ hold(canvas,e=>{if(e.pointerType==='mouse'){mouse=e;input.fire=true}},()=>input.
 hold($('brake'),()=>input.braking=true,()=>input.braking=false)
 canvas.addEventListener('pointerdown',e=>{
   if($('settings').hidden)return
-  turn={id:e.pointerId,x:e.clientX,angle:inspectionAngle}
+  turn={id:e.pointerId,x:e.clientX,y:e.clientY,tilt:inspectionTilt,angle:inspectionAngle}
   canvas.setPointerCapture(e.pointerId)
 })
 canvas.addEventListener('lostpointercapture',()=>turn=null)
@@ -204,17 +217,9 @@ function hud(p,c){
 function gravityView(m,p){
   const x=X(m.x),y=Y(m.y),r=m.r*scale
   const halo=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.5)
-  halo.addColorStop(0,'#62bfff80');halo.addColorStop(1,'#52b9ff00')
+  halo.addColorStop(0,'#62bfff1f');halo.addColorStop(1,'#52b9ff00')
   ctx.fillStyle=halo;ctx.fillRect(x-2*r,y-2*r,r*4,r*4)
-  const lit=ctx.createRadialGradient(x+r*.71,y-r*.66,r*.04,x+r*.48,y-r*.48,r*1.45)
-  for(const [t,col] of [[0,'#d4f7ff'],[.27,'#689bb4'],[.52,'#28435e'],[.69,'#0c182b'],[1,'#040b14']])lit.addColorStop(t,col)
-  ctx.beginPath();ctx.ellipse(x,y,r,r*.84,0,0,tau);ctx.fillStyle=lit;ctx.fill()
-  ctx.save();ctx.clip()
-  for(let i=0;i<38;i++){
-    const a=2.4*i,l=.13*Math.sqrt(i)*r
-    ring(x+l*Math.cos(a),y+l*Math.sin(a),(.04+.027*Math.sin(i))*r,0,tau,'#b1daff25',1.3)
-  }
-  ctx.restore()
+  model(lunarSurface,x,y,.3+clock*.01,r,w,h)
   const q={...p}
   ctx.fillStyle=blue
   for(let i=1;i<=180;i++){
@@ -239,12 +244,17 @@ function render(dt){
   scale+=(target-scale)*f
   ctx.clearRect(0,0,w,h)
   if(!$('settings').hidden){
-    const radius=Math.min(w/4.55,h*.164)
-    const a=inspectionAngle,x=w*.5,y=h*(h<540?.2:.29)
-    model(hero,x,y,a,radius,w,h)
-    for(const side of [-.38,0,.38]){
+    const radius=Math.min(w/3.96,zoom*Math.min(w/5.15,h*.156))
+    $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
+    $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
+    const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
+    displayHull??=ship(hue,false,true)
+    if(inspectRival)displayRival??=ship([255,95,34],true,true)
+    model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
+    const span=inspectRival?.51:.38
+    for(const side of [-span,0,span]){
       const dx=side?-1.66:-1.6
-      glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*.84*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),blue)
+      glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*Math.cos(inspectionTilt)*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),inspectRival?red:blue)
     }
     draw()
     return
@@ -254,15 +264,28 @@ function render(dt){
   for(const [i,o] of [...world.rocks,...debris].entries()){
     if(o===world.moon)continue
     const x=X(o.x),y=Y(o.y),r=o.r*scale
+    if(o.mesh&&r<1)continue
     if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue
     if(!o.mesh){
       const shade=ctx.createLinearGradient(x,y,x-3*r,y+3*r)
-      shade.addColorStop(0,'#01071689');shade.addColorStop(1,'#01071600')
-      ctx.fillStyle=shade;ctx.beginPath()
-      ctx.moveTo(x-r*.66,y-r*.66);ctx.lineTo(x+r*.66,y+r*.66)
-      ctx.lineTo(x-3*r,y+4.4*r);ctx.lineTo(x-4.4*r,y+3*r);ctx.fill()
+      shade.addColorStop(0,'#01071624');shade.addColorStop(1,'#01071600')
+      ctx.fillStyle=shade
+      for(let k=0;k<6;k++){
+        const d=r*(.44+k*.064)
+        ctx.beginPath()
+        ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d)
+        ctx.lineTo(x-3.7*r+d,y+3.7*r+d);ctx.lineTo(x-3.7*r-d,y+3.7*r-d);ctx.fill()
+      }
     }
-    model(o.mesh||rocks[i],x,y,clock*.03+i*2.31,r,w,h)
+    model(o.mesh||((quality<.8||r<30)&&i<4?rocks[i+4]:rocks[i]),x,y,clock*(o.mesh?.19:.03)+i*2.31,r,w,h)
+    if(!o.mesh&&r>18){
+      for(let j=0;j<(quality<.8?6:14);j++){
+        const a=i*53+j*2.4+clock*.014
+        const reach=r*(1.07+.032*j*j/6),size=r*(.012+.053*Math.cos(i+j)**6)
+        if(size<.75)continue
+        model(fragments[j%12],x+reach*Math.sin(a),y+reach*.86*Math.cos(a),a+clock*.16,size,w,h)
+      }
+    }
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     model(m,X(o.x),Y(o.y),o.a,scale,w,h)

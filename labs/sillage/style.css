@@ -67,3 +67,8 @@ body:has(#settings:not([hidden])) #fx:active{cursor:grabbing!important}
  #settings select{padding:7px 4px}
  section:has(#settings:not([hidden])) small{display:none}
 }
+#inspect{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+#inspect button{padding:7px 15px;color:#99eaff;font-size:13px}
+section:has(#settings:not([hidden])) #sector{display:none}
+section:has(#settings:not([hidden])) h1{font-size:clamp(25px,3vw,38px)}
+@media(max-height:650px){section:has(#settings:not([hidden])){padding-bottom:10px}section:has(#settings:not([hidden])) ~ footer{display:none}#inspect{margin:0}}

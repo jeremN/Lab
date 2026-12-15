@@ -13,3 +13,9 @@ Simulation à 120 pas par seconde, rendu WebGPU ou WebGL 2, nébuleuse et modèl
 Dans **Réglages**, glisse sur l’aperçu pour tourner le vaisseau. Avant le départ, choisis **Vol → Orbital** pour désactiver le freinage automatique. La poussée agit dans la direction du geste ou des touches. La coque s’oriente indépendamment. Maintiens **Maj** ou **Freiner** pour appliquer une poussée opposée à ta vitesse.
 
 Les points projettent 1,5 seconde de dérive sans poussée. L’attraction de la lune suit une loi en inverse du carré de la distance. La vitesse est donnée en unités de jeu par seconde. Le modèle reste une approximation en deux dimensions avec des obstacles fixes et un bord d’arène rebondissant.
+
+## Inspection des coques
+
+Dans **Réglages** ou en pause, glisse horizontalement pour faire pivoter le vaisseau, verticalement pour l’incliner. **Voir le rival** affiche l’autre coque et **Zoom +** agrandit la vue. Les couleurs s’appliquent à ton vaisseau.
+
+Les deux modèles ont une géométrie allégée pendant le duel. L’inspection ajoute les conduites, passerelles, nervures de moteur et marquages. Les reliefs des roches et de la lune sont générés localement. Les petits fragments de roche sont décoratifs.
