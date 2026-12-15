@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../estran/three.min.js" fetchpriority="high">
-<title>Estran Next 2.3 · Atelier de sable</title>
+<title>Estran Next 3.0 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
@@ -18,7 +18,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
 <canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 2.3</small></h1><span>Atelier des courants</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 3.0</small></h1><span>Atelier du littoral</span></div>
  <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
@@ -90,6 +90,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
   <button id="swell"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M1 22Q7 22 11 11C15 0 27 3 28 12Q18 7 19 15Q20 22 30 22M2 25Q6 28 11 25T20 25T30 25"/></svg><span>Lancer la vague</span></button>
  </div>
  <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
+ <label>Incidence <select id="incidence"><option value="-35">−35°</option><option value="-18">−18°</option><option value="0" selected>De face</option><option value="18">+18°</option><option value="35">+35°</option></select></label>
  <label>Houle continue <select id="waves"><option value="0">Aucune</option><option value="0.07">Douce</option><option value="0.16">Forte</option></select></label>
  <label><input id="liveOcean" type="checkbox" autocomplete="off"> Océan vivant</label>
  <div id="oceanOptions" hidden><small>Grandes marées, déferlantes et écume. Avec l’érosion, les courants déplacent le sable. Les modifications du terrain restent après désactivation.</small></div>
@@ -177,7 +178,12 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
   <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
   <div id="parameters">
    <label>Paysage <select id="habitat"></select></label>
-   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="image">Image de relief</option></select></label>
+   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="estuary">Estuaire à bras</option><option value="stack">Cap percé</option><option value="grotto">Grottes de marée</option><option value="image">Image de relief</option></select></label>
+   <div id="coastalOptions" hidden>
+    <label>Découpe <input id="cuts" type="range" min="1" max="5" value="3"></label>
+    <label>Recul du rivage <input id="shoreShift" type="range" min="-30" max="30" value="0"></label>
+    <small>Largeur règle les chenaux ou les galeries. Coche Décors pour végétaliser les hauteurs.</small>
+   </div>
    <div id="importRow" hidden><input id="heightImage" type="file" accept="image/png,image/jpeg,image/webp"><small>Noir → mer · blanc → sommet. Lecture locale.</small></div>
    <label>Sol <select id="soil"><option value="sand">Sable</option><option value="packed">Tassé</option><option value="mud">Boue</option><option value="mixed">Mixte</option></select></label>
    <label>Format <select id="format"><option value="0">Carré</option><option value="20">Paysage</option><option value="40">Allongé</option></select></label>
@@ -250,4 +256,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../arrival.js"></script>
 <script defer src="../estran/three.min.js"></script><script defer src="../estran/hydro.js"></script><script defer src="../estran/ambiance.js"></script><script defer src="../estran/terrain.js"></script><script defer src="../estran/library.js"></script><script defer src="../estran/quality.js"></script><script defer src="../estran/biomes.js"></script><script defer src="../estran/workshop.js"></script><script defer src="../estran/currents.js"></script><script defer src="../estran/sculpture.js"></script><script defer src="../estran/river.js"></script><script defer src="../estran/wildlife.js"></script><script defer src="../estran/architecture.js"></script><script defer src="../estran/immersion.js"></script><script defer src="../estran/simulation.js"></script><script defer src="../estran/strokes.js"></script><script defer src="../estran/sketches.js"></script><script defer src="../estran/coastline.js"></script><script defer src="../estran/remparts.js"></script><script defer src="../estran/sable.js"></script><script defer src="../estran/estran.js"></script>
-<script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script></body></html>
+<script defer src="littoral.js"></script><script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script></body></html>

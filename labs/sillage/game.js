@@ -1,3 +1,4 @@
+import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
 import {campaign,crossing,passages} from './passage.js'
@@ -810,13 +811,7 @@ function drawRoute(r,p){
       for(let j=0;j<7;j++)line(x+Math.sin(j*5)*7,y+j*5,x+Math.sin(j*5+5)*7,y+j*5+5,'#fff2e8',1)
     }
   }
-  if(r.sector==='flare'){
-    const x=X(r.front)
-    const wave=ctx.createLinearGradient(x-3*scale,0,x+3*scale,0)
-    wave.addColorStop(0,'#ff740000');wave.addColorStop(.32,'#ffbf6a77');wave.addColorStop(1,'#ff260000')
-    ctx.fillStyle=wave;ctx.fillRect(x-3*scale,0,6*scale,h)
-    if(r.sheltered&&!photo)ring(X(p.x),Y(p.y),scale*2.7,0,tau,'#68ffd7',1)
-  }
+  if(r.sheltered&&!photo)ring(X(p.x),Y(p.y),scale*2.7,0,tau,'#68ffd7',1)
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   model(station,sx,sy,0,scale*1.6,w,h)
@@ -943,6 +938,7 @@ function render(dt){
     draw(illumination(),cinematic()?2:graphics.value==='eco'?.65:1)
     return
   }
+  if(trip)atmosphere(ctx,world.route,world.time,X,Y,scale,quality,cinematic(),world.rocks)
   if(trip)flightDust(ctx,stars,w,h,reducedMotion.matches?0:cx+offsetX,reducedMotion.matches?0:cy+offsetY,burst,quality)
   if(world.moon){
     if(gravity.hidden)drawMoon(world.moon,ctx)

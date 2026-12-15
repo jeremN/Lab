@@ -171,6 +171,7 @@ class Shore {
   this.erosion=state.erosion??true
   this.loose=state.loose===true
   this.fragile=state.fragile===true
+  this.incidence=[-35,-18,18,35].includes(state.incidence)?state.incidence:0
   this.waves=state.waves??0
   this.direction=this.eastOnly?'east':state.direction??'all'
   this.drag=state.drag??.94
@@ -247,7 +248,7 @@ class Shore {
  }
  settings(){
   const {phase,mode,erosion,loose,fragile,waves,waveTime,bucket}=this
-  return {phase,mode,erosion,loose,fragile,waves,waveTime,bucket,direction:this.direction,drag:this.drag}
+  return {...(this.incidence?{incidence:this.incidence}:{}),phase,mode,erosion,loose,fragile,waves,waveTime,bucket,direction:this.direction,drag:this.drag}
  }
  snapshot(){
   return {...this.settings(),ridges:this.ridges.slice(),mud:this.mud.slice(),compaction:this.compaction.slice(),depth:this.depth.slice(),moisture:this.moisture.slice()}
@@ -329,7 +330,7 @@ class Shore {
   }
   const level=this.level,first=this.margin*n,end=depth.length-first
   for(const i of this.rim){
-   const wave=(this.onSide(i,this.direction,first,end)?crest:0)+
+   const wave=this.incidence&&this.oblique?this.oblique(i,first,end,crest):(this.onSide(i,this.direction,first,end)?crest:0)+
      (surge&&this.onSide(i,this.pulse.side,first,end)?surge:0)
    depth[i]=this.blocked[i]?0:Math.max(0,level+wave-bed[i])
   }

@@ -1,5 +1,5 @@
 import {resumeSpace} from './passage.js'
-import {phenomena,chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
+import {role,phenomena,chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
 
 export function navigation($,depart,home,review){
   const modal=$('map'),key='sillage-crossing'
@@ -37,12 +37,12 @@ export function navigation($,depart,home,review){
     const settings=chart({seed:+$('seed').value,sector:$('zone').value,density:+$('density').value,traffic:+$('traffic').value,marks:+$('marks').value})
     Object.assign(plan,settings,{kind:$('vessel').value,flight:$('motor').value})
     $('mapTitle').textContent=plan.contract?jobs[plan.kind]:'Vol libre'
-    $('brief').textContent=(plan.contract?mission[plan.kind]+' Maintiens Guide ou G pour piloter avec assistance.':'Explore sans rival. Les balises sont facultatives. Maintiens Guide pour rejoindre la prochaine cible.')+(plan.sector==='moon'?' Gravité lunaire active.':'')
+    $('brief').textContent=(plan.contract?mission[role(plan.kind)]+' Maintiens Guide ou G pour piloter avec assistance.':'Explore sans rival. Les balises sont facultatives. Maintiens Guide pour rejoindre la prochaine cible.')+(plan.sector==='moon'?' Gravité lunaire active.':'')
     $('density').parentElement.hidden=!!phenomena[plan.sector]
     if(phenomena[plan.sector])$('brief').textContent=phenomena[plan.sector]+' '+$('brief').textContent
     if(plan.sector==='wreck'&&plan.kind==='frigate'&&plan.contract)
       $('brief').textContent='SOS à Vesta. Rejoins les trois navettes avant la fin de leurs réserves. Ralentis sous 2,8 u/s à chaque signal. Si une navette manque, le convoi doit rejoindre les docks.'
-    if(plan.sector==='comet'&&plan.kind==='corvette'&&plan.contract){
+    if(plan.sector==='comet'&&role(plan.kind)==='corvette'&&plan.contract){
       $('mapTitle').textContent='Prélèvement · Éos'
       $('brief').textContent='Reste 3 s dans la zone dorée, à moins de 1,15 u/s de vitesse relative. Rapporte la poussière au quai. Maintiens Guide ou G pour synchroniser ta vitesse.'
     }

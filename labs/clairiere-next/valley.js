@@ -33,7 +33,15 @@ const valley=(()=>{
     d+=l
    }
   })
-  if(chain.length)channels.push(chain)
+  if(chain.length){
+   channels.push(chain)
+   if($('#weir').checked){
+    const p=chain[Math.floor(chain.length*.52)]
+    origin(p.x,p.y,p.z,-Math.atan2(p.s,p.c));owner=id
+    for(let k=0;k<3;k++)box(0x79523b,p.l,.05+k*.09,0,.13,.105,p.w+.27)
+    for(const s of [-1,1])box(0x594738,p.l+.09,.14,s*p.w*.49,.11,.44,.12)
+   }
+  }
  }
  function advance(dt){
   const rill=groups.rill?.mesh
@@ -45,8 +53,9 @@ const valley=(()=>{
    for(let j=0;j<chain.length;j++){
     const p=chain[j],q=chain[j+1]
     const h=p.volume/(p.l*p.w),down=q?q.volume/(q.l*q.w):0
-    const head=max(0,p.y+h-p.to-down)
-    const flux=min(p.volume,dt*p.w*(head*1.8+max(0,h-.19)*.7))
+    const sill=j===Math.floor(chain.length*.52)&&$('#weir').checked?.24:0
+    const head=max(0,p.y+h-p.to-max(down,sill))
+    const flux=min(p.volume,dt*p.w*(head*1.8+max(0,h-.19-sill*.6)*.7))
     p.flow+=min(1,dt*6)*((dt?flux/dt:0)-p.flow)
     p.volume=max(0,p.volume-flux-dt*p.l*p.w*.003)
     // Excess at a blocked sill spills onto the bank.
@@ -60,7 +69,7 @@ const valley=(()=>{
     const delta=p.to+b-p.y-h
     scale.position.set(p.x+p.l*p.c/2,p.y+h+delta/2-.022,p.z+p.l*p.s/2)
     scale.rotation.set(0,-Math.atan2(p.s,p.c),Math.atan2(delta,p.l),'YXZ')
-    scale.scale.set(hypot(p.l,delta)+.032,.058,p.w*clamp(h*11,.001,1))
+    scale.scale.set(hypot(p.l,delta)+.032,.058,p.w*(1+.085*sin(p.d*2.7)+.06*cos(p.d*5))*clamp(h*11,.001,1))
     scale.updateMatrix();rill.setMatrixAt(p.index,scale.matrix)
     rill.setColorAt(p.index,color.setRGB(p.d,p.l,clamp(-delta*2*p.flow,0,1)))
    }
@@ -77,6 +86,7 @@ const valley=(()=>{
   mill.last=t
   return mill.rotation
  }
+ $('#weir').onchange=()=>rebuild()
  const prevStream=streamSurface.onBeforeCompile
  streamSurface.onBeforeCompile=shader=>{
   prevStream(shader)

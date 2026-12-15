@@ -38,3 +38,48 @@
   }
  }
 }
+
+// A travelling pressure boundary drives both the CPU grid and the GPU rim.
+Shore.prototype.oblique=function(i,first,end,crest){
+ const {n,incidence,waveTime:t}=this
+ const offset=(i%n===0||i%n===n-1?Math.floor(i/n):i%n)/(n-1)-.5
+ const delay=offset*2.7*Math.sin(incidence*Math.PI/180)
+ const f=u=>.78*Math.sin(u*Math.PI/2)+.22*Math.sin(u*Math.PI/3)
+ let wave=this.onSide(i,this.direction,first,end)?crest+(this.waves+.33*this.storm)*(f(t-delay)-f(t)):0
+ if(this.pulse&&this.onSide(i,this.pulse.side,first,end)){
+  const {tick,size}=this.pulse
+  const p=(tick/Shore.waveDuration(size)-Math.abs(incidence)/100-delay*.42)*1.12
+  if(p>0&&p<1)wave+=[0,.14,.31,.57,.91,1.35][size]*Math.sin(Math.PI*p)**2
+ }
+ return wave
+}
+// A short bed-load step. Split sediment where fast flow enters calmer water.
+// Use the actual fine-cell area so a change of solver resolution preserves mass.
+{
+ const shoreline=Shore.prototype.shore
+ Shore.prototype.shore=function(rain,drying){
+  const active=this.erosion||this.deltaActive
+  let changed=shoreline.call(this,rain,drying)
+  if(!active)return changed
+  const {bed,depth,n,blocked,east,south,cellArea:area}=this
+  const edge=(this.margin+2)*n
+  for(let i=edge;i<bed.length-edge;i++){
+   if(i%n<2||i%n>=n-2||blocked[i]||depth[i]<.012||depth[i]>.52)continue
+   const x=east[i]+east[i-1],z=south[i]+south[i-n],speed=Math.abs(x)+Math.abs(z)
+   if(speed<.004)continue
+   const d=Math.abs(x)>Math.abs(z)?Math.sign(x):n*Math.sign(z),k=i+d,l=Math.abs(d)===1?n:1
+   if(blocked[k]||depth[k]<.008||bed[k]>=bed[i])continue
+   const fan=Math.abs(east[k])+Math.abs(south[k])<speed*.34
+   const amount=Math.min(.002,speed*.031,(bed[i]-bed[k])*.06)*(1-this.compaction[i])
+   if(amount<=0)continue
+   for(let j=-1;j<=1;j++){
+    const b=k+j*l
+    if(blocked[b]||depth[b]<.005||bed[b]>=bed[i])continue
+    const h=amount*(fan?(j?.25:.5):(j?0:1))
+    bed[i]-=h;bed[b]+=h*(area?area[i]/area[b]:1)
+   }
+   changed=true
+  }
+  return changed
+ }
+}

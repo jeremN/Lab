@@ -98,3 +98,23 @@ test('Diorama • seuls les bords marins alimentent un chenal',()=>{
  for(let i=0;i<300;i++)m.step()
  assert.ok(m.depth[32*65+12]>.01)
 })
+
+test('Incidence, retour de houle et transfert conservatif dans le delta',()=>{
+ class Beach extends Shore{}
+ const ctx={Shore:Beach,URL,location:{href:'https://example.org/'},fetch:async()=>{throw Error('offline')}}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../labs/estran-next/cycle.js','utf8'),ctx)
+ const n=33,m=new Beach(n,new Float32Array(n*n).fill(-.35))
+ m.setBounds(2,true)
+ m.reset({mode:'hold',incidence:35,waves:.16,erosion:true})
+ m.integrate=()=>{}
+ m.step()
+ assert.notEqual(m.depth[m.rim[0]],m.depth[m.rim.at(-1)])
+ assert.equal(m.snapshot().incidence,35)
+ const j=16*n+16
+ m.bed[j]=-.23;m.depth.fill(.23);m.east[j-1]=.04
+ const mass=()=>m.bed.reduce((a,b)=>a+b)
+ const before=mass()
+ m.shore(0,0)
+ assert.ok(m.bed[j]<-.23&&m.bed[j+1+n]>-.35)
+ assert.ok(Math.abs(mass()-before)<1e-6)
+})

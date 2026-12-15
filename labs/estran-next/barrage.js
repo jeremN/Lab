@@ -1,6 +1,7 @@
 'use strict'
 $('#sandWind').onchange=e=>{sea.wind=Number(e.target.value);physics.invalidate();requestDraw()}
 // Probe the two wetted faces, ignoring dry ground and intentional openings.
+const breachSites=new WeakMap()
 window.damLoad=o=>{
  if(o.kind!=='wall'||!sea.erosion)return 0
  const c=cos(o.angle),s=sin(o.angle),half=(o.len||1.8)*o.size*.5
@@ -11,7 +12,8 @@ window.damLoad=o=>{
   if(!height(x,z,sea.blocked))continue
   const wet=side=>height(x+s*offset*side,z+c*offset*side,sea.depth)
   const a=wet(1),b=wet(-1),support=height(x,z,sea.compaction)
-  load=Math.max(load,Math.abs(a*a-b*b)*(1-.68*support))
+  const stress=Math.abs(a*a-b*b)*(1-.68*support)
+  if(stress>load){load=stress;breachSites.set(o,d/o.size)}
  }
  return Math.min(.09,Math.max(0,load-.04)*.044/((o.thick||1)*o.size))
 }

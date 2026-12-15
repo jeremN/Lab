@@ -2,6 +2,7 @@ import {random} from './render.js'
 
 // Each sector has one baked, deterministic sky. The same palette lights the hulls.
 export const skies={
+  nebula:{light:[.34,.29,.54],rock:[169,84,202],air:[237,148,174]},
   giant:{light:[.61,.39,.19],rock:[207,132,71],air:[255,195,132]},
   orbit:{light:[.08,.44,.55],rock:[46,139,194],air:[106,250,231]},
   flare:{light:[.84,.22,.07],rock:[250,94,29],air:[255,200,83]},
@@ -37,7 +38,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
     return sum
   }
   const radius=sector==='orbit'?Math.max(w,h)*1.62:Math.max(w*.69,h*.73)
-  const empty=sector==='well'||sector==='comet'||sector==='relay'
+  const empty=sector==='nebula'||sector==='well'||sector==='comet'||sector==='relay'
   const cx=sector==='orbit'?w*.34:empty?-radius*2:w*(sector==='duel'?.34:.46)-radius,cy=sector==='orbit'?h*.42+radius:h*.66
   const span=Math.min(w,h)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -51,6 +52,19 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
     if(empty){
       const gas=mist*2.8+Math.max(0,n)*.65
       r+=gas*rock[0]*.39;g+=gas*rock[1]*.39;l+=gas*rock[2]*.39
+    }
+    if(sector==='nebula'||sector==='flare'&&d>1){
+      const warp=clouds(u*3.1+n,v*3.1-n,4)
+      const strand=clouds(u*5+warp*2.7,v*6+n*3,preview?3:6)
+      const arc=Math.sin(4*u+2*v+3*n)+warp*3
+      const rim=Math.exp(-Math.abs(arc+strand)*3)
+      const dustBand=Math.min(.91,Math.max(0,1.3*strand+warp+.17))
+      const weight=sector==='flare'?.35:1
+      const fuel=weight*Math.max(0,.42+strand+n)*rim
+      const gas=weight*Math.max(0,.31-warp)*Math.exp(-Math.abs(arc)*1.6)
+      r=(r+fuel*185+gas*23)*(1-dustBand*.84)
+      g=(g+fuel*69+gas*156)*(1-dustBand*.91)
+      l=(l+fuel*65+gas*173)*(1-dustBand*.97)
     }
     if(d<1){
       // Project turbulent bands onto a sphere. Compress surface detail at the limb.
@@ -87,10 +101,18 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
     const rim=scatter*(sector==='flare'?2:Math.max(0,.99*a-.45*b))
     im.data[i]=r+rim*air[0];im.data[i+1]=g+rim*air[1];im.data[i+2]=l+rim*air[2];im.data[i+3]=255
   }
+  if(sector==='flare'){
+    // The solar wind enters from the right in simulation coordinates.
+    const pixels=new Uint32Array(im.data.buffer)
+    for(let y=0;y<h;y++)for(let x=0;x<w/2;x++){
+      const i=y*w+x,j=y*w+w-1-x,a=pixels[i]
+      pixels[i]=pixels[j];pixels[j]=a
+    }
+  }
   ctx.putImageData(im,0,0)
   for(let i=0;i<410;i++){
     const x=rand()*w,y=rand()*h
-    if(Math.hypot(x-cx,y-cy)<radius)continue
+    if(Math.hypot((sector==='flare'?w-x:x)-cx,y-cy)<radius)continue
     const r=rand()**6
     ctx.fillStyle='rgba(222,242,255,'+(.35+r*.65)+')'
     ctx.fillRect(x,y,.6+r*1.6,.6+r*1.6)
@@ -123,7 +145,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
     ctx.restore()
   }
   // Backlight and a restrained horizontal diffraction streak.
-  const sx=w*.79,sy=h*.225
+  const sx=w*(sector==='flare'?.32:.79),sy=h*.225
   const halo=ctx.createRadialGradient(sx,sy,0,sx,sy,span*.21)
   halo.addColorStop(0,'#ffffff');halo.addColorStop(.025,'#e5f7ff')
   halo.addColorStop(.12,'#b3dcff77');halo.addColorStop(.39,'#649fc632');halo.addColorStop(1,'#619dc700')

@@ -69,7 +69,7 @@ Le circuit prioritaire reçoit 150 % de son allocation normale et chacun des deu
 
 ### Exploration continue
 
-Coche **Exploration continue** dans **Vol libre**. Les deux passages latéraux se trouvent à hauteur du centre du secteur. Les dix secteurs forment une boucle. La vitesse, les dégâts et la chaleur suivent la coque au passage. Les portes recentrent le vaisseau dans le secteur suivant. Un seul secteur est simulé à la fois. La reprise restaure le dernier secteur, les découvertes et les secours accomplis. Elle relance les trajectoires locales.
+Coche **Exploration continue** dans **Vol libre**. Les deux passages latéraux se trouvent à hauteur du centre du secteur. Les onze secteurs forment une boucle. La vitesse, les dégâts et la chaleur suivent la coque au passage. Les portes recentrent le vaisseau dans le secteur suivant. Un seul secteur est simulé à la fois. La reprise restaure le dernier secteur, les découvertes et les secours accomplis. Elle relance les trajectoires locales.
 
 Approche les signaux SOS à moins de 2 u/s de vitesse relative pour recueillir un pilote. Le quai répare la coque. **Photo** suspend le vol pour régler le cadrage, l’exposition et le flou du ciel avant l’export PNG. Les rayons lumineux et la lentille de Janus sont des approximations graphiques. Le profil Éco évite la déformation du ciel.
 
@@ -87,3 +87,11 @@ Dans **Vol libre**, coche **Exploration continue**. En approchant une porte lat�
 Le trafic civil relie le poste ouest à la station principale et s’arrête aux deux extrémités. Les navettes restent décoratives. Mets **Trafic** à zéro dans l’atelier orbital pour retirer cette liaison. À faible vitesse, la caméra se rapproche du quai actif. Maintiens **Guide** ou **G** pour l’approche automatique.
 
 La radio affiche des messages courts avec un signal sonore si le son est actif. En exploration continue, le secteur et le trajet déterminent l’arrivée des capsules de secours et des pluies de météores. Les météores sont visuels. Approche une capsule à moins de 2 u/s de vitesse relative pour recueillir le pilote.
+
+## 2.2 · Dentelles de Myr
+
+[Survoler la nébuleuse](./index.html#carte=nebula.721.0.2.3) · [Traverser la couronne solaire](./index.html#carte=flare.721.0.2.3) · [Inspecter les coques](./index.html#cinema)
+
+Le fond de Myr est calculé à partir de champs de bruit déformés, avec des filaments lumineux et des bandes d’absorption. Des nappes de poussière plus proches dérivent devant le décor. Dans la couronne, deux populations de charges de signes opposés tournent autour de leur centre de guidage. La fréquence et le rayon changent avec le champ local. Le flux diminue derrière les roches puis revient progressivement. La pression sur la coque et la perte de bouclier sont calculées indépendamment du nombre de particules affichées. Les unités, couleurs et rapports charge sur masse sont adaptés à la lisibilité du jeu.
+
+Sélectionne la coque dans **Vol libre**, **Traversée** ou les réglages du duel. **Flèche** est un courrier très rapide à 3 PV. **Étau** est un remorqueur à fourche à 7 PV qui accepte les contrats de fret. **Prisme** est un observatoire à panneaux à 4 PV. Prisme et Flèche peuvent relever les balises et prélever la poussière d’Éos. La campagne garde sa frégate.

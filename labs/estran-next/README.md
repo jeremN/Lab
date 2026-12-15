@@ -1,4 +1,4 @@
-# Estran Next 2.3 · Atelier des courants
+# Estran Next 3.0 · Atelier du littoral
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -24,7 +24,7 @@ Dans **La marée → Démouler en sable**, convertis les tours et les murs en re
 
 Creuse sous les deux pieds d’une arche. Les blocs sans soutien tombent et alimentent les dépôts, décalés selon le courant local. Les fragments visibles illustrent cette redistribution. Le calcul des appuis se fait en Rust/WASM avec un repli JavaScript. La portée maximale est de huit cellules horizontales. L’eau reste une simulation de surface et ne calcule pas la pression sur le plafond du tunnel. Les sauvegardes Next conservent les volumes, la version classique les ignore.
 
-Observe le retrait de l’eau sur les bancs de sable. La pente, le débit et la montée de l’eau déterminent les crêtes et les gouttelettes. L’écume dérive et persiste après le reflux. Les profils Élevé et supérieurs ajoutent un reflet dynamique de la scène en mer. Sur les plateaux, le reflet du décor est désactivé.
+Observe le retrait de l’eau sur les bancs de sable. La pente, le débit et la montée de l’eau déterminent les crêtes et les gouttelettes. L’écume dérive et persiste après le reflux. Les profils Élevé et supérieurs ajoutent un reflet dynamique de la scène en mer. Sur les plateaux, la résolution du reflet est limitée.
 
 ## Grilles et profils
 
@@ -51,3 +51,11 @@ Le module d’infiltration se reconstruit avec la même commande en remplaçant 
 ## Plages sur plateau
 
 [Explorer les quinze paysages](./#paysages). Les cinq plages côtières donnent sur la mer à l’est. Les dix îles gardent la mer sur tout le pourtour du plateau de 16 × 12. Les anciennes sauvegardes conservent leurs dimensions. Le râteau laisse des sillons qui s’effacent progressivement au passage de l’eau, même quand l’érosion générale est désactivée.
+
+## 3.0 · Atelier du littoral
+
+Ouvre **Ma plage → Sur mesure** puis choisis **Estuaire à bras**, **Cap percé** ou **Grottes de marée**. Utilise **Découpe** pour régler le nombre de bras ou d’ouvertures. Combine la largeur, le relief, la graine et le recul du rivage. **Décors** répartit les plantes sur les hauteurs. Le plan montre les voûtes en brun. Le lien du terrain conserve ces réglages. **Créer ma plage** remplace le terrain courant et peut être annulé. Pour retravailler une voûte utilise la sculpture en volume.
+
+Dans **La marée**, règle **Incidence** de −35° à +35°. La houle atteint successivement les cellules du bord marin. Les obstacles dévient les flux et les reflux passent par les chenaux. La diffraction est approximée par la propagation sur la grille. Avec **Érosion**, une digue sous pression s’ouvre près de son point faible et le courant redistribue les grains vers les zones plus calmes. L’eau sous les voûtes reste une simulation de surface.
+
+Active **Vie du littoral** pour voir les oiseaux et les crabes dès le deuxième niveau graphique. Les petites empreintes disparaissent avec le temps ou l’eau. Les profils Élevé et Ultra calculent aussi les reflets des plateaux avec une résolution réduite.

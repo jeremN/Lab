@@ -42,7 +42,7 @@ export function campaign($,launch,home){
   }
 }
 
-export const passages=['yard','giant','orbit','wreck','flare','moon','well','comet','ice','relay']
+export const passages=['yard','giant','orbit','wreck','flare','moon','well','comet','nebula','ice','relay']
 export function crossing(options,direction,p){
   const index=(passages.indexOf(options.sector)+direction+passages.length)%passages.length
   const sector=passages[index]
@@ -54,7 +54,7 @@ export function resumeSpace(){
   try{
     const {sector,visited,kind,seed,rescuedAt}=JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
-      ['frigate','corvette','tanker','flagship'].includes(kind)&&Number.isInteger(seed))
+      ['frigate','corvette','tanker','flagship','courier','salvager','survey'].includes(kind)&&Number.isInteger(seed))
       return {sector,visited,kind,seed,rescuedAt:Array.isArray(rescuedAt)?rescuedAt.filter(x=>passages.includes(x)):[],space:true,flight:'inertia',marks:0}
   }catch{}
 }

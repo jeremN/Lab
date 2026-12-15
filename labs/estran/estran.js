@@ -1322,7 +1322,7 @@ window.onkeydown=e=>{
 }
 const ambiance=createAmbiance()
 createLibrary()
-sharedBoard()
+if(typeof nextLab==='undefined')sharedBoard();else addEventListener('DOMContentLoaded',sharedBoard,{once:true})
 let fpsStart=0,frames=0,elapsed=0,last=0,accumulator=0,ticks=0
 let deadline=0,dirtyFrame=true
 function requestDraw(){dirtyFrame=true}

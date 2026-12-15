@@ -122,9 +122,9 @@ onmessage=async({data})=>{
   done+=batch
   if(batch===remaining){
    const {erosion,loose}=m
-   m.erosion=m.loose=false
+   m.deltaActive=erosion;m.erosion=m.loose=false
    if(m.shore(rain,drying))changed=true
-   m.erosion=erosion;m.loose=loose
+   m.deltaActive=false;m.erosion=erosion;m.loose=loose
   }
  }
  if(done)refined?.commit()

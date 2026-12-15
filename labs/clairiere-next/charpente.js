@@ -77,6 +77,7 @@ const craft=(()=>{
      for(let i=0;i<count;i++){
       const u=start+(i+.5)*span,dir=i%2?1:-1
       box(wood,u,y+.024,z,hypot(span,.49),.076,.103,Math.atan(.49/span)*dir)
+      if(!low&&span>.74&&o.h>2.3)box(wood,u,y+.024,z,hypot(span,.49),.066,.099,-Math.atan(.49/span)*dir)
       if(i)box(wood,u-span/2,y,z,.086,.51,.102)
      }
     }
@@ -96,6 +97,10 @@ const craft=(()=>{
   for(let a=0;a<cuts;a++)for(let b=0;b<cuts;b++){
    const u=x+(a+.5)*dx-w/2,v=z+(b+.5)*dz-d/2
    if(split&&tested(u,v))continue
+   // Cap cut rows at the intersection with the adjacent roof.
+   if(!low&&tested(u,v+dz*.65)&&!tested(u,v)){
+    block(0x73695f,u,roofY(o,u,v)+.097,v+dz*.33,dx+.018,.062,.105)
+   }
    const slope=(roofY(o,u,v+dz/2)-roofY(o,u,v-dz/2))/dz
    const bank=(roofY(o,u+dx/2,v)-roofY(o,u-dx/2,v))/dx
    const tilt=-Math.atan(slope),turn=Math.atan(bank*cos(tilt))

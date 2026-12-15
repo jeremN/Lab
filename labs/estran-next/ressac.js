@@ -72,7 +72,7 @@ const surfNext=(()=>{
  const u=water.material.uniforms
  Object.assign(u,{worldMirror:{value:null},reflectionPV:{value:projection},mirrorGain:{value:0}})
  water.material.fragmentShader='uniform sampler2D worldMirror;uniform mat4 reflectionPV;uniform float mirrorGain;\n'+water.material.fragmentShader.replace('float gleam=',`
- if(mirrorGain>0.&&tidal>.3){
+ if(mirrorGain>0.&&depth>.012){
   vec4 proj=reflectionPV*vec4(p.x,seaLevelNext,p.y,1.);
   vec2 coord=proj.xy/proj.w*.5+.5+vec2(.035,.06)*slope;
   vec2 border=min(coord,1.-coord);
@@ -108,10 +108,10 @@ const surfNext=(()=>{
  let target,last=-1
  const look=new T.Vector3(),clip=new T.Plane(new T.Vector3(0,1,0),0)
  function reflect(){
-  if(graphics.level<2||graphics.eco||board||camera.position.y<sea.level+.06){
+  if(graphics.level<2||graphics.eco||camera.position.y<sea.level+.06){
    target?.dispose();target=null;u.worldMirror.value=null;u.mirrorGain.value=0;return
   }
-  const w=graphics.level===3?640:384,h=Math.min(768,Math.round(w/camera.aspect))
+  const w=board?(graphics.level===3?448:256):graphics.level===3?640:384,h=Math.min(768,Math.round(w/camera.aspect))
   if(target&&elapsed-last<(graphics.level===3?.085:.19))return
   last=elapsed
   target??=new T.WebGLRenderTarget(w,h)

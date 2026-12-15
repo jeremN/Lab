@@ -62,11 +62,17 @@ function customEditor(load){
   input('seedURL').hidden=true
   input('createBoard').disabled=kind==='image'&&!image
   input('breadth').disabled||=kind==='image'
-  const h=kind==='image'?(image?reliefImage(image,margin,relief):new Float32Array(N*N)):makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
+  const landscape=window.littoral?.design(kind,margin,seed,relief,Number(input('breadth').value)/100)
+  const h=landscape?landscape.h:kind==='image'?(image?reliefImage(image,margin,relief):new Float32Array(N*N)):makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const board={margin,tint:input('tint').value,background:input('backdrop').value}
-  const items=input('trees').checked?beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step):[]
+  const items=input('trees').checked?(landscape?.items??beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step)):[]
   const water=terrainMatter(h,kind,input('soil').value,items,seed,margin)
   state={h,coast:input('habitat').value,board,items,water}
+  if(landscape){
+   state.vaults=landscape.vaults
+   board.diorama=true
+   Object.assign(water,{mode:'hold',waves:.07,direction:'east',erosion:false})
+  }
   const map=document.createElement('canvas')
   map.width=N;map.height=N-2*margin
   const ctx=map.getContext('2d')
@@ -76,7 +82,10 @@ function customEditor(load){
    ctx.fillStyle=y<0?(y<-.48?'#168eae':y<-.1?'#36c1c1':'#a8f4e3'):base.clone().multiplyScalar(.69+y*.6).getStyle()
    ctx.fillRect(x,z-margin,1,1)
   }
-  for(const item of items){
+  if(landscape)for(const [i] of state.vaults){
+   ctx.fillStyle='#bd854e';ctx.fillRect(i%N,Math.floor(i/N)-margin,1,1)
+  }
+  for(const item of state.items){
    ctx.fillStyle=['mangrove','palm'].includes(item.kind)?'#327858':'#ed6935'
    ctx.beginPath();ctx.arc(80+item.x*10,80-margin+item.z*10,3,0,TAU);ctx.fill()
   }
@@ -226,6 +235,7 @@ function reliefImage(image,margin,relief){
  return h
 }
 const seedFields=['shape','seed','format','habitat','tint','soil','breadth','relief','backdrop','trees']
+if(typeof document!=='undefined'&&document.getElementById('cuts'))seedFields.push('cuts','shoreShift')
 function seedLink(){
  const url=new URL(location.href)
  const hash=new URLSearchParams()

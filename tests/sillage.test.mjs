@@ -467,3 +467,20 @@ test('Les secours dérivent vers la zone de vol et varient avec le trajet',()=>{
  assert.notDeepEqual(q,encounter(721,'orbit',3))
  assert.ok(q.x*q.vx<0&&q.start>=5&&q.start<14)
 })
+
+import {gyration,solarFront} from '../labs/sillage/plasma.js'
+test('Le signe de la charge inverse la rotation et le champ resserre la spirale',()=>{
+ const a=gyration(.5,1,1,2,0),b=gyration(.5,-1,1,2,0)
+ assert.equal(a[0],b[0])
+ assert.equal(a[1],-b[1])
+ assert.ok(Math.abs(Math.hypot(...gyration(.5,1,2,2,0))-1)<1e-8)
+})
+test('Le sillage solaire se comble à distance et la coque exposée dérive davantage',()=>{
+ const wind=x=>{
+  const r={},p={x:0,y:0,a:0,size:1,vx:0,shield:1}
+  solarFront(r,p,[{x,y:0,r:1}],4.8,tick)
+  return [r.pressure,-p.vx,1-p.shield]
+ }
+ const near=wind(2),far=wind(8),open=wind(-2)
+ for(let i=0;i<3;i++)assert.ok(near[i]<far[i]&&far[i]<open[i])
+})

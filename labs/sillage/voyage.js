@@ -1,10 +1,12 @@
+import {solarFront} from './plasma.js'
 import {civilTraffic} from './transit.js'
 import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
 
-export const sectors={giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
+export const sectors={nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
 export const phenomena={
+  nebula:'Les nuages absorbent la lumière. Observe les filaments ionisés.',
   giant:'Des fragments de glace traversent les anneaux.',
   orbit:'Au-dessus des villes de Lys, observe les aurores.',
   flare:'Mets une roche entre toi et le front solaire venu de droite.',
@@ -51,7 +53,8 @@ function frontier(sector,seed,science){
   }
   return {objects,contacts,advance}
 }
-export const jobs={tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
+export const role=kind=>({courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
+export const jobs={courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
 export function chart(opts={}){
   const number=(x,min,max,fallback)=>Number.isInteger(x)&&x>=min&&x<=max?x:fallback
   return {seed:number(opts.seed,1,999999,721),sector:Object.hasOwn(sectors,opts.sector)?opts.sector:'yard',
@@ -70,7 +73,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function voyage(world,options){
   const {player:p,rocks,moon,kind}=world
   const {seed,sector,traffic,density,marks}=chart(options)
-  const rand=random(seed),job=options.contract?kind:null
+  const rand=random(seed),job=options.contract?role(kind):null
   const science=sector==='comet'&&job==='corvette'
   const count=science?1:job==='tanker'?0:job?3:marks
   const port={port:true,x:sector==='moon'?5:10,y:1,vx:0,vy:0}
@@ -139,10 +142,7 @@ export function voyage(world,options){
     const time=world.time
     advance(time,p,dt)
     if(sector==='flare'){
-      route.front=24-time%10*5
-      route.sheltered=rocks.some(o=>o.x>p.x&&Math.abs(o.y-p.y)<o.r)
-      route.exposed=!route.sheltered&&Math.abs(p.x-route.front)<3
-      if(route.exposed){p.vx-=dt*1.8;p.shield=Math.max(0,p.shield-dt*.72)}
+      solarFront(route,p,rocks,time,dt)
     }
     if(sector==='comet'){
       route.density=cometField(objects,p,time,dt)

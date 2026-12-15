@@ -871,11 +871,63 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       }
     }
   }
-  const builders={wreck,station,frigate,tanker,corvette,flagship,drone}
+  function courier(){
+    hardLoft(0,0,[[-1.42,.25,.18],[-.65,.43,.27],[.49,.21,.16],[1.84,.045,.055]],silver)
+    hardLoft(0,.19,[[-.56,.18,.1],[-.19,.17,.21],[.98,.036,.012]],coal)
+    for(const s of [-1,1]){
+      drive(.31*s,.17)
+      plate(s,[[-1.35,.2],[-1.29,.91],[-1.12,.96],[.67,.17]],-.07,.145,shell)
+      plate(s,[[-1.18,.79],[-1.34,.72],[-1.31,.84],[-1.06,.87],[.04,.34]],.08,.04,paint)
+      rail(.84,s*.13,.09,1.08,.025,copper)
+      panel(-.13,s*.145,.298,.36,.027,.014,lamp,.34)
+    }
+  }
+  function salvager(){
+    hardLoft(0,0,[[-1.38,.69,.22],[-.83,.78,.41],[-.28,.65,.38],[.32,.42,.23]],steel)
+    bridge(-.45,.42,.29)
+    for(const s of [-1,1]){
+      drive(.58*s,.26)
+      hardLoft(s*.58,0,[[-1.31,.27,.25],[-.48,.24,.31],[1.26,.14,.12],[1.55,.18,.23]],shell)
+      panel(1.47,s*.49,.02,.28,.22,.21,paint)
+      rail(.65,s*.52,.24,1.39,.057,copper)
+      for(let j=0;j<6;j++)panel(.2+j*.2,s*.64,.211,.09,.13,.024,j%2?coal:warm)
+      radiator(-.8,s*.51,.398,.58,.135)
+    }
+  }
+  function survey(){
+    hardLoft(0,0,[[-1.45,.26,.24],[-.71,.33,.31],[.05,.17,.15],[.93,.19,.16],[1.21,.36,.29],[1.47,.31,.23]],shell)
+    bridge(-.64,.32,.195)
+    loft(0,0,[[1.49,.34,.34],[1.59,.38,.38]],copper,1)
+    loft(0,0,[[1.59,.33,.33],[1.62,.29,.29]],coal,1)
+    for(const s of [-1,1]){
+      drive(.29*s,.148)
+      panel(.21,s*.71,0,.094,.69,.056,silver)
+      for(let i=0;i<3;i++){
+        const y=s*(.52+i*.373)
+        panel(.22,y,.048,.88,.173,.035,copper)
+        for(let j=0;j<6;j++)panel(-.118+j*.135,y,.092,.122,.151,.014,[38,72,109])
+      }
+      panel(.21,s*1.44,.05,.09,.027,.04,lamp)
+    }
+  }
+  function seams(){
+    for(const s of [-1,1]){
+      const n=cinema?26:10
+      const w=kind==='salvager'?.61:kind==='courier'?.26:.18
+      for(let j=0;j<n;j++){
+        const x=-1.24+j*.84/n
+        panel(x,w*s,.24,.61/n,.064,.03,j%4?steel:paint)
+        if(cinema)rail(x,w*s,.275,.48/n,.012,j%7?silver:lamp)
+      }
+    }
+  }
+  const builders={courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
   facets()
   if(['flagship','corvette','tanker','frigate'].includes(kind))outfit()
-  if(cinema)precision()
+  if(['courier','salvager','survey'].includes(kind)){
+    if(detail||cinema)seams()
+  }else if(cinema)precision()
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
   return {points,faces}

@@ -26,6 +26,7 @@ const grains=(()=>{
    }else{
     if(Math.abs(x)>half||Math.abs(z)>.31*(o.thick||1))continue
     if(o.kind==='gate'&&Math.abs(x)<.46)continue
+    if(o.damage&&breachSites.has(o)&&Math.abs(x-breachSites.get(o))<.19)continue
     if(openings.some(([left,right])=>x>left&&x<right))continue
     const extra=cos(x*14)>.12&&o.teeth!==0?.2:0
     h=(o.kind==='wall'?1:1.36)+extra-.18*Math.pow(Math.abs(z)/(.31*(o.thick||1)),3)

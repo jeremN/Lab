@@ -14,6 +14,9 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ courier:{size:.72,hp:3,drive:1.55,span:.31},
+ salvager:{size:1.16,hp:7,drive:.87,span:.58},
+ survey:{size:.94,hp:4,drive:1.12,span:.29},
  frigate:{size:1,hp:5,drive:1,span:.38},
  corvette:{size:.79,hp:4,drive:1.38,span:.48},
  tanker:{size:1.23,hp:8,drive:.66,span:.54},

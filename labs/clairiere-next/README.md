@@ -1,4 +1,4 @@
-# Clairière Next 2.3 · Les rives du bourg
+# Clairière Next 3.0 · Les vallées habitées
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -59,3 +59,13 @@ rustc --target wasm32-unknown-unknown -O -C strip=symbols --crate-type cdylib bo
 ## Passage sous les ailes
 
 Dessine une **Cour libre** assez large pour laisser un jardin entre les ailes. Le portail s’ouvre sur le plus long côté. Des dalles prolongent le passage et longent la cour. Sur les pentes, chaque pavé suit le dénivelé et le dévers du terrain. Les maisons aux pignons alignés peuvent partager une descente de gouttière.
+
+## 3.0 · Les vallées habitées
+
+Dans **Mon carnet**, choisis une graine puis **Générer la vallée**. Cette commande remplace la scène active et conserve un cran d’annulation. Le tracé principal relie deux bourgs, un château ceint de douves, un moulin et deux petits quais. La graine déplace les méandres et les arbres et module les hauteurs. Les bâtiments restent éditables.
+
+Dans **Bâtir → Région** ou **Ajuster** sur une maison, trois styles s’ajoutent aux quatre palettes existantes. **Flandres** donne des pignons à gradins aux maisons à deux pans. **Hauts plateaux** prolonge le toit sur des consoles en bois. **Riviera** ajoute des loggias cintrées sur les façades dégagées. Les réglages de pente et de débord personnalisés priment sur les valeurs régionales.
+
+Pour lever le tablier du château, coche **Lever les ponts-levis** dans le carnet. Pour en créer un, trace un **Pont** droit à deux points, sélectionne-le avec **Ajuster** puis active **Pont-levis**. Le pont levé bloque le passage à pied. Le type du pont est sauvegardé. La position des tabliers et le barrage sont des réglages de session.
+
+Dans **Au fil des heures**, active le barrage pour retenir l’eau à mi-parcours de chaque ruisseau. Les dénivelés créent des cascades. Dans **Jardin**, place un **Verger**, du **Blé** ou un **Potager** puis change la saison. À proximité des portes et des chemins, les habitants rejoignent un lieu de travail, marquent une pause et repartent avec un panier. Les itinéraires locaux ne contournent pas tous les obstacles. Les animations et détails régionaux sont conçus pour l’éditeur principal WebGL.
