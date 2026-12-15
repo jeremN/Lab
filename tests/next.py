@@ -26,6 +26,31 @@ def two_fingers(t):
     cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
     cdp.detach()
 
+def walls(t,beach):
+    t.select_option('#gpuTool','wallLine' if beach else 'Mur')
+    items='objects' if beach else 'state.items'
+    initial=t.evaluate(items+'.length')
+    def drag(x,y,u,v):
+        t.mouse.move(x,y)
+        t.mouse.down()
+        t.mouse.move(u,v,steps=3)
+        assert t.evaluate("!!document.querySelector('#wallGuide path')")
+        t.mouse.up()
+    drag(359,350,455,350)
+    assert t.evaluate(items+'.length')==initial+1
+    gap="""()=>{const a=objects.slice(-2).map(endPoints);return Math.hypot(a[0][1].x-a[1][0].x,a[0][1].z-a[1][0].z)}""" if beach else """()=>{
+        const [a,b]=state.items.slice(-2);return Math.hypot(a.points[1][0]-b.points[0][0],a.points[1][1]-b.points[0][1])}"""
+    drag(458,350,520,393)
+    assert t.evaluate(items+'.length')==initial+2
+    assert t.evaluate(gap)<1e-5,t.evaluate(gap)
+    t.evaluate("document.querySelector('#gpuUndo').click()")
+    t.click('#gpuSnap')
+    drag(458,350,520,393)
+    assert t.evaluate(gap)>.001
+    t.click('#gpuSnap')
+    for _ in range(2):t.evaluate("document.querySelector('#gpuUndo').click()")
+    assert t.evaluate(items+'.length')==initial
+
 def place(t,kind,items,angle):
     t.select_option('#gpuTool',kind)
     before=t.evaluate(items+'.length')
@@ -85,6 +110,7 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            walls(t,False)
             place(t,'Maison','state.items','a')
             E("window.initialPaths=state.items.length")
             trace(t,'Chemin',"state.items.length===initialPaths+1&&state.items.at(-1).points.length>2","state.items.length===initialPaths")
@@ -183,6 +209,7 @@ with sync_playwright() as p:
             assert E("objects.length===1")
             E("document.querySelector('#gpuUndo').click()")
             assert E("objects.length===0")
+            walls(t,True)
             place(t,'stairs','objects','angle')
             E("window.startGround=heights.slice()")
             trace(t,'add',"heights.some((h,i)=>h>startGround[i])","heights.every((h,i)=>h===startGround[i])")

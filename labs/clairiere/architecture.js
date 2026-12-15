@@ -178,8 +178,8 @@ function tiles(o,tint,snow){
   }
  }
 }
-function snapTo(o,index){
- if(!snap)return
+function snapTo(o,index,enabled=snap){
+ if(!enabled)return
  for(const q of state.items){
   if(q===o||q===state.items[index])continue
   if(o.kind==='Tour'&&q.kind==='Maison'){
@@ -292,8 +292,8 @@ function frontage(o,wood,roof){
 }
 
 // Snap a copy so passing near a wall never adds a kink to a freehand stroke.
-function joinWall(points,index,fence=false){
- if(!snap)return points
+function joinWall(points,index,fence=false,enabled=snap){
+ if(!enabled)return points
  const last=points.length-1,joined=points.slice()
  const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])
  for(const k of [0,last]){

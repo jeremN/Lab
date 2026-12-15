@@ -1,7 +1,7 @@
 'use strict'
 // Project a light outline onto the horizontal plane through the first hit.
 // Keep the scene untouched until the pointer is released.
-function placementGuide(overlay,view,origin,event,kind,scale,initial,valid,place){
+function placementGuide(overlay,view,origin,event,kind,scale,initial,valid,place,adjust){
  const stairs=kind==='stairs',tower=kind==='Tour'||kind==='tower'
  const [w,d,h]={
   Maison:[3.3,2.55,2.6],Tour:[2.15,2.15,3.64],tower:[1.78,1.78,1.91],
@@ -21,7 +21,7 @@ function placementGuide(overlay,view,origin,event,kind,scale,initial,valid,place
   const t=2*Math.PI*i/(kind==='Tour'?8:20)
   return [w*.5*Math.cos(t),d*.5*Math.sin(t)]
  }):[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]
- let angle=initial,allowed=false
+ let center=origin,angle=initial,allowed=false
  function update(e){
   const moved=Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY)>9
   angle=initial
@@ -32,10 +32,13 @@ function placementGuide(overlay,view,origin,event,kind,scale,initial,valid,place
     if(e.shiftKey)angle=Math.round(angle*12/Math.PI)*Math.PI/12
    }
   }
+  center=adjust?.(origin,angle)||origin
+  group.classList.toggle('joined',center!==origin)
   const c=Math.cos(angle),s=Math.sin(angle)
   allowed=true
   function screen(x,z,y=0,check=false){
-   v.set(origin.x+c*x+s*z,origin.y+y,origin.z-s*x+c*z)
+   z*= (center.depth||d)/d
+   v.set(center.x+c*x+s*z,center.y+y,center.z-s*x+c*z)
    if(check&&!valid(v.x,v.z))allowed=false
    v.project(view)
    return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]
@@ -57,5 +60,32 @@ function placementGuide(overlay,view,origin,event,kind,scale,initial,valid,place
   group.classList.toggle('outside',!allowed)
  }
  update(event)
- return {update,clear:()=>group.remove(),finish(e){update(e);place(allowed?origin:null,angle)}}
+ return {update,clear:()=>group.remove(),finish(e){update(e);place(allowed?center:null,angle)}}
+}
+
+// Use exactly the same endpoint pair for the preview and the saved wall.
+function wallGuide(overlay,view,first,event,hit,resolve,rise,finish){
+ const make=tag=>document.createElementNS(overlay.namespaceURI,tag)
+ const group=make('g'),shape=make('path'),pins=[make('circle'),make('circle')]
+ group.id='wallGuide';group.append(shape,...pins);overlay.append(group)
+ const project=(p,h)=>{
+  const v=new T.Vector3(p.x,height(p.x,p.z)+h,p.z).project(view)
+  return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]
+ }
+ let ends=null
+ function update(e){
+  const last=hit(e)
+  ends=last&&resolve(first,last)
+  if(!ends){group.style.display='none';return}
+  group.style.display=''
+  const bottom=ends.map(p=>project(p,0)),top=ends.map(p=>project(p,rise))
+  shape.setAttribute('d','M'+bottom[0]+'L'+bottom[1]+'L'+top[1]+'L'+top[0]+'Z')
+  pins.forEach((pin,i)=>{
+   pin.setAttribute('cx',bottom[i][0]);pin.setAttribute('cy',bottom[i][1])
+   pin.setAttribute('r',ends[i].joined?7:4)
+   pin.classList.toggle('joined',ends[i].joined)
+  })
+ }
+ update(event)
+ return {update,clear:()=>group.remove(),finish(e){update(e);finish(ends)}}
 }

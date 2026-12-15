@@ -1,4 +1,4 @@
-# Clairière Next 2.2 · Les rives du bourg
+# Clairière Next 2.3 · Les rives du bourg
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -30,6 +30,8 @@ Active **Brume** pour voir la lumière traverser les nappes basses dans les prof
 **Mon carnet → Atelier WebGPU** ouvre un éditeur expérimental. Glisse pour tourner, pince pour zoomer. Sélectionne une pièce, règle sa rotation, puis touche le sol. Pour déplacer une pièce, touche-la puis touche sa destination. Les animaux restent animés. La vue reprend la mise au point et le flou du carnet. Ferme-la pour retrouver les matériaux détaillés et tous les outils WebGL.
 
 Dans l’atelier WebGPU, glisse avec deux doigts pour déplacer la carte, pince pour zoomer autour du milieu du geste et pivote pour tourner. À la souris, déplace la carte avec le bouton droit ou Maj + glisser. La molette zoome autour du pointeur. Avec **Caméra**, un doigt ou le bouton gauche fait tourner la vue.
+
+Dans l’atelier WebGPU, choisis **Mur** et glisse du départ à l’arrivée. Un point turquoise indique que le mur rejoint une tour, une extrémité ou le côté d’un autre mur. Touche l’aimant pour garder un passage ouvert. Ce réglage est indépendant de l’éditeur WebGL. L’aimant rapproche aussi les maisons de même orientation et permet de placer une tour au coin d’une maison ou au bout d’un mur.
 
 Maintiens le doigt pour voir le gabarit de la construction, puis glisse pour la tourner autour du point de départ. Le contour devient rouge si la pièce dépasse du terrain. Relâche pour poser ou ajoute un deuxième doigt pour annuler. Une tape réutilise la dernière orientation. À la souris, maintiens Maj après le début du geste pour tourner par pas de 15°. Sur Clairière, le gabarit représente les murs de la maison ou de la tour, hors toiture.
 

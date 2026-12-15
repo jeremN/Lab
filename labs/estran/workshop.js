@@ -69,9 +69,9 @@ function endPoints(o){
 }
 // A wall joins the actual centre line so the preview, saved segment
 // and hydraulic mask agree. Other tools keep their endpoint-only snap.
-function magnet(p,adjacent){
- if(!$('#magnet').checked)return p
- const wall=(tool==='wall'||tool==='curve')&&adjacent
+function magnet(p,adjacent,mode=tool,enabled=$('#magnet').checked){
+ if(!enabled)return p
+ const wall=(mode==='wall'||mode==='curve')&&adjacent
  const dx=wall?p.x-adjacent.x:0,dz=wall?p.z-adjacent.z:0
  const length=hypot(dx,dz)
  let best=wall ? .42 : .32,target,side,gap=.42

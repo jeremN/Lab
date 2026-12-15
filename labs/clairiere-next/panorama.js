@@ -216,6 +216,14 @@ const gpuView=(()=>{
    let rotation=0,chosen=null
    {
     const select=$('#gpuTool'),rotate=$('#gpuRotate')
+    const aim=$('#gpuSnap')
+    const lineTool=()=>select.value===(beach?'wallLine':'Mur')
+    const enabled=()=>aim.getAttribute('aria-pressed')==='true'
+    aim.hidden=true
+    aim.onclick=()=>{
+     aim.setAttribute('aria-pressed',String(!enabled()))
+     status.textContent=enabled()?'Aimant actif':'Pose libre'
+    }
     const draws=()=> (beach?['dig','add','tamp']:['Chemin','Pavés','Ruisseau']).includes(select.value)
     select.value='Caméra';rotate.hidden=true;rotate.innerHTML=rotate.querySelector('svg').outerHTML+'0°'
     function setRotation(deg){
@@ -225,8 +233,9 @@ const gpuView=(()=>{
     rotate.onclick=()=>setRotation(rotation+30)
     select.onchange=()=>{
      chosen=null
-     rotate.hidden=draws()||['Caméra','wave','Retirer','Déplacer','Mouton','Arbre'].includes(select.value)
-     status.textContent=draws()?'Glisse pour tracer':select.value==='Caméra'?'Deux doigts pour déplacer':rotate.hidden?'Touche le sol':'Glisse pour orienter'
+     aim.hidden=!lineTool()&&!['Maison','Tour','wall','tower'].includes(select.value)
+     rotate.hidden=lineTool()||draws()||['Caméra','wave','Retirer','Déplacer','Mouton','Arbre'].includes(select.value)
+     status.textContent=lineTool()?'Étire le mur':draws()?'Glisse pour tracer':select.value==='Caméra'?'Deux doigts pour déplacer':rotate.hidden?'Touche le sol':'Glisse pour orienter'
     }
     function history(back){
      chosen=null
@@ -267,7 +276,71 @@ const gpuView=(()=>{
      }
      revise=true;status.textContent='Tracé terminé'
     }
+    function joinedEnds(a,b){
+     const raw=[a,b]
+     const length=(p,q)=>hypot(q.x-p.x,q.z-p.z)
+     if(length(a,b)<.24)return null
+     if(!enabled())return raw
+     const points=beach?[magnet(a,b,'wall',true),magnet(b,a,'wall',true)]:
+      joinWall([[a.x,a.z],[b.x,b.z]],-1,false,true).map(([x,z])=>({x,z}))
+     if(length(...points)<.24)return raw
+     return points.map((p,i)=>({x:p.x,z:p.z,joined:length(p,raw[i])>.0001}))
+    }
+    function drawWall(overlay,e){
+     const hit=ev=>{
+      const p=pointAt(ev.clientX,ev.clientY)
+      if(!p)return
+      if(beach?abs(p.x)>7.8||abs(p.z)>7.8-sea.margin*step:!inside(p.x,p.z))return
+      return p
+     }
+     const start=hit(e)
+     if(!start)return
+     return wallGuide(overlay,view,start,e,hit,joinedEnds,beach?1.13*size:1.55,ends=>{
+      if(!lineTool())return
+      if(!ends){status.textContent='Étire le mur sur le terrain';return}
+      if(beach){
+       const wall=segment('wall',...ends)
+       if(wall.len>44){status.textContent='Mur trop long';return}
+       const before=snapshot()
+       objects.push(...archSand.convert([wall]))
+       rebuild();remember(before);requestDraw()
+      }else{
+       const before=JSON.stringify(state)
+       state.items.push({kind:'Mur',points:ends.map(p=>[p.x,p.z]),h:1.55})
+       rebuild();record(before)
+      }
+      revise=true
+      status.textContent=ends.some(p=>p.joined)?'Mur raccordé':'Mur posé'
+     })
+    }
+    function adjust(p,a){
+     if(!enabled())return
+     const kind=select.value
+     let x=p.x,z=p.z,depth
+     if(!beach){
+      const o={kind,x,z,a:(a+2*Math.PI)%(2*Math.PI),w:3.3,d:2.55}
+      snapTo(o,-1,true)
+      x=o.x;z=o.z;depth=o.d
+     }else if(kind==='wall'){
+      // A fixed mould retains its length and orientation. Only translate it.
+      const ends=endPoints({x,z,size,angle:a,len:1.8})
+      let best=Infinity
+      for(const [i,t] of ends.entries()){
+       const q=magnet(t,ends[1-i],'wall',true)
+       const gap=hypot(q.x-t.x,q.z-t.z)
+       if(q===t||gap>=best)continue
+       best=gap;x=p.x+q.x-t.x;z=p.z+q.z-t.z
+      }
+     }else if(kind==='tower'){
+      const q=magnet(p,null,'tower',true)
+      if(q.kind==='tower')return
+      x=q.x;z=q.z
+     }
+     if(hypot(p.x-x,p.z-z)<.00001&&(!depth||depth===2.55))return
+     return {x,z,y:height(x,z),depth}
+    }
     function begin(overlay,e){
+     if(lineTool())return drawWall(overlay,e)
      const kind=select.value
      if(!['Maison','Tour','tower','wall','gate','stairs'].includes(kind))return
      const origin=pointAt(e.clientX,e.clientY)
@@ -278,13 +351,13 @@ const gpuView=(()=>{
       if(!point){status.textContent='Trop près du bord';return}
       setRotation(a*180/Math.PI)
       commit(e,null,point)
-      status.textContent='Glisse pour orienter'
-     })
+      status.textContent=point===origin?'Glisse pour orienter':'Pièce raccordée'
+     },adjust)
     }
     session.cleanup=mapGestures(screen,(x,y)=>pointAt(x,y,true),move,orbit,draws,commit,()=>{chosen=null},begin)
     function commit(e,samples,anchor){
      if(draws()){stroke(samples||[e]);return}
-     if(select.value==='Caméra')return
+     if(select.value==='Caméra'||lineTool())return
      const point=anchor||pointAt(e.clientX,e.clientY)
      if(!point)return
      if(beach){
@@ -315,7 +388,7 @@ const gpuView=(()=>{
        }
       }
      }else{
-      const dims=kind==='Maison'?{w:3.3,d:2.55,h:2.6,roof:0,frame:true}:kind==='Tour'?{w:2.15,h:3.64,roof:1,sides:8}:{w:1}
+      const dims=kind==='Maison'?{w:3.3,d:point.depth||2.55,h:2.6,roof:0,frame:true}:kind==='Tour'?{w:2.15,h:3.64,roof:1,sides:8}:{w:1}
       state.items.push({kind,x,z,a,...dims})
      }
      rebuild();record(before);revise=true
@@ -441,7 +514,7 @@ const gpuView=(()=>{
    cancelAnimationFrame(session.id);session.context?.unconfigure();session.device?.destroy()
    session.cleanup?.()
    $('#closer').onclick=$('#farther').onclick=null
-   $('#gpuRedo').onclick=null
+   $('#gpuSnap').onclick=$('#gpuRedo').onclick=null
    $('#gpuTool').onchange=$('#gpuRotate').onclick=$('#gpuUndo').onclick=null
    if(beach)requestDraw()
    else dirty=true

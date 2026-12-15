@@ -51,3 +51,12 @@ body.immersiveStudio #studioBack {display:block;position:fixed;bottom:max(15px,e
 #placementGuide path:last-child{stroke-width:4}
 #placementGuide.outside{color:#ffb397}
 #placementGuide.outside polygon{fill:#c0413880}
+#nativeView #gpuSnap[hidden]{display:none}
+#nativeView #gpuSnap svg{margin:0}
+#nativeView #gpuSnap[aria-pressed=true]{color:#145951;background:#ace3cf}
+#nativeView #gpuSnap[aria-pressed=false]{background:#e8e4ce;color:#756f60}
+#wallGuide{stroke:#fffde8;stroke-width:2;fill:#dcb77966;filter:drop-shadow(0 1px 2px #17372b)}
+#wallGuide circle{fill:#917144}
+#wallGuide circle.joined,#placementGuide.joined:not(.outside) polygon{fill:#12b99e;stroke:#eafffb}
+#placementGuide.joined:not(.outside) polygon{fill-opacity:.68}
+@media(max-width:390px){#nativeView #gpuTools{gap:2px;padding:5px}#nativeView #gpuTools button{padding:4px}#nativeView #gpuRotate svg{display:none}}

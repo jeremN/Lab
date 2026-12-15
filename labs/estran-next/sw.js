@@ -1,4 +1,4 @@
-const revision='9290873e8ad3bdd6'
+const revision='eaaa49bf049e4ba7'
 const assets=[
  "../camera-next.js",
  "../clairiere-next/panorama.js",
