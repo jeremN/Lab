@@ -79,3 +79,11 @@ Approche les signaux SOS à moins de 2 u/s de vitesse relative pour recueillir u
 - [Vengeance](https://en.wikipedia.org/wiki/Colony_Wars:_Vengeance) pour le changement de point de vue.
 - [Red Sun](https://en.wikipedia.org/wiki/Colony_Wars:_Red_Sun) pour les contrats facultatifs.
 - [Star Wars Squadrons](https://en.wikipedia.org/wiki/Star_Wars:_Squadrons) pour la distribution de puissance entre trois circuits.
+
+## 2.1 · Entre deux quais
+
+Dans **Vol libre**, coche **Exploration continue**. En approchant une porte latérale, la radio annonce la destination. La caméra suit le vaisseau à travers la porte. Les traînées donnent une impression d’accélération sans modifier la vitesse. Les points lumineux défilent à trois profondeurs et la teinte des coques évolue avec l’éclairage. Le réglage système de réduction des animations désactive les traînées, le défilement, le zoom d’amarrage et les météores.
+
+Le trafic civil relie le poste ouest à la station principale et s’arrête aux deux extrémités. Les navettes restent décoratives. Mets **Trafic** à zéro dans l’atelier orbital pour retirer cette liaison. À faible vitesse, la caméra se rapproche du quai actif. Maintiens **Guide** ou **G** pour l’approche automatique.
+
+La radio affiche des messages courts avec un signal sonore si le son est actif. En exploration continue, le secteur et le trajet déterminent l’arrivée des capsules de secours et des pluies de météores. Les météores sont visuels. Approche une capsule à moins de 2 u/s de vitesse relative pour recueillir le pilote.

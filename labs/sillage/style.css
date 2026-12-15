@@ -133,3 +133,7 @@ body.travelling #score{white-space:normal;text-align:center;max-width:94vw;lette
 @media(max-width:500px){#expedition button{padding:11px 9px;font-size:13px}}
 @media(max-height:550px){#reactor{top:110px}#reactor button{min-height:37px;padding:7px}#expedition button{padding:7px 12px}}
 body:has(#lens[open]) :is(header,#controls,#reactor,#telemetry,#photo,#swarm){visibility:hidden}
+#radio{position:fixed;left:50%;bottom:13%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:9px 14px;border:1px solid #7de6ff33;border-radius:20px;background:#04101fdb;color:#bcefff;font:12px monospace;text-align:center;pointer-events:none}
+body:has(#lens[open]) #radio{visibility:hidden}
+@media(pointer:coarse){#radio{bottom:185px}}
+@media(max-height:550px){#radio{bottom:14px;max-width:42vw;font-size:11px}}

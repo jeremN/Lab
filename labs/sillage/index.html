@@ -31,7 +31,7 @@
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
-<div id="expedition"><button id="storyStart">Campagne</button> <button id="explore">Vol libre</button> <button id="contracts">Traversée</button></div>
+<div id="expedition"><button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button></div>
 <button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
@@ -42,6 +42,7 @@
 <button id="sideJob">Contrat facultatif · Remorquer pour un blindage</button>
 <button id="embark">Décoller</button> <button id="exitStory">Accueil</button>
 </dialog>
+<output id="radio" hidden aria-live="polite"></output>
 <div id="reactor" hidden><button id="power" aria-expanded="false"></button>
 <div id="circuit" hidden>
 <button>1 · Équilibre</button><button>2 · Moteurs</button><button>3 · Bouclier</button><button>4 · Impulsions</button>

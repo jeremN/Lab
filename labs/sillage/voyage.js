@@ -1,3 +1,4 @@
+import {civilTraffic} from './transit.js'
 import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
@@ -151,11 +152,7 @@ export function voyage(world,options){
       }
     }
     port.y=1+2*Math.sin(time*.39);port.vy=.78*Math.cos(time*.39)
-    for(const s of ships){
-      const a=s.phase+time*.13
-      s.x=13*Math.sin(a);s.y=s.lane+1.6*Math.cos(a)
-      s.a=Math.atan2(-1.6*Math.sin(a),13*Math.cos(a))
-    }
+    civilTraffic(route,time)
     if(convoy){
       const a=Math.atan2(p.y-convoy.y,p.x-convoy.x)
       const v=Math.min(3.9,Math.max(0,distance(convoy,p)-2)*2)

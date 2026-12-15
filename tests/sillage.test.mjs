@@ -424,3 +424,46 @@ test('Le fondu repart du ciel visible et écarte les calculs obsolètes',()=>{
   }
  }
 })
+
+import {civilTraffic,approach,transferView,gateMotion,encounter} from '../labs/sillage/transit.js'
+test('Les navettes accostent aux deux postes et le trafic nul supprime le poste ouest',()=>{
+ const route={ships:[],port:{x:10,y:2}}
+ civilTraffic(route,0)
+ assert.equal(route.depot,undefined)
+ const s={phase:0,lane:-10}
+ route.ships.push(s)
+ civilTraffic(route,9)
+ assert.ok(s.moored&&s.x===8.2)
+ civilTraffic(route,14)
+ assert.ok(!s.moored&&s.x<8.2&&s.x>-10)
+ civilTraffic(route,20)
+ assert.ok(s.moored&&s.x===route.depot.x+1.7)
+})
+test('Le franchissement garde la coque et les étoiles à leur position écran',()=>{
+ const before={x:19,y:3,vx:4},after={x:-12,y:0}
+ const camera={x:17,y:2,offsetX:4,offsetY:-2}
+ const view=transferView(camera,before,after)
+ for(const axis of ['x','y']){
+  const offset='offset'+axis.toUpperCase()
+  assert.equal(view[axis]-after[axis],camera[axis]-before[axis])
+  assert.equal(view[axis]+view[offset],camera[axis]+camera[offset])
+ }
+ assert.equal(gateMotion(before,9,0),gateMotion(after,0,1))
+ assert.equal(gateMotion({...before,vx:-1},9,0),0)
+ assert.equal(gateMotion(after,2,1),0)
+})
+test('Le rapprochement de caméra exige une approche lente du quai',()=>{
+ const port={port:true,x:10,y:1},r={port,next:port,relative:5}
+ assert.equal(approach(r,port),0)
+ r.relative=.5
+ assert.equal(approach(r,port),1)
+ assert.equal(approach(r,{x:-8,y:4}),0)
+ r.next={}
+ assert.equal(approach(r,port),0)
+})
+test('Les secours dérivent vers la zone de vol et varient avec le trajet',()=>{
+ const q=encounter(721,'giant',2)
+ assert.deepEqual(q,encounter(721,'giant',2))
+ assert.notDeepEqual(q,encounter(721,'orbit',3))
+ assert.ok(q.x*q.vx<0&&q.start>=5&&q.start<14)
+})

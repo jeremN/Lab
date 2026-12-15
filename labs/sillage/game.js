@@ -1,3 +1,4 @@
+import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
 import {campaign,crossing,passages} from './passage.js'
 import {chapters} from './odyssey.js'
@@ -60,6 +61,46 @@ const modest=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
 let profile=graphicsProfile(graphics.value,modest)
 let blue,hero,red='#ff835e',quality=profile.value
 const light=new Float32Array(3)
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const dustRandom=random(9423)
+const stars=Array.from({length:148},()=>({x:dustRandom(),y:dustRandom()}))
+let offsetX=0,offsetY=0,entryDirection=0,lastLight=0
+function radio(message){
+  const r=world.route
+  r.message=message;r.until=world.time+3.4
+  tone(1040,.11)
+}
+function dispatch(r,p,dt){
+  const q=r.distress
+  if(world.time>=r.showerAt){
+    r.showerAt+=39+trip.seed%23
+    r.shower=world.time
+    radio('Veille · Pluie de météores en haute altitude')
+  }
+  if(q&&world.time>=q.start){
+    if(!q.active){
+      q.active=true
+      radio('SOS · Capsule à la dérive · Approche sous 2 u/s')
+    }
+    q.x+=dt*q.vx
+    if(Math.hypot(p.x-q.x,p.y-q.y)<2&&Math.hypot(p.vx-q.vx,p.vy)<2){
+      trip.rescuedAt=[...(trip.rescuedAt||[]),r.sector]
+      r.distress=null;p.shield=1;p.hp=Math.min(p.maxHp,p.hp+1)
+      storeSpace();radio('Secours · Pilote à bord, bouclier rechargé')
+    }else if(Math.abs(q.x)>17){
+      r.distress=null;radio('Secours · Contact perdu')
+    }
+  }
+  if(Math.abs(p.x)>14&&Math.abs(p.y)<4&&p.x*p.vx>0){
+    const side=Math.sign(p.x)
+    if(side!==r.announced){
+      r.announced=side
+      const next=passages[(passages.indexOf(r.sector)+side+passages.length)%passages.length]
+      radio('Transit · Vers '+sectors[next])
+    }
+  }else if(Math.abs(p.x)<13)r.announced=0
+}
+
 function illumination(){
   const sector=world?.route?.sector||'duel'
   const color=skies[sector].light
@@ -67,7 +108,14 @@ function illumination(){
   const stationLight=port?Math.max(0,1-Math.hypot(p.x-port.x,p.y-port.y+3.6)/9):0
   const shade=world.rocks.some(o=>o.x>p.x&&Math.abs(o.y-p.y+(o.x-p.x)*.5)<o.r)
   const eclipse=shade?.79:world.moon&&p.x>world.moon.x?Math.max(0,1-Math.abs(p.y-world.moon.y-10*Math.sin(world.time*.22))/3):0
-  for(let i=0;i<3;i++)light[i]=color[i]*(1-.82*eclipse)+stationLight*(.17+.083*i)
+  const now=performance.now()
+  const blend=lastLight?1-Math.exp(-Math.min(100,now-lastLight)/340):1
+  lastLight=now
+  const sun=.93+.15*Math.tanh((p.x-p.y)/10)
+  for(let i=0;i<3;i++){
+    const target=color[i]*sun*(1-.82*eclipse)+stationLight*(.17+.083*i)
+    light[i]+=(target-light[i])*blend
+  }
   return light
 }
 graphics.onchange=()=>{
@@ -180,7 +228,7 @@ function snapshotFlight(){
   const r=world.route
   const targets=r.targets.map(o=>({...o}))
   historyFrames.push({...world,player:{...world.player},rocks:world.rocks.map(o=>o===world.moon?o:{...o}),
-    drones:world.drones.map(d=>({...d})),route:{...r,objects:r.objects.map(o=>({...o})),survivors:r.survivors.map(o=>({...o})),targets,port:targets.at(-1),ships:r.ships.map(s=>({...s})),convoy:r.convoy&&{...r.convoy}}})
+    drones:world.drones.map(d=>({...d})),route:{...r,depot:r.depot&&{...r.depot},objects:r.objects.map(o=>({...o})),survivors:r.survivors.map(o=>({...o})),targets,port:targets.at(-1),ships:r.ships.map(s=>({...s})),convoy:r.convoy&&{...r.convoy}}})
   if(historyFrames.length>60)historyFrames.shift()
 }
 $('photo').onclick=()=>{
@@ -235,13 +283,15 @@ function sectorSky(){
 function storeSpace(){
   try{localStorage.setItem('sillage-space',JSON.stringify(trip))}catch{}
 }
-function reset(){
+function reset(throughGate=false){
+  if(!throughGate)offsetX=offsetY=entryDirection=0
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   if(trip?.space){
     if(trip.entry)Object.assign(world.player,trip.entry)
-    if(!trip.rescuedAt?.includes(trip.sector))world.route.distress={x:-3,y:6}
+    world.route.showerAt=20+(trip.seed+trip.visited.length*7)%17
+    if(!trip.rescuedAt?.includes(trip.sector))world.route.distress=encounter(trip.seed,trip.sector,trip.visited.length)
     storeSpace()
   }
   input.power=world.player.power
@@ -257,6 +307,7 @@ function screen(next){
   mode=next;clear();redraw=true
   const run=mode==='run',paused=mode==='pause'
   document.body.classList.toggle('travelling',!!trip)
+  $('radio').hidden=true
   $('reactor').hidden=!run
   closePower()
   $('photo').hidden=!run||!trip
@@ -324,6 +375,7 @@ flight.onchange=()=>{
   pilotTip()
 }
 screen('intro')
+for(const button of $("expedition").children)button.disabled=false
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
   sizeScene()
@@ -463,22 +515,26 @@ function step(dt){
     const r=world.route
     if(p.thrust>.1&&Math.floor(world.time*5)!==Math.floor((world.time-dt)*5))tone(65+p.thrust*28,.32)
     if(trip.record&&!trip.space&&Math.round(world.time*120)%8===0)snapshotFlight()
+    if(r.exposed&&!r.warning){
+      r.warning=true;radio('Veille · Plasma, abrite-toi derrière une roche')
+    }else if(!r.exposed)r.warning=false
+    if(r.ships.length&&world.time>=2&&!r.hailed&&!r.docked&&!(r.until>world.time)){
+      r.hailed=true;radio('Navette · Liaison ouverte avec le poste ouest')
+    }
     if(trip.space&&!r.failed){
-      if(r.distress&&world.time>4){
-        const q=r.distress
-        q.x+=dt*.32
-        if(Math.hypot(p.x-q.x,p.y-q.y)<2&&Math.hypot(p.vx-.32,p.vy)<2){
-          trip.rescuedAt=[...(trip.rescuedAt||[]),r.sector]
-          r.distress=null;p.shield=1;p.hp=Math.min(p.maxHp,p.hp+1)
-          storeSpace();tone(880,.3)
-        }else if(q.x>17)r.distress=null
-      }
+      dispatch(r,p,dt)
       if(Math.abs(p.x)>19&&Math.abs(p.y)<4){
         trip=crossing(trip,Math.sign(p.x),p)
         if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
-        reset();tone(440,.4)
+        const view=transferView({x:cx,y:cy,offsetX,offsetY},p,trip.entry)
+        const zoomBefore=scale
+        reset(true)
+        cx=view.x;cy=view.y;offsetX=view.offsetX;offsetY=view.offsetY
+        scale=zoomBefore;entryDirection=Math.sign(p.x)
+        radio('Contrôle · Bienvenue · '+sectors[trip.sector])
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
+        if(!r.docked)radio('Quai · Amarrage confirmé, coque réparée')
         r.done=false;r.docked=true
       }else if(Math.hypot(p.x-r.port.x,p.y-r.port.y)>2)r.docked=false
       return
@@ -710,7 +766,16 @@ function drawFrontier(r){
 }
 function drawRoute(r,p){
   drawFrontier(r)
-  if(r.distress&&world.time>4){
+  if(world.time-r.shower<6&&!reducedMotion.matches){
+    for(let i=0;i<(quality<.76?9:24);i++){
+      const t=(world.time-r.shower-stars[i].x*4.4)/1.5
+      if(t<0||t>1)continue
+      const x=w*(stars[i].y+.45-t*.88),y=h*t
+      line(x,y,x+42*w/h,y-48,'#bbecff77',1)
+      glow(x,y,5,'#ffdea3')
+    }
+  }
+  if(r.distress?.active){
     const x=X(r.distress.x),y=Y(r.distress.y)
     model(tug,x,y,world.time*.38,scale*.54,w,h)
     glow(x,y,scale*(.78+.26*Math.cos(world.time*5)),'#ff9944')
@@ -764,10 +829,18 @@ function drawRoute(r,p){
     line(x,sy+scale*.65,x,Y(port.y)+scale*.45,'#9bdeff77',1.3)
     glow(x,Y(port.y),scale*.25,'#ffc980')
   }
-  for(const s of r.ships)model(tug,X(s.x),Y(s.y),s.a,scale*.65,w,h)
+  if(r.depot){
+    const x=X(r.depot.x),y=Y(r.depot.y)
+    model(station,x,y,Math.PI,scale*.95,w,h)
+    glow(x+scale,y,scale*.26,'#67ffcd')
+  }
+  for(const s of r.ships){
+    model(tug,X(s.x),Y(s.y),s.a,scale*.54,w,h)
+    if(!s.moored)glow(X(s.x-.85*Math.cos(s.a)),Y(s.y-.85*Math.sin(s.a)),scale*.27,'#88dfff')
+  }
   if(r.convoy)model(tug,X(r.convoy.x),Y(r.convoy.y),r.convoy.a,scale,w,h)
   for(const [i,o] of r.targets.entries()){
-    if(i<r.index)continue
+    if(i<r.index||r.docked&&o.port)continue
     const x=X(o.x),y=Y(o.y),active=t===o
     if(!o.port&&!o.sample){
       model(tug,x,y,Math.PI/2,scale*.27,w,h)
@@ -775,9 +848,10 @@ function drawRoute(r,p){
     }
     if(!photo)ring(x,y,scale*(o.port?1.55:o.sample?1.07:2),0,tau,active?'#ffd18c':'#a3ebff77',active?2:1)
   }
-  if(photo)return
+  if(photo||r.docked)return
   const x=X(t.x),y=Y(t.y)
   if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.sample?3:.65)),'#7fffd5',4)
+  if(t.port&&Math.hypot(p.x-t.x,p.y-t.y)<1.55)return
   const tx=Math.max(26,Math.min(w-26,x)),ty=Math.max(h<550?82:130,Math.min(h-100,y))
   ctx.save()
   ctx.setLineDash([3,8]);line(X(p.x),Y(p.y),tx,ty,'#ffe0a25e',1)
@@ -816,16 +890,20 @@ function render(dt){
   const {player:p,bot:b}=world,menu=mode==='intro'
   const f=scale?1-Math.exp(-dt*5):1
   const focus=world.route?.next||b
+  const motion=trip&&!reducedMotion.matches&&!photo
+  const dock=motion?approach(world.route,p):0
+  const burst=motion&&trip.space?gateMotion(p,world.time,entryDirection):0
   const lead=trip?Math.min(.34,2/Math.max(1,Math.hypot(p.vx,p.vy))):0
-  const weight=trip?Math.min(.26,3/Math.max(1,Math.hypot(focus.x-p.x,focus.y-p.y))):.5
+  const weight=trip?(1-Math.abs(burst))*Math.min(.26,3/Math.max(1,Math.hypot(focus.x-p.x,focus.y-p.y))):.5
   cx+=(p.x+p.vx*lead+(focus.x-p.x)*weight-cx)*f;cy+=(p.y+p.vy*lead+(focus.y-p.y)*weight-cy)*f
   if(trip){
     cx=p.x+Math.max(-3,Math.min(3,cx-p.x))
+    cy-=dock*f*1.25
     cy=p.y+Math.max(-3,Math.min(3,cy-p.y))
   }
   top=h*(menu?(h<550?.32:.37):touch?.45:.5)
   const target=world.route?.next.sample&&cinematic()?Math.min(w/10,h/10):trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
-  scale+=(target-scale)*f
+  scale+=(target*(1+(h<550?.20:.48)*dock-.14*Math.abs(burst))-scale)*f
   ctx.clearRect(0,0,w,h)
   if(!$('settings').hidden){
     if(viewer){
@@ -865,6 +943,7 @@ function render(dt){
     draw(illumination(),cinematic()?2:graphics.value==='eco'?.65:1)
     return
   }
+  if(trip)flightDust(ctx,stars,w,h,reducedMotion.matches?0:cx+offsetX,reducedMotion.matches?0:cy+offsetY,burst,quality)
   if(world.moon){
     if(gravity.hidden)drawMoon(world.moon,ctx)
     else{
@@ -994,6 +1073,9 @@ function render(dt){
   const warning=p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
   const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(warning?' · '+warning:'')
   if($('power').textContent!==label)$('power').textContent=label
+  const radioPanel=$('radio'),route=world.route
+  radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
+  if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const score=trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
