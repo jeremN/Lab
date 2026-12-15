@@ -130,6 +130,7 @@ function updateWater(decay=0){
   waterDepth.setX(i,d)
  }
  if(decay&&typeof surfNext!=='undefined')surfNext.breakers(decay)
+ else if(!decay&&typeof rollers!=='undefined')rollers.reset()
  if(shorelineChanged){sea.oceanMask(ocean.array);ocean.needsUpdate=true}
  castBed.needsUpdate=true
  garden.refresh();deposits.refresh()
@@ -1027,6 +1028,11 @@ function hit(e){
   const wet=ray.intersectObject(water)[0]?.point
   if(wet&&Math.abs(wet.x)<7.95&&Math.abs(wet.z)<7.95&&height(wet.x,wet.z,sea.depth)>.002)return wet
  }
+ if(window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool)){
+  const plane=new T.Plane(new T.Vector3(0,1,0),-Number($('#cutLevel').value)/8)
+  const hit=ray.ray.intersectPlane(plane,new T.Vector3())
+  return hit&&Math.max(Math.abs(hit.x),Math.abs(hit.z)+sea.margin*step)<7.96?hit:null
+ }
  const p=ray.intersectObject(ground)[0]?.point
  if(p&&$('#snap').checked){
   p.x=Math.round(p.x*4)/4;p.z=Math.round(p.z*4)/4
@@ -1037,6 +1043,10 @@ function hit(e){
 }
 function brush(p,toolOverride=tool){
  const tool=toolOverride
+ if(window.archSand&&$('#volumeBrush').checked&&(tool==='dig'||tool==='add')){
+  archSand.sculpt(p.x,p.z,.39*size,Number($('#cutLevel').value)/8,tool==='add')
+  return
+ }
  const strength=tool==='tamp'?1:Number($('#strength').value)/100
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
  const hardness=tool==='tamp'?0:Number($('#hardness').value)/100
@@ -1097,7 +1107,7 @@ function preview(p){
   scene.add(ghost)
  }else if(tool!=='orbit'){
   ring.geometry=tool!=='stamp'&&tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
-  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:tool==='stamp'?.95*size:tool==='terrace'?1.15*size:.68*size)
+  ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:tool==='stamp'?.95*size:tool==='terrace'?1.15*size:window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool)?.39*size:.68*size)
   ring.material.color.setHex(tool==='erase'?0xff6945:0xffffff)
   ring.visible=true
  }
@@ -1110,10 +1120,12 @@ function sculpt(p){
  }
  const a=action.last||p
  const steps=Math.max(1,Math.ceil(hypot(a.x-p.x,a.z-p.z)/(.19*size)))
- for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
+ if(window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool))
+  archSand.stroke(a,p,steps,.39*size,Number($('#cutLevel').value)/8,tool==='add')
+ else for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
  action.last=p;action.changed=true
  if(['add','dig','terrace'].includes(tool))effects.scatter(p)
- if(tool==='dig')window.archSand?.check()
+ if(tool==='dig'&&window.archSand&&!$('#volumeBrush').checked)archSand.check()
  if(tool==='tamp')updateWater()
  else{updateGround();follow()}
 }
@@ -1191,7 +1203,7 @@ function end(e){
   if(e.type==='pointercancel'){
    if(a.changed)restore(a.before)
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
-  else if(a.changed){remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
+  else if(a.changed){window.archSand?.check();remember(a.before);if(tool==='tamp')$('#hint').textContent='Sable tassé'}
   else if(a.stroke){
    if(p&&commitStroke(a.stroke,p)){rebuild();remember(a.before)}
   }
@@ -1206,7 +1218,7 @@ function end(e){
      else{
       if(movingGroup)objects=objects.filter(o=>!movingGroup.has(o))
       for(const o of parts)if(o.kind==='tunnel')carve(...endPoints(o),true)
-      objects.push(...parts);updateGround();rebuild();remember(a.before)
+      objects.push(...(window.archSand?archSand.convert(parts):parts));updateGround();rebuild();remember(a.before)
       if(movingGroup){choose('move');$('#hint').textContent='Groupe déplacé'}
       else $('#hint').textContent='Plan posé'
      }
@@ -1251,7 +1263,7 @@ function end(e){
      anchor=parts.tip
      $('#stopChain').hidden=false
     }
-    for(const o of parts){
+    for(const o of (window.archSand?archSand.convert(parts):parts)){
      if(o.kind==='tunnel'){carve(...endPoints(o),true);updateGround()}
      objects.push(o)
     }
@@ -1314,9 +1326,9 @@ function frame(t){
  if(document.hidden||$('#library').open){last=t;return}
  const resting=!action&&!dirtyFrame&&!ambiance.photo&&window.studioNext?.idle()
  if(resting&&t-last<65)return
- if(graphics.eco&&!ambiance.photo){
+ if((graphics.eco||window.engine20)&&!ambiance.photo){
   if(t+.5<deadline)return
-  deadline=(t-deadline>33?t:deadline)+1000/30
+  deadline=(t-deadline>33?t:deadline)+(window.engine20?.step()??1000/30)
  }else deadline=t
  if(paused&&!dirtyFrame&&!ambiance.photo){last=t;return}
  dirtyFrame=false

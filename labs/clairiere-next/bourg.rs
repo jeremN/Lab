@@ -71,3 +71,26 @@ pub extern "C" fn roof_offset(x: f64, z: f64, sag: f64, twist: f64, lean: f64) -
     let b = z.clamp(-1.0,1.0);
     sag*(a*a-1.0)*(1.0-0.42*b*b)+twist*a*b+lean*a
 }
+
+// Signed distance to a simple courtyard outline, positive on the inside.
+static mut OUTLINE:[f64;128]=[0.;128];
+#[no_mangle]
+pub extern "C" fn outline()->*mut f64 {core::ptr::addr_of_mut!(OUTLINE).cast()}
+#[no_mangle]
+pub extern "C" fn inset(x:f64,z:f64,count:usize)->f64 {
+ let p=unsafe{&*core::ptr::addr_of!(OUTLINE)};
+ let mut d=1e9_f64;
+ let mut inside=false;
+ let mut j=0;
+ for i in 1..=count.min(64) {
+    let k=if i==count{0}else{2*i%128};
+    let (a,b)=(p[j],p[j+1]);
+    let (u,v)=(p[k]-a,p[k+1]-b);
+    if (b>z)!=(p[k+1]>z) && x<a+(z-b)*u/v {inside=!inside;}
+    let t=(((x-a)*u+(z-b)*v)/(u*u+v*v).max(1e-10)).clamp(0.,1.);
+    let (dx,dz)=(x-a-u*t,z-b-v*t);
+    d=d.min(dx*dx+dz*dz);
+    j=k;
+ }
+ if inside{d.sqrt()}else{-d.sqrt()}
+}

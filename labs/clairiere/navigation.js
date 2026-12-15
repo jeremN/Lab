@@ -77,7 +77,7 @@ function canOrient(k){
  return ['Maison','Tour',...extras,...greens,'Souche','Roseaux','Nénuphar'].includes(k)
 }
 function canPreview(){
- return tool==='Bâtir'&&kind!=='Tracé libre'||tool==='Jardin'&&canOrient(kind)
+ return tool==='Bâtir'&&kind!=='Tracé libre'&&!(typeof parcel!=='undefined'&&parcel.is(kind))||tool==='Jardin'&&canOrient(kind)
 }
 function orientation(el,o){
  if(!canPreview()&&!canOrient(o?.kind))return

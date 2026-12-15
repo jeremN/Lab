@@ -1,8 +1,16 @@
-# Estran Next 1.5 · Atelier des courants
+# Estran Next 2.0 · Atelier des courants
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
 Creuse un chenal, ouvre **La marée**, active l’érosion et lance une vague. Observe les talus et les dépôts après le reflux. **Ma plage → Simulation** indique le moteur actif et permet de choisir le processeur pour la session. Le mode Ultra active la réfraction du fond. Les réglages, plans et sauvegardes sont indépendants du jeu classique.
+
+## Creuser une galerie
+
+Dans **Sable**, sélectionne **Creuser** ou **Ajouter**, puis **Réglages → Sculpter en volume**. Choisis le **Niveau de coupe** sous le sommet d’une dune et glisse depuis son flanc pour garder un toit. Plusieurs passages à des niveaux différents permettent d’élargir une galerie. Les appuis sont vérifiés en fin de geste.
+
+Dans **La marée**, active **Château de sable intégral** avant de poser les murs, tours, portes, escaliers, ponts et tunnels. Ils deviennent du sable soumis aux courants et à la perte d’appuis. **Démouler en sable** applique aussi ce choix aux pièces déjà posées. Les pièces converties ne sont plus déplaçables séparément. Utilise **Annuler** pour revenir en arrière. À la limite de 50 000 cellules, les pièces supplémentaires restent des objets.
+
+Le réglage **Vent sur le sable sec** déplace les grains meubles vers l’est ou l’ouest. Compare le résultat sur une dune sèche et sur du sable mouillé. Les courants déposent les sédiments en ralentissant et se dévient près des obstacles. La simulation conserve une seule surface libre par colonne. Les crêtes courbées et les amas d’écume en relief de l’éditeur WebGL sont visuels et désactivés en mode économique.
 
 ## De la pluie à la rupture
 

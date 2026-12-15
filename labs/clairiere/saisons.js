@@ -104,7 +104,15 @@ function wildlife(t){
 }
 function graze(g,o,t,i){
  const a=t*.22+i*32
- const x=o.x+sin(a)*1.12+.32*cos(a*3),z=o.z+cos(a*.77)*.95
+ let x=o.x+sin(a)*1.12+.32*cos(a*3),z=o.z+cos(a*.77)*.95
+ if(typeof nextLab!=='undefined'){
+  for(const other of flock){
+   if(other===g||!other.visible)continue
+   const dx=other.position.x-x,dz=other.position.z-z,d=hypot(dx,dz)
+   if(d<3.6){const attraction=d<.82?-.6:.092;x+=dx*attraction;z+=dz*attraction}
+  }
+  if(volumes.some(q=>footprintAt(q,x,z,.27))){x=o.x;z=o.z}
+ }
  const dry=height(x,z)>.1&&inside(x,z),u=dry?x:o.x,v=dry?z:o.z
  const walk=sin(a*1.9)>-.42
  if(g.userData.source!==o){g.position.set(o.x,0,o.z);g.userData.source=o}

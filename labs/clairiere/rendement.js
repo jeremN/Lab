@@ -96,7 +96,7 @@ function tune(ms){
  if(period<1600)return
  const average=period/framesMeasured
  period=framesMeasured=0
- const target=low?55:33
+ const target=globalThis.engine20?.step()??(low?55:33)
  fastPeriods=average<target+(low?15:6)?fastPeriods+1:0
  const next=average>target*1.48?max(.65,budget-.12):fastPeriods>=4?min(1,budget+.08):budget
  if(next!==budget){budget=next;fastPeriods=0;resize()}

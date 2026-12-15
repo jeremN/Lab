@@ -77,7 +77,7 @@ function readVillage(data){
  check(data.format==='clairiere-2'&&Array.isArray(s.h)&&s.h.length===N*N&&s.h.every(h=>number(h,-3,8)))
  check(Array.isArray(s.items)&&s.items.length<=1800&&number(s.time,0,24))
  for(const [k,v] of [['weather',$('#weather').options.length-1],['season',3],['biome',2]])check(Number.isInteger(s[k])&&number(s[k],0,v))
- const lineTypes=['Passerelle','Chemin','Pavés','Pont','Escalier','Pont couvert','Tunnel','Ruisseau','Mur','Clôture']
+ const lineTypes=[...(typeof parcel==='undefined'?[]:['Contour fermé','Cour libre']),'Passerelle','Chemin','Pavés','Pont','Escalier','Pont couvert','Tunnel','Ruisseau','Mur','Clôture']
  let length=0,cost=0
  const items=s.items.map(q=>{
   const {kind}=q
@@ -88,6 +88,11 @@ function readVillage(data){
    o.points=q.points.map(p=>{check(Array.isArray(p)&&p.length===2&&p.every(v=>number(v,-40,40)));return p})
    eachEdge(o,(x,z,c,u,l)=>length+=l)
    check(length<2000)
+   if(typeof parcel!=='undefined'&&parcel.is(kind)){
+    check(parcel.valid(o.points)&&number(q.h,.3,12)&&Number.isInteger(q.roof)&&number(q.roof,0,3)&&Object.hasOwn(styles,q.style))
+    Object.assign(o,{roof:q.roof,h:q.h,style:q.style})
+    cost+=48
+   }
    if(kind==='Passerelle')check(o.points.length===2)
    if(kind==='Tunnel'){check(number(q.grade,0,8)&&o.points.length===2);o.grade=q.grade}
   }else{

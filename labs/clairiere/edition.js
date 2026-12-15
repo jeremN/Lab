@@ -138,6 +138,7 @@ function pull(e){
  action.changed=dirty=deferred=true
 }
 function constructionOptions(el,o,list,slider){
+ if(typeof parcel!=='undefined'&&parcel.is(kind))return
  if(tool==='Bâtir'||tool==='Mur'&&kind!=='Clôture'||o?.kind==='Mur'){
   control(el,'Aimant',()=>{snap=!snap;settings()},snap)
  }

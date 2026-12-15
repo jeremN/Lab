@@ -1,4 +1,5 @@
 'use strict'
+$('#sandWind').onchange=e=>{sea.wind=Number(e.target.value);physics.invalidate();requestDraw()}
 // Probe the two wetted faces, ignoring dry ground and intentional openings.
 window.damLoad=o=>{
  if(o.kind!=='wall'||!sea.erosion)return 0

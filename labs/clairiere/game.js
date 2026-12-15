@@ -4,7 +4,7 @@ let yaw=.48,pitch=.63,zoom=18,cx=0,cz=0,tool='Vue',kind='',size=1,roof=0,selecte
 let deferred=false,petal='Prairie'
 const tools={
  Vue:['Glisse pour tourner · Pince pour zoomer'],
- Bâtir:['Touche ou étire au sol',...plans,'Maison courbe','Tracé libre','Surprise'],
+ Bâtir:['Touche ou étire au sol',...plans,...(typeof parcel==='undefined'?[]:['Contour fermé','Cour libre','Tour conique']),'Maison courbe','Tracé libre','Surprise'],
  Mur:['Dessine un rempart','Droit','Courbe','Fortifié','Clôture'],
  Tracer:['Trace entre les arbres et les murs','Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel','Ruisseau','Passerelle'],
  Jardin:['Touche ou glisse pour semer','Arbre','Sapin','Fleurs','Rocher','Mouton','Poule','Cheval','Souche','Roseaux','Nénuphar',...greens,...extras],
@@ -132,7 +132,7 @@ function settings(){
  if(o){
   hint.textContent=o.kind+' · Glisse pour déplacer ou étirer'
   if(o.h)slider('Hauteur',o.kind==='Clôture'?.6:o.kind==='Mur'?.8:1.3,o.kind==='Clôture'?2:6,o.h,v=>{o.h=v;rebuild()})
-  if(o.w)slider('Largeur',o.plan?5.7:o.kind==='Maison'?1.5:.7,max(6,o.w),o.w,v=>{o.w=v;rebuild()})
+  if(o.w&&o.kind!=='Contour fermé')slider(o.kind==='Cour libre'?'Profondeur des ailes':'Largeur',o.plan?5.7:o.kind==='Maison'?1.5:.7,max(6,o.w),o.w,v=>{o.w=v;rebuild()})
 
   if(o.kind==='Maison'){
    slider('Patine · Neuf → Ruines',0,1,o.age??.12,v=>{o.age=v;rebuild()})
@@ -151,6 +151,7 @@ function settings(){
   list('Matière',Object.keys(finishes),paint,v=>paint=v)
   hint.textContent='Touche une façade pour changer sa matière'
  }
+ if(typeof parcel!=='undefined'&&parcel.is(kind))hint.textContent='Trace les murs · Relâche pour fermer le contour'
  if(kind==='Tracé libre')hint.textContent='Dessine une rangée de maisons reliées'
  if(tactile.matches&&canPreview())hint.textContent='Touche pour poser · Maintiens pour déplacer'
  if(kind==='Groupe')groupPanel(el,hint)
@@ -233,6 +234,7 @@ function apply(p,ending=false){
   else state.items.push({x,z,kind,w:size,a:canOrient(kind)?bearing:0,...(kind==='Fleurs'?{petal}:{})})
   a.last=p
  }else if(tool==='Bâtir'){
+  if(typeof parcel!=='undefined'&&parcel.is(kind)){parcel.trace(a,x,z,ending);return}
   if(kind==='Tracé libre'){
    traceHouses(a,x,z);return
   }
@@ -243,6 +245,7 @@ function apply(p,ending=false){
   const d=stretch?clamp(abs(localZ),1.65,8):2.9*size
   const obj={...structuredClone(finish),form:profile,kind:tower?'Tour':'Maison',w:plan?max(w,5.7):w,d:plan?max(2.4,d):d,h:(tower?3.55:2.45)*size,a:bearing,roof,plan,style:selectedStyle,age,
    sides:kind==='Tour carrée'?4:kind==='Tour octogonale'?8:0,x:stretch&&!tower?x-dx/2:x-dx,z:stretch&&!tower?z-dz/2:z-dz}
+  if(kind==='Tour conique'){obj.sides=0;obj.h*=1.24;obj.w*=.82}
   if(kind==='Maison courbe'){obj.arc=1.2;if(!stretch)obj.w=5.8*size}
   if(kind==='Surprise'){
    a.recipe??=recipe()
@@ -424,9 +427,10 @@ function end(e){
   beginEdit(action.pending)
   if(!action)return
  }
- if(!action.camera&&(['Mur','Tracer'].includes(tool)||kind==='Tracé libre')){
+ if(!action.camera&&(['Mur','Tracer'].includes(tool)||kind==='Tracé libre'||typeof parcel!=='undefined'&&parcel.is(kind))){
   const p=point(e)
-  if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p,true)
+  if(typeof parcel!=='undefined'&&parcel.is(kind))apply(p||action.p,true)
+  else if(p&&hypot(p.x-action.p.x,p.z-action.p.z)>.1)apply(p,true)
  }
  if(action.preview)$('#hint').textContent=action.hint
  if(action.batch&&!action.changed){if(action.was)selection.delete(action.target);mark();settings()}
@@ -560,7 +564,7 @@ const still=matchMedia('(prefers-reduced-motion: reduce)')
 function frame(now){
  requestAnimationFrame(frame)
  if(typeof gpuView!=='undefined'&&gpuView.active)return
- if(document.hidden||(!dirty&&!walkKeys.size&&((!filming&&still.matches&&!state.cycle)||now-last<(low?55:33))))return
+ if(document.hidden||(!dirty&&!walkKeys.size&&((!filming&&still.matches&&!state.cycle)||now-last<(window.engine20?engine20.step()-.65:low?55:33))))return
  if(deferred)rebuild()
  if(!dirty&&!filming&&!walking&&window.studioNext?.idle()){
   if(now-last<65)return

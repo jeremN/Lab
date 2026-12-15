@@ -29,8 +29,8 @@ const bounce=(()=>{
   let base=field[index].w;
   var radiance=vec3f(.502);
   var occlusion=0.;
-  for(var i=0;i<16;i++){
-   let angle=f32(i)*.39269908;
+  for(var i=0;i<24;i++){
+   let angle=f32(i)*.26179939;
    let dir=vec2f(cos(angle),sin(angle));
    var horizon=0.;
    for(var k=1;k<=20;k++){
@@ -39,8 +39,8 @@ const bounce=(()=>{
     let dy=max(0.,hit.w-base-.04);
     let slope=dy/sqrt(dy*dy+f32(k*k)*.0625);
     let visibility=max(0.,slope-horizon);
-    radiance+=visibility*(hit.rgb*.32-.47)*(1.-f32(k)*.04)/16.;
-    occlusion+=visibility*(1.-smoothstep(.0,7.,f32(k)))/16.;
+    radiance+=visibility*(hit.rgb*.32-.47)*(1.-f32(k)*.04)/24.;
+    occlusion+=visibility*(1.-smoothstep(.0,7.,f32(k)))/24.;
     horizon=max(horizon,slope);
    }
   }
@@ -55,7 +55,7 @@ const bounce=(()=>{
  function schedule(){
   revision++
   clearTimeout(timer)
-  if(device&&!busy)timer=setTimeout(bake,110)
+  if(device&&group&&!busy)timer=setTimeout(bake,110)
  }
  async function bake(){
   if(!device)return
@@ -78,6 +78,11 @@ const bounce=(()=>{
       grid.set(tint,i);grid[i+3]=elevation
      }
     }
+   }
+   for(const q of state.items)if(parcel.is(q.kind)){
+    const x=q.points.reduce((v,p)=>v+p[0],0)/q.points.length,z=q.points.reduce((v,p)=>v+p[1],0)/q.points.length
+    const d=parcel.distance(q.points)
+    paint(x,z,max(...q.points.map(p=>hypot(p[0]-x,p[1]-z))), (u,v)=>{const a=d(u,v);return a>0&&(q.kind!=='Cour libre'||a<q.w)},height(x,z)+q.h,[1,.51,.28])
    }
    for(const q of volumes)paint(q.x,q.z,hypot(q.w,q.d||q.w), (x,z)=>footprintAt(q,x,z),
     q.kind==='Maison'?(x,z)=>q.floor+roofY(q,...relativeTo(q,x,z)):q.floor+q.h,q.roof===0?[1,.51,.28]:[.86,.8,.69])

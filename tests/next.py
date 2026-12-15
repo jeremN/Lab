@@ -38,7 +38,7 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
-            E('window.oldCycle=state.cycle;state.cycle=true')
+            E('window.oldTime=state.time;window.oldCycle=state.cycle;state.cycle=true')
             before=E('state.items.length')
             E("document.querySelector('#gpuTool').value='Tour'")
             t.mouse.click(271,460)
@@ -47,7 +47,7 @@ with sync_playwright() as p:
             assert E('state.items.length')==before
             t.wait_for_timeout(500)
             assert E("!document.querySelector('#gpuState').textContent.includes('interrompu')")
-            E("state.cycle=oldCycle")
+            E("state.cycle=oldCycle;state.time=oldTime")
             E("document.querySelector('#closer').click();document.querySelector('#nativeView').close()")
             t.wait_for_function('!gpuView.active',polling=60)
             E("tick(1400)")

@@ -17,16 +17,58 @@
  }
  let routes=[]
  const build=rebuild
+ // Clip a street ending inside a house to the nearest actual doorway.
+ function doorstep(points){
+  const [x,z]=points.at(-1),[a,b]=points.at(-2)
+  const q=volumes.find(q=>q.kind==='Maison'&&!q.onTop&&footprintAt(q,x,z))
+  if(!q)return false
+  const sign=relativeTo(q,a,b)[1]<0?-1:1,entry=entrance(q,sign)
+  const n=max(1,Math.floor(q.w/1.26)),slot=clamp(Math.floor(((entry??0)/q.w+.5)*n),0,n-1)
+  const key=sign+','+slot,detail=q.openings?.[key]
+  if(detail?detail!=='Porte':q.closed||sign<0&&entry==null)return false
+  const u=clamp((q.placements?.[key]?.u??((slot+.5)/n-.5))*q.w,-q.w/2+.45,q.w/2-.45)
+  if(q.arch&&abs(u-(q.passage||0))<1.02)return false
+  points.splice(-1,1,worldAt(q,u,sign*(q.d/2+.36)),worldAt(q,u,sign*(q.d/2-.13)))
+  return true
+ }
  function trace(){
   routes=[]
-  for(const o of state.items){
-   if(!['Chemin','Pavés','Pont','Pont couvert'].includes(o.kind))continue
+  const roads=state.items.filter(o=>['Chemin','Pavés'].includes(o.kind)&&o.points.length>1)
+  const streets=roads.map(o=>{
+   const points=o.points.slice(),door=doorstep(points)
+   return {points,door}
+  })
+  // Follow a bank between a bridge landing and a house on a side road.
+  function approach([x,z]){
+   let best=9,path=[]
+   for(const road of roads)eachEdge(road,(a,b,c,s,l)=>{
+    const t=(x-a)*c+(z-b)*s
+    if(t<0||t>l||abs((x-a)*s-(z-b)*c)>.5)return
+    for(const {points,door} of streets){
+     if(!door)continue
+     const [u,v]=points[0],r=(u-a)*c+(v-b)*s
+     if(r<0||r>l||abs((u-a)*s-(v-b)*c)>.25||abs(t-r)>=best)continue
+     best=abs(t-r);path=[[a+c*t,b+s*t],...points]
+    }
+   })
+   return path
+  }
+  for(const o of state.items)if(['Pont','Pont couvert'].includes(o.kind)&&o.points.length>1){
+   const left=approach(o.points[0]),right=approach(o.points.at(-1))
+   streets.push({points:[...left.reverse(),...o.points,...right],first:left.length,last:left.length+o.points.length-1,door:!!right.length,startDoor:!!left.length})
+  }
+  for(const {points,first,last,door,startDoor} of streets){
    let length=0
    const steps=[]
-   eachEdge(o,(x,z,c,s,l)=>{steps.push({x,z,c,s,start:length,end:length+l});length+=l})
-   if(length>1.3)routes.push({steps,length,bridge:o.kind.startsWith('Pont')})
+   for(let j=1;j<points.length;j++){
+    const [x,z]=points[j-1],[u,v]=points[j],l=hypot(u-x,v-z)
+    if(l<.01)continue
+    steps.push({x,z,c:(u-x)/l,s:(v-z)/l,start:length,end:length+l,bridge:j>first&&j<=last})
+    length+=l
+   }
+   if(length>1.3)routes.push({steps,length,door,startDoor})
   }
-  routes.sort((a,b)=>b.length-a.length)
+  routes.sort((a,b)=>Number(b.startDoor||false)-Number(a.startDoor||false)||b.length-a.length)
  }
  rebuild=function(){build();trace()}
  trace()
@@ -37,12 +79,13 @@
    const route=routes[i]
    g.visible=!!route&&i<(low?2:ultra?8:5)&&state.time>5&&state.time<22
    if(!g.visible)continue
-   const {steps,length,bridge}=route
+   const {steps,length,door,startDoor}=route
    const d=(t*(.43+.06*(i%3))+i*1.7)%(length*2),dir=d<length?1:-1
    const u=dir===1?d:2*length-d,p=steps.find(q=>q.end>=u)||steps.at(-1)
+   if(door&&u>length-.18||startDoor&&u<.18){g.visible=false;continue}
    const x=p.x+(u-p.start)*p.c,z=p.z+(u-p.start)*p.s,y=height(x,z)
    const step=sin(t*9+i)
-   g.position.set(x,(bridge||y<.27?max(.28,y+.1)+.09:y+.05)+.016*abs(step),z)
+   g.position.set(x,(p.bridge||y<.27?max(.28,y+.1)+.09:y+.05)+.016*abs(step),z)
    g.rotation.y=Math.atan2(dir*p.c,dir*p.s)
    legs[0].rotation.x=step*.59;legs[1].rotation.x=-step*.59
   }

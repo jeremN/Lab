@@ -49,7 +49,7 @@ const grains=(()=>{
  }
  $('#releaseSand').onclick=()=>{
   const before=snapshot()
-  const keep=objects.filter(o=>!cast(o,before.h))
+  const keep=$('#sandOnly').checked?archSand.convert(objects):objects.filter(o=>!cast(o,before.h))
   if(keep.length===objects.length){$('#releaseNote').textContent='Ajoute une tour ou un mur à démouler.';return}
   objects=keep;selected=anchor=null;$('#stopChain').hidden=true
   sea.loose=true;sea.erosion=true

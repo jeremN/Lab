@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran Next 1.5 · Atelier de sable</title>
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
+<meta name="theme-color" content="#23483f">
+<title>Estran Next 2.0 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
@@ -14,7 +16,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"></head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 1.5</small></h1><span>Atelier des courants</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 2.0</small></h1><span>Atelier des courants</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -93,6 +95,9 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <label><input id="fragile" type="checkbox"> Constructions fragiles</label>
  <small>Les tours et arches inondées ou privées de fondations peuvent s’effondrer. Les murs bloquent le courant tant qu’ils tiennent debout.</small>
  <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
+ <label><input id="sandOnly" type="checkbox"> Château de sable intégral</label>
+ <small>Convertit les nouvelles pièces en sable fragile. Pour convertir aussi le château actuel, active ce mode puis démoule-le.</small>
+ <label>Vent sur le sable sec <select id="sandWind"><option value="0">Calme</option><option value="1">Vers l’est</option><option value="-1">Vers l’ouest</option></select></label>
  <button id="releaseSand">Démouler en sable</button><small id="releaseNote">Transforme les tours et les murs en relief, les arches et les tunnels en sable volumétrique. Creuse sous les appuis pour les faire tomber. Active le sable meuble et l’érosion. Annuler restaure les pièces.</small>
  <label><input id="loose" type="checkbox"> Sable meuble</label>
  <small>Les pentes raides s’affaissent. Le sable humide tient mieux.</small>
@@ -129,6 +134,8 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <label data-for="spring river pump">Débit <select id="rate"><option value="0.012">Filet</option><option value="0.035" selected>Normal</option><option value="0.085">Torrent</option></select></label>
  <label data-for="weir">Seuil <input id="sill" type="range" min="-35" max="120" value="12"><output id="meter">0,12</output></label>
  <label data-for="ditch">Profondeur <input type="range" min="5" max="90" value="40" id="cut"></label>
+ <label data-for="dig add"><input id="volumeBrush" type="checkbox"> Sculpter en volume</label>
+ <label data-for="dig add">Niveau de coupe <input id="cutLevel" type="range" min="-6" max="22" value="6"><output id="cutRead">0,75</output></label>
  <label data-for="dig add smooth terrace">Dureté <input type="range" min="0" max="98" value="0" id="hardness"></label>
  <label data-for="add">Matière <select id="mix"><option value="local">Locale</option><option value="dry">Sable sec</option><option value="wet">Sable humide</option><option value="mud">Boue</option></select></label>
  <label data-for="terrace">Profil <select id="rimShape"><option value="shelf">Falaise</option><option value="tiers">Terrasses</option></select></label>
@@ -238,4 +245,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <button id="gpuRotate" aria-label="Tourner la pièce">↻ 0°</button><button id="gpuUndo">Annuler</button></div></dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../estran/three.min.js"></script><script src="../estran/hydro.js"></script><script src="../estran/ambiance.js"></script><script src="../estran/terrain.js"></script><script src="../estran/library.js"></script><script src="../estran/quality.js"></script><script src="../estran/biomes.js"></script><script src="../estran/workshop.js"></script><script src="../estran/currents.js"></script><script src="../estran/sculpture.js"></script><script src="../estran/river.js"></script><script src="../estran/wildlife.js"></script><script src="../estran/architecture.js"></script><script src="../estran/immersion.js"></script><script src="../estran/simulation.js"></script><script src="../estran/strokes.js"></script><script src="../estran/sketches.js"></script><script src="../estran/coastline.js"></script><script src="../estran/remparts.js"></script><script src="../estran/sable.js"></script><script src="../estran/estran.js"></script>
-<script src="cycle.js"></script><script src="vaults.js"></script><script src="barrage.js"></script><script src="grains.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script><script src="../clairiere-next/panorama.js"></script><script src="../studio.js"></script><script src="../camera-next.js"></script></body></html>
+<script src="cycle.js"></script><script src="vaults.js"></script><script src="barrage.js"></script><script src="grains.js"></script><script src="breakers.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script><script src="../clairiere-next/panorama.js"></script><script src="../studio.js"></script><script src="../camera-next.js"></script><script src="../engine.js"></script></body></html>

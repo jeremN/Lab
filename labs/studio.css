@@ -26,3 +26,18 @@ body.immersiveStudio #studioBack {display:block;position:fixed;bottom:max(15px,e
 #quickNext:not([hidden]) {display:flex;position:fixed;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 12px);background:#fff8e9;box-shadow:0 6px 26px #16232340;border-radius:22px;z-index:25;padding:4px}
 #quickNext button {min-height:44px;background:transparent;color:#22534b;font:600 13px system-ui;padding:6px 8px}
 #gpuCanvas {touch-action:none}
+.studio summary svg,#nativeView button svg {width:1.55em;height:1.55em;vertical-align:middle;margin-right:.45em}
+.studio summary {list-style:none;display:flex;align-items:center}
+.studio summary::-webkit-details-marker {display:none}
+.studio summary::after {content:'⌄';margin-left:auto}
+.studio[open] summary::after {transform:rotate(180deg)}
+#engineSettings select {font:600 13px system-ui;color:#26443b;border:1px solid #98794245;background:#fff9eb;padding:7px;border-radius:10px}
+#installGame[hidden]{display:none!important}
+#nativeView nav {border-radius:24px;box-shadow:0 6px 24px #16232326;background:#fff8e9;color:#23483f}
+#nativeView nav form button {white-space:nowrap;display:flex;align-items:center;font:600 13px system-ui;padding:4px 10px;border-radius:20px;background:#d6ebd9;color:#23483f}
+#nativeView #gpuUndo svg {margin:0}
+#nativeView #gpuTools {max-width:96vw}
+#nativeView #gpuTools button {display:flex;justify-content:center;align-items:center}
+#nativeView #gpuTools select {max-width:40vw}
+#nativeView #gpuState {font:600 12px system-ui;max-width:38vw}
+@media(max-width:440px){#nativeView nav form button{padding:5px;font-size:12px}#nativeView nav form button svg{display:none}#nativeView nav{padding:5px}}

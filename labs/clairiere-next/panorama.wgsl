@@ -2,7 +2,7 @@
 // converted from [-1,1] to [0,1] before rasterisation.
 struct Frame {
  view:mat4x4f, inverseView:mat4x4f, sun:mat4x4f,
- direction:vec4f, lens:vec4f, ambient:vec4f
+ direction:vec4f, lens:vec4f, ambient:vec4f, climate:vec4f
 }
 @group(0) @binding(0) var<uniform> frame:Frame;
 @group(0) @binding(1) var shadows:texture_depth_2d;
@@ -69,8 +69,21 @@ fn shade(i:Surface)->vec4f{
   let knot=sin(dot(i.world,vec3f(2.4,6.1,1.5)));
   base*=1.+grain*.076*(1.-smoothstep(.17,.48,base.r))+.038*knot;
  }
+ if i.color.w==6.{
+  let dune=sin(dot(i.world.xz,vec2f(8.,26.))+sin(i.world.x*4.)*2.);
+  let quartz=fract(52.982*fract(dot(floor(i.world*61.),vec3f(.131,.027,.057))));
+  let sand=textureSampleLevel(contacts,smoothTex,((i.world.xz+8.)*10.+.5)/512.,0.);
+  base*=1.+.036*dune+.14*(quartz-.5);
+  base+=vec3f(.085,.074,.046)*step(.96,quartz)*(1.-sand.r);
+ }
  if i.color.w==4.{return vec4f(mix(vec3f(1.,.61,.14)*(.82+.18*sin(frame.lens.x*.65+floor(i.world.x*2.)*31.)),vec3f(.13,.21,.23),smoothstep(.1,.8,sun.w)),1.);}
- if i.color.w==5.{base=vec3f(.12,.48,.51);}
+ if i.color.w==5.{
+  let ripple=sin((i.color.r+i.uv.x*i.color.g)*17.-frame.lens.x*4.);
+  base=mix(vec3f(.08,.38,.41),vec3f(.79,.92,.89),clamp(.12+.09*ripple+i.color.b,0.,1.));
+ }
+ if frame.ambient.w>=0.&&i.color.w!=5.{
+  base=mix(base,vec3f(.87,.9,.95),frame.climate.x*smoothstep(.15,.83,i.normal.y)*.87);
+ }
  let c=base*(max(ambient,vec3f(.05))+vec3f(1.05,.82,.59)*direct);
  return vec4f(c,1.);
 }
@@ -125,12 +138,15 @@ fn depth(p:vec2f)->f32{
   let image=textureSampleLevel(mirror,smoothTex,st+ripples,0.).rgb;
   var pool=mix(vec3f(.061,.73,.68),vec3f(.014,.215,.39),smoothstep(.05,.94,shore));
   pool+=vec3f(.018,.024,.02)*(q+.58*r)+vec3f(.145,.21,.17)*net*(1.-shore);
-  let crest=wet.g*(.52+.37*q)+wet.b*net*.51;
+  let bubbles=sin(52.*hit.x+drift*4.)*sin(57.*hit.z+3.*r);
+  let lace=smoothstep(.35,.91,wet.g+.16*bubbles+.14*q);
+  let crest=wet.g*(.39+.22*q)+wet.b*net*.48+.48*lace;
+  pool+=vec3f(.04,.1,.087)*wet.b*(1.-shore);
   pool=mix(pool,image,.12+.065*r);
   pool+=vec3f(.62,.86,1.)*pow(max(0.,r*q),13.)*.39*smoothstep(.15,1.3,drift);
   let clear=mix(col,pool,smoothstep(.0,.48,shore)*.94);
   col=mix(clear,vec3f(.92,.99,.96),clamp(crest,0.,.89)*smoothstep(.0,.046,shore));
- }else if world.y<0.&&z<.9999{
+ }else if world.y<frame.climate.z&&z<.9999{
   let wave=sin(17.*world.x+4.*world.z+frame.lens.x*1.8);
   let ray=(frame.inverseView*vec4f(0.,0.,1.,0.)).xyz;
   let hit=world-ray*(world.y/ray.y);

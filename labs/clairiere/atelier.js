@@ -262,9 +262,10 @@ function prop(o,id){
  else windMill()
 }
 function turnMills(t){
- for(const {axle,parts,offset,wind,spray} of millParts){
-  if(spray)splashAtWheel(spray,t)
-  local.makeRotationZ(t*(wind?.39:.66)).premultiply(axle)
+ for(const mill of millParts){
+  const {axle,parts,offset,wind,spray}=mill
+  if(spray)splashAtWheel(spray,typeof valley==='undefined'?t:mill.rotation||0)
+  local.makeRotationZ(typeof valley==='undefined'?t*(wind?.39:.66):valley.speed(mill,t)).premultiply(axle)
   parts.forEach((p,i)=>groups.box.mesh.setMatrixAt(i+offset,matrix.matrix.multiplyMatrices(local,p)))
  }
  if(millParts.length)groups.box.mesh.instanceMatrix.needsUpdate=true
@@ -334,7 +335,7 @@ function placeHandles(){
    b.style.top=clamp(c.y-22,72,innerHeight-100)+'px'
    continue
   }
-  const show=kind==='Forme'&&o?.roof!=null&&(o.kind==='Maison'||['w','h'].includes(field))
+  const show=kind==='Forme'&&!o?.points&&o?.roof!=null&&(o.kind==='Maison'||['w','h'].includes(field))
   if(!show){b.hidden=true;continue}
   const u=field==='w'?o.w/2:0,v=field==='d'?o.d/2:0
   const y=field==='slope'?o.h+o.d*(o.slope??1.08)/2+.34:field==='h'?o.h:o.h*.49

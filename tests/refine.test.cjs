@@ -70,3 +70,14 @@ test('Sol · pluie, infiltration, saturation et conservation',async()=>{
  const a=await run(true),b=await run(false)
  assert(a.every((v,i)=>Math.abs(v-b[i])<1e-6))
 })
+test('Vent, conservation sur deux cellules de surfaces différentes',()=>{
+ const mod=new WebAssembly.Module(fs.readFileSync(__dirname+'/../labs/estran-next/soil.wasm'))
+ const {allocate,wind,memory}=new WebAssembly.Instance(mod).exports
+ const w=17,n=w*w,ptr=allocate(n),a=new Float32Array(memory.buffer,ptr,n*4)
+ a.fill(1,2*n,3*n)
+ const center=8*w+8
+ a[center+n]=1;a[center+2*n]=.5
+ assert.equal(wind(ptr,w,1),1)
+ assert(a[center]<0&&a[center+1]>0)
+ assert(Math.abs(a[center]*.5+a[center+1])<1e-8)
+})

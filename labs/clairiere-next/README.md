@@ -1,8 +1,18 @@
-# Clairière Next 1.5 · Les rives du bourg
+# Clairière Next 2.0 · Les rives du bourg
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
 Le premier lancement crée un village de huit maisons sur deux rives. Dans **Carnet**, saisis une graine de 0 à 999999 et choisis **Générer le village** ou **Au hasard**. Chaque maison reste modifiable dans **Ajuster**. Générer remplace la scène active. **Annuler** restaure la précédente. Les sauvegardes, modèles et villages de Next ont leur propre espace. Les anciens villages restent lisibles. Le ciel de neige est spécifique à Next.
+
+## Dessiner une cour et alimenter un moulin
+
+Dans **Bâtir**, choisis **Contour fermé** pour un bâtiment plein ou **Cour libre** pour garder le milieu à ciel ouvert. Dessine le périmètre d’un geste puis relâche pour le fermer. Le tracé accepte jusqu’à 64 sommets sans croisement. Laisse assez de largeur pour la cour. Le contour intérieur dépend de la taille du pinceau. **Tour conique** ajoute une flèche élancée.
+
+Trace un **Ruisseau** depuis l’amont et place la roue d’un moulin à eau près du lit. Dans **Au fil des heures**, modifie le **Débit des ruisseaux**. Le calcul propage l’eau de proche en proche le long du tracé. La roue réagit au débit local. Le niveau des étangs varie avec la pluie à l’échelle de la carte.
+
+Active **Année en continu** pour passer à la saison suivante toutes les 75 secondes de simulation. Observe les feuilles, la neige et la croissance des arbres au printemps. Les habitants empruntent les chemins et peuvent traverser un pont entre deux maisons quand les voies se raccordent. Les moutons se rapprochent du troupeau.
+
+Le calcul de lumière indirecte échantillonne 24 directions et tient compte des cours. Les matériaux et les ombres restent des approximations en temps réel.
 
 ## Au fil des chemins
 

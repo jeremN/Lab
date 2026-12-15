@@ -28,6 +28,7 @@ const surfNext=(()=>{
  }
 
  function breakers(dt){
+  rollers.reset()
   used=0
   if(graphics.level>0)for(let i=N*(sea.margin+1);i<N*(N-sea.margin-1);i++){
    if(i%N===N-1)continue
@@ -56,6 +57,7 @@ const surfNext=(()=>{
    const reflux=Math.max(0,-rise)*steep*clamp(1-h/.42,0,1)
    const foam=Math.min(.83,.57*trail[i]+.37*reflux)
    froth.array[i]=Math.max(advected[i],foam,spill,incoming*.78+previousWave.getZ(i)*.22-dt*.17,previousWave.getZ(i)-dt*(.24+h*.33))
+   rollers.add(i,x,z,h,u,v,speed,spill)
    if(spill<.38||graphics.level<1||spawned>=limit||Math.random()>.31)continue
    const k=cursor++%count,j=3*k
    xyz[j]=x;xyz[j+1]=heights[i]+h+.03;xyz[j+2]=z
@@ -64,6 +66,7 @@ const surfNext=(()=>{
    velocity[j+2]=clamp(v*19,-1.7,1.7)+Math.random()-.5
    age[k]=.75;spawned++
   }
+  rollers.end()
  }
  const reflected=new T.PerspectiveCamera(),projection=new T.Matrix4()
  const u=water.material.uniforms

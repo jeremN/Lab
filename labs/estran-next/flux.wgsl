@@ -28,7 +28,16 @@ fn flux(i:u32,j:u32,old:f32)->f32{
  let h=a.x+a.y;let h2=b.x+b.y;
  let deep=clamp((.5*(h+h2)-max(a.x,b.x)-.32)*2.,0.,1.);
  let push=select(.17,.17/(1.+p.drag),p.dt<1.);
- let q=(p.drag+(1.-p.drag)*.79*deep)*old+push*(1.+.9*deep)*(h-h2);
+ var q=(p.drag+(1.-p.drag)*.79*deep)*old+push*(1.+.9*deep)*(h-h2);
+ if .5*(h+h2)-max(a.x,b.x)>.015{
+  let ei=edges(i);let ej=edges(j);
+  let u=select(ei.xz,ei.yw,j==i+1u);let v=select(ej.xz,ej.yw,j==i+1u);
+  for(var k=0;k<2;k++){
+   let c=cells[u[k]];let d=cells[v[k]];
+   if props[u[k]].x>0.&&props[v[k]].x==0.&&d.y>.005{q+=.016*(h-d.x-d.y);}
+   if props[v[k]].x>0.&&props[u[k]].x==0.&&c.y>.005{q+=.016*(c.x+c.y-h2);}
+  }
+ }
  if (q>0.&&a.y>0.&&h>b.x)||(q<0.&&b.y>0.&&h2>a.x){return q;}
  return 0.;
 }
@@ -67,7 +76,8 @@ fn drift(i:u32,j:u32,q:f32)->f32{
  var moved=0.;
  if p.erosion!=0u&&a.y>.004&&a.y<.56&&a.x> -1.6&&b.y>.002&&slope> -.075{
   let turbulence=smoothstep(.002,.055,abs(q));
-  moved=min(.0045,max(0.,q-.0006)*.096)*(1.-.94*compact)*(1.+.62*turbulence);
+  let settling=1.-smoothstep(.001,.027,length(b.zw));
+  moved=min(.0045,max(0.,q-.0006)*.096)*(1.-.94*compact)*(1.+.62*turbulence+.85*settling);
  }
  // Shear at the toe can undermine a dry bank even when the face
  // itself is too high for the neighbouring water to overtop it.

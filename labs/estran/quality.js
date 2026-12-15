@@ -58,8 +58,9 @@ function graphicsProfile(){
   time+=ms;count++
   if(time<1200)return
   const mean=time/count
-  slow=mean>(eco.checked?40:34)?slow+1:0
-  fast=mean<19?fast+1:0
+  const budget=window.engine20?.step()
+  slow=mean>(budget?budget*1.45:eco.checked?40:34)?slow+1:0
+  fast=mean<(budget?budget*1.11:19)?fast+1:0
   count=time=0
   // Back off quickly under sustained load. Require a longer stable period
   // before spending more pixels, to avoid oscillation near a threshold.

@@ -6,9 +6,19 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Versions expérimentales Next
 
-[Clairière Next 1.5](labs/clairiere-next/index.html) · [Estran Next 1.5](labs/estran-next/index.html)
+[Clairière Next 2.0](labs/clairiere-next/index.html) · [Estran Next 2.0](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 1.5](labs/clairiere-next/README.md) et [Estran Next 1.5](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 2.0](labs/clairiere-next/README.md) et [Estran Next 2.0](labs/estran-next/README.md).
+
+Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
+
+### Affichage et installation
+
+Le démarrage automatique privilégie l’atelier WebGPU sur les appareils compatibles. **Tous les outils** revient à l’éditeur complet WebGL. Dans **Mon carnet** ou **Ma plage**, ouvre **Affichage et installation** pour choisir la vue de départ et viser 30, 60 ou 120 images par seconde. La cadence réelle dépend de la scène, de l’écran et du matériel. Le mode économie limite la cadence.
+
+Pour jouer hors ligne, ouvre chaque jeu séparément en HTTPS ou sur localhost puis attends **Disponible hors ligne**. Utilise le bouton d’installation si le navigateur le propose ou son menu d’ajout à l’écran d’accueil. Une mise à jour du cache prend effet après fermeture des onglets du jeu.
+
+Après modification des jeux ou de leurs dépendances, lance `python3 offline.py` à la racine et inclus les deux fichiers `sw.js` mis à jour dans la publication. Les tests `python3 tests/next_offline.py` et `python3 tests/next_worlds.py` vérifient le redémarrage sans réseau et les nouvelles interactions dans Chromium.
 
 Dans **Mon carnet** ou **Ma plage**, ouvre **Historique et comparaison** pour retrouver jusqu’à cinq sauvegardes locales antérieures (IndexedDB, au moins 15 secondes entre deux archives automatiques), masquer les outils ou comparer deux vues de la session au curseur. Le test de scène dense mesure séparément un rendu WebGL de 12 000 instances à 640 × 480 avec lecture du résultat. Le diagnostic indique le poids des tableaux de géométrie, sans les textures ni les allocations du pilote. Sur les appareils tactiles et les profils économiques, la cadence baisse après sept secondes d’inactivité.
 

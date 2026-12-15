@@ -156,6 +156,7 @@ function waterMill(o,id){
   box(i%2?0xae6a38:0xbb7b44,-1.008*s,1.008*c,0,.094,.219,.87,a)
  }
  const mill=registerMill(axle,offset,false)
+ mill.site=[x,z]
  mill.attached=wall?o:null
  if(wet)markCurrent(x,z,cos(a),-sin(a),w,true)
  if(wet&&!low)millSpray(mill,frame)

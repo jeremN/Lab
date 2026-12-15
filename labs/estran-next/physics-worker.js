@@ -106,6 +106,7 @@ onmessage=async({data})=>{
  }
  if(engine&&n!==model.n)refined??=subdivide(model,n)
  const m=refined?.fine||model
+ m.wind=model.wind=data.wind||0
  m.storm=storm
  const start=performance.now()
  let done=0,changed=false
@@ -118,7 +119,7 @@ onmessage=async({data})=>{
   if(batch===remaining){
    const {erosion,loose}=m
    m.erosion=m.loose=false
-   m.shore(rain,drying)
+   if(m.shore(rain,drying))changed=true
    m.erosion=erosion;m.loose=loose
   }
  }

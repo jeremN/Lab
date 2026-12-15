@@ -395,7 +395,15 @@ class Shore {
   const column=Math.max(0,(h+other)*.5-Math.max(bed[i],bed[j]))
   const deep=Math.min(1,Math.max(0,(column-.32)*2))
   const retention=drag+(1-drag)*.79*deep
-  const q=retention*old+push*(1+.9*deep)*(h-other)
+  let q=retention*old+push*(1+.9*deep)*(h-other)
+  if(this.infiltrate&&column>.015){
+   const side=j===i+1?this.n:1
+   // Spread pressure into the lee of wall ends only through open faces.
+   for(const k of [-side,side]){
+    if(this.blocked[i+k]&&!this.blocked[j+k]&&depth[j+k]>.005)q+=.016*(h-bed[j+k]-depth[j+k])
+    if(this.blocked[j+k]&&!this.blocked[i+k]&&depth[i+k]>.005)q+=.016*(bed[i+k]+depth[i+k]-other)
+   }
+  }
   // Momentum cannot push a film of water over a higher dry sill.
   if(q>0)return depth[i]>0&&h>bed[j]?q:0
   return depth[j]>0&&other>bed[i]?q:0
@@ -515,6 +523,7 @@ class Shore {
    changed=true
   }
   if(this.live&&this.erosion&&this.transport())changed=true
+  if(this.dunes?.())changed=true
   if(changed)this.eroded=true
   return changed
  }

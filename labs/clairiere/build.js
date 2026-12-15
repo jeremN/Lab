@@ -287,7 +287,8 @@ function rebuild(){
  const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
  state.items.forEach((o,i)=>{
   seed=1+Math.floor(abs((o.x??0)*35643+(o.z??0)*79873))%2000000
-  if(extras.includes(o.kind))prop(o,i)
+  if(typeof parcel!=='undefined'&&parcel.is(o.kind))parcel.draw(o,i)
+  else if(extras.includes(o.kind))prop(o,i)
   else if(greens.includes(o.kind))garden(o,i)
   else if(o.kind==='Passerelle')footbridge(o,i)
   else if(o.kind==='Escalier')stair(o,i)
