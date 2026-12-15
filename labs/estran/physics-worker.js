@@ -8,7 +8,7 @@ onmessage=({data})=>{
  const {seed,steps,storm,rain,drying,buffer,revision}=data
  if(seed){
   model=new Shore(seed.n,seed.bed)
-  model.setBounds(seed.margin)
+  model.setBounds(seed.margin,seed.eastOnly)
   Object.assign(model,seed)
  }
  model.storm=storm

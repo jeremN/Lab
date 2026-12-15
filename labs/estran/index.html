@@ -1,13 +1,16 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="script" href="three.min.js" fetchpriority="high">
 <title>Estran 2.16 · Atelier de sable</title>
 <link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="notebook.css">
-</head><body>
-<canvas aria-label="Îlot de sable en trois dimensions"></canvas>
+<link rel="stylesheet" href="../atelier.css"></head><body class="beach">
+<div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
+<canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
  <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran</h1><span>Atelier de sable · 2.16</span></div>
- <div class="bar">
+ <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
+<div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
   <button id="home" aria-label="Recentrer" title="Recentrer la caméra"></button>
@@ -141,6 +144,7 @@
   <option value="pine">Pin</option><option value="basalt">Basalte</option><option value="blossom">Arbre en fleurs</option><option value="grass">Fleurs</option>
   <option value="parasol">Parasol</option><option value="shell">Coquillage</option>
   <option value="star">Étoile de mer</option><option value="stones">Galets</option>
+  <option value="lantern">Lanterne</option><option value="bluff">Falaise</option><option value="scrub">Bosquet</option>
   <option value="granite">Granit</option><option value="sandstone">Grès</option><option value="reef">Récif</option><option value="duneGrass">Oyats</option><option value="kelp">Herbier</option>
   <option value="wood">Bois flotté</option>
  </select><label id="size">Taille <input type="range" min="1" max="10" value="5" aria-label="Taille de l’outil"></label><button id="rotate" hidden>↻ Tourner</button><button id="stopChain" hidden>Fin</button><button id="adjust">Réglages</button><b id="activeTool"></b><span id="hint" role="status"></span></div>
@@ -221,5 +225,6 @@
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
-<script src="three.min.js"></script><script src="hydro.js"></script><script src="ambiance.js"></script><script src="terrain.js"></script><script src="library.js"></script><script src="quality.js"></script><script src="biomes.js"></script><script src="workshop.js"></script><script src="currents.js"></script><script src="sculpture.js"></script><script src="river.js"></script><script src="wildlife.js"></script><script src="architecture.js"></script><script src="immersion.js"></script><script src="simulation.js"></script><script src="strokes.js"></script><script src="sketches.js"></script><script src="coastline.js"></script><script src="remparts.js"></script><script src="sable.js"></script><script src="estran.js"></script>
+<script src="../arrival.js"></script>
+<script defer src="three.min.js"></script><script defer src="hydro.js"></script><script defer src="ambiance.js"></script><script defer src="terrain.js"></script><script defer src="library.js"></script><script defer src="quality.js"></script><script defer src="biomes.js"></script><script defer src="workshop.js"></script><script defer src="currents.js"></script><script defer src="sculpture.js"></script><script defer src="river.js"></script><script defer src="wildlife.js"></script><script defer src="architecture.js"></script><script defer src="immersion.js"></script><script defer src="simulation.js"></script><script defer src="strokes.js"></script><script defer src="sketches.js"></script><script defer src="coastline.js"></script><script defer src="remparts.js"></script><script defer src="sable.js"></script><script defer src="estran.js"></script>
 </body></html>

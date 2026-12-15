@@ -1,0 +1,58 @@
+/* Shared controls for the two full editors. */
+body{--accent:#227970;--select:#a3e4d7;--wash:#daf1e3}
+body.village{--accent:#935632;--select:#ffcf89;--wash:#f7e3bc}
+#arrival{position:fixed;inset:0;z-index:500;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff7db;
+ background:radial-gradient(ellipse at 50% 130%,#94c9ac,transparent 58%),linear-gradient(150deg,#123c46,var(--accent));pointer-events:none;transition:opacity .32s}
+.village #arrival{background:radial-gradient(ellipse at 50% 130%,#eac88b,transparent 58%),linear-gradient(150deg,#233e39,#608153)}
+#arrival b{font:italic 600 clamp(38px,6vw,74px) Georgia;letter-spacing:-.04em}
+#arrival small{font:500 14px system-ui;color:inherit}
+#arrival i{height:3px;width:180px;border-radius:4px;background:#fff3;overflow:hidden}
+#arrival i:before{content:'';display:block;width:40%;height:100%;background:#fff5cb;animation:arrival 1.2s ease-in-out infinite alternate}
+@keyframes arrival{to{transform:translateX(150%)}}
+#arrival.done,body:has(#error:not([hidden])) #arrival{opacity:0}
+@media(prefers-reduced-motion:reduce){#arrival i:before{animation:none;width:100%}}
+header .brand h1,header>a{font-size:clamp(21px,2.4vw,32px)}
+header nav,header .bar,#nativeView nav{border-radius:16px;padding:3px;border:1px solid #fff9;background:#fff8e9f2}
+#landscapes{display:inline-flex;align-items:center;gap:6px;border-radius:14px;background:#fffaebf5;color:#244b42;box-shadow:0 3px 14px #18312829;padding:7px 12px;font:600 13px system-ui;height:42px;width:auto;margin-left:12px;margin-right:auto}
+#landscapes svg{width:26px;height:26px;stroke:currentColor;fill:var(--select);stroke-width:1.55;stroke-linejoin:round}
+#landscapes:hover{background:white}
+#tools,#dock #tools{display:flex;gap:4px;background:none;border:none;box-shadow:none;padding:0}
+#tools button,#dock #tools button,#dock #categories button:not(#collapse){
+ border-radius:12px;box-shadow:0 3px 0 #634c3044,0 5px 12px #14281d26;
+ background:#fff8e9fa;border:1px solid #fff9;transition:transform .14s,background .14s}
+#tools button:nth-child(3n+2),#dock #tools button:nth-child(3n+2){background:#f8eaca}
+#tools button:nth-child(3n),#dock #tools button:nth-child(3n){background:#dfefdc}
+#tools button[aria-pressed=true],#dock #tools button[aria-pressed=true],#dock #categories button[aria-pressed=true]:not(#collapse){
+ background:var(--select);box-shadow:inset 0 0 0 2px var(--accent),0 3px 0 var(--accent);transform:translateY(-3px)}
+#dock #tools [aria-pressed=true]::after{display:none}
+footer #dock{background:none;box-shadow:none;border:0;padding:0}
+#dock #categories{gap:4px;border:0;padding:0 0 8px}
+#dock #categories button:not(#collapse){height:36px;background:var(--wash)}
+#dock #categories .sketch{height:29px}
+#dock #collapse{background:#fffaebed;border-radius:12px}
+#dock #tools button{height:45px}
+#options,#settings,#hint,.cue #hint{border-radius:13px}
+#options #hint{padding:0}
+#tools button{width:clamp(35px,10.6vw,50px)}
+#nativeView #gpuTools{border-radius:15px;box-shadow:0 4px 16px #232b2429}
+#nativeView #gpuTools :is(select,button){border-radius:10px;background:var(--wash)}
+#nativeView #gpuTools [aria-pressed=true]{background:var(--select)}
+@media(hover:hover){
+ #tools button:hover,#dock #tools button:hover,#dock #categories button:not(#collapse):hover{transform:translateY(-4px);background:white}
+}
+@media(max-width:780px){
+ #landscapes{width:38px;height:38px;padding:6px;margin-left:6px}
+ #landscapes span{display:none}
+ #tools,#dock #tools{gap:3px}
+ #dock #tools .sketch{width:min(8.7vw,35px)}
+}
+@media(max-width:485px){
+ header .brand h1,header>a i{display:none}
+ header>a{font-size:32px;padding:0 8px}
+ header .brand{gap:0}
+ header nav button,header .bar button{width:min(11vw,42px)}
+}
+@media(max-height:500px){
+ #dock #categories button:not(#collapse){height:32px}
+ #dock #tools button{height:37px}
+}

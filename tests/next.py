@@ -171,7 +171,7 @@ with sync_playwright() as p:
         E("""const menu=document.querySelector('#quality');menu.value='3';menu.onchange()
           detailLevel();animateLife(1,0);renderBeach();save()""")
         assert E("renderer.getContext().getError()===0&&localStorage.getItem('estran-v1')==='original'")
-        E("window.countBefore=objects.length;document.querySelector('#releaseSand').click()")
+        E("restore(fort());window.countBefore=objects.length;document.querySelector('#releaseSand').click()")
         assert E("sea.loose&&objects.length<countBefore&&Math.max(...heights)>1.4")
         E("travel(undo,redo)")
         assert E("objects.length===countBefore")

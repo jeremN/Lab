@@ -125,7 +125,15 @@ function createLibrary(){
   $('#explore').setAttribute('aria-pressed',String(explore))
   notice.textContent=message
   if(explore){
-   notice.textContent='Choisis une des dix plages pour commencer.'
+   notice.textContent='Pars du sable nu ou ouvre un paysage à modifier. Annuler restaure ta plage.'
+   for(const [kind,label] of [['bare','Plage libre'],['garden','Jardin des lanternes'],['delta','Rivière des pins'],['inlet','Baie ouverte']]){
+    const state=shoreBoard(kind)
+    card(label,mapThumbnail(state.h),()=>{
+     load(state,label)
+     if(kind==='bare')$('#freehand').checked=true
+     choose(kind==='bare'?'ditch':'rake')
+    })
+   }
    layouts.forEach(([label,shape],i)=>{
     const h=terrain(i,shape)
     card(label,mapThumbnail(h),()=>load({h,coast:["lagoon","lagoon","boreal","lagoon","bloom","basalt","boreal","bloom","lagoon","basalt"][i],items:beachDecor(h,i)},label))

@@ -1,8 +1,14 @@
 # Lab
 
-[Accueil](index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 4.3](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 4.3](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
+
+## Ateliers et jeux
+
+[Sillage](labs/sillage/README.md) propose un duel spatial contre un adversaire piloté par le jeu. Servir le dossier avec HTTP pour les modules JavaScript.
+
+Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 
 ## Versions expérimentales Next
 

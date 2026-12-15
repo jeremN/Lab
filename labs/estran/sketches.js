@@ -9,7 +9,8 @@ const sketches={
  Eau:['tM3 32C11 26 8 8 23 6Q34 4 36 16Q25 10 23 19Q20 29 37 29Q24 38 3 32Z','wM13 12Q27 -3 36 16Q31 13 29 18Q25 15 23 20Q20 17 18 21Q19 11 13 12Z','nM10 30Q16 26 16 20M19 26Q22 32 29 31M6 14L4 11M8 7L9 5'],
  add:['sM3 32Q8 31 12 23Q17 16 23 22Q29 24 32 31L37 33Z','rM18 16L26 12L32 20L30 24L24 25Z','bM23 14L29 5L32 7L26 16Z','nM9 10H19M14 5V15M13 28L15 26M20 30H21M5 35H13'],
  dig:['bM13 25L28 8L31 11L16 28Z','rM24 7L29 2Q35 4 37 10L32 15Q24 15 24 7Z','wM28 8L30 6L33 9L31 11Z','rM4 34Q4 23 12 17L23 26Q17 36 4 34Z','nM10 29L16 23M22 35Q29 31 36 34'],
- smooth:['bM14 25L28 4Q31 2 32 7L18 27Z','tM4 17L7 14L28 28L25 32Z','nM6 19L3 24M11 22L8 27M16 25L13 30M21 29L18 34M25 32L22 36M29 19L37 23M31 15L37 18'],
+ rake:['bM14 25L28 4Q31 2 32 7L18 27Z','tM4 17L7 14L28 28L25 32Z','nM6 19L3 24M11 22L8 27M16 25L13 30M21 29L18 34M25 32L22 36M29 19L37 23M31 15L37 18'],
+ smooth:['bM16 20L24 4L29 6L20 23Z','tM3 19L28 25L34 34L8 30Z','nM4 35Q17 33 28 37'],
  tamp:['sM4 32Q12 28 19 31T36 30L37 35L4 36Z','bM17 10H22L23 24H17Z','rM11 6Q18 4 28 6L28 11L12 12Z','tM8 22L32 21L34 28L7 29Z','nM6 12V18L3 15M6 18L9 15M32 11V17L29 14M32 17L35 14'],
  terrace:['sM3 35L4 26L13 25L14 17L23 16L24 8L35 7L37 34Z','bM25 9L30 12L31 34L36 34L35 7Z','nM6 29L16 29L17 21L26 21L27 14M6 19V6L3 10M6 6L10 10'],
  stamp:['bM7 32L5 26L10 15L28 15L35 25L33 32Q23 38 7 32Z','rM20 3L25 14L37 16L28 24L30 35L19 29L8 35L11 23L3 15L15 13Z','sM20 11L23 18L29 19L24 23L25 28L19 25L14 28L16 21L11 18L18 17Z'],
@@ -62,7 +63,7 @@ Object.assign(sketches,{
 })
 const tips={
  Sable:'Ajouter, creuser et modeler le sable.',Bâtir:'Tours, remparts, chemins et décors.',Ouvrages:'Ponts, tunnels, écluses et vannes.',Éditer:'Déplacer, copier, retirer et orienter la vue.',Eau:'Creuser un lit ou déplacer de l’eau.',
- add:'Glisse pour faire monter le sable.',dig:'Glisse pour creuser le terrain.',smooth:'Adoucis les pentes ou aplanis le sable.',tamp:'Consolide le sable humide.',terrace:'Forme une falaise ou des terrasses.',stamp:'Imprime un motif ou copie un relief.',
+ add:'Glisse pour faire monter le sable.',dig:'Glisse pour creuser le terrain.',rake:'Touche pour des cercles ou glisse pour des sillons.',smooth:'Adoucis les pentes ou aplanis le sable.',tamp:'Consolide le sable humide.',terrace:'Forme une falaise ou des terrasses.',stamp:'Imprime un motif ou copie un relief.',
  tower:'Pose une tour. Choisis sa forme dans les réglages.',wall:'Trace une digue. Active le tracé libre pour la dessiner.',curve:'Relie deux points par un rempart courbé.',gate:'Laisse un passage sous une arche.',stairs:'Glisse pour orienter les marches. Appuie sur un escalier posé et glisse pour le tourner.',flag:'Pose un fanion, un rocher ou de la végétation.',
  bridge:'Relie les deux rives sans bloquer l’eau.',drawbridge:'Pars de la charnière et termine sur l’autre rive.',canal:'Transfère de l’eau entre deux bassins.',tunnel:'Traverse une dune en creusant un passage.',lock:'Bloque ou libère le courant avec une vanne.',switcher:'Actionne une écluse, un pont-levis, une source ou une pompe.',
  move:'Touche une pièce puis sa destination.',copy:'Choisis une pièce puis pose sa copie.',plans:'Sélectionne un groupe ou réutilise un plan.',erase:'Touche une construction pour la retirer.',orbit:'Glisse pour tourner et pince pour zoomer.',

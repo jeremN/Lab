@@ -5,7 +5,7 @@ class Shore {
  static get fields(){return ['bed','depth','moisture','compaction','east','south']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
-  const state={pulse:this.pulse&&{...this.pulse},live:this.live,n,margin,blocked,sources,pipes,mud,...this.settings()}
+  const state={pulse:this.pulse&&{...this.pulse},live:this.live,eastOnly:this.eastOnly,n,margin,blocked,sources,pipes,mud,...this.settings()}
   for(const name of Shore.fields)state[name]=this[name]
   return state
  }
@@ -31,11 +31,16 @@ class Shore {
   this.phase=0;this.mode='auto';this.erosion=true;this.loose=false
   this.setBounds(0)
  }
- setBounds(margin){
+ setBounds(margin,eastOnly=false){
+  this.eastOnly=eastOnly
   const n=this.n,last=n-1-margin
   this.margin=margin
   this.spill=null
   this.rim=[]
+  if(eastOnly){
+   for(let y=margin;y<=last;y++)this.rim.push(y*n+n-1)
+   this.clearWalls();return
+  }
   for(let x=0;x<n;x++)this.rim.push(margin*n+x,last*n+x)
   for(let y=margin+1;y<last;y++)this.rim.push(y*n,y*n+n-1)
   this.clearWalls()
@@ -167,7 +172,7 @@ class Shore {
   this.loose=state.loose===true
   this.fragile=state.fragile===true
   this.waves=state.waves??0
-  this.direction=state.direction??'all'
+  this.direction=this.eastOnly?'east':state.direction??'all'
   this.drag=state.drag??.94
   this.pulse=null
   this.waveBase=null

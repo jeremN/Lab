@@ -1,11 +1,14 @@
 'use strict'
 // The pointer only updates a lightweight ribbon. Commit a single edit on release.
+const plantBrush=['scrub','duneGrass','grass','kelp','bluff']
 function freehand(){
+ if(plantBrush.includes(tool))return true
  return $('#freehand').checked&&(['river','ditch','wall'].includes(tool)||
   tool==='stairs'&&$('#pathStyle').value!=='stairs')
 }
 function strokeHint(){
- if(freehand())$('#hint').textContent='Tracé libre · Glisse pour dessiner'
+ if(plantBrush.includes(tool))$('#hint').textContent='Touche ou glisse pour répartir le décor'
+ else if(freehand())$('#hint').textContent='Tracé libre · Glisse pour dessiner'
 }
 function joinStroke(points,p){
  const line=simplifyStroke(points.concat([p]),.085*size+.035)
@@ -67,6 +70,23 @@ function simplifyStroke(points,tolerance){
  return points.filter((_,i)=>marks.has(i))
 }
 function commitStroke(points,p){
+ if(plantBrush.includes(tool)){
+  const spacing=size*(tool==='bluff'?1.16:tool==='scrub'?.76:.44)
+  const parts=[]
+  let next=0
+  for(const [i,a] of points.entries()){
+   const b=points[i+1]||p,dx=b.x-a.x,dz=b.z-a.z,len=hypot(dx,dz)
+   for(;next<=len;next+=spacing){
+    const t=next/(len||1),x=a.x+t*dx,z=a.z+t*dz
+    if(objects.length+parts.length>=1500){$('#hint').textContent='Trop de pièces';return false}
+    if(tool==='grass'&&height(x,z,sea.depth)>.012)continue
+    parts.push({kind:tool,size,angle:angle+parts.length*2.4,x,z})
+   }
+   next-=len
+  }
+  objects.push(...parts)
+  return parts.length>0
+ }
  const wet=tool==='river'||tool==='ditch'
  const line=wet?simplifyStroke(points.concat([p]),.085*size+.035):joinStroke(points,p)
  const parts=[]
@@ -120,4 +140,34 @@ function channel(line,length){
  }
  for(let i=0;i<target.length;i++)if(target[i]<heights[i])sea.sculpt(i,target[i])
  if(flowing)objects.push({kind:'spring',size,angle:0,x:first.x,z:first.z,rate:Number($('#rate').value)})
+}
+
+// Distance to the closest segment gives continuous parallel furrows even
+// through turns. Recompute from the gesture baseline to avoid deepening joins.
+function rakeSand(a,b){
+ const width=.86*size,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz
+ const stroke=action
+ if(!stroke.nearest){
+  stroke.nearest=new Float32Array(N*N).fill(Infinity)
+  stroke.circle=[]
+ }else if(stroke.circle.length){
+  for(const i of stroke.circle)heights[i]=stroke.before.h[i]
+  stroke.circle.length=0
+ }
+ const radius=l?width:width*1.85
+ const low=(x,y)=>Math.floor((Math.min(x,y)+8-radius)/step)
+ const high=(x,y)=>Math.ceil((Math.max(x,y)+8+radius)/step)
+ for(let z=Math.max(sea.margin,low(a.z,b.z));z<=Math.min(N-1-sea.margin,high(a.z,b.z));z++){
+  for(let x=Math.max(0,low(a.x,b.x));x<=Math.min(N-1,high(a.x,b.x));x++){
+   const i=z*N+x,u=verts.getX(i)-a.x,v=verts.getZ(i)-a.z
+   const t=l?clamp((u*dx+v*dz)/l,0,1):0
+   const d=hypot(u-dx*t,v-dz*t)
+   if(d>=radius||d>=stroke.nearest[i]||sea.depth[i]>.002||sea.blocked[i])continue
+   if(l)stroke.nearest[i]=d
+   else stroke.circle.push(i)
+   const offset=.047*cos(d*TAU/.36)*clamp((radius-d)/.22,0,1)
+   heights[i]=clamp(stroke.before.h[i]+offset,-12,3)
+  }
+ }
+ sea.spill=null
 }

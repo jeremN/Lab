@@ -7,7 +7,7 @@ function subdivide(source,n){
  const starts=Int32Array.from({length:width+1},(_,i)=>Math.round(i*n/width))
  const cells=n*n,owner=new Uint32Array(cells),areas=new Float32Array(cells)
  const fine=new Shore(n,new Float32Array(cells))
- fine.setBounds(starts[source.margin])
+ fine.setBounds(starts[source.margin],source.eastOnly)
  Object.assign(fine,source.settings(),{pulse:source.pulse,live:source.live})
  const slopes=(a,b,c)=>Math.sign(c-a)*Math.max(0,Math.min(Math.abs(c-b),Math.abs(b-a)))*((b-a)*(c-b)>0?1:0)
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){

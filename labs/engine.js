@@ -48,6 +48,7 @@ window.engine20=(()=>{
    const adapter=await navigator.gpu?.requestAdapter()
    if(!adapter)return
    if(mode.value==='auto'&&(adapter.info?.isFallbackAdapter||/swiftshader|software|llvmpipe/i.test(adapter.info?.architecture||'')||beach&&graphics.eco))return
+   if(beach&&mode.value==='auto'&&board?.diorama)return
    if(!beach)await district.ready
    if(interacted||document.querySelector('dialog[open]'))return
    $('#openGPU').click()

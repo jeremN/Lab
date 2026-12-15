@@ -2,7 +2,17 @@
 
 [Ouvrir Estran](https://jeremn.github.io/Lab/labs/estran/) · [Retour au Lab](../../index.html)
 
-Un atelier de sable en 3D à modeler librement. Les dix plages et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+Un atelier de sable en 3D à modeler librement. Les dix îles, les quatre dioramas et le créateur de cartes sont accessibles dès la première visite. Les sauvegardes 1.6 et 2.0 restent utilisables.
+
+## Construire sa plage
+
+Ouvre **Paysages → Plage libre** pour partir d’un plateau vierge. La mer entre uniquement par le bord est sur les quatre dioramas. Les autres cartes conservent leurs limites habituelles. **Annuler** restaure la scène précédente.
+
+- Dans **Eau**, glisse avec **Chenal** pour creuser sans source. Prolonge jusqu’au rivage pour faire entrer la marée. **Rivière** installe une source au départ du tracé.
+- Dans **Sable**, touche avec le **Râteau** pour des cercles ou glisse pour des sillons parallèles. La taille règle la largeur du geste.
+- Dans **Bâtir → Décor**, choisis une falaise, un bosquet, des oyats ou un herbier et glisse pour les répartir. Les lanternes se posent une par une. Ajoute des murs et des tours pour construire ton fort.
+
+Le Jardin des lanternes, la Rivière des pins et la Baie ouverte sont des exemples modifiables. L’ancienne île fortifiée reste dans le menu Ma plage.
 
 ## Eau calme et ressac en 2.16
 
@@ -195,7 +205,7 @@ Pour atteindre les coins, choisir **Caméra → Déplacer** ou maintenir Maj en 
 
 ## Plages et sauvegardes
 
-Toucher **Plages** en haut à gauche. Les dix plages sont disponibles immédiatement. Le lagon communique avec la mer, tandis que le bassin de l’atoll fermé dépend de la pluie ou d’un chenal creusé à la main.
+Toucher **Plages** en haut à gauche. Les dix îles, les quatre dioramas sont disponibles immédiatement. Le lagon communique avec la mer, tandis que le bassin de l’atoll fermé dépend de la pluie ou d’un chenal creusé à la main.
 
 Dans **Créations**, nommer puis sauvegarder une plage pour créer une copie locale avec sa vignette. La galerie utilise IndexedDB. Exporter télécharge la scène actuelle au format `.estran.json`. Envoyer le fichier à un autre joueur, qui pourra choisir Importer. Le bouton Partager apparaît si le navigateur accepte le partage de fichiers JSON. Les fichiers contiennent le relief, les objets, l’eau, l’humidité, la marée et les options de physique. L’ambiance et la caméra restent propres à chaque appareil. L’import accepte les fichiers de 3 Mo maximum et jusqu’à 1 500 objets.
 

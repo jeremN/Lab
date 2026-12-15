@@ -579,6 +579,6 @@ function frame(now){
  if(walking)stepCamera(dt)
  window.nextProfile?.tick()
  cropPlants()
- animate(still.matches?0:now/1000);painter();milestone();dirty=false
+ animate(still.matches?0:now/1000);painter();window.firstScene?.();milestone();dirty=false
 }
 requestAnimationFrame(frame)

@@ -6,7 +6,7 @@ function boardSettings(value){
  if(!value)return null
  if(![0,20,40].includes(value.margin)||!['sand','ivory','rose','lava'].includes(value.tint)||
     !/^#[0-9a-f]{6}$/i.test(value.background))throw Error('Plateau invalide')
- return {margin:value.margin,tint:value.tint,background:value.background}
+ return {diorama:value.diorama===true,margin:value.margin,tint:value.tint,background:value.background}
 }
 function makeBoard(kind,margin,seed,relief,width){
  const phase=(seed*2.39996)%TAU
@@ -163,9 +163,14 @@ function boardSides(liquid){
 }
 function applyBoard(settings){
  board=boardSettings(settings)
+ if(board?.diorama){
+  baseShadow??=tableShadow()
+  baseShadow.scale.set(20,(16-board.margin*2*step)*1.25,1)
+ }
+ if(baseShadow)baseShadow.visible=!!board?.diorama
  document.body.classList.toggle('onBoard',!!board)
  const margin=board?.margin||0
- sea.setBounds(margin)
+ sea.setBounds(margin,!!board?.diorama)
  for(const mesh of [surface,groundGeom])mesh.setDrawRange(margin*(N-1)*6,(N-1-2*margin)*(N-1)*6)
  for(let i=0;i<N*N;i++){
   const x=verts.getX(i),z=verts.getZ(i)
@@ -242,3 +247,22 @@ function sharedBoard(){
  $('#beaches').click();$('#custom').click()
  history.replaceState(null,'',location.pathname+location.search)
 }
+
+// One small static alpha mask grounds the cut edges without another shadow pass.
+function tableShadow(){
+ const map=document.createElement('canvas')
+ map.width=map.height=256
+ const ctx=map.getContext('2d')
+ ctx.filter='blur(8px)'
+ ctx.fillStyle='#45251488'
+ ctx.fillRect(26,26,204,204)
+ const mask=new T.CanvasTexture(map)
+ const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+  map:mask,transparent:true,depthWrite:false
+ }))
+ shadow.rotation.x=-PI/2
+ shadow.position.set(.13,-1.19,.25)
+ scene.add(shadow)
+ return shadow
+}
+let baseShadow

@@ -1,6 +1,6 @@
 'use strict'
 const groups=[
- ['Sable','add','dig','smooth','tamp','terrace','stamp'],
+ ['Sable','add','dig','smooth','rake','tamp','terrace','stamp'],
  ['Bâtir','tower','wall','curve','gate','stairs','flag'],
  ['Ouvrages','bridge','drawbridge','canal','tunnel','lock','switcher'],
  ['Éditer','move','copy','plans','erase','orbit'],
@@ -56,7 +56,7 @@ function category(id){
  for(const b of $('#tools').children)b.hidden=!group.includes(b.id)
  $('footer').classList.remove('mini')
  $('#collapse').setAttribute('aria-expanded','true');$('#collapse').setAttribute('aria-label','Masquer les outils')
- const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Trace une douve'}
+ const hints={drawbridge:'Pars de la charnière',spring:'Pose une source',river:'Trace de la source à la mer',pump:'Glisse de la prise à la sortie',weir:'Trace un barrage à seuil',terrace:'Glisse pour niveler',stamp:'Touche pour imprimer',curve:'Trace un arc',bridge:'Relie deux rives',canal:'Relie deux bassins',tunnel:'Traverse une dune',lock:'Trace une vanne',switcher:'Pont-levis, écluse ou débit',move:'Sélectionne puis déplace',copy:'Sélectionne puis copie',ditch:'Relie le chenal à la mer pour le remplir'}
  if(id==='stairs')$('#hint').textContent=$('#pathStyle').value==='stairs'?'Glisse pour orienter':'Glisse entre deux points'
  if(hints[id])$('#hint').textContent=hints[id]
  strokeHint()

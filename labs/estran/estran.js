@@ -60,6 +60,7 @@ const grain=new T.DataTexture(pixels,256,256)
 grain.wrapS=grain.wrapT=T.RepeatWrapping
 grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.repeat.set(10,10);grain.needsUpdate=true
 const sand=new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:1})
+const hollows=new Float32Array(N*N)
 const film=sandFilm(),castBed=sandContactMap()
 const ground=new T.Mesh(groundGeom,sand)
 ground.receiveShadow=ground.castShadow=true
@@ -81,7 +82,7 @@ function updateWater(decay=0){
  water.material.uniforms.blend.value=decay?0:1
  const first=N*sea.margin,end=heights.length-first
  const depth=sea.depth
- for(let i=0;i<heights.length;i++){
+ for(let i=first;i<end;i++){
   const h=heights[i],d=sea.depth[i]
   if((d>.002)!==(waterDepth.array[i]>.002))shorelineChanged=true
   let shore=0
@@ -94,6 +95,7 @@ function updateWater(decay=0){
   castBed.image.data[i*4]=bedHeight>>8
   castBed.image.data[i*4+1]=bedHeight&255
   castBed.image.data[i*4+2]=255*Math.min(1,Math.max(shore*.6,sea.moisture[i],d*15))
+  c.multiplyScalar(1-hollows[i])
   const packed=sea.compaction[i]
   film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
@@ -151,6 +153,10 @@ function updateGround(decay=0){
   const x=i%N
   const dx=heights[x?i-1:i]-heights[x===N-1?i:i+1]
   const dz=heights[i<first+N?i:i-N]-heights[i>=last-N?i:i+N]
+  // Local concavity keeps the furrows visible in overhead sunlight.
+  const bowl=x&&x<N-1&&i>=first+N&&i<last-N
+   ? heights[i-1]+heights[i+1]+heights[i-N]+heights[i+N]-4*heights[i] : 0
+  hollows[i]=clamp(bowl*2.35,0,.32)
   const inv=1/Math.sqrt(dx*dx+dz*dz+4*step*step)
   normals.setXYZ(i,dx*inv,2*step*inv,dz*inv)
  }
@@ -677,6 +683,8 @@ function controls(){
  $('#fragile').checked=sea.fragile
  $('#waves').value=String(sea.waves)
  $('#direction').value=sea.direction
+ $('#direction').disabled=sea.eastOnly
+ $('#direction').title=sea.eastOnly?'La mer borde le côté est de ce diorama':''
  $('#drag').value=String(sea.drag)
  const label=sea.mode==='auto'?(cos(sea.phase)>=0?'Montante':'Descendante'):$('#tide').selectedOptions[0].text
  $('#tideLabel').textContent=label
@@ -877,8 +885,10 @@ function travel(from,to){
 }
 let stored
 try{stored=JSON.parse(localStorage.getItem(key))}catch{}
-if(!stored||stored.h?.length!==N*N||!Array.isArray(stored.items))stored=fort()
-restore(stored);save()
+const freshBeach=!stored||stored.h?.length!==N*N||!Array.isArray(stored.items)
+if(freshBeach)stored=shoreBoard()
+restore(stored)
+if(freshBeach)queueSave()
 $('#liveOcean').checked=false
 $('#liveOcean').onchange=e=>{
  sea.live=e.target.checked
@@ -920,7 +930,7 @@ $('#closeTides').onclick=()=>$('#tides').close()
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!action)save()})
 const svg=()=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>'
-const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Douve',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
+const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',rake:'Râteau',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Chenal',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=[...shoreProps,'pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']
 const built=['mangrove','spring','tower','gate','stairs',...spans,...decorations]
 const palette=$('#palette')
@@ -929,8 +939,8 @@ const previewMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacit
 const ring=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,depthTest:false}))
 const circleBrush=ring.geometry,squareBrush=new T.RingGeometry(.96*Math.SQRT2,Math.SQRT2,4,1,PI/4)
 ring.rotation.x=-PI/2;ring.renderOrder=10;scene.add(ring)
-function homeDistance(){return board?36-board.margin*.18:17.2}
-let tool,ghost,angle=0,size=1,action=null,yaw=.44,pitch=board ? .76 : .63,distance=homeDistance()
+function homeDistance(){return board?.diorama?32:board?36-board.margin*.18:17.2}
+let tool,ghost,angle=0,size=1,action=null,yaw=board?.diorama ? .16 : .44,pitch=board ? .76 : .63,distance=homeDistance()
 let centerX=0,centerZ=0
 const pointer=new T.Vector2(),ray=new T.Raycaster(),pointers=new Map()
 const ribbon=tracePreview()
@@ -960,6 +970,7 @@ function choose(id){
  $('#rotate').hidden=!decorating&&!['plans','stamp','tower','gate','stairs','move','copy',...spans].includes(id)
  $('#hint').textContent=id==='orbit'?'Glisse · Pince pour zoomer':id==='erase'?'Choisis une construction à retirer':id==='wall'?'Trace une digue':decorating?'':build?'Touche pour poser':'Glisse sur le sable'
  if(id==='smooth')$('#finish').onchange()
+ if(id==='rake')$('#hint').textContent='Glisse pour ratisser · Touche pour des cercles'
  if(id==='tamp')$('#hint').textContent='Tasse le sable humide'
  bucketHint()
  category(decorating?'flag':id)
@@ -974,7 +985,7 @@ for(const id of groups.flatMap(g=>g.slice(1))){
  $('#tools').append(b)
 }
 workshop();coastMenu();notebook();customizeCoast()
-choose('add')
+choose(board?.diorama?'rake':'add')
 $('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
 $('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(tool==='plans')planAngle+=turn;else if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
@@ -993,14 +1004,14 @@ function cameraView(){
  const field=shoreView&&camera.aspect<.8?52:36
  if(camera.fov!==field){camera.fov=field;camera.updateProjectionMatrix()}
  if(shoreView){shoreCamera();hidePreview();return}
- const d=distance*Math.max(1,.98/camera.aspect)
- const y=board ? .5-1.6*clamp((distance-15)/20,0,1):.67
+ const d=distance*Math.max(1,(board?.diorama?1.09:.98)/camera.aspect)
+ const y=board?.diorama ? .42-1.78*clamp((distance-14)/16,0,1) : board ? .5-1.6*clamp((distance-15)/20,0,1):.67
  camera.position.set(centerX+d*sin(yaw)*cos(pitch),d*sin(pitch)+y,centerZ+d*cos(yaw)*cos(pitch))
  camera.lookAt(centerX,y,centerZ);camera.updateMatrixWorld()
  hidePreview()
 }
 installView()
-$('#home').onclick=()=>{beachMode(false);centerX=centerZ=0;yaw=.44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
+$('#home').onclick=()=>{beachMode(false);centerX=centerZ=0;yaw=board?.diorama ? .16 : .44;pitch=board ? .76 : .63;distance=homeDistance();cameraView()}
 function zoom(f){if(shoreView){shoreRange=clamp(shoreRange*f,.6,24);cameraView();return}distance=clamp(distance*f,6,board?44:30);cameraView()}
 const graphics=graphicsProfile(),renderBeach=beachLens()
 window.onresize=()=>{
@@ -1120,7 +1131,8 @@ function sculpt(p){
  }
  const a=action.last||p
  const steps=Math.max(1,Math.ceil(hypot(a.x-p.x,a.z-p.z)/(.19*size)))
- if(window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool))
+ if(tool==='rake')rakeSand(a,p)
+ else if(window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool))
   archSand.stroke(a,p,steps,.39*size,Number($('#cutLevel').value)/8,tool==='add')
  else for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
  action.last=p;action.changed=true
@@ -1152,7 +1164,7 @@ canvas.onpointerdown=e=>{
  }
  if(p&&freehand())action.stroke=[p]
  preview(p)
- if(p&&['add','dig','smooth','tamp','terrace'].includes(tool))sculpt(p)
+ if(p&&['add','dig','smooth','rake','tamp','terrace'].includes(tool))sculpt(p)
 }
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)){
@@ -1168,7 +1180,7 @@ canvas.onpointermove=e=>{
    if(Math.min(a.d,g.d)>28)yaw+=Math.atan2(sin(angle),cos(angle))
   }
   if(action.pan){
-   const f=distance*Math.max(1,.98/camera.aspect)*.65/innerHeight
+   const f=distance*Math.max(1,(board?.diorama?1.09:.98)/camera.aspect)*.65/innerHeight
    const dx=(g.x-a.x)*f,dz=(g.y-a.y)*f/sin(pitch),maxZ=board?8-board.margin*step:7
    centerX=clamp(centerX-dx*cos(yaw)-dz*sin(yaw),-8,8)
    centerZ=clamp(centerZ+dx*sin(yaw)-dz*cos(yaw),-maxZ,maxZ)
@@ -1362,9 +1374,9 @@ function frame(t){
  const blend=water.material.uniforms.blend
  blend.value=paused||!waterBlendTime?1:Math.min(1,blend.value+dt/waterBlendTime)
  water.material.uniforms.t.value=elapsed
- renderBeach()
+ renderBeach();window.firstScene?.()
 }
-frame(0)
+requestAnimationFrame(frame)
 $('#startLab').onclick=async()=>{
  const button=$('#startLab')
  button.disabled=true

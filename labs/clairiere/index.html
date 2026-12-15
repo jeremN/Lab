@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="script" href="three.min.js" fetchpriority="high">
 <title>Clairière 4.0 · La cour des Saules</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="style.css">
-</head><body>
+<link rel="stylesheet" href="../atelier.css"></head><body class="village">
+<div id="arrival" role="status"><b>Clairière</b><i></i><small>Préparation du paysage…</small></div>
 <canvas aria-label="Village en trois dimensions"></canvas>
 <header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière</i></a>
+<button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
 <footer>
@@ -75,5 +78,6 @@
 <label>Champ de vision <input type="range" id="lens" min="30" max="92" value="64"></label></div>
 <div><button data-step="ArrowLeft" aria-label="Gauche">←</button><button data-step="ArrowUp" aria-label="Avancer">↑</button><button data-step="ArrowDown" aria-label="Reculer">↓</button><button data-step="ArrowRight" aria-label="Droite">→</button></div></section>
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
-<script src="three.min.js"></script><script src="icons.js"></script><script src="rendement.js"></script><script src="world.js"></script><script src="painting.js"></script><script src="finitions.js"></script><script src="noues.js"></script><script src="build.js"></script><script src="moulins.js"></script><script src="atelier.js"></script><script src="carnet.js"></script><script src="courbes.js"></script><script src="architecture.js"></script><script src="edition.js"></script><script src="voyages.js"></script><script src="saisons.js"></script><script src="rivieres.js"></script><script src="vallon.js"></script><script src="atlas.js"></script><script src="navigation.js"></script><script src="troupeau.js"></script><script src="game.js"></script>
+<script src="../arrival.js"></script>
+<script defer src="three.min.js"></script><script defer src="icons.js"></script><script defer src="rendement.js"></script><script defer src="world.js"></script><script defer src="painting.js"></script><script defer src="finitions.js"></script><script defer src="noues.js"></script><script defer src="build.js"></script><script defer src="moulins.js"></script><script defer src="atelier.js"></script><script defer src="carnet.js"></script><script defer src="courbes.js"></script><script defer src="architecture.js"></script><script defer src="edition.js"></script><script defer src="voyages.js"></script><script defer src="saisons.js"></script><script defer src="rivieres.js"></script><script defer src="vallon.js"></script><script defer src="atlas.js"></script><script defer src="navigation.js"></script><script defer src="troupeau.js"></script><script defer src="game.js"></script>
 </body></html>

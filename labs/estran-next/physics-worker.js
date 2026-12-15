@@ -93,7 +93,7 @@ onmessage=async({data})=>{
  if(seed){
   refined=null
   model=new Shore(seed.n,seed.bed)
-  model.setBounds(seed.margin)
+  model.setBounds(seed.margin,seed.eastOnly)
   Object.assign(model,seed)
  }
  model.storm=storm

@@ -44,6 +44,8 @@ with sync_playwright() as p:
             if(!ocean.array.some(Boolean)||!saved.every((d,i)=>d===sea.depth[i]))
                 throw Error('Ressac ou volume incorrect')
         }""")
+        assert run("board.diorama && !objects.length && sea.eastOnly && sea.direction==='east'")
+        run('restore(fort());document.querySelector("#home").click()')
         run('paused=false;accumulator=ticks=0')
         if not page.is_visible('#sea'):
             page.click('#quickToggle')

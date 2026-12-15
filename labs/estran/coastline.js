@@ -13,13 +13,14 @@ const waterLooks={
  ink:{name:'Azur',shallow:0x78cff6,deep:0x2362bf,far:0x153366},
  lilac:{name:'Lilas',shallow:0xfebdd4,deep:0x957ac9,far:0x513e8a}
 }
-const shoreProps=['granite','sandstone','reef','duneGrass','kelp']
+const shoreProps=['lantern','bluff','scrub','granite','sandstone','reef','duneGrass','kelp']
 let look={}
 function validLook(v){
  const key=(set,id)=>typeof id==='string'&&Object.hasOwn(set,id)?id:''
  return {sand:key(sandLooks,v?.sand),water:key(waterLooks,v?.water)}
 }
 function coastProp(g,kind,m){
+ if(['lantern','bluff','scrub'].includes(kind))return gardenProp(g,kind,m)
  if(kind==='duneGrass'||kind==='kelp'){
   const kelp=kind==='kelp'
   const blade=geo('blade',()=>new T.ConeGeometry(1,1,4))
@@ -111,5 +112,79 @@ function customizeCoast(){
   panel.close();restore(coveScene());remember(before)
   $('#home').click();choose('add')
   distance=innerWidth<innerHeight?29:26;yaw=.3;pitch=.72;cameraView()
+ }
+}
+
+// A continuous coast, with optional examples built from editable pieces.
+function shoreBoard(kind='bare'){
+ const items=[],h=new Float32Array(N*N)
+ const inlet=kind==='inlet',delta=kind==='delta'
+ for(let i=0;i<h.length;i++){
+  const x=verts.getX(i),z=verts.getZ(i)
+  const shore=2.15+.48*sin(1.05*z)+.26*cos(1.9*z)-.15*z
+  let d=shore-x
+  if(delta)d=Math.min(d,Math.abs(z-1.42*sin(.82*x)-.22*x)-.56)
+  if(inlet)d=Math.min(d,hypot(x+.9,z*.93)-3.36,Math.abs(z+.45)-1.12+Math.max(0,-x))
+  const dune=.39+.035*cos(x*2+z)+.023*sin(z*3-x)+.32*clamp((-x-4)/3,0,1)
+  h[i]=clamp(d*.41,-1.06,dune)
+ }
+ const add=(kind,x,z,size,angle=0)=>items.push({kind,x,z,size,angle})
+ if(kind!=='bare'){
+  for(let i=0;i<11;i++){
+   const x=-7.18+i*.9,z=-5.25+.25*sin(i)
+   if(height(x,z,h)>.2)add('bluff',x,z,1.04+.26*cos(i*1.14),i*.56)
+  }
+  for(let i=0;i<52;i++){
+   const x=-7+1.93*sin(4.3*i)+.055*i,z=-4.5+9*(i%13)/12
+   if(x< -7.52||height(x,z,h)<.29)continue
+   add('scrub',x,z,.8+.32*cos(i),i)
+   if(i%7===0)add(delta?'pine':'palm',x,z,1+.2*sin(i),i)
+  }
+  for(let i=0;i<28;i++){
+   const x=-6.9+6.85*(i%14)/13,z=i<14?-4.1+.45*cos(i):4.65+.42*sin(i)
+   if(height(x,z,h)>.31)add(i%3?'scrub':'duneGrass',x,z,.64+.16*sin(i),i)
+  }
+  for(let i=0;i<33;i++){
+   const x=3.1+4*sin(17*i)**2,z=4.9*cos(i*2.39)
+   add(i%4?'kelp':'reef',x,z,.45+.25*sin(i)**2,i)
+  }
+  for(const [x,z] of [[-3,-2.5],[1,-3.6],[-4.8,2.4],[.4,3.8]]){
+   if(height(x,z,h)>.1)add('lantern',x,z,.88)
+   else add('granite',x,z,.79)
+  }
+  if(kind==='garden'){
+   for(let i=0;i<h.length;i++){
+    const r=hypot(verts.getX(i)+3,verts.getZ(i)+2.5)
+    if(r<2.1)h[i]+=.046*cos(17*r)*clamp((2.1-r)*4,0,1)
+   }
+  }
+ }
+ return {h,items,board:{margin:20,tint:'sand',background:'#bfa58e',diorama:true},
+  coast:'lagoon',look:{water:'postcard'},water:{mode:'hold',erosion:false,waves:.07,direction:'east'}}
+}
+function gardenProp(g,kind,m){
+ if(kind==='bluff'){
+  const cliff=geo('headland',()=>new T.DodecahedronGeometry(1))
+  for(let j=0;j<4;j++){
+   const a=j*2.4,r=j?.58:0
+   part(g,cliff,m([0x87644e,0x9b775e,0x785a4c,0xa88066][j]),r*cos(a),.44,r*sin(a),.75,1.16+.5*cos(j),.7).rotation.y=a
+  }
+ }else if(kind==='scrub'){
+  const leaf=geo('bush',()=>new T.IcosahedronGeometry(1))
+  for(let i=0;i<18;i++){
+   const a=i*2.4,r=.17*Math.sqrt(i)
+   part(g,leaf,m([0x355d37,0x578241,0x719139,0x9ea643][i%4]),r*sin(a),.17,r*cos(a),.21,.52-r*.35,.19).rotation.z=.48*sin(a)
+   if(i%4===0)part(g,leaf,m(i%8?0xffbc53:0xffe6cc),r*sin(a),.66-r*.36,r*cos(a),.08,.09,.08)
+  }
+ }else{
+  rock(g,m(0x675447),0,.14,0,.61,.49,.5)
+  const wood=m(0x523528),lit=m(0xffbf55)
+  if(m===mat){lit.emissive.set(0xff8711);lit.emissiveIntensity=1.6}
+  box(g,wood,0,.62,0,.48,.12,.48)
+  box(g,lit,0,.88,0,.31,.42,.31)
+  for(const x of [-.17,.17])for(const z of [-.17,.17])box(g,wood,x,.88,z,.055,.47,.055)
+  box(g,wood,0,.89,0,.4,.045,.4)
+  part(g,geo('cap',()=>new T.ConeGeometry(.46,.29,4)),wood,0,1.22,0).rotation.y=PI/4
+  rock(g,wood,0,1.38,0,.06,.09,.06)
  }
 }
