@@ -372,3 +372,55 @@ test('La roche abrite du front de plasma et un câble trop tendu rompt',()=>{
  tow.step(idle,tick)
  assert.equal(tow.route.failed,'Câble rompu')
 })
+
+import {skyPainter} from '../labs/sillage/sky.js'
+test('Le fondu repart du ciel visible et écarte les calculs obsolètes',()=>{
+ const workers=[]
+ class WorkerStub{
+  constructor(){workers.push(this)}
+  postMessage(){}
+  terminate(){}
+  send(value,width=320){
+   const image={width,height:width,value,close(){this.closed=true}}
+   this.onmessage({data:{image,final:width>320}})
+   return image
+  }
+ }
+ function surface(){
+  const canvas={value:0}
+  const ctx={globalAlpha:1,drawImage(image){
+   canvas.value+=(image.value-canvas.value)*this.globalAlpha
+  }}
+  canvas.getContext=()=>ctx
+  return canvas
+ }
+ const stubs={Worker:WorkerStub,OffscreenCanvas:surface,document:{createElement:surface}}
+ const saved=Object.getOwnPropertyDescriptors(globalThis)
+ try{
+  Object.assign(globalThis,stubs)
+  const canvas=surface(),paint=skyPainter(canvas)
+  paint('yard',1,1,false)
+  workers[0].send(0)
+  paint('well',1,1,false)
+  const preview=workers[1].send(100)
+  for(let i=0;i<8;i++)paint.update(i*50)
+  const mix=canvas.value
+  assert.ok(mix>0&&mix<100)
+  paint('orbit',1,1,false)
+  assert.ok(preview.closed)
+  assert.ok(workers[1].send(100,1500).closed)
+  workers[2].send(80)
+  paint.update(500)
+  assert.equal(canvas.value,mix)
+  workers[2].send(85,1500)
+  assert.equal(canvas.value,mix)
+  for(let i=0;i<21;i++)paint.update(550+i*50)
+  assert.equal(canvas.value,85)
+  assert.equal(paint.update(1800),false)
+ }finally{
+  for(const name in stubs){
+   if(saved[name])Object.defineProperty(globalThis,name,saved[name])
+   else delete globalThis[name]
+  }
+ }
+})

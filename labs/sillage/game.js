@@ -18,6 +18,7 @@ async function fallback(){
 }
 draw=await renderer(scene, fallback).catch(e=>{$('info').textContent=e.message;throw e})
 const paintSky=skyPainter($('sky'))
+const gravity=$('gravity')
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 const hull=$('hull'),swarm=$('swarm')
 let droneHull
@@ -192,7 +193,7 @@ let originalScale
 function compose(){
   originalScale??=scale
   scale=originalScale*$('zoom').value/100
-  for(const layer of [$('sky'),scene,canvas])layer.style.filter=filterFor(layer)
+  for(const layer of [$('sky'),gravity,scene,canvas])layer.style.filter=filterFor(layer)
   render(0)
 }
 function filterFor(layer){
@@ -202,7 +203,7 @@ $('lens').oninput=compose
 $('cancelLens').onclick=()=>$('lens').close()
 $('lens').onclose=()=>{
   scale=originalScale;originalScale=null;photo=false
-  for(const layer of [$('sky'),scene,canvas])layer.style.filter=''
+  for(const layer of [$('sky'),gravity,scene,canvas])layer.style.filter=''
   clear()
 }
 $('capture').onclick=()=>{
@@ -211,7 +212,8 @@ $('capture').onclick=()=>{
   out.width=canvas.width;out.height=canvas.height
   const c=out.getContext('2d')
   c.fillStyle='#040d1a';c.fillRect(0,0,out.width,out.height)
-  for(const layer of [$('sky'),scene,canvas]){
+  for(const layer of [$('sky'),gravity,scene,canvas]){
+    if(layer.hidden)continue
     const f=Math.max(out.width/layer.width,out.height/layer.height)
     c.filter=filterFor(layer)
     c.drawImage(layer,(out.width-layer.width*f)/2,(out.height-layer.height*f)/2,layer.width*f,layer.height*f)
@@ -221,6 +223,13 @@ $('capture').onclick=()=>{
   a.href=out.toDataURL();a.download='Sillage-'+trip.seed+'.png';a.click()
 }
 function sectorSky(){
+  gravity.hidden=world.route?.sector!=='well'
+  if(gravity.hidden){
+    if(gravity.width!==1)gravity.width=gravity.height=1
+  }else{
+    const ratio=Math.min(dpr,Math.sqrt(1000000/(w*h)))
+    gravity.width=Math.round(w*ratio);gravity.height=Math.round(h*ratio)
+  }
   paintSky(world.route?.sector||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
 }
 function storeSpace(){
@@ -551,7 +560,7 @@ function hud(p,c){
     glow(a,b,r*.33,c)
   }
 }
-function drawMoon(m){
+function drawMoon(m,ctx){
   const x=X(m.x),y=Y(m.y),r=m.r*scale
   const halo=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.5)
   halo.addColorStop(0,'#62bfff1f');halo.addColorStop(1,'#52b9ff00')
@@ -569,7 +578,9 @@ function drawMoon(m){
     ctx.save();ctx.translate(x,y);ctx.rotate(-.27)
     for(let i=0;i<42;i++){
       const radius=r*(1.08+i*.065)
-      ring(0,0,r*(1.01+i*.009),0,tau,'#ff99550d',r*.09)
+      ctx.strokeStyle='#ff99550d';ctx.lineWidth=r*.09
+      const rim=r*(1.01+i*.009)
+      ctx.beginPath();ctx.ellipse(0,0,rim,rim*.84,0,0,tau);ctx.stroke()
       ctx.strokeStyle=i%4?'#ff8b493b':'#ffdfaf7d';ctx.lineWidth=r*.04
       ctx.beginPath();ctx.ellipse(0,0,radius,radius*.14,0,0,tau);ctx.stroke()
     }
@@ -854,7 +865,15 @@ function render(dt){
     draw(illumination(),cinematic()?2:graphics.value==='eco'?.65:1)
     return
   }
-  if(world.moon)drawMoon(world.moon)
+  if(world.moon){
+    if(gravity.hidden)drawMoon(world.moon,ctx)
+    else{
+      const lens=gravity.getContext('2d')
+      lens.setTransform(gravity.width/w,0,0,gravity.height/h,0,0)
+      lens.clearRect(0,0,w,h)
+      drawMoon(world.moon,lens)
+    }
+  }
   if(trip?.sector==='ice'||trip?.sector==='giant'){
     for(let i=0;i<Math.floor(85*quality);i++){
       const a=i*2.4+world.time*.026,r=15+2.5*Math.sin(i*12.3)
@@ -983,6 +1002,7 @@ let last=performance.now(),acc=0
 function frame(now){
   requestAnimationFrame(frame)
   if(photo){last=now;return}
+  if(paintSky.update(now)&&!gravity.hidden)redraw=true
   if(mode==='review'){
     const snap=historyFrames[Math.floor((now-replayStart)*.015)]
     if(snap){world=snap;render(.067)}

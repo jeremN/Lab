@@ -14,9 +14,9 @@ export const skies={
   moon:{light:[.32,.27,.54],rock:[92,78,144],air:[175,166,255]},
   duel:{light:[.39,.162,.065],rock:[170,62,26],air:[255,165,102]}
 }
-export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false){
+export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,preview=false){
   const palette=skies[sector],{rock,air}=palette
-  const rand=random(seed),size=compact?960:1500
+  const rand=random(seed),size=preview?320:compact?960:1500
   const w=canvas.width=Math.round(size*Math.min(1,aspect))
   const h=canvas.height=Math.round(size*Math.min(1,1/aspect))
   const ctx=canvas.getContext('2d'),im=ctx.createImageData(w,h)
@@ -163,37 +163,89 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false)
   }
 }
 
-// Generate a sector only on entry or rotation, never during the animation loop.
+// A single visible sky also supplies the lens and the photo exporter.
+// Keep one snapshot only while fading. A superseding request starts from
+// the actual mix on screen, even during rotation or a rapid return trip.
 export function skyPainter(canvas){
-  let worker,revision=0,last=''
-  return (sector,seed,aspect,compact)=>{
+  const c=canvas.getContext('2d')
+  let worker,revision=0,last='',ready=false,from,target,start,elapsed,targetDuration
+  function cover(image){
+    const w=canvas.width,h=canvas.height,k=Math.max(w/image.width,h/image.height)
+    c.drawImage(image,(w-image.width*k)/2,(h-image.height*k)/2,image.width*k,image.height*k)
+  }
+  function stage(image,ms){
+    target=image
+    from=document.createElement('canvas')
+    from.width=canvas.width;from.height=canvas.height
+    from.getContext('2d').drawImage(canvas,0,0)
+    const ratio=Math.max(1,Math.max(from.width,from.height)/Math.max(image.width,image.height))
+    canvas.width=Math.round(image.width*ratio)
+    canvas.height=Math.round(image.height*ratio)
+    cover(from)
+    start=null;elapsed=0
+    targetDuration=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?180:ms
+  }
+  function update(now){
+    if(!target)return false
+    if(start!==null)elapsed+=Math.min(64,Math.max(0,now-start))
+    start=now
+    const t=Math.min(1,elapsed/targetDuration)
+    if(t<1){
+      cover(from)
+      c.globalAlpha=t*t*(3-2*t)
+      cover(target)
+      c.globalAlpha=1
+    }else{
+      canvas.width=target.width;canvas.height=target.height
+      c.drawImage(target,0,0)
+      target.close?.();target=from=null
+    }
+    return true
+  }
+  function paint(sector,seed,aspect,compact){
     const key=[sector,seed,Math.round(aspect*10),compact].join('/')
     if(last===key)return
     last=key
     const id=++revision,args=[sector,seed,aspect,compact]
     worker?.terminate()
-    const direct=()=>backdrop(canvas,...args)
+    target?.close?.()
+    target=from=null
+    function accept(image){
+      if(id!==revision){image.close?.();return}
+      if(!ready){
+        canvas.width=image.width;canvas.height=image.height
+        c.drawImage(image,0,0);image.close?.();ready=true
+      }else{
+        const remaining=target?targetDuration-elapsed:0
+        target?.close?.()
+        stage(image,Math.max(image.width<=320&&image.height<=320?850:460,remaining))
+      }
+    }
+    const direct=()=>{
+      const buffer=document.createElement('canvas')
+      backdrop(buffer,...args);accept(buffer)
+    }
     if(!globalThis.OffscreenCanvas||!import.meta.url.endsWith('/sky.js'))return direct()
     try{
       worker=new Worker(import.meta.url,{type:'module'})
       worker.onmessage=({data})=>{
-        if(id===revision){
-          canvas.width=data.width;canvas.height=data.height
-          canvas.getContext('2d').drawImage(data,0,0)
-          worker.terminate()
-        }
-        data.close()
+        accept(data.image)
+        if(id===revision&&data.final)worker.terminate()
       }
-      worker.onerror=()=>{if(id===revision)direct()}
+      worker.onerror=()=>{if(id===revision){worker.terminate();direct()}}
       worker.postMessage(args)
     }catch{direct()}
   }
+  paint.update=update
+  return paint
 }
 if(typeof document==='undefined'&&typeof self!=='undefined'){
   self.onmessage=({data})=>{
     const canvas=new OffscreenCanvas(1,1)
-    backdrop(canvas,...data)
-    const result=canvas.transferToImageBitmap()
-    self.postMessage(result,[result])
+    for(const preview of [true,false]){
+      backdrop(canvas,...data,preview)
+      const image=canvas.transferToImageBitmap()
+      self.postMessage({image,final:!preview},[image])
+    }
   }
 }
