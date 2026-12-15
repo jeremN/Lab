@@ -139,3 +139,58 @@ test('Le vol par défaut conserve la vitesse, le vol assisté ralentit',()=>{
   assert.ok(flight?g.player.vx<1:g.player.vx===2)
  }
 })
+
+import {chart,linkCode,fromLink,sectors} from '../labs/sillage/voyage.js'
+test('Atelier orbital, partage et bornes de la carte',()=>{
+ const o=chart({seed:5612,sector:'ice',density:17,traffic:6,marks:5})
+ assert.deepEqual(fromLink(linkCode(o)),o)
+ for(const hash of ['#carte=ice.0.2.3.4','#carte=moon.1.23.1.1','#carte=yard.1.4.99.2','#carte=x.1.2.3.4','#carte=ice.1.2.3.4.5'])assert.equal(fromLink(hash),undefined)
+ const create=()=>duel(o.seed,1,()=>{},'inertia','corvette',o)
+ const g=create()
+ assert.deepEqual(g.rocks,create().rocks)
+ assert.equal(g.rocks.length,17)
+ assert.equal(g.route.ships.length,6)
+ const x=g.rocks[1].x
+ for(let i=0;i<500;i++)g.step({...idle,fire:true},tick)
+ assert.equal(g.pulses.length,0)
+ assert.notEqual(g.rocks[1].x,x)
+ assert.equal(g.player.hp,g.player.maxHp)
+})
+for(const sector of Object.keys(sectors))test('Amarrage assisté de chaque coque · '+sector,()=>{
+ for(const kind of Object.keys(fleet))for(const flight of ['assist','inertia']){
+  const g=duel(6,0,()=>{},flight,kind,{sector,contract:true,seed:721})
+  for(let i=0;i<6000&&!g.route.done&&!g.route.failed;i++)
+   g.step({...idle,guide:true,launch:!g.recharge},tick)
+  assert.ok(g.route.done,kind+' '+flight)
+  assert.ok(g.route.relative<.95)
+  assert.equal(g.route.damage,0)
+ }
+})
+test('Il faut stabiliser la vitesse relative pour accoster',()=>{
+ const g=duel(7,0,()=>{},'inertia','tanker',{contract:true})
+ const r=g.route
+ Object.assign(g.player,{x:r.port.x,y:r.port.y,vx:3,vy:0})
+ r.update(1)
+ assert.equal(r.hold,0)
+ Object.assign(g.player,{vx:0,vy:r.port.vy})
+ r.update(.4);assert.ok(!r.done)
+ r.update(.3);assert.ok(r.done)
+})
+test('Fret fragile, expiration du relevé et récupération par les drones',()=>{
+ const make=kind=>duel(7,0,()=>{},'inertia',kind,{contract:true})
+ const g=make('tanker')
+ for(let i=0;i<3;i++){
+  Object.assign(g.player,{x:24.99,y:0,vx:7,flash:0})
+  g.step(idle,tick)
+ }
+ assert.equal(g.route.failed,'Cargaison perdue')
+ const c=make('corvette')
+ c.time=40;c.step(idle,tick)
+ assert.ok(c.route.failed)
+ const a=make('flagship')
+ Object.assign(a.player,{x:a.route.next.x,y:a.route.next.y})
+ for(let i=0;i<40;i++)a.step(idle,tick)
+ assert.equal(a.route.index,0)
+ for(let i=0;i<40;i++)a.step({...idle,launch:i===0},tick)
+ assert.equal(a.route.index,1)
+})

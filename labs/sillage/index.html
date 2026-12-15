@@ -23,14 +23,43 @@
 <div id="inspect"><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
 <label id="pilotOption" hidden>Pilotage <select id="pilot"><option value="thumb">Pouce libre</option><option value="direct">Sur la coque</option><option value="stick">Manche fixe</option></select></label>
 <label id="autoOption" hidden><input type="checkbox" id="autoPulse" checked> Pulse au toucher</label>
+<label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
+<label id="leftOption" hidden><input type="checkbox" id="left"> Gaucher</label>
 <label>Vol <select id="flight"><option value="inertia">Inertiel</option><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
 <label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
+<div id="expedition"><button id="explore">Vol libre</button> <button id="contracts">Traversée</button></div>
+<button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
 </section>
+<dialog id="map">
+<button id="closeMap" aria-label="Fermer">×</button>
+<small id="leg"></small>
+<h2 id="mapTitle"></h2>
+<canvas id="atlas" width="640" height="180"></canvas>
+<div id="planner">
+<label>Vaisseau <select id="vessel"></select></label>
+<label>Vol <select id="motor"><option value="inertia">Inertiel</option><option value="assist">Assisté</option></select></label>
+<label>Départ <select id="zone"><option value="yard">Chantier naval</option><option value="ice">Anneau de glace</option><option value="moon">Ombre de Nacre</option></select></label>
+<details><summary>Atelier orbital</summary>
+<label>Graine <input type="number" id="seed" min="1" max="999999" value="721"></label>
+<label>Roches <input type="number" id="density" min="0" max="22" value="14"></label>
+<label>Trafic <input type="number" id="traffic" min="0" max="6" value="3"></label>
+<label id="marksOption">Balises <input type="number" id="marks" min="0" max="5" value="3"></label>
+<button id="share">Copier le lien du secteur</button><input id="url" readonly hidden aria-label="Lien du secteur">
+</details>
+</div>
+<p id="brief"></p>
+<label><input id="record" type="checkbox"> Relecture de l’arrivée</label>
+<div id="routes"><button id="short">Lune · raccourci</button><button id="repair">Docks · réparation</button></div>
+<button id="depart">Décoller</button> <button id="resumeTrip" hidden>Continuer</button>
+<button id="hangar" hidden>Inspecter la coque</button>
+<button id="replay" hidden>Revoir</button>
+</dialog>
+<button id="photo" hidden>Photo</button>
 <output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
 <button id="swarm" hidden>Drones</button>

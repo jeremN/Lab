@@ -1,0 +1,121 @@
+import {chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
+
+export function navigation($,depart,home,review){
+  const modal=$('map'),key='sillage-crossing'
+  let plan,save,arrived=false
+  const mission={
+    tanker:'Livre au quai mobile à moins de 0,95 u/s de vitesse relative. Trois chocs violents détruisent le fret.',
+    frigate:'Ralentis sous 2,8 u/s à chaque balise pour attendre ton convoi. Rejoins ensuite le quai.',
+    flagship:'Approche chaque capsule et lance tes drones. Reviens ensuite au quai.',
+    corvette:'Scanne les trois balises en moins de 40 secondes, puis rejoins le quai.'
+  }
+  $('vessel').innerHTML=$('hull').innerHTML
+  try{
+    const s=JSON.parse(localStorage.getItem(key))
+    if(s&&Object.hasOwn(jobs,s.kind)&&Array.isArray(s.path)&&s.path.length>0&&s.path.length<3&&s.path.every(x=>Object.hasOwn(sectors,x))&&[0,1,2].includes(s.damage)){
+      save={...chart(s),contract:true,kind:s.kind,path:s.path,damage:s.damage,flight:s.flight==='assist'?'assist':'inertia'}
+    }
+  }catch{}
+  function plot(path){
+    const c=$('atlas').getContext('2d')
+    c.clearRect(0,0,640,180)
+    c.font='19px system-ui';c.textAlign='center'
+    for(let i=0;i<3;i++){
+      const x=105+215*i,y=i===1?52:90
+      if(i){
+        c.strokeStyle='#679aaa';c.setLineDash([6,7])
+        c.beginPath();c.moveTo(x-193,142-y);c.lineTo(x-23,y);c.stroke()
+      }
+      c.fillStyle=path[i]?'#93ebff':'#44687e'
+      c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.fill()
+      c.fillText(sectors[path[i]]||'Escale '+(i+1),x,y+49)
+    }
+  }
+  function update(){
+    const settings=chart({seed:+$('seed').value,sector:$('zone').value,density:+$('density').value,traffic:+$('traffic').value,marks:+$('marks').value})
+    Object.assign(plan,settings,{kind:$('vessel').value,flight:$('motor').value})
+    $('mapTitle').textContent=plan.contract?jobs[plan.kind]:'Vol libre'
+    $('brief').textContent=(plan.contract?mission[plan.kind]+' Maintiens Guide ou G pour piloter avec assistance.':'Explore sans rival. Les balises sont facultatives. Maintiens Guide pour rejoindre la prochaine cible.')+(plan.sector==='moon'?' Gravité lunaire active.':'')
+    $('url').hidden=true
+    for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
+    plot([plan.sector])
+  }
+  function open(contract,preset=chart()){
+    arrived=false
+    plan={contract,path:[],damage:0}
+    $('vessel').value=contract?'tanker':$('hull').value
+    $('motor').value=$('flight').value==='assist'?'assist':'inertia'
+    $('zone').value=preset.sector
+    for(const k of ['seed','density','marks','traffic'])$(k).value=preset[k]
+    $('leg').textContent=contract?'Traversée · trois escales':'Atelier orbital'
+    $('marksOption').hidden=contract
+    $('atlas').hidden=!contract
+    $('hangar').hidden=$('routes').hidden=$('replay').hidden=true
+    $('planner').hidden=$('depart').hidden=false
+    $('depart').textContent='Décoller'
+    $('resumeTrip').hidden=!contract||!save
+    update();modal.showModal()
+  }
+  function go(sector){
+    modal.close()
+    if(sector){
+      plan.sector=sector
+      if(sector==='yard')plan.damage=0
+    }
+    depart({...plan,seed:(plan.seed-1+plan.path.length)%999999+1,record:$('record').checked})
+  }
+  function arrival(route,canReview,resuming=false){
+    arrived=true
+    const failed=route.failed
+    if(!failed&&!resuming){
+      plan.path.push(plan.sector);plan.damage=route.damage
+      if(plan.contract){
+        save=plan.path.length<3?structuredClone(plan):null
+        try{localStorage.setItem(key,JSON.stringify(save))}catch{}
+      }
+    }
+    const choose=plan.contract&&!failed&&plan.path.length<3
+    $('leg').textContent=sectors[plan.sector]+' · '+plan.seed
+    $('mapTitle').textContent=failed||(choose?'À quai · '+plan.path.length+'/3':plan.contract?'Traversée accomplie':'Amarrage réussi')
+    $('planner').hidden=$('resumeTrip').hidden=true
+    $('routes').hidden=!choose
+    $('depart').hidden=choose
+    $('depart').textContent=failed?'Réessayer':'Rejouer'
+    $('atlas').hidden=!plan.contract
+    $('hangar').hidden=!canReview&&!route.port
+    $('replay').hidden=!canReview
+    $('brief').textContent=failed?'Repars du début de cette étape.':choose?'Choisis ta route. La lune rapproche le quai sous gravité. Les docks réparent le fret.':plan.path.map(x=>sectors[x]).join(' → ')
+    plot(plan.path)
+    modal.showModal()
+  }
+  $('planner').onchange=update
+  $('depart').onclick=()=>{
+    if(!arrived)update()
+    else if(plan.path.length===3||!plan.contract){
+      plan.sector=plan.path[0];plan.path=[];plan.damage=0
+    }
+    go()
+  }
+  $('resumeTrip').onclick=()=>{
+    plan=structuredClone(save)
+    plan.sector=plan.path.at(-1)
+    arrival({damage:plan.damage},false,true)
+  }
+  $('short').onclick=()=>go('moon')
+  $('repair').onclick=()=>go('yard')
+  $('explore').onclick=()=>open(false)
+  $('contracts').onclick=()=>open(true)
+  $('closeMap').onclick=()=>{modal.close();if(arrived)home()}
+  modal.oncancel=()=>{if(arrived)home()}
+  $('replay').onclick=()=>{modal.close();review(()=>modal.showModal())}
+  $('share').onclick=async()=>{
+    update()
+    const url=new URL(location.href)
+    url.hash=linkCode(plan)
+    $('url').value=url.href;$('url').hidden=false
+    try{await navigator.clipboard.writeText(url.href)}catch{$('url').select()}
+  }
+  const preset=fromLink(location.hash)
+  if(preset)open(false,preset)
+  return arrival
+}

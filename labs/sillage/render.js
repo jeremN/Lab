@@ -89,7 +89,12 @@ export async function renderer(canvas, fallback, forceGL=false){
     const adapter=await navigator.gpu.requestAdapter()
     if(adapter){
       const device=await adapter.requestDevice()
-      device.lost.then(fallback);device.onuncapturederror=e=>console.warn(e.error.message)
+      device.lost.then(()=>{
+        const recover=()=>{if(canvas.isConnected)fallback()}
+        if(document.hidden)document.addEventListener('visibilitychange',recover,{once:true})
+        else recover()
+      })
+      device.onuncapturederror=e=>console.warn(e.error.message)
       canvas.gpu=adapter;const ctx=canvas.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat()
       const module=device.createShaderModule({code:wgsl})
       const pipeline=device.createRenderPipeline({layout:'auto',
@@ -474,7 +479,27 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
       panel(-.47,0,.727,.017,.012,.01,warm)
     }
   }
-  const builders={frigate,tanker,corvette,flagship,drone}
+  function station(){
+    loft(0,0,[[-1.85,.22,.21],[-1.6,.41,.42],[1.6,.41,.42],[1.85,.22,.21]],steel)
+    for(const side of [-1,1]){
+      panel(side*1.3,0,.1,.32,.49,.43,silver)
+      for(const row of [-1,1]){
+        panel(side*1.3,row*.78,0,.12,.43,.09,steel)
+        for(let i=0;i<5;i++){
+          panel(side*1.3,row*(.73+i*.19),0,.76,.089,.045,[37,75,126])
+          panel(side*1.3,row*(.73+i*.19),.05,.74,.009,.01,silver)
+        }
+        panel(side*1.3,row*1.65,0,.78,.024,.05,warm)
+      }
+    }
+    for(let i=-4;i<=4;i++){
+      panel(i*.24,0,.34,.19,.3,.11,i%2?silver:coal)
+      panel(i*.24,0,.46,.12,.16,.02,lamp)
+    }
+    panel(0,0,.6,.51,.28,.14,steel)
+    panel(0,0,.75,.44,.23,.024,warm)
+  }
+  const builders={station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
@@ -523,7 +548,7 @@ function occlusion(points,faces){
   }
 }
 
-export function model(mesh,x,y,angle,r,w,h,tilt=.57){
+export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false){
   const {points:p,faces,projected:v}=mesh
   const ca=Math.cos(tilt-.57),sa=Math.sin(tilt-.57)
   const c=Math.cos(angle),s=Math.sin(angle),up=Math.cos(tilt),forward=Math.sin(tilt)
@@ -543,7 +568,7 @@ export function model(mesh,x,y,angle,r,w,h,tilt=.57){
     for(let j=i;j<i+3;j++){
       const k=faces[j]*10,m=faces[j]*6
       data[count++]=v[m];data[count++]=v[m+1];data[count++]=v[m+2]
-      data[count++]=p[k+6];data[count++]=p[k+7];data[count++]=p[k+8]
+      data[count++]=p[k+6]*(ice?.65:1);data[count++]=p[k+7]*(ice?1.55:1);data[count++]=p[k+8]*(ice?2.45:1)
       const lit=p[k+9]?0:1
       data[count++]=v[m+3]*lit;data[count++]=v[m+4]*lit;data[count++]=v[m+5]*lit
       data[count++]=p[k];data[count++]=p[k+1];data[count++]=p[k+2]

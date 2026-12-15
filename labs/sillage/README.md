@@ -1,4 +1,6 @@
-# Sillage · Duel orbital
+# Sillage · Duel et traversées
+
+[Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
 Ouvre [le jeu](index.html) depuis le serveur du Lab. Les impacts déplacent les astéroïdes et en détachent des éclats qui dérivent quelques secondes. L’arc supérieur indique la recharge de l’esquive. Esquive juste avant le contact pour renvoyer une impulsion au rival.
 
@@ -27,6 +29,6 @@ En vol inertiel et orbital, les points indiquent 1,5 seconde de dérive sans pou
 
 Dans **Réglages** ou en pause, glisse horizontalement pour faire pivoter le vaisseau, verticalement pour l’incliner. **Voir le rival** affiche l’autre coque et **Zoom +** agrandit la vue. Les couleurs s’appliquent à ton vaisseau.
 
-Les deux modèles ont une géométrie allégée pendant le duel. L’inspection ajoute les conduites, passerelles, nervures de moteur et marquages. Les reliefs des roches et de la lune sont générés localement. Les petits fragments de roche sont décoratifs.
+Les vaisseaux ont une géométrie allégée pendant le duel. L’inspection ajoute les conduites, passerelles, nervures de moteur et marquages. Les reliefs des roches et de la lune sont générés localement. Les petits fragments de roche sont décoratifs.
 
-[Consulter la feuille de route proposée](CAP.md)
+[Consulter les six chantiers et les commandes de voyage](CAP.md)

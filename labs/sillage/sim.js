@@ -1,3 +1,4 @@
+import {voyage} from './voyage.js'
 import {random} from './render.js'
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const createPilot=(s)=>({x:-s*8,y:s*4,vx:0,vy:0,a:s>0?-.46:Math.PI-.46,hp:5,charge:1,cd:0,guard:0,flash:0})
@@ -75,6 +76,9 @@ function fracture(state,o,b,rand){
 function escort(state,launch,dt,event){
  const {player:p,drones}=state
  state.recharge=Math.max(0,state.recharge-dt)
+ if(launch&&state.route&&drones.some(d=>d.age>1&&d.age<4)){
+  for(const d of drones)d.age=Math.max(4.09,d.age)
+ }
  if(launch&&!state.recharge){
   state.recharge=12
   for(let i=0;i<8;i++)drones.push({age:-Math.floor(i/2)*.15,side:i%2?1:-1,index:i})
@@ -98,8 +102,8 @@ function escort(state,launch,dt,event){
   d.x=x;d.y=y
  }
 }
-export function duel(seed,level,event,flight='inertia',kind='frigate'){
-  const inertial=flight!=='assist'
+export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null){
+  const inertial=flight!=='assist'||trip?.sector==='moon'
   const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
   Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
   Object.assign(bot,fleet.frigate,{maxHp:5,span:.51})
@@ -110,7 +114,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate'){
     if(rocks.every(o=>dist(o,p)>o.r+p.r+1.6)&&dist(player,p)>6&&dist(bot,p)>6)rocks.push(p)
   }
   rocks.forEach((o,i)=>Object.assign(o,{vx:0,vy:0,spin:i*2.31,rate:.03,meshId:i,hp:Math.ceil(o.r*1.6),flash:0}))
-  const moon=flight==='orbit'?{x:-1,y:-4.6,r:2.28,mu:178}:null
+  const moon=(trip?trip.sector==='moon':flight==='orbit')?{x:-1,y:trip?-9:-4.6,r:2.28,mu:178}:null
   if(moon){
     rocks.push(moon)
     for(const p of [player,bot]){
@@ -119,6 +123,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate'){
     }
   }
   const state={player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  if(trip)state.route=voyage(state,trip)
   bot.cd=1.2
   function move(p,other,x,y,fire,dash,angle,dt,brake=false){
     const d=Math.max(1,Math.hypot(x,y))
@@ -153,12 +158,13 @@ export function duel(seed,level,event,flight='inertia',kind='frigate'){
     }
     p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
     for(const o of [...rocks,other,{x:0,y:0,r:-26}]){
+      if(trip&&o===bot)continue
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
       const overlap=o.r<0?25-l:(o.r||1.1*other.size)+1.08*p.size-l
       if(o.r<0?overlap>=0:overlap<=0)continue
       p.x+=dx*overlap;p.y+=dy*overlap
       const speed=(p.vx-(o.vx||0))*dx+(p.vy-(o.vy||0))*dy
-      if(speed*overlap<0){p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
+      if(speed*overlap<0){state.route?.impact(Math.abs(speed));p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(fire&&p.cd<=0){
       p.cd=p===player?.54:1.55-level*.28+rand()*.32
@@ -171,6 +177,13 @@ export function duel(seed,level,event,flight='inertia',kind='frigate'){
     if(!player.hp||!bot.hp)return
     state.time+=dt
     advanceRocks(state,dt)
+    if(trip){
+      const {x,y,a}=state.route.steer(input)
+      move(player,bot,x,y,false,input.dash,a,dt,input.brake)
+      if(kind==='flagship')escort(state,input.launch,dt,event)
+      state.route.update(dt)
+      return
+    }
     const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
     const evasive=level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
@@ -217,8 +230,8 @@ export function dragCommand(grip,p,screenX,screenY,scale,orbital,dash){
 
 // A floating stick lives in screen coordinates. Slide its origin on overtravel
 // so reversing direction never requires dragging back across the screen.
-export function thumbCommand(grip,x,y){
-  const radius=40,dead=5
+export function thumbCommand(grip,x,y,radius=40){
+  const dead=5
   const dx=x-grip.startX,dy=y-grip.startY,d=Math.hypot(dx,dy)
   if(d<=dead)return {x:0,y:0}
   if(d>radius){
