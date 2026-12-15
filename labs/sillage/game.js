@@ -1,3 +1,4 @@
+import {cometField,cometY,dustAxis} from './comets.js'
 import {navigation} from './navigation.js'
 import {renderer,model,ship,rock,random} from './render.js'
 import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
@@ -455,12 +456,14 @@ function drawMoon(m){
   model(lunarSurface,x,y,.3+clock*.01,r,w,h)
 }
 function forecast(m,p){
-  const q={...p}
+  const q={...p},comets=world.route?.sector==='comet'?world.route.objects:null
   ctx.fillStyle=blue
-  for(let i=9;i<=180&&(q.vx||q.vy||m);i+=9){
+  for(let i=9;i<=180&&(q.vx||q.vy||m||comets);i+=9){
     if(m)for(let j=0;j<9;j++)drift(q,m,1/120)
     else drift(q,null,9/120)
-    const hit=o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08*p.size
+    const t=world.time+i/120
+    if(comets)cometField(comets,q,t,9/120)
+    const hit=o=>Math.hypot(o.x-q.x,(comets?cometY(o,t):o.y)-q.y)<o.r+1.08*p.size
     if(Math.hypot(q.x,q.y)>25||world.rocks.some(hit)||world.route?.contacts.some(hit))break
     ctx.globalAlpha=1-i/200
     ctx.beginPath();ctx.arc(X(q.x),Y(q.y),1.65,0,tau);ctx.fill()
@@ -472,22 +475,70 @@ function forecast(m,p){
   if($('telemetry').textContent!==message)$('telemetry').textContent=message
 }
 let cometTail
+const nuclei=[]
 function makeTail(){
-  const canvas=document.createElement('canvas')
-  canvas.width=288;canvas.height=512
-  const c=canvas.getContext('2d'),noise=random(73)
-  for(let i=0;i<220;i++){
-    const t=i/220,x=160-t*74+(noise()-.5)*t*52,y=42+t*468,r=11+t*67
+  const sprite=document.createElement('canvas')
+  sprite.width=512;sprite.height=512
+  const c=sprite.getContext('2d'),noise=random(73)
+  c.globalCompositeOperation='lighter'
+  // Integrate translucent dust and ion layers once for the distant plume.
+  for(const ions of [false,true])for(let i=0;i<320;i++){
+    const t=i/320,d=t*11
+    const x=400+32*(ions?-d:dustAxis(d))+(noise()-.5)*(ions?4:24)*t
+    const y=48+32*d,r=ions?6+t*12:24+t*54
     const haze=c.createRadialGradient(x,y,0,x,y,r)
-    haze.addColorStop(0,'#88ffef');haze.addColorStop(.4,'#31cdea85');haze.addColorStop(1,'#52b9ff00')
-    c.globalAlpha=.46*(1-t)**2;c.fillStyle=haze;c.fillRect(x-r,y-r,2*r,2*r)
+    haze.addColorStop(0,ions?'#65caff':'#ffe6c1')
+    haze.addColorStop(.38,ions?'#408bfe99':'#d7c4a188')
+    haze.addColorStop(1,'#426fde00')
+    c.globalAlpha=(ions?.18:.048)*(1-t)**1.4
+    c.fillStyle=haze;c.fillRect(x-r,y-r,2*r,2*r)
   }
-  for(let i=0;i<180;i++){
-    const t=noise(),x=160-t*74+(noise()-.5)*(20+t*122)
-    c.globalAlpha=noise()*(1-t)*.65;c.fillStyle='#cef7f5'
-    c.fillRect(x,42+t*465,noise()*2,noise()*4)
+  return sprite
+}
+function drawComets(route){
+  const p=world.player,detail=cinematic()?180:quality<.76?24:72
+  const thrustX=p.tx??0,thrustY=p.ty??0
+  cometTail??=makeTail()
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(const o of route.objects){
+    const x=X(o.x),y=Y(o.y),radius=scale*o.r
+    if(x<-4*scale||x>w+13*scale||y>h+4*scale||y<-scale*13)continue
+    ctx.drawImage(cometTail,x-12.5*scale,y-1.5*scale*.84,16*scale,16*scale*.84)
+    const lod=cinematic()?4:quality<.76?2:3
+    nuclei[lod]??=rock(lod,false,true)
+    model(nuclei[lod],x,y,o.a,radius,w,h)
+    // A soft outer corona leaves the nucleus itself in shadow.
+    const halo=ctx.createRadialGradient(x,y,0,x,y,scale*4.2)
+    halo.addColorStop(0,'#5deaff00');halo.addColorStop(o.r/4.2,'#94ecff68')
+    halo.addColorStop(.45,'#78bbff23');halo.addColorStop(1,'#548aed00')
+    ctx.fillStyle=halo;ctx.fillRect(x-4.2*scale,y-4.2*scale,8.4*scale,8.4*scale)
+    const jx=Math.cos(o.a),jy=Math.sin(o.a)
+    const jet=ctx.createLinearGradient(x,y,x+3*scale*jx,y+3*scale*.84*jy)
+    jet.addColorStop(0,'#d3fdffbb');jet.addColorStop(1,'#5bbfff00')
+    for(let i=-3;i<=3;i++){
+      const a=o.a+i*.046
+      line(x+radius*jx*.88,y+radius*jy*.74,x+scale*3*Math.cos(a),y+scale*2.52*Math.sin(a),jet,Math.max(1,scale*.048))
+    }
+    for(let i=0;i<detail;i++){
+      const f=(i*.618034+world.time*(.17+.022*(i%6)))%1
+      const depth=Math.sin(i*37+o.index),d=f*10.8
+      let u=o.x+dustAxis(d)+depth*(.8+.115*d),v=o.y+d
+      if(i%3===0){
+        const a=o.a-f*2.4+depth*.23,l=o.r+f*4
+        u=o.x+Math.cos(a)*l;v=o.y+Math.sin(a)*l
+      }
+      const dx=u-p.x,dy=v-p.y
+      const blast=Math.max(0,-dx*thrustX-dy*thrustY)*Math.exp(-.4*(dx*dx+dy*dy))
+      u-=blast*thrustX*1.6;v-=blast*thrustY*1.6
+      const size=Math.max(.65,scale*(.026+.015*depth))
+      ctx.globalAlpha=(1-f)*.77
+      ctx.fillStyle=i%3?'#ffe9c3':'#abecff'
+      ctx.fillRect(X(u),Y(v),size,size)
+    }
+    ctx.globalAlpha=1
   }
-  return canvas
+  ctx.restore()
 }
 function drawFrontier(r){
   if(r.sector==='wreck'){
@@ -503,19 +554,7 @@ function drawFrontier(r){
       glow(X(s.x),Y(s.y),scale*.39,s.safe?'#80ffad':'#ffb865')
     }
   }else if(r.sector==='comet'){
-    for(const o of r.objects){
-      const x=X(o.x),y=Y(o.y)
-      if(x<-scale||x>w+scale*4||y>h+scale||y<-scale*12)continue
-      // The soft coma fans out as the dust cools. Bake one sprite and
-      // reuse it for every crossing without accumulating gradients per frame.
-      cometTail??=makeTail()
-      ctx.save()
-      ctx.globalCompositeOperation='lighter'
-      ctx.drawImage(cometTail,x-5*scale,y-.84*scale,9*scale,12*scale*.84)
-      ctx.restore()
-      model(fragments[0],x,y,world.time*.2,scale*.29,w,h,.57,true)
-      glow(x,y,scale*1.21,'#93fff1')
-    }
+    drawComets(r)
   }else if(r.sector==='relay'){
     for(const o of r.objects){
       const x=X(o.x),c=o.active?'#ff785f':'#65ffbc'
@@ -549,15 +588,15 @@ function drawRoute(r,p){
   for(const [i,o] of r.targets.entries()){
     if(i<r.index)continue
     const x=X(o.x),y=Y(o.y),active=t===o
-    if(!o.port){
+    if(!o.port&&!o.sample){
       model(tug,x,y,Math.PI/2,scale*.27,w,h)
       glow(x,y,scale*.55,active?'#ffbf6a':blue)
     }
-    if(!photo)ring(x,y,scale*(o.port?1.55:2),0,tau,active?'#ffd18c':'#a3ebff77',active?2:1)
+    if(!photo)ring(x,y,scale*(o.port?1.55:o.sample?1.07:2),0,tau,active?'#ffd18c':'#a3ebff77',active?2:1)
   }
   if(photo)return
   const x=X(t.x),y=Y(t.y)
-  if(r.hold)ring(x,y,scale*1.76,0,tau*Math.min(1,r.hold/.65),'#7fffd5',4)
+  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.sample?3:.65)),'#7fffd5',4)
   const tx=Math.max(26,Math.min(w-26,x)),ty=Math.max(h<550?82:130,Math.min(h-100,y))
   ctx.save()
   ctx.setLineDash([3,8]);line(X(p.x),Y(p.y),tx,ty,'#ffe0a25e',1)
@@ -566,11 +605,15 @@ function drawRoute(r,p){
     ctx.save();ctx.translate(tx,ty);ctx.rotate(Math.atan2(y-ty,x-tx))
     ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-5,-6);ctx.lineTo(-5,6);ctx.fill();ctx.restore()
   }
-  ctx.fillText(t.port?'QUAI':String(r.index+1),tx,ty-10)
+  if(t.sample&&Math.hypot(X(p.x)-tx,Y(p.y)-ty)<1.6*scale){
+    ctx.shadowColor="#00151e";ctx.shadowBlur=4
+    ctx.fillText("ÉOS",Math.min(w-26,tx+1.6*scale),ty-10)
+  }else ctx.fillText(t.port?'QUAI':t.sample?'ÉOS':String(r.index+1),tx,ty-10)
   ctx.restore()
 }
 function routeStatus(r){
   const n=r.targets.length-1
+  if(r.next.sample)return 'Éos · '+Math.floor(r.hold*100/3)+' % · Δv '+r.relative.toFixed(2)+' / 1,15'
   if(r.survivors.length&&!r.next.port)return 'Vesta · '+r.saved+'/3 sauvés · '+Math.max(0,Math.ceil(r.next.deadline-world.time))+' s'
   if(r.next.port)return 'Quai · Δv '+r.relative.toFixed(1)+' / 0,95'+(r.job==='tanker'?' · Fret '+(3-r.damage)+'/3':'')
   if(r.job==='corvette')return 'Scan '+(r.index+1)+'/3 · '+Math.ceil(40-world.time)+' s'
@@ -589,7 +632,7 @@ function render(dt){
     cy=p.y+Math.max(-3,Math.min(3,cy-p.y))
   }
   top=h*(menu?(h<550?.32:.37):touch?.45:.5)
-  const target=trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
+  const target=world.route?.next.sample&&cinematic()?Math.min(w/10,h/10):trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
   scale+=(target-scale)*f
   ctx.clearRect(0,0,w,h)
   if(!$('settings').hidden){
@@ -684,6 +727,12 @@ function render(dt){
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')
   }
   draw(illumination(),cinematic()?2:quality)
+  if(world.route?.density>.01){
+    ctx.save()
+    ctx.globalAlpha=world.route.density*.23
+    ctx.fillStyle='#bad6dd';ctx.fillRect(0,0,w,h)
+    ctx.restore()
+  }
   if(trip&&world.moon){
     const m=world.moon
     const shadowY=m.y+10*Math.sin(world.time*.22)

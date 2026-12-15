@@ -41,6 +41,10 @@ export function navigation($,depart,home,review){
     if(phenomena[plan.sector])$('brief').textContent=phenomena[plan.sector]+' '+$('brief').textContent
     if(plan.sector==='wreck'&&plan.kind==='frigate'&&plan.contract)
       $('brief').textContent='SOS à Vesta. Rejoins les trois navettes avant la fin de leurs réserves. Ralentis sous 2,8 u/s à chaque signal. Si une navette manque, le convoi doit rejoindre les docks.'
+    if(plan.sector==='comet'&&plan.kind==='corvette'&&plan.contract){
+      $('mapTitle').textContent='Prélèvement · Éos'
+      $('brief').textContent='Reste 3 s dans la zone dorée, à moins de 1,15 u/s de vitesse relative. Rapporte la poussière au quai. Maintiens Guide ou G pour synchroniser ta vitesse.'
+    }
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
     plot([plan.sector])
@@ -132,6 +136,11 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
+  if(location.hash==='#eos'){
+    open(true,chart({sector:'comet'}))
+    $('vessel').value='corvette'
+    update()
+  }
   if(location.hash==='#vesta'){
     open(true,chart({sector:'wreck'}))
     $('vessel').value='frigate'

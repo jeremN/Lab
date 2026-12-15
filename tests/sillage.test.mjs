@@ -252,3 +252,47 @@ test('La queue d’une comète modifie la vitesse et les relais laissent une acc
  r.player.vx=0;r.time=3;r.step(idle,tick)
  assert.equal(r.player.vx,0)
 })
+
+import {cometField,dustAxis} from '../labs/sillage/comets.js'
+test('Comet gravity is local, symmetric and finite at the nucleus',()=>{
+ const field=[{x:0,phase:32,speed:3,spin:1,mu:.86}]
+ function drift(x){
+  const p={x,y:0,a:0,vx:0,vy:0,drive:1,size:1}
+  cometField(field,p,0,tick)
+  return p.vx
+ }
+ assert.ok(drift(5)<drift(9)&&drift(9)<0)
+ assert.equal(drift(-5),-drift(5))
+ assert.equal(drift(17),0)
+ assert.ok(Number.isFinite(drift(0)))
+})
+test('Dust drag increases when the ship presents its broadside',()=>{
+ const field=[{x:0,phase:32,speed:3,spin:1,mu:.86}]
+ function drift(a){
+  const p={x:dustAxis(5),y:5,a,vx:5,vy:0,drive:1,size:1}
+  assert.ok(cometField(field,p,0,tick)>.17)
+  return p.vx
+ }
+ assert.ok(drift(Math.PI/2)<drift(0))
+})
+test('Éos pauses sampling at excess speed, resumes and requires docking',()=>{
+ const g=duel(6,0,()=>{},'inertia','corvette',{sector:'comet',contract:true,seed:721})
+ const r=g.route
+ for(let i=0;i<1500&&r.hold<.5;i++)g.step({...idle,guide:true},tick)
+ const sampled=r.hold
+ assert.ok(sampled>=.5)
+ g.player.vx+=3
+ g.step(idle,tick)
+ assert.equal(r.hold,sampled)
+ for(let i=0;i<1500&&!r.index;i++)g.step({...idle,guide:true},tick)
+ assert.equal(r.index,1)
+ assert.equal(r.done,false)
+ for(let i=0;i<3000&&!r.done;i++)g.step({...idle,guide:true},tick)
+ assert.ok(r.done)
+})
+test('Éos expires if the sampling window is missed',()=>{
+ const g=duel(6,0,()=>{},'inertia','corvette',{sector:'comet',contract:true,seed:721})
+ g.time=17
+ g.step(idle,tick)
+ assert.equal(g.route.failed,'Comète hors de portée')
+})

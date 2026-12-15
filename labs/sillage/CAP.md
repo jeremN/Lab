@@ -26,7 +26,8 @@ Dans **Traversée**, la coque détermine le contrat de chaque étape.
 
 | Coque | Contrat | Condition |
 |---|---|---|
-| Corvette | Cartographie | Franchir les trois balises en moins de 40 secondes, puis rejoindre le quai |
+| Corvette | Cartographie hors du secteur des comètes | Franchir les trois balises en moins de 40 secondes, puis rejoindre le quai |
+| Corvette | Éos dans Pluie de comètes | Suivre la cible dorée pendant trois secondes cumulées à moins de 1,15 u/s de vitesse relative avant son départ, puis revenir au quai |
 | Tanker | Livraison fragile | Accoster avant trois chocs violents |
 | Frégate | Escorte | Ralentir sous 2,8 unités par seconde à chaque balise et attendre le convoi |
 | Amiral | Sauvetage | Rejoindre chaque capsule avec des drones déployés, puis rentrer au port |
@@ -48,3 +49,9 @@ Dans **Vol libre → Atelier orbital**, change la graine, les roches (0 à 22), 
 ## Vérifications restantes
 
 Le détail de la coque et la densité des particules s’adaptent au temps de rendu. La simulation tourne à pas fixe, indépendamment du rendu. Il reste à mesurer dix minutes de vol sur téléphones physiques et à évaluer la lisibilité du guidage en conditions réelles.
+
+### Vol près des comètes
+
+Le noyau attire légèrement la coque. Cette attraction est amplifiée pour rester perceptible à l’échelle du jeu. La traînée bleue indique la direction opposée à la lumière. La poussière beige suit une courbe et entraîne le vaisseau selon sa vitesse relative et la surface exposée. Présente la proue au flux pour limiter la dérive. Les jets tournent avec le noyau.
+
+La quantité de particules affichées varie avec le profil graphique. Le calcul des forces reste identique.

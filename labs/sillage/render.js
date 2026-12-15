@@ -268,7 +268,7 @@ export function random(seed){
 const rng=random(729)
 // Indexed displaced spheres with shared normals across all octants.
 // Negative red selects the mineral shader. The moon uses the same surface.
-export function rock(detail,moon=false){
+export function rock(detail,moon=false,comet=false){
   const n=moon?48:2**(detail+1),phase=rng()*60
   const points=new Float32Array((n+1)*n*2*10),faces=new Uint32Array((n-1)*n*12)
   const stretch=moon?1:.75+rng()*.26
@@ -288,6 +288,7 @@ export function rock(detail,moon=false){
       const d=((a-x)**2+(b-y)**2+(c-z)**2)/(r*r)
       if(d<1.6)h+=r*(.09*Math.exp(-15*(d-.9)**2)-.27*Math.max(0,1-d))
     }
+    if(comet)h*=.71+.36*Math.abs(x)+.09*Math.sin(x*6+z*2)
     return h
   }
   let f=0
@@ -302,6 +303,12 @@ export function rock(detail,moon=false){
       points[k+6]=-(moon?.35:.54)*tone
       points[k+7]=.49*tone
       points[k+8]=(moon?.64:.44)*tone
+      if(comet){
+        const ice=Math.max(0,Math.sin(9*x+6*z)*Math.cos(8*y-5*x)+.22*Math.sin(21*z)-.43)
+        points[k+6]=-(.19+ice*.63)*tone
+        points[k+7]=(.205+ice*.92)*tone
+        points[k+8]=(.235+ice)*tone
+      }
       if(j===0)continue
       const next=j*2*n+(i+1)%(2*n)
       if(j<n){faces[f++]=id-2*n;faces[f++]=id;faces[f++]=next}

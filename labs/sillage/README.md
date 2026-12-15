@@ -2,6 +2,8 @@
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
+[Prélèvement sur Éos](./index.html#eos) · En corvette, reste trois secondes cumulées dans la zone dorée avec une vitesse relative inférieure à 1,15 u/s. Ramène ensuite le prélèvement au quai. Maintiens **Guide** ou **G** pour synchroniser ta trajectoire.
+
 Ouvre [le jeu](index.html) depuis le serveur du Lab. Les impacts déplacent les astéroïdes et en détachent des éclats qui dérivent quelques secondes. L’arc supérieur indique la recharge de l’esquive. Esquive juste avant le contact pour renvoyer une impulsion au rival.
 
 - ZQSD, WASD ou flèches pour piloter, souris pour orienter, clic maintenu pour émettre des impulsions. Espace pour esquiver et Échap pour la pause.

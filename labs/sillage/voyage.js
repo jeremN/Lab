@@ -1,3 +1,4 @@
+import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
 
 export const sectors={ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
@@ -6,7 +7,7 @@ export const phenomena={
   comet:'Les queues des comètes dévient le vaisseau. Traverse-les de biais.',
   relay:'Les relais repoussent les vaisseaux pendant deux secondes. Traverse au vert.'
 }
-function frontier(sector,seed){
+function frontier(sector,seed,science){
   const rand=random(seed+781)
   const objects=[],contacts=[]
   if(sector==='wreck'){
@@ -18,7 +19,13 @@ function frontier(sector,seed){
       for(const d of [-1,0,1])contacts.push({x:x+d*r*Math.cos(a),y:y+d*r*Math.sin(a),r:r*.73})
     }
   }else if(sector==='comet'){
-    for(let i=0;i<6;i++)objects.push({x:i*6-13,phase:rand()*8-4,speed:2.7+rand()*1.45})
+    for(let i=0;i<6;i++){
+      const target=science&&i===2,r=target?.98:.47+rand()*.32
+      const speed=target?1.85:2.7+rand()*1.45
+      const o={x:i*6-13,phase:target?23:(31+rand()*8-4+i*12)%64,
+        speed,vy:-speed,vx:0,r,mu:.86*r**3,spin:.44+rand()*.75,index:i}
+      objects.push(o);contacts.push(o)
+    }
   }else if(sector==='relay'){
     for(const x of [-4,3]){
       objects.push({x,phase:x<0?0:2})
@@ -28,13 +35,7 @@ function frontier(sector,seed){
   function advance(t,p,dt){
     for(const o of objects){
       if(sector==='comet'){
-        o.y=22-((t*o.speed+21+o.phase+(o.x+13)*2)%44)
-        const tail=p.y-o.y
-        if(tail>=0&&tail<11){
-          const dx=p.x-o.x+tail*.21
-          const force=Math.max(0,1-Math.abs(dx)/(1+tail*.11))*(1-tail/11)
-          p.vx-=dt*2.7*force;p.vy+=dt*4*force
-        }
+        o.y=cometY(o,t);o.a=jetAngle(o,t)
       }else if(sector==='relay'){
         o.active=(t+o.phase)%6<2
         if(o.active&&p.y>-3.6&&p.y<8.5&&Math.abs(p.x-o.x)<1.6)
@@ -64,11 +65,13 @@ export function voyage(world,options){
   const {player:p,rocks,moon,kind}=world
   const {seed,sector,traffic,density,marks}=chart(options)
   const rand=random(seed),job=options.contract?kind:null
-  const count=job==='tanker'?0:job?3:marks
+  const science=sector==='comet'&&job==='corvette'
+  const count=science?1:job==='tanker'?0:job?3:marks
   const port={port:true,x:sector==='moon'?5:10,y:1,vx:0,vy:0}
   const targets=Array.from({length:count},(_,i)=>({
     x:-7+(port.x+5)*(i+1)/(count+1),y:(i%2?5:0)+rand()*1.4,vx:0,vy:0
   }))
+  if(science)targets[0].sample=true
   targets.push(port)
   const ships=Array.from({length:traffic},(_,i)=>({phase:rand()*6.28,lane:i%2?8+i:-10-i}))
   const rescue=sector==='wreck'&&job==='frigate'
@@ -77,8 +80,8 @@ export function voyage(world,options){
     return {x:q.x,y:q.y,a:rand()*6.28}
   }):[]
   const convoy=job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
-  const {objects,contacts,advance}=frontier(sector,seed)
-  const route={survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
+  const {objects,contacts,advance}=frontier(sector,seed,science)
+  const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
     get next(){return targets[this.index]},update,steer,impact}
   // Keep the approach corridor clear at launch. Only the ice field drifts.
   const background=rocks.filter(o=>o!==moon)
@@ -125,6 +128,13 @@ export function voyage(world,options){
   function update(dt){
     const time=world.time
     advance(time,p,dt)
+    if(sector==='comet'){
+      route.density=cometField(objects,p,time,dt)
+      if(science){
+        const o=objects[2],q=targets[0]
+        q.x=o.x-.85;q.y=o.y+2.35;q.vy=o.vy
+      }
+    }
     port.y=1+2*Math.sin(time*.39);port.vy=.78*Math.cos(time*.39)
     for(const s of ships){
       const a=s.phase+time*.13
@@ -156,6 +166,13 @@ export function voyage(world,options){
     }
     route.relative=Math.hypot(p.vx-t.vx,p.vy-t.vy)
     if(route.done)return
+    if(t.sample){
+      // Three seconds of cumulative exposure in the sampling zone.
+      if(t.y< -20){route.failed='Comète hors de portée';return}
+      if(distance(p,t)<1.07&&route.relative<1.15&&route.density>.17)route.hold+=dt
+      if(route.hold>=3){route.index++;route.hold=0}
+      return
+    }
     if(job==='corvette'&&!t.port&&time>=40)route.failed='Balises dans l’ombre'
     if(route.failed)return
     const near=distance(p,t)<(t.port?1.55:2)
