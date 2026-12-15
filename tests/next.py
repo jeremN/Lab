@@ -26,6 +26,24 @@ def two_fingers(t):
     cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
     cdp.detach()
 
+def place(t,kind,items,angle):
+    t.select_option('#gpuTool',kind)
+    before=t.evaluate(items+'.length')
+    t.mouse.move(442,330)
+    t.mouse.down()
+    t.mouse.move(504,383,steps=4)
+    assert t.evaluate("!!document.querySelector('#placementGuide polygon')")
+    assert t.evaluate(items+'.length')==before
+    t.mouse.up()
+    assert not t.evaluate("document.querySelector('#placementGuide')")
+    assert t.evaluate(items+'.length')==before+1
+    assert t.evaluate(f"Math.abs({items}.at(-1).{angle})>.01")
+    t.evaluate("document.querySelector('#gpuUndo').click()")
+    assert t.evaluate(items+'.length')==before
+    two_fingers(t)
+    assert t.evaluate(items+'.length')==before
+    assert not t.evaluate("document.querySelector('#placementGuide')")
+
 def trace(t,kind,changed,restored):
     t.select_option('#gpuTool',kind)
     t.mouse.move(368,354)
@@ -67,6 +85,7 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            place(t,'Maison','state.items','a')
             E("window.initialPaths=state.items.length")
             trace(t,'Chemin',"state.items.length===initialPaths+1&&state.items.at(-1).points.length>2","state.items.length===initialPaths")
             E('window.oldTime=state.time;window.oldCycle=state.cycle;state.cycle=true')
@@ -164,6 +183,7 @@ with sync_playwright() as p:
             assert E("objects.length===1")
             E("document.querySelector('#gpuUndo').click()")
             assert E("objects.length===0")
+            place(t,'stairs','objects','angle')
             E("window.startGround=heights.slice()")
             trace(t,'add',"heights.some((h,i)=>h>startGround[i])","heights.every((h,i)=>h===startGround[i])")
             E("window.startTick=ticks;tick(2000)")

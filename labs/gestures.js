@@ -1,12 +1,12 @@
 'use strict'
 // Keep a point on the horizontal working plane under the gesture's centre.
-function mapGestures(canvas,project,move,orbit,draws,commit,cancel){
+function mapGestures(canvas,project,move,orbit,draws,commit,cancel,begin){
  const active=new Map(),ns='http://www.w3.org/2000/svg'
  const overlay=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline')
  overlay.id='strokePreview';overlay.setAttribute('aria-hidden','true')
  overlay.append(line);canvas.after(overlay)
- let start=null,path=[],multi=false
- function clear(){start=null;path=[];line.removeAttribute('points')}
+ let guide=null,start=null,path=[],multi=false
+ function clear(){guide?.clear();guide=null;start=null;path=[];line.removeAttribute('points')}
  function pair(){
   const [a,b]=active.values(),dx=b.clientX-a.clientX,dy=b.clientY-a.clientY
   return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,r:Math.max(14,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx)}
@@ -29,7 +29,10 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel){
   active.set(e.pointerId,e)
   if(active.size>1){multi=true;clear();cancel();return}
   start=e
-  if(draws()&&!e.shiftKey&&e.button===0)append(e)
+  if(!e.shiftKey&&e.button===0){
+   if(draws())append(e)
+   else guide=begin?.(overlay,e)
+  }
  }
  canvas.onpointermove=e=>{
   const prev=active.get(e.pointerId)
@@ -38,6 +41,7 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel){
   active.set(e.pointerId,e)
   if(old){transform(old,pair());return}
   if(multi||!start)return
+  if(guide){guide.update(e);return}
   if(path.length){append(e);return}
   if(start.shiftKey||start.button!==0){
    const a=project(prev.clientX,prev.clientY),b=project(e.clientX,e.clientY)
@@ -55,8 +59,10 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel){
   if(valid&&path.length)append(e)
   const samples=valid&&path.length>1?path:null
   const tap=valid&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<=7
+  const placement=valid&&guide
   release(e)
-  if(samples||tap)commit(e,samples)
+  if(placement)placement.finish(e)
+  else if(samples||tap)commit(e,samples)
  }
  canvas.onwheel=e=>{
   e.preventDefault()

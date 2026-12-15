@@ -218,11 +218,15 @@ const gpuView=(()=>{
     const select=$('#gpuTool'),rotate=$('#gpuRotate')
     const draws=()=> (beach?['dig','add','tamp']:['Chemin','Pavés','Ruisseau']).includes(select.value)
     select.value='Caméra';rotate.hidden=true;rotate.innerHTML=rotate.querySelector('svg').outerHTML+'0°'
-    rotate.onclick=()=>{rotation=(rotation+30)%360;rotate.innerHTML=rotate.querySelector('svg').outerHTML+rotation+'°'}
+    function setRotation(deg){
+     rotation=(deg%360+360)%360
+     rotate.innerHTML=rotate.querySelector('svg').outerHTML+Math.round(rotation)%360+'°'
+    }
+    rotate.onclick=()=>setRotation(rotation+30)
     select.onchange=()=>{
      chosen=null
      rotate.hidden=draws()||['Caméra','wave','Retirer','Déplacer','Mouton','Arbre'].includes(select.value)
-     status.textContent=draws()?'Glisse pour tracer':select.value==='Caméra'?'Deux doigts pour déplacer':'Touche le sol'
+     status.textContent=draws()?'Glisse pour tracer':select.value==='Caméra'?'Deux doigts pour déplacer':rotate.hidden?'Touche le sol':'Glisse pour orienter'
     }
     function history(back){
      chosen=null
@@ -263,11 +267,25 @@ const gpuView=(()=>{
      }
      revise=true;status.textContent='Tracé terminé'
     }
-    session.cleanup=mapGestures(screen,(x,y)=>pointAt(x,y,true),move,orbit,draws,commit,()=>{chosen=null})
-    function commit(e,samples){
+    function begin(overlay,e){
+     const kind=select.value
+     if(!['Maison','Tour','tower','wall','gate','stairs'].includes(kind))return
+     const origin=pointAt(e.clientX,e.clientY)
+     if(!origin)return
+     const valid=(x,z)=>beach?abs(x)<=7.95&&abs(z)<=7.95-sea.margin*step:abs(x)<=18&&abs(z)<=18&&inside(x,z)
+     return placementGuide(overlay,view,origin,e,kind,beach?size:1,rotation*Math.PI/180,valid,(point,a)=>{
+      if(kind!==select.value)return
+      if(!point){status.textContent='Trop près du bord';return}
+      setRotation(a*180/Math.PI)
+      commit(e,null,point)
+      status.textContent='Glisse pour orienter'
+     })
+    }
+    session.cleanup=mapGestures(screen,(x,y)=>pointAt(x,y,true),move,orbit,draws,commit,()=>{chosen=null},begin)
+    function commit(e,samples,anchor){
      if(draws()){stroke(samples||[e]);return}
      if(select.value==='Caméra')return
-     const point=pointAt(e.clientX,e.clientY)
+     const point=anchor||pointAt(e.clientX,e.clientY)
      if(!point)return
      if(beach){
       const {x,z}=point,k=select.value

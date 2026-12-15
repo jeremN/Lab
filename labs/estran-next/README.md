@@ -1,4 +1,4 @@
-# Estran Next 2.1 · Atelier des courants
+# Estran Next 2.2 · Atelier des courants
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -35,6 +35,8 @@ Les scènes qui utilisent les sources ou les conduites du solveur basculent sur 
 **Ma plage → Atelier WebGPU** conserve la simulation active si le jeu tourne. Choisis un outil et touche le terrain pour creuser, ajouter, tasser, placer des tours, des murs ou des arches, ou déclencher une vague. La rotation et l’annulation sont disponibles. La vue native reprend la profondeur et le courant du solveur. Ferme-la pour retrouver tous les effets du rendu WebGL.
 
 Dans l’atelier WebGPU, glisse avec deux doigts pour déplacer la carte, pince pour zoomer autour du milieu du geste et pivote pour tourner. À la souris, déplace la carte avec le bouton droit ou Maj + glisser. La molette zoome autour du pointeur. Avec **Caméra**, un doigt ou le bouton gauche fait tourner la vue.
+
+Maintiens le doigt pour voir le gabarit de la construction, puis glisse pour la tourner autour du point de départ. Le contour devient rouge si la pièce dépasse du terrain. Relâche pour poser ou ajoute un deuxième doigt pour annuler. Une tape réutilise la dernière orientation. À la souris, maintiens Maj après le début du geste pour tourner par pas de 15°. Sur Estran, la flèche de l’escalier indique la montée.
 
 Avec **Creuser**, **Ajouter** ou **Tasser**, touche un point ou dessine directement sur la plage. Le trait en pointillés est validé au relâchement. Pose un deuxième doigt pour abandonner le trait et naviguer. **Annuler** et **Rétablir** agissent sur un geste entier.
 
