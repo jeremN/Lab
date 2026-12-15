@@ -20,13 +20,15 @@
 <h1 id="title">Duel orbital</h1>
 <p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
 <div id="settings" hidden>
+<label>Vol <select id="flight"><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
 <label>Coque <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
 </section>
+<output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
-<div id="controls" hidden><div id="stick"><i></i></div><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
+<div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script type="module" src="game.js"></script>
 </body></html>

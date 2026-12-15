@@ -28,3 +28,24 @@ test('A duel can end and stops updating',()=>{
  assert.equal(end,g.time)
  assert.ok(dist(g.player,g.bot)>2)
 })
+
+import {drift} from '../labs/sillage/sim.js'
+test('La dérive conserve la vitesse sans gravité ni poussée',()=>{
+ const p={x:1,y:2,vx:4,vy:-2}
+ drift(p,{x:0,y:0,r:1,mu:0},.5)
+ assert.deepEqual(p,{x:3,y:1,vx:4,vy:-2})
+})
+test('Une orbite circulaire reste stable pendant une révolution',()=>{
+ const m={x:0,y:0,r:2,mu:160},p={x:10,y:0,vx:0,vy:4}
+ for(let i=0;i<1885;i++)drift(p,m,1/120)
+ assert.ok(dist(p,{x:10,y:0})<.03)
+})
+test('Freinage actif et prévision de la dérive',()=>{
+ const g=duel(6,1,()=>{},true),q={...g.player}
+ drift(q,g.moon,1/120);g.step(idle,1/120)
+ assert.ok(dist(q,g.player)<1e-8)
+ const speed=()=>Math.hypot(g.player.vx,g.player.vy)
+ const before=speed()
+ for(let i=0;i<20;i++)g.step({...idle,brake:true},1/120)
+ assert.ok(speed()<before)
+})

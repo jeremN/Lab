@@ -50,3 +50,20 @@ header{bottom:auto;pointer-events:none}
 header a,nav{pointer-events:auto}
 #sky{object-fit:cover}
 #start:after{content:'›';font-size:18px}
+#telemetry{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;color:#ceefff;font:12px monospace;white-space:pre;background:#04101fbd;padding:9px 14px;border-radius:20px;pointer-events:none}
+#controls #brake{position:absolute;right:6vw;bottom:122px;width:74px;height:48px;border-radius:17px}
+@media(pointer:coarse){#telemetry{bottom:auto;top:88px}}
+@media(max-height:550px){
+ #controls #brake{bottom:102px}
+ section:has(#settings:not([hidden])){padding:10px}
+ section:has(#settings:not([hidden])) :is(h1,small){display:none}
+ #settings{margin-bottom:5px}
+}
+#settings label{display:inline-flex;align-items:center}
+body:has(#settings:not([hidden])) #fx{cursor:grab!important}
+body:has(#settings:not([hidden])) #fx:active{cursor:grabbing!important}
+@media(max-width:500px){
+ #settings{margin-bottom:10px;font-size:13px}
+ #settings select{padding:7px 4px}
+ section:has(#settings:not([hidden])) small{display:none}
+}

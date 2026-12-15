@@ -1,7 +1,14 @@
 import {random} from './render.js'
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const pilot=(s)=>({x:-s*8,y:s*4,vx:0,vy:0,a:s>0?-.46:Math.PI-.46,hp:5,charge:1,cd:0,guard:0,flash:0})
-export function duel(seed,level,event){
+// Dimensionless arena units. The same integrator drives the flight forecast.
+export function drift(p,moon,dt,ax=0,ay=0){
+  const dx=moon.x-p.x,dy=moon.y-p.y
+  const factor=moon.mu/Math.max(moon.r,Math.hypot(dx,dy))**3
+  p.vx+=(dx*factor+ax)*dt;p.vy+=(dy*factor+ay)*dt
+  p.x+=p.vx*dt;p.y+=p.vy*dt
+}
+export function duel(seed,level,event,orbital=false){
   const rand=random(seed),player=pilot(1),bot=pilot(-1)
   const rocks=[[-14,-5,2.7],[15,5,3],[-1,-10,2],[3,11,1.8]].map(([x,y,r])=>({x,y,r}))
   for(let i=0;i<140&&rocks.length<22;i++){
@@ -9,9 +16,17 @@ export function duel(seed,level,event){
     const p={x:l*Math.cos(a),y:l*Math.sin(a),r:.55+rand()*2.2}
     if(rocks.every(o=>dist(o,p)>o.r+p.r+1.6)&&dist(player,p)>6&&dist(bot,p)>6)rocks.push(p)
   }
-  const state={player,bot,rocks,pulses:[],time:0,slow:0,step}
+  const moon=orbital?{x:-1,y:-4.6,r:2.28,mu:178}:null
+  if(moon){
+    rocks.push(moon)
+    for(const p of [player,bot]){
+      const l=dist(p,moon),rate=Math.sqrt(moon.mu/l**3)
+      p.vx=-(p.y-moon.y)*rate;p.vy=(p.x-moon.x)*rate
+    }
+  }
+  const state={player,bot,moon,rocks,pulses:[],time:0,slow:0,step}
   bot.cd=1.2
-  function move(p,other,x,y,fire,dash,angle,dt){
+  function move(p,other,x,y,fire,dash,angle,dt,brake=false){
     const d=Math.max(1,Math.hypot(x,y))
     x/=d;y/=d
     const delta=angle-p.a
@@ -20,12 +35,23 @@ export function duel(seed,level,event){
     p.charge=Math.min(1,p.charge+dt*.49);p.cd-=dt
     if(dash&&p.charge>=1){
       if(!x&&!y){x=-Math.sin(p.a);y=Math.cos(p.a)}
-      p.vx=x*21;p.vy=y*21;p.guard=.27;p.charge=0
+      if(moon){p.vx+=x*5.4;p.vy+=y*5.4}
+      else {p.vx=x*21;p.vy=y*21}
+      p.guard=.27;p.charge=0
       event('dash',p)
     }
-    const drag=Math.exp(-dt*3.1)
-    p.vx=p.vx*drag+x*dt*22;p.vy=p.vy*drag+y*dt*22
-    p.x+=p.vx*dt;p.y+=p.vy*dt
+    if(moon){
+      if(brake){
+        const speed=Math.max(11*dt,Math.hypot(p.vx,p.vy))
+        x=-p.vx/speed;y=-p.vy/speed
+      }
+      drift(p,moon,dt,x*11,y*11)
+    }else{
+      const drag=Math.exp(-dt*3.1)
+      p.vx=p.vx*drag+x*dt*22;p.vy=p.vy*drag+y*dt*22
+      p.x+=p.vx*dt;p.y+=p.vy*dt
+    }
+    p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
     for(const o of [...rocks,other,{x:0,y:0,r:-26}]){
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
       const overlap=o.r<0?25-l:(o.r||1.1)+1.08-l
@@ -47,8 +73,10 @@ export function duel(seed,level,event){
     const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
     const evasive=level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
-    move(bot,player,(dx*approach-dy*orbit)/d,(dy*approach+dx*orbit)/d,true,evasive,Math.atan2(dy,dx)+Math.sin(state.time*4)*(.12-level*.055),dt)
-    move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy,-dx),dt)
+    const damping=moon ? .15 : 0
+    const lead=moon?d/(15+level*2):0
+    move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
+    move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-bot.vy*(moon?d/24:0),-dx-bot.vx*(moon?d/24:0)),dt,input.brake)
     state.pulses=state.pulses.filter(b=>{
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false

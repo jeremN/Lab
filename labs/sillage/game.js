@@ -1,5 +1,5 @@
 import {renderer,model,ship,rock,random} from './render.js'
-import {duel} from './sim.js'
+import {duel,drift} from './sim.js'
 import {backdrop} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
@@ -14,8 +14,9 @@ backdrop($('sky'))
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 const keys=new Set(),input={x:0,y:0},joystick={x:0,y:0}
 let w,h,dpr,scale,cx,cy,top,mode='intro',world,mouse,clock=0,parry=0,particles=[],audio
+let inspectionAngle=-.56,turn=null
 let blue,hero,red='#ff835e',quality=1,samples=0,sampleTime=0
-const rival=ship([255,95,34]),rocks=Array.from({length:22},(_,i)=>rock(i<4?4:3))
+const rival=ship([255,95,34],true),rocks=Array.from({length:22},(_,i)=>rock(i<4?4:3))
 const rand=random(723)
 const debris=Array.from({length:160},()=>({x:rand()*60-30,y:rand()*46-23,r:.04+.24*rand()**3,mesh:rock(1)}))
 const tau=Math.PI*2
@@ -47,13 +48,14 @@ function effect(type,p){
     particles.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.2+rand()*.45,color:type==='dash'||type==='parry'?blue:'#ffba64'})
   }
 }
+const orbital=()=>$('flight').value==='orbit'
 function reset(){
-  world=duel(Date.now(),Number($('level').value),effect)
+  world=duel(Date.now(),Number($('level').value),effect,orbital())
   particles=[];parry=0;cx=cy=0;scale=0
 }
 reset()
 function clear(){
-  keys.clear();input.dash=input.fire=false;mouse=null
+  turn=null;keys.clear();input.dash=input.fire=input.braking=false;mouse=null
   joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''
 }
 function screen(next){
@@ -68,12 +70,21 @@ function screen(next){
   $('title').textContent=paused?'En pause':mode==='end'?(world.player.hp?'Victoire':'Défaite'):'Duel orbital'
   $('start').textContent=paused?'Reprendre':mode==='end'?'Rejouer':'Lancer le duel'
   $('info').textContent=touch?'Pilote à gauche. Maintiens Pulse pour viser automatiquement. Esquive juste avant le contact.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
-  $('level').disabled=paused
+  $('level').disabled=$('flight').disabled=paused
+  $('brake').hidden=$('telemetry').hidden=!run||!world.moon
+  if(orbital())flightTip()
   canvas.style.cursor=run?'crosshair':'default'
+}
+function flightTip(){
+  $('info').textContent='La poussée change ta vitesse. Les points indiquent ta dérive sous gravité. '+(touch?'Maintiens Freiner pour ralentir.':'Maintiens Maj pour freiner.')
+}
+$('flight').onchange=()=>{
+  if(orbital())flightTip()
+  else $('info').textContent='Freinage automatique dès que tu relâches les commandes.'
 }
 screen('intro')
 $('setup').onclick=()=>{
-  $('settings').hidden=!$('settings').hidden
+  redraw=true;$('settings').hidden=!$('settings').hidden
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
 $('start').onclick=()=>{
@@ -106,12 +117,24 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)input.dash=true}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-canvas.onpointermove=e=>{if(e.pointerType==='mouse')mouse=e}
+canvas.onpointermove=e=>{
+  if(turn?.id===e.pointerId){
+    inspectionAngle=turn.angle+(e.clientX-turn.x)*tau/w
+    redraw=true
+  }else if(e.pointerType==='mouse')mouse=e
+}
 function hold(el,start,stop){
   el.onpointerdown=e=>{if(mode==='run'){el.setPointerCapture(e.pointerId);start(e)}}
   el.onlostpointercapture=stop
 }
 hold(canvas,e=>{if(e.pointerType==='mouse'){mouse=e;input.fire=true}},()=>input.fire=false)
+hold($('brake'),()=>input.braking=true,()=>input.braking=false)
+canvas.addEventListener('pointerdown',e=>{
+  if($('settings').hidden)return
+  turn={id:e.pointerId,x:e.clientX,angle:inspectionAngle}
+  canvas.setPointerCapture(e.pointerId)
+})
+canvas.addEventListener('lostpointercapture',()=>turn=null)
 hold($('fire'),()=>{mouse=null;input.fire=true},()=>input.fire=false)
 $('dash').onpointerdown=()=>input.dash=true
 function steer(e){
@@ -128,6 +151,7 @@ function step(dt){
   input.y=joystick.y+key('KeyS','ArrowDown')-key('KeyW','KeyZ','ArrowUp')
   const p=world.player
   input.angle=mouse?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
+  input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
   world.step({...input,fire:input.fire||keys.has('KeyF')},dt)
   input.dash=false
   for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
@@ -150,18 +174,61 @@ function hud(p,c){
   ctx.shadowColor=c;ctx.shadowBlur=9
   for(let i=0;i<5;i++){
     const a=.31+i*.5
-    ring(x,y,r*1.95,a,a+.44,i<p.hp?c:c+'33',Math.max(2,r*.07))
+    ring(x,y,r*2.08,a,a+.44,i<p.hp?c:c+'33',Math.max(2,r*.07))
   }
-  ring(x,y,r*1.95,3.43,6,c+'44',1)
-  ring(x,y,r*1.95,3.43,3.43+p.charge*2.57,c,1.6)
+  ring(x,y,r*2.08,3.43,6,c+'44',1)
+  ring(x,y,r*2.08,3.43,3.43+p.charge*2.57,c,1.6)
   if(p.guard||p.flash)ring(x,y,r*2.35,0,tau,p.guard?'#ffffff':red,4)
   ctx.shadowBlur=0
-  for(const s of [-1,1]){
-    const a=x+r*(-1.45*co-s*.57*si),b=y+r*((-1.45*si+s*.57*co)*.84-.1)
-    const len=r*(.58+.1*Math.hypot(p.vx,p.vy)+.09*Math.sin(clock*31))
-    line(a,b,a-len*co,b-len*si*.84,c+'85',r*.12)
-    glow(a,b,r*.44,c)
+  if(p.thrust>.05){
+    const lateral=-p.tx*si+p.ty*co,forward=p.tx*co+p.ty*si
+    const jet=(u,v,du,dv)=>{
+      const a=x+r*(u*co-v*si),b=y+r*.84*(u*si+v*co)
+      line(a,b,a+r*(du*co-dv*si),b+r*.84*(du*si+dv*co),'#ccfaffaa',Math.max(1,r*.047))
+      glow(a,b,r*.17,'#88dcff')
+    }
+    if(Math.abs(lateral)>.1)for(const u of [-.9,.61])jet(u,-Math.sign(lateral)*(u<0?.65:.31),0,-lateral*.41)
+    if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward*.45,v)
   }
+  for(const s of [-1,1]){
+    const span=p===world.player?.38:.51
+    const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
+    const len=r*(.27+.92*Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+.07*Math.sin(clock*31)+(p.guard?.85:0))
+    const plume=ctx.createLinearGradient(a,b,a-len*co,b-len*si*.84)
+    plume.addColorStop(0,'#eaffff');plume.addColorStop(.24,c+'bf');plume.addColorStop(1,c+'00')
+    line(a,b,a-len*co,b-len*si*.84,plume,r*.18)
+    line(a,b,a-len*co,b-len*si*.84,plume,r*.07)
+    glow(a,b,r*.33,c)
+  }
+}
+function gravityView(m,p){
+  const x=X(m.x),y=Y(m.y),r=m.r*scale
+  const halo=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.5)
+  halo.addColorStop(0,'#62bfff80');halo.addColorStop(1,'#52b9ff00')
+  ctx.fillStyle=halo;ctx.fillRect(x-2*r,y-2*r,r*4,r*4)
+  const lit=ctx.createRadialGradient(x+r*.71,y-r*.66,r*.04,x+r*.48,y-r*.48,r*1.45)
+  for(const [t,col] of [[0,'#d4f7ff'],[.27,'#689bb4'],[.52,'#28435e'],[.69,'#0c182b'],[1,'#040b14']])lit.addColorStop(t,col)
+  ctx.beginPath();ctx.ellipse(x,y,r,r*.84,0,0,tau);ctx.fillStyle=lit;ctx.fill()
+  ctx.save();ctx.clip()
+  for(let i=0;i<38;i++){
+    const a=2.4*i,l=.13*Math.sqrt(i)*r
+    ring(x+l*Math.cos(a),y+l*Math.sin(a),(.04+.027*Math.sin(i))*r,0,tau,'#b1daff25',1.3)
+  }
+  ctx.restore()
+  const q={...p}
+  ctx.fillStyle=blue
+  for(let i=1;i<=180;i++){
+    drift(q,m,1/120)
+    if(i%9)continue
+    if(Math.hypot(q.x,q.y)>25||world.rocks.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08))break
+    ctx.globalAlpha=1-i/200
+    ctx.beginPath();ctx.arc(X(q.x),Y(q.y),1.65,0,tau);ctx.fill()
+  }
+  ctx.globalAlpha=1
+  const speed=Math.hypot(p.vx,p.vy).toFixed(1)
+  const force=Math.round((p.thrust||0)*100)
+  const message=speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
+  if($('telemetry').textContent!==message)$('telemetry').textContent=message
 }
 function render(dt){
   const {player:p,bot:b}=world,menu=mode==='intro'
@@ -171,10 +238,30 @@ function render(dt){
   const target=menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
   scale+=(target-scale)*f
   ctx.clearRect(0,0,w,h)
+  if(!$('settings').hidden){
+    const radius=Math.min(w/4.55,h*.164)
+    const a=inspectionAngle,x=w*.5,y=h*(h<540?.2:.29)
+    model(hero,x,y,a,radius,w,h)
+    for(const side of [-.38,0,.38]){
+      const dx=side?-1.66:-1.6
+      glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*.84*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),blue)
+    }
+    draw()
+    return
+  }
+  if(world.moon)gravityView(world.moon,p)
   ring(X(0),Y(0),26*scale,0,tau,'#b3edff66',2)
   for(const [i,o] of [...world.rocks,...debris].entries()){
+    if(o===world.moon)continue
     const x=X(o.x),y=Y(o.y),r=o.r*scale
     if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue
+    if(!o.mesh){
+      const shade=ctx.createLinearGradient(x,y,x-3*r,y+3*r)
+      shade.addColorStop(0,'#01071689');shade.addColorStop(1,'#01071600')
+      ctx.fillStyle=shade;ctx.beginPath()
+      ctx.moveTo(x-r*.66,y-r*.66);ctx.lineTo(x+r*.66,y+r*.66)
+      ctx.lineTo(x-3*r,y+4.4*r);ctx.lineTo(x-4.4*r,y+3*r);ctx.fill()
+    }
     model(o.mesh||rocks[i],x,y,clock*.03+i*2.31,r,w,h)
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
@@ -205,7 +292,7 @@ let last=performance.now(),acc=0
 function frame(now){
   requestAnimationFrame(frame)
   if(document.hidden||(!redraw&&(mode==='pause'||mode==='end'))){last=now;return}
-  if(mode==='intro'&&!redraw&&now-last<33)return
+  if(!redraw&&((mode==='intro'&&now-last<33)||!$('settings').hidden))return
   const dt=Math.min(.1,(now-last)/1000);last=now
   if(mode==='run'){
     sampleTime+=dt
