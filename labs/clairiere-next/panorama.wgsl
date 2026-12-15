@@ -35,7 +35,7 @@ fn vertexOf(i:Input,mode:u32)->Surface{
                     i.b.xyz*(i.n.y/max(1e-8,dot(i.b.xyz,i.b.xyz)))+
                     i.c.xyz*(i.n.z/max(1e-8,dot(i.c.xyz,i.c.xyz))));
  o.color=vec4f(i.rgb*i.tint.rgb,i.tint.a);o.uv=i.uv;
- if mode==1u{p.y= -p.y;}
+ if mode==1u{p.y=select(0.,2.*frame.lens.w,frame.ambient.w<0.)-p.y;}
  if mode==2u{o.clip=frame.sun*p;}else{o.clip=frame.view*p;}
  o.clip.z=.5*(o.clip.z+o.clip.w);
  return o;
@@ -64,6 +64,11 @@ fn shade(i:Surface)->vec4f{
   base=mix(base,vec3f(.64,.42,.217),smoothstep(.15,.83,detail.b)*.89);
   base*=.67+.33*detail.r;
  }
+ if i.color.w==0.{
+  let grain=sin(i.world.y*113.+i.world.x*13.+sin(i.world.z*8.)*3.);
+  let knot=sin(dot(i.world,vec3f(2.4,6.1,1.5)));
+  base*=1.+grain*.076*(1.-smoothstep(.17,.48,base.r))+.038*knot;
+ }
  if i.color.w==4.{return vec4f(mix(vec3f(1.,.61,.14),vec3f(.13,.21,.23),smoothstep(.1,.8,sun.w)),1.);}
  if i.color.w==5.{base=vec3f(.12,.48,.51);}
  let c=base*(max(ambient,vec3f(.05))+vec3f(1.05,.82,.59)*direct);
@@ -71,7 +76,7 @@ fn shade(i:Surface)->vec4f{
 }
 @fragment fn paint(i:Surface)->@location(0) vec4f{return shade(i);}
 @fragment fn reflection(i:Surface)->@location(0) vec4f{
- if i.world.y<.0{discard;}
+ if i.world.y<select(0.,frame.lens.w,frame.ambient.w<0.){discard;}
  return shade(i);
 }
 @vertex fn fullscreen(@builtin(vertex_index) n:u32)->@builtin(position) vec4f{
@@ -104,7 +109,28 @@ fn depth(p:vec2f)->f32{
   axis=vec2f(-.737*axis.x-.675*axis.y,.675*axis.x-.737*axis.y);
  }
  col=mix(col,sum/max(.01,weight),clamp(.19+radius,.0,.98))*(1.-ao*.043);
- if world.y<0.&&z<.9999{
+ if frame.ambient.w<0. {
+  let ray=(frame.inverseView*vec4f(0.,0.,1.,0.)).xyz;
+  let hit=world-ray*((world.y-frame.lens.w)/ray.y);
+  let loc=clamp((world.xz+8.)*10.,vec2f(0.),vec2f(160.));
+  let wet=textureSampleLevel(contacts,smoothTex,(loc+.5)/512.,0.);
+  let shore=select(wet.r,1.,z>.9999);
+  let t=frame.lens.x;
+  let drift=sin(2.4*hit.z+1.6*hit.x+t*.63)+.7*cos(3.2*hit.x-t);
+  let r=sin(8.*hit.x+4.2*hit.z-t*2.7+sin(7.*hit.z+t)+drift*2.3);
+  let q=cos(11.*hit.z-6.1*hit.x+1.6*t+r*.82-drift);
+  let tr=sin(dot(hit.xz,vec2f(-3.,12.))+t*.72+q);
+  let net=exp(-6.*abs(r+q));
+  let ripples=vec2f(r+tr,q)*.006;
+  let image=textureSampleLevel(mirror,smoothTex,st+ripples,0.).rgb;
+  var pool=mix(vec3f(.061,.73,.68),vec3f(.014,.215,.39),smoothstep(.05,.94,shore));
+  pool+=vec3f(.018,.024,.02)*(q+.58*r)+vec3f(.145,.21,.17)*net*(1.-shore);
+  let crest=wet.g*(.52+.37*q)+wet.b*net*.51;
+  pool=mix(pool,image,.12+.065*r);
+  pool+=vec3f(.62,.86,1.)*pow(max(0.,r*q),13.)*.39*smoothstep(.15,1.3,drift);
+  let clear=mix(col,pool,smoothstep(.0,.48,shore)*.94);
+  col=mix(clear,vec3f(.92,.99,.96),clamp(crest,0.,.89)*smoothstep(.0,.046,shore));
+ }else if world.y<0.&&z<.9999{
   let wave=sin(17.*world.x+4.*world.z+frame.lens.x*1.8);
   let ray=(frame.inverseView*vec4f(0.,0.,1.,0.)).xyz;
   let hit=world-ray*(world.y/ray.y);
@@ -113,7 +139,20 @@ fn depth(p:vec2f)->f32{
   col=mix(col,vec3f(.029,.34,.33),smoothstep(0.,.65,-world.y));
   col=mix(col,image,.34)+vec3f(.021*wave);
  }
- col+=beams*frame.lens.w*vec3f(.024,.017,.007);
+ if frame.ambient.w>=0.{
+  col+=beams*frame.lens.w*vec3f(.024,.017,.007);
+  if frame.ambient.w==1.{col=mix(col,vec3f(.83,.83,.76),smoothstep(.14,.41,z)*.62);}
+  if frame.ambient.w==3.{
+   let flake=st*vec2f(40.,27.)+vec2f(.53*sin(frame.lens.x+st.y*6.),-frame.lens.x*1.6);
+   let seed=fract(sin(dot(floor(flake),vec2f(19.2,73.12)))*4531.1);
+   col=mix(col,vec3f(.78,.87,.94),.16+.75*(1.-smoothstep(.01,.085,length(fract(flake)-.5)))*step(.72,seed));
+  }
+  if frame.ambient.w==2.{
+   let rain=st*vec2f(90.,5.)+vec2f(14.*st.y,frame.lens.x*3.);
+   let seed=fract(sin(dot(floor(rain),vec2f(34.15,71.22)))*4375.1);
+   col=col*vec3f(.79,.88,.94)+.16*step(.79,seed)*step(.94,fract(rain.x))*step(.63,fract(rain.y));
+  }
+ }
  col*=1.07-.38*dot(st-.5,st-.5);
  return vec4f(pow(max(col,vec3f(0.)),vec3f(.4545)),1.);
 }

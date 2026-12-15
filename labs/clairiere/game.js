@@ -15,7 +15,11 @@ const tools={
 const copy=()=>JSON.stringify(state)
 function save(){
  clearTimeout(saveTimer)
- try{localStorage.setItem(key,action?.before??(filming?JSON.stringify({...state,season:filming.season}):copy()))}
+ try{
+  const raw=action?.before??(filming?JSON.stringify({...state,season:filming.season}):copy())
+  window.studioNext?.archive(raw)
+  localStorage.setItem(key,raw)
+ }
  catch{$('#status').textContent='Stockage indisponible sur cet appareil.'}
 }
 function record(before){
@@ -56,7 +60,7 @@ function view(){
 function center(){yaw=.48;pitch=.63;zoom=state.outline?islandZoom():18;cx=cz=0;view()}
 function light(){
  staleMirror=true;lights()
- const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather===2
+ const t=state.time,angle=(t-6)*PI/12,day=clamp(sin(angle)*2+.22,0,1),rain=state.weather>=2
  sun.position.set(26*cos(angle),max(6,29*sin(angle)),14)
  sun.intensity=day*(rain?.68:3.18)
  sun.color.set(0xff9a62).lerp(color.set(0xffedcd),clamp(sin(angle),0,1))
@@ -556,7 +560,9 @@ function frame(now){
  if(typeof gpuView!=='undefined'&&gpuView.active)return
  if(document.hidden||(!dirty&&!walkKeys.size&&((!filming&&still.matches&&!state.cycle)||now-last<(low?55:33))))return
  if(deferred)rebuild()
- if(!still.matches)tune(now-last)
+ if(!dirty&&!filming&&!walking&&window.studioNext?.idle()){
+  if(now-last<65)return
+ }else if(!still.matches)tune(now-last)
  const dt=min((now-last)/1000,.1);last=now
  if(state.cycle){
   state.time=(state.time+dt*.11)%24

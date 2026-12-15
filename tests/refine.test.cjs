@@ -28,3 +28,21 @@ test('Les assises Rust couvrent la façade sans dépassement',()=>{
  for(const [x,y,w,h,d] of blocks)assert(Math.abs(x)+w/2<=2.25&&h>0&&d>0&&y<2.33)
  assert(Math.abs(blocks.reduce((sum,b)=>sum+b[2]+.007,0)-54)<1e-5)
 })
+test('Voûte de sable · portée, vide et perte des appuis',()=>{
+ const mod=new WebAssembly.Module(fs.readFileSync(__dirname+'/../labs/estran-next/support.wasm'))
+ const {grid,memory,support}=new WebAssembly.Instance(mod).exports
+ const size=161*161,i=80*161+80
+ const data=new Uint32Array(memory.buffer,grid(),size*3)
+ data[i]=0b11111
+ data.fill(0b10000,i+1,i+11)
+ data[i+3]|=1
+ data[size+i]=1
+ support(8)
+ const result=data.subarray(2*size)
+ assert.equal(result[i+3],16)
+ assert.equal(result[i+8],16)
+ assert.equal(result[i+9],0)
+ data.fill(0,size,2*size)
+ support(8)
+ assert.equal(result.some(Boolean),false)
+})

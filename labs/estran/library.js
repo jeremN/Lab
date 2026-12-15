@@ -65,7 +65,11 @@ function readBeach(data){
  if((w.mud!=null&&!grid(w.mud,0,1))||(w.compaction!=null&&!grid(w.compaction,0,1))||![0,.07,.16].includes(w.waves??0)||
     !valid(w.waveTime??0,0,24)||!valid(w.bucket??0,0,10))throw Error()
  const clean=items.map(cleanPiece)
- return {board,look:validLook(data.look),coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{mud:w.mud,direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
+ const vaults=data.vaults??[]
+ if(!Array.isArray(vaults)||vaults.length>N*N||!vaults.every(q=>Array.isArray(q)&&q.length===2&&Number.isInteger(q[0])&&q[0]>N&&q[0]<N*N-N&&q[0]%N>0&&q[0]%N<N-1&&Number.isInteger(q[1])&&q[1]>0&&q[1]<=4294967295))throw Error()
+ let grains=0
+ for(const [,mask] of vaults)for(let b=mask;b;b&=b-1)if(++grains>50000)throw Error()
+ return {board,vaults,look:validLook(data.look),coast:Object.hasOwn(coasts,data.coast)?data.coast:"lagoon",h,items:clean,water:{mud:w.mud,direction:w.direction,drag:w.drag,compaction:w.compaction,waves:w.waves,waveTime:w.waveTime,bucket:w.bucket,fragile:w.fragile===true,depth:w.depth,moisture:w.moisture,mode:w.mode,phase:w.phase,erosion:w.erosion,loose:w.loose===true}}
 }
 function createLibrary(){
  const modal=$('#library'),cards=$('#cards'),notice=$('#notice'),name=$('#beachName')

@@ -663,7 +663,7 @@ function demo(){
 let objects=[]
 const garden=duneGarden(),deposits=looseSand()
 const undo=[],redo=[],key=storagePrefix+'v1'
-function snapshot(){return {board,coast,look,h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
+function snapshot(){return {board,coast,look,vaults:window.archSand?.dump(),h:heights.slice(),items:objects.slice(),water:sea.snapshot()}}
 function packed(values){
  const result=new Array(values.length)
  for(let i=0;i<values.length;i++)result[i]=Math.round(values[i]*100000)/100000
@@ -698,7 +698,10 @@ function save(){
  clearTimeout(pendingSave)
  try{
   const water={...sea.settings(),mud:packed(sea.mud),compaction:packed(sea.compaction),depth:packed(sea.depth),moisture:packed(sea.moisture)}
-  localStorage.setItem(key,JSON.stringify({board,coast,look,h:packed(heights),items:objects,water}))
+  const raw=JSON.stringify({board,coast,look,h:packed(heights),items:objects,water,
+   vaults:window.archSand?.dump()??stored?.vaults})
+  window.studioNext?.archive(raw)
+  localStorage.setItem(key,raw)
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
@@ -857,7 +860,7 @@ function restore(state){
  fauna.reset();effects.clear();current.array.fill(0)
  look=validLook(state.look)
  applyBoard(state.board);applyCoast(state.coast)
- heights.set(state.h);objects=state.items.slice()
+ heights.set(state.h);objects=state.items.slice();window.archSand?.load(state.vaults)
  sea.setWalls(objects,step);sea.reset(state.water);controls()
  updateGround();rebuild()
  if($('#bucket'))bucketHint()
@@ -1106,6 +1109,7 @@ function sculpt(p){
  for(let i=1;i<=steps;i++)brush({x:a.x+(p.x-a.x)*i/steps,z:a.z+(p.z-a.z)*i/steps})
  action.last=p;action.changed=true
  if(['add','dig','terrace'].includes(tool))effects.scatter(p)
+ if(tool==='dig')window.archSand?.check()
  if(tool==='tamp')updateWater()
  else{updateGround();follow()}
 }
@@ -1299,7 +1303,9 @@ document.addEventListener('visibilitychange',()=>{
 })
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||$('#library').open){last=t;return}
+ if(window.beachView?.active||document.hidden||$('#library').open){last=t;return}
+ const resting=!action&&!dirtyFrame&&!ambiance.photo&&window.studioNext?.idle()
+ if(resting&&t-last<65)return
  if(graphics.eco&&!ambiance.photo){
   if(t+.5<deadline)return
   deadline=(t-deadline>33?t:deadline)+1000/30
@@ -1320,7 +1326,7 @@ function frame(t){
   if(photoDirty){renderBeach();photoDirty=false}
   return
  }
- if(!paused&&!$('#help').open)graphics.sample(interval)
+ if(!resting&&!paused&&!$('#help').open)graphics.sample(interval)
  elapsed+=dt
  ambiance.step(dt)
  if(!paused&&!action?.changed&&!$('#help').open){
@@ -1329,7 +1335,7 @@ function frame(t){
  if(shoreView)shoreCamera()
  moveBridges(dt)
  animateLife(elapsed,dt)
- if(!paused)effects.tick(dt)
+ if(!paused){effects.tick(dt);window.archSand?.tick(dt)}
  if(typeof surfNext!=='undefined')surfNext.animate(dt)
  streams.animate(elapsed)
  const blend=water.material.uniforms.blend

@@ -2,6 +2,10 @@
 // A native WebGPU view of the current editor geometry. Static instance
 // ranges are uploaded once, the orbit and lighting use a uniform buffer.
 const gpuView=(()=>{
+ const beach=storagePrefix.startsWith('estran')
+ const {abs,min,max}=Math
+ const still=matchMedia('(prefers-reduced-motion: reduce)')
+ const sceneCenter=()=>beach?[centerX,centerZ]:[cx,cz]
  const panel=$('#nativeView'),screen=$('#gpuCanvas'),status=$('#gpuState')
  let current=null
  if(!navigator.gpu||new URLSearchParams(location.search).get('gpu')==='0'){
@@ -9,7 +13,7 @@ const gpuView=(()=>{
  }
  $('#openGPU').onclick=async()=>{
   if(current)return
-  $('#book').close()
+  $(beach?'#help':'#book').close()
   panel.showModal()
   status.textContent='Préparation de la vue…'
   const session=current={}
@@ -19,14 +23,14 @@ const gpuView=(()=>{
    const device=await adapter.requestDevice()
    if(current!==session){device.destroy();return}
    session.device=device
-   device.lost.then(()=>{if(current===session)status.textContent='Vue interrompue. Ferme et rouvre la vue.'})
-   device.addEventListener('uncapturederror',e=>{status.textContent='Rendu interrompu';console.warn(e.error.message)})
+   device.lost.then(()=>{session.failed=true;if(current===session)status.textContent='Vue interrompue. Ferme et rouvre la vue.'})
+   device.addEventListener('uncapturederror',e=>{session.failed=true;if(current===session)status.textContent='Rendu interrompu';console.warn(e.error.message)})
    // Some software adapters expose WebGPU but cannot present a swap
    // chain. Keep rasterisation on WebGPU and read the finished image.
    const copy=adapter.info?.isFallbackAdapter||/swiftshader|software|llvmpipe/i.test([adapter.info?.architecture,adapter.info?.description,adapter.info?.device].join(' '))||location.search.includes('present=copy')
    const context=screen.getContext(copy?'2d':'webgpu'),format=copy?'rgba8unorm':navigator.gpu.getPreferredCanvasFormat()
    session.copy=copy
-   const code=await (await fetch('panorama.wgsl')).text()
+   const code=await (await fetch('../clairiere-next/panorama.wgsl')).text()
    if(current!==session)return
    const module=device.createShaderModule({code})
    const buffers=[
@@ -71,6 +75,32 @@ const gpuView=(()=>{
     batches.push({vertices:buffer(verts,B.VERTEX),items:buffer(packed,B.VERTEX),ids:buffer(ids,B.INDEX),count:ids.length,num,tag})
    }
    const identity=new Float32Array(new T.Matrix4().elements)
+   let moving=[],revise=true
+   const tint=m=>beach&&m.userData.cast?m.color.clone().multiply(dry):m.color
+   function populate(){
+    for(const b of batches){b.vertices.destroy();b.items.destroy();b.ids.destroy()}
+    batches.length=0;moving=[]
+    const collected=new Map()
+    const collect=part=>{
+     if(!part.isMesh||part.isInstancedMesh||!part.material.color||part.material.opacity<.65)return
+     if(!collected.has(part.geometry))collected.set(part.geometry,[])
+     collected.get(part.geometry).push(part)
+    }
+    const pack=(mesh,tag=0)=>{
+     if(!mesh?.count||!mesh.visible)return
+     const colors=new Float32Array(mesh.count*3)
+     for(let i=0;i<mesh.count;i++)tint(mesh.material).toArray(colors,3*i)
+     upload(mesh.geometry,mesh.instanceMatrix.array,colors,mesh.count,tag)
+    }
+    if(beach){
+     const surface=groundGeom.clone()
+     surface.setIndex(new T.BufferAttribute(groundGeom.index.array.slice(groundGeom.drawRange.start,groundGeom.drawRange.start+groundGeom.drawRange.count),1))
+     upload(surface,identity,new Float32Array([1,1,1]),1,6)
+     surface.dispose()
+     for(const b of beachBatches())pack(b.mesh)
+     pack(archSand.mesh)
+     for(const group of [...decor,structures,...birds.map(a=>a.g),...crabs.map(a=>a.g)])group.traverseVisible(collect)
+    }else{
    upload(groundGeo,identity,new Float32Array([1,1,1]),1,3)
    for(const [key,{mesh}] of Object.entries(groups)){
     if(!mesh.visible||key==='track')continue
@@ -79,26 +109,57 @@ const gpuView=(()=>{
     upload(mesh.geometry,matrices,plants?.colors||mesh.instanceColor.array,plants?matrices.length/16:mesh.count,
      ({leaves:1,crown:1,tuft:2,windows:4,rill:5})[key]||0)
    }
+     life.traverseVisible(collect)
+     for(const animal of [...cats,...ducks,...farm])animal.traverseVisible(collect)
+    }
+
+    for(const [geo,parts] of collected){
+     if(!geo.attributes.position.count)continue
+     const matrices=new Float32Array(parts.length*16),colors=new Float32Array(parts.length*3)
+     for(const [i,part] of parts.entries()){
+      part.matrixWorld.toArray(matrices,i*16);tint(part.material).toArray(colors,i*3)
+     }
+     upload(geo,matrices,colors,parts.length,7)
+     const data=new Float32Array(parts.length*20)
+     moving.push({data,parts,buffer:batches.at(-1).items})
+    }
+   }
+   function beachBatches(){return window.beachBatches()}
    const stateData=new Float32Array(60),uniform=buffer(stateData,B.UNIFORM)
    const light=texture(copy?768:1536,copy?768:1536,true),diffuse=texture(144,144),paths=texture(512,512)
-   device.queue.writeTexture({texture:diffuse},bounce.data,{bytesPerRow:576},[144,144])
+   let lastBake=-1
+   function lightMaps(){
+    if(beach){
+     const pixels=new Uint8Array(512*512*4)
+     for(let i=0;i<N*N;i++){
+      pixels[i*4]=Math.min(255,sea.depth[i]*140)
+      pixels[i*4+1]=Math.min(255,froth.array[i]*255)
+      pixels[i*4+2]=Math.min(255,Math.hypot(sea.east[i],sea.south[i])*2200)
+     }
+     device.queue.writeTexture({texture:paths},pixels,{bytesPerRow:N*4},[N,N])
+     device.queue.writeTexture({texture:diffuse},new Uint8Array(144*144*4).fill(128),{bytesPerRow:576},[144,144])
+     return
+    }
+    lastBake=bounce.bakes
+    device.queue.writeTexture({texture:diffuse},bounce.data,{bytesPerRow:576},[144,144])
    device.queue.writeTexture({texture:paths},shadeCanvas.getContext("2d").getImageData(0,0,512,512).data,{bytesPerRow:2048},[512,512])
+   }
    const cmp=device.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'})
    const filter=device.createSampler({minFilter:'linear',magFilter:'linear'})
    const bind=(pipeline,entries)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:Object.entries(entries).map(([binding,resource])=>({binding:+binding,resource}))})
    const source={0:{buffer:uniform},1:light.createView(),2:cmp,3:diffuse.createView(),4:filter,8:paths.createView()}
    const shadowBind=bind(shadow,{0:source[0]}),mainBind=bind(main,source),mirrorBind=bind(mirror,source)
-   const view=camera.clone(),sunView=new T.OrthographicCamera(-24,24,24,-24,.1,120)
+   const view=new T.OrthographicCamera(-1,1,1,-1,.1,180),sunView=new T.OrthographicCamera(-24,24,24,-24,.1,120)
    const dir=sun.position.clone().normalize(),pv=new T.Matrix4()
    sunView.position.copy(dir).multiplyScalar(59);sunView.lookAt(0,0,0);sunView.updateMatrixWorld()
    stateData.set(pv.multiplyMatrices(sunView.projectionMatrix,sunView.matrixWorldInverse).elements,32)
    stateData.set([dir.x,dir.y,dir.z,Math.min(1.05,sun.intensity*.35)],48)
-   stateData.set([.48,.526,.58,1],56)
+   stateData.set([.48,.526,.58,beach?-1:state.weather],56)
    let output,readback,stride,image
-   let turn=yaw,angle=pitch,span=camera.top,drag=null,views=[],post,shade=true,last=0
+   let turn=yaw,angle=pitch,span=beach?max(5.5,5.4*innerHeight/innerWidth):camera.top,drag=null,views=[],post,shade=true,last=0
    function resizeView(){
-    const ratio=min(1.5,devicePixelRatio,Math.sqrt((copy?450000:2300000)/(innerWidth*innerHeight)))
+    const ratio=min(1.5,devicePixelRatio,Math.sqrt((copy?450000:(beach?graphics.eco:low)?840000:2300000)/(innerWidth*innerHeight)))
     screen.width=Math.max(1,Math.floor(innerWidth*ratio));screen.height=Math.max(1,Math.floor(innerHeight*ratio))
     const w=screen.width,h=screen.height
     for(const v of views)v.destroy()
@@ -110,12 +171,46 @@ const gpuView=(()=>{
      image=new ImageData(w,h)
     }
     views=[texture(w,h),texture(w,h,true),texture(Math.ceil(w/2),Math.ceil(h/2)),texture(Math.ceil(w/2),Math.ceil(h/2),true)]
-    post=bind(finish,{0:source[0],4:filter,5:views[0].createView(),6:views[1].createView(),7:views[2].createView()})
+    post=bind(finish,{0:source[0],4:filter,5:views[0].createView(),6:views[1].createView(),7:views[2].createView(),8:paths.createView()})
    }
    resizeView()
    const pointers=new Map()
    const pinch=()=>{const [a,b]=pointers.values();return hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-   screen.onpointerdown=e=>{screen.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);drag=e}
+   let tap=null,rotation=0,chosen=null
+   if(!beach){
+    const select=$('#gpuTool'),rotate=$('#gpuRotate')
+    select.value='Caméra';rotate.textContent='↻ 0°'
+    rotate.onclick=()=>{rotation=(rotation+30)%360;rotate.textContent='↻ '+rotation+'°'}
+    select.onchange=()=>{chosen=null;status.textContent=select.value==='Caméra'?'Glisse pour tourner':'Touche le sol · '+select.value}
+    $('#gpuUndo').onclick=()=>{chosen=null;travel(past,future);revise=true}
+    screen.onpointerup=e=>{
+     if(!tap||tap.pointerId!==e.pointerId||select.value==='Caméra'||hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>7)return
+     const pointer=new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+     ray.setFromCamera(pointer,view)
+     const point=ray.intersectObject(ground)[0]?.point
+     if(!point||!inside(point.x,point.z))return
+     const before=JSON.stringify(state),kind=select.value
+     const x=point.x,z=point.z,a=rotation*Math.PI/180
+     if(kind==='Retirer'||kind==='Déplacer'){
+      if(kind==='Déplacer'&&chosen){
+       chosen.x=x;chosen.z=z;chosen=null;status.textContent='Pièce déplacée'
+      }else{
+       const i=pick()
+       if(i==null||i<0||!state.items[i])return
+       if(kind==='Retirer')state.items.splice(i,1)
+       else{
+        if(state.items[i].points){status.textContent='Déplace les tracés dans Ajuster';return}
+        chosen=state.items[i];status.textContent='Touche la destination';return
+       }
+      }
+     }else{
+      const dims=kind==='Maison'?{w:3.3,d:2.55,h:2.6,roof:0,frame:true}:kind==='Tour'?{w:2.15,h:3.64,roof:1,sides:8}:{w:1}
+      state.items.push({kind,x,z,a,...dims})
+     }
+     rebuild();record(before);revise=true
+    }
+   }
+   screen.onpointerdown=e=>{tap=pointers.size?null:e;screen.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);drag=e}
    screen.onpointermove=e=>{
     if(!pointers.has(e.pointerId))return
     if(pointers.size===2){
@@ -137,16 +232,33 @@ const gpuView=(()=>{
    })
    const renderFrame=async (now=performance.now())=>{
     if(current!==session)return
-    if(now-last<33||document.hidden){session.id=requestAnimationFrame(draw);return}
+    if(session.failed)return
+    if(now-last<(window.studioNext?.idle()?65:33)||document.hidden){session.id=requestAnimationFrame(draw);return}
     last=now
     if(abs(screen.width/screen.height-innerWidth/innerHeight)>.01)resizeView()
+    const [centerU,centerV]=sceneCenter()
+    const time=still.matches?0:now*.001
+    if(beach)animateLife(time,0)
+    else animate(time)
+    scene.updateMatrixWorld(true)
+    if(revise){
+     populate();lightMaps();revise=false;shade=true
+    }else if(!beach&&bounce.bakes!==lastBake)lightMaps()
+    for(const {parts,data,buffer} of moving){
+     for(const [i,part] of parts.entries()){
+      part.matrixWorld.toArray(data,i*20)
+      tint(part.material).toArray(data,i*20+16)
+      data[i*20+19]=7
+     }
+     device.queue.writeBuffer(buffer,0,data)
+    }
     const aspect=screen.width/screen.height
     Object.assign(view,{left:-span*aspect,right:span*aspect,top:span,bottom:-span})
-    view.position.set(cx+46*sin(turn)*cos(angle),1.2+46*sin(angle),cz+46*cos(turn)*cos(angle))
-    view.lookAt(cx,1.2,cz);view.updateProjectionMatrix();view.updateMatrixWorld()
+    view.position.set(centerU+46*sin(turn)*cos(angle),1.2+46*sin(angle),centerV+46*cos(turn)*cos(angle))
+    view.lookAt(centerU,1.2,centerV);view.updateProjectionMatrix();view.updateMatrixWorld()
     stateData.set(pv.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).elements)
     stateData.set(pv.invert().elements,16)
-    stateData.set([still.matches?0:now*.001,46+Number($('#focus').value),Number($('#blur').value),max(.15,abs(state.time-12)/7)],52)
+    stateData.set(beach?[time,46,.55,sea.level]:[time,46+Number($('#focus').value),Number($('#blur').value),max(.15,abs(state.time-12)/7)],52)
     device.queue.writeBuffer(uniform,0,stateData)
     const cmd=device.createCommandEncoder()
     const colorTarget=v=>({view:v.createView(),loadOp:'clear',storeOp:'store',clearValue:[.87,.82,.62,1]})
@@ -177,11 +289,11 @@ const gpuView=(()=>{
      context.putImageData(image,0,0)
     }else await device.queue.onSubmittedWorkDone()
     if(current!==session)return
-    if(!session.ready){status.textContent='WebGPU · Glisse pour tourner';session.ready=true}
+    if(!session.ready&&!session.failed){status.textContent='WebGPU · Glisse pour tourner';session.ready=true}
     session.id=requestAnimationFrame(draw)
    }
    session.id=requestAnimationFrame(draw)
-  }catch(e){if(current===session){console.warn(e.message);status.textContent='Vue indisponible · Retour au village'}}
+  }catch(e){if(current===session){console.warn(e.message);status.textContent='Vue WebGPU indisponible'}}
  }
  panel.onclose=()=>{
   const session=current;current=null
@@ -189,8 +301,15 @@ const gpuView=(()=>{
    cancelAnimationFrame(session.id);session.context?.unconfigure();session.device?.destroy()
    screen.onpointerdown=screen.onpointermove=screen.onlostpointercapture=screen.onwheel=null
    $('#closer').onclick=$('#farther').onclick=null
-   dirty=true
+   screen.onpointerup=null
+   if(beach)requestDraw()
+   else{
+    $('#gpuTool').onchange=$('#gpuRotate').onclick=$('#gpuUndo').onclick=null
+    dirty=true
+   }
   }
  }
  return {get active(){return !!current}}
 })()
+
+if(storagePrefix.startsWith('estran')){window.beachBatches=()=>batches;window.beachView=gpuView}

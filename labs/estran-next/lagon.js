@@ -30,5 +30,32 @@
   vec2 rippleOffset=vec2(swell,crossWave)*.0015*sunDepth;
   vec3 bed=texture2D(bedView,st-delta+rippleOffset).rgb;
   bed=mix(bed,texture2D(bedView,st-delta*.76-rippleOffset).rgb,.28*sunDepth);`)
+ mat.fragmentShader=mat.fragmentShader.replace('float wake=foamNoise;',`
+  vec2 turn=vec2(-drift.y,drift.x);
+  float whorl=sin(8.*dot(p,turn)+sin(7.*p.x+t)+t*1.21);
+  uv+=turn*.073*whorl*surf;
+  float wake=foamNoise;`)
  mat.needsUpdate=true
+}
+// A single instanced draw for the paired wings above the island plants.
+{
+ const wings=new T.InstancedMesh(new T.CircleGeometry(1,6),new T.MeshLambertMaterial({side:T.DoubleSide}),16)
+ const pose=new T.Object3D(),prior=animateLife
+ wings.frustumCulled=wings.visible=false
+ for(let k=0;k<16;k++)wings.setColorAt(k,new T.Color([0xffae38,0x6adceb,0xfff3bb][(k>>1)%3]))
+ scene.add(wings)
+ animateLife=function(t,dt){
+  prior(t,dt)
+  wings.visible=wildlifeToggle.checked&&!board&&graphics.level>0&&decor.length>0&&$('#hour').valueAsNumber>300&&$('#hour').valueAsNumber<1200
+  if(!wings.visible)return
+  wings.count=graphics.level===1?6:16
+  for(let k=0;k<wings.count;k++){
+   const j=k>>1,origin=decor[j%decor.length].position,side=k%2?1:-1
+   const angle=t*.93+j*3.7,flap=.86*sin(t*24+j)
+   pose.position.set(origin.x+cos(angle)*.68+side*.045,origin.y+.68+.18*sin(2*angle),origin.z+sin(angle)*.63)
+   pose.scale.set(.052,.073,1);pose.rotation.set(-1.25,side*flap,.25*side);pose.updateMatrix()
+   wings.setMatrixAt(k,pose.matrix)
+  }
+  wings.instanceMatrix.needsUpdate=true
+ }
 }

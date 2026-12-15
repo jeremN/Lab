@@ -21,12 +21,25 @@ const performanceNext=(()=>{
   if(level()===4&&score.large)return 513
   return score.medium||manual()?321:161
  }
+ function geometryBytes(){
+  const buffers=new Set()
+  scene.traverse(o=>{
+   if(!o.geometry)return
+   for(const a of [o.geometry.index,...Object.values(o.geometry.attributes),o.instanceMatrix,o.instanceColor]){
+    if(a?.array)buffers.add(a.array.buffer)
+   }
+  })
+  let bytes=0
+  for(const b of buffers)bytes+=b.byteLength
+  return (bytes/1048576).toFixed(1)+' Mio'
+ }
  function report(){
   const profile=['Éco','Équilibré','Élevé','Ultra','Cinématique'][beach&&!manual()?graphics.level:level()]
   diag.querySelector('output').textContent=[
    score?profile+' · '+(score.gpu?'WebGPU · '+score.ms+' ms':'WebGL'):'Test en cours…',
    adapterName,canvas.width+' × '+canvas.height+' · '+fps+' images/s',
    'Texture max. '+maxSize+' px · '+renderer.info.memory.geometries+' géométries',
+   diag.open?'Tampons géométriques · '+geometryBytes():'',
    beach?$('#solverInfo').textContent:$('#compute').textContent
   ].filter(Boolean).join('\n')
  }

@@ -48,7 +48,12 @@ const craft=(()=>{
     if(free||start===null)continue
     const width=x-start,count=Math.ceil(width/1.35),span=width/count
     if(width>.26){
-     box(wood,start+width/2,y-.23,z,width,.08,.105)
+     const nBeam=low?1:count*2,run=width/nBeam
+     const level=i=>y-.23-.032*sin(PI*i/nBeam)
+     for(let k=0;k<nBeam;k++){
+      const a=level(k),b=level(k+1)
+      box(wood,start+(k+.5)*run,(a+b)/2,z,run+.012,.08,.105,Math.atan2(b-a,run))
+     }
      for(let i=0;i<count;i++){
       const u=start+(i+.5)*span,dir=i%2?1:-1
       box(wood,u,y+.024,z,hypot(span,.49),.076,.103,Math.atan(.49/span)*dir)
@@ -67,7 +72,7 @@ const craft=(()=>{
   const hidden=tested(x,z)
   const split=o.near.length&&[[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>tested(x+u*w*.47,z+v*d*.47)!==hidden)
   if(hidden&&!split)return
-  const cuts=split?2:1,dx=w/cuts,dz=d/cuts
+  const cuts=split?(ultra?3:2):1,dx=w/cuts,dz=d/cuts
   for(let a=0;a<cuts;a++)for(let b=0;b<cuts;b++){
    const u=x+(a+.5)*dx-w/2,v=z+(b+.5)*dz-d/2
    if(split&&tested(u,v))continue

@@ -20,6 +20,7 @@ function simulation(){
  }
  function finish(steps,changed){
   ticks+=steps
+  if(ticks%6<steps)window.archSand?.check(.1)
   const impact=sea.pulse&&sea.waveBase&&sea.pulse.size>=3
   if(impact||ticks%30===0)settleBuildings(impact?steps/60:0,ticks%30===0)
   if(!sea.pulse)sea.waveBase=null

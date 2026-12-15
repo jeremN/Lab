@@ -13,7 +13,7 @@ function valleys(o,emit){
   const bent=o.k||q.k
   const l=bent?-w:max(-w,cx-rx),r=bent?w:min(w,cx+rx),b=bent?-d:max(-d,cz-rz),t=bent?d:min(d,cz+rz)
   if(l>=r||b>=t||q.floor>o.floor+roofY(o,0,0)||o.floor>q.floor+roofY(q,0,0))continue
-  const spacing=low ? .32:.19
+  const spacing=low ? .32 : typeof craft!=='undefined' ? .12 : .19
   const nx=Math.ceil((r-l)/spacing),nz=Math.ceil((t-b)/spacing)
   function sample(x,z){
    const [u,v]=bent?relativeTo(q,...worldAt(o,x,z)):[(x-cx)*c-(z-cz)*s,(x-cx)*s+(z-cz)*c]

@@ -5,13 +5,15 @@ const surfNext=(()=>{
  geometry.setAttribute('position',attr)
  const spray=new T.Points(geometry,new T.PointsMaterial({color:0xf2ffff,transparent:true,opacity:.76,size:.026,depthWrite:false}))
  spray.frustumCulled=false;spray.visible=false;scene.add(spray)
- const old=new Float32Array(N*N)
+ const advected=new Float32Array(N*N),trail=new Float32Array(N*N)
  let cursor=0
  function breakers(dt){
-  old.set(froth.array)
+  advected.set(froth.array)
+  const decay=Math.exp(-dt*1.35)
+  if(sea.waveTime===0&&!sea.pulse)trail.fill(0)
   const limit=graphics.level===3?144:54
   let spawned=0
-  for(let i=(sea.margin+1)*N+1;i<old.length-(sea.margin+1)*N-1;i++){
+  for(let i=(sea.margin+1)*N+1;i<advected.length-(sea.margin+1)*N-1;i++){
    const h=sea.depth[i]
    if(h<.004||i%N===0||i%N===N-1)continue
    const x=i%N*step-8,z=Math.floor(i/N)*step-8
@@ -19,8 +21,13 @@ const surfNext=(()=>{
    const rise=(h-swellShape.getW(i))/dt
    const steep=hypot(swellShape.getX(i),swellShape.getY(i))
    const spill=clamp(speed*33+rise*.24-.14,0,1)*clamp(steep*2+.24-h*.52,0,1)
-   const incoming=height(x-clamp(u*dt*24,-.1,.1),z-clamp(v*dt*24,-.1,.1),old)
-   froth.array[i]=Math.max(old[i],spill,incoming*.78+previousWave.getZ(i)*.22-dt*.17,previousWave.getZ(i)-dt*(.24+h*.33))
+   const curl=(sea.south[i+1]-sea.south[i-1]-sea.east[i+N]+sea.east[i-N])
+   const mix=clamp(curl*12,-.78,.78)
+   const incoming=height(x-clamp((u-v*mix)*dt*35,-.16,.16),z-clamp((v+u*mix)*dt*35,-.16,.16),advected)
+   trail[i]=Math.max(trail[i]*decay,clamp(Math.abs(curl)*7,0,1))
+   const reflux=Math.max(0,-rise)*steep*clamp(1-h/.42,0,1)
+   const foam=Math.min(.83,.57*trail[i]+.37*reflux)
+   froth.array[i]=Math.max(advected[i],foam,spill,incoming*.78+previousWave.getZ(i)*.22-dt*.17,previousWave.getZ(i)-dt*(.24+h*.33))
    if(spill<.38||graphics.level<1||spawned>=limit||Math.random()>.31)continue
    const k=cursor++%count,j=3*k
    xyz[j]=x;xyz[j+1]=heights[i]+h+.03;xyz[j+2]=z
@@ -51,6 +58,9 @@ const surfNext=(()=>{
   tilt*=zone;surf*=zone;flow*=zone;drift*=zone;
   surfaceY=mix(seaLevel,surfaceY,zone);
  `).replace('depth+=lift;',`
+  float secondary=sin(dot(p,vec2(8.7,4.55))+t*3.2+sin(3.1*p.y-t*.6));
+  float returnWave=sin(dot(p,vec2(-4.3,9.3))-t*3.45);
+  lift+=(.009*secondary+.012*returnWave)*zone*smoothstep(.03,.24,depth);
   float roller=smoothstep(.006,.055,flow)*surf*(1.-smoothstep(.06,.68,depth));
   lift+=roller*.079;
   depth+=lift;`).replace('vec4(position.x,surfaceY+lift,position.z,1.)','vec4(position.x+drift.x*.064*roller,surfaceY+lift,position.z+drift.y*.064*roller,1.)')

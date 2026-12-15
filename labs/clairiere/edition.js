@@ -163,6 +163,11 @@ function constructionOptions(el,o,list,slider){
   }
   slider('Débord',.05,.64,o.eave??.32,v=>{o.eave=v;rebuild()})
   slider('Courbe du toit',-.65,.65,o.bow||0,v=>{o.bow=v;rebuild()})
+  if(typeof craft!=='undefined'){
+   for(const [name,field,min,max,base] of [['Creux du faîtage','sag',-.55,.55,.067],['Torsion','twist',-.45,.45,.027],['Inclinaison','lean',-.55,.55,0],['Galbe des murs','bulge',0,2,1],['Encorbellement','overhang',0,.72,o.jetty?.29:0]]){
+    slider(name,min,max,o[field]??base,v=>{o[field]=v;if(field==='overhang')o.jetty=v>0;rebuild()})
+   }
+  }
   slider('Étages',0,4,o.levels||0,v=>{o.levels=Math.round(v);rebuild()},1)
   control(el,'Arche',()=>{const before=copy();o.arch=!o.arch;rebuild();record(before);settings()},o.arch||false)
  }

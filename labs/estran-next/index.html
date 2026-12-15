@@ -1,16 +1,20 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estran Next 0.6 · Atelier de sable</title>
+<title>Estran Next 1.0 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
 .badge{font:600 10px system-ui;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;border:1px solid #fff9;border-radius:20px;padding:3px 6px;background:#19362759}
 @media(max-width:410px){.badge{display:none}}
-</style></head><body>
+#nativeView{max-width:none;max-height:none;width:100vw;height:100dvh;border:0;padding:0;background:#344d43}
+#nativeView nav{position:absolute;top:max(env(safe-area-inset-top),12px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:4px;padding:5px 10px}
+#gpuState{font-size:12px}
+#nativeView button{min-width:36px}
+</style><link rel="stylesheet" href="../studio.css"></head><body>
 <canvas aria-label="Îlot de sable en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 0.6</small></h1><span>Atelier des courants</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 1.0</small></h1><span>Atelier des courants</span></div>
  <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"></button>
@@ -89,7 +93,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <label><input id="fragile" type="checkbox"> Constructions fragiles</label>
  <small>Les tours et arches inondées ou privées de fondations peuvent s’effondrer. Les murs bloquent le courant tant qu’ils tiennent debout.</small>
  <label><input id="erosion" type="checkbox" checked> Érosion du rivage</label>
- <button id="releaseSand">Démouler en sable</button><small id="releaseNote">Convertit tours, murs et arches en relief sculptable. Active le sable meuble et l’érosion. Annuler restaure les pièces.</small>
+ <button id="releaseSand">Démouler en sable</button><small id="releaseNote">Transforme les tours et les murs en relief, les arches et les tunnels en sable volumétrique. Creuse sous les appuis pour les faire tomber. Active le sable meuble et l’érosion. Annuler restaure les pièces.</small>
  <label><input id="loose" type="checkbox"> Sable meuble</label>
  <small>Les pentes raides s’affaissent. Le sable humide tient mieux.</small>
  <p>La pluie remplit aussi les cuvettes isolées. Pour la déclencher, touche l’heure puis choisis Pluie.</p>
@@ -188,7 +192,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </dialog>
 <dialog id="help">
  <button id="close" aria-label="Fermer">×</button>
- <h2>Ma plage</h2><a href="../estran/">Ouvrir Estran 2.16</a>
+ <h2>Ma plage</h2><button id="openGPU">Vue WebGPU · Expérimentale</button><a href="../estran/">Ouvrir Estran 2.16</a>
  <button id="openLibrary">Plages et sauvegardes →</button>
  <button id="startLab">Laboratoire 3.0 →</button>
  <small id="labIntro">Expérimenter sur une copie de la plage.</small>
@@ -226,6 +230,9 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <button id="fort">Fort des marées</button><button id="cascade">Cascade des pins</button><button id="clear">Plage vierge</button><button id="demo">Château de départ</button>
  <p>Ces changements de plage sont annulables.</p>
 </dialog>
+<dialog id="nativeView"><canvas id="gpuCanvas" aria-label="Vue WebGPU du rivage"></canvas>
+<nav><button id="farther" aria-label="Éloigner">−</button><button id="closer" aria-label="Rapprocher">+</button>
+<span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au rivage">×</button></form></nav></dialog>
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../estran/three.min.js"></script><script src="../estran/hydro.js"></script><script src="../estran/ambiance.js"></script><script src="../estran/terrain.js"></script><script src="../estran/library.js"></script><script src="../estran/quality.js"></script><script src="../estran/biomes.js"></script><script src="../estran/workshop.js"></script><script src="../estran/currents.js"></script><script src="../estran/sculpture.js"></script><script src="../estran/river.js"></script><script src="../estran/wildlife.js"></script><script src="../estran/architecture.js"></script><script src="../estran/immersion.js"></script><script src="../estran/simulation.js"></script><script src="../estran/strokes.js"></script><script src="../estran/sketches.js"></script><script src="../estran/coastline.js"></script><script src="../estran/remparts.js"></script><script src="../estran/sable.js"></script><script src="../estran/estran.js"></script>
-<script src="grains.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script></body></html>
+<script src="vaults.js"></script><script src="grains.js"></script><script src="ressac.js"></script><script src="lagon.js"></script><script src="../next.js"></script><script src="../clairiere-next/panorama.js"></script><script src="../studio.js"></script></body></html>

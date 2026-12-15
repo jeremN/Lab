@@ -76,7 +76,7 @@ function readVillage(data){
  function check(v){if(!v)throw Error('Fichier de village invalide ou trop grand.')}
  check(data.format==='clairiere-2'&&Array.isArray(s.h)&&s.h.length===N*N&&s.h.every(h=>number(h,-3,8)))
  check(Array.isArray(s.items)&&s.items.length<=1800&&number(s.time,0,24))
- for(const [k,v] of [['weather',2],['season',3],['biome',2]])check(Number.isInteger(s[k])&&number(s[k],0,v))
+ for(const [k,v] of [['weather',$('#weather').options.length-1],['season',3],['biome',2]])check(Number.isInteger(s[k])&&number(s[k],0,v))
  const lineTypes=['Passerelle','Chemin','Pavés','Pont','Escalier','Pont couvert','Tunnel','Ruisseau','Mur','Clôture']
  let length=0,cost=0
  const items=s.items.map(q=>{
@@ -121,7 +121,7 @@ function readVillage(data){
    }
   }
   for(const name of ['curved','fort','gallery','frame','deck','noRail','wood','blind','closed','noChimney','noIvy','leftChimney','balcony','jetty','pair','arch','back'])if(q[name]===true)o[name]=true
-  for(const [k,a,b] of [['chimney',-.4,.4],['dormer',-.4,.4],['slope',.4,1.6],['bow',-.7,.7],['levels',0,4],['lift',0,3],['onTop',-5,35],['age',0,1],['density',1,3],['rise',0,4],['eave',0,.7]]){
+  for(const [k,a,b] of [['sag',-.55,.55],['twist',-.45,.45],['lean',-.55,.55],['bulge',0,2],['overhang',0,.72],['chimney',-.4,.4],['dormer',-.4,.4],['slope',.4,1.6],['bow',-.7,.7],['levels',0,4],['lift',0,3],['onTop',-5,35],['age',0,1],['density',1,3],['rise',0,4],['eave',0,.7]]){
    if(q[k]!=null){check(number(q[k],a,b));o[k]=q[k]}
   }
   if(typeof q.petal==='string')o.petal=q.petal.slice(0,30)

@@ -71,13 +71,16 @@ const bounce=(()=>{
     for(let v=max(0,Math.floor((z-r+18)*4));v<min(size,(z+r+18)*4);v++)
     for(let u=max(0,Math.floor((x-r+18)*4));u<min(size,(x+r+18)*4);u++){
      const i=(v*size+u)*4
-     if(grid[i+3]<top&&test((u+.5)/4-18,(v+.5)/4-18)){
-      grid.set(tint,i);grid[i+3]=top
+     const x=(u+.5)/4-18,z=(v+.5)/4-18
+     if(!test(x,z))continue
+     const elevation=typeof top==='function'?top(x,z):top
+     if(grid[i+3]<elevation){
+      grid.set(tint,i);grid[i+3]=elevation
      }
     }
    }
    for(const q of volumes)paint(q.x,q.z,hypot(q.w,q.d||q.w), (x,z)=>footprintAt(q,x,z),
-    q.floor+q.h,q.roof===0?[1,.51,.28]:[.86,.8,.69])
+    q.kind==='Maison'?(x,z)=>q.floor+roofY(q,...relativeTo(q,x,z)):q.floor+q.h,q.roof===0?[1,.51,.28]:[.86,.8,.69])
    for(const q of state.items)if(q.kind==='Arbre'||q.kind==='Sapin')
     paint(q.x,q.z,q.w,(x,z)=>hypot(x-q.x,z-q.z)<q.w*.88,height(q.x,q.z)+2.4*q.w,[.42,.77,.21])
    device.queue.writeBuffer(field,0,grid)

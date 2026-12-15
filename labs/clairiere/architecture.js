@@ -32,11 +32,20 @@ function footprintAt(q,x,z,pad=0){
 function roofY(o,u,v){
  if(o.form==='Terrasse')return o.h+.08
  const r=o.d*.5,gradient=o.slope??1.08
+ let extra=0
+ if(typeof craft!=='undefined'){
+  const x=clamp(2*u/o.w,-1,1),z=clamp(v/r,-1,1)
+  const sag=o.sag??.067,twist=o.twist??.027,lean=o.lean||0
+  extra=typeof district!=='undefined'&&district.geometry?.roof_offset?
+   district.geometry.roof_offset(x,z,sag,twist,lean):sag*(x*x-1)*(1-.42*z*z)+twist*x*z+lean*x
+ }
  let t=abs(v)/r
  if(o.form==='Quatre pans')t=max(t,1-(o.w/2-abs(u))/r)
  if(o.form==='Cône')t=hypot(u/(o.w*.5),v/r)/Math.SQRT2
  const slope=o.form==='Mansarde'?max(.43*t,1.81*t-.81):t
- return o.h+gradient*r*(1-slope+(o.bow||0)*t*(1-t))
+ // Taper the deformation as the roof reaches the wall plate.
+ const rise=gradient*r*(1-slope+(o.bow||0)*t*(1-t))
+ return o.h+rise+extra*clamp(rise/.58,0,1)
 }
 function overlap(o,u,v,y,roof=false){
  if(!o.near.length)return false
@@ -84,7 +93,8 @@ function shell(o,plaster,timber,stone){
    const cap=broken?top*(1-damage*(.51+.17*sin(i*7))):top
    if(cap<=start)continue
    const face=finishes[o.faces?.[edge]]
-   box(face||plaster,u,(start+cap)/2,v,step+.003,cap-start,.115,0,k)
+   const swell=typeof craft!=='undefined'?(.014+.01*sin(4*t+edge))*(o.bulge??1):0
+   box(face||plaster,u+s*swell,(start+cap)/2,v+c*swell,step+.005+swell*.26,cap-start,.115,0,k)
    if(face&&o.faces[edge]==='Pierre'&&!low){
     for(let y=start+.28;y<cap-.08;y+=.32)block(i%2?0xbcb2a0:0xc9beab,u,y,v,step-.008,.302,.145,0,k)
    }

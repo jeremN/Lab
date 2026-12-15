@@ -3,7 +3,8 @@
 // the brush and the hydraulic solver. A single column cannot encode caves.
 const grains=(()=>{
  function cast(o,terrain=heights){
-  if(!['tower','wall','gate'].includes(o.kind))return false
+  if(o.kind==='gate'||o.kind==='tunnel')return window.archSand.cast(o,terrain)
+  if(!['tower','wall'].includes(o.kind))return false
   const size=o.size,c=cos(o.angle),s=sin(o.angle),half=(o.len||1.8)*.5
   const r=size*(o.kind==='wall'?half+.55:1.26)
   const base=height(o.x,o.z,terrain),rise=(o.rise||1)*size*(1-.5*(o.damage||0))

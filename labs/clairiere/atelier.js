@@ -104,7 +104,19 @@ function details(o){
   for(let i=0;i<=10;i++)box(timber,b*(i/10-.5),y+.32,d/2+.96,.068,.62,.068)
   block(trim,0,y+.61,d/2+.96,b+.15,.085,.12);base.copy(original)
  }
- if(o.jetty){
+ if(o.jetty&&typeof craft!=='undefined'){
+  const reach=o.overhang||.29,span=w/Math.ceil(w/.33)
+  for(const sign of [-1,1])for(let i=0;i<Math.ceil(w/.33);i++){
+   const x=(i+.5)*span-w/2,z=sign*(d/2+reach)
+   if(overlap(o,x,z,h-.47)||atLanding(o,x,z))continue
+   box(plaster,x,h-.43,sign*(d/2+reach/2),span+.01,.74,reach+.04)
+   box(timber,x,h-.81,z,span+.01,.107,.116)
+   if(i%3===0){
+    box(timber,x,h-.46,z,.087,.83,.097)
+    box(timber,x,h-.99,sign*(d/2+reach/2),.083,.095,hypot(reach,.35),0,0,-sign*Math.atan2(.35,reach))
+   }
+  }
+ }else if(o.jetty){
   for(const side of [-1,1]){
    box(plaster,0,h-.43,side*(d/2+.13),w+.23,.76,.32)
    for(let k=0;k<=4;k++)box(timber,w*(k/4-.5),h-.54,side*(d/2+.28),.11,.98,.15)

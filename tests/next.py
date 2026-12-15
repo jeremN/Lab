@@ -20,7 +20,7 @@ with sync_playwright() as p:
         t.on('pageerror',lambda e: errors.append(str(e)))
         t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
         t.context.route(url+'**',serve)
-        t.add_init_script("""window.requestAnimationFrame=f=>{if(f.name==='frame')window.tick=f;else setTimeout(f,20)}
+        t.add_init_script("""window.requestAnimationFrame=f=>{if(f.name==='frame')window.tick=f;else setTimeout(()=>f(performance.now()),20)}
           localStorage.setItem('clairiere-v1','original')
           localStorage.setItem('estran-v1','original')""")
         if not gpu:
@@ -38,12 +38,25 @@ with sync_playwright() as p:
         if gpu:
             E("document.querySelector('#openGPU').click()")
             t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            before=E('state.items.length')
+            E("document.querySelector('#gpuTool').value='Tour'")
+            t.mouse.click(271,460)
+            assert E('state.items.length')==before+1
+            E("document.querySelector('#gpuUndo').click()")
+            assert E('state.items.length')==before
             E("document.querySelector('#closer').click();document.querySelector('#nativeView').close()")
             t.wait_for_function('!gpuView.active',polling=60)
             E("tick(1400)")
             assert E("!renderer.getContext().isContextLost()")
         else:
             assert E("document.querySelector('#openGPU').disabled")
+        assert E("""()=>{
+          const village=JSON.parse(copy()),house=village.items.find(q=>q.kind==='Maison')
+          Object.assign(house,{sag:.3,twist:.14,overhang:.45,lean:.1,bulge:.5})
+          village.weather=3
+          const v=readVillage({format:'clairiere-2',village})
+          return v.weather===3&&v.items.find(q=>q.kind==='Maison').overhang===.45
+        }""")
         E("window.priorVillage=copy();district.generate(155)")
         assert E("copy()!==priorVillage")
         E("document.querySelector('#undo').click()")
@@ -72,6 +85,23 @@ with sync_playwright() as p:
         assert E("sea.loose&&objects.length<countBefore&&Math.max(...heights)>1.4")
         E("travel(undo,redo)")
         assert E("objects.length===countBefore")
+        assert E("async()=>!!(await archSand.ready)")
+        E("""heights.fill(.25);objects=[{kind:'gate',x:0,z:0,size:1,angle:0}]
+          rebuild();document.querySelector('#releaseSand').click();save()""")
+        assert E("archSand.dump().length>0&&!archSand.check(0)&&!sea.blocked[80*N+80]")
+        assert E("readBeach({...JSON.parse(localStorage.getItem(key)),format:'estran-1'}).vaults.length===archSand.dump().length")
+        E("window.held=snapshot();for(const [i] of archSand.dump())heights[i]-=.65")
+        assert E("archSand.check(0)&&!archSand.dump().length")
+        E("restore(held)")
+        assert E("archSand.dump().length===held.vaults.length")
+        E("save()")
+        if not gpu:
+            t.reload()
+            assert E("archSand.dump().length>0&&!archSand.check(0)")
+        if gpu:
+            E("document.querySelector('#openGPU').click()")
+            t.wait_for_function("document.querySelector('#gpuState').textContent.startsWith('WebGPU')",polling=80,timeout=45000)
+            E("document.querySelector('#nativeView').close()")
         assert not errors,errors
         t.close()
 

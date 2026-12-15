@@ -1,0 +1,23 @@
+.studio {border:1px solid #86745142;border-radius:14px;padding:10px 12px;margin:12px 0;font:14px system-ui}
+.studio summary {font-weight:650;cursor:pointer}
+.studio button,.studio .slots button {display:block;width:100%;margin-top:7px;min-height:38px;border-radius:18px;background:#dce7d7;color:#23483f;font:600 13px system-ui}
+.studio .slots button {background:#f2e7d2}
+.studio output {display:block;line-height:1.55;margin-top:8px;font-size:13px}
+#comparison {position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#142620;border:none;padding:0}
+#comparison img {position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#comparison div,#gpuTools {position:absolute;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));border-radius:24px;padding:6px 12px;color:#23483f;background:#fff9e9;white-space:nowrap;box-shadow:0 3px 20px #0002}
+#comparison div input {width:min(43vw,400px);accent-color:#28785e}
+#comparison button,#gpuTools button {min-width:36px;min-height:36px;padding:4px 8px;border-radius:20px}
+#gpuTools select {background:#e8e4ce;border-radius:18px;border:0;padding:8px;color:inherit;font:inherit}
+#nativeView nav button {min-width:30px;font-size:17px}
+#nativeView nav {width:max-content;max-width:98vw}
+#nativeView form {margin:0}
+#gpuState {white-space:normal;text-align:center}
+@media(max-width:450px){#gpuTools{gap:4px;font-size:12px;padding:5px 8px}}
+#studioBack {display:none}
+body.immersiveStudio > :not(canvas,dialog,#studioBack) {visibility:hidden!important;pointer-events:none!important}
+body.immersiveStudio #studioBack {display:block;position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:24px;padding:12px 18px;font:600 13px system-ui;color:#fff;background:#142d32aa;backdrop-filter:blur(8px);white-space:nowrap;z-index:20}
+#book .studio,#help .studio {background:linear-gradient(115deg,#fff8ebbb,#e2edda88);color:#284337}
+.studio summary {padding:4px 0}
+#help .studio button,#book .studio button {height:auto;white-space:normal;padding:9px;line-height:1.35}
+#help .studio #immerse,#book .studio #immerse {background:#216459;color:#fff}

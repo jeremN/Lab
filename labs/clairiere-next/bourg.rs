@@ -62,3 +62,12 @@ pub extern "C" fn relief(col: u32, row: u32) -> f64 {
     let n = col.wrapping_mul(73856093) ^ row.wrapping_mul(19349663);
     0.012 + (n % 97) as f64 * 0.00029
 }
+
+// Longitudinal and transverse deformation, shared by shell, roof tiles,
+// dormers and valleys. End-point slopes remain bounded on narrow gables.
+#[no_mangle]
+pub extern "C" fn roof_offset(x: f64, z: f64, sag: f64, twist: f64, lean: f64) -> f64 {
+    let a = x.clamp(-1.0,1.0);
+    let b = z.clamp(-1.0,1.0);
+    sag*(a*a-1.0)*(1.0-0.42*b*b)+twist*a*b+lean*a
+}
