@@ -4,10 +4,17 @@ struct Out {
   @builtin(position) pos: vec4f,
   @location(0) color: vec3f,
   @location(1) normal: vec3f,
-  @location(2) local: vec3f
+  @location(2) local: vec3f,
+  @location(3) environment: vec4f
 }
-@vertex fn vert(@location(0) p:vec3f,@location(1) c:vec3f,@location(2) n:vec3f,@location(3) q:vec3f)->Out{
-  return Out(vec4f(p,1.),c,n,q);
+@vertex fn vert(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f,
+ @location(3) base:vec4f,@location(4) rot:vec4f,@location(5) size:vec4f,@location(6) env:vec4f)->Out{
+  let d=p.x*rot.y+p.y*rot.x;
+  let ny=n.x*rot.y+n.y*rot.x;
+  let normal=vec3f(n.x*rot.x-n.y*rot.y,ny*size.x-n.z*size.y,ny*size.y+n.z*size.x);
+  let clip=vec3f(base.x+base.z*(p.x*rot.x-p.y*rot.y),base.y-base.w*(d*rot.z-p.z*rot.w),
+    size.z-base.w*(d*rot.w+p.z*rot.z)/6.);
+  return Out(vec4f(clip,1.),c.xyz*mix(vec3f(1.),vec3f(.7,1.45,2.1),size.w),normal*(1.-c.w),p,env);
 }
 fn hash(p:vec3f)->f32{
   var v=fract(p*.1031);
@@ -36,6 +43,9 @@ fn stoneNoise(p:vec3f)->f32{
   let view=vec3f(0.,.54,.84);
   let key=normalize(vec3f(.49,-.62,.61));
   if(c.x<0.){
+    if(input.environment.w<.76){
+      return vec4f(abs(c)*(.125+1.67*max(0.,dot(n,key)))*(.74+.44*hash(floor(q*54.))),1.);
+    }
     let crag=stoneNoise(q*7.);
     let strata=stoneNoise(q*21.+vec3f(crag*2.));
     let fleck=stoneNoise(q*51.);
@@ -47,14 +57,22 @@ fn stoneNoise(p:vec3f)->f32{
     let sun=max(0.,dot(relief,key));
     let graininess=.64+crag*.3+strata*.23+fade*(fleck*.32+chip*.21-.26);
     let shadow=.72+.28*smoothstep(.002,.074,fissure);
-    let mineral=abs(c)*(vec3f(.105,.18,.31)+vec3f(1.95,1.73,1.44)*sun)*shadow*graininess;
+    let mineral=abs(c)*(vec3f(.068,.091,.145)+vec3f(1.93,1.83,1.74)*sun)*shadow*graininess;
     return vec4f(mineral,1.);
   }
+  let env=input.environment;
   let light=max(0.,dot(n,key));
   let grazing=pow(max(0.,1.-dot(n,view)),3.);
   let spec=max(0.,dot(n,normalize(key+view)));
   let sky=reflect(-view,n);
   let sheen=pow(max(0.,sky.z),6.);
+  let horizon=dot(sky,normalize(vec3f(-.92,.32,.11)));
+  let fresnel=pow(1.-max(0.,dot(n,view)),2.);
+  let rimlight=smoothstep(.15,.43,horizon);
+  let reflected=env.xyz*(.08+rimlight*(.28+fresnel*.61));
+  if(env.w<.76){
+    return vec4f(c*(.17+light*1.23)+reflected*.54+vec3f(pow(spec,24.)*.37),1.);
+  }
   let grain=hash(floor(q*230.))-.5;
   let scuff=stoneNoise(q*vec3f(9.,164.,164.));
   let patina=stoneNoise(q*vec3f(12.,17.,21.));
@@ -67,23 +85,73 @@ fn stoneNoise(p:vec3f)->f32{
   let base=albedo*(vec3f(.21,.32,.49)+vec3f(1.14,1.06,.92)*light);
   let shine=vec3f(1.,.92,.76)*(pow(spec,58.)*(.09+.4*scuff)+pow(spec,9.)*.09);
   let bounce=vec3f(.26,.65,.95)*(grazing*.58+sheen*.18+pow(max(0.,-sky.x),18.)*.32);
-  return vec4f((base+shine+bounce)*ao,1.);
+  let gloss=.28+.64*scuff;
+  let rim=exp(-abs(horizon-.31)*48.);
+  let glint=vec3f(1.,.97,.91)*pow(spec,128.)*.78;
+  let finish=reflected*(.23+gloss)+glint+env.xyz*rim*gloss*.48;
+  let strips=pow(max(0.,1.-abs(sky.y+.19)*13.),3.);
+  let glint2=vec3f(.63,.82,1.)*strips*gloss*smoothstep(.86,1.,env.w)*.36;
+  if(env.w>1.5){
+    let brush=stoneNoise(q*vec3f(32.,465.,479.));
+    let scratches=pow(max(0.,1.-abs(brush-.59)*46.),2.)*.105;
+    let mask=smoothstep(.22,.8,patina);
+    let rough=.23+.38*mask+.08*grain;
+    let glossy=pow(spec,3.+.98/(rough*rough*rough));
+    let kicker=pow(max(0.,dot(n,normalize(vec3f(.28,-.85,.44)))),14.);
+    let fill=albedo*(vec3f(.09,.15,.23)+vec3f(1.51,1.51,1.47)*light*light);
+    let scratched=vec3f(.94,.97,1.)*(glossy*.48+scratches*light+kicker*.54);
+    let film=(fill+scratched+finish*1.19+bounce*.33+glint2)*ao;
+    return vec4f(film/(vec3f(.84)+film*.27),1.);
+  }
+  return vec4f((base*.83+shine+bounce*.51+finish+glint2)*ao,1.);
 }`
 // Translate the small shared expression set to GLSL ES 3 for the fallback.
-const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; out vec4 pixel;\n'+
+const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in vec4 environment; out vec4 pixel;\n'+
   wgsl.slice(wgsl.indexOf('fn hash')).replace('fn hash(p:vec3f)->f32','float hash(vec3 p)')
   .replace('fn stoneNoise(p:vec3f)->f32','float stoneNoise(vec3 p)')
-  .replace('return vec4f(mineral,1.);','pixel=vec4f(mineral,1.);return;')
   .replace('var v=', 'vec3 v=')
   .replace(/@fragment fn frag[^\n]+/,'void main(){')
+  .replaceAll('input.environment','environment')
+  .replace('let env=environment','vec4 env=environment')
   .replace('input.local','P').replace('input.color','tint').replace('input.normal','N')
-  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
+  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
   .replaceAll('vec3f','vec3').replaceAll('vec4f','vec4')
-  .replace('return vec4(c,1.);','pixel=vec4(c,1.);return;').replace('return vec4(','pixel=vec4(')
-// Both backends consume the same triangle stream (position, colour, normal, hull coordinates).
-// Enough for both ships, the moon, 22 asteroids and their fragment clouds.
-const data=new Float32Array(80000*3*12)
-let count=0
+  .replace(/return (vec4\([^;]+\));/g,'pixel=$1;return;')
+// Retain indexed geometry on the device. Only transformation and lighting
+// records change each frame, grouped by shared mesh.
+const batches=new Map(),instances=new Float32Array(1024*16)
+export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false){
+  if(x<-3*r||x>w+3*r||y<-3*r||y>h+3*r)return
+  let group=batches.get(mesh)
+  if(!group){
+    group={data:new Float32Array(16),count:0}
+    batches.set(mesh,group)
+  }
+  const i=group.count++*16
+  if(i>=group.data.length){
+    const grown=new Float32Array(i*2)
+    grown.set(group.data);group.data=grown
+  }
+  const a=group.data
+  a[i]=x*2/w-1;a[i+1]=1-y*2/h;a[i+2]=2*r/w;a[i+3]=2*r/h
+  a[i+4]=Math.cos(angle);a[i+5]=Math.sin(angle);a[i+6]=Math.cos(tilt);a[i+7]=Math.sin(tilt)
+  a[i+8]=Math.cos(tilt-.57);a[i+9]=Math.sin(tilt-.57);a[i+10]=.6-y*.54/.84/(3*h);a[i+11]=+ice
+}
+function pack(light,quality){
+  let base=0
+  for(const [mesh,g] of batches){
+    if(!g.count){batches.delete(mesh);continue}
+    g.first=base
+    for(let i=0;i<g.count*16;i+=16){
+      const a=g.data
+      const strength=1-.23*a[i]
+      a[i+12]=light[0]*strength;a[i+13]=light[1]*strength;a[i+14]=light[2]*strength;a[i+15]=quality
+    }
+    instances.set(g.data.subarray(0,g.count*16),base*16)
+    base+=g.count
+  }
+  return base*16
+}
 export async function renderer(canvas, fallback, forceGL=false){
   if(!forceGL&&navigator.gpu) try{
     const adapter=await navigator.gpu.requestAdapter()
@@ -98,23 +166,39 @@ export async function renderer(canvas, fallback, forceGL=false){
       canvas.gpu=adapter;const ctx=canvas.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat()
       const module=device.createShaderModule({code:wgsl})
       const pipeline=device.createRenderPipeline({layout:'auto',
-        vertex:{module,entryPoint:'vert',buffers:[{arrayStride:48,attributes:[0,1,2,3].map(i=>({shaderLocation:i,offset:12*i,format:'float32x3'}))}]},
+        vertex:{module,entryPoint:'vert',buffers:[
+          {arrayStride:40,attributes:[0,1,2].map(i=>({shaderLocation:i,offset:12*i,format:i===2?'float32x4':'float32x3'}))},
+          {arrayStride:64,stepMode:'instance',attributes:[0,1,2,3].map(i=>({shaderLocation:i+3,offset:16*i,format:'float32x4'}))}]},
+        primitive:{frontFace:'cw',cullMode:'back'},
         fragment:{module,entryPoint:'frag',targets:[{format}]},
         depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}})
-      const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
+      const resources=new WeakMap()
+      function upload(array,usage){
+        const buffer=device.createBuffer({size:array.byteLength,usage:usage|GPUBufferUsage.COPY_DST})
+        device.queue.writeBuffer(buffer,0,array)
+        return buffer
+      }
+      const buffer=device.createBuffer({size:instances.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
       ctx.configure({device,format,alphaMode:'premultiplied'})
       let depth
-      return function draw(){
+      return function draw(light,quality){
         if(depth?.width!==canvas.width||depth?.height!==canvas.height){
           depth?.destroy()
           depth=device.createTexture({size:[canvas.width,canvas.height],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT})
         }
-        device.queue.writeBuffer(buffer,0,data,0,count)
+        device.queue.writeBuffer(buffer,0,instances,0,pack(light,quality))
         const encoder=device.createCommandEncoder()
         const pass=encoder.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}],
           depthStencilAttachment:{view:depth.createView(),depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}})
-        pass.setPipeline(pipeline);pass.setVertexBuffer(0,buffer);pass.draw(count/12);pass.end()
-        device.queue.submit([encoder.finish()]); count=0
+        pass.setPipeline(pipeline);pass.setVertexBuffer(1,buffer)
+        for(const [mesh,g] of batches){
+          if(!resources.has(mesh))resources.set(mesh,[upload(mesh.points,GPUBufferUsage.VERTEX),upload(mesh.faces,GPUBufferUsage.INDEX)])
+          const [vertices,indices]=resources.get(mesh)
+          pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
+          pass.drawIndexed(mesh.faces.length,g.count,0,0,g.first)
+          g.count=0
+        }
+        pass.end();device.queue.submit([encoder.finish()])
       }
     }
   }catch(error){console.warn(error)}
@@ -122,25 +206,59 @@ export async function renderer(canvas, fallback, forceGL=false){
   if(!gl)throw Error('WebGPU ou WebGL 2 requis')
   const program=gl.createProgram()
   const vertex=`#version 300 es
-    in vec3 p,c,n,q;
+    layout(location=0) in vec3 p;
+    layout(location=1) in vec3 n;
+    layout(location=2) in vec4 c;
+    layout(location=3) in vec4 base;
+    layout(location=4) in vec4 rot;
+    layout(location=5) in vec4 size;
+    layout(location=6) in vec4 env;
     out vec3 tint,N,P;
-    void main(){gl_Position=vec4(p,1.);tint=c;N=n;P=q;}`
+    out vec4 environment;
+    void main(){
+      float d=p.x*rot.y+p.y*rot.x,ny=n.x*rot.y+n.y*rot.x;
+      N=vec3(n.x*rot.x-n.y*rot.y,ny*size.x-n.z*size.y,ny*size.y+n.z*size.x)*(1.-c.w);
+      gl_Position=vec4(base.x+base.z*(p.x*rot.x-p.y*rot.y),base.y-base.w*(d*rot.z-p.z*rot.w),
+        size.z-base.w*(d*rot.w+p.z*rot.z)/6.,1.);
+      tint=c.xyz*mix(vec3(1.),vec3(.7,1.45,2.1),size.w);
+      P=p;environment=env;
+    }`
   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,glFragment]]){
     const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(program,shader)
   }
   gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
-  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-  for(const [i,name] of ['p','c','n','q'].entries()){
-    const loc=gl.getAttribLocation(program,name)
-    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,48,i*12)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(program).map(s=>gl.getShaderInfoLog(s)).join(' ')+gl.getProgramInfoLog(program))
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.frontFace(gl.CW)
+  const resources=new WeakMap(),stream=gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER,stream)
+  gl.bufferData(gl.ARRAY_BUFFER,instances.byteLength,gl.DYNAMIC_DRAW)
+  function upload(mesh){
+    const vao=gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.faces,gl.STATIC_DRAW)
+    for(let i=0;i<7;i++){
+      gl.enableVertexAttribArray(i)
+      if(i<3)gl.vertexAttribPointer(i,i===2?4:3,gl.FLOAT,false,40,12*i)
+      else gl.vertexAttribDivisor(i,1)
+    }
+    resources.set(mesh,vao)
+    return vao
   }
-  return function draw(){
+  return function draw(light,quality){
     gl.viewport(0,0,canvas.width,canvas.height)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,count),gl.DYNAMIC_DRAW)
-    gl.drawArrays(gl.TRIANGLES,0,count/12);count=0
+    gl.bindBuffer(gl.ARRAY_BUFFER,stream)
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,instances,0,pack(light,quality))
+    for(const [mesh,g] of batches){
+      gl.bindVertexArray(resources.get(mesh)||upload(mesh))
+      gl.bindBuffer(gl.ARRAY_BUFFER,stream)
+      for(let i=0;i<4;i++)gl.vertexAttribPointer(i+3,4,gl.FLOAT,false,64,g.first*64+i*16)
+      gl.drawElementsInstanced(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_INT,0,g.count)
+      g.count=0
+    }
   }
 }
 
@@ -204,22 +322,93 @@ export function rock(detail,moon=false){
       points[k+3]=points[k+4]=0;points[k+5]=Math.sign(points[k+2])
     }else for(let i=3;i<6;i++)points[k+i]/=magnitude
   }
-  return {points,faces,projected:new Float32Array(points.length/10*6)}
+  return {points,faces}
 }
-export function ship(accent,heavy=false,detail=false,kind="frigate"){
+export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false){
   const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
-  const shell=heavy?[170,130,103]:[135,165,175]
-  const paint=accent.map(v=>v*.65)
+  const shell=heavy?[170,130,103]:cinema?[112,126,133]:[135,165,175]
+  const paint=cinema?[188,72,29]:accent.map(v=>v*.65)
   const lamp=[...accent,1],warm=[255,190,97,1]
-  // Tangents around and along each superellipse produce a continuous normal
-  // on the curved plating. End caps have separate vertices for crisp seams.
   const vertices=[],indices=[]
   function vertex(x,y,z,nx,ny,nz,color){
     const len=Math.hypot(nx,ny,nz)||1
     vertices.push(x,y,z,nx/len,ny/len,nz/len,color[0]/255,color[1]/255,color[2]/255,color[3]||0)
     return vertices.length/10-1
   }
+  // Hard edges need separate normals on either side of the crease.
+  function face(points,color){
+    const [a,b,c]=points
+    const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2]
+    const x=c[0]-a[0],y=c[1]-a[1],z=c[2]-a[2]
+    const nx=v*z-w*y,ny=w*x-u*z,nz=u*y-v*x
+    const start=vertices.length/10
+    for(const p of points)vertex(p[0],p[1],p[2],nx,ny,nz,color)
+    for(let i=2;i<points.length;i++)indices.push(start,start+i-1,start+i)
+  }
+  function skin(a,b,color){
+    for(let i=0;i<a.length;i++){
+      const j=(i+1)%a.length
+      face([a[i],b[i],b[j],a[j]],color)
+    }
+  }
+  function hardLoft(y,z,frames,color){
+    const [x0,w0,h0]=frames[0],last=frames.at(-1)
+    const cut=frames.length>2?.38:.16
+    const thin=color[3]||frames.some(f=>Math.min(f[1],f[2])<.015)
+    function section([x,w,h,d=0],shift=0,inset=0){
+      const k=1-cut
+      const ring=thin?
+        [[-1,1],[1,1],[1,-1],[-1,-1]]:
+        [[-k,1],[k,1],[1,k],[1,-k],[k,-1],[-k,-1],[-1,-k],[-1,k]]
+      return ring.map(([a,b])=>[x+shift,y+a*(w-inset),z+d+b*(h-inset)])
+    }
+    const rings=frames.map(f=>section(f))
+    const bevel=Math.min(.012,w0*.12,h0*.14,last[1]*.12,last[2]*.14,(frames[1][0]-x0)*.18,(last[0]-frames.at(-2)[0])*.18)
+    if(detail&&bevel>.0025){
+      rings[0]=section(frames[0],bevel)
+      rings[rings.length-1]=section(last,-bevel)
+      rings.unshift(section(frames[0],0,bevel))
+      rings.push(section(last,0,bevel))
+    }
+    for(let i=1;i<rings.length;i++)skin(rings[i-1],rings[i],color)
+    face(rings[0],color);face(rings.at(-1).reverse(),color)
+  }
+  // Polygonal deck modules. The raised lip surrounds a recessed centre.
+  function plate(side,outline,z,h,color){
+    const path=outline.map(([x,y])=>[x,side*y])
+    if(side>0)path.reverse()
+    const mid=path.reduce(([x,y],p)=>[x+p[0]/path.length,y+p[1]/path.length],[0,0])
+    const level=(f,t)=>path.map(([x,y])=>[mid[0]+f*(x-mid[0]),mid[1]+f*(y-mid[1]),z+h*t])
+    const a=level(.88,0),b=level(1,.27),c=level(1,.79),d=level(.93,1)
+    face(a,coal);skin(a,b,steel);skin(b,c,color);skin(c,d,silver)
+    if(detail){
+      const e=level(.79,1),f=level(.76,.93)
+      skin(d,e,color);skin(e,f,coal);face(f.reverse(),color)
+    }else face(d.reverse(),color)
+  }
+  function facets(){
+    for(const s of [-1,1]){
+      if(kind==='corvette'){
+        plate(s,[[-1.17,.54],[-.81,.58],[.25,.25],[.38,.29],[-.71,.78],[-1.04,.8]],-.042,.149,shell)
+        plate(s,[[.25,.05],[1.04,.03],[.84,.175],[.37,.246],[.22,.19]],.128,.104,steel)
+        panel(-.91,s*.73,.115,.118,.025,.01,paint)
+      }else if(kind==='tanker'){
+        plate(s,[[.94,.25],[1.41,.2],[1.56,.41],[1.28,.738],[1.04,.78]],.13,.14,steel)
+        plate(s,[[-1.44,.36],[-1.27,.26],[-.98,.33],[-.96,.79],[-1.14,.96],[-1.43,.78]],.13,.132,shell)
+        panel(-1.19,s*.855,.273,.13,.024,.016,paint)
+      }else if(kind==='flagship'){
+        plate(s,[[-1.16,.33],[-.56,.31],[.05,.44],[-.33,.64],[-.95,.62]],.09,.171,steel)
+        plate(s,[[.4,.15],[1.32,.079],[1.13,.303],[.63,.465],[.38,.37]],.057,.144,shell)
+        plate(s,[[.76,.68],[1.25,.66],[1.47,.72],[1.16,.88],[.72,.92]],.04,.136,steel)
+      }else if(kind==='frigate'){
+        plate(s,[[.16,.165],[.54,.136],[1.31,.151],[1.02,.285],[.32,.394],[.108,.313]],.039,.146,steel)
+        plate(s,[[-.38,.36],[-.182,.291],[.112,.304],[.215,.43],[-.13,.578],[-.32,.535]],.073,.161,shell)
+        panel(-.09,s*.464,.244,.13,.032,.011,copper)
+      }
+    }
+  }
   function loft(y,z,frames,color,shape=.58){
+    if(shape!==1)return hardLoft(y,z,frames,color)
     const [x0,w0,h0]=frames[0],last=frames.at(-1),length=last[0]-x0
     const major=Math.max(w0,h0,last[1],last[2])
     const sides=detail?(major>.09?32:major>.033?16:8):(major>.08?12:8)
@@ -261,8 +450,8 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
   }
   function drive(y,r){
     loft(y,0,[[-1.64,r,r],[-1.37,r*.71,r*.71],[-1.19,r,r]],steel,1)
-    panel(-1.65,y,0,.03,r*.83,r*.83,lamp)
-    for(let i=0;i<3;i++)panel(-1.57+i*.135,y,0,.042,r,r,coal)
+    loft(y,0,[[-1.665,r*.83,r*.83],[-1.635,r*.83,r*.83]],lamp,1)
+    for(let i=0;i<3;i++){const x=-1.57+i*.135;loft(y,0,[[x-.021,r,r],[x+.021,r,r]],coal,1)}
   }
   function bridge(x,z,width){
     panel(x,0,z,.47,width,.115,steel,.8)
@@ -305,7 +494,6 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
         for(const v of [-1,1]){
           const band=x+v*.251
           loft(y,.06,[[band-.042,.359,.359],[band+.042,.359,.359]],v>0?paint:steel,1)
-          if(detail)for(let i=0;i<3;i++)panel(x,s*(.42+.105*i),.414-Math.abs(i-1)*.019,.72,.014,.017,i===1?[189,104,50]:steel)
         }
         panel(x+.027,y,.413,.18,.088,.028,coal)
         panel(x+.027,y,.444,.12,.068,.015,paint)
@@ -371,8 +559,8 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
       panel(-.97,s*(span+.241),.072,.09,.028,.018,lamp)
       // Engine bells, alternating compression bands and bright exhaust cores.
       loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal,1)
-      for(let i=0;i<3;i++)panel(-1.58+i*.09,s*span,0,.03,.175-i*.02,.175-i*.02,steel)
-      panel(-1.65,s*span,0,.025,.135,.135,lamp)
+      for(let i=0;i<3;i++){const x=-1.58+i*.09,r=.175-i*.02;loft(s*span,0,[[x-.015,r,r],[x+.015,r,r]],steel,1)}
+      loft(s*span,0,[[-1.662,.135,.135],[-1.637,.135,.135]],lamp,1)
       for(let i=0;i<(heavy?4:3);i++){
         const x=-.86+i*.324
         panel(x,s*.177,.292,.294,.13,.091,i===1?paint:silver,.88)
@@ -397,7 +585,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
       }
     }
     loft(0,.026,[[-1.58,.105,.115],[-1.31,.085,.085],[-.91,.145,.16]],steel)
-    panel(-1.59,0,.03,.044,.086,.084,lamp)
+    loft(0,.03,[[-1.612,.086,.084],[-1.568,.086,.084]],lamp,1)
     panel(-.86,0,.323,.59,.117,.086,steel)
     panel(-.99,0,.415,.18,.078,.018,silver)
     loft(0,.333,[[-.54,.12,.064],[-.31,.187,.185],[.065,.16,.153],[.32,.093,.05]],coal)
@@ -498,12 +686,192 @@ export function ship(accent,heavy=false,detail=false,kind="frigate"){
     }
     panel(0,0,.6,.51,.28,.14,steel)
     panel(0,0,.75,.44,.23,.024,warm)
+    // Berthing arms, service galleries, cargo pods and radiator fins.
+    for(const s of [-1,1]){
+      for(let j=0;j<7;j++){
+        const a=s*(.25+j*.135)
+        panel(a,-.42,.09,.11,.21,.17,j%3?steel:copper)
+        panel(a,-.59,.231,.094,.038,.038,ivory)
+        panel(a,.405,.16,.083,.05,.035,j%3?warm:lamp)
+      }
+      for(const row of [.73,.91]){
+        panel(s*row,.91,.01,.055,.69,.059,coal)
+        for(let j=0;j<8;j++){
+          panel(s*row,.49+j*.144,.06,.076,.02,.061,j%3?silver:copper)
+        }
+      }
+      panel(s*.82,1.51,.05,.34,.123,.119,steel)
+      panel(s*.82,1.61,.156,.23,.033,.031,warm)
+      panel(s*.47,0,.53,.06,.037,.27,carbon)
+      panel(s*.47,0,.823,.055,.043,.027,lamp)
+      for(let j=0;j<10;j++)panel(s*1.3,-1.16+j*.093,.061,.017,.041,.009,steel)
+    }
   }
-  const builders={station,frigate,tanker,corvette,flagship,drone}
+  // Service rails, umbilicals and segmented thermal panels. Narrow rails
+  // use low-sided sections even in the inspection mesh.
+  const copper=[167,79,41],ivory=[214,209,187],carbon=[21,29,39]
+  function rail(x,y,z,length,r,color){
+    loft(y,z,[[x-length*.5,r,r],[x+length*.5,r,r]],color,1)
+  }
+  function radiator(x,y,z,length,width){
+    panel(x,y,z,length,width,.028,carbon)
+    const n=detail?13:5
+    for(let i=0;i<n;i++)panel(x-length*.43+i*length*.86/(n-1),y,z+.038,length*.49/n,width*.92,.012,i%5?steel:copper)
+  }
+  function outfit(){
+    for(const side of [-1,1]){
+      const flank=kind==='corvette'?.48:kind==='flagship'?.63:kind==='tanker'?.54:heavy?.51:.38
+      const r=kind==='corvette'?.16:kind==='tanker'?.251:kind==='flagship'?.235:.173
+      const y=flank*side
+      for(let j=0;j<(detail?12:4);j++){
+        const a=j*Math.PI*2/(detail?12:4)
+        rail(-1.41,y+Math.cos(a)*r*.92,Math.sin(a)*r*.92,.31,.012,j%3?steel:copper)
+      }
+      if(detail){
+        for(let i=0;i<5;i++){
+          const x=-1.60+i*.032
+          loft(y,0,[[x,r*.98,r*.98],[x+.014,r*.98,r*.98]],i===2?copper:steel,1)
+        }
+        for(const z of [-1,1]){
+          rail(-1.06,y+.06*side,z*r*.95,.52,.014,copper)
+          rail(-1.06,y+.10*side,z*r*.93,.53,.012,ivory)
+        }
+      }
+      if(kind==='tanker'){
+        for(const tank of [-.47,.5]){
+          for(let i=0;i<3;i++){
+            rail(tank,side*(.42+.105*i),.414-Math.abs(i-1)*.019,.72,.014,i===1?copper:steel)
+          }
+          rail(tank,side*.886,.045,.58,.025,steel)
+          for(const j of [-1,1])panel(tank+j*.228,side*.883,.045,.07,.042,.08,ivory)
+          if(detail)for(let k=0;k<8;k++)panel(tank-.18+k*.051,side*.873,.19,.021,.022,.021,k%2?carbon:copper)
+        }
+        radiator(1.21,side*.495,.294,.376,.111)
+      }else if(kind==='flagship'){
+        for(let j=0;j<4;j++){
+          const x=-.94+j*.48
+          panel(x,side*.985,-.047,.375,.047,.093,carbon)
+          panel(x,side*1.029,-.05,.289,.014,.028,steel)
+          for(const sign of [-1,1])panel(x+sign*.168,side*1.037,-.05,.029,.017,.068,warm)
+          if(detail)for(let k=0;k<5;k++)panel(x-.11+k*.055,side*1.046,-.05,.019,.01,.031,k===0?lamp:coal)
+        }
+        radiator(-1,side*.365,.354,.47,.073)
+      }else if(kind==='corvette'){
+        radiator(-.335,side*.237,.224,.49,.038)
+        rail(.92,side*.153,.167,.59,.011,ivory)
+        if(detail)for(let i=0;i<5;i++)panel(-.38+i*.073,side*.113,.354,.055,.04,.019,i%3?steel:carbon)
+      }else{
+        radiator(-.79,side*.52,.24,.55,.084)
+        panel(.64,side*.23,.08,.51,.039,.096,carbon,.58)
+        rail(.64,side*.264,.134,.53,.013,copper)
+        if(detail)for(let i=0;i<8;i++){
+          panel(.42+i*.06,side*.265,.071,.036,.014,.042,i===2?warm:steel)
+        }
+      }
+      if(detail){
+        const x=kind==='tanker'?1.31:kind==='flagship'?-.39:kind==='corvette'?-.15:-.35
+        const z=kind==='tanker'?.555:kind==='flagship'?.644:kind==='corvette'?.42:.56
+        for(let i=0;i<3;i++)panel(x+i*.042,side*.064,z,.024,.016,.018,i===0?warm:steel)
+      }
+    }
+  }
+  function wreck(){
+    const oxide=[113,57,38]
+    panel(-.28,0,0,2.38,.34,.22,carbon)
+    loft(0,0,[[-1.69,.46,.39],[-1.51,.65,.49],[-.96,.6,.44]],steel)
+    for(const s of [-1,1]){
+      const y=s*.43
+      loft(y,0,[[-1.86,.22,.22],[-1.52,.14,.14]],coal,1)
+      for(let j=0;j<7;j++){
+        const x=-1.24+.391*j
+        panel(x,y,.06,.073,.27,.39,steel)
+        if((j+s)%3){
+          panel(x+.17,y,.01,.301,.22,.32,j%2?oxide:[86,82,70])
+          for(let k=0;k<4;k++)panel(x+.06+.065*k,y,.35,.024,.185,.021,coal)
+        }
+      }
+      for(let j=0;j<3;j++)rail(-.18,y+s*.184,.14*j,2.79+.16*j,.022,steel)
+      panel(-1.26,y,.512,.41,.13,.025,oxide)
+      panel(1.38,y,.18,.51,.025,.032,steel)
+      panel(.37,y,.452,.14,.043,.018,warm)
+    }
+    for(let j=0;j<9;j++)panel(-.95+.231*j,0,.261,.192,.208,.107,j%4?steel:oxide)
+  }
+  // Inspection-scale mechanical assemblies. Mount points follow the
+  // individual hull sections instead of a uniform scatter.
+  function precision(){
+    const ceramic=[195,185,159],rubber=[19,26,34],warning=[218,92,42]
+    const seal=(x,y,z,l,r,c)=>loft(y,z,[[x-l/2,r,r],[x+l/2,r,r]],c,1)
+    function hatch(x,y,z,length,width){
+      panel(x,y,z,length,width,.011,rubber,.89)
+      panel(x,y,z+.012,length*.9,width*.83,.009,steel,.89)
+      panel(x+.023,y,z+.024,length*.48,width*.53,.004,carbon,.86)
+      for(const side of [-1,1]){
+        panel(x-.025,y+side*width*.73,z+.025,.076,.006,.007,ceramic)
+        for(const a of [-1,1])panel(x+a*length*.39,y+side*.59*width,z+.026,.011,.006,.005,silver)
+      }
+    }
+    for(const s of [-1,1]){
+      const [y,r]=kind==='corvette'?[.48,.16]:kind==='tanker'?[.54,.251]:kind==='flagship'?[.63,.235]:[heavy?.51:.38,.173]
+      // Concentric ceramic liner, cooling loop and turbogenerator housings.
+      seal(-1.667,y*s,0,.033,r*.87,coal)
+      seal(-1.688,y*s,0,.017,r*.74,[50,116,169,1])
+      seal(-1.699,y*s,0,.011,r*.53,[204,244,255,1])
+      for(let j=0;j<20;j++){
+        const a=j*Math.PI/10,dy=Math.cos(a)*r,dz=Math.sin(a)*r
+        seal(-1.634,y*s+dy, dz,.054,.009,j%4?steel:ceramic)
+        if(j%2===0){
+          seal(-1.44,y*s+dy*1.04,dz*1.04,.26,.009,copper)
+          seal(-1.36,y*s+dy*1.04,dz*1.04,.04,.018,rubber)
+        }
+      }
+      if(kind==='tanker'){
+        for(const x of [-.47,.5]){
+          hatch(x,s*.53,.464,.186,.079)
+          for(const d of [-1,1]){
+            for(let j=0;j<18;j++){
+              const a=j*Math.PI/9
+              seal(x+d*.25,s*.53+Math.cos(a)*.361,.06+Math.sin(a)*.361,.033,.012,ceramic)
+            }
+            seal(x,s*.84,d*.138+.06,.74,.012,d===1?warning:steel)
+          }
+        }
+        hatch(-1.14,s*.29,.344,.22,.059)
+      }else if(kind==='corvette'){
+        hatch(-.965,s*.48,.218,.221,.1)
+        for(let i=0;i<9;i++){
+          const x=-1.05+i*.078
+          panel(x,s*.636,.127,.039,.037,.014,i%4?steel:warning)
+        }
+        seal(.89,s*.144,.195,.592,.009,coal)
+      }else if(kind==='flagship'){
+        for(let j=0;j<7;j++){
+          const x=-1.04+j*.282
+          hatch(x,s*.946,.21,.16,.064)
+          panel(x,s*1.04,.149,.106,.017,.024,j%2?warning:ceramic)
+        }
+        for(let i=0;i<16;i++)panel(-.14+i*.045,s*.29,.379,.014,.026,.008,i%4?lamp:carbon)
+      }else{
+        hatch(.409,s*.237,.191,.204,.053)
+        hatch(-.14,s*.388,.238,.179,.056)
+        for(let j=0;j<10;j++){
+          const x=-1.14+j*.095
+          panel(x,s*(y+.192),-.056,.072,.036,.088,j%4?steel:warning)
+          panel(x,s*(y+.229),-.056,.047,.006,.041,rubber)
+          panel(x,s*(y+.238),-.056,.027,.005,.006,j%3?ceramic:lamp)
+        }
+        for(const i of [0,1,2])seal(.77,s*(.184+.021*i),.207-.019*i,.61,.009,i===1?copper:carbon)
+      }
+    }
+  }
+  const builders={wreck,station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
+  facets()
+  if(['flagship','corvette','tanker','frigate'].includes(kind))outfit()
+  if(cinema)precision()
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
-  return {points,faces,projected:new Float32Array(points.length/10*6)}
+  return {points,faces}
 }
 
 // Bake ambient visibility from orthographic depth maps once per hull.
@@ -545,33 +913,5 @@ function occlusion(points,faces){
   for(let i=0;i<n;i++){
     const shade=1-.76*blocked[i]/Math.max(.01,sum[i])
     for(let j=3;j<=5;j++)points[i*10+j]*=shade
-  }
-}
-
-export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false){
-  const {points:p,faces,projected:v}=mesh
-  const ca=Math.cos(tilt-.57),sa=Math.sin(tilt-.57)
-  const c=Math.cos(angle),s=Math.sin(angle),up=Math.cos(tilt),forward=Math.sin(tilt)
-  for(let k=0,j=0;k<p.length;k+=10,j+=6){
-    const dy=p[k]*s+p[k+1]*c
-    v[j]=(x+r*(p[k]*c-p[k+1]*s))*2/w-1
-    v[j+1]=1-(y+r*(dy*up-p[k+2]*forward))*2/h
-    v[j+2]=.6-(y*.54/.84+r*(dy*forward+p[k+2]*up))/(h*3)
-    const ny=p[k+3]*s+p[k+4]*c
-    v[j+3]=p[k+3]*c-p[k+4]*s
-    v[j+4]=ny*ca-p[k+5]*sa
-    v[j+5]=ny*sa+p[k+5]*ca
-  }
-  for(let i=0;i<faces.length;i+=3){
-    const a=faces[i]*6,b=faces[i+1]*6,d=faces[i+2]*6
-    if((v[b]-v[a])*(v[d+1]-v[a+1])>=(v[d]-v[a])*(v[b+1]-v[a+1]))continue
-    for(let j=i;j<i+3;j++){
-      const k=faces[j]*10,m=faces[j]*6
-      data[count++]=v[m];data[count++]=v[m+1];data[count++]=v[m+2]
-      data[count++]=p[k+6]*(ice?.65:1);data[count++]=p[k+7]*(ice?1.55:1);data[count++]=p[k+8]*(ice?2.45:1)
-      const lit=p[k+9]?0:1
-      data[count++]=v[m+3]*lit;data[count++]=v[m+4]*lit;data[count++]=v[m+5]*lit
-      data[count++]=p[k];data[count++]=p[k+1];data[count++]=p[k+2]
-    }
   }
 }

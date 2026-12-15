@@ -1,7 +1,8 @@
 import {navigation} from './navigation.js'
 import {renderer,model,ship,rock,random} from './render.js'
 import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
-import {backdrop} from './sky.js'
+import {graphicsProfile} from './graphics.js'
+import {skyPainter,skies} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
 let scene=$('scene'),draw,redraw=true
@@ -11,7 +12,7 @@ async function fallback(){
   draw=await renderer(scene,null,true);redraw=true
 }
 draw=await renderer(scene, fallback).catch(e=>{$('info').textContent=e.message;throw e})
-backdrop($('sky'))
+const paintSky=skyPainter($('sky'))
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 const hull=$('hull'),swarm=$('swarm')
 let droneHull
@@ -42,7 +43,32 @@ let grip=null
 const keys=new Set(),input={x:0,y:0},joystick={x:0,y:0}
 let w,h,dpr,scale,cx,cy,top,mode='intro',world,mouse,clock=0,parry=0,particles=[],audio
 let inspectionAngle=-.56,inspectionTilt=.67,turn=null,displayHull,displayRival,hue,inspectRival=false,zoom=1
-let blue,hero,red='#ff835e',quality=1,samples=0,sampleTime=0
+const graphics=$('graphics')
+try{
+  const saved=localStorage.getItem('sillage-graphics')
+  if(['auto','eco','high','film'].includes(saved))graphics.value=saved
+}catch{}
+let viewer=false,filmMesh,filmZoom=false
+const cinematic=()=>viewer||graphics.value==='film'
+const modest=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
+let profile=graphicsProfile(graphics.value,modest)
+let blue,hero,red='#ff835e',quality=profile.value
+const light=new Float32Array(3)
+function illumination(){
+  const sector=world?.route?.sector||'duel'
+  const color=skies[sector].light
+  const p=world.player,port=world.route?.port
+  const stationLight=port?Math.max(0,1-Math.hypot(p.x-port.x,p.y-port.y+3.6)/9):0
+  const eclipse=world.moon&&p.x>world.moon.x?Math.max(0,1-Math.abs(p.y-world.moon.y-10*Math.sin(world.time*.22))/3):0
+  for(let i=0;i<3;i++)light[i]=color[i]*(1-.82*eclipse)+stationLight*(.17+.083*i)
+  return light
+}
+graphics.onchange=()=>{
+  try{localStorage.setItem('sillage-graphics',graphics.value)}catch{}
+  displayHull=displayRival=null
+  profile=graphicsProfile(graphics.value,modest)
+  quality=profile.value;resize()
+}
 const rival=ship([255,95,34],true),rocks=Array.from({length:22},(_,i)=>rock(i<4?4:3))
 const lunarSurface=rock(4,true)
 const rand=random(723)
@@ -52,14 +78,18 @@ const tau=Math.PI*2
 const X=x=>w/2+(x-cx)*scale,Y=y=>top+(y-cy)*scale*.84
 function resize(){
   if(w!==innerWidth||h!==innerHeight)grip=null
-  w=innerWidth;h=innerHeight;redraw=true;dpr=Math.min(devicePixelRatio,2)*quality
+  w=innerWidth;h=innerHeight;redraw=true
+  dpr=Math.min(devicePixelRatio,graphics.value==='eco'?1.25:2,Math.sqrt(2200000/(w*h)))
+  if(world)sectorSky()
   canvas.width=w*dpr;canvas.height=h*dpr
   sizeScene()
   ctx.setTransform(dpr,0,0,dpr,0,0)
 }
 function sizeScene(){
   // Supersample static inspection views without raising the duel's pixel budget.
-  const ratio=$('settings').hidden?dpr:Math.max(dpr,Math.min(2,2600/Math.max(w,h)))
+  const budget=graphics.value==='eco'?580000:(cinematic()||graphics.value==='high')?3200000:touch?1300000:2200000
+  const ratio=$('settings').hidden?Math.min(Math.max(1,dpr*quality),Math.sqrt(budget/(w*h))):
+    Math.min(2,2600/Math.max(w,h),Math.sqrt(3200000/(w*h)))
   scene.width=w*ratio;scene.height=h*ratio
 }
 resize();addEventListener('resize',resize)
@@ -68,7 +98,7 @@ function paint(){
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
   hero=ship(hue,false,false,hull.value)
   droneHull=hull.value==='flagship'?ship(hue,false,false,'drone'):null
-  displayHull=null;inspectRival=false
+  filmMesh=displayHull=null;inspectRival=false
 }
 paint();$('paint').onchange=paint
 $('swap').onclick=()=>{inspectRival=!inspectRival;redraw=true}
@@ -94,9 +124,10 @@ try{
   const saved=localStorage.getItem('sillage-flight')
   if(['inertia','assist','orbit'].includes(saved))flight.value=saved
 }catch{}
-let trip=null,station,tug,hangar=false,historyFrames=[],replayEnd,replayStart,finalWorld,photo=false
+let trip=null,station,tug,wreckHull,hangar=false,historyFrames=[],replayEnd,replayStart,finalWorld,photo=false
 const arrival=navigation($,options=>{
   trip=options
+  if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
   station??=ship([120,235,255],false,false,'station')
   tug??=ship([255,176,81],false,false,'drone')
   hull.value=trip.kind;paint();reset();screen('run')
@@ -140,7 +171,7 @@ function snapshotFlight(){
   const r=world.route
   const targets=r.targets.map(o=>({...o}))
   historyFrames.push({...world,player:{...world.player},rocks:world.rocks.map(o=>o===world.moon?o:{...o}),
-    drones:world.drones.map(d=>({...d})),route:{...r,targets,port:targets.at(-1),ships:r.ships.map(s=>({...s})),convoy:r.convoy&&{...r.convoy}}})
+    drones:world.drones.map(d=>({...d})),route:{...r,objects:r.objects.map(o=>({...o})),survivors:r.survivors.map(o=>({...o})),targets,port:targets.at(-1),ships:r.ships.map(s=>({...s})),convoy:r.convoy&&{...r.convoy}}})
   if(historyFrames.length>60)historyFrames.shift()
 }
 $('photo').onclick=()=>{
@@ -158,10 +189,14 @@ $('photo').onclick=()=>{
   const a=document.createElement('a')
   a.href=out.toDataURL();a.download='Sillage-'+trip.seed+'.png';a.click()
 }
+function sectorSky(){
+  paintSky(world.route?.sector||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
+}
 function reset(){
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
+  sectorSky()
   particles=[];parry=0;cx=cy=0;scale=0
 }
 reset()
@@ -225,12 +260,33 @@ $('setup').onclick=()=>{
   sizeScene()
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
+$('previewKind').innerHTML=hull.innerHTML
+$('previewKind').onchange=()=>{filmMesh=null;redraw=true}
+$('closeup').onclick=()=>{
+  filmZoom=!filmZoom;redraw=true
+  $('closeup').textContent=filmZoom?'Zoom −':'Zoom +'
+}
+function preview(show){
+  viewer=show;redraw=true;turn=null
+  $('viewer').hidden=!show;$('panel').hidden=show
+  $('pause').hidden=show||mode==='intro'||mode==='end'||hangar
+  $('score').hidden=show||mode==='intro'||hangar
+  $('tips').hidden=show||touch
+  $('previewKind').value=hull.value
+  filmMesh=null
+  document.body.classList.toggle('viewing',show)
+}
+$('cinema').onclick=()=>preview(true)
+$('back').onclick=()=>preview(false)
+if(['#hangar','#cinema'].includes(location.hash))$('setup').click()
+if(location.hash==='#cinema')preview(true)
 $('start').onclick=()=>{
   if(hangar)return exitHangar()
   if(mode!=='pause')reset();audio?.resume()
   screen('run');$('start').blur()
 }
 function pause(){
+  if(viewer)return preview(false)
   if(hangar)return exitHangar()
   if(mode==='run')screen('pause')
   else if(mode==='pause')screen('run')
@@ -347,6 +403,7 @@ function step(dt){
   if(!p.hp||!world.bot.hp)screen('end')
 }
 function glow(x,y,r,c){
+  if(x<-r||y<-r||x>w+r||y>h+r)return
   const g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,'#ffffff');g.addColorStop(.13,c);g.addColorStop(.38,c+'62');g.addColorStop(1,c+'00')
   ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
@@ -359,7 +416,7 @@ function ring(x,y,r,start,end,c,width){
 }
 function hud(p,c){
   const x=X(p.x),y=Y(p.y),r=scale*p.size,co=Math.cos(p.a),si=Math.sin(p.a)
-  ctx.shadowColor=c;ctx.shadowBlur=9
+  ctx.shadowColor=c;ctx.shadowBlur=quality>.75?9:0
   for(let i=0;i<p.maxHp;i++){
     const a=.31+i*2.5/p.maxHp
     ring(x,y,r*2.08,a,a+2.2/p.maxHp,i<p.hp?c:c+'33',Math.max(2,r*.07))
@@ -400,10 +457,11 @@ function drawMoon(m){
 function forecast(m,p){
   const q={...p}
   ctx.fillStyle=blue
-  for(let i=1;i<=180&&(q.vx||q.vy||m);i++){
-    drift(q,m,1/120)
-    if(i%9)continue
-    if(Math.hypot(q.x,q.y)>25||world.rocks.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08*p.size))break
+  for(let i=9;i<=180&&(q.vx||q.vy||m);i+=9){
+    if(m)for(let j=0;j<9;j++)drift(q,m,1/120)
+    else drift(q,null,9/120)
+    const hit=o=>Math.hypot(o.x-q.x,o.y-q.y)<o.r+1.08*p.size
+    if(Math.hypot(q.x,q.y)>25||world.rocks.some(hit)||world.route?.contacts.some(hit))break
     ctx.globalAlpha=1-i/200
     ctx.beginPath();ctx.arc(X(q.x),Y(q.y),1.65,0,tau);ctx.fill()
   }
@@ -413,7 +471,71 @@ function forecast(m,p){
   const message=speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
   if($('telemetry').textContent!==message)$('telemetry').textContent=message
 }
+let cometTail
+function makeTail(){
+  const canvas=document.createElement('canvas')
+  canvas.width=288;canvas.height=512
+  const c=canvas.getContext('2d'),noise=random(73)
+  for(let i=0;i<220;i++){
+    const t=i/220,x=160-t*74+(noise()-.5)*t*52,y=42+t*468,r=11+t*67
+    const haze=c.createRadialGradient(x,y,0,x,y,r)
+    haze.addColorStop(0,'#88ffef');haze.addColorStop(.4,'#31cdea85');haze.addColorStop(1,'#52b9ff00')
+    c.globalAlpha=.46*(1-t)**2;c.fillStyle=haze;c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  for(let i=0;i<180;i++){
+    const t=noise(),x=160-t*74+(noise()-.5)*(20+t*122)
+    c.globalAlpha=noise()*(1-t)*.65;c.fillStyle='#cef7f5'
+    c.fillRect(x,42+t*465,noise()*2,noise()*4)
+  }
+  return canvas
+}
+function drawFrontier(r){
+  if(r.sector==='wreck'){
+    for(const o of r.objects){
+      model(wreckHull,X(o.x),Y(o.y),o.a,scale*o.r,w,h)
+      if(quality>.75)for(let k=0;k<6;k++){
+        const a=k*1.7+o.x
+        model(fragments[k],X(o.x+Math.cos(a)*3.1),Y(o.y+Math.sin(a)*1.6),a,scale*.14,w,h)
+      }
+    }
+    for(const s of r.survivors)if(!s.lost){
+      model(tug,X(s.x),Y(s.y),s.a,scale*.71,w,h)
+      glow(X(s.x),Y(s.y),scale*.39,s.safe?'#80ffad':'#ffb865')
+    }
+  }else if(r.sector==='comet'){
+    for(const o of r.objects){
+      const x=X(o.x),y=Y(o.y)
+      if(x<-scale||x>w+scale*4||y>h+scale||y<-scale*12)continue
+      // The soft coma fans out as the dust cools. Bake one sprite and
+      // reuse it for every crossing without accumulating gradients per frame.
+      cometTail??=makeTail()
+      ctx.save()
+      ctx.globalCompositeOperation='lighter'
+      ctx.drawImage(cometTail,x-5*scale,y-.84*scale,9*scale,12*scale*.84)
+      ctx.restore()
+      model(fragments[0],x,y,world.time*.2,scale*.29,w,h,.57,true)
+      glow(x,y,scale*1.21,'#93fff1')
+    }
+  }else if(r.sector==='relay'){
+    for(const o of r.objects){
+      const x=X(o.x),c=o.active?'#ff785f':'#65ffbc'
+      for(const y of [-3.6,8.5]){
+        model(station,x,Y(y),Math.PI*.5,scale*.58,w,h)
+        glow(x,Y(y),scale,c)
+      }
+      if(o.active){
+        const flare=ctx.createLinearGradient(x-scale*1.6,0,x+scale*1.6,0)
+        flare.addColorStop(0,c+'00');flare.addColorStop(.5,c+'88');flare.addColorStop(1,c+'00')
+        ctx.fillStyle=flare;ctx.fillRect(x-scale*1.6,Y(-3.6),scale*3.2,Y(8.5)-Y(-3.6))
+      }
+      ctx.save()
+      if(!o.active)ctx.setLineDash([3,14])
+      line(x,Y(-3.6),x,Y(8.5),c,o.active?2:1);ctx.restore()
+    }
+  }
+}
 function drawRoute(r,p){
+  drawFrontier(r)
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   model(station,sx,sy,0,scale*1.6,w,h)
@@ -449,6 +571,7 @@ function drawRoute(r,p){
 }
 function routeStatus(r){
   const n=r.targets.length-1
+  if(r.survivors.length&&!r.next.port)return 'Vesta · '+r.saved+'/3 sauvés · '+Math.max(0,Math.ceil(r.next.deadline-world.time))+' s'
   if(r.next.port)return 'Quai · Δv '+r.relative.toFixed(1)+' / 0,95'+(r.job==='tanker'?' · Fret '+(3-r.damage)+'/3':'')
   if(r.job==='corvette')return 'Scan '+(r.index+1)+'/3 · '+Math.ceil(40-world.time)+' s'
   if(r.job==='flagship')return 'Capsule '+(r.index+1)+'/3 · Lance les drones'
@@ -466,23 +589,45 @@ function render(dt){
     cy=p.y+Math.max(-3,Math.min(3,cy-p.y))
   }
   top=h*(menu?(h<550?.32:.37):touch?.45:.5)
-  const target=trip?Math.min(w/17,h/15):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
+  const target=trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
   scale+=(target-scale)*f
   ctx.clearRect(0,0,w,h)
   if(!$('settings').hidden){
+    if(viewer){
+      const kind=$('previewKind').value
+      filmMesh??=ship(hue,false,true,kind,true)
+      const r=Math.min(w*.246,h*.285)*(filmZoom?1.41:1),x=w*.5,y=h*.48
+      model(filmMesh,x,y,inspectionAngle,r,w,h,inspectionTilt)
+      draw(illumination(),2)
+      for(const side of [-1,1]){
+        const a=inspectionAngle,sy=side*fleet[kind].span
+        const u=x+r*(-1.68*Math.cos(a)-sy*Math.sin(a))
+        const v=y+Math.cos(inspectionTilt)*r*(-1.68*Math.sin(a)+sy*Math.cos(a))
+        const bright=Math.max(0,-Math.sin(a)*Math.sin(inspectionTilt))
+        if(bright>.01){
+          const plume=r*.58*bright
+          const x2=u-plume*Math.cos(a),y2=v-plume*Math.cos(inspectionTilt)*Math.sin(a)
+          const light=ctx.createLinearGradient(u,v,x2,y2)
+          light.addColorStop(0,'#c7e9ffbb');light.addColorStop(1,'#477bff00')
+          line(u,v,x2,y2,light,r*.044)
+          glow(u,v,r*(.115+bright*.42),'#6fb9ff')
+        }
+      }
+      return
+    }
     const radius=Math.min(w/3.96,zoom*Math.min(w/5.15,h*.156))
     $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
     $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
     const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
-    displayHull??=ship(hue,false,true,hull.value)
-    if(inspectRival)displayRival??=ship([255,95,34],true,true)
+    displayHull??=ship(hue,false,true,hull.value,cinematic())
+    if(inspectRival)displayRival??=ship([255,95,34],true,true,"frigate",cinematic())
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
     const span=inspectRival?.51:fleet[hull.value].span
     for(const side of [-span,0,span]){
       const dx=side?-1.66:-1.6
       glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*Math.cos(inspectionTilt)*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),inspectRival?red:blue)
     }
-    draw()
+    draw(illumination(),cinematic()?2:graphics.value==='eco'?.65:1)
     return
   }
   if(world.moon)drawMoon(world.moon)
@@ -501,7 +646,7 @@ function render(dt){
     const x=X(o.x),y=Y(o.y),r=o.r*scale
     if(o.mesh&&r<1/quality)continue
     if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue
-    if(!o.mesh){
+    if(!o.mesh&&r>8&&quality>.7){
       const shade=ctx.createLinearGradient(x,y,x-3*r,y+3*r)
       shade.addColorStop(0,'#01071624');shade.addColorStop(1,'#01071600')
       ctx.fillStyle=shade
@@ -533,12 +678,12 @@ function render(dt){
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(trip&&o===b)continue
-    const hullMesh=trip&&quality>=.95&&scale>33?(displayHull??=ship(hue,false,true,hull.value)):m
+    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic())):m
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h)
     if(!photo&&mode!=='review')hud(o,c)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')
   }
-  draw()
+  draw(illumination(),cinematic()?2:quality)
   if(trip&&world.moon){
     const m=world.moon
     const shadowY=m.y+10*Math.sin(world.time*.22)
@@ -609,17 +754,11 @@ function frame(now){
   }
   if(mode==='arrival'){last=now;return}
   if(document.hidden||(!redraw&&(mode==='pause'||mode==='end'))){last=now;return}
-  if(!redraw&&((mode==='intro'&&now-last<33)||!$('settings').hidden))return
-  const dt=Math.min(.1,(now-last)/1000);last=now
+  if(!redraw&&(mode==='intro'||!$('settings').hidden)){last=now;return}
+  if(mode==='run'&&now-last<(graphics.value==='eco'?31:15))return
+  const previous=last,dt=Math.min(.1,(now-last)/1000);last=now
   if(mode==='run'){
-    sampleTime+=dt
-    if(++samples>=60){
-      const adjusted=sampleTime>2.25?Math.max(.65,quality-.15):sampleTime<1.17?Math.min(1,quality+.05):quality
-      if(adjusted!==quality){quality=adjusted;resize()}
-      samples=sampleTime=0
-    }
-  }
-  if(mode==='run'){
+    if(profile.sample((now-previous)/1000)){quality=profile.value;sizeScene()}
     acc+=dt*(world.slow>0?.25:1)
     world.slow=Math.max(0,world.slow-dt)
     while(acc>=1/120&&mode==='run'){step(1/120);acc-=1/120}

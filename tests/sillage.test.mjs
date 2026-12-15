@@ -52,7 +52,7 @@ test('Freinage actif et prévision de la dérive',()=>{
 
 import {ship,rock} from '../labs/sillage/render.js'
 test('Les coques et leurs niveaux de détail ont des normales et des indices valides',()=>{
- for(const [heavy,kind] of [[true,'frigate'],...Object.keys(fleet).map(k=>[false,k])]){
+ for(const [heavy,kind] of [[true,'frigate'],[false,'station'],[false,'drone'],...Object.keys(fleet).map(k=>[false,k])]){
   const game=ship([74,151,192],heavy,false,kind)
   const detail=ship([74,151,192],heavy,true,kind)
   assert.ok(detail.faces.length>game.faces.length)
@@ -193,4 +193,62 @@ test('Fret fragile, expiration du relevé et récupération par les drones',()=>
  assert.equal(a.route.index,0)
  for(let i=0;i<40;i++)a.step({...idle,launch:i===0},tick)
  assert.equal(a.route.index,1)
+})
+
+import {graphicsProfile} from '../labs/sillage/graphics.js'
+test('La résolution automatique baisse rapidement et remonte par paliers',()=>{
+ const profile=graphicsProfile('auto',false)
+ const feed=(frames,dt)=>{for(let i=0;i<frames;i++)profile.sample(dt)}
+ const full=profile.value
+ feed(30,.041)
+ assert.ok(profile.value<full)
+ const reduced=profile.value
+ feed(180,1/60)
+ assert.equal(profile.value,reduced)
+ feed(90,1/60)
+ assert.ok(profile.value>reduced)
+ feed(500,.045)
+ assert.equal(profile.value,.6)
+ feed(2000,1/60)
+ assert.equal(profile.value,1)
+})
+test('Les profils fixes ignorent les variations et les suspensions',()=>{
+ for(const mode of ['eco','high']){
+   const profile=graphicsProfile(mode,false)
+   for(let i=0;i<800;i++)assert.equal(profile.sample(i%3===0?2:i%3===1?.06:.01),false)
+ }
+ const auto=graphicsProfile('auto',true)
+ const before=auto.value
+ for(let i=0;i<8;i++)auto.sample(4)
+ assert.equal(auto.value,before)
+})
+test('Les maquettes Cinéma gardent des faces et des normales valides',()=>{
+ for(const kind of Object.keys(fleet)){
+  const {points,faces}=ship([99,206,251],false,true,kind,true)
+  assert.ok(points.every(Number.isFinite)&&faces.every(i=>i<points.length/10))
+  for(let i=3;i<points.length;i+=10)assert.ok(Math.hypot(points[i],points[i+1],points[i+2])>.19)
+ }
+})
+test('Vesta · les navettes attendues rejoignent le convoi, les retardataires restent perdues',()=>{
+ for(const delay of [0,14,34]){
+  const g=duel(6,0,()=>{},'inertia','frigate',{sector:'wreck',contract:true})
+  const r=g.route
+  assert.ok(!g.rocks.length&&r.contacts.length>0)
+  for(let i=0;i<8000&&!r.done;i++)g.step({...idle,guide:g.time>=delay},tick)
+  assert.ok(r.done)
+  assert.equal(r.saved,delay===0?3:delay===14?2:0)
+  assert.equal(r.survivors.filter(s=>s.lost).length,3-r.saved)
+ }
+})
+test('La queue d’une comète modifie la vitesse et les relais laissent une accalmie',()=>{
+ const g=duel(7,0,()=>{},'inertia','frigate',{sector:'comet'})
+ const o=g.route.objects[2]
+ g.player.x=o.x-.42;g.player.y=o.y+2
+ g.step(idle,tick)
+ assert.ok(g.player.vy>0)
+ const r=duel(7,0,()=>{},'inertia','frigate',{sector:'relay'})
+ r.player.x=-4.5;r.step(idle,tick)
+ assert.ok(r.player.vx<0)
+ r.player.vx=0;r.time=3;r.step(idle,tick)
+ assert.equal(r.player.vx,0)
 })

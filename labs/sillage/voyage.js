@@ -1,6 +1,49 @@
 import {random} from './render.js'
 
-export const sectors={ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre'}
+export const sectors={ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
+export const phenomena={
+  wreck:'Des cargos éventrés encadrent la passe. Les coques sont solides.',
+  comet:'Les queues des comètes dévient le vaisseau. Traverse-les de biais.',
+  relay:'Les relais repoussent les vaisseaux pendant deux secondes. Traverse au vert.'
+}
+function frontier(sector,seed){
+  const rand=random(seed+781)
+  const objects=[],contacts=[]
+  if(sector==='wreck'){
+    for(let i=0;i<10;i++){
+      const side=i%2?1:-1
+      const x=-15+Math.floor(i/2)*7.5,y=side>0?10+rand()*1.5:-5-rand()*1.6
+      const a=(rand()-.5)*.81+(i%3?0:Math.PI),r=1.5+rand()*.65
+      objects.push({x,y,a,r})
+      for(const d of [-1,0,1])contacts.push({x:x+d*r*Math.cos(a),y:y+d*r*Math.sin(a),r:r*.73})
+    }
+  }else if(sector==='comet'){
+    for(let i=0;i<6;i++)objects.push({x:i*6-13,phase:rand()*8-4,speed:2.7+rand()*1.45})
+  }else if(sector==='relay'){
+    for(const x of [-4,3]){
+      objects.push({x,phase:x<0?0:2})
+      for(const y of [-3.6,8.5])contacts.push({x,y,r:1})
+    }
+  }
+  function advance(t,p,dt){
+    for(const o of objects){
+      if(sector==='comet'){
+        o.y=22-((t*o.speed+21+o.phase+(o.x+13)*2)%44)
+        const tail=p.y-o.y
+        if(tail>=0&&tail<11){
+          const dx=p.x-o.x+tail*.21
+          const force=Math.max(0,1-Math.abs(dx)/(1+tail*.11))*(1-tail/11)
+          p.vx-=dt*2.7*force;p.vy+=dt*4*force
+        }
+      }else if(sector==='relay'){
+        o.active=(t+o.phase)%6<2
+        if(o.active&&p.y>-3.6&&p.y<8.5&&Math.abs(p.x-o.x)<1.6)
+          p.vx+=dt*(p.x<o.x?-1:1)*19
+      }
+    }
+  }
+  return {objects,contacts,advance}
+}
 export const jobs={tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
 export function chart(opts={}){
   const number=(x,min,max,fallback)=>Number.isInteger(x)&&x>=min&&x<=max?x:fallback
@@ -28,14 +71,20 @@ export function voyage(world,options){
   }))
   targets.push(port)
   const ships=Array.from({length:traffic},(_,i)=>({phase:rand()*6.28,lane:i%2?8+i:-10-i}))
-  const convoy=job==='frigate'?{x:-10,y:5,a:0,vx:0,vy:0}:null
-  const route={sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
+  const rescue=sector==='wreck'&&job==='frigate'
+  const survivors=rescue?targets.slice(0,-1).map((q,i)=>{
+    q.deadline=12+i*10
+    return {x:q.x,y:q.y,a:rand()*6.28}
+  }):[]
+  const convoy=job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
+  const {objects,contacts,advance}=frontier(sector,seed)
+  const route={survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
     get next(){return targets[this.index]},update,steer,impact}
   // Keep the approach corridor clear at launch. Only the ice field drifts.
   const background=rocks.filter(o=>o!==moon)
   rocks.length=0
   if(moon)rocks.push(moon)
-  for(const [i,o] of background.slice(0,density).entries()){
+  for(const [i,o] of background.slice(0,phenomena[sector]?0:density).entries()){
     const a=6.283*(i+rand()*.32)/density,r=16+rand()*6
     o.x=Math.cos(a)*r;o.y=Math.sin(a)*r
     if(sector==='ice'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
@@ -66,11 +115,16 @@ export function voyage(world,options){
         x=vx*.141/Math.sqrt(p.drive);y=vy*.141/Math.sqrt(p.drive)
       }
     }
+    if(input.guide&&sector==='relay'&&!route.done){
+      const o=objects.find(o=>o.active&&o.x>p.x&&o.x-p.x<3.2&&t.x>o.x)
+      if(o)x=Math.min(x,-p.vx*.6)
+    }
     const a=Math.hypot(x,y)>.01?Math.atan2(y,x):p.a
     return {x,y,a:input.angle??a}
   }
   function update(dt){
     const time=world.time
+    advance(time,p,dt)
     port.y=1+2*Math.sin(time*.39);port.vy=.78*Math.cos(time*.39)
     for(const s of ships){
       const a=s.phase+time*.13
@@ -87,7 +141,19 @@ export function voyage(world,options){
       if(q.port)continue
       q.vy=.32*Math.cos(time*.4+i);q.y+=q.vy*dt
     }
+    for(const [i,s] of survivors.entries()){
+      if(!s.safe)continue
+      const x=p.x-2.4-i*.62,y=p.y+(i%2?-1:1)*(1+i*.55)
+      const gain=Math.min(2,6/Math.max(.01,Math.hypot(x-s.x,y-s.y)))
+      s.a=Math.atan2(y-s.y,x-s.x)
+      s.x+=(x-s.x)*gain*dt;s.y+=(y-s.y)*gain*dt
+    }
     const t=route.next
+    if(t.deadline&&time>=t.deadline){
+      survivors[route.index].lost=true
+      route.hold=0;route.index++
+      return
+    }
     route.relative=Math.hypot(p.vx-t.vx,p.vy-t.vy)
     if(route.done)return
     if(job==='corvette'&&!t.port&&time>=40)route.failed='Balises dans l’ombre'
@@ -95,10 +161,12 @@ export function voyage(world,options){
     const near=distance(p,t)<(t.port?1.55:2)
     const ready=t.port?route.relative<.95:
       job==='flagship'?world.drones.some(d=>d.age>.2):
+      rescue?route.relative<2.8:
       job==='frigate'?distance(convoy,p)<4&&route.relative<2.8:true
     route.hold=near&&ready?route.hold+dt:0
     if(route.hold>=(t.port?.65:.06)){
       route.hold=0
+      if(rescue&&!t.port){survivors[route.index].safe=true;route.saved++}
       if(t.port)route.done=true
       else route.index++
     }

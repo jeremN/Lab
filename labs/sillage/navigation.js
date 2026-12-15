@@ -1,4 +1,4 @@
-import {chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
+import {phenomena,chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
 
 export function navigation($,depart,home,review){
   const modal=$('map'),key='sillage-crossing'
@@ -9,11 +9,12 @@ export function navigation($,depart,home,review){
     flagship:'Approche chaque capsule et lance tes drones. Reviens ensuite au quai.',
     corvette:'Scanne les trois balises en moins de 40 secondes, puis rejoins le quai.'
   }
+  for(const id of Object.keys(phenomena))$('zone').add(new Option(sectors[id],id))
   $('vessel').innerHTML=$('hull').innerHTML
   try{
     const s=JSON.parse(localStorage.getItem(key))
     if(s&&Object.hasOwn(jobs,s.kind)&&Array.isArray(s.path)&&s.path.length>0&&s.path.length<3&&s.path.every(x=>Object.hasOwn(sectors,x))&&[0,1,2].includes(s.damage)){
-      save={...chart(s),contract:true,kind:s.kind,path:s.path,damage:s.damage,flight:s.flight==='assist'?'assist':'inertia'}
+      save={...chart(s),contract:true,kind:s.kind,path:s.path,damage:s.damage,rescued:[0,1,2,3].includes(s.rescued)?s.rescued:null,flight:s.flight==='assist'?'assist':'inertia'}
     }
   }catch{}
   function plot(path){
@@ -36,6 +37,10 @@ export function navigation($,depart,home,review){
     Object.assign(plan,settings,{kind:$('vessel').value,flight:$('motor').value})
     $('mapTitle').textContent=plan.contract?jobs[plan.kind]:'Vol libre'
     $('brief').textContent=(plan.contract?mission[plan.kind]+' Maintiens Guide ou G pour piloter avec assistance.':'Explore sans rival. Les balises sont facultatives. Maintiens Guide pour rejoindre la prochaine cible.')+(plan.sector==='moon'?' Gravité lunaire active.':'')
+    $('density').parentElement.hidden=!!phenomena[plan.sector]
+    if(phenomena[plan.sector])$('brief').textContent=phenomena[plan.sector]+' '+$('brief').textContent
+    if(plan.sector==='wreck'&&plan.kind==='frigate'&&plan.contract)
+      $('brief').textContent='SOS à Vesta. Rejoins les trois navettes avant la fin de leurs réserves. Ralentis sous 2,8 u/s à chaque signal. Si une navette manque, le convoi doit rejoindre les docks.'
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
     plot([plan.sector])
@@ -69,6 +74,7 @@ export function navigation($,depart,home,review){
     const failed=route.failed
     if(!failed&&!resuming){
       plan.path.push(plan.sector);plan.damage=route.damage
+      plan.rescued=route.survivors.length?route.saved:null
       if(plan.contract){
         save=plan.path.length<3?structuredClone(plan):null
         try{localStorage.setItem(key,JSON.stringify(save))}catch{}
@@ -78,13 +84,22 @@ export function navigation($,depart,home,review){
     $('leg').textContent=sectors[plan.sector]+' · '+plan.seed
     $('mapTitle').textContent=failed||(choose?'À quai · '+plan.path.length+'/3':plan.contract?'Traversée accomplie':'Amarrage réussi')
     $('planner').hidden=$('resumeTrip').hidden=true
+    const emergency=plan.rescued!=null&&plan.rescued<3
+    $('short').hidden=$('detour').hidden=emergency
     $('routes').hidden=!choose
+    const detour=Object.keys(phenomena)[(plan.seed+plan.path.length)%3]
+    $('detour').textContent=sectors[detour]
+    $('detour').onclick=()=>go(detour)
     $('depart').hidden=choose
     $('depart').textContent=failed?'Réessayer':'Rejouer'
     $('atlas').hidden=!plan.contract
     $('hangar').hidden=!canReview&&!route.port
     $('replay').hidden=!canReview
     $('brief').textContent=failed?'Repars du début de cette étape.':choose?'Choisis ta route. La lune rapproche le quai sous gravité. Les docks réparent le fret.':plan.path.map(x=>sectors[x]).join(' → ')
+    if(plan.rescued!=null&&!failed){
+      $('brief').textContent='Navettes sauvées · '+plan.rescued+'/3. '+(choose?
+        emergency?'Escale de secours aux docks.':'Escadrille complète. Toutes les routes sont ouvertes.':$('brief').textContent)
+    }
     plot(plan.path)
     modal.showModal()
   }
@@ -117,5 +132,10 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
+  if(location.hash==='#vesta'){
+    open(true,chart({sector:'wreck'}))
+    $('vessel').value='frigate'
+    update()
+  }
   return arrival
 }

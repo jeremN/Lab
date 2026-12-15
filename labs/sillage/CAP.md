@@ -14,6 +14,12 @@ L’anneau de glace dérive. Des navettes circulent près du chantier naval. Nac
 
 Maintiens **Guide** ou **G** pour suivre la prochaine cible. L’aide corrige la vitesse relative et compense la gravité. Elle ne contourne pas les obstacles. Pour accoster manuellement, entre dans le cercle du quai et garde une vitesse relative inférieure à 0,95 unité par seconde pendant 0,65 seconde.
 
+Trois autres secteurs remplacent les astéroïdes par des phénomènes locaux.
+
+- [Cimetière de Vesta](./index.html#carte=wreck.721.0.2.3) abrite des épaves solides. Reste dans la passe entre les deux rangées de cargos.
+- [Pluie de comètes](./index.html#carte=comet.721.0.2.3) dévie les appareils qui traversent les traînées.
+- [Relais du Voile](./index.html#carte=relay.721.0.2.3) alterne deux secondes de répulsion et quatre secondes de passage libre. Le disque lumineux en arrière-plan est un décor.
+
 ## 3. Contrats
 
 Dans **Traversée**, la coque détermine le contrat de chaque étape.
@@ -25,9 +31,11 @@ Dans **Traversée**, la coque détermine le contrat de chaque étape.
 | Frégate | Escorte | Ralentir sous 2,8 unités par seconde à chaque balise et attendre le convoi |
 | Amiral | Sauvetage | Rejoindre chaque capsule avec des drones déployés, puis rentrer au port |
 
+[SOS à Vesta](./index.html#vesta) est une mission spéciale de la frégate. Rejoins les trois navettes avant expiration de leurs réserves et ralentis à chaque signal. Les navettes récupérées suivent la frégate. En cas de pertes, la prochaine escale est imposée aux docks. Cette conséquence est conservée à la reprise de la traversée.
+
 ## 4. Escales
 
-Après chaque arrivée, choisis le raccourci lunaire ou le détour par les docks qui réparent le fret. **Traversée → Continuer** recharge la dernière escale sur cet appareil. Une traversée compte trois étapes. **Rejouer** reprend la carte initiale. La sauvegarde locale est unique et dépend de la disponibilité du stockage du navigateur.
+Après chaque arrivée, choisis le raccourci lunaire ou le détour par les docks qui réparent le fret. Une troisième destination varie avec la graine et le numéro de l’étape. **Traversée → Continuer** recharge la dernière escale sur cet appareil. Une traversée compte trois étapes. **Rejouer** reprend la carte initiale. La sauvegarde locale est unique et dépend de la disponibilité du stockage du navigateur.
 
 ## 5. Ambiance et arrivée
 
@@ -39,4 +47,4 @@ Dans **Vol libre → Atelier orbital**, change la graine, les roches (0 à 22), 
 
 ## Vérifications restantes
 
-Le détail de la coque et la densité des particules s’adaptent au temps de rendu. La simulation tourne à pas fixe, indépendamment du rendu. Il reste à mesurer dix minutes de vol sur téléphones physiques, à évaluer la lisibilité du guidage en conditions réelles et à ajuster les reflets séparément selon le matériel.
+Le détail de la coque et la densité des particules s’adaptent au temps de rendu. La simulation tourne à pas fixe, indépendamment du rendu. Il reste à mesurer dix minutes de vol sur téléphones physiques et à évaluer la lisibilité du guidage en conditions réelles.

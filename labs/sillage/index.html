@@ -20,13 +20,14 @@
 <h1 id="title">Duel orbital</h1>
 <p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
 <div id="settings" hidden>
-<div id="inspect"><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
+<div id="inspect"><button id="cinema">Cinéma</button><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
 <label id="pilotOption" hidden>Pilotage <select id="pilot"><option value="thumb">Pouce libre</option><option value="direct">Sur la coque</option><option value="stick">Manche fixe</option></select></label>
 <label id="autoOption" hidden><input type="checkbox" id="autoPulse" checked> Pulse au toucher</label>
 <label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
 <label id="leftOption" hidden><input type="checkbox" id="left"> Gaucher</label>
 <label>Vol <select id="flight"><option value="inertia">Inertiel</option><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
 <label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option></select></label>
+<label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Éco</option><option value="high">Élevé</option><option value="film">Cinéma · essai</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
@@ -54,12 +55,13 @@
 </div>
 <p id="brief"></p>
 <label><input id="record" type="checkbox"> Relecture de l’arrivée</label>
-<div id="routes"><button id="short">Lune · raccourci</button><button id="repair">Docks · réparation</button></div>
+<div id="routes"><button id="short">Lune · raccourci</button><button id="repair">Docks · réparation</button><button id="detour"></button></div>
 <button id="depart">Décoller</button> <button id="resumeTrip" hidden>Continuer</button>
 <button id="hangar" hidden>Inspecter la coque</button>
 <button id="replay" hidden>Revoir</button>
 </dialog>
 <button id="photo" hidden>Photo</button>
+<div id="viewer" hidden><button id="back">Retour</button><select id="previewKind" aria-label="Coque à inspecter"></select><button id="closeup">Zoom +</button></div>
 <output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
 <button id="swarm" hidden>Drones</button>

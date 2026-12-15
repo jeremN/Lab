@@ -124,6 +124,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
   }
   const state={player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
   if(trip)state.route=voyage(state,trip)
+  const obstacles=trip?[...rocks,...state.route.contacts]:rocks
   bot.cd=1.2
   function move(p,other,x,y,fire,dash,angle,dt,brake=false){
     const d=Math.max(1,Math.hypot(x,y))
@@ -157,7 +158,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       p.x+=p.vx*dt;p.y+=p.vy*dt
     }
     p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
-    for(const o of [...rocks,other,{x:0,y:0,r:-26}]){
+    for(const o of [...obstacles,other,{x:0,y:0,r:-26}]){
       if(trip&&o===bot)continue
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
       const overlap=o.r<0?25-l:(o.r||1.1*other.size)+1.08*p.size-l
