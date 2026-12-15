@@ -204,3 +204,17 @@ export function dragCommand(grip,p,screenX,screenY,scale,orbital,dash){
   const length=Math.max(1,Math.hypot(x,y))
   return {x:x/length,y:y/length}
 }
+
+// A floating stick lives in screen coordinates. Slide its origin on overtravel
+// so reversing direction never requires dragging back across the screen.
+export function thumbCommand(grip,x,y){
+  const radius=40,dead=5
+  const dx=x-grip.startX,dy=y-grip.startY,d=Math.hypot(dx,dy)
+  if(d<=dead)return {x:0,y:0}
+  if(d>radius){
+    grip.startX=x-radius*dx/d
+    grip.startY=y-radius*dy/d
+  }
+  const gain=Math.min(1,(d-dead)/(radius-dead))/d
+  return {x:dx*gain,y:dy*gain}
+}

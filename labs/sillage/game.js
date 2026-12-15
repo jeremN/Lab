@@ -1,5 +1,5 @@
 import {renderer,model,ship,rock,random} from './render.js'
-import {fleet,duel,drift,dragCommand} from './sim.js'
+import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
 import {backdrop} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
@@ -26,8 +26,17 @@ hull.onchange=()=>{
 }
 const pilot=$('pilot')
 $('pilotOption').hidden=!touch
-try{if(localStorage.getItem('sillage-pilot')==='stick')pilot.value='stick'}catch{}
-const direct=()=>touch&&pilot.value==='direct'
+const autoPulse=$('autoPulse')
+try{
+  const saved=localStorage.getItem('sillage-pilot')
+  if(['direct','stick','thumb'].includes(saved))pilot.value=saved
+  autoPulse.checked=localStorage.getItem('sillage-auto')!=='off'
+}catch{}
+const thumb=()=>touch&&pilot.value==='thumb'
+autoPulse.onchange=()=>{
+  try{localStorage.setItem('sillage-auto',autoPulse.checked?'on':'off')}catch{}
+  pilotTip()
+}
 let grip=null
 const keys=new Set(),input={x:0,y:0},joystick={x:0,y:0}
 let w,h,dpr,scale,cx,cy,top,mode='intro',world,mouse,clock=0,parry=0,particles=[],audio
@@ -93,7 +102,7 @@ function screen(next){
   mode=next;clear();redraw=true
   const run=mode==='run',paused=mode==='pause'
   $('panel').hidden=run;$('score').hidden=mode==='intro'
-  $('stick').hidden=direct()
+  $('stick').hidden=pilot.value!=='stick'
   $('controls').hidden=!run||!touch;$('tips').hidden=run||touch
   $('pause').hidden=mode==='intro'||mode==='end'
   $('settings').hidden=!paused;sizeScene()
@@ -108,8 +117,11 @@ function screen(next){
   canvas.style.cursor=run?'crosshair':'default'
 }
 function pilotTip(){
-  const steer=direct()?'Glisse depuis ton vaisseau ou juste en dessous. ':'Pilote avec le manche à gauche. '
-  if(touch)$('info').textContent=steer+(orbital()?'Relâche pour dériver. Maintiens Freiner pour ralentir.':'Maintiens Pulse avec un deuxième doigt pour tirer.')
+  $('autoOption').hidden=!thumb()
+  const steer=thumb()?'Pose le pouce où tu veux et glisse pour piloter. ':
+    pilot.value==='direct'?'Glisse depuis ton vaisseau ou juste en dessous. ':'Pilote avec le manche à gauche. '
+  const pulse=thumb()&&autoPulse.checked?'Pulse se déclenche au toucher. ':'Maintiens Pulse pour tirer. '
+  if(touch)$('info').textContent=steer+pulse+(orbital()?'Relâche pour dériver.':'Relâche pour ralentir.')
   else $('info').textContent=orbital()?'Les points indiquent ta dérive sous gravité. Maintiens Maj pour freiner.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
   if(hull.value==='flagship')$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
 }
@@ -158,7 +170,8 @@ addEventListener('keyup',e=>keys.delete(e.code))
 canvas.onpointermove=e=>{
   if(grip?.id===e.pointerId){
     grip.x=e.clientX;grip.y=e.clientY
-    if(Math.hypot(grip.x-grip.startX,grip.y-grip.startY)>5)grip.moving=true
+    if(thumb())grip.command=thumbCommand(grip,grip.x,grip.y)
+    else if(Math.hypot(grip.x-grip.startX,grip.y-grip.startY)>5)grip.moving=true
   }else if(turn?.id===e.pointerId){
     inspectionTilt=Math.max(-1.1,Math.min(1.37,turn.tilt+(e.clientY-turn.y)*4/h))
     inspectionAngle=turn.angle+(e.clientX-turn.x)*tau/w
@@ -172,7 +185,14 @@ function hold(el,start,stop){
 // Capture only the steering finger. Pulse, dodge and braking remain independent.
 hold(canvas,e=>{
   if(e.pointerType==='mouse'){mouse=e;input.fire=true;return}
-  if(!direct()||grip||!scale)return
+  if(!touch||pilot.value==='stick'||grip)return
+  if(thumb()){
+    const x=e.clientX,y=e.clientY
+    mouse=null
+    grip={id:e.pointerId,x,y,startX:x,startY:y,command:{x:0,y:0}}
+    return
+  }
+  if(!scale)return
   const p=world.player,x=e.clientX,y=e.clientY
   const dx=X(p.x)-x,dy=Y(p.y)-y
   const radius=Math.max(42,scale*2.15*world.player.size)
@@ -206,13 +226,15 @@ function step(dt){
   input.x=joystick.x+key('KeyD','ArrowRight')-key('KeyA','KeyQ','ArrowLeft')
   input.y=joystick.y+key('KeyS','ArrowDown')-key('KeyW','KeyZ','ArrowUp')
   const p=world.player
-  if(grip?.moving&&scale){
+  if(grip?.command){
+    input.x=grip.command.x;input.y=grip.command.y
+  }else if(grip?.moving&&scale){
     const command=dragCommand(grip,p,X(p.x),Y(p.y),scale,!!world.moon,input.dash)
     input.x=command.x;input.y=command.y
   }
   input.angle=mouse?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
-  world.step({...input,fire:input.fire||keys.has('KeyF')},dt)
+  world.step({...input,fire:input.fire||keys.has('KeyF')||(!!grip?.command&&autoPulse.checked)},dt)
   input.dash=input.launch=false
   for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
   particles=particles.filter(a=>a.life>0)
@@ -348,7 +370,22 @@ function render(dt){
     hud(o,c)
   }
   draw()
-  if(grip){
+  if(grip?.command){
+    const {startX:x,startY:y,command:u}=grip
+    ctx.save()
+    ctx.beginPath();ctx.arc(x,y,40,0,tau)
+    ctx.fillStyle='#06142588';ctx.fill()
+    ctx.lineWidth=1.5;ctx.strokeStyle=blue+'aa';ctx.stroke()
+    line(x,y,grip.x,grip.y,blue,3)
+    ctx.beginPath();ctx.arc(grip.x,grip.y,19,0,tau)
+    ctx.fillStyle=blue+'70';ctx.fill();ctx.stroke()
+    if(u.x||u.y){
+      const a=Math.atan2(u.y,u.x),r=Math.max(32,scale*p.size*2.7)
+      ctx.beginPath();ctx.arc(X(p.x),Y(p.y),r,a-.27,a+.27)
+      ctx.lineWidth=4;ctx.strokeStyle=blue;ctx.stroke()
+    }
+    ctx.restore()
+  }else if(grip){
     const x=X(p.x),y=Y(p.y)
     const tx=grip.moving?grip.x+grip.dx:x,ty=grip.moving?grip.y+grip.dy:y
     ctx.save()

@@ -103,3 +103,15 @@ test('Impact, fragmentation et disparition des éclats',()=>{
  for(let i=0;i<1800;i++)g.step(idle,tick)
  assert.ok(!g.rocks.some(o=>o.fragment))
 })
+import {thumbCommand} from '../labs/sillage/sim.js'
+test('Pouce libre, zone neutre, vitesse progressive et inversion après un grand geste',()=>{
+ const g={startX:10,startY:20}
+ assert.deepEqual(thumbCommand(g,13,24),{x:0,y:0})
+ const half=thumbCommand(g,32.5,20)
+ assert.equal(half.x,.5)
+ assert.equal(thumbCommand(g,210,20).x,1)
+ assert.equal(g.startX,170)
+ assert.ok(thumbCommand(g,160,20).x<0)
+ const diagonal=thumbCommand(g,10,250)
+ assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-8)
+})
