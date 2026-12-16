@@ -72,6 +72,7 @@ function createArchipelago(canvas){
     }
    }
   })
+  // Stretch the canvas along the boom normal as the apparent wind fills it.
   sail.position.y=h-5
   return {mast,sail}
  })
@@ -192,14 +193,14 @@ function createArchipelago(canvas){
  }))
  const surface=new T.DataTexture(Uint8Array.from(bed,h=>round(255*max(0,min(1,(h+2)/4)))),W,H,T.RedFormat)
  surface.magFilter=surface.minFilter=T.LinearFilter;surface.needsUpdate=true
- const clock={value:0},levelY={value:0}
+ const swell={value:1},clock={value:0},levelY={value:0}
  const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>rand()*255),128,128,T.RedFormat)
  grain.magFilter=grain.minFilter=T.LinearFilter;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.needsUpdate=true
  const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{ripple:{value:grain},groundMap:{value:surface},seconds:clock,seaHeight:levelY})
+  Object.assign(shader.uniforms,{ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
   const shared=`uniform sampler2D groundMap,ripple;
-   uniform float seconds,seaHeight;
+   uniform float swellGain,seconds,seaHeight;
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
    float phase(vec2 q,float d){return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-max(0.,1.-d)*1.46;}`
@@ -207,7 +208,7 @@ function createArchipelago(canvas){
    vec3 transformed=position;
    uvSea=(modelMatrix*vec4(position,1.)).xz;
    float dep=sound(uvSea);
-   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9));
+   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9));
   `)
   shader.fragmentShader=shared+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=uvSea;
@@ -249,11 +250,13 @@ function createArchipelago(canvas){
   for(let i=0;i<5;i++)b(0xffcd39,i,0,0,1.05,1,7-i*1.52)
  })
  let width,span,zoom=1
+ const limited=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
+ let resolution=limited?.83:1,lastDraw=0,samples=0,frameCost=0
  const angle=.78,pitch=sin(angle)
  function resize(){
   const ratio=innerWidth/innerHeight
   const factor=min(devicePixelRatio,small?1.6:1.28,Math.sqrt(1760000/(innerWidth*innerHeight)))
-  renderer.setSize(round(innerWidth*factor),round(innerHeight*factor),false)
+  renderer.setSize(round(innerWidth*factor*resolution),round(innerHeight*factor*resolution),false)
   width=max(145,min(395,166*ratio))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})
   camera.updateProjectionMatrix()
@@ -280,10 +283,23 @@ function createArchipelago(canvas){
    const x=(i-(n-1)/2)*7,h=12+i*2
    b(wood,x,h/2+2,0,.7,h,.7)
    for(let j=-5;j<=5;j++)b(o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
-   b(o.base?red:0x0c8e87,x-1.6,h+2,0,4,1.8,.4)
+   b([0x38bfb9,0xff9638,0x735bbb][o.flag],x-1.6,h+2,0,4,1.8,.4)
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)
  }))
+ const cargoStacks=trip.ports.map(([x,z])=>build(scene,b=>{
+  for(let i=0;i<16;i++){
+   const h=floor(i/8),u=x+(i%4-1.5)*3,v=z-19+floor(i%8/4)*3
+   b(i%3?oak:wood,u,4+h*3,v,2.9,2.9,2.9)
+   b(brass,u,4+h*3,v,.49,3,3)
+  }
+ }))
+ const scars=build(hull,b=>{
+  for(let i=0;i<16;i++){
+   const x=(i*7%17)-8
+   b(0x26171e,x,2.4+sin(i),i%2?6.05:-6.05,1.8,1.55,.4)
+  }
+ })
  const extensions=[]
  function docks(){
   while(extensions.length<trip.log.docks.length){
@@ -301,13 +317,23 @@ function createArchipelago(canvas){
  }
  const seaY=seaSurface
  function draw(dir){
+  const now=performance.now(),dt=now-lastDraw;lastDraw=now
+  if(dt>0&&dt<250){samples++;frameCost+=dt}
+  if(samples>=48){
+   const avg=frameCost/samples
+   const next=max(.62,min(1,resolution+(avg>49?-.1:avg<37?.04:0)))
+   if(next!==resolution){resolution=next;resize()}
+   samples=frameCost=0
+  }
   docks()
+  cargoStacks.forEach((g,i)=>g.count=2*trip.log.goods[i])
+  scars.count=floor(16*fleet.battle.wear)
   traffic.forEach((g,i)=>{
    const o=fleet.ships[i]
    g.visible=!o.base||trip.log.raids&&!(o.away>t)
    g.position.set(o.x,seaY(o.x,o.y),o.y);g.rotation.set(.08*sin(t*2+i),-o.a,.06*cos(t+i),'YXZ')
   })
-  clock.value=t;levelY.value=tide()
+  swell.value=1+.64*trip.storm();clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   camera.position.set(x,6+pitch*600,z+cos(angle)*600)
   camera.lookAt(x,6,z)
@@ -323,7 +349,10 @@ function createArchipelago(canvas){
   cabin.visible=rig==='galleon'
   masts.forEach(({mast,sail},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
-   sail.scale.y=full?1:.46
+   const tension=min(1,efficiency*.82)
+   sail.scale.x=.54+tension*.58+.085*sin(t*4+i)*(1.3-tension)
+   sail.scale.y=(full?1:.46)*(1-.19*fleet.battle.wear)
+   sail.rotation.z=.035*sin(t*4.5+i)*(1.4-tension)
    sail.rotation.y=-trim
   })
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)

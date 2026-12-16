@@ -1,3 +1,4 @@
+import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
 import {catalog,yards} from './architecture.js'
 import {atmosphere} from './plasma.js'
@@ -8,7 +9,7 @@ import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
 import {navigation} from './navigation.js'
-import {renderer,model,ship,rock,random} from './render.js'
+import {recordModels,renderer,model,ship,rock,random} from './render.js'
 import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
 import {graphicsProfile} from './graphics.js'
 import {skyPainter,skies} from './sky.js'
@@ -80,6 +81,9 @@ function dispatch(r,p,dt){
     p.shield=1;p.heat=0;storeSpace();radio('Collectif · Épave récupérée · Rang '+trip.guilds[1])
   }
   trip.elapsed+=dt
+  r.age=world.time
+  const contact=advanceSociety(trip,r,p,dt)
+  if(contact){radio(contact);storeSpace()}
   localFacility(trip,r.port,p,dt)
   if(trip.course===r.sector){radio('Arrivée · '+sectors[r.sector]);trip.course=null;storeSpace()}
   if(trip.commerce){
@@ -121,8 +125,13 @@ function illumination(){
   const color=skies[sector].light
   const p=world.player,port=world.route?.port
   const stationLight=port?Math.max(0,1-Math.hypot(p.x-port.x,p.y-port.y+3.6)/9):0
-  const shade=world.rocks.some(o=>o.x>p.x&&Math.abs(o.y-p.y+(o.x-p.x)*.5)<o.r)
-  const eclipse=shade?.79:world.moon&&p.x>world.moon.x?Math.max(0,1-Math.abs(p.y-world.moon.y-10*Math.sin(world.time*.22))/3):0
+  let shade=0
+  for(const o of world.rocks){
+   if(o.x<=p.x||o===world.moon)continue
+   const gap=Math.abs(o.y-p.y+(o.x-p.x)*.5)-o.r
+   shade=Math.max(shade,Math.min(1,.5-gap/Math.max(.24,(o.x-p.x)*.16)))
+  }
+  const eclipse=Math.max(shade*.79,world.moon&&p.x>world.moon.x?Math.max(0,1-Math.abs(p.y-world.moon.y-10*Math.sin(world.time*.22))/3):0)
   const now=performance.now()
   const blend=lastLight?1-Math.exp(-Math.min(100,now-lastLight)/340):1
   lastLight=now
@@ -265,7 +274,37 @@ $('photo').onclick=()=>{
   $('lens').showModal()
   compose()
 }
-let originalScale
+let originalScale,viewMode=0
+const orbitTouches=new Map()
+const cameraOrbit={yaw:-.75,pitch:.6,distance:7,x:0,y:0,z:0}
+function panOrbit(dx,dy){
+ const o=cameraOrbit,k=o.distance/Math.max(1,h)
+ const limit=n=>Math.max(-24,Math.min(24,n))
+ o.x=limit(o.x-k*(dx*Math.cos(o.yaw)+dy*Math.sin(o.yaw)*Math.sin(o.pitch)))
+ o.y=limit(o.y+k*dy*Math.cos(o.pitch))
+ o.z=limit(o.z+k*(dx*Math.sin(o.yaw)-dy*Math.cos(o.yaw)*Math.sin(o.pitch)))
+}
+$('cameraMode').onclick=async()=>{
+ if(!showroom){
+  try{showroom=await loadDock()}catch{radio('Vue 3D indisponible');return}
+ }
+ viewMode=(viewMode+1)%3
+ if(viewMode===2)Object.assign(cameraOrbit,{x:0,y:0,z:0})
+ $('cameraMode').textContent=['Vue 3D','Vue libre','Vue tactique'][viewMode]
+ clear();redraw=true
+}
+canvas.addEventListener('wheel',e=>{
+ if(viewMode===2)cameraOrbit.distance=Math.max(4,Math.min(32,cameraOrbit.distance*Math.exp(e.deltaY*.001)))
+})
+function cinemaFrame(calls,p,hullMesh,dock){
+ const result=showroom.flight({calls,player:hullMesh,angle:{...cameraOrbit,a:p.a,span:p.span,thrust:p.thrust||0},
+  time:world.time,sector:trip.sector,position:p,light:illumination(),near:dock,wear:1-p.hp/p.maxHp,follow:viewMode===1,
+  exposure:1,quality,zoom:photo?+$('zoom').value/100:1,depth:photo?+$('depth').value:0})
+ ctx.clearRect(0,0,w,h)
+ ctx.drawImage(result,0,0,w,h)
+
+}
+
 function compose(){
   originalScale??=scale
   scale=originalScale*$('zoom').value/100
@@ -282,18 +321,19 @@ $('lens').onclose=()=>{
   for(const layer of [$('sky'),gravity,scene,canvas])layer.style.filter=''
   clear()
 }
-$('capture').onclick=()=>{
+$('keepPhoto').onclick=$('capture').onclick=e=>{
   render(0)
   const out=document.createElement('canvas')
   out.width=canvas.width;out.height=canvas.height
   const c=out.getContext('2d')
   c.fillStyle='#040d1a';c.fillRect(0,0,out.width,out.height)
-  for(const layer of [$('sky'),gravity,scene,canvas]){
+  for(const layer of viewMode?[$('sky'),canvas]:[$('sky'),gravity,scene,canvas]){
     if(layer.hidden)continue
     const f=Math.max(out.width/layer.width,out.height/layer.height)
     c.filter=filterFor(layer)
     c.drawImage(layer,(out.width-layer.width*f)/2,(out.height-layer.height*f)/2,layer.width*f,layer.height*f)
   }
+  if(e.currentTarget.id==='keepPhoto')return labAlbum(e.currentTarget,out,'Sillage')
   $('lens').close()
   const a=document.createElement('a')
   a.href=out.toDataURL();a.download='Sillage-'+trip.seed+'.png';a.click()
@@ -306,7 +346,7 @@ function sectorSky(){
     const ratio=Math.min(dpr,Math.sqrt(1000000/(w*h)))
     gravity.width=Math.round(w*ratio);gravity.height=Math.round(h*ratio)
   }
-  paintSky(world.route?.sector||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
+  paintSky(trip?.horizons?.refuge?'binary':world.route?.sector||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
 }
 function storeSpace(){
   try{localStorage.setItem('sillage-space',JSON.stringify(trip))}catch{}
@@ -317,6 +357,14 @@ function reset(throughGate=false){
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   if(trip?.space){
+    trip.horizons=manifest(trip.horizons)
+    if(!trip.horizons.owned.includes(trip.kind))trip.horizons.owned.push(trip.kind)
+    world.route.site=siteFor(trip)
+    if(trip.horizons.refuge){
+     world.rocks.length=0
+     Object.assign(world.route.port,{x:4,y:3})
+    }
+    world.route.liners=['Noria','Orée','Roc'].map(name=>({name,x:-19,y:0}))
     trip.facilities??={}
     trip.guilds??=[0,0];trip.salvage??=[]
     trip.elapsed??=0;trip.mined??=[];trip.cargo??=0;trip.industry??=0
@@ -343,7 +391,7 @@ function reset(throughGate=false){
 }
 reset()
 function clear(){
-  grip=turn=null;keys.clear();input.guide=input.launch=input.dash=input.fire=input.braking=false;mouse=null
+  orbitTouches.clear();grip=turn=null;keys.clear();input.guide=input.launch=input.dash=input.fire=input.braking=false;mouse=null
   joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''
 }
 function screen(next){
@@ -354,6 +402,9 @@ function screen(next){
   $('reactor').hidden=!run
   closePower()
   $('photo').hidden=!run||!trip
+  $('cameraMode').hidden=!run||!trip?.space
+  if(!trip){viewMode=0;$('cameraMode').textContent='Vue 3D'}
+  scene.style.visibility=''
   if(trip?.space&&run){
     $('score').setAttribute('role','button');$('score').tabIndex=0;$('score').title='Carte stellaire'
   }else{
@@ -512,6 +563,21 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>keys.delete(e.code))
 canvas.onpointermove=e=>{
+  const lastTouch=orbitTouches.get(e.pointerId)
+  if(viewMode===2&&lastTouch){
+    const dx=e.clientX-lastTouch.clientX,dy=e.clientY-lastTouch.clientY
+    if(orbitTouches.size===2){
+      const other=[...orbitTouches.values()].find(q=>q.pointerId!==e.pointerId)
+      const gap=p=>Math.max(12,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY))
+      cameraOrbit.distance=Math.max(2,Math.min(32,cameraOrbit.distance*gap(lastTouch)/gap(e)))
+      panOrbit(dx*.5,dy*.5)
+    }else if(e.shiftKey)panOrbit(dx,dy)
+    else{
+      cameraOrbit.yaw-=dx*5/w
+      cameraOrbit.pitch=Math.max(-1.35,Math.min(1.35,cameraOrbit.pitch+dy*4/h))
+    }
+    orbitTouches.set(e.pointerId,e);return
+  }
   if(grip?.id===e.pointerId){
     grip.x=e.clientX;grip.y=e.clientY
     if(grip.command)grip.command=thumbCommand(grip,grip.x,grip.y,+$("reach").value)
@@ -528,6 +594,7 @@ function hold(el,start,stop){
 }
 // Capture only the steering finger. Pulse, dodge and braking remain independent.
 hold(canvas,e=>{
+  if(viewMode===2){if(orbitTouches.size<2)orbitTouches.set(e.pointerId,e);return}
   if(e.pointerType==='mouse'){mouse=e;input.fire=true;return}
   if(!touch||pilot.value==='stick'||grip)return
   if(thumb()){
@@ -545,6 +612,7 @@ hold(canvas,e=>{
   grip={id:e.pointerId,x,y,startX:x,startY:y,dx,dy,moving:false}
   if(world.inertial)grip.command={x:0,y:0}
 },e=>{
+  orbitTouches.delete(e.pointerId)
   if(e.pointerType==='mouse')input.fire=false
   if(e.pointerId===grip?.id)grip=null
 })
@@ -599,6 +667,7 @@ function step(dt){
       const reportAtlas=atlasCall(trip,r)
       if(reportAtlas){radio(reportAtlas);storeSpace()}
       if(Math.abs(p.x)>19&&Math.abs(p.y)<4){
+        trip.horizons.refuge=false
         trip=crossing(trip,Math.sign(p.x),p)
         if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
         const view=transferView({x:cx,y:cy,offsetX,offsetY},p,trip.entry)
@@ -610,6 +679,7 @@ function step(dt){
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
         if(!r.docked){
+          trip.horizons.cash+=trip.cargo*25+(trip.delivery===trip.sector?90:0)+(reportAtlas?50:0)
           trip.facilities[trip.sector]=$('facility').value
           if(trip.cargo){
             trip.industry+=trip.cargo;trip.cargo=0
@@ -915,7 +985,78 @@ function drawAtlas(r){
     ctx.restore()
   }
 }
+const installations=new Map()
+function structure(kind){
+ if(!installations.has(kind))installations.set(kind,ship([],false,false,kind))
+ return installations.get(kind)
+}
+function drawSociety(r,p){
+ const hzn=trip.horizons,t=trip.elapsed,site=r.site
+ civilian??=ship([243,162,73],false,false,'supply')
+ for(const [i,s] of r.liners.entries()){
+  model(civilian,X(s.x),Y(s.y),0,.54*scale,w,h)
+  const a=t*.46+i*2
+  model(tug,X(s.x+1.6*Math.cos(a)),Y(s.y+1.24*Math.sin(a)),a+1.57,.22*scale,w,h)
+ }
+ // The patrol flies a circuit outside the inbound queue.
+ const patrol=t*.21
+ model(tug,X(r.port.x+5*Math.cos(patrol)),Y(r.port.y-2+4*Math.sin(patrol)),patrol+1.57,.41*scale,w,h)
+ if(hzn.towing){
+  const x=X(p.x-Math.cos(p.a)*3.1),y=Y(p.y-Math.sin(p.a)*3.1)
+  line(X(p.x),Y(p.y),x,y,'#b3c9df',1)
+  model(structure('wreck'),x,y,p.a,.68*scale,w,h)
+ }
+ const dev=hzn.development[r.sector]
+ for(let i=0;i<dev;i++){
+  model(station,X(r.port.x-4+i*1.6),Y(r.port.y-5),Math.PI/2,scale*.37,w,h)
+ }
+ if(hzn.refuge){
+  model(structure('wheel'),X(0),Y(-4),t*.06,scale*4,w,h)
+  for(let j=0;j<4;j++){
+   const a=t*.071+j*1.57
+   model(structure('habitat'),X(7*Math.cos(a)),Y(-4+7*Math.sin(a)),a,scale*.89,w,h)
+  }
+ }
+ if(!site)return
+ const x=X(site.x),y=Y(site.y-4)
+ switch(r.sector){
+  case 'orbit':
+   model(structure('lift'),x,y,.18,scale*4,w,h)
+   model(tug,x-1.42*scale*Math.sin(t*.12),y+6.6*scale*Math.sin(t*.12),1.75,scale*.66,w,h)
+   break
+  case 'belt':
+   model(rocks[0],x,y,t*.028,2.4*scale,w,h)
+   model(station,x,y+1.7*scale,0,scale,w,h)
+   break
+  case 'giant':
+   model(structure('habitat'),x,y,t*.05,scale*3,w,h,.98)
+   break
+  case 'ice':
+   model(structure('freight'),x,y,0,scale*13,w,h)
+   break
+  case 'yard':{
+   const phase=dev/8+t%60/60
+   model(structure('slip'),x,y,0,3*scale,w,h)
+   model(civilian,x,y,0,scale*(.44+Math.min(1,phase)*.7),w,h)
+   model(structure('crane'),x+1.95*scale*Math.sin(t*.6),y,0,3*scale,w,h)
+   break
+  }
+  case 'well':
+   for(let i=0;i<5;i++)ring(x,Y(site.y),scale*(1+.2*i),t+i,t+i+4,'#90aeff88',1)
+   break
+ }
+ if(r.sector==='wreck'&&!hzn.towing&&!hzn.logs.includes('wreck')){
+  model(structure('wreck'),x,Y(site.y),-.32,scale*1.1,w,h)
+ }
+ if(!photo&&!hzn.logs.includes(r.sector)){
+  ring(x,Y(site.y),scale*1.9,0,tau,'#74f6e2aa',1)
+  ctx.save();ctx.textAlign='center';ctx.fillStyle='#b9ffff';ctx.font='11px monospace'
+  ctx.fillText(r.scan?'RELEVÉ':sites[r.sector][0],x,Y(site.y)+scale*2.35)
+  ctx.restore()
+ }
+}
 function drawRoute(r,p){
+  if(trip.space)drawSociety(r,p)
   drawFrontier(r)
   if(r.ore&&!r.ore.depleted){
     const x=X(r.ore.x),y=Y(r.ore.y)
@@ -1050,7 +1191,7 @@ function drawRoute(r,p){
   }
   if(photo||r.docked)return
   const x=X(t.x),y=Y(t.y)
-  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
+  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.site?1.2:t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
   if(t.port&&Math.hypot(p.x-t.x,p.y-t.y)<1.55)return
   const tx=Math.max(26,Math.min(w-26,x)),ty=Math.max(h<550?82:130,Math.min(h-100,y))
   ctx.save()
@@ -1063,11 +1204,14 @@ function drawRoute(r,p){
   if(t.sample&&Math.hypot(X(p.x)-tx,Y(p.y)-ty)<1.6*scale){
     ctx.shadowColor="#00151e";ctx.shadowBlur=4
     ctx.fillText("ÉOS",Math.min(w-26,tx+1.6*scale),ty-10)
-  }else ctx.fillText(t.freight?'CARGO':t.port?(r.freighter?'ATLAS':'QUAI'):t.sample?'ÉOS':String(r.index+1),tx,ty-10)
+  }else ctx.fillText(t.site?'SIGNAL':t.freight?'CARGO':t.port?(r.freighter?'ATLAS':'QUAI'):t.sample?'ÉOS':String(r.index+1),tx,ty-10)
   ctx.restore()
 }
 function routeStatus(r){
   if(trip.space){
+    if(r.scan)return 'Relevé · '+(r.hold?Math.floor(r.hold/1.2*100)+' %':touch?'Guide':'Maintiens G')
+    if(trip.horizons.towing)return 'Remorquage · rejoins le quai'
+    if(trip.horizons.refuge)return 'Refuge · système secret'
     const i=passages.indexOf(r.sector),n=passages.length
     const turn=nextHeading(trip)
     if(turn&&(trip.course||!r.freighter||!r.collect&&trip.atlasStage!==1))return (turn<0?'‹ ':'› ')+sectors[trip.course||trip.delivery]+' · '+(turn<0?'Gauche':'Droite')
@@ -1161,6 +1305,10 @@ function render(dt){
     draw(illumination(),cinematic()?2:graphics.value==='eco'?.65:1)
     return
   }
+  const calls=viewMode&&trip?.space&&mode==='run'?[]:null
+  let cameraHull
+  scene.style.visibility=calls?'hidden':''
+  if(calls)recordModels((m,x,y,a,r)=>calls.push([m,(x-X(p.x))/scale,(y-Y(p.y))/(scale*.84),a,r/scale]))
   if(trip)atmosphere(ctx,world.route,world.time,X,Y,scale,quality,cinematic(),world.rocks)
   if(trip)flightDust(ctx,stars,w,h,reducedMotion.matches?0:cx+offsetX,reducedMotion.matches?0:cy+offsetY,burst,quality)
   if(world.moon){
@@ -1221,12 +1369,14 @@ function render(dt){
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(trip&&o===b)continue
-    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const hullMesh=o===p&&(calls||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    if(o===p)cameraHull=hullMesh
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
     if(!photo&&mode!=='review')hud(o,c)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')
   }
-  draw(illumination(),cinematic()?2:quality)
+  if(calls){recordModels(null);cinemaFrame(calls,p,cameraHull,dock)}
+  else draw(illumination(),cinematic()?2:quality)
   if(world.route?.density>.01){
     ctx.save()
     ctx.globalAlpha=world.route.density*.23
@@ -1290,7 +1440,7 @@ function render(dt){
   }
   const status=p.power===3&&trip?'Capteurs':circuits[p.power].name
   const warning=p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
-  const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(warning?' · '+warning:'')
+  const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(trip?.horizons?.real?' · Ergols '+Math.ceil(trip.horizons.fuel)+'%':'')+(warning?' · '+warning:'')
   if($('power').textContent!==label)$('power').textContent=label
   const radioPanel=$('radio'),route=world.route
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
@@ -1331,10 +1481,21 @@ function openGalaxy(){
   if(!trip?.space||mode!=='run'||photo)return
   screen('pause')
   const r=world.route,selector=$('atlasTarget')
+  $('services').open=false
+  operations($,trip,r,storeSpace,id=>{
+    trip.kind=id;hull.value=id;paint()
+    trip.entry={x:r.port.x,y:r.port.y,vx:0,vy:0}
+    reset();$('galaxy').close()
+  },()=>{
+    trip.horizons.refuge=!trip.horizons.refuge
+    if(trip.horizons.refuge){trip.horizons.returnSector=trip.sector;trip.sector='orbit';trip.course=null}
+    else trip.sector=trip.horizons.returnSector||'yard'
+    trip.entry=null;reset();$('galaxy').close()
+  })
   selector.hidden=!r.freighter||!!trip.atlasStage
   selector.textContent=r.collect?'Viser directement le quai Atlas':'Récupérer le conteneur du cargo'
   selector.onclick=()=>{
-    r.collect=!r.collect;trip.atlasSkip=!r.collect;r.hold=0;r.docked=false
+    r.scan=false;r.collect=!r.collect;trip.atlasSkip=!r.collect;r.hold=0;r.docked=false
     trip.course=null;storeSpace();$('galaxy').close()
   }
   const current=trip.facilities[trip.sector]

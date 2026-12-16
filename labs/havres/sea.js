@@ -53,7 +53,7 @@ const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:fals
 const ctx=voxel?null:canvas.getContext('2d')
 function seaSurface(x,y){
  const d=min(1,max(0,depth(x,y)/.48))
- return tide()*6.5+d*d*(3-2*d)*(2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
+ return tide()*6.5+d*d*(3-2*d)*((1+.64*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
 }
 function resize(){
  if(voxel)return voxel.resize()
@@ -262,3 +262,5 @@ function loop(now){
  if(!$('port').open&&!$('atlas').open){simulate(dt);paint()}
 }
 requestAnimationFrame(loop)
+
+$('keepPhoto').onclick=e=>{paint();labAlbum(e.currentTarget,canvas,'Havres')}

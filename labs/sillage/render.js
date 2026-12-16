@@ -141,7 +141,10 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
 // Retain indexed geometry on the device. Only transformation and lighting
 // records change each frame, grouped by shared mesh.
 const batches=new Map(),instances=new Float32Array(1024*16)
+let capture
+export function recordModels(transform){capture=transform}
 export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false,damage=0,fault=null){
+  if(capture){capture(mesh,x,y,angle,r);return}
   if(x<-3*r||x>w+3*r||y<-3*r||y>h+3*r)return
   let group=batches.get(mesh)
   if(!group){

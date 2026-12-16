@@ -17,3 +17,10 @@ button{color:#fff7de;background:#20503f;border:0}button:hover{background:#356e57
 #note{padding:10px 14px;background:#ebdfbe;border-left:3px solid #a34a26}
 #practices,ol{font-size:14px}summary{cursor:pointer}li{padding-bottom:7px}
 @media(max-width:780px){main{grid-template-columns:1fr;gap:0}header{padding-block:10px}canvas{max-height:42vh;object-fit:cover}article{gap:10px}#food,#date{font-size:10px}h2{font-size:23px}.results{padding:8px 0}article{border-top:none}}
+[hidden]{display:none!important}
+nav{display:flex;gap:7px;max-width:1280px;padding:0 4vw 18px;margin:auto}
+nav button{width:auto}nav [aria-pressed=false],#restart{background:#e8dfc7;color:#473a2d}
+#landscape canvas{max-height:none;cursor:crosshair}
+.pace{display:flex;gap:6px}
+#observe{padding:10px}#lineage{max-height:270px;overflow:auto}
+#wild>*{min-width:0}#record{font-size:14px}

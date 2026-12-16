@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 5.2 · Lab</title>
+<title>Sillage 6.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -41,6 +41,7 @@
 <button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
 <label>Prochain amarrage <select id="facility"><option value="cool">Radiateurs</option><option value="shield">Relais de protection</option><option value="cargo">Terminal civil</option></select></label>
 <button id="atlasTarget" hidden></button>
+<details id="services"><summary>Journal · Comptoir · Ingénierie</summary><div id="operations"></div></details>
 <p id="installed"></p><p id="manifest"></p><svg id="orbitMap" viewBox="0 0 360 178" aria-label="Itinéraire et systèmes planétaires"></svg><div id="systemsMap"></div>
 <p id="courseNote">Choisis un système pour tracer un itinéraire.</p>
 <button id="cancelCourse">Effacer le cap</button>
@@ -61,7 +62,7 @@
 <label>Focale <input id="zoom" type="range" min="75" max="220" value="100"></label>
 <label>Exposition <input id="exposure" type="range" min="45" max="180" value="100"></label>
 <label>Flou de fond <input id="depth" type="range" min="0" max="14" value="0"></label>
-<button id="capture">Enregistrer</button> <button id="cancelLens">Retour</button>
+<button type="button" id="keepPhoto">Album du Lab</button><button id="capture">Enregistrer</button> <button id="cancelLens">Retour</button>
 </dialog>
 <dialog id="map">
 <button id="closeMap" aria-label="Fermer">×</button>
@@ -88,6 +89,7 @@
 <button id="hangar" hidden>Inspecter la coque</button>
 <button id="replay" hidden>Revoir</button>
 </dialog>
+<button id="cameraMode" hidden>Vue 3D</button>
 <button id="photo" hidden>Photo</button>
 <div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
 <div id="dockTools" hidden>
@@ -104,4 +106,4 @@
 <button id="swarm" hidden>Drones</button>
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script type="module" src="game.js"></script>
-</body></html>
+<script src="../album.js"></script></body></html>

@@ -1,6 +1,29 @@
 const shadow=0x202c38,rib=0x586776,ceramic=0xbfc6bf,rust=0xb35127,warm=0xffd69a,ice=0x99deff
 // The hangar and flight renderers consume the same dimensions in metres.
 export const atlasParts={
+ habitat(b){
+   // Cutaway rotational habitat, longitudinal farms and parallel residential decks.
+   for(let j=0;j<20;j++){
+    const a=2*Math.PI*j/20
+    const arc=(r,z,w,h,d,c,l=false)=>b(r*Math.cos(a),r*Math.sin(a),z,w,h,d,c,a,l)
+    for(const z of [-440,-230,0,230,440])arc(180,z,27,60,31,j%4?rib:rust)
+    if(j>=4&&j<=7)continue
+    arc(180,0,10,56,891,shadow)
+    arc(167,0,13,51,825,j%3?0x579055:0x4686a2)
+    for(let i=-3;i<=3;i++){
+     arc(147,i*110,30,18,59,ceramic)
+     arc(131,i*110,4,11,45,warm,true)
+    }
+   }
+ },
+ lift(b){
+  b(0,0,0,8,1800,8,ceramic)
+  for(const s of [-1,1]){
+   b(19*s,0,0,5,1800,5,rib)
+   b(0,866*s,0,148,69,55,rust)
+  }
+  for(let j=-9;j<=9;j++)b(0,j*88,7,48,5,5,ice,0,true)
+ },
  wheel(b,mobile){
    const n=mobile?48:96
    for(let i=0;i<n;i++){

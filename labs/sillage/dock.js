@@ -1,3 +1,4 @@
+import {flightCamera} from './cinema.js'
 import {orbitalWorks} from './orbital.js'
 import {catalog} from './architecture.js'
 import {fleet} from './sim.js'
@@ -188,6 +189,24 @@ function createDock(T){
     totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),cabin);`)
  }
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
+ function geometry(data){
+  const geo=new T.BufferGeometry(),n=data.points.length/10
+  const pos=new Float32Array(3*n),norm=new Float32Array(3*n),colors=new Float32Array(3*n),surface=new Float32Array(3*n),c=new T.Color()
+  for(let i=0;i<n;i++){
+   const a=i*10,b=i*3,v=data.points
+   const ao=Math.hypot(v[a+3],v[a+4],v[a+5])
+   for(let j=0;j<3;j++){pos[b+j]=v[a+j];norm[b+j]=v[a+j+3]/ao}
+   c.setRGB(Math.abs(v[a+6]),Math.abs(v[a+7]),Math.abs(v[a+8]),T.SRGBColorSpace)
+   const ceramic=c.r>.47&&c.b>.31,paint=c.r>c.b*1.7,metal=c.r<.1
+   c.multiplyScalar(.34+.66*ao).toArray(colors,b)
+   surface[b]=ceramic?.48:paint?.39:metal?.31:.33
+   surface[b+1]=ceramic?.16:paint?.32:metal?.57:.76
+   surface[b+2]=v[a+9]
+  }
+  for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
+  geo.setIndex(new T.BufferAttribute(data.faces,1))
+  return geo
+ }
  function put(data,kind){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
@@ -200,21 +219,7 @@ function createDock(T){
   if(mesh){body.remove(mesh);mesh.geometry.dispose()}
   for(const parts of wings)body.remove(parts[0])
   wings=[]
-  const geo=new T.BufferGeometry(),n=data.points.length/10
-  const pos=new Float32Array(3*n),norm=new Float32Array(3*n),colors=new Float32Array(3*n),surface=new Float32Array(3*n),c=new T.Color()
-  for(let i=0;i<n;i++){
-   const a=i*10,b=i*3,v=data.points
-   const ao=Math.hypot(v[a+3],v[a+4],v[a+5])
-   for(let j=0;j<3;j++){pos[b+j]=v[a+j];norm[b+j]=v[a+j+3]/ao}
-   c.setRGB(v[a+6],v[a+7],v[a+8],T.SRGBColorSpace)
-   const ceramic=c.r>.47&&c.b>.31,paint=c.r>c.b*1.7,metal=c.r<.1
-   c.multiplyScalar(.34+.66*ao).toArray(colors,b)
-   surface[b]=ceramic?.48:paint?.39:metal?.31:.33
-   surface[b+1]=ceramic?.16:paint?.32:metal?.57:.76
-   surface[b+2]=v[a+9]
-  }
-  for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
-  geo.setIndex(new T.BufferAttribute(data.faces,1))
+  const geo=geometry(data)
   mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;body.add(mesh)
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
@@ -320,8 +325,14 @@ function createDock(T){
  document.addEventListener('visibilitychange',request)
  if(location.hash==='#chantier')$('lighting').selectedIndex=3
  environment($('lighting').selectedIndex)
+ const cinema=flightCamera(T,renderer,canvas,material,geometry,flare)
  return {
+  flight(frame){
+   condition.value=frame.wear;elapsed.value=frame.time
+   return cinema({...frame,env:probe.texture})
+  },
   show(data,kind,close){
+   condition.value=$('wear').value/100
    if(!visible||close!==this.close)zoom=close?1.52:1
    this.close=close;visible=true;canvas.hidden=false
    $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''

@@ -1,4 +1,4 @@
-# Clairière Next 3.4 · Brumes et averses
+# Clairière Next 5.0 · Brumes et averses
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -88,3 +88,9 @@ Pour modifier un quartier, ouvre **Ajuster → Groupe**, sélectionne plusieurs 
 ## 3.4 · Brumes et averses
 
 Dans **Au fil des heures**, active **Météo locale et brume à l’aube**. Règle l’heure vers 6 h 45 pour voir la brume se loger dans les creux. Choisis ensuite Pluie ou Neige. Le front se déplace au-dessus du village. Une grille de 48 × 48 cellules mémorise le passage de la neige et sa fonte pendant la session WebGL. La gestion des habitants et du budget se trouve dans [Faubourgs](../faubourgs/).
+
+## 5.0 · Le chemin du bourg
+
+Depuis **Carnet → Se promener**, touche **Suivre** pour parcourir le chemin pavé ou en terre le plus proche. La marche manuelle reprend la main dès la première direction. La charrette parcourt la plus longue voie de jour. Par temps pluvieux, des flaques apparaissent sur les tronçons peu inclinés puis sèchent.
+
+Sous **Au fil des heures**, « Vieillir les maisons » ajoute une étape de patine à toutes les maisons. Le lierre et la mousse dépendent des saisons et des surfaces dégagées. Les chalets des Alpes gagnent des consoles sous les avant-toits et un chapeau de cheminée. Les nouvelles finitions et la promenade utilisent l’éditeur WebGL.

@@ -1,26 +1,30 @@
 # Lab
 
-[Accueil](index.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 4.3](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.0](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
+## Album du Lab
+
+**Photos** sur l’accueil ouvre les images ajoutées avec **Album du Lab**. Dans les éditeurs Next et Faubourgs, cette commande se trouve dans **Historique et comparaison**. Dans Havres, ouvre **Mon port**. Dans Sillage, passe en mode photo en vol. Dans Strates, ouvre les réglages et dans Strates Worlds, le Studio. Les captures restent dans IndexedDB sur cet appareil. Télécharge les images à conserver avant de vider les données du navigateur.
+
 ## Ateliers et jeux
 
-[Émergence](labs/emergence/index.html) 0.1 · Compare les récoltes de deux parcelles et propose au village les pratiques qui ont fait leurs preuves.
+[Émergence](labs/emergence/index.html) 1.0 · Observe [la réserve](labs/emergence/index.html#reserve) ou compare les récoltes de deux parcelles et propose au village les pratiques qui ont fait leurs preuves.
 
-[Havres](labs/havres/index.html) 1.5 propose six ports, des chantiers côtiers et des batailles navales facultatives. Explore les Salines, recrute ton équipage et livre des salaisons à la Crique.
+[Havres](labs/havres/index.html) 2.0 propose six ports, cinq lignes marchandes, des chantiers côtiers et des batailles navales facultatives. Explore les Salines, recrute ton équipage et livre des salaisons à la Crique.
 
-[Faubourgs](labs/faubourgs/index.html) 2.5 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
+[Faubourgs](labs/faubourgs/index.html) 3.0 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage](labs/sillage/README.md) 5.2 propose [une livraison au chantier Atlas](labs/sillage/index.html#escale), [un hangar 3D et 45 variantes de coques](labs/sillage/index.html#hangar), un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
+[Sillage](labs/sillage/README.md) 6.0 propose une caméra 3D en vol, un comptoir, des journaux, [une livraison au chantier Atlas](labs/sillage/index.html#escale), [un hangar 3D et 45 variantes de coques](labs/sillage/index.html#hangar), un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 
 ## Versions expérimentales Next
 
-[Clairière Next 3.4](labs/clairiere-next/index.html) · [Estran Next 4.0](labs/estran-next/index.html)
+[Clairière Next 5.0](labs/clairiere-next/index.html) · [Estran Next 5.0](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 3.4](labs/clairiere-next/README.md) et [Estran Next 4.0](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 5.0](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
 
 Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
 

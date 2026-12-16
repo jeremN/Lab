@@ -669,3 +669,41 @@ test('Atlas · géométrie des deux niveaux de détail et proportions en vol',()
   assert.ok(Math.abs(extent('wheel')/extent('freight')-3)<.05)
  }
 })
+
+import {manifest,trade,cargoMass,advanceSociety,siteFor} from '../labs/sillage/horizons.js'
+test('Comptoir · capacité, développement et reprise du manifeste',()=>{
+ const trip={sector:'yard',seed:123,elapsed:0,horizons:manifest({cash:500})}
+ for(let i=0;i<6;i++)assert.equal(trade(trip,0,true),true)
+ assert.equal(cargoMass(trip),6)
+ assert.equal(trade(trip,1,true),false)
+ assert.equal(trade(trip,2,false),false)
+ assert.equal(trade(trip,0,false),true)
+ assert.equal(trip.horizons.development.yard,1)
+ assert.deepEqual(manifest(trip.horizons),trip.horizons)
+})
+test('Les ergols et la masse sont facultatifs, le freinage reste disponible à sec',()=>{
+ const trip={space:true,sector:'orbit',marks:0,horizons:manifest({stock:[3,2,1]})}
+ const g=duel(4,0,()=>{},'inertia','frigate',trip)
+ g.step({...idle,x:1},tick)
+ const standard=g.player.drive
+ trip.horizons.real=true
+ g.step({...idle,x:1},tick)
+ assert.ok(g.player.drive<standard)
+ trip.horizons.fuel=0
+ g.step({...idle,brake:true},tick)
+ assert.ok(g.player.drive>0)
+})
+test('Le relevé de Vesta fournit un journal et un seul remorquage',()=>{
+ const plan={space:true,sector:'wreck',marks:0,horizons:manifest()}
+ const g=duel(721,0,()=>{},'inertia','frigate',plan)
+ const r=g.route
+ Object.assign(r,{site:siteFor(plan),scan:true,liners:[]})
+ for(let i=0;i<2400&&!r.done;i++){
+  g.step({...idle,guide:true},tick)
+  advanceSociety(plan,r,g.player,tick)
+ }
+ assert.ok(r.done)
+ assert.deepEqual(plan.horizons.logs,['wreck'])
+ assert.equal(plan.horizons.towing,false)
+ assert.equal(plan.horizons.cash,335)
+})

@@ -10,7 +10,7 @@ const valley=(()=>{
  let clock=0,stamp=0
  function forecast(dt){
   clock+=dt
-  const x=10*sin(clock*.083),z=8*cos(clock*.057)
+  const [u,v]=LabWeather.front(clock),x=u*16,z=v*16
   front.value.set(x,z,local.checked?1:0,local.checked?max(0,1-abs(state.time-6.75)/2.3):0)
   rain.scale.x=rain.scale.z=local.checked?.43:1
   rain.position.x=local.checked?x:0;rain.position.z=local.checked?z:0

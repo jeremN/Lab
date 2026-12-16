@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="icone.svg"><title>Strates Worlds · 4.3</title>
+<link rel="icon" href="icone.svg"><title>Strates Worlds · 5.0</title>
 <link rel="stylesheet" href="../strates-ui/interface.css">
 <style>
 #bearing{font:inherit;margin-left:auto;border:1px solid #ffffff36;border-radius:8px;padding:5px 10px;background:#283344;color:white}
@@ -42,6 +42,10 @@ body.printing canvas{visibility:hidden}
  <div id="choices"></div>
  <div id="settings"><label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label><label>Vent <input id="windSpeed" type="range" min="0" max="100" value="38"></label>
 <label>Direction du vent <select id="bearing" aria-label="Le vent souffle vers"><option>↑ Nord</option><option>↗ Nord-est</option><option selected>→ Est</option><option>↘ Sud-est</option><option>↓ Sud</option><option>↙ Sud-ouest</option><option>← Ouest</option><option>↖ Nord-ouest</option></select></label>
+<label>Humidité <input id="vapor" type="range" min="0" max="100" value="65"></label>
+<label>Convection <input id="heat" type="range" min="0" max="100" value="48"></label>
+<label>Voile haut <input id="cirrus" type="range" min="0" max="100" value="32"></label>
+<small id="barometer"></small>
 <label>Évolution <input id="evolution" type="range" min="0" max="100" value="52"></label>
 <label>Pluie <input id="rain" type="range" min="0" max="100" value="58"></label><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button><button id="sound" aria-pressed="false" title="Activer ou couper le tonnerre lors des éclairs">Son coupé</button></div>
 </section>
@@ -50,7 +54,7 @@ body.printing canvas{visibility:hidden}
 <dialog id="studio" class="glass" aria-labelledby="studioTitle">
  <div class="bar"><h2 id="studioTitle">Studio</h2><button id="dismiss" aria-label="Fermer">✕</button></div>
  <label>Qualité <select id="quality"><option value="auto">Automatique</option><option value="720">Mobile</option><option value="1440">Standard</option><option value="2160">Ultra</option></select></label>
- <div id="metrics"></div>
+ <button type="button" id="keepPhoto">Album du Lab</button><div id="metrics"></div>
  <div class="line"><button id="photo">PNG écran</button><button id="uhd">PNG 4K</button></div>
  <small id="dimensions"></small>
  <button id="video">Enregistrer en WebM</button>
@@ -63,7 +67,7 @@ body.printing canvas{visibility:hidden}
 
 <script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
-<script type="module">
+<script src="../atmosphere-grid.js"></script><script src="../album.js"></script><script type="module">
 const $=s=>document.querySelector(s), canvas=$('canvas'), gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
 function fail(msg){$('#error').textContent=msg;throw Error(msg)}
 if(!gl)fail('WebGL 2 est nécessaire. Activez l’accélération graphique.')
@@ -138,7 +142,8 @@ float solarDepth(vec3 p){
 }
 uniform vec3 channel[61];
 uniform vec2 drift,airflow;
-uniform float growth;
+uniform float growth,cirrus;
+uniform highp sampler2D airGrid;
 // Closest approach between the view ray and each finite discharge segment.
 vec3 branches(vec3 origin,vec3 ray,float limit){
  float core=0.,glow=0.;
@@ -161,6 +166,8 @@ vec3 branches(vec3 origin,vec3 ray,float limit){
 vec3 advect(vec3 p){
  float shear=.7+.28*p.y;
  p.xz-=.065*sin(drift*4.)*shear;
+ vec4 mass=textureLod(airGrid,p.xz*.5+.5,0.);
+ p.y-=.13*mass.g*(.5+mass.b)*(1.-abs(p.y));
  p.y+=.018*sin(p.x*11.+drift.x*9.+drift.y*7.);
  return p;
 }
@@ -169,7 +176,8 @@ float humidity(vec3 p){
  vec3 uv=p*vec3(.073,.057,.073)-vec3(drift.x,growth*.012,drift.y)*.087;
  float cells=textureLod(flow,uv,0.).b;
  float front=.5+.5*cos(growth*.39+p.x*2.7+p.z*1.6);
- return smoothstep(.16,.61,.57*cells+.43*front);
+ vec4 weather=textureLod(airGrid,p.xz*.5+.5,0.);
+ return smoothstep(.16,.61,.57*cells+.43*front+.47*(weather.r-.56)+.24*(weather.b-.47));
 }
 // A crooked discharge and its secondary glow, integrated only inside cloud matter.
 vec3 lightning(vec3 p){
@@ -241,6 +249,12 @@ vec3 atmosphere(vec3 d){
  vec3 col=mix(horizon,zenith,smoothstep(-.05,.42,d.y))
     +tint*(.08*pow(s,9.)+.36*pow(s,150.)+4.*smoothstep(.99965,.99987,s));
  if(nightSky>0.)col+=nightSky*starlight(d);
+ if(cirrus>0.&&d.y>.025){
+  vec2 air=(eye.xz+d.xz*(3.8-eye.y)/d.y)*vec2(.026,.093)-drift*.066;
+  float veil=textureLod(flow,vec3(air,.38),0.).b;
+  float wisps=textureLod(flow,vec3(air*2.8,.26),0.).r;
+  col=mix(col,horizon*.69+tint*.36,cirrus*smoothstep(.39,.73,veil*.72+wisps*.28)*smoothstep(.025,.19,d.y));
+ }
  return col;
 }
 float altitude(vec2 p){
@@ -436,6 +450,11 @@ void main(){
  float z=depth/max(1.-trans,.00001);
  if(mist>0.){
   float lengthAir=mix(min(7.,length(eye)+1.4),z,1.-trans);
+  if(terrain==0&&landT<36.){
+   vec3 hit=eye+ray*landT;
+   float valley=exp(-max(0.,hit.y-seaLevel)*1.45);
+   lengthAir+=valley*textureLod(airGrid,hit.xz/48.+.5,0.).r*11.;
+  }
   float horizonBand=exp(-abs(ray.y)*5.);
   float air=mist*lengthAir*(.56+.44*horizonBand);
   vec3 extinction=exp(-air*vec3(.047,.063,.099));
@@ -505,8 +524,16 @@ function bakeRelief(){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,side,side,0,gl.RED,gl.FLOAT,heights)
  gl.uniform1i(loc('relief'),6)
  gl.activeTexture(gl.TEXTURE0)
+ return LabWeather.grid(heights,side)
 }
-bakeRelief()
+const climate=bakeRelief()
+let weatherClock=1,climateKey
+gl.activeTexture(gl.TEXTURE7)
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,climate.n,climate.n,0,gl.RGBA,gl.UNSIGNED_BYTE,climate.bytes)
+gl.uniform1i(loc('airGrid'),7)
+gl.activeTexture(gl.TEXTURE0)
 const T=gl.TEXTURE_3D,N=128,data=new Uint8Array(N**3*2)
 gl.bindTexture(T,gl.createTexture())
 for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(T,key,gl.LINEAR)
@@ -736,6 +763,21 @@ function advanceWeather(dt){
  const angle=bearing.selectedIndex*Math.PI/4
  const speed=windSpeed.value/100
  const x=Math.sin(angle)*speed,z=-Math.cos(angle)*speed
+ weatherClock+=dt
+ const key=[seed,bearing.selectedIndex,windSpeed.value,$('#vapor').value,$('#heat').value,$('#terrain').selectedIndex].join('/')
+ if(weatherClock>=.2||key!==climateKey){
+  if(key!==climateKey){
+   climateKey=key
+   climate.init(+$('#vapor').value/100)
+  }
+  const [pressure,cover]=climate.update(time,seed,x,z,+$('#vapor').value/100,+$('#heat').value/100,$('#terrain').selectedIndex===0)
+  $('#barometer').textContent=pressure+' hPa · Condensation '+cover+' %'
+  gl.activeTexture(gl.TEXTURE7)
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,climate.n,climate.n,gl.RGBA,gl.UNSIGNED_BYTE,climate.bytes)
+  gl.activeTexture(gl.TEXTURE0)
+  weatherClock=0
+ }
+ gl.uniform1f(loc('cirrus'),$('#cirrus').value/100)
  windX+=dt*x*.085
  windZ+=dt*z*.085
  growth+=dt*evolution.value*.01
@@ -857,7 +899,7 @@ function weather(){
  return changed
 }
 $('#seed').onclick=e=>{$('#seed strong').textContent=++seed;shape()}
-$('#rain').oninput=$('#terrain').onchange=$('#mist').oninput=$('#cut').oninput=()=>dirty=true
+$('#heat').oninput=$('#vapor').oninput=$('#cirrus').oninput=$('#rain').oninput=$('#terrain').onchange=$('#mist').oninput=$('#cut').oninput=()=>dirty=true
 $('#play').onclick=()=>play(!playing)
 $('#reset').onclick=()=>{free();yaw=0;pitch=-.11;distance=homeDistance();$('#cut').value=0;dirty=true}
 function cinema(){
@@ -1050,6 +1092,7 @@ $('#video').onclick=()=>{
   notice.textContent='Ce navigateur ne peut pas démarrer la capture WebM.'
  }
 }
+$('#keepPhoto').onclick=e=>labAlbum(e.currentTarget,canvas,'Strates')
 $('#save').onclick=()=>{
  if(studio.open)return
  $('#url').hidden=true
@@ -1065,9 +1108,9 @@ document.addEventListener('keydown',e=>{
 
 // Scene hashes stay local to the browser. Device quality and sound permission are deliberately excluded.
 const menus=['family','light','terrain','bearing','path']
-const sliders=['rain','windSpeed','evolution','mist','bloom','cut']
+const sliders=['heat','vapor','cirrus','rain','windSpeed','evolution','mist','bloom','cut']
 function sceneURL(){
- const params=new URLSearchParams({worlds:'43'})
+ const params=new URLSearchParams({worlds:'50'})
  for(const key of menus)params.set(key,$('#'+key).selectedIndex)
  for(const key of sliders)params.set(key,$('#'+key).value)
  const state={seed,yaw,pitch,distance,time,windX,windZ,growth,minutes,elapsed,
@@ -1092,7 +1135,8 @@ $('#share').onclick=async()=>{
 }
 function restoreScene(){
  const params=new URLSearchParams(location.hash.slice(1))
- if(params.get('worlds')!=='43')return
+ if(!['43','50'].includes(params.get('worlds')))return
+ if(params.get('worlds')==='43')$('#cirrus').value=0
  function read(key,fallback,min=0,max=1e7){
   const n=Number(params.get(key))
   return params.has(key)&&Number.isFinite(n)&&n>=min&&n<=max?n:fallback

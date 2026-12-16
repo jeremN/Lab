@@ -101,6 +101,11 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
       const star=rand()**3*160
       r+=star;g+=star;l+=star
     }
+    if(sector==='ice'||sector==='giant'||sector==='orbit'){
+      const aurora=Math.exp(-Math.abs(d-.982+.017*Math.sin(23*a+5*n))*96)
+        *Math.max(0,.7-b)*(.52+.48*Math.sin(a*323+n*31))
+      g+=aurora*88;l+=aurora*62;r+=aurora*19
+    }
     const rim=scatter*(sector==='flare'?2:Math.max(0,.99*a-.45*b))
     im.data[i]=r+rim*air[0];im.data[i+1]=g+rim*air[1];im.data[i+2]=l+rim*air[2];im.data[i+3]=255
   }

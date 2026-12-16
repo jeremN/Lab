@@ -23,6 +23,9 @@ const realm=(()=>{
   return fold
  }
  function restore(v,src){
+  v.borough.league=src.borough.league===true
+  const stores=src.borough.stores
+  if(Array.isArray(stores)&&stores.length===3&&stores.every(row=>Array.isArray(row)&&row.length===3&&row.every(n=>Number.isInteger(n)&&n>=0&&n<=18)))v.borough.stores=stores
   v.borough.calendar=src.borough.calendar===true
   for(const key of ['claims','orders','outposts']){
    const n=src.borough[key]
@@ -38,6 +41,25 @@ const realm=(()=>{
     if(Number.isInteger(n)&&n>=0&&n<=limit)o[k]=n
    }
   })
+ }
+ // Each settlement exports one speciality and requests its two missing inputs.
+ function barter(v){
+  v.stores??=[[0,4,3],[3,0,4],[4,3,0]]
+  const news=[]
+  for(let i=0;i<3;i++){
+   for(let j=0;j<3;j++){
+    if(i===j)continue
+    const reserves=v.stores[i]
+    if(reserves[j]<4&&v.neighbors[j]>5&&v.neighbors[i]>1){
+     const n=min(3,v.neighbors[j]-5)
+     v.neighbors[j]-=n;reserves[j]+=n
+     if(v.stores[j][i]<18){v.stores[j][i]++;v.neighbors[i]--}
+     news.push(neighbors[j]+' → '+neighbors[i]+' · '+n+[' bois',' vivres',' écus'][j])
+    }
+    if(v.day%2===0&&reserves[j])reserves[j]--
+   }
+  }
+  v.bulletin=news.join(' / ')||'Réserves suffisantes ou surplus épuisés.'
  }
  function advance(v,homes,workers){
   const events=[],halls=sites('Halle'),stores=sites('Entrepôt')
@@ -89,6 +111,7 @@ const realm=(()=>{
   }
   // The neighbouring villages restock timber, food and coins independently.
   v.neighbors??=[9,10,12]
+  if(v.league)barter(v)
   domains.forEach(([name,deal],i)=>{
    v.neighbors[i]=min(18,v.neighbors[i]+Number(!!(v.outposts&1<<i))+[2,state.season===3?0:3,4][i])
    const [buy,sell]=country.deal(v,i),cost=sell
@@ -105,6 +128,14 @@ const realm=(()=>{
   return events.join(' ').slice(0,155)
  }
  function show(v){
+  $('#league').checked=!!v.league
+  const blocks=[[],[],[],[]]
+  sites('Maison').slice(0,v.heads).forEach(o=>blocks[Number(o.x>=0)+2*Number(o.z>=0)].push(o))
+  $('#districtReport').textContent=blocks.map((list,i)=>{
+   const grade=list.reduce((a,o)=>a+min(8,o.days||0),0)/max(1,list.length)
+   return ['Nord-ouest','Nord-est','Sud-ouest','Sud-est'][i]+' · '+list.length+' foyers · '+(!list.length?'libre':grade>=7?'prospère':grade>=4?'artisans':'installation')
+  }).join(' / ')
+  $('#exchangeLog').textContent=v.league?(v.bulletin||'Prochaine tournée demain.'):'Les hameaux réservent leurs stocks pour le conseil.'
   const panel=$('#estates'),works=$('#annexes')
   panel.replaceChildren();works.replaceChildren()
   function line(parent,text){

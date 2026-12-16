@@ -10,6 +10,7 @@ window.studioNext=(()=>{
  <button id="immerse">Masquer les outils</button>
  <button id="markImage">Garder cette vue</button>
  <button id="seeChanges" disabled>Comparer avec la vue actuelle</button>
+ <button id="keepPhoto">Album du Lab</button>
  <button id="stressTest">Tester une scène dense</button>
  <output role="status"></output>`
  menu.querySelector('h2').after(panel)
@@ -28,6 +29,11 @@ window.studioNext=(()=>{
   if(beach)renderBeach()
   else painter()
   return canvas.toDataURL('image/webp',.94)
+ }
+ $('#keepPhoto').onclick=e=>{
+  if(beach)renderBeach()
+  else painter()
+  labAlbum(e.currentTarget,canvas,beach?'Estran':document.querySelector('#council')?'Faubourgs':'Clairière')
  }
  $('#markImage').onclick=()=>{
   prior.src=capture();$('#seeChanges').disabled=false

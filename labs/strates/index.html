@@ -22,13 +22,13 @@
 <section class="glass" hidden aria-labelledby="heading" id="panel">
  <div class="bar"><h2 id="heading"></h2><button id="close" title="Fermer" aria-label="Fermer"></button></div>
  <div id="choices"></div>
- <div id="settings"><label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button></div>
+ <div id="settings"><label id="clock" hidden><output id="stamp" for="hour"></output><input id="hour" aria-label="Heure solaire" type="range" min="0" max="1439" value="1010"></label><label>Brume <input id="mist" type="range" min="0" max="100" value="44"></label><label>Halo <input id="bloom" type="range" min="0" max="100" value="38"></label><label>Coupe <input id="cut" type="range" min="0" max="100" value="0"></label><button type="button" id="keepPhoto">Album du Lab</button><button id="storm" aria-pressed="false" title="Activer ou couper les éclairs lumineux">ϟ　Éclairs</button></div>
 </section>
 <div hidden><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select><select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select></div>
 </main>
 <script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
-<script type="module">
+<script src="../album.js"></script><script type="module">
 const $=s=>document.querySelector(s), canvas=$('canvas'), gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
 function fail(msg){$('#error').textContent=msg;throw Error(msg)}
 if(!gl)fail('WebGL 2 est nécessaire. Activez l’accélération graphique.')
@@ -488,6 +488,7 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=()=>drag=startTouch=null
 canvas.onwheel=e=>{free();distance=Math.min(6,Math.max(.05,distance*Math.exp(.001*e.deltaY)));dirty=true}
+$('#keepPhoto').onclick=e=>labAlbum(e.currentTarget,canvas,'Strates')
 $('#save').onclick=()=>{const a=document.createElement('a');a.download='strates-'+seed+'.png';a.href=canvas.toDataURL();a.click()}
 const hdr=gl.getExtension('EXT_color_buffer_float')
 const tex=gl.TEXTURE_2D,fb=gl.FRAMEBUFFER

@@ -11,6 +11,7 @@
  })
  const regional={
   'Japon traditionnel':{slope:.7,eave:.55,bow:-.39,sag:.2},
+  Alpes:{slope:1.04,eave:.53},
   Nordique:{slope:1.39,eave:.3},
   Toscane:{slope:.51,eave:.24},
   Gothique:{slope:1.52,eave:.15}

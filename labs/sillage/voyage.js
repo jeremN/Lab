@@ -98,7 +98,7 @@ export function voyage(world,options){
   const {objects,contacts,advance}=frontier(sector,seed,science)
   const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
     freighter,collect:atlas&&!options.atlasSkip&&!options.atlasStage&&!options.cargo&&options.delivery!==sector,
-    get next(){return this.collect?freighter:targets[this.index]},update,steer,impact}
+    get next(){return this.scan?this.site:this.collect?freighter:targets[this.index]},update,steer,impact}
   if(sector==='nebula'){
     route.cloud=nebulaFlow(112)
     route.cloudTick=0
@@ -218,6 +218,11 @@ export function voyage(world,options){
     }
     route.relative=Math.hypot(p.vx-t.vx,p.vy-t.vy)
     if(route.done)return
+    if(t.site){
+      route.hold=distance(p,t)<1.9&&route.relative<1.6?route.hold+dt:0
+      if(route.hold>=1.2){route.hold=0;route.surveyed=true;route.scan=false}
+      return
+    }
     if(t.freight){
       route.hold=distance(p,t)<1.45&&route.relative<.95?route.hold+dt:0
       if(route.hold>=1.5){

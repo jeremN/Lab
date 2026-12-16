@@ -1,4 +1,4 @@
-# Estran Next 4.0 · Atelier du littoral
+# Estran Next 5.0 · Atelier du littoral
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -69,3 +69,9 @@ Dans **La marée → Niveau**, choisis **Vive-eau · 90 s**. La mer monte et des
 Dans **La marée → Évolution du littoral**, projette le terrain sur 50 marées, six mois ou deux ans. Le calcul dans un worker repère les cellules accessibles depuis la mer à pleine eau. Il transporte le sable vers les creux en tenant compte du courant initial, des plantes, du tassement et des abris sous le vent. La projection est une estimation géomorphologique accélérée. Elle ne rejoue pas chaque vague ni la destruction des ouvrages. Elle réinitialise le niveau d’eau et les sillons. Annuler restaure l’état précédent.
 
 En temps réel, les berges extérieures des courbes alimentent les bancs intérieurs. Le relief près du bord retarde la houle oblique. Les racines ralentissent le transport du sable. **Coup de mer** déclenche une poussée de tempête accompagnée d’une grande vague. Le réglage de destruction des constructions s’applique aussi à cet événement.
+
+## 5.0 · De la source à la mer
+
+[Préparer une plage en terrasses](./index.html#shape=falls&seed=42&format=20&breadth=58&cuts=3&relief=48&bends=55&springRate=6&soil=gravel&trees=1). Dans **Mes plages → Sur mesure → Cascades et terrasses**, règle le nombre de marches avec Découpe, la hauteur avec Relief, puis le débit et les méandres. La source fonctionne même sans décor. Le lit est amorcé à la création. Le profil de gravier produit des zones de résistance variable. L’écume s’accentue dans les ruptures de pente sur les profils élevés.
+
+Le drainage local transfère une fraction de l’eau des pores saturés vers le voisin le plus bas. Le volume qui dépasse la capacité du sol ressort en surface. Les murs bloquent ce transfert. Cette approximation de surface conserve les limites du modèle à une hauteur d’eau par cellule. Dans **La marée → Évolution du littoral**, les projections d’un jour et d’une semaine utilisent deux marées par jour.

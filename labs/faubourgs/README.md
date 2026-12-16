@@ -1,4 +1,4 @@
-# Faubourgs 2.5 · Le conseil des rives
+# Faubourgs 3.0 · Le conseil des rives
 
 [Ouvrir le bourg](./index.html). Touche la barre des ressources pour affecter les foyers à la culture, à la pêche, au commerce ou au bois. En mode automatique, la proximité d’un lieu de travail oriente leur choix. Les maisons, les chemins et les jardins se placent librement. Les grands travaux consomment du bois et des écus.
 
@@ -31,3 +31,9 @@ La construction a besoin d’un trajet depuis une maison occupée. Le premier ha
 Les prix dépendent des réserves et de la saison. Dans **Domaines et échanges**, utilise **Voir** pour cadrer un hameau acquis. Le relais coûte quatre bois et augmente le réapprovisionnement quotidien d’une unité. Les extensions en bordure restent réservées aux relais. Les bâtiments du centre se placent librement.
 
 **Conseil → Scène de marché → Charger le marché du Val** ouvre une scène modifiable avec six foyers, deux halles, un moulin et trois domaines. Cette action remplace le village courant. Pour retrouver celui-ci, utilise Annuler avant de quitter la page ou sauvegarde-le dans la bibliothèque avant de charger le marché.
+
+## 3.0 · Les premiers foyers
+
+Dans **Conseil → Quartiers et vie des hameaux**, « Fonder un bourg à trois foyers » crée une petite implantation avec puits, parcelles et trois métiers. Cette commande remplace le village courant et peut être annulée. Les familles s’installent près des ressources. Le conseil indique le niveau atteint par les foyers de chaque quartier.
+
+« Commerce entre les trois hameaux » active les échanges de surplus. Vire produit du bois, Lorme des vivres et Brume des écus. Chaque village consomme également les ressources reçues de ses voisins. Les commandes du conseil puisent dans les stocks disponibles après ces échanges. Les hameaux approvisionnés ajoutent des balcons à leurs maisons. Les réserves sont conservées dans la sauvegarde du bourg.

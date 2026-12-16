@@ -1,4 +1,4 @@
-# Strates Worlds 4.3
+# Strates Worlds 5.0
 
 Pour essayer [Worlds sur le Lab](https://jeremn.github.io/Lab/labs/strates-worlds/), utiliser un navigateur compatible WebGL 2. En local, conserver le dossier voisin `strates-ui` et lancer `python3 -m http.server 3000` à la racine du Lab. Ouvrir http://localhost:3000/labs/strates-worlds/.
 
@@ -40,3 +40,9 @@ Ouvrir le Studio avec l’icône appareil photo ou la touche **P**.
 - **PNG écran** conserve la résolution du canevas. **PNG 4K** recalcule la scène en douze tuiles avec recouvrement pour le halo. Le cadrage passe en 16:9 horizontal ou 9:16 vertical selon la fenêtre. La simulation est suspendue pendant le calcul. Annuler ou Échap rétablit la vue.
 - **WebM** démarre la lecture et enregistre le canevas sans interface. La résolution reste fixe pendant la prise. Cliquer sur Arrêter pour télécharger. Activer le tonnerre avant de commencer pour inclure la piste sonore. MediaRecorder et WebM sont nécessaires. La capture suit la cadence du rendu et utilise la mémoire de l’appareil jusqu’à l’arrêt. Préférer des clips courts et garder l’onglet visible.
 - **Copier le lien de la scène** encode la graine, les réglages, la météo, la caméra et sa trajectoire dans le fragment de l’URL. Mettre sur pause avant de copier pour retrouver un instant fixe. Les préférences de qualité et de son restent locales. La réduction des animations de l’appareil destinataire prime sur les éclairs.
+
+## 5.0 · Fronts et altitude
+
+Ouvre **Réglages** avec T. Humidité contrôle l’alimentation en vapeur de la grille de 48 × 48 cellules. Convection règle le soulèvement autour d’une dépression mobile et sur les pentes du fjord. Le vent transporte l’humidité vers les cellules voisines. Le baromètre donne une moyenne simulée du territoire. La brume est plus dense dans les vallées.
+
+« Voile haut » ajoute une couche de cirrus procéduraux au-dessus du nuage volumétrique. Le Studio conserve les nouveaux réglages dans le lien et accepte les anciens liens 4.3. Les cellules reprennent à partir des paramètres partagés, sans conserver tout l’historique de l’humidité. Il s’agit d’un modèle visuel simplifié.

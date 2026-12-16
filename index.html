@@ -10,6 +10,7 @@
 <body>
   <header>
     <div><img src="lab.svg" alt="" width="34" height="34">jeremN <span>/</span> Lab</div>
+    <button id="openPhotos">Photos</button>
     <a href="https://github.com/jeremN/Lab">GitHub ↗</a>
   </header>
   <main>
@@ -29,39 +30,45 @@
       <a class="lab" href="labs/strates-worlds/index.html">
         <div class="cover" style="background-image:url('labs/strates-worlds/apercu.png')">
         </div>
-        <div class="title">Strates Worlds <span class="version">4.3</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Strates Worlds <span class="version">5.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/emergence/index.html">
         <div class="cover" style="background-image:url('labs/emergence/cover.webp')">
         </div>
-        <div class="title">Émergence <span class="version">0.1</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Émergence <span class="version">1.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/havres/index.html">
         <div class="cover" style="background-image:url('labs/havres/cover.webp')">
         </div>
-        <div class="title">Havres <span class="version">1.5</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Havres <span class="version">2.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/faubourgs/index.html">
         <div class="cover" style="background-image:url('labs/faubourgs/cover.webp')">
         </div>
-        <div class="title">Faubourgs <span class="version">2.5</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Faubourgs <span class="version">3.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/clairiere-next/index.html">
         <div class="cover" style="background-image:url('labs/clairiere-next/bourg.webp')">
         </div>
-        <div class="title">Clairière <span class="version">Next 3.4</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Clairière <span class="version">Next 5.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/estran-next/index.html">
         <div class="cover" style="background-image:url('labs/estran-next/lagon.webp')">
         </div>
-        <div class="title">Estran <span class="version">Next 4.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Estran <span class="version">Next 5.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/sillage/index.html">
         <div class="cover" style="background-image:url('labs/sillage/chantier.webp')">
         </div>
-        <div class="title">Sillage <span class="version">5.2</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Sillage <span class="version">6.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
     </div>
   </main>
+  <dialog id="localPhotos">
+    <form method="dialog"><button>Fermer</button></form>
+    <h2>Album du Lab</h2><p>Photos enregistrées dans ce navigateur. Touche une photo pour la télécharger.</p>
+    <section></section>
+  </dialog>
+  <script src="labs/album.js"></script>
 </body>
 </html>

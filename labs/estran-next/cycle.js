@@ -63,6 +63,26 @@ Shore.prototype.oblique=function(i,first,end,crest){
  Shore.prototype.shore=function(rain,drying){
   const active=this.erosion||this.deltaActive
   let changed=shoreline.call(this,rain,drying)
+  // Drain a fraction of saturated pore water across a downslope face.
+  // Pore storage is 25 mm. Respect wall masks and unequal boundary areas.
+  this.seepClock=((this.seepClock||0)+1)%5
+  if(!this.seepClock){
+   const {n,margin,bed,depth,moisture,mud,compaction,blocked,cellArea}=this
+   const edge=(margin+2)*n
+   for(let i=edge;i<bed.length-edge;i++){
+    if(i%n<2||i%n>=n-2||blocked[i]||moisture[i]<.85||depth[i]>.015)continue
+    let dest=i
+    for(const j of [i-1,i+1,i-n,i+n])if(!blocked[j]&&bed[j]+depth[j]<bed[dest]+depth[dest])dest=j
+    const fall=bed[i]-bed[dest]-depth[dest]
+    if(fall<.03)continue
+    const q=Math.min(.09,fall*.26)*(1-.9*mud[i])*(1-.82*compaction[i])
+    moisture[i]-=q
+    const water=q*(cellArea?cellArea[i]/cellArea[dest]:1)
+    const soaked=Math.min(1-moisture[dest],water)
+    moisture[dest]+=soaked
+    depth[dest]+=(water-soaked)*.025
+   }
+  }
   if(!active)return changed
   const {bed,depth,n,blocked,east,south,cellArea:area}=this
   const edge=(this.margin+2)*n

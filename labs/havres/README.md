@@ -1,4 +1,4 @@
-# Havres 1.5 · La passe des Alizés
+# Havres 2.0 · La passe des Alizés
 
 [Prendre la mer](./index.html). Touche une destination, fais glisser le doigt pour corriger le cap ou utilise les flèches. L’indicateur doré désigne la caisse la plus proche puis le quai. Réduis la voile pour les manœuvres. Les vagues déplacent les cargaisons et la marée rend certains bancs franchissables.
 
@@ -33,3 +33,9 @@ Dans **Mon port → Chantier côtier**, sélectionne un ouvrage puis touche un e
 La mer mesure maintenant 1 200 × 800 unités. Les îles et les sauvegardes de la version 1.4 restent dans le quart nord-ouest. Dans **Carte → Grand large**, sélectionne Opale, Sirocco ou Ébène pour orienter le compas. Ces ports achètent les caisses ordinaires pour 6, 7 ou 8 écus. Ils servent également de refuges.
 
 Dans **Mon port**, active **Équipages ennemis** pour rencontrer neuf adversaires, même à vide. Le jeu ne présente qu’un duel à la fois. Les commandes Salve et Esquive sont également disponibles avec Espace et E. Le jeu affiche la prochaine riposte et indique quand le bonus de flanc est actif. Une île entre les deux bateaux, un port, un phare ou une distance suffisante mettent fin à la poursuite. Les victoires rapportent 6, 10 ou 14 écus selon le navire.
+
+## 2.0 · Courrier des trois pavillons
+
+Sous **Carte → Pavillons et courrier**, prends une dépêche aux Alizés, aux Salines ou à la Crique. Le compas indique le destinataire. Une livraison rapporte des écus et augmente le renom auprès du pavillon concerné. Les primes montent avec la réputation. Les livraisons ordinaires peuvent aussi bénéficier d’une prime de pénurie. Les montants indiqués sur la carte sont les prix de base.
+
+Les trois pavillons commerciaux ajoutent trois lignes aux deux circuits côtiers. Les stocks fluctuent avec le temps et les arrivages, et les quais affichent les réserves. Les pavillons restent commerciaux. Les affrontements facultatifs gardent leur fonctionnement en duel. La houle augmente dans les grains. Les voiles réagissent au vent et la coque porte les marques du combat en cours. La résolution WebGL s’adapte à la cadence observée.

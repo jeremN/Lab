@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Émergence · Les jardins de l’Académie</title><link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="garden.css">
 </head><body>
-<header><a href="../../">‹ Lab</a><h1>Émergence</h1><span>0.1</span></header>
-<main><section><div id="land"><canvas width="1080" height="800" aria-label="Vallée cultivée, deux parcelles expérimentales et village"></canvas>
+<header><a href="../../">‹ Lab</a><h1>Émergence</h1><span>1.0</span></header>
+<nav><button id="farms" aria-pressed="true">Les jardins</button><button id="reserve" aria-pressed="false">La réserve</button></nav><main id="fields"><section><div id="land"><canvas width="1080" height="800" aria-label="Vallée cultivée, deux parcelles expérimentales et village"></canvas>
 <div id="date"></div><div id="food"></div></div>
 <div class="results"><div>Témoin <strong id="baseline">—</strong></div><div>Essai <strong id="trial">—</strong></div><div>Écart moyen <strong id="gain">—</strong></div></div>
 </section>
@@ -16,4 +16,4 @@
 <h3>Pratiques du village</h3><div id="practices"></div>
 <details><summary>Journal des récoltes</summary><ol id="book"></ol></details>
 </article></main>
-<script src="garden.js"></script><script src="valley.js"></script></body></html>
+<main id="wild" hidden><section><div id="landscape"></div><div class="results" id="census"></div><p id="observe" role="status">Touche une parcelle pour observer ses habitants.</p></section><article><small id="era"></small><h2>Les lignées du Val</h2><p>Les brins nourrissent les sauteurs, que chassent les fauves. Le terrain évolue du marais à la lande sèche.</p><label>Climat<select id="climate"><option>Alterné</option><option>Humide</option><option>Sec</option></select></label><div class="pace"><button id="generation">+ 1</button><button id="century">+ 100</button><button id="epoch">+ 1 000</button></div><button id="playLife">Observer en continu</button><p id="record"></p><details><summary>Arbre des lignées</summary><ol id="lineage"></ol></details><button id="restart">Nouvelle réserve</button></article></main><script src="garden.js"></script><script src="valley.js"></script><script src="reserve.js"></script></body></html>

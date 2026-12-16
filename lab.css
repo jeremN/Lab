@@ -24,3 +24,12 @@ h1 span, a:hover, a:focus-visible { color: #c3fb86 }
 .title { justify-content:flex-start; gap:10px }
 .title svg { margin-left:auto; flex:none }
 .version { padding:4px 8px; border:1px solid #c3fb8638; border-radius:20px; font:600 12px/1.1 system-ui; letter-spacing:0; color:#d5f8ac; background:#c3fb8610; white-space:nowrap }
+#openPhotos,#localPhotos button{font:inherit;cursor:pointer;border:1px solid #61745b;background:#222924;color:inherit;padding:8px 13px;border-radius:20px}
+#openPhotos{margin-left:auto;margin-right:18px;font-size:14px}
+#localPhotos{width:min(920px,94%);max-height:86dvh;background:#171d1b;color:inherit;border:1px solid #526158;border-radius:18px;padding:24px}
+#localPhotos::backdrop{background:#070b0ad1}
+#localPhotos form{float:right}
+#localPhotos section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px}
+#localPhotos img{display:block;width:100%;border-radius:8px;margin-bottom:8px;max-height:50vh;object-fit:contain}
+#localPhotos article button{font-size:12px;float:right;padding:4px 10px}
+@media(max-width:410px){#openPhotos{margin-right:8px;padding:6px 9px}header div{gap:6px;font-size:16px}header a{font-size:13px}}

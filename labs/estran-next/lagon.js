@@ -21,7 +21,8 @@
   if(tier>1.5){
    float compression=smoothstep(.002,.041,flow)*(1.-smoothstep(.09,.49,path));
    float filaments=1.-smoothstep(.01,.15,abs(.58*wake+.42*grain-.54));
-   foam=clamp(foam+.44*compression*filaments+.19*trail*filaments,0.,1.);
+   float cascade=smoothstep(.04,.19,flow)*smoothstep(.07,.39,length(tilt));
+   foam=clamp(foam+cascade*(.32+.54*grain)+.44*compression*filaments+.19*trail*filaments,0.,1.);
   }
   foam*=mix`)
  .replace('vec3 bed=texture2D(bedView,st-delta).rgb;',`

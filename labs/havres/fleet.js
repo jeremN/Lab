@@ -6,10 +6,15 @@ function fleetAtSea(s){
  log.docks=(Array.isArray(s.docks)?s.docks:[]).slice(0,18).filter(o=>o&&Number.isInteger(o.kind)&&o.kind>=0&&o.kind<3&&o.x>=10&&o.x<=W-10&&o.y>=10&&o.y<=H-10&&Number.isFinite(o.x+o.y))
  log.truce=Number.isFinite(s.truce)?min(t+32,s.truce):0
  const routes=[[home,[153,145],trip.ports[1]], [home,[170,256],[222,318],trade]]
- const ships=routes.map((path,i)=>({path,x:path[0][0],y:path[0][1],a:0,leg:1,dir:1,kind:i,name:'Marchand',speed:9+i*2}))
+ const [opale,sirocco,ebene]=trip.ports.slice(3)
+ routes.push([trade,[438,421],[597,428],[627,340],[617,242],[811,228],opale],
+  [trade,[335,416],[320,507],sirocco],[opale,[995,212],[1025,394],[1045,551],ebene])
+ const ships=routes.map((path,i)=>({path,x:path[0][0],y:path[0][1],a:0,leg:1,dir:1,kind:i%3,flag:(i+1)%3,name:'Marchand',speed:9+i*2}))
  const rivals=['Sloop','Brigantin','Galion']
  for(const [i,[x,y]] of [[259,163],[360,208],[349,308],[668,197],[865,343],[1020,236],[229,480],[603,554],[894,638]].entries())
-  ships.push({x,y,a:0,kind:i%3,name:rivals[i%3],base:[x,y],speed:[23,17,12][i%3]})
+  ships.push({x,y,a:0,flag:i%3,kind:i%3,name:rivals[i%3],base:[x,y],speed:[23,17,12][i%3]})
+ // Keep the original local captains in their chart slots.
+ ships.push(...ships.splice(2,3))
  const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
  const battle=seaBattle(ships,safe,log)
  let tool=-1
@@ -58,6 +63,8 @@ function fleetAtSea(s){
     target=o.path[o.leg]
     if(hypot(target[0]-o.x,target[1]-o.y)<3){
      if(o.leg===o.path.length-1||!o.leg){
+      const port=trip.ports.indexOf(target)
+      if(port>=0)log.goods[port]=min(16,log.goods[port]+2)
       o.dir*=-1
       if(o.leg&&log.docks.some(q=>q.kind===1&&hypot(q.x-target[0],q.y-target[1])<70)){
        coin++;report('Entrepôt · +1 écu de fret')

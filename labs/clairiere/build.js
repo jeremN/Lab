@@ -133,6 +133,10 @@ function building(o,id,[plaster,timber,stone,trim]){
  const site=!o.noChimney&&age<.94&&stackSite(o)
  if(site){
   const {u,v,top}=site
+  if(o.style==="Alpes"&&!low){
+   for(const s of [-1,1])box(trim,u+s*.22,top+.41,v,.067,.58,.41)
+   box(snow?0xf9fcff:roof,u,top+.72,v,.72,.093,.65)
+  }
   box(0xb87557,u,top-1.08,v,.47,2.14,.47)
   for(let i=0;i<5;i++)block(i%2?0xb07755:0xd08b64,u,top-.17-i*.157,v,.495,.149,.495)
   block(trim,u,top,v,.58,.21,.58)

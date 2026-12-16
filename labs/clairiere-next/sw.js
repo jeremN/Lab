@@ -1,8 +1,10 @@
-const revision='de82ba3790422bf6'
+const revision='ed85c04d48512317'
 const assets=[
  "../../lab.svg",
+ "../album.js",
  "../arrival.js",
  "../atelier.css",
+ "../atmosphere-grid.js",
  "../camera-next.js",
  "../clairiere-next/panorama.wgsl",
  "../clairiere/architecture.js",
@@ -48,6 +50,7 @@ const assets=[
  "parcel.js",
  "pigments.js",
  "prairie.js",
+ "ramble.js",
  "regions.js",
  "valley.js",
  "village.js"

@@ -876,6 +876,16 @@ function restore(state){
  applyBoard(state.board);applyCoast(state.coast)
  heights.set(state.h);objects=state.items.slice();window.archSand?.load(state.vaults)
  sea.setWalls(objects,step);sea.reset(state.water);controls()
+ // A generated river starts flowing. Loaded depth maps and subsequent
+ // excavations are unaffected by this one-time fill.
+ if(state.water?.channel&&!state.water.depth){
+  for(let i=0;i<heights.length;i++){
+   const f=state.water.channel[i]
+   if(!f||i%N<14||sea.blocked[i])continue
+   sea.depth[i]=Math.max(sea.depth[i],.096*f*f)
+   sea.moisture[i]=Math.max(sea.moisture[i],f)
+  }
+ }
  updateGround();rebuild()
  if($('#bucket'))bucketHint()
 }

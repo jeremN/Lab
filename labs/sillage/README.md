@@ -1,4 +1,4 @@
-# Sillage 5.2 · Duel et traversées
+# Sillage 6.0 · Duel et traversées
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
@@ -164,3 +164,19 @@ En vol, la lumière réfléchie varie avec l’éclairement du secteur et les é
 - Pour rejoindre directement le quai avant le chargement, ouvre la carte et choisis « Viser directement le quai Atlas ». Tu peux y réactiver le rendez-vous tant que la livraison reste disponible.
 
 Le cargo et l’anneau reprennent la géométrie du hangar. Ils se trouvent sous le plan de vol. Tu peux les survoler librement et rejoindre leurs points de service. Le pilote conserve son propre vaisseau.
+
+## 6.0 · Les routes du Refuge
+
+[Préparer une exploration continue](./index.html#escale), choisir le secteur de départ et décoller. En vol, toucher le bandeau supérieur pour ouvrir la carte puis développer **Journal · Comptoir · Ingénierie**. Les contrats et les duels gardent leurs propres règles.
+
+- **5.3 · Trafic.** Trois cargos alternent approche, attente, escale et départ. Des remorqueurs et une patrouille croisent près de la station. Les convois intersectoriels suivent toujours le temps de l’exploration commerciale.
+- **5.4 · Ingénierie.** Le mode masse et carburant, la rotation libre et le déploiement forcé des radiateurs sont indépendants et facultatifs. À court d’ergols, la poussée de secours permet de regagner le quai. L’amarrage refait le plein.
+- **5.5 · Environnements.** La lumière solaire décroît dans la pénombre des roches. Des aurores bordent Lys, Sève et la glace. Dans Myr, la caméra 3D intègre le gaz sur 8 à 24 échantillons par rayon selon le profil graphique.
+- **5.6 · Comptoir.** Au quai, acheter ou vendre eau, silicium et fibres, pour un maximum de six lots. Les cours évoluent avec le temps de vol et le système. Les ventes financent jusqu’à six extensions locales. Le garage permet d’acheter et de reprendre une coque. Les neuf coques restent accessibles dès la préparation d’une exploration.
+- **5.7 · Mégastructures.** Survoler le cylindre de Sève, l’ascenseur de Lys, la mine de cuivre, le montage à Atlas et le transporteur de glace. Les tailles apparentes tiennent compte de la profondeur du décor. Le chantier suit un cycle visuel.
+- **5.8 · Journaux.** Sur l’un des cinq sites précédents, à Vesta ou à Janus, sélectionner « Guide vers… » et maintenir Guide ou G. À Vesta, ramener l’épave au quai. Trois relevés différents débloquent le Refuge depuis la carte. Cet espace isolé réutilise la topologie de Lys. Quitter par la carte pour retrouver le secteur précédent.
+- **6.0 · Cinéma.** Le bouton « Vue 3D » passe en poursuite avec recul automatique à l’approche du quai. « Vue libre » permet de tourner autour de la coque au doigt ou à la souris, et de régler la distance à la molette. Revenir à la vue tactique pour retrouver tous les repères et le pilotage au doigt. Guide et le clavier fonctionnent pendant les prises de vue en mouvement. Le mode Photo suspend le vol, règle la focale, l’exposition et le flou du fond, puis exporte un PNG.
+
+Le rendu 3D est facultatif et nécessite WebGL 2. Il reprend le matériau de coque et la sonde de réflexion du hangar. Un éclairage de proximité suit les gros objets. Les reflets restent une approximation et le flou photo utilise deux couches de profondeur. Le pilotage reste dans le plan orbital.
+
+En vue libre, pince pour zoomer et déplace deux doigts ensemble pour décaler le point de vue. À la souris, maintiens Maj pendant le glissement. Repasse en vue tactique puis en vue libre pour recentrer le cadre. Dans Photo, **Album du Lab** conserve une copie locale consultable depuis l’accueil.

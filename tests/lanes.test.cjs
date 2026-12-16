@@ -1,0 +1,32 @@
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const fs=require('fs'),vm=require('vm')
+const read=name=>fs.readFileSync(__dirname+'/../labs/havres/'+name+'.js','utf8')
+const source=[read('voyages'),read('fleet'),read('battle'),read('sea').split('const voxel=')[0]].join('\n')
+const document={getElementById:()=>({append(){}}),createElement:()=>({}),querySelector(){},addEventListener(){}}
+test('Les cinq lignes de Havres assurent un aller-retour sur huit cartes',()=>{
+for(const seed of [0,917,5261,45111,4117,43,628567,1818]){
+ const arrivals=vm.runInNewContext(source+`
+ let arrivals=Array(5).fill(0)
+ const merchants=fleet.ships.filter(q=>q.path)
+ for(let tick=0;tick<6000;tick++){
+ t+=.05
+ const before=merchants.map(q=>q.dir)
+ fleet.step(.05)
+ merchants.forEach((q,i)=>arrivals[i]+=Number(q.dir!==before[i]))
+ }
+ ;arrivals`,{document,window:{},localStorage:{getItem(){return JSON.stringify({seed,coin:1,level:1})}},addEventListener(){}})
+ assert.ok(arrivals.every(n=>n>=2),'carte '+seed+' · '+arrivals)
+}
+})
+
+test('Un front humide produit davantage de condensation',()=>{
+ const scope={}
+ scope.window=scope
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../labs/atmosphere-grid.js','utf8'),scope)
+ const grid=scope.LabWeather.grid(new Float32Array(64),8,8)
+ grid.init(.18)
+ const dry=grid.update(2,7,.2,.3,.18,.1,false)
+ grid.init(.94)
+ const wet=grid.update(2,7,.2,.3,.94,.96,false)
+ assert.ok(wet[1]>dry[1])
+})

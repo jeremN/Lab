@@ -184,3 +184,12 @@ body:has(#lens[open]) #radio{visibility:hidden}
  #dockTools>*{padding:5px}
 }
 #spec:has(#scaleInfo:not([hidden])){background:#04101dbd;border-radius:12px;padding:8px 11px}
+#services{padding:9px;margin:6px;border:1px solid #8cc9f44f;border-radius:12px;background:#081324da}
+#services summary{cursor:pointer;color:#a0e9fa;font-size:14px}
+#operations{font-size:13px;line-height:1.55}
+#operations button{margin:3px;padding:8px 11px}
+#operations button[aria-pressed=true]{background:#215363}
+#operations button:disabled{opacity:.52}
+#operations div{padding:6px}
+#cameraMode{position:fixed;top:125px;right:3vw;background:#091622dd;font:12px system-ui}
+body:has(#lens[open]) #cameraMode{visibility:hidden}

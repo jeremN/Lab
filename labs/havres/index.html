@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 1.5 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<title>Havres 2.0 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -34,7 +34,7 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(178px + env(safe-area-inset
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
 <small>⚑ Oriente le compas. Explore les quais blancs. Le cercle sombre annonce le grain.</small>
-<div id="routes"></div><details><summary>Grand large · prix par caisse</summary><div id="east"></div></details>
+<details><summary>Pavillons et courrier</summary><p id="letters"></p><div id="charters"></div></details><div id="routes"></div><details><summary>Grand large · prix par caisse</summary><div id="east"></div></details>
 <small>Avec la cale vide, charge du sel aux Salines (1 toutes les 15 s). Le fumoir des Alizés transforme le sel en salaisons. Vends-les à la Crique pour 9 écus par lot, ou 12 avec le comptoir. Le barreur accélère les virages, le gabier limite la dérive sous le grain.</small>
 <button id="resume">Reprendre la mer</button></dialog>
 <header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
@@ -50,5 +50,5 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(178px + env(safe-area-inset
 <small>Choisis puis touche une rive libre. Le ponton sert à livrer des caisses, l’entrepôt près des Salines ou de la Crique rapporte du fret, le phare éloigne les rivaux.</small><div id="yard"></div></details>
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
-<button id="build"></button><button id="trade"></button><button id="back">Reprendre la mer</button></dialog>
-<script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script></body></html>
+<button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="back">Reprendre la mer</button></dialog>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

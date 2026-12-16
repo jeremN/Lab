@@ -87,5 +87,5 @@ function seaBattle(ships,safe,log){
   dodge.disabled=escape>t
   dodge.textContent=escape>t?'Esquive · '+Math.ceil(escape-t)+' s':'Esquive'
  }
- return {get target(){return target},fx,update,end}
+ return {get wear(){return target?1-hp/({sloop:4,brig:5,galleon:7})[rig]:0},get target(){return target},fx,update,end}
 }

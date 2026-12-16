@@ -5,11 +5,35 @@ window.littoral=(()=>{
  angle.value=String(sea.incidence||0)
  angle.onchange=()=>{sea.incidence=+angle.value;physics.invalidate();queueSave();requestDraw()}
  function design(kind,margin,seed,relief,width){
-  const enabled=['estuary','stack','grotto'].includes(kind)
+  const falls=kind==='falls'
+  $('#fallsOptions').hidden=!falls
+  const enabled=['falls','estuary','stack','grotto'].includes(kind)
   $('#coastalOptions').hidden=!enabled
   if(!enabled)return
   const h=new Float32Array(N*N),vaults=[],items=[],half=8-margin*step
   const count=+$('#cuts').value,shift=+$('#shoreShift').value*.085,phase=seed*.71
+  if(falls){
+   const channel=new Float32Array(h.length),lip=2.3+shift
+   const axis=x=>.0058*$('#bends').value*half*(sin(x*.94+phase)+.29*sin(x*1.72))
+   const rise=1+relief*.91
+   for(let i=0;i<N;i++){
+    const x=i*step-8,u=clamp((lip-x)/(lip+6.6),0,1)
+    const bed=-.17+rise*(.27*u+.73*Math.floor(u*count+.08)/count)
+    for(let j=margin;j<N-margin;j++){
+     const z=j*step-8,k=j*N+i,d=Math.abs(z-axis(x)),r=.17+width*.48
+     const bank=clamp((d-r)*1.8,0,1)
+     const crest=.43+bank*(.13*sin(z*4+x)+.24*relief*cos(x+phase))
+     const shore=(lip-x+.38*cos(z*2+phase))*.57
+     h[k]=clamp(Math.min(bed+bank*crest,shore),-.82,2.77)
+     channel[k]=1-bank
+    }
+   }
+   for(let i=0;i<42;i++){
+    const x=-7.4+8*(i%13)/13,z=(half-.48)*sin(i*17+phase)
+    if(Math.abs(z-axis(x))>1.3&&height(x,z,h)>.2)items.push({kind:i%3?'scrub':'palm',x,z,size:.7,angle:i%6})
+   }
+   return {h,vaults,items,channel,spring:{kind:'spring',x:-6.6,z:axis(-6.6),angle:0,size:.8,rate:+$('#springRate').value*.009}}
+  }
   const delta=kind==='estuary',cap=kind==='stack'
   for(let j=margin;j<N-margin;j++)for(let i=0;i<N;i++){
    const k=j*N+i,x=i*step-8,z=j*step-8,u=x-shift

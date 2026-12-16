@@ -1,3 +1,4 @@
+import {cargoMass} from './horizons.js'
 import {systems,strike,rotateHull} from './systems.js'
 import {voyage} from './voyage.js'
 import {random} from './render.js'
@@ -140,7 +141,10 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     const d=Math.max(1,Math.hypot(x,y))
     x/=d;y/=d
     const delta=angle-p.a
-    if(p===player)rotateHull(p,angle,dt)
+    if(p===player){
+      if(trip?.horizons?.manual&&!x&&!y&&!brake){p.a+=p.omega*dt;p.torque=0}
+      else rotateHull(p,angle,dt)
+    }
     else p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
     p.charge=Math.min(1,p.charge+dt*.49*(p.module==="capacitor"?1.3:1)*(p.rechargeFactor??1));p.cd-=dt
@@ -189,6 +193,9 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
   function step(input,dt){
     if(!player.hp||!bot.hp)return
     systems(player,input,dt,state.route)
+    const h=trip?.horizons
+    if(h?.real)player.drive*=(h.fuel>0?1:.24)/(1+.12*cargoMass(trip)+.001*h.fuel)
+    if(h?.cooling)player.radiator=Math.min(1,player.radiator+dt*5)
     if(player.panel){
       const o=player.panel
       o.x+=dt*o.vx;o.y+=dt*o.vy

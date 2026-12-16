@@ -78,7 +78,12 @@ const country=(()=>{
    box(0xceac77,0,.03,1.8,1,.06,3.55)
    for(let j=0;j<3;j++){
     const u=j*2.7-2.7,h=1.3+.32*((i+j)%3)
-    box(0xe4c69e,u,h/2,-1.7,2,h,1.62)
+    box([0xe4c69e,0xffe6c6,0xc0ad9a][i],u,h/2,-1.7,2,h,1.62)
+    if(v.league&&v.stores?.[i].every((q,k)=>i===k||q>1)){
+     box(0x644127,u,.85,-.54,1.84,.11,.73)
+     for(const side of [-1,1])box(0x855133,u+side*.78,1.04,-.29,.08,.54,.08)
+     box(0xb28145,u,1.26,-.29,1.7,.07,.07)
+    }
     for(const s of [-1,1]){
      box(roofs[(i+j)%3],u+s*.56,h+.36,-1.7,1.44,.15,2,-s*.65)
      box(0x65402c,u+s*.89,h/2,-.87,.13,h,.12)
@@ -216,4 +221,20 @@ $('#marketScene').onclick=()=>{
  Object.assign(borough.book(),{food:40,coins:20,wood:26,claims:7,orders:4,day:5,news:'Le marché du Val ouvre ses portes.'})
  $('#council').close()
  load();record(before);save();center();zoom=17;pitch=.64;yaw=.32;view();borough.show()
+}
+$('#league').onchange=e=>{
+ const before=copy()
+ borough.book().league=e.target.checked
+ rebuild();record(before);save();borough.show()
+}
+$('#settlers').onclick=()=>{
+ const before=copy()
+ fresh(false)
+ for(const [i,trade] of ['Culture','Bois','Pêche'].entries()){
+  state.items.push({kind:'Maison',x:i*3.9-3.9,z:-2.2,a:0,w:2.9,h:2.32,d:2.61,frame:true,age:.05,roof:i,trade,style:'Vallon'})
+ }
+ for(const [kind,x,z] of [['Puits',0,.12],['Cultures',-4,2.4],['Forêt',0,4],['Habitat',4,3.8]])
+  state.items.push({kind,x,z,w:1,a:0})
+ Object.assign(borough.book(),{heads:3,league:true,food:14,wood:10,coins:7,day:1,news:'Trois foyers viennent de s’installer.'})
+ $('#council').close();load();record(before);save();center();borough.show()
 }

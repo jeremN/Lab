@@ -30,11 +30,30 @@ function voyage(s,isles){
    q.x=valid(a?.x,14,W-14,q.x);q.y=valid(a?.y,14,H-14,q.y)
   })
  }
- const weather=()=>[310+164*cos(t*.033),194+88*sin(t*.054+seed%9)]
+ const weather=()=>{const [a,b]=LabWeather.front(t*.64,seed%9);return [310+240*a,194+164*b]}
  const distance=([u,v])=>hypot(u-p.x,v-p.y)
+ const companies=['République d’Opale','Ligue de Sirocco','Couronne d’Ébène']
+ log.fame=companies.map((_,i)=>count(s.fame?.[i],30))
+ log.goods=ports.map((_,i)=>Number.isInteger(s.goods?.[i])?count(s.goods[i],16):6)
+ log.mail=Number.isInteger(s.mail)&&s.mail>=0&&s.mail<3?s.mail:-1
+ const fee=i=>8+2*i+min(8,log.fame[i])
+ function letters(){
+  const panel=$('charters');panel.replaceChildren()
+  $('letters').textContent=log.mail<0?'Prends une dépêche dans un des trois ports de départ. Le compas indique le port destinataire.':'Dépêche à remettre à '+names[log.mail+3]
+  companies.forEach((name,i)=>{
+   const b=document.createElement('button')
+   b.textContent=name+' · Renom '+log.fame[i]+' · '+log.goods[i+3]+'/16 lots · '+(log.mail===i?'Reprendre le cap':fee(i)+' écus')
+   b.disabled=log.mail===i?false:log.mail>=0||!ports.slice(0,3).some(q=>distance(q)<22)
+   b.onclick=()=>{log.mail=i;log.pin=i+3;save();$('atlas').close();report('Courrier pour '+names[i+3])}
+   panel.append(b)
+  })
+ }
  const storm=()=>max(0,1-distance(weather())/76)
  let saved=t
  function step(dt){
+  if(floor(t/18)>floor((t-dt)/18))log.goods.forEach((n,i)=>{
+   log.goods[i]=min(16,max(0,n+((floor(t/18)+i)%4===0?-3:1)))
+  })
   const k=ports.findIndex(q=>distance(q)<22)
   if(log.built&2&&floor(t/15)>floor((t-dt)/15))log.stock=min(8,log.stock+1)
   if(k>=0){
@@ -42,8 +61,14 @@ function voyage(s,isles){
    if(!(log.found&(1<<k))){
     log.found|=1<<k;coin+=4;report(names[k]+' · Découverte +4 écus');save()
    }
+   if(k>=3&&log.mail===k-3){
+    const i=k-3,reward=fee(i)
+    log.fame[i]=min(30,log.fame[i]+1);coin+=reward;log.mail=-1
+    report(names[k]+' · Courrier livré · +'+reward+' écus');save()
+   }
    if(k>=3&&p.load&&!log.cargo){
-    const value=p.load*(k+3)
+    const value=p.load*(k+3+Number(log.fame[k-3]>0&&log.goods[k]<4)+floor(log.fame[k-3]/5))
+    log.goods[k]=min(16,log.goods[k]+p.load)
     coin+=value;report(names[k]+' · +'+value+' écus');p.load=0;delivery=false;save()
    }
    if(k===1&&(log.built&2)&&log.stock&&p.load<capacity()&&(!p.load||log.cargo===1)){
@@ -61,6 +86,7 @@ function voyage(s,isles){
   if(t-saved>=5){save();saved=t}
  }
  function chart(){
+  letters()
   const map=$('waters'),[a,b]=weather()
   map.setAttribute('viewBox','0 0 '+W+' '+H)
   let land='',reef=''
