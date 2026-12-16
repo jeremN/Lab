@@ -17,7 +17,7 @@ export function systems(p,input,dt,route){
   p.rechargeFactor=1-.78*load
   const extra=p.power===1?.09:0
   p.heat=Math.max(0,Math.min(1,p.heat+dt*((p.thrust||0)*(.19+extra)+
-    load*.54-.083-p.radiator*(p.fault==='radiator'?.08:.18))))
+    load*.54-(p.module==="cool"?.16:.083)-p.radiator*(p.fault==='radiator'?.08:.18))))
   if(p.heat>=1)p.hot=true
   if(p.heat<.58)p.hot=false
   p.drive=p.baseDrive*c.engine*(1-.18*load)*(p.hot?.53:1)*(p.fault==='engine'?.66:1)

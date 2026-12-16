@@ -1,0 +1,179 @@
+'use strict'
+const borough=(()=>{
+ const prices={'Halle':[4,3],'Débarcadère':[5,2],'Abbaye':[9,8],'Pagode':[8,7],'Aqueduc':[7,4],'Cathédrale':[12,14]}
+ const names=['Aline','Basile','Céleste','Dorian','Éloïse','Flore','Gabin','Hélène']
+ const trades=['Libre','Culture','Pêche','Bois','Commerce']
+ const houses=()=>state.items.filter(o=>o.kind==='Maison')
+ const has=k=>state.items.some(o=>o.kind===k)
+ function book(){return state.borough??={day:1,wood:12,food:20,coins:9,joy:65,heads:houses().length,news:'Le conseil attend ta première décision.'}}
+ const read=readVillage
+ readVillage=function(data){
+  const v=read(data),s=data.village.borough
+  if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
+   v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
+   v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job})
+  }
+  return v
+ }
+ function job(o,i){
+  if(o.trade&&o.trade!=='Libre')return o.trade
+  const nearby=state.items.filter(a=>hypot(a.x-o.x,a.z-o.z)<4.2)
+  if(nearby.some(a=>['Verger','Blé','Potager'].includes(a.kind)))return 'Culture'
+  if(nearby.some(a=>a.kind==='Halle'))return 'Commerce'
+  if(nearby.some(a=>a.kind==='Roseaux'||a.kind==='Débarcadère'))return 'Pêche'
+  return trades[1+i%3]
+ }
+ function show(){
+  const v=book(),list=houses()
+  $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
+  if(!$('#council').open)return
+  $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
+  $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
+  $('#chronicle').textContent=v.news
+  $('#households').replaceChildren()
+  list.forEach((o,i)=>{
+   const label=document.createElement('label')
+   label.textContent=(names[i%8]+(i>=8?' '+(i+1):''))+(i>=v.heads?' · vacant':'')
+   const select=document.createElement('select')
+   for(const t of trades)select.add(new Option(t==='Libre'?'Auto · '+job({...o,trade:null},i):t,t))
+   select.value=o.trade||'Libre'
+   select.onchange=()=>{o.trade=select.value;rebuild();save()}
+   label.append(select);$('#households').append(label)
+  })
+  for(const b of $('#works').children){
+   const [wood,cost]=prices[b.dataset.site]
+   b.disabled=wood>v.wood||cost>v.coins
+  }
+ }
+ function advance(){
+  if(action||filming)return
+  const before=copy(),v=book(),list=houses(),port=has('Débarcadère'),market=has('Halle')
+  v.day++;v.heads=min(list.length,v.heads)
+  const harvest=has('Blé')||has('Verger')||has('Potager')
+  let sold=0
+  list.slice(0,v.heads).forEach((o,i)=>{
+   const work=job(o,i)
+   if(work==='Culture')v.food+=1+Number(harvest)+Number(has('Aqueduc'))+Number(state.season!==3)
+   if(work==='Pêche')v.food+=port?4:2
+   if(work==='Bois')v.wood+=2
+   if(work==='Commerce')v.coins+=market?3:1
+   o.age=min(.87,(o.age??.12)+.006)
+  })
+  for(const o of state.items)if(o.kind==='Arbre'&&o.w<1.46)o.w+=.012
+  v.food-=v.heads
+  const feast=market&&v.day%7===0&&v.food>v.heads
+  if(feast)v.food-=v.heads
+  if(market&&v.day%3===0){
+   sold=min(12,max(0,v.food-v.heads*2));v.coins+=sold;v.food-=sold
+  }
+  v.joy=clamp(v.joy+(v.food<0?-18:2)+(feast?12:0)+Number(has('Abbaye'))+Number(has('Pagode'))+2*Number(has('Cathédrale')),0,100)
+  v.news=feast?'Fête de la halle. Les réserves ont nourri tout le village.':sold?'La caravane a acheté '+sold+' vivres.':'Les foyers ont livré leur production.'
+  if(v.food<0){v.news='Pénurie dans le bourg.';v.food=0;if(v.heads>1&&v.joy<30)v.heads--}
+  else if(v.heads<list.length&&(v.joy>55||!v.heads)){v.heads++;v.news+=' Un foyer s’installe.'}
+  if(!v.heads&&list.length)v.heads=1
+  terrain();rebuild();record(before);save();show()
+ }
+ const prior=garden,place=apply
+ for(const [name,[wood,cost]] of Object.entries(prices)){
+  greens.push(name);tools.Jardin.push(name)
+  const b=document.createElement('button');b.dataset.site=name
+  b.textContent=name+' · '+wood+' bois / '+cost+' écus'
+  b.onclick=()=>{$('#council').close();choose('Jardin');kind=name;settings()}
+  $('#works').append(b)
+ }
+ apply=function(p,end){
+  if(tool!=='Jardin'||!Object.hasOwn(prices,kind))return place(p,end)
+  const v=book(),[wood,cost]=prices[kind]
+  if(action.last)return
+  if(v.wood<wood||v.coins<cost){
+   action=null;$('#hint').textContent='Réserves insuffisantes · Ouvre le conseil du bourg'
+   return
+  }
+  v.wood-=wood;v.coins-=cost;place(p,end);show()
+ }
+ garden=function(o,id){
+  const k=o.kind
+  if(!Object.hasOwn(prices,k))return prior(o,id)
+  origin(o.x,max(.08,height(o.x,o.z)),o.z,o.a);owner=id
+  const w=o.w,stone=0xd4bb94,wood=0x663a29,tile=0x944738
+  const cube=(c,x,y,z,a,b,d,r=0)=>box(c,x*w,y*w,z*w,a*w,b*w,d*w,r)
+  if(k==='Halle'||k==='Débarcadère'){
+   for(let i=0;i<15;i++)cube(i%2?0xb8764a:0xc58954,0,.16,(i-7)*.18,2,.15,.17)
+   for(const s of [-1,1])for(const t of [-1,1])cube(wood,s*.88,.04,t*1.14,.12,k==='Halle'?3.4:1.55,.12)
+   if(k==='Halle')for(let i=0;i<11;i++)for(const s of [-1,1])cube(i%2?tile:0xffe1ae,s*.56,1.81,(i-5)*.25,1.3,.14,.26,-s*.35)
+   for(let i=0;i<4;i++)cube(0xb78444,.5,.42,i*.44-.65,.44,.44,.42)
+  }else if(k==='Pagode'){
+   for(let i=0;i<4;i++){
+    const r=1.36-i*.19
+    cube(0xa04530,0,i+.48,0,r,.96,r)
+    part('spire4',0x375667,0,w*(i+.79),0,w*r,w*.67,w*r)
+   }
+  }else if(k==='Aqueduc'){
+   for(let i=-2;i<=2;i++)cube(stone,i*1.25,1,0,.32,3.8,.59)
+   for(let i=-2;i<2;i++)for(let j=0;j<10;j++){
+    const a=PI*(j+.5)/10
+    cube(stone,(i+.5)*1.25+.625*cos(a),2.1+.63*sin(a),0,.23,.27,.54,a)
+   }
+   cube(stone,0,2.9,0,5.4,.33,.74);cube(0x62a8b7,0,3.08,0,5.3,.03,.43)
+  }else{
+   cube(stone,0,1.13,0,2,2.7,3.4)
+   for(const s of [-1,1]){
+    cube(tile,s*.58,2.84,0,1.52,.19,3.73,-s*.67)
+    const h=k==='Abbaye'?3:4.2
+    cube(stone,s*.87,h/2,1.58,.81,h,.84)
+    cube('lit',s*.87,h-.65,2.01,.22,.69,.05)
+    part('pine',0x465269,s*.87*w,(h+.84)*w,1.58*w,.74*w,1.8*w,.74*w)
+   }
+   cube(wood,0,.63,1.72,.81,1.5,.1)
+  }
+ }
+ $('#ledger').onclick=()=>{$('#council').showModal();show()}
+ $('#nextDay').onclick=advance
+ let elapsed=0
+ setInterval(()=>{
+  if(document.hidden)return
+  if($('#autonomy').checked&&!action&&!document.querySelector('dialog[open]')&&++elapsed>=30){elapsed=0;advance()}
+  if(!$('#council').open)show()
+ },1000)
+ show()
+ return {advance,book,job,show}
+})()
+
+window.borough=borough
+// Market days bring a wagon to the hall and a barge to the landing.
+{
+ const old=animate
+ const vehicle=(river)=>{
+  const g=new T.Group()
+  function piece(x,y,z,w,h,d,c){
+   const m=new T.Mesh(shapes.box,new T.MeshLambertMaterial({color:c}))
+   m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m)
+  }
+  piece(0,.18,0,.65,.26,river?1.64:1.04,0x714337)
+  if(river){
+   piece(0,.81,0,.04,1.4,.04,0x56352c)
+   piece(0,1.02,0,.87,.82,.055,0xffddb5)
+  }else for(const s of [-1,1])for(const t of [-1,1])piece(s*.32,.15,t*.37,.09,.31,.31,0x382622)
+  for(const s of [-1,1])piece(0,.43,s*.21,.44,.34,.36,s>0?0xc78e4f:0x9f4d38)
+  life.add(g);return g
+ }
+ const boat=vehicle(true),wagon=vehicle(false)
+ animate=function(t){
+  old(t)
+  const day=state.borough?.day||1
+  for(const g of [boat,wagon]){
+   const river=g===boat
+   const dest=state.items.find(o=>o.kind===(river?'Débarcadère':'Halle'))
+   g.visible=!!dest&&(river||day%3===0||day%7===0)
+   if(!g.visible)continue
+   const z=dest.z+sin(t*.19)*7,x=dest.x+(river?0:1.8)
+   let best=x
+   if(river)for(let i=0;i<36;i++){
+    const u=x+(i%2?1:-1)*Math.ceil(i/2)*.35
+    if(height(u,z)<-.03){best=u;break}
+   }
+   if(abs(z)>16||abs(best)>16||river!==(height(best,z)<0)){g.visible=false;continue}
+   g.position.set(best,river?.028:height(best,z),z)
+  }
+ }
+}

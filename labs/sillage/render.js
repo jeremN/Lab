@@ -921,7 +921,27 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       }
     }
   }
-  const builders={courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
+  function modular(mine){
+    panel(.12,0,0,2.88,.46,.32,steel)
+    panel(-1.04,0,0,.68,1.3,.57,coal)
+    bridge(1.08,.41,.42)
+    for(const s of [-1,1]){
+      drive(s*(mine?.51:.42),.27)
+      panel(.09,s*.6,-.04,2.31,.21,.23,steel)
+      for(let j=0;j<(mine?3:4);j++){
+        const x=-.68+j*.47,y=s*.48
+        panel(x,y,.19,.429,.65,.49,mine?[202,130,53]:j%2?silver:paint)
+        for(const v of [-1,1])panel(x+v*.154,y,.45,.04,.62,.045,coal)
+        if(detail)for(let k=0;k<6;k++)panel(x,y+s*(k-2.5)*.084,.445,.24,.029,.031,steel)
+      }
+      if(mine){
+        panel(1.21,s*.6,0,1.13,.24,.32,paint)
+        for(let i=0;i<5;i++)panel(1.65+i*.075,s*.6,0,.055,.47-i*.068,.47-i*.068,i%2?steel:coal)
+      }else panel(1.21,s*.41,.18,.49,.42,.44,shell)
+      panel(-1.1,s*.57,.32,.35,.08,.05,warm)
+    }
+  }
+  const builders={miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
   facets()
   if(['flagship','corvette','tanker','frigate'].includes(kind))outfit()

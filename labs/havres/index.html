@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Havres · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
+header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
+a,button,output,span{font:inherit;text-decoration:none;background:#082f3dee;color:inherit;padding:10px 13px;border:1px solid #afe6cd66;border-radius:20px;box-shadow:0 3px 0 #09263866}
+a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}button{background:#ffdf92;color:#502d25}output{text-align:center}dialog{border:3px solid #cc9b58;color:#512f20;max-width:min(360px,92vw);background:#fff0c8;border-radius:16px;font:16px/1.5 Georgia}dialog::backdrop{background:#082f3d77}dialog button{margin:4px}h2{font-style:italic;margin:0}button:disabled{opacity:.55}
+@media(max-width:500px){header{font-size:12px;padding:8px}a,span,button{padding:9px}a{font-size:17px}}
+</style></head><body>
+<canvas aria-label="Archipel des Alizés"></canvas>
+<header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
+<footer><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
+<dialog id="port"><h2>Port des Alizés</h2><p id="balance"></p>
+<p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
+<button id="build"></button><button id="trade"></button><button id="back">Reprendre la mer</button></dialog>
+<script src="sea.js"></script></body></html>

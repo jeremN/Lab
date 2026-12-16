@@ -11,7 +11,7 @@
   a.set(bed)
   for(let i=0;i<size;i++){
    const excluded=blocked[i]||i<(margin+1)*n||i>=size-(margin+1)*n
-   a[size+i]=depth[i]>.002||excluded?0:Math.max(0,1-2*moisture[i])*(1-compaction[i])
+   a[size+i]=depth[i]>.002||excluded?0:Math.max(0,1-2*moisture[i])*(1-compaction[i])*(1-(this.roots?.[i]||0))
    a[2*size+i]=excluded?0:cellArea?.[i]??1
   }
   if(!wasm.wind(ptr,n,this.wind))return false
@@ -43,7 +43,10 @@
 Shore.prototype.oblique=function(i,first,end,crest){
  const {n,incidence,waveTime:t}=this
  const offset=(i%n===0||i%n===n-1?Math.floor(i/n):i%n)/(n-1)-.5
- const delay=offset*2.7*Math.sin(incidence*Math.PI/180)
+ // Approximate travel-time difference over the first strip of shoals.
+ const stride=i%n===0?1:i%n===n-1?-1:i<first+n?n:-n
+ const shallow=Math.max(0,Math.min(1,1+this.bed[i+stride*Math.max(1,Math.floor(n/22))]))
+ const delay=offset*2.7*Math.sin(incidence*Math.PI/180)+.41*shallow
  const f=u=>.78*Math.sin(u*Math.PI/2)+.22*Math.sin(u*Math.PI/3)
  let wave=this.onSide(i,this.direction,first,end)?crest+(this.waves+.33*this.storm)*(f(t-delay)-f(t)):0
  if(this.pulse&&this.onSide(i,this.pulse.side,first,end)){
@@ -69,8 +72,18 @@ Shore.prototype.oblique=function(i,first,end,crest){
    if(speed<.004)continue
    const d=Math.abs(x)>Math.abs(z)?Math.sign(x):n*Math.sign(z),k=i+d,l=Math.abs(d)===1?n:1
    if(blocked[k]||depth[k]<.008||bed[k]>=bed[i])continue
+   // On bends, carry material from the outside bank towards the inner bar.
+   const turn=(south[k]-south[i])*x-(east[k]-east[i])*z
+   if(Math.abs(turn)>.000002){
+    const side=Math.sign(turn)*(l===n?Math.sign(x):-Math.sign(z))*l
+    const a=i-side,b=k+side
+    if(!blocked[a]&&!blocked[b]&&!blocked[i+side]&&depth[b]>.002&&bed[a]>bed[b]&&bed[a]<bed[i]+depth[i]+.08){
+     const q=Math.min(.00072,Math.abs(turn)*2)*(1-Math.max(this.compaction[a],this.roots?.[a]||0))
+     bed[a]-=q;bed[b]+=q*(area?area[a]/area[b]:1);changed=true
+    }
+   }
    const fan=Math.abs(east[k])+Math.abs(south[k])<speed*.34
-   const amount=Math.min(.002,speed*(this.mode==='spring'?.052:.031),(bed[i]-bed[k])*.06)*(1-this.compaction[i])
+   const amount=Math.min(.002,speed*(this.mode==='spring'?.052:.031),(bed[i]-bed[k])*.06)*(1-this.compaction[i])*(1-(this.roots?.[i]||0))
    if(amount<=0)continue
    for(let j=-1;j<=1;j++){
     const b=k+j*l

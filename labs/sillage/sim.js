@@ -14,6 +14,8 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ miner:{size:1.21,hp:8,drive:.8,span:.51},
+ supply:{size:1.08,hp:6,drive:1.05,span:.42},
  courier:{size:.72,hp:3,drive:1.55,span:.31},
  salvager:{size:1.16,hp:7,drive:.87,span:.58},
  survey:{size:.94,hp:4,drive:1.12,span:.29},
@@ -111,6 +113,9 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
   const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
   Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
   Object.assign(player,{baseDrive:player.drive,power:0,omega:0,shield:0,lock:0,heat:0,radiator:0,pulse:1})
+  if(trip?.module==='drive')player.baseDrive*=1.15
+  player.module=trip?.module
+  if(trip?.space)player.baseDrive*=1+Math.min(5,trip.guilds?.[0]||0)*.02
   Object.assign(bot,fleet.frigate,{maxHp:5,span:.51})
   const rocks=[[-14,-5,2.7],[15,5,3],[-1,-10,2],[3,11,1.8]].map(([x,y,r])=>({x,y,r}))
   for(let i=0;i<140&&rocks.length<22;i++){
@@ -138,7 +143,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     if(p===player)rotateHull(p,angle,dt)
     else p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
-    p.charge=Math.min(1,p.charge+dt*.49*(p.rechargeFactor??1));p.cd-=dt
+    p.charge=Math.min(1,p.charge+dt*.49*(p.module==="capacitor"?1.3:1)*(p.rechargeFactor??1));p.cd-=dt
     if(dash&&p.charge>=1){
       if(!x&&!y){x=-Math.sin(p.a);y=Math.cos(p.a)}
       if(inertial){p.vx+=x*5.4;p.vy+=y*5.4}

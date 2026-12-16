@@ -103,3 +103,14 @@ Dans les [Dentelles de Myr](./index.html#carte=nebula.721.0.2.3), maintiens Guid
 La couche locale utilise une grille 2D et transporte la densité, la vitesse et l’excitation du gaz par advection semi-lagrangienne. Le champ lointain reste peint par le générateur du ciel. La physique utilise 112 × 84 cellules à 20 Hz sur tous les appareils. La quantité de poussière affichée dépend de la qualité graphique. Les distances et l’émission sont amplifiées pour rendre la scène lisible.
 
 Le gaz entraîne légèrement les coques vers la vitesse du courant. Le front solaire les pousse vers la gauche, avec un abri derrière les roches. Dans les deux cas, l’exposition affichée réduit le bouclier, la recharge de l’esquive et la poussée disponible tout en chauffant le réacteur. Le mode **Bouclier** atténue ces effets. Pour [SOS dans les Dentelles](./index.html#myr), sélectionne la frégate et les Dentelles de Myr pour secourir trois navettes.
+
+## 3.0 · Routes stellaires
+
+[Ouvrir la carte](./index.html#atlas). Dans **Vol libre**, active **Exploration continue**. La graine détermine l’ordre des quatorze secteurs sur une boucle réversible. Fais défiler les secteurs pour choisir le point de départ. Pilote vers la gauche ou la droite à hauteur du centre pour passer une porte. **Reprendre l’exploration** restaure le dernier secteur, le module et les progrès commerciaux et de secours sur cet appareil.
+
+- Les deux étoiles de Kalde attirent les coques. Le jet tournant du Phare de Nox sollicite les boucliers. L’Anneau de cuivre contient des débris mobiles.
+- Une fois sur trois, le front solaire est renforcé. Les coques rapides compriment le gaz de Myr devant leur proue.
+- **Basalte** et **Noria** sont deux nouvelles coques pour les contrats de fret. Choisis une turbine, un radiateur ou un condensateur avant le vol.
+- Guide permet d’accoster. La Ligue marchande propose une livraison au secteur suivant. Son rang améliore la propulsion. Les sauvetages et les épaves de Vesta, de l’Anneau de glace et de l’Anneau de cuivre augmentent le rang du Collectif et le bouclier disponible à l’arrivée. Approche une épave à moins de 2,2 u/s.
+
+La progression est locale. Le trafic civil évolue pendant le vol et repart à chaque entrée. Les positions des navettes ne sont pas simulées en arrière-plan.

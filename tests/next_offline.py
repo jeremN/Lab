@@ -18,14 +18,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Public) as server,sync_playwright() as 
     base=f'http://127.0.0.1:{server.server_port}/labs/'
     for offline in [False,True]:
         ctx.set_offline(offline)
-        for game in ['clairiere','estran']:
+        for game in ['clairiere','estran','faubourgs']:
             page=ctx.new_page()
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(base+game+'-next/?gpu=0')
+            page.goto(base+game+('' if game=='faubourgs' else '-next')+'/?gpu=0')
             page.wait_for_function('!!navigator.serviceWorker.controller',polling=80)
             page.wait_for_function("document.querySelector('#offlineInfo').textContent.includes('Disponible')",polling=80)
-            assert page.evaluate('async()=>!!(await district.ready)&&!!district.geometry' if game=='clairiere' else 'async()=>!!await soilReady&&!!await archSand.ready')
+            assert page.evaluate('async()=>!!(await district.ready)&&!!district.geometry' if game!='estran' else 'async()=>!!await soilReady&&!!await archSand.ready')
             if game=='estran':
                 page.evaluate('paused=false;accumulator=ticks=0;physics.advance(.1)')
                 page.wait_for_function('ticks>0&&!physics.busy',polling=60)

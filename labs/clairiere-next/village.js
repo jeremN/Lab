@@ -51,7 +51,7 @@ const district=(()=>{
  }
  const ready=(async()=>{
   try{
-   const bytes=await (await fetch('bourg.wasm')).arrayBuffer()
+   const bytes=await (await fetch('../clairiere-next/bourg.wasm')).arrayBuffer()
    geometry=(await WebAssembly.instantiate(bytes,{bourg:{lot,ashlar}})).instance.exports
    wasm=geometry.generate
   }catch{}

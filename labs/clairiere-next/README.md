@@ -1,4 +1,4 @@
-# Clairière Next 3.1 · Maisons et jardins
+# Clairière Next 3.4 · Brumes et averses
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)
 
@@ -84,3 +84,7 @@ Dans **Mon carnet → Style de la vallée**, choisis une région ou **Quatre ré
 Les éléments de pignon sont visibles sur les toits à deux pans. Les anciens villages toscans profitent des nouvelles loggias sur les façades compatibles. Ces modèles utilisent le rendu principal WebGL. L’aperçu WebGPU reste simplifié.
 
 Pour modifier un quartier, ouvre **Ajuster → Groupe**, sélectionne plusieurs maisons et choisis **Région du quartier**. Les autres objets du groupe restent intacts. Les hauteurs et les réglages explicites de toiture sont conservés. Une seule annulation restaure le quartier.
+
+## 3.4 · Brumes et averses
+
+Dans **Au fil des heures**, active **Météo locale et brume à l’aube**. Règle l’heure vers 6 h 45 pour voir la brume se loger dans les creux. Choisis ensuite Pluie ou Neige. Le front se déplace au-dessus du village. Une grille de 48 × 48 cellules mémorise le passage de la neige et sa fonte pendant la session WebGL. La gestion des habitants et du budget se trouve dans [Faubourgs](../faubourgs/).

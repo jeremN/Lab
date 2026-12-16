@@ -529,3 +529,27 @@ test('Les trois secours de Myr restent accessibles au guidage dans le gaz',()=>{
  assert.ok(g.route.done)
  assert.equal(g.route.saved,3)
 })
+
+import {circuit,neighbour,portCall} from '../labs/sillage/passage.js'
+test('La carte par graine est réversible et une livraison ne paie qu’au bon quai',()=>{
+ const trip={sector:'belt',seed:327,visited:['belt']}
+ assert.notDeepEqual(circuit(327),circuit(899))
+ assert.equal(new Set(circuit(327)).size,passages.length)
+ portCall(trip)
+ const target=trip.delivery
+ portCall(trip);assert.equal(trip.guilds[0],0)
+ trip.sector=neighbour(trip,1)
+ assert.equal(trip.sector,target)
+ assert.equal(neighbour(trip,-1),'belt')
+ portCall(trip);assert.equal(trip.guilds[0],1)
+})
+test('Le jet du pulsar chauffe la coque et le module de propulsion augmente la poussée',()=>{
+ const run=(y,module)=>{
+  const g=duel(6,0,()=>{},'inertia','miner',{sector:'pulsar',module})
+  Object.assign(g.player,{x:1,y})
+  for(let i=0;i<30;i++)g.step(idle,tick)
+  return g.player
+ }
+ assert.ok(run(0).heat>run(8).heat)
+ assert.ok(run(8,'drive').drive>run(8).drive)
+})

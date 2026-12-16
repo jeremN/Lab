@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../clairiere/three.min.js" fetchpriority="high">
-<title>Clairière Next 3.1 · Maisons et jardins</title>
+<title>Clairière Next 3.4 · Brumes et averses</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
 <script>const nextLab=true</script><style>
 dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
@@ -17,7 +17,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"></head><body class="village">
 <div id="arrival" role="status"><b>Clairière</b><i></i><small>Préparation du paysage…</small></div>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 3.1</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 3.4</small></i></a>
 <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
@@ -90,6 +90,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <label>Débit des ruisseaux<input type="range" min="0" max="3" value="1" step=".1" id="runoff"></label>
 <label>Saison<select id="season"><option>Printemps</option><option>Été</option><option>Automne</option><option>Hiver</option></select></label>
 <label>Paysage<select id="biome"><option>Vallon</option><option>Landes</option><option>Pinède</option></select></label>
+<label><input id="frontLocal" type="checkbox"> Météo locale et brume à l’aube</label>
 <label>Ciel<select id="weather"><option>Clair</option><option>Brume</option><option>Pluie</option><option>Neige</option></select></label>
 </dialog>
 <dialog id="theater"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>

@@ -1,5 +1,5 @@
 'use strict'
-const storagePrefix=typeof nextLab!=='undefined'?'clairiere-next-':'clairiere-'
+const storagePrefix=typeof faubourgsLab!=='undefined'?'faubourgs-':typeof nextLab!=='undefined'?'clairiere-next-':'clairiere-'
 const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas')
 const {sin,cos,hypot,PI,abs,max,min}=Math,tau=PI*2,clamp=(n,a,b)=>max(a,min(b,n))
 let renderer

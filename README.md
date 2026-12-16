@@ -6,15 +6,19 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Ateliers et jeux
 
-[Sillage](labs/sillage/README.md) propose un duel spatial, une campagne à embranchements et onze secteurs reliés en exploration continue. Servir le dossier avec HTTP pour les modules JavaScript.
+[Havres](labs/havres/index.html) est un prototype maritime en pixel art. Récupère des caisses, agrandis le quai et livre les marchandises à la Crique.
+
+[Faubourgs](labs/faubourgs/index.html) partage le moteur de Clairière et ajoute un conseil, des foyers et des ouvrages collectifs. Les deux jeux ont des sauvegardes distinctes.
+
+[Sillage](labs/sillage/README.md) propose un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 
 ## Versions expérimentales Next
 
-[Clairière Next 3.1](labs/clairiere-next/index.html) · [Estran Next 3.1](labs/estran-next/index.html)
+[Clairière Next 3.4](labs/clairiere-next/index.html) · [Estran Next 4.0](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 3.1](labs/clairiere-next/README.md) et [Estran Next 3.1](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 3.4](labs/clairiere-next/README.md) et [Estran Next 4.0](labs/estran-next/README.md).
 
 Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
 

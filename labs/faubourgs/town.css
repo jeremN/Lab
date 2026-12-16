@@ -1,0 +1,10 @@
+#ledger{position:fixed;top:calc(65px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#254837;color:#fff4ce;border:1px solid #e3c989;border-radius:20px;padding:8px 14px;white-space:nowrap;font:bold 13px Georgia;box-shadow:0 3px 14px #2c201d44;cursor:pointer}
+#ledger:before{content:'♜  ';color:#fdd37e}
+#council{font:15px/1.4 Georgia;color:#423121;max-width:min(420px,87vw)}
+#council h3{margin:16px 0 6px;font-style:italic}
+#works{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#works button,#nextDay{background:#345c48;color:#fff9da;padding:9px;border-radius:10px;font-size:13px;border:0}
+#works button:disabled{opacity:.52}
+#households label{display:flex;justify-content:space-between;align-items:center;margin:3px}
+#needs,#chronicle{border-left:3px solid #bd8c53;padding-left:9px}
+body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display:none}

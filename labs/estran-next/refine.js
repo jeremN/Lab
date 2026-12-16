@@ -26,6 +26,7 @@ function subdivide(source,n){
    fine[name][i]=value
   }
  }
+ if(source.roots)fine.roots=Float32Array.from(owner,i=>source.roots[i])
  fine.cellArea=areas
  const sums=new Float64Array(width*width)
  function commit(){

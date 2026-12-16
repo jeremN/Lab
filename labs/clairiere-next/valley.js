@@ -4,6 +4,26 @@
 const valley=(()=>{
  const channels=[],scale=new T.Object3D(),seasons=$('#year'),runoff=$('#runoff')
  let previous=0,age=0,lastSeason=state.season,snow=0,stage=0,water=0
+ const local=$('#frontLocal'),front={value:new T.Vector4()},pack=new Uint8Array(48*48*4)
+ const coverMap=new T.DataTexture(pack,48,48,T.RGBAFormat)
+ coverMap.magFilter=coverMap.minFilter=T.LinearFilter;coverMap.needsUpdate=true
+ let clock=0,stamp=0
+ function forecast(dt){
+  clock+=dt
+  const x=10*sin(clock*.083),z=8*cos(clock*.057)
+  front.value.set(x,z,local.checked?1:0,local.checked?max(0,1-abs(state.time-6.75)/2.3):0)
+  rain.scale.x=rain.scale.z=local.checked?.43:1
+  rain.position.x=local.checked?x:0;rain.position.z=local.checked?z:0
+  if(clock-stamp<.25)return
+  const elapsed=clock-stamp;stamp=clock
+  if(!local.checked)return
+  for(let i=0;i<48*48;i++){
+   const d=hypot((i%48-23.5)*.75-x,(Math.floor(i/48)-23.5)*.75-z)
+   const intensity=state.weather===3?clamp((10-d)/4,0,1):0
+   pack[i*4]=clamp(Math.round(pack[i*4]+elapsed*(intensity*24-(state.season===3?0:state.weather===3?2:11))),0,255)
+  }
+  coverMap.needsUpdate=true
+ }
  const climate={value:new T.Vector4(1,0,0,0)}
  const prior=rebuild,oldAnimate=animate
  rebuild=function(){channels.length=0;prior();connect()}
@@ -100,12 +120,19 @@ const valley=(()=>{
   const old=m.onBeforeCompile,plant=m===bough||m===foliage
   m.onBeforeCompile=shader=>{
    old(shader);shader.uniforms.climate=climate
+   shader.uniforms.front=front;shader.uniforms.coverMap={value:coverMap}
+   shader.vertexShader='varying vec3 weatherPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    weatherPoint=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz+cameraPosition;`)
    if(plant)shader.vertexShader='uniform vec4 climate;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     transformed*=climate.x;
     #include <project_vertex>`)
-   shader.fragmentShader='uniform vec4 climate;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.fragmentShader='varying vec3 weatherPoint; uniform vec4 front; uniform sampler2D coverMap; uniform vec4 climate;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 nClimate=inverseTransformDirection(normal,viewMatrix);
-    float cover=smoothstep(.18,.92,nClimate.y)*climate.z;
+    float accumulation=front.z>.5?texture2D(coverMap,weatherPoint.xz/36.+.5).r:climate.z;
+    float cover=smoothstep(.18,.92,nClimate.y)*accumulation;
+    float haze=front.w*(1.-smoothstep(.2,3.8,weatherPoint.y))*(.34+.16*sin(weatherPoint.x*.61+front.x*.28));
+    outgoingLight=mix(outgoingLight,vec3(.76,.8,.82),haze);
     ${plant?'outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.54,.71,.37),climate.y);':''}
     outgoingLight=mix(outgoingLight,vec3(.83,.88,.92)*(.42+.63*dot(outgoingLight,vec3(.33))),cover);
     #include <opaque_fragment>`)
@@ -141,8 +168,8 @@ const valley=(()=>{
  }
  animate=function(t){
   const dt=clamp(t-previous,0,.1);previous=t
-  season(dt);advance(dt);oldAnimate(t)
+  season(dt);advance(dt);oldAnimate(t);forecast(dt)
  }
  rebuild()
- return {channels,speed,advance,season,get snow(){return snow},get water(){return water}}
+ return {channels,speed,advance,season,front,pack,get snow(){return snow},get water(){return water}}
 })()

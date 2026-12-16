@@ -26,7 +26,7 @@
 <label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
 <label id="leftOption" hidden><input type="checkbox" id="left"> Gaucher</label>
 <label>Vol <select id="flight"><option value="inertia">Inertiel</option><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
-<label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="survey">Prisme · Observatoire</option></select></label>
+<label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option></select></label>
 <label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Éco</option><option value="high">Élevé</option><option value="film">Cinéma · essai</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
@@ -63,7 +63,8 @@
 <label>Vaisseau <select id="vessel"></select></label>
 <label>Vol <select id="motor"><option value="inertia">Inertiel</option><option value="assist">Assisté</option></select></label>
 <label>Départ <select id="zone"><option value="yard">Chantier naval</option><option value="ice">Anneau de glace</option><option value="moon">Ombre de Nacre</option></select></label>
-<label id="spaceOption">Exploration continue <input type="checkbox" id="space"></label><button id="resumeSpace" hidden>Reprendre l’exploration</button><details><summary>Atelier orbital</summary>
+<label>Module<select id="module"><option value="">Standard</option><option value="drive">Turbine · poussée +15 %</option><option value="cool">Radiateur · refroidissement</option><option value="capacitor">Condensateur · recharge +30 %</option></select></label>
+<div id="starChart" hidden></div><label id="spaceOption">Exploration continue <input type="checkbox" id="space"></label><button id="resumeSpace" hidden>Reprendre l’exploration</button><details><summary>Atelier orbital</summary>
 <label>Graine <input type="number" id="seed" min="1" max="999999" value="721"></label>
 <label>Roches <input type="number" id="density" min="0" max="22" value="14"></label>
 <label>Trafic <input type="number" id="traffic" min="0" max="6" value="3"></label>

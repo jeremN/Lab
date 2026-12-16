@@ -1,4 +1,4 @@
-# Estran Next 3.1 · Atelier du littoral
+# Estran Next 4.0 · Atelier du littoral
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)
 
@@ -63,3 +63,9 @@ Active **Vie du littoral** pour voir les oiseaux et les crabes dès le deuxième
 ## 3.1 · Vive-eau
 
 Dans **La marée → Niveau**, choisis **Vive-eau · 90 s**. La mer monte et descend de 0,54 unité autour du niveau moyen, contre 0,28 en cycle normal. Avec **Érosion du rivage**, le courant transporte davantage de sable meuble. Creuse une entaille dans un banc bas et observe le chenal au jusant. La vive-eau est sauvegardée avec la plage.
+
+## 4.0 · Évolution du littoral
+
+Dans **La marée → Évolution du littoral**, projette le terrain sur 50 marées, six mois ou deux ans. Le calcul dans un worker repère les cellules accessibles depuis la mer à pleine eau. Il transporte le sable vers les creux en tenant compte du courant initial, des plantes, du tassement et des abris sous le vent. La projection est une estimation géomorphologique accélérée. Elle ne rejoue pas chaque vague ni la destruction des ouvrages. Elle réinitialise le niveau d’eau et les sillons. Annuler restaure l’état précédent.
+
+En temps réel, les berges extérieures des courbes alimentent les bancs intérieurs. Le relief près du bord retarde la houle oblique. Les racines ralentissent le transport du sable. **Coup de mer** déclenche une poussée de tempête accompagnée d’une grande vague. Le réglage de destruction des constructions s’applique aussi à cet événement.

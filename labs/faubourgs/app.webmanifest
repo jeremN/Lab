@@ -1,0 +1,23 @@
+{
+  "name": "Faubourgs",
+  "short_name": "Faubourgs",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8e9",
+  "theme_color": "#23483f",
+  "icons": [
+    {
+      "src": "../clairiere-next/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../clairiere-next/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

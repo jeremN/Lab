@@ -1,17 +1,20 @@
-"""Rebuild both offline inventories after a change to the Next games."""
+"""Rebuild the offline inventories after a change to the Next games."""
 import hashlib
 import json
 import re
 from pathlib import Path
 
 labs=Path(__file__).resolve().parent/'labs'
-for game in ('clairiere','estran'):
-    folder=labs/(game+'-next')
+for game in ('clairiere','estran','faubourgs'):
+    folder=labs/(game if game=='faubourgs' else game+'-next')
     html=(folder/'index.html').read_text()
     files={'index.html','app.svg','app-192.png','app-512.png','app.webmanifest',
            '../clairiere-next/panorama.wgsl'}
     files.update(re.findall(r'(?:src|href)="([^"]+\.(?:js|css|svg))"',html))
-    if game=='estran':
+    if game=='faubourgs':
+        files.difference_update(['app.svg','app-192.png','app-512.png'])
+        files.update(['../clairiere-next/'+x for x in ('bourg.wasm','app-192.png','app-512.png')])
+    elif game=='estran':
         files.update('../estran/previews/'+p.name for p in (labs/'estran/previews').glob('*.webp'))
         files.update(['physics-worker.js','refine.js','soil.wasm','support.wasm','flux.wgsl'])
     else:

@@ -4,8 +4,11 @@ import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
 
-export const sectors={nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
+export const sectors={binary:'Sœurs de Kalde',pulsar:'Phare de Nox',belt:'Anneau de cuivre',nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
 export const phenomena={
+  binary:'Deux soleils dévient la trajectoire selon leur phase orbitale.',
+  pulsar:'Le faisceau tournant chauffe la coque. Favorise le bouclier.',
+  belt:'Des fragments de cuivre circulent autour du plan orbital.',
   nebula:'Traverse les filaments. Observe le gaz bleu derrière tes propulseurs.',
   giant:'Des fragments de glace traversent les anneaux.',
   orbit:'Au-dessus des villes de Lys, observe les aurores.',
@@ -53,8 +56,8 @@ function frontier(sector,seed,science){
   }
   return {objects,contacts,advance}
 }
-export const role=kind=>({courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
-export const jobs={courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
+export const role=kind=>({miner:'tanker',supply:'tanker',courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
+export const jobs={miner:'Extraction',supply:'Ravitaillement',courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
 export function chart(opts={}){
   const number=(x,min,max,fallback)=>Number.isInteger(x)&&x>=min&&x<=max?x:fallback
   return {seed:number(opts.seed,1,999999,721),sector:Object.hasOwn(sectors,opts.sector)?opts.sector:'yard',
@@ -100,11 +103,11 @@ export function voyage(world,options){
   const background=rocks.filter(o=>o!==moon)
   rocks.length=0
   if(moon)rocks.push(moon)
-  const rockCount=['giant','flare'].includes(sector)?16:phenomena[sector]?0:density
+  const rockCount=['giant','flare','belt'].includes(sector)?16:phenomena[sector]?0:density
   for(const [i,o] of background.slice(0,rockCount).entries()){
     const a=6.283*(i+rand()*.32)/rockCount,r=16+rand()*6
     o.x=Math.cos(a)*r;o.y=Math.sin(a)*r
-    if(sector==='ice'||sector==='giant'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
+    if(sector==='ice'||sector==='giant'||sector==='belt'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
     if(options.space&&Math.abs(o.y)<5)o.y=o.y>0?7:-7
     rocks.push(o)
   }
@@ -145,6 +148,18 @@ export function voyage(world,options){
   function update(dt){
     const time=world.time
     advance(time,p,dt)
+    if(sector==='binary'){
+      for(const side of [-1,1]){
+        const x=side*9*Math.cos(time*.17)-p.x,y=side*9*Math.sin(time*.17)-p.y
+        const k=dt*18/(x*x+y*y+7)**1.5
+        p.vx+=k*x;p.vy+=k*y
+      }
+    }
+    if(sector==='pulsar'){
+      const d=p.x*Math.sin(time*.65)-p.y*Math.cos(time*.65)
+      route.ionLoad=Math.exp(-d*d*.46)
+      p.shield=Math.max(0,p.shield-dt*route.ionLoad*(p.power===2?.37:.89))
+    }
     if(route.cloud){
       // Independent of rendering rate and graphics preset.
       const target=Math.floor(time*20+1e-7)

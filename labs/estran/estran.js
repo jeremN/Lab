@@ -1371,7 +1371,7 @@ function frame(t){
  if(!resting&&!paused&&!$('#help').open)graphics.sample(interval)
  elapsed+=dt
  ambiance.step(dt)
- if(!paused&&!action?.changed&&!$('#help').open){
+ if(!paused&&!window.forecasting&&!action?.changed&&!$('#help').open){
   physics.advance(dt)
  }
  if(shoreView)shoreCamera()

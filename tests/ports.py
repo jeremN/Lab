@@ -1,0 +1,50 @@
+"""Integration checks with Chromium's software WebGPU adapter and WebGL."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+url='http://localhost/'
+def serve(route):
+    path=root/route.request.url.removeprefix(url).split('?')[0]
+    if path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404)
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=which('chromium'),
+            args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    t=browser.new_page(viewport={'width':960,'height':660},has_touch=True)
+    errors=[]
+    t.on('pageerror',lambda e: errors.append(str(e)))
+    t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
+    t.context.route(url+'**',serve)
+    t.goto(url+'labs/havres/index.html')
+    t.wait_for_timeout(600)
+    t.screenshot(path='/tmp/havres.png',style='header,footer,#ledger,#arrival,#handles{visibility:hidden!important}')
+    t.set_viewport_size({'width':390,'height':844})
+    t.wait_for_timeout(500)
+    t.screenshot(path='/tmp/havres-m.png')
+    t.tap('#sail')
+    assert t.evaluate('!full')
+    t.evaluate("goal=[210,176];for(let i=0;i<130;i++)simulate(.04)")
+    assert t.evaluate('p.load>0')
+    t.evaluate("goal=home;for(let i=0;i<190;i++)simulate(.04)")
+    assert t.evaluate('coin>0')
+    t.goto(url+'labs/sillage/index.html#atlas')
+    t.wait_for_selector('#map[open]')
+    assert t.locator('#starChart button').count()==14
+    for sector,hull in [('binary','miner'),('pulsar','supply'),('belt','supply')]:
+        t.select_option('#zone',sector)
+        t.select_option('#vessel',hull)
+        t.select_option('#module','drive')
+        t.tap('#depart')
+        t.wait_for_timeout(1600)
+        t.screenshot(path='/tmp/'+sector+'.png')
+        assert t.evaluate("JSON.parse(localStorage['sillage-space']).module==='drive'")
+        assert not errors,errors
+        t.reload()
+        t.wait_for_selector('#map[open]')
+    assert not errors,errors
+    print('Havres et Sillage OK')
+    browser.close()

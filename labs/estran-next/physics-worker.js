@@ -47,7 +47,7 @@ async function setup(n,margin){
   tide.pulse=m.pulse&&{...m.pulse}
   for(let i=0;i<count;i++){
    grid[4*i]=m.bed[base+i];grid[4*i+1]=m.depth[base+i];grid[4*i+2]=m.east[base+i];grid[4*i+3]=m.south[base+i]
-   info[4*i]=m.blocked[base+i];info[4*i+1]=m.compaction[base+i];info[4*i+2]=m.moisture[base+i];info[4*i+3]=-1
+   info[4*i]=m.blocked[base+i];info[4*i+1]=Math.max(m.compaction[base+i],m.roots?.[base+i]||0);info[4*i+2]=m.moisture[base+i];info[4*i+3]=-1
   }
   m.rim.forEach((i,j)=>info[4*(i-base)+3]=j)
   const cmd=device.createCommandEncoder(),pass=cmd.beginComputePass()

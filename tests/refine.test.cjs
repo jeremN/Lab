@@ -127,3 +127,20 @@ test('La vive-eau conserve la période et le niveau sur la grille fine',()=>{
  for(let i=0;i<2700;i++)m.step()
  assert.ok(Math.abs(m.level+.54)<1e-6)
 })
+
+test('Projection du rivage · bilan du sable, racines et séparation des bassins',()=>{
+ const forecast=vm.runInNewContext(fs.readFileSync(__dirname+'/../labs/estran-next/ages.js','utf8')+'\nyears',{self:{}})
+ const n=21,m=new Shore(n,new Float32Array(n*n).fill(.92))
+ m.roots=new Float32Array(n*n)
+ for(let x=0;x<8;x++)m.bed[n*10+x]=-.45
+ const shore=10*n+8
+ m.bed[shore]=.28;m.bed[shore+4]=-.33
+ const sum=a=>a.reduce((x,y)=>x+y,0)
+ const base=sum(m.bed)
+ const open=forecast(structuredClone(m.seed()),50)
+ m.roots[shore]=1
+ const rooted=forecast(structuredClone(m.seed()),50)
+ assert.ok(open[shore]<rooted[shore])
+ assert.equal(open[shore+4],m.bed[shore+4])
+ assert.ok(Math.abs(sum(open)-base)<1e-4)
+})

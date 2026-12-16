@@ -137,3 +137,6 @@ body:has(#lens[open]) :is(header,#controls,#reactor,#telemetry,#photo,#swarm){vi
 body:has(#lens[open]) #radio{visibility:hidden}
 @media(pointer:coarse){#radio{bottom:185px}}
 @media(max-height:550px){#radio{bottom:14px;max-width:42vw;font-size:11px}}
+#starChart:not([hidden]){display:flex;gap:6px;max-width:100%;overflow:auto;align-items:center;padding:5px 0}
+#starChart button{flex:none;padding:7px 10px;font-size:12px}
+#starChart button:disabled{opacity:1;color:#082338;background:#89e2eb}

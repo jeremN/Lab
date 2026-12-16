@@ -5,7 +5,7 @@ class Shore {
  static get fields(){return ['bed','depth','moisture','compaction','east','south','ridges']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
-  const state={pulse:this.pulse&&{...this.pulse},live:this.live,eastOnly:this.eastOnly,n,margin,blocked,sources,pipes,mud,...this.settings()}
+  const state={roots:this.roots,pulse:this.pulse&&{...this.pulse},live:this.live,eastOnly:this.eastOnly,n,margin,blocked,sources,pipes,mud,...this.settings()}
   for(const name of Shore.fields)state[name]=this[name]
   return state
  }
@@ -537,7 +537,7 @@ class Shore {
    if(i===j||bed[i]-bed[j]<.023||bed[i]>bed[j]+depth[j]+.074)continue
    const speed=Math.abs(east[j])+Math.abs(south[j])+Math.abs(east[i])+Math.abs(south[i])
    if(speed<.000015)continue
-   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1+this.mud[i])
+   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1-.9*(this.roots?.[i]||0))*(1+this.mud[i])
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }

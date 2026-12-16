@@ -1,7 +1,7 @@
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {campaign,crossing,passages} from './passage.js'
+import {campaign,crossing,passages,neighbour,portCall} from './passage.js'
 import {chapters} from './odyssey.js'
 import {sectors} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
@@ -72,6 +72,10 @@ function radio(message){
   tone(1040,.11)
 }
 function dispatch(r,p,dt){
+  if(r.cache&&Math.hypot(r.cache.x-p.x,r.cache.y-p.y)<1.9&&Math.hypot(p.vx,p.vy)<2.2){
+    trip.salvage.push(r.sector);trip.guilds[1]++;r.cache=null
+    p.shield=1;p.heat=0;storeSpace();radio('Collectif · Épave récupérée · Rang '+trip.guilds[1])
+  }
   const q=r.distress
   if(world.time>=r.showerAt){
     r.showerAt+=39+trip.seed%23
@@ -86,7 +90,7 @@ function dispatch(r,p,dt){
     q.x+=dt*q.vx
     if(Math.hypot(p.x-q.x,p.y-q.y)<2&&Math.hypot(p.vx-q.vx,p.vy)<2){
       trip.rescuedAt=[...(trip.rescuedAt||[]),r.sector]
-      r.distress=null;p.shield=1;p.hp=Math.min(p.maxHp,p.hp+1)
+      trip.guilds[1]++;r.distress=null;p.shield=1;p.hp=Math.min(p.maxHp,p.hp+1)
       storeSpace();radio('Secours · Pilote à bord, bouclier rechargé')
     }else if(Math.abs(q.x)>17){
       r.distress=null;radio('Secours · Contact perdu')
@@ -96,7 +100,7 @@ function dispatch(r,p,dt){
     const side=Math.sign(p.x)
     if(side!==r.announced){
       r.announced=side
-      const next=passages[(passages.indexOf(r.sector)+side+passages.length)%passages.length]
+      const next=neighbour(trip,side)
       radio('Transit · Vers '+sectors[next])
     }
   }else if(Math.abs(p.x)<13)r.announced=0
@@ -112,7 +116,7 @@ function illumination(){
   const now=performance.now()
   const blend=lastLight?1-Math.exp(-Math.min(100,now-lastLight)/340):1
   lastLight=now
-  const sun=.93+.15*Math.tanh((p.x-p.y)/10)
+  const sun=(sector==='pulsar'?1+.32*(world.route.ionLoad||0):1)*.93+.15*Math.tanh((p.x-p.y)/10)
   for(let i=0;i<3;i++){
     const target=color[i]*sun*(1-.82*eclipse)+stationLight*(.17+.083*i)
     light[i]+=(target-light[i])*blend
@@ -290,7 +294,13 @@ function reset(throughGate=false){
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   if(trip?.space){
+    trip.guilds??=[0,0];trip.salvage??=[]
     if(trip.entry)Object.assign(world.player,trip.entry)
+    if(!trip.salvage.includes(trip.sector)&&['belt','wreck','ice'].includes(trip.sector)){
+      world.route.cache={x:2,y:5}
+      wreckHull??=ship([241,178,87],false,false,'wreck')
+    }
+    world.player.shield=Math.max(world.player.shield,Math.min(1,trip.guilds[1]*.16))
     world.route.showerAt=20+(trip.seed+trip.visited.length*7)%17
     if(!trip.rescuedAt?.includes(trip.sector))world.route.distress=encounter(trip.seed,trip.sector,trip.visited.length)
     storeSpace()
@@ -517,7 +527,7 @@ function step(dt){
     if(p.thrust>.1&&Math.floor(world.time*5)!==Math.floor((world.time-dt)*5))tone(65+p.thrust*28,.32)
     if(trip.record&&!trip.space&&Math.round(world.time*120)%8===0)snapshotFlight()
     if(r.exposed&&!r.warning){
-      r.warning=true;radio('Veille · Plasma, abrite-toi derrière une roche')
+      r.warning=true;radio(r.burst?'Éruption · Front magnétique renforcé':'Veille · Plasma, abrite-toi derrière une roche')
     }else if(!r.exposed)r.warning=false
     if(r.ships.length&&world.time>=2&&!r.hailed&&!r.docked&&!(r.until>world.time)){
       r.hailed=true;radio('Navette · Liaison ouverte avec le poste ouest')
@@ -535,7 +545,7 @@ function step(dt){
         radio('Contrôle · Bienvenue · '+sectors[trip.sector])
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
-        if(!r.docked)radio('Quai · Amarrage confirmé, coque réparée')
+        if(!r.docked){radio(portCall(trip));storeSpace()}
         r.done=false;r.docked=true
       }else if(Math.hypot(p.x-r.port.x,p.y-r.port.y)>2)r.docked=false
       return
@@ -664,7 +674,7 @@ function forecast(m,p){
   const speed=Math.hypot(p.vx,p.vy).toFixed(1)
   const force=Math.round((p.thrust||0)*100)
   const load=world.route?.ionLoad||0
-  const message=load>.1?speed+' u/s · '+(world.route.sector==='flare'?'Vent':'Gaz')+' '+Math.round(load*100)+' %':speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
+  const message=load>.1?speed+' u/s · '+(world.route.sector==='flare'?'Vent':world.route.sector==='pulsar'?'Jet':'Gaz')+' '+Math.round(load*100)+' %':speed+' u/s   ·   Poussée '+force+' %'+(!touch?'   ·   Maj pour freiner':'')
   if($('telemetry').textContent!==message)$('telemetry').textContent=message
 }
 let cometTail
@@ -734,6 +744,36 @@ function drawComets(route){
   ctx.restore()
 }
 function drawFrontier(r){
+  const time=world.time
+  if(r.cache){
+    const x=X(r.cache.x),y=Y(r.cache.y)
+    model(wreckHull,x,y,time*.08,scale*.79,w,h)
+    if(!photo){
+      ring(x,y,scale*1.9,0,tau,'#f3c991',1)
+      ctx.save();ctx.fillStyle='#ffdf95';ctx.font='bold 12px monospace'
+      ctx.fillText('Épave · < 2,2 u/s',x-50,y-scale*2);ctx.restore()
+    }
+  }
+  if(r.sector==='giant')for(let j=0;j<3;j++){
+    const a=world.time*(.08+j*.03)+j*2.1
+    const x=X(15*Math.cos(a)),y=Y(7*Math.sin(a)-3),size=scale*(.48+j*.31)
+    const color=ctx.createRadialGradient(x+size*.38,y-size*.34,0,x,y,size)
+    color.addColorStop(0,'#ffdea6');color.addColorStop(.42,'#976953');color.addColorStop(.77,'#261e27');color.addColorStop(1,'#0e111ccc')
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,size,0,tau);ctx.fill()
+  }
+  if(r.sector==='binary')for(const s of [-1,1]){
+    const x=X(s*9*Math.cos(time*.17)),y=Y(s*9*Math.sin(time*.17))
+    glow(x,y,scale*6,s<0?'#84cfff':'#ff9645')
+    ring(x,y,scale*.89,0,tau,'#ffefcc99',1)
+  }
+  if(r.sector==='pulsar'){
+    const a=time*.65
+    for(const side of [-26,26]){
+      const x=X(side*Math.cos(a)),y=Y(side*Math.sin(a))
+      for(const size of [2.4,1.3,.42])line(X(0),Y(0),x,y,'#85dbff32',scale*size)
+    }
+    glow(X(0),Y(0),scale*3.1,'#58ceff')
+  }
   for(const s of r.survivors)if(!s.lost){
     model(tug,X(s.x),Y(s.y),s.a,scale*.71,w,h)
     glow(X(s.x),Y(s.y),scale*.39,s.safe?'#80ffad':'#ffb865')
@@ -790,7 +830,7 @@ function drawRoute(r,p){
   if(trip.space)for(const side of [-1,1]){
     const x=X(side*19)
     if(!photo&&x>0&&x<w){
-      const dest=passages[(passages.indexOf(r.sector)+side+passages.length)%passages.length]
+      const dest=neighbour(trip,side)
       ctx.save();ctx.fillStyle='#b9f4ff';ctx.font='bold 12px monospace'
       ctx.textAlign=side===1?'right':'left'
       ctx.fillText(sectors[dest],x-side*8,Y(-3))
@@ -865,7 +905,8 @@ function drawRoute(r,p){
 function routeStatus(r){
   if(trip.space){
     const i=passages.indexOf(r.sector),n=passages.length
-    if(r.docked)return 'Réparé · '+trip.visited.length+'/'+n+' secteurs'
+    if(r.docked)return 'Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+' · '+trip.visited.length+'/'+n
+    if(trip.delivery)return 'Fret · '+sectors[trip.delivery]+(trip.delivery===r.sector?' · Guide':'')
     return '‹ '+sectors[r.sector]+' · '+trip.visited.length+'/'+n+' ›'
   }
   if(r.chapter){

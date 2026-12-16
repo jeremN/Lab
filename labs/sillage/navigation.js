@@ -1,4 +1,4 @@
-import {resumeSpace} from './passage.js'
+import {resumeSpace,circuit} from './passage.js'
 import {role,phenomena,chart,jobs,sectors,linkCode,fromLink} from './voyage.js'
 
 export function navigation($,depart,home,review){
@@ -50,12 +50,24 @@ export function navigation($,depart,home,review){
       $('mapTitle').textContent='Prélèvement · Éos'
       $('brief').textContent='Reste 3 s dans la zone dorée, à moins de 1,15 u/s de vitesse relative. Rapporte la poussière au quai. Maintiens Guide ou G pour synchroniser ta vitesse.'
     }
+    plan.module=$('module').value
     plan.space=!plan.contract&&$('space').checked
     $('spaceOption').hidden=plan.contract
     $('resumeSpace').hidden=plan.contract||!resumeSpace()
     $('marksOption').hidden=plan.contract||plan.space
     $('motor').disabled=plan.space
+    $('starChart').hidden=!plan.space
     if(plan.space){
+      const path=circuit(plan.seed),i=path.indexOf(plan.sector)
+      $('starChart').replaceChildren()
+      for(let j=-Math.floor(path.length/2);j<Math.ceil(path.length/2);j++){
+        const id=path[(i+j+path.length)%path.length]
+        const b=document.createElement('button')
+        b.type='button';b.textContent=sectors[id];b.title='Partir de '+sectors[id]
+        b.disabled=j===0;b.onclick=()=>{$('zone').value=id;update()}
+        $('starChart').append(b)
+      }
+      $('starChart').children[Math.floor(path.length/2)].scrollIntoView({block:'nearest',inline:'center'})
       plan.marks=0;plan.flight='inertia';$('motor').value='inertia'
       plan.visited=[plan.sector]
       $('brief').textContent='Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
@@ -65,7 +77,7 @@ export function navigation($,depart,home,review){
     plot([plan.sector])
   }
   function open(contract,preset=chart()){
-    $('space').checked=false
+    $('space').checked=!!preset.space
     arrived=false
     plan={contract,path:[],damage:0}
     $('vessel').value=contract?'tanker':$('hull').value
@@ -79,7 +91,7 @@ export function navigation($,depart,home,review){
     $('planner').hidden=$('depart').hidden=false
     $('depart').textContent='Décoller'
     $('resumeTrip').hidden=!contract||!save
-    update();modal.showModal()
+    modal.showModal();update()
   }
   function go(sector){
     modal.close()
@@ -153,6 +165,7 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
+  if(location.hash==='#atlas')open(false,{...chart({sector:'binary'}),space:true})
   if(location.hash==='#eos'){
     open(true,chart({sector:'comet'}))
     $('vessel').value='corvette'

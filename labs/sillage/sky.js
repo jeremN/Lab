@@ -2,6 +2,9 @@ import {random} from './render.js'
 
 // Each sector has one baked, deterministic sky. The same palette lights the hulls.
 export const skies={
+  binary:{light:[.61,.3,.45],rock:[232,146,101],air:[245,161,96]},
+  pulsar:{light:[.1,.42,.67],rock:[74,132,215],air:[135,233,251]},
+  belt:{light:[.74,.44,.28],rock:[185,103,72],air:[246,180,102]},
   nebula:{light:[.34,.29,.54],rock:[169,84,202],air:[237,148,174]},
   giant:{light:[.61,.39,.19],rock:[207,132,71],air:[255,195,132]},
   orbit:{light:[.08,.44,.55],rock:[46,139,194],air:[106,250,231]},
@@ -38,7 +41,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
     return sum
   }
   const radius=sector==='orbit'?Math.max(w,h)*1.62:Math.max(w*.69,h*.73)
-  const empty=sector==='nebula'||sector==='well'||sector==='comet'||sector==='relay'
+  const empty=sector==='binary'||sector==='pulsar'||sector==='nebula'||sector==='well'||sector==='comet'||sector==='relay'
   const cx=sector==='orbit'?w*.34:empty?-radius*2:w*(sector==='duel'?.34:.46)-radius,cy=sector==='orbit'?h*.42+radius:h*.66
   const span=Math.min(w,h)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -71,7 +74,7 @@ export function backdrop(canvas,sector='duel',seed=72,aspect=1.44,compact=false,
       const z=Math.sqrt(1-d*d)
       const lon=Math.atan2(a,z),lat=Math.asin(b)
       const t=clouds(lon*4,lat*4,4)
-      const banded=sector==='giant'||sector==='ice'||sector==='moon'
+      const banded=sector==='belt'||sector==='giant'||sector==='ice'||sector==='moon'
       const belt=lat*27+lon*4+t*2
       const f=banded?clouds(lon*3,belt,6)+.14*Math.sin(belt*2):
         clouds(lon*7+t*2,lat*8+t,7)+.21*clouds(lon*50,lat*46,4)

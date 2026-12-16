@@ -36,7 +36,12 @@
   routes=[]
   const roads=state.items.filter(o=>['Chemin','Pavés'].includes(o.kind)&&o.points.length>1)
   const streets=roads.map(o=>{
-   const points=o.points.slice(),door=doorstep(points)
+   const points=o.points.slice(),[x,z]=points.at(-1),door=doorstep(points)
+   if(door&&window.borough){
+    const home=volumes.find(q=>q.kind==='Maison'&&footprintAt(q,x,z))
+    const house=state.items[home?.id],i=state.items.filter(o=>o.kind==='Maison').indexOf(house)
+    if(i>=0&&i<window.borough.book().heads)return {points,door,trade:window.borough.job(house,i)}
+   }
    return {points,door}
   })
   // Follow a bank between a bridge landing and a house on a side road.
@@ -63,7 +68,9 @@
   for(const street of streets.slice()){
    if(!street.door||street.startDoor)continue
    const [x,z]=street.points[0]
-   const jobs=places.filter(o=>hypot(o.x-x,o.z-z)<6&&height((x+o.x)/2,(z+o.z)/2)>.15)
+   const kinds={'Culture':['Blé','Verger','Potager'],'Bois':['Arbre','Sapin'],'Commerce':['Halle'],'Pêche':['Débarcadère','Roseaux']}[street.trade]
+   const candidates=kinds?state.items.filter(o=>kinds.includes(o.kind)):places
+   const jobs=candidates.filter(o=>hypot(o.x-x,o.z-z)<(kinds?11:6)&&height((x+o.x)/2,(z+o.z)/2)>.15)
    jobs.sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))
    const site=jobs[0]
    if(!site)continue

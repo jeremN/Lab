@@ -50,7 +50,9 @@
   if(snow.visible){
    for(let i=1;i<flakes.length;i+=3)flakes[i]=(flakes[i]+10-dt*(.86+.25*sin(i)))%10
    snow.geometry.attributes.position.needsUpdate=true
-   snow.position.x=sin(t*.72)*.75
+   const f=valley.front.value
+   snow.scale.x=snow.scale.z=f.z?.46:1
+   snow.position.x=sin(t*.72)*.75+f.x*f.z;snow.position.z=f.y*f.z
   }
   before(t)
  }

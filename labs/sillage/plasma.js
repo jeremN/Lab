@@ -18,11 +18,13 @@ export function solarFront(route,p,rocks,time,dt){
   }
   route.sheltered=transmission<.5
   const distance=(p.x-route.front)/2
+  route.burst=Math.floor(time/10)%3===2
   route.pressure=transmission*Math.exp(-distance*distance)
+  if(route.burst)route.pressure=Math.min(1.35,route.pressure*1.4)
   route.exposed=!route.sheltered&&route.pressure>.13
   const area=p.size*(.6+.4*Math.abs(Math.sin(p.a)))
   p.vx-=dt*route.pressure*1.28*area
-  route.ionLoad=route.pressure
+  route.ionLoad=Math.min(1,route.pressure)
   p.shield=Math.max(0,p.shield-dt*route.pressure*(p.power===2?.51:.72))
 }
 
@@ -62,7 +64,7 @@ export function atmosphere(ctx,r,t,X,Y,scale,quality,film,rocks){
   }
   if(r.sector!=='flare'&&!dense){ctx.restore();return}
   ctx.globalCompositeOperation='lighter'
-  const field=dense?1.2:2.6
+  const field=dense?1.2:r.burst?4.7:2.6
   const count=quality<.76?80:film?560:224
   for(let i=0;i<count;i++){
     const ion=i%2===0
@@ -117,6 +119,7 @@ export function nebulaFlow(resolution=112){
     const vx=p.vx??tx*4,vy=p.vy??ty*4
     const speed=min(1,Math.hypot(vx,vy)/7),burn=min(1,Math.hypot(tx,ty))
     if(!speed&&!burn)return
+    const shock=Math.hypot(vx,vy)>6
     const offset=1.96*(p.size||.64)/max(burn,.01)
     const cx=(p.x+28)/dx-.5,cy=(p.y+21)/dx-.5,r=4/dx
     for(let j=max(0,Math.floor(cy-r));j<=min(h-1,cy+r);j++)
@@ -124,6 +127,15 @@ export function nebulaFlow(resolution=112){
       const i=k+j*n,x=(k-cx)*dx,y=(j-cy)*dx
       const nose=Math.exp(-(x*x+y*y)*1.55)*speed
       const jet=Math.exp(-((x+tx*offset)**2+(y+ty*offset)**2)*1.35)*burn
+      if(shock){
+        const along=(x*vx+y*vy)/Math.hypot(vx,vy)
+        if(along>0){
+          const wave=Math.exp(-((Math.hypot(x,y)-1.9)**2)*6)*Math.min(1,along)
+          gas[i]=min(1,gas[i]+dt*wave*.8)
+          hot[i]=min(1,hot[i]+dt*wave*1.2)
+          u[i]+=x*wave*dt*3;v[i]+=y*wave*dt*3
+        }
+      }
       const a=dt*(nose+jet)
       u[i]+=dt*(nose*(vx*.45+x*9)-jet*tx*12)
       v[i]+=dt*(nose*(vy*.45+y*9)-jet*ty*12)

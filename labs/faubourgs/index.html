@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="../clairiere-next/app-192.png">
+<meta name="theme-color" content="#23483f">
+<link rel="preload" as="script" href="../clairiere/three.min.js" fetchpriority="high">
+<title>Faubourgs · Le conseil des rives</title>
+<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
+<script>const nextLab=true,faubourgsLab=true</script><style>
+dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:normal;text-shadow:none;margin:10px auto;text-decoration:underline;text-underline-offset:3px}
+.badge{font:600 10px system-ui;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;border:1px solid #fff9;border-radius:20px;padding:3px 6px;background:#19362759}
+@media(max-width:410px){.badge{display:none}}
+#nativeView{max-width:none;max-height:none;width:100vw;height:100dvh;border:0;padding:0;background:#344d43}
+#nativeView nav{position:absolute;top:max(env(safe-area-inset-top),12px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:4px;padding:5px 10px}
+#gpuState{font-size:12px}
+#nativeView button{min-width:36px}
+</style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"></head><body class="village">
+<div id="arrival" role="status"><b>Faubourgs</b><i></i><small>Préparation du paysage…</small></div>
+<canvas aria-label="Village en trois dimensions"></canvas>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Faubourgs <small class="badge">1.0</small></i></a>
+<button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
+<nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
+<div id="handles"></div>
+<footer>
+<div id="settings" hidden></div>
+<div class="cue"><div id="navTouch"><button id="move" aria-label="Déplacer la carte"></button><button id="orbit" aria-label="Tourner et incliner la vue"></button></div><span id="hint" role="status"></span><button hidden id="fold" aria-label="Afficher ou masquer les réglages" aria-controls="settings"></button></div>
+<nav id="tools" aria-label="Outils"></nav>
+</footer>
+<dialog id="book"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Mon carnet</h2>
+<fieldset style="border:1px solid #97703955;border-radius:16px;margin:12px 0;padding:12px">
+<legend>Les vallées habitées</legend>
+<label>Graine <input type="number" id="seedNext" min="0" max="999999" value="271" style="width:7em;font:inherit"></label>
+<button id="generate" disabled>Générer le village</button><button id="shuffle" disabled>Au hasard</button>
+<label>Style de la vallée <select id="valleyStyle"><option value="">Deux bourgs classiques</option><option value="mix">Quatre régions</option></select></label>
+<button id="region">Générer la vallée</button><label><input id="raiseSpan" type="checkbox"> Lever les ponts-levis</label><small>La génération remplace la scène. Annuler la restaure.</small>
+<button id="openGPU">Atelier WebGPU</button>
+<p id="compute" role="status">Préparation de la lumière…</p>
+<a href="../clairiere/">Ouvrir Clairière 4.0</a></fieldset>
+<p id="status">Le village est enregistré sur cet appareil.</p>
+<button id="walk">Se promener</button><button id="movie">Timelapse de la session</button>
+<button id="villages">Mes villages</button>
+<button id="atlas">Paysages et dioramas</button><button id="cinema">Voyage au fil des saisons</button>
+<button id="willows">Visiter la cour des Saules</button>
+<button id="showcase">Visiter le hameau des Deux Moulins</button>
+<details><summary>Réglages photo</summary>
+<label>Cadre<select id="format"><option>Écran</option><option>Carré</option><option>Carte postale</option><option>Portrait</option></select></label>
+<label>Couleur<select id="filter"><option>Naturel</option><option>Ambre</option><option>Encre</option></select></label>
+<label>Mise au point<input id="focus" type="range" min="-9" max="9" value="0" step=".1"></label>
+<label>Flou lointain<input type="range" min="0" max="2" step=".1" value="1" id="blur"></label>
+</details><button id="photo">Prendre une photo</button>
+<button id="empty">Commencer dans une prairie vide</button>
+<button id="reset">Retrouver le val aux hirondelles</button>
+<p>Chaque changement de carte peut être annulé pendant la session.</p>
+<label>Sons du vallon<input type="checkbox" id="sound"></label>
+<label>Rendu <select id="quality"><option value="auto">Auto</option><option value="low">Éco</option><option value="high">Équilibré</option><option value="detail">Élevé</option><option value="ultra">Ultra</option><option value="cinema">Cinématique</option></select></label>
+<h3>Gestes</h3>
+<p>En mode Vue, glisse un doigt pour déplacer la carte. Même pendant la construction, déplace deux doigts, pince ou pivote autour du point entre eux. Les deux boutons près des outils permettent de déplacer ou d’incliner la vue avec un doigt. Retouche le bouton actif pour reprendre la pose. Sur ordinateur, glisse pour tourner, utilise le clic droit pour déplacer et la molette pour zoomer.</p>
+<p>Règle l’angle avant de poser. Maintiens un doigt immobile un instant puis glisse pour placer précisément une maison ou un accessoire. Dans Ajuster → Forme, touche la poignée verte pour pivoter de 45° ou fais-la glisser autour de l’objet.</p>
+<p>Choisis Maison ou Tour et étire au sol. Avec Ajuster, touche un bâtiment ou tire sur sa façade. Les poignées règlent la largeur, la profondeur, la hauteur et la pente du toit. Un chemin qui traverse un mur crée un passage voûté.</p>
+<p>Dans Jardin, pose le moulin à eau à l’endroit où tu veux sa roue. Près d’une maison, elle se fixe à la façade. Éloigne-la pour retrouver l’atelier complet.</p>
+<p>Dans Ajuster, sélectionne Porte, Fenêtre ou Mur plein et touche la façade à la hauteur voulue. Choisis Cheminée puis touche un côté du toit.</p>
+<p>Avec Tirer, monte une porte pour ouvrir une arche, descends une fenêtre pour créer un balcon ou soulève le toit pour ajouter un étage.</p>
+<p>Avec Groupe, touche plusieurs éléments puis déplace-les ensemble. Conserver crée un modèle sur cet appareil. Pour empiler deux maisons, vise le sol sous la première.</p>
+<p>Étire une Maison courbe, puis sélectionne-la dans Ajuster → Forme pour modifier sa courbure ou ajouter une aile ou une tour. Avec Tracer → Passerelle, glisse d’une maison à l’autre.</p>
+<p>Avec Mur, approche les extrémités pour les relier ou rejoins le côté d’un mur pour former un T. Désactive Aimant pour laisser une ouverture.</p>
+<p>Ctrl Z pour annuler · P pour une photo</p>
+</dialog>
+<dialog id="collection"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Mes villages</h2><p>Enregistre une copie avant de changer de village. Les copies restent sur cet appareil.</p>
+<div class="files"><button id="export">Exporter JSON</button><label>Importer JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+<form id="archive"><input id="villageName" maxlength="45" placeholder="Nom du village" aria-label="Nom du village" required><button>Conserver</button></form>
+<p id="notice" role="status"></p><section id="slots"></section></dialog>
+<dialog id="land"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Les terres lointaines</h2>
+<label>Paysage<select id="theme"><option>Méditerranée</option><option>Vallée alpine</option><option>Côte sauvage</option><option>Forêt enchantée</option><option>Marais sur pilotis</option></select></label>
+<label>Graine<input id="code" maxlength="32" value="Bruyère"><button id="roll" aria-label="Autre graine">⚄</button></label>
+<label>Format<select id="shape"><option>Vallon</option><option>Île flottante</option><option>Contour libre</option></select></label>
+<div id="outline" hidden><p>Dessine le contour en un geste.</p><canvas id="sketch" width="300" height="216"></canvas></div>
+<label>Falaise<input id="cliff" type="range" min="1" max="6" step=".25" value="3"></label>
+<p id="landNote">La nouvelle carte remplace le village actif. Tu peux annuler ce changement.</p>
+<button id="createLandscape">Créer le paysage</button></dialog>
+<button id="stopFilm" hidden>‹ Atelier</button>
+<dialog id="climate"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Au fil des heures</h2>
+<label>Heure <output id="hour"></output><input type="range" min="0" max="23.75" step=".25" id="time"></label>
+<label>Cycle jour et nuit<input type="checkbox" id="cycle"></label>
+<label>Année en continu<input type="checkbox" id="year"></label>
+<label><input type="checkbox" id="weir"> Barrage à mi-parcours des ruisseaux</label>
+<label>Débit des ruisseaux<input type="range" min="0" max="3" value="1" step=".1" id="runoff"></label>
+<label>Saison<select id="season"><option>Printemps</option><option>Été</option><option>Automne</option><option>Hiver</option></select></label>
+<label>Paysage<select id="biome"><option>Vallon</option><option>Landes</option><option>Pinède</option></select></label>
+<label><input id="frontLocal" type="checkbox"> Météo locale et brume à l’aube</label>
+<label>Ciel<select id="weather"><option>Clair</option><option>Brume</option><option>Pluie</option><option>Neige</option></select></label>
+</dialog>
+<dialog id="theater"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Au fil des gestes</h2><img id="slide" alt="Étape de construction"><p id="counter"></p><button id="saveMovie">Exporter la vidéo</button></dialog>
+<section id="walkBar" aria-label="Promenade">
+<div><button id="exitWalk">‹ Atelier</button><button id="walkShot">Photo</button></div>
+<div><label>Hauteur <input type="range" id="eye" min=".5" max="2.6" value="1.19" step=".05"></label>
+<label>Champ de vision <input type="range" id="lens" min="30" max="92" value="64"></label></div>
+<div><button data-step="ArrowLeft" aria-label="Gauche">←</button><button data-step="ArrowUp" aria-label="Avancer">↑</button><button data-step="ArrowDown" aria-label="Reculer">↓</button><button data-step="ArrowRight" aria-label="Droite">→</button></div></section>
+<dialog id="nativeView"><canvas id="gpuCanvas" aria-label="Vue WebGPU du village"></canvas>
+<nav><button id="farther" aria-label="Éloigner">−</button><button id="closer" aria-label="Rapprocher">+</button>
+<span id="gpuState" role="status"></span><form method="dialog"><button aria-label="Retour au village">×</button></form></nav>
+<div id="gpuTools"><select aria-label="Outil de construction" id="gpuTool">
+<option>Caméra</option><option>Mur</option><option>Chemin</option><option>Pavés</option><option>Ruisseau</option><option>Maison</option><option>Tour</option><option>Arbre</option><option>Mouton</option><option>Déplacer</option><option>Retirer</option></select>
+<button type="button" id="gpuSnap" aria-label="Aimant" aria-pressed="true" title="Aimant des constructions" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5L12 5V18C12 24 20 24 20 18L20 5H27V18C27 33 5 32 5 18Z M5 11H12M20 11H27" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button><button id="gpuRotate" aria-label="Tourner la prochaine pièce">↻ 0°</button><button id="gpuUndo">Annuler</button><button id="gpuRedo" aria-label="Rétablir">Rétablir</button></div></dialog>
+<div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
+<script src="../arrival.js"></script>
+<script defer src="../clairiere/three.min.js"></script><script defer src="../clairiere/icons.js"></script><script defer src="../clairiere/rendement.js"></script><script defer src="../clairiere/world.js"></script><script defer src="../clairiere/painting.js"></script><script defer src="../clairiere/finitions.js"></script><script defer src="../clairiere/noues.js"></script><script defer src="../clairiere/build.js"></script><script defer src="../clairiere/moulins.js"></script><script defer src="../clairiere/atelier.js"></script><script defer src="../clairiere/carnet.js"></script><script defer src="../clairiere/courbes.js"></script><script defer src="../clairiere/architecture.js"></script><script defer src="../clairiere/edition.js"></script><script defer src="../clairiere/voyages.js"></script><script defer src="../clairiere/saisons.js"></script><script defer src="../clairiere/rivieres.js"></script><script defer src="../clairiere/vallon.js"></script><script defer src="../clairiere/atlas.js"></script><script defer src="../clairiere/navigation.js"></script><script defer src="../clairiere/troupeau.js"></script><script defer src="../clairiere-next/charpente.js"></script><script defer src="../clairiere-next/parcel.js"></script><script defer src="../clairiere/game.js"></script>
+<script defer src="../clairiere-next/prairie.js"></script><script defer src="../clairiere-next/village.js"></script><script defer src="../clairiere-next/lumiere.js"></script><script defer src="../clairiere-next/pigments.js"></script><script defer src="../clairiere-next/alley.js"></script><script defer src="../clairiere-next/valley.js"></script><script defer src="../clairiere-next/regions.js"></script><script defer src="../clairiere-next/domain.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><link rel="stylesheet" href="town.css">
+<button id="ledger" aria-label="Conseil du bourg">Conseil du bourg</button>
+<dialog id="council"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+<h2>Conseil des rives</h2><p id="today"></p><p id="needs"></p>
+<label><input id="autonomy" type="checkbox"> Vie autonome · 1 jour en 30 s</label>
+<button id="nextDay">Passer un jour</button>
+<h3>Travaux publics</h3><div id="works"></div><small>Choisis un ouvrage puis touche le terrain dans le village. Le bois et les pièces sont débités à la pose.</small>
+<h3>Foyers</h3><div id="households"></div>
+<h3>Chronique</h3><p id="chronicle"></p></dialog>
+<script defer src="town.js"></script></body></html>
