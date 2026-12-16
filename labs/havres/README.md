@@ -1,4 +1,4 @@
-# Havres 1.0 · La passe des Alizés
+# Havres 1.4 · La passe des Alizés
 
 [Prendre la mer](./index.html). Touche une destination, fais glisser le doigt pour corriger le cap ou utilise les flèches. L’indicateur doré désigne la caisse la plus proche puis le quai. Réduis la voile pour les manœuvres. Les vagues déplacent les cargaisons et la marée rend certains bancs franchissables.
 
@@ -19,3 +19,11 @@ Le barreur améliore la vitesse de rotation. Le gabier et la réduction de voile
 Dans **Mon port**, sélectionne le sloop à un mât pour sa maniabilité, le brigantin à deux mâts pour sa polyvalence ou le galion à trois mâts pour sa grande cale. Le choix reste enregistré. Livre le surplus avant de passer à un navire plus petit.
 
 La flèche indique la direction du vent et le pourcentage donne une estimation de la poussée. Désactive **Orientation automatique des voiles** pour utiliser le curseur en mer. Garde le vent de travers ou arrière. Une poussée minimale permet de manœuvrer au près. La houle additionne trois trains de vagues. Quatre points de la coque déterminent le roulis et le tangage. Le sillage persiste environ quatre secondes.
+
+## 1.4 · Cabotage
+
+La masse du bateau et du chargement modifie l’inertie. La dérive dépend du courant et de la direction du vent. La carte montre les deux lignes de cabotage et les navires marchands en vert.
+
+Dans **Mon port → Chantier côtier**, sélectionne un ouvrage puis touche un emplacement libre près de la rive. Le ponton reçoit des caisses, un entrepôt à moins de 70 unités de la Crique ou des Salines rapporte un écu par arrivée marchande, le phare protège sur 55 unités. Le monde accepte 18 ouvrages.
+
+**Équipages ennemis** est désactivé au départ. Le sloop poursuit les bateaux chargés, le brigantin coupe leur route, le galion surveille une zone étendue. Un contact fait perdre un lot et donne 32 secondes de répit. Les trois ports protègent dans un rayon de 40 unités.

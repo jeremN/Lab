@@ -30,7 +30,7 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
-  realm.show(v)
+  country.summary(v);realm.show(v)
   $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
   $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
@@ -43,7 +43,7 @@ const borough=(()=>{
    for(const t of trades)select.add(new Option(t==='Libre'?'Auto · '+job({...o,trade:null},i):t,t))
    select.value=o.trade||'Libre'
    select.onchange=()=>{o.trade=select.value;rebuild();save()}
-   if(i<v.heads)label.append(' · '+realm.status(o))
+   if(i<v.heads)label.append(' · '+realm.status(o)+(country.jobs.has(o)?' · '+country.jobs.get(o):''))
    label.append(select);$('#households').append(label)
    if(i<v.heads)$('#households').append(realm.families(o,i))
   })
@@ -55,13 +55,13 @@ const borough=(()=>{
  function advance(){
   if(action||filming)return
   const before=copy(),v=book(),list=houses(),port=has('Débarcadère'),market=has('Halle')
-  v.day++;v.heads=min(list.length,v.heads)
+  v.day++;country.calendar(v);v.heads=min(list.length,v.heads)
   const harvest=has('Blé')||has('Verger')||has('Potager')
   let sold=0
   const workers=[]
   list.slice(0,v.heads).forEach((o,i)=>{
    const work=job(o,i);workers.push(work)
-   if(work==='Culture')v.food+=1+Number(harvest)+Number(has('Aqueduc'))+Number(state.season!==3)
+   if(work==='Culture'&&state.season!==3)v.food+=1+Number(harvest)+Number(has('Aqueduc'))+Number(state.season!==3)
    if(work==='Pêche')v.food+=port?4:2
    if(work==='Bois')v.wood+=2
    if(work==='Commerce')v.coins+=market?3:1
@@ -74,7 +74,7 @@ const borough=(()=>{
   const feast=market&&v.day%7===0&&v.food>v.heads
   if(feast)v.food-=v.heads
   if(market&&v.day%3===0){
-   sold=min(12,max(0,v.food-v.heads*2));v.coins+=sold;v.food-=sold
+   sold=min(12,max(0,v.food-v.heads*2));v.coins+=sold*(v.food<3*v.heads?2:1);v.food-=sold
   }
   v.joy=clamp(v.joy+(v.food<0?-18:2)+(feast?12:0)+Number(has('Abbaye'))+Number(has('Pagode'))+2*Number(has('Cathédrale')),0,100)
   v.news=feast?'Fête de la halle. Les réserves ont nourri tout le village.':sold?'La caravane a acheté '+sold+' vivres.':'Les foyers ont livré leur production.'
@@ -82,7 +82,7 @@ const borough=(()=>{
   else if(v.heads<list.length&&(v.joy>55||!v.heads)){v.heads++;v.news+=' Un foyer s’installe.'}
   if(!v.heads&&list.length)v.heads=1
   if(report)v.news+=' '+report
-  terrain();rebuild();record(before);save();show()
+  terrain();light();rebuild();record(before);save();show()
  }
  const prior=garden,place=apply
  for(const [name,[wood,cost]] of Object.entries(prices)){
@@ -113,7 +113,7 @@ const borough=(()=>{
   if(!Object.hasOwn(prices,k))return prior(o,id)
   origin(o.x,max(.08,height(o.x,o.z)),o.z,o.a);owner=id
   const w=o.w,stone=0xd4bb94,wood=0x663a29,tile=0x944738
-  const cube=(c,x,y,z,a,b,d,r=0)=>box(c,x*w,y*w,z*w,a*w,b*w,d*w,r)
+  const cube=(c,x,y,z,a,b,d,r=0,ay=0,ax=0)=>box(c,x*w,y*w,z*w,a*w,b*w,d*w,r,ay,ax)
   if(Object.hasOwn(realm.prices,k))return realm.draw(o,cube)
   if(k==='Fournil'){
    cube(0xf8d099,0,.73,0,2.4,1.96,2)

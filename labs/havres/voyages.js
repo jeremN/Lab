@@ -60,7 +60,7 @@ function voyage(s,isles){
   }
   map.innerHTML='<path fill="#48afa7" d="'+reef+'"/><path fill="#edc47a" d="'+land+'"/>'+
    '<circle cx="'+a+'" cy="'+b+'" r="76" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
-   ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+32)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
+   fleet.chart()+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+32)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
    '<path transform="translate('+p.x+' '+p.y+') rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'
   $('folio').textContent='Carte n° '+seed+' · '+coin+' écus · '+log.stock+'/8 sel'
   const list=$('routes');list.replaceChildren()

@@ -17,7 +17,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"></head><body class="village">
 <div id="arrival" role="status"><b>Faubourgs</b><i></i><small>Préparation du paysage…</small></div>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Faubourgs <small class="badge">2.0</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Faubourgs <small class="badge">2.5</small></i></a>
 <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
@@ -114,7 +114,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <dialog id="council"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
 <h2>Conseil des rives</h2><p id="today"></p><p id="needs"></p>
 <label><input id="autonomy" type="checkbox"> Vie autonome · 1 jour en 30 s</label>
-<button id="nextDay">Passer un jour</button>
+<label><input id="calendar" type="checkbox"> Saisons de sept jours</label><p id="forecast"></p><button id="nextDay">Passer un jour</button>
 <details id="province"><summary>Domaines et échanges</summary><div id="estates"></div>
 <small>Une halle et un entrepôt reliés par voie terrestre permettent le négoce. Affecte un foyer au transport pour y stocker jusqu’à 3 vivres par jour. En cas de pénurie, il rapporte les réserves.</small></details>
 <details><summary>Chantiers et annexes</summary><div id="annexes"></div></details>
@@ -122,5 +122,5 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <p id="supply"></p><small>Affecte un foyer aux cultures. Ajoute un moulin puis un fournil sur une rive accessible. Une fournée consomme 1 bois.</small>
 <h3>Travaux publics</h3><div id="works"></div><small>Choisis un ouvrage puis touche le terrain dans le village. Le bois et les pièces sont débités à la pose.</small>
 <h3>Foyers</h3><div id="households"></div>
-<h3>Chronique</h3><p id="chronicle"></p></dialog>
-<script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="town.js"></script></body></html>
+<details><summary>Scène de marché</summary><p>Charge un bourg en activité à la place du village courant. Utilise Annuler pour revenir avant de quitter la page.</p><button id="marketScene">Charger le marché du Val</button></details><h3>Chronique</h3><p id="chronicle"></p></dialog>
+<script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="country.js"></script><script defer src="town.js"></script></body></html>

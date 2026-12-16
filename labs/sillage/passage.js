@@ -51,10 +51,10 @@ export function crossing(options,direction,p){
 }
 export function resumeSpace(){
   try{
-    const {sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
+    const {facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
       ['frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply'].includes(kind)&&Number.isInteger(seed))
-      return {sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
+      return {facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
        elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0,
        mined:Array.isArray(mined)?mined.filter(x=>passages.includes(x)):[],
        cargo:Number.isInteger(cargo)&&cargo>=0&&cargo<=3?cargo:0,
@@ -121,4 +121,14 @@ export function mine(plan,route,p,dt){
  plan.mined.push(route.sector)
  plan.cargo++
  return true
+}
+
+export function validateFacilities(value){
+  return Object.fromEntries(passages.filter(k=>['cool','shield','cargo'].includes(value?.[k])).map(k=>[k,value[k]]))
+}
+export function localFacility(plan,port,p,dt){
+  const facility=plan.facilities?.[plan.sector]
+  if(!facility||Math.hypot(port.x-p.x,port.y-p.y)>7)return
+  if(facility==='cool')p.heat=Math.max(0,p.heat-dt*.24)
+  if(facility==='shield'&&p.shield<1)p.shield=Math.min(1,p.shield+dt*.21)
 }

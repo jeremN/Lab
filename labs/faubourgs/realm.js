@@ -23,7 +23,8 @@ const realm=(()=>{
   return fold
  }
  function restore(v,src){
-  for(const key of ['claims','orders']){
+  v.borough.calendar=src.borough.calendar===true
+  for(const key of ['claims','orders','outposts']){
    const n=src.borough[key]
    if(Number.isInteger(n)&&n>=0&&n<=7)v.borough[key]=n
   }
@@ -32,7 +33,7 @@ const realm=(()=>{
   v.items.forEach((o,i)=>{
    const f=src.items[i].family
    if(o.kind==='Maison'&&Array.isArray(f)&&[2,3].includes(f.length)&&f.every(n=>Number.isInteger(n)&&n>=0&&n<=100))o.family=f
-   for(const [k,limit] of Object.entries({stage:3,days:99,need:2,annex:2})){
+   for(const [k,limit] of Object.entries({soil:100,stage:3,days:99,need:2,annex:2})){
     const n=src.items[i][k]
     if(Number.isInteger(n)&&n>=0&&n<=limit)o[k]=n
    }
@@ -43,6 +44,7 @@ const realm=(()=>{
   let care=0,tax=0
   for(const o of state.items){
    if(!Object.hasOwn(prices,o.kind))continue
+   if(o.stage<3&&!country.crew(o,homes,v)){events.push(o.kind+' · Aucun ouvrier ne peut rejoindre le chantier.');continue}
    if(o.stage<3&&++o.stage===3)events.push(o.kind+' achevé.')
    if(o.stage!==3)continue
    const power=1+(o.annex||0)
@@ -88,17 +90,17 @@ const realm=(()=>{
   // The neighbouring villages restock timber, food and coins independently.
   v.neighbors??=[9,10,12]
   domains.forEach(([name,deal],i)=>{
-   const cost=[3,5,6][i]
-   v.neighbors[i]=min(18,v.neighbors[i]+[2,state.season===3?0:3,4][i])
+   v.neighbors[i]=min(18,v.neighbors[i]+Number(!!(v.outposts&1<<i))+[2,state.season===3?0:3,4][i])
+   const [buy,sell]=country.deal(v,i),cost=sell
    if(v.neighbors[i]<cost)return
    if(!(v.claims&v.orders&(1<<i)))return
-   const n=[4,5,3][i],link=routes.find(({store})=>i===1?v.coins>=2&&(store.stock||0)<=13:store.stock>=n)
+   const n=i===1?sell:buy,link=routes.find(({store})=>i===1?v.coins>=buy&&(store.stock||0)<=13:store.stock>=n)
    if(!link)return
    v.neighbors[i]-=cost
    const o=link.store
-   if(i===1){v.coins-=2;o.stock=(o.stock||0)+5}
-   else{o.stock-=n;if(i===0)v.wood+=3;else v.coins+=6}
-   events.push(name+' · '+deal+'.')
+   if(i===1){v.coins-=buy;o.stock=(o.stock||0)+5}
+   else{o.stock-=n;if(i===0)v.wood+=3;else v.coins+=sell}
+   events.push(name+' · '+buy+' contre '+sell+'.')
   })
   return events.join(' ').slice(0,155)
  }
@@ -117,7 +119,12 @@ const realm=(()=>{
   line(panel,stores.reduce((n,o)=>n+(o.stock||0),0)+' / '+stores.length*18+' vivres en entrepôt')
   domains.forEach(([name,text,cost],i)=>{
    const bit=1<<i,owned=v.claims&bit
-   const row=line(panel,name+' · '+text)
+   const [buy,sell]=country.deal(v,i)
+   const row=line(panel,name+' · '+buy+[' vivres → ',' écus → ',' vivres → '][i]+sell+[' bois',' vivres',' écus'][i])
+   if(owned){
+    button(row,'Voir',false,()=>country.focus(i))
+    if(!(v.outposts&bit))button(row,'Relais · 4 bois',v.wood<4,()=>{v.wood-=4;v.outposts|=bit})
+   }
    const available=(v.neighbors||[9,10,12])[i]
    line(row,neighbors[i]+' dispose de '+available+[' bois',' vivres',' écus'][i]+(stores.some(o=>sites('Halle').some(h=>lands.route(o,h)))?'':' · Liaison manquante'))
    button(row,!owned?'Acquérir · '+cost+' écus':v.orders&bit?'Suspendre':'Échanger chaque jour',!owned&&v.coins<cost,()=>{
@@ -134,7 +141,12 @@ const realm=(()=>{
  }
  function scaffold(stage,b){
   b(0xa89878,0,.12,0,2.7,.3,2.1)
+  for(let i=0;i<5;i++){
+   b(i%2?0x9b6b43:0xbe8f5d,-.64,.24+i*.093,1.15,1.3,.085,.24)
+   if(stage>=1)b(0xb78853,1.24,.24+i*.32,0,.4,.085,2.4)
+  }
   for(const s of [-1,1]){
+   if(stage>=1)b(0x644530,1.3,.84,s*.74,.1,1.86,.11,0,0,s*.58)
    for(const t of [-1,1])b(0x755137,s*1.2,.53*stage,t*.9,.14,stage+.2,.14)
    for(let j=0;j<stage;j++)b(0xbc864c,0,.5+j,s*.9,2.7,.13,.16)
    if(stage===2)b(0x875531,s*.65,2.33,0,1.66,.14,.12,-s*.64)

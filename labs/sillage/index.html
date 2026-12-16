@@ -29,6 +29,7 @@
 <label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option></select></label>
 <label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Éco</option><option value="high">Élevé</option><option value="film">Cinéma · essai</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
+<label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
 <div id="expedition"><button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button></div>
@@ -38,7 +39,8 @@
 </section>
 <dialog id="galaxy">
 <button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
-<p id="manifest"></p><svg id="orbitMap" viewBox="0 0 360 178" aria-label="Itinéraire et systèmes planétaires"></svg><div id="systemsMap"></div>
+<label>Prochain amarrage <select id="facility"><option value="cool">Radiateurs</option><option value="shield">Relais de protection</option><option value="cargo">Terminal civil</option></select></label>
+<p id="installed"></p><p id="manifest"></p><svg id="orbitMap" viewBox="0 0 360 178" aria-label="Itinéraire et systèmes planétaires"></svg><div id="systemsMap"></div>
 <p id="courseNote">Choisis un système pour tracer un itinéraire.</p>
 <button id="cancelCourse">Effacer le cap</button>
 </dialog>

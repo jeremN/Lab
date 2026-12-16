@@ -12,9 +12,14 @@ struct Out {
   let d=p.x*rot.y+p.y*rot.x;
   let ny=n.x*rot.y+n.y*rot.x;
   let normal=vec3f(n.x*rot.x-n.y*rot.y,ny*size.x-n.z*size.y,ny*size.y+n.z*size.x);
+  let zone=floor(max(0.,-size.w));
+  let burn=max(0.,-size.w)-zone;
+  let center=vec2f(.1+1.02*zone*(5.-3.*zone)*.5,.22);
+  let scar=1.-smoothstep(.0,.001+burn*.48,length(p.xy-center));
+  let soot=mix(vec3f(1.),vec3f(.22,.13,.09),scar*min(1.,burn*12.));
   let clip=vec3f(base.x+base.z*(p.x*rot.x-p.y*rot.y),base.y-base.w*(d*rot.z-p.z*rot.w),
     size.z-base.w*(d*rot.w+p.z*rot.z)/6.);
-  return Out(vec4f(clip,1.),c.xyz*mix(vec3f(1.),vec3f(.7,1.45,2.1),size.w),normal*(1.-c.w),p,env);
+  return Out(vec4f(clip,1.),c.xyz*soot*mix(vec3f(1.),vec3f(.7,1.45,2.1),max(0.,size.w)),normal*(1.-c.w),p,env);
 }
 fn hash(p:vec3f)->f32{
   var v=fract(p*.1031);
@@ -120,7 +125,7 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
 // Retain indexed geometry on the device. Only transformation and lighting
 // records change each frame, grouped by shared mesh.
 const batches=new Map(),instances=new Float32Array(1024*16)
-export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false){
+export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false,damage=0,fault=null){
   if(x<-3*r||x>w+3*r||y<-3*r||y>h+3*r)return
   let group=batches.get(mesh)
   if(!group){
@@ -135,7 +140,7 @@ export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false){
   const a=group.data
   a[i]=x*2/w-1;a[i+1]=1-y*2/h;a[i+2]=2*r/w;a[i+3]=2*r/h
   a[i+4]=Math.cos(angle);a[i+5]=Math.sin(angle);a[i+6]=Math.cos(tilt);a[i+7]=Math.sin(tilt)
-  a[i+8]=Math.cos(tilt-.57);a[i+9]=Math.sin(tilt-.57);a[i+10]=.6-y*.54/.84/(3*h);a[i+11]=+ice
+  a[i+8]=Math.cos(tilt-.57);a[i+9]=Math.sin(tilt-.57);a[i+10]=.6-y*.54/.84/(3*h);a[i+11]=damage>0?-(Math.min(.99,damage)+(fault==="bow"?1:fault==="engine"?2:0)):+ice
 }
 function pack(light,quality){
   let base=0
@@ -220,7 +225,12 @@ export async function renderer(canvas, fallback, forceGL=false){
       N=vec3(n.x*rot.x-n.y*rot.y,ny*size.x-n.z*size.y,ny*size.y+n.z*size.x)*(1.-c.w);
       gl_Position=vec4(base.x+base.z*(p.x*rot.x-p.y*rot.y),base.y-base.w*(d*rot.z-p.z*rot.w),
         size.z-base.w*(d*rot.w+p.z*rot.z)/6.,1.);
-      tint=c.xyz*mix(vec3(1.),vec3(.7,1.45,2.1),size.w);
+      float zone=floor(max(0.,-size.w));
+      float burn=max(0.,-size.w)-zone;
+      vec2 center=vec2(.1+1.02*zone*(5.-3.*zone)*.5,.22);
+      float scar=1.-smoothstep(.0,.001+burn*.48,length(p.xy-center));
+      vec3 soot=mix(vec3(1.),vec3(.22,.13,.09),scar*min(1.,burn*12.));
+      tint=c.xyz*soot*mix(vec3(1.),vec3(.7,1.45,2.1),max(0.,size.w));
       P=p;environment=env;
     }`
   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,glFragment]]){
@@ -331,10 +341,10 @@ export function rock(detail,moon=false,comet=false){
   }
   return {points,faces}
 }
-export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false){
+export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false,livery="plain"){
   const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
   const shell=heavy?[170,130,103]:cinema?[112,126,133]:[135,165,175]
-  const paint=cinema?[188,72,29]:accent.map(v=>v*.65)
+  const paint=livery!=='plain'?accent:cinema?[188,72,29]:accent.map(v=>v*.65)
   const lamp=[...accent,1],warm=[255,190,97,1]
   const vertices=[],indices=[]
   function vertex(x,y,z,nx,ny,nz,color){
@@ -972,6 +982,21 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }
   const builders={miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
+  if(livery!=="plain"){
+    const stripe=accent.map(v=>v*.84)
+    const [x,span,z]=({
+      frigate:[-.12,.39,.272],flagship:[-.69,.5,.298],tanker:[-1.18,.63,.296],
+      corvette:[.57,.14,.266],miner:[-.65,.59,.48],supply:[-.65,.59,.48],
+      courier:[-1.04,.61,.116],survey:[1.21,.13,.286],salvager:[-.94,.31,.405]
+    })[kind]||[0,.18,.2]
+    for(const s of [-1,1]){
+      const n=livery==='race'?3:1
+      for(let j=0;j<n;j++){
+        const a=x+j*.058
+        plate(s,[[a-.12,span-.054],[a-.05,span-.054],[a+.07,span+.052],[a,span+.052]],z,.012,j===1?silver:stripe)
+      }
+    }
+  }
   facets()
   if(['flagship','corvette','tanker','frigate'].includes(kind))outfit()
   if(['courier','salvager','survey'].includes(kind)){

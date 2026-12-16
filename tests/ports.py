@@ -62,6 +62,12 @@ with sync_playwright() as p:
     assert t.evaluate('trip.log.seed')==seed
     assert t.evaluate('trip.log.cargo===2&&p.load===3')
     assert t.evaluate('''()=>{const before=coin;[p.x,p.y]=trade;simulate(.04);return !p.load&&coin-before===31}''')
+    assert t.evaluate('''()=>{const o=fleet.ships[2];p.x=o.x;p.y=o.y;p.load=2;fleet.step(.01);return p.load===2}''')
+    t.tap('#quay');t.check('#raids');t.tap('#back')
+    t.wait_for_function('p.load===1&&trip.log.truce>t',timeout=4000)
+    t.evaluate("document.querySelector('#yard button').click();fleet.place([95,200]);save()")
+    t.reload()
+    assert t.evaluate('trip.log.raids&&trip.log.docks.length===1')
     t.goto(url+'labs/sillage/index.html#atlas')
     t.wait_for_selector('#map[open]')
     assert t.locator('#starChart button').count()==14

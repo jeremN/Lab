@@ -122,3 +122,9 @@ En **Exploration continue**, touche le nom du secteur en haut de l’écran pour
 [Routes commerciales et mines](./index.html#routes) lance la préparation du vol avec cette option cochée. Douze cargos suivent les lignes commerciales pendant les vols. Les gisements sont indiqués par un losange dans l’Anneau de cuivre, l’Anneau de glace et le Chantier naval. Reste dans le cercle doré sous 1,65 u/s pendant quatre secondes cumulées, ou deux secondes avec Basalte. Rejoins le quai avec Guide pour transformer la cargaison en module orbital. Chaque filon fournit un seul chargement par exploration. Le cap, les filons épuisés, les modules et l’horloge commerciale sont repris à la prochaine session.
 
 Dans les Anneaux de Sève, les trois lunes dévient les trajectoires. La prévision de vol tient compte de leurs mouvements et de ceux des deux étoiles de Kalde. Dans Myr, la lumière traverse un volume turbulent avec trois à dix échantillons par rayon selon la qualité graphique. La grille de vol bidimensionnelle reste commune à tous les appareils.
+
+## 4.0 · Escales et livrées
+
+Dans les réglages, combine une teinte et une livrée. L’usure se concentre sur la zone touchée et disparaît après réparation. Le rendu adapte les cargos et la poussière à la qualité active.
+
+En vol libre, ouvre la carte stellaire et choisis l’installation du prochain amarrage. Approche lentement avec Guide. Les radiateurs refroidissent la coque, le relais recharge le bouclier et le terminal civil accueille deux navettes. Chaque secteur conserve son installation dans la sauvegarde locale. Une nouvelle escale peut remplacer l’installation.

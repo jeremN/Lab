@@ -1,7 +1,7 @@
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
+import {localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
 import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
@@ -77,6 +77,7 @@ function dispatch(r,p,dt){
     p.shield=1;p.heat=0;storeSpace();radio('Collectif · Épave récupérée · Rang '+trip.guilds[1])
   }
   trip.elapsed+=dt
+  localFacility(trip,r.port,p,dt)
   if(trip.course===r.sector){radio('Arrivée · '+sectors[r.sector]);trip.course=null;storeSpace()}
   if(trip.commerce){
     if(mine(trip,r,p,dt)){storeSpace();radio('Minerai chargé · Rallie le quai avec Guide')}
@@ -159,14 +160,21 @@ function sizeScene(){
   scene.width=w*ratio;scene.height=h*ratio
 }
 resize();addEventListener('resize',resize)
+const livery=$('livery')
+try{
+ const style=JSON.parse(localStorage.getItem('sillage-livery'))
+ if(style&&[...livery.options].some(o=>o.value===style.pattern))livery.value=style.pattern
+ if(style&&[...$('paint').options].some(o=>o.value===style.color))$('paint').value=style.color
+}catch{}
 function paint(){
   redraw=true;blue=$('paint').value
+  try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
-  hero=ship(hue,false,false,hull.value)
+  hero=ship(hue,false,false,hull.value,false,livery.value)
   droneHull=hull.value==='flagship'?ship(hue,false,false,'drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
-paint();$('paint').onchange=paint
+paint();$('paint').onchange=livery.onchange=paint
 $('swap').onclick=()=>{inspectRival=!inspectRival;redraw=true}
 $('magnify').onclick=()=>{zoom=zoom===1?1.42:1;redraw=true}
 function tone(freq,duration){
@@ -190,7 +198,7 @@ try{
   const saved=localStorage.getItem('sillage-flight')
   if(['inertia','assist','orbit'].includes(saved))flight.value=saved
 }catch{}
-let trip=null,station,tug,wreckHull,hangar=false,historyFrames=[],replayEnd,replayStart,finalWorld,photo=false
+let trip=null,station,civilian,tug,wreckHull,hangar=false,historyFrames=[],replayEnd,replayStart,finalWorld,photo=false
 function launch(options){
   trip=options
   if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
@@ -300,6 +308,7 @@ function reset(throughGate=false){
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   if(trip?.space){
+    trip.facilities??={}
     trip.guilds??=[0,0];trip.salvage??=[]
     trip.elapsed??=0;trip.mined??=[];trip.cargo??=0;trip.industry??=0
     const r=world.route
@@ -565,6 +574,7 @@ function step(dt){
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
         if(!r.docked){
+          trip.facilities[trip.sector]=$('facility').value
           if(trip.cargo){
             trip.industry+=trip.cargo;trip.cargo=0
             radio('Minerai livré · Extension de station '+trip.industry)
@@ -848,8 +858,18 @@ function drawRoute(r,p){
     }
   }
   for(const s of r.merchants||[])if(s.sector===r.sector){
-    model(tug,X(s.x),Y(s.y),s.a,scale*.84,w,h)
+    if(quality>.75&&scale>19)civilian??=ship([243,162,73],false,false,'supply')
+    model(quality>.75&&scale>19?civilian:tug,X(s.x),Y(s.y),s.a,scale*.84,w,h)
     glow(X(s.x-Math.cos(s.a)),Y(s.y),scale*.39,'#84ffe4')
+  }
+  if(r.density>.04&&!reducedMotion.matches){
+    const n=quality<.76?32:cinematic()?192:96
+    for(let i=0;i<n;i++){
+      const drift=world.time*(.11+i%5*.017)+i*2.4
+      const x=((i*173.7+drift*85-p.x*9)%w+w)%w
+      const y=((i*63.1+Math.sin(drift)*29-p.y*8)%h+h)%h
+      line(x,y,x+2+4*r.density,y+Math.cos(drift)*2,'#b3dfff66',.8)
+    }
   }
   if(world.time-r.shower<6&&!reducedMotion.matches){
     for(let i=0;i<(quality<.76?9:24);i++){
@@ -899,6 +919,27 @@ function drawRoute(r,p){
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   model(station,sx,sy,0,scale*1.6,w,h)
+  const facility=trip?.facilities?.[r.sector]
+  if(facility){
+    for(const side of [-1,1]){
+      const x=sx+side*2.35*scale
+      line(sx,sy,x,sy,'#7289a3',3)
+      model(facility==='cargo'?tug:station,x,sy,facility==='cool'?Math.PI/2:clock*.18,scale*.54,w,h)
+      if(facility==='shield')ring(x,sy,scale*.88,0,tau,'#73e0ff99',2)
+      if(facility==='cargo'){
+        const f=clock*.34+side*1.6
+        model(tug,x+scale*2.1*Math.cos(f),sy+scale*1.6*Math.sin(f),f+Math.PI/2,scale*.4,w,h)
+      }
+    }
+  }
+  const lock=approach(r,p)
+  if(lock>0){
+    for(const side of [-1,1]){
+      const x=sx+side*scale*(2.5-lock*.86)
+      model(station,x,Y(port.y),Math.PI/2,scale*.86,w,h)
+      for(let j=-3;j<=3;j++)glow(x,Y(port.y)+j*scale*.41,scale*.16,r.docked?'#87ffbf':'#f8b96a')
+    }
+  }
   if(trip?.industry)for(let i=0;i<trip.industry;i++){
     const a=world.time*.16+i*tau/trip.industry,x=sx+scale*2.85*Math.cos(a),y=sy+scale*1.44*Math.sin(a)
     line(sx,sy,x,y,'#b3cde9',2)
@@ -997,7 +1038,7 @@ function render(dt){
   if(!$('settings').hidden){
     if(viewer){
       const kind=$('previewKind').value
-      filmMesh??=ship(hue,false,true,kind,true)
+      filmMesh??=ship(hue,false,true,kind,true,livery.value)
       const r=Math.min(w*.246,h*.285)*(filmZoom?1.41:1),x=w*.5,y=h*.48
       model(filmMesh,x,y,inspectionAngle,r,w,h,inspectionTilt)
       draw(illumination(),2)
@@ -1021,7 +1062,7 @@ function render(dt){
     $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
     $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
     const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
-    displayHull??=ship(hue,false,true,hull.value,cinematic())
+    displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value)
     if(inspectRival)displayRival??=ship([255,95,34],true,true,"frigate",cinematic())
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
     const span=inspectRival?.51:fleet[hull.value].span
@@ -1092,8 +1133,8 @@ function render(dt){
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(trip&&o===b)continue
-    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic())):m
-    model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h)
+    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value)):m
+    model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
     if(!photo&&mode!=='review')hud(o,c)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')
   }
@@ -1201,6 +1242,9 @@ requestAnimationFrame(frame)
 function openGalaxy(){
   if(!trip?.space||mode!=='run'||photo)return
   screen('pause')
+  const current=trip.facilities[trip.sector]
+  if(current)$('facility').value=current
+  $('installed').textContent=(current?'En service · '+$('facility').selectedOptions[0].text:'Aucune installation locale')+' · '+Object.keys(trip.facilities).length+' stations équipées'
   const map=$('systemsMap'),list=circuit(trip.seed)
   map.replaceChildren()
   $('manifest').textContent=trip.visited.length+(trip.visited.length===1?' secteur visité':' secteurs visités')+' · Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+

@@ -1,0 +1,82 @@
+'use strict'
+function fleetAtSea(s){
+ const log=trip.log
+ log.raids=s.raids===true
+ log.docks=(Array.isArray(s.docks)?s.docks:[]).slice(0,18).filter(o=>o&&Number.isInteger(o.kind)&&o.kind>=0&&o.kind<3&&o.x>=10&&o.x<=590&&o.y>=10&&o.y<=390&&Number.isFinite(o.x+o.y))
+ log.truce=Number.isFinite(s.truce)?min(t+32,s.truce):0
+ const routes=[[home,[153,145],trip.ports[1]], [home,[170,256],[222,318],trade]]
+ const ships=routes.map((path,i)=>({path,x:path[0][0],y:path[0][1],a:0,leg:1,dir:1,kind:i,name:'Marchand',speed:9+i*2}))
+ const rivals=['Sloop','Brigantin','Galion']
+ for(const [i,[x,y]] of [[259,163],[360,208],[349,308]].entries())
+  ships.push({x,y,a:0,kind:i,name:rivals[i],base:[x,y],speed:[23,17,12][i]})
+ const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
+ let tool=-1
+ $('raids').checked=log.raids
+ $('raids').onchange=e=>{log.raids=e.target.checked;save()}
+ const prices=[2,5,7]
+ for(const [i,name] of ['Ponton','Entrepôt','Phare'].entries()){
+  const b=document.createElement('button')
+  b.textContent=name+' · '+prices[i]
+  b.onclick=()=>{tool=i;$('port').close();$('cancelBuild').hidden=false;report('Touche la côte pour construire')}
+  $('yard').append(b)
+ }
+ function cancel(){tool=-1;$('cancelBuild').hidden=true}
+ $('cancelBuild').onclick=cancel
+ function place([x,y]){
+  if(tool<0)return false
+  if(log.docks.length>=18||coin<prices[tool]){
+   report(log.docks.length>=18?'Limite de 18 ouvrages':'Écus insuffisants');cancel();return true
+  }
+  const h=bed[idx(x,y)]
+  if(x<10||x>590||y<10||y>390||h<-.56||h>.42||log.docks.some(o=>hypot(o.x-x,o.y-y)<12)){
+   report('Choisis une rive libre, près de l’eau');return true
+  }
+  coin-=prices[tool];log.docks.push({x,y,kind:tool});cancel();save();report('Ouvrage construit');return true
+ }
+ function step(dt){
+  const chase=log.raids&&p.load&&t>=log.truce&&!safe()
+  let warning=''
+  for(const [i,o] of ships.entries()){
+   let target,alert=false
+   if(o.base){
+    if(!log.raids)continue
+    const [x,y]=o.base,d=hypot(o.x-p.x,o.y-p.y)
+    alert=chase&&t>=log.truce&&d<[68,84,96][o.kind]&&hypot(p.x-x,p.y-y)<135
+    const ahead=o.kind===1?min(26,p.v*1.3):0
+    target=alert?[p.x+ahead*cos(p.a),p.y+ahead*sin(p.a)]:[x+39*cos(t*.17+i),y+23*sin(t*.17+i)]
+    if(alert){
+     warning=o.name+' en chasse · Rejoins un port'
+     if(d<14+o.kind*2){
+      p.load--;if(!p.load){log.cargo=0;log.pin=-1;delivery=false}
+      log.truce=t+32;report(o.name+' · Un lot perdu, répit de 32 s');save()
+     }
+    }
+   }else{
+    target=o.path[o.leg]
+    if(hypot(target[0]-o.x,target[1]-o.y)<3){
+     if(o.leg===o.path.length-1||!o.leg){
+      o.dir*=-1
+      if(o.leg&&log.docks.some(q=>q.kind===1&&hypot(q.x-target[0],q.y-target[1])<70)){
+       coin++;report('Entrepôt · +1 écu de fret')
+      }
+     }
+     o.leg+=o.dir;target=o.path[o.leg]
+    }
+   }
+   const turn=Math.atan2(target[1]-o.y,target[0]-o.x)-o.a
+   o.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*(o.base?4-o.kind:3))
+   const speed=o.speed*(alert?1:.8)
+   for(const angle of [0,.8,-.8,1.6,-1.6,3]){
+    const a=o.a+angle,x=o.x+cos(a)*speed*dt,y=o.y+sin(a)*speed*dt
+    if(depth(x,y)>.085||depth(x,y)>depth(o.x,o.y)){o.x=x;o.y=y;o.a=a;break}
+   }
+  }
+  return warning
+ }
+ function chart(){
+  return routes.map(path=>'<polyline points="'+path.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#fff9cd" stroke-width="2" stroke-dasharray="6 6"/>').join('')+
+   ships.filter(o=>!o.base||log.raids).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
+   log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
+ }
+ return {ships,place,step,chart}
+}

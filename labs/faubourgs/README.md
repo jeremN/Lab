@@ -1,4 +1,4 @@
-# Faubourgs 2.0 · Le conseil des rives
+# Faubourgs 2.5 · Le conseil des rives
 
 [Ouvrir le bourg](./index.html). Touche la barre des ressources pour affecter les foyers à la culture, à la pêche, au commerce ou au bois. En mode automatique, la proximité d’un lieu de travail oriente leur choix. Les maisons, les chemins et les jardins se placent librement. Les grands travaux consomment du bois et des écus.
 
@@ -21,3 +21,13 @@ Dans **Conseil des rives → Terres du bourg**, choisis Habitat, Cultures ou For
 Pour produire du pain, peins une parcelle de cultures, place un moulin et construis un fournil. Affecte un foyer aux cultures. Hors hiver, ce foyer récolte deux unités de blé par jour. Le moulin transforme jusqu’à trois unités le lendemain. Le fournil consomme un bois par fournée et produit deux pains par unité de farine le jour suivant. Le pain rejoint les vivres.
 
 Les livraisons cherchent un trajet à sec ou un passage par un pont ouvert. Après trois passages, un chemin apparaît. Les charrettes montrent les dernières livraisons. La recherche de trajet accepte un seul pont par liaison et ne contourne pas les bâtiments.
+
+## 2.5 · Terres et saisons
+
+Depuis le conseil, active les saisons de sept jours pour faire tourner le calendrier. Les champs récupèrent cinq points de fertilité par jour et quatorze en hiver. Chaque unité de blé coûte dix points. En automne, la récolte atteint trois unités. L’hiver suspend la culture et consomme un bois par tranche de trois foyers. Un manque de chauffage affecte le moral.
+
+La construction a besoin d’un trajet depuis une maison occupée. Le premier habitat peut démarrer sans ouvrier. Les habitants suivent les horaires du cycle solaire ou une boucle de trente secondes si l’heure est fixe. Les familles aisées embellissent leurs façades.
+
+Les prix dépendent des réserves et de la saison. Dans **Domaines et échanges**, utilise **Voir** pour cadrer un hameau acquis. Le relais coûte quatre bois et augmente le réapprovisionnement quotidien d’une unité. Les extensions en bordure restent réservées aux relais. Les bâtiments du centre se placent librement.
+
+**Conseil → Scène de marché → Charger le marché du Val** ouvre une scène modifiable avec six foyers, deux halles, un moulin et trois domaines. Cette action remplace le village courant. Pour retrouver celui-ci, utilise Annuler avant de quitter la page ou sauvegarde-le dans la bibliothèque avant de charger le marché.

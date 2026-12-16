@@ -65,6 +65,20 @@ with sync_playwright() as p:
     assert E("state.items[3].stage===3&&state.items[3].stock===0&&borough.book().news.includes('Brume')")
     E("document.querySelector('#annexes button').click();borough.advance()")
     assert E("readVillage({format:'clairiere-2',village:JSON.parse(copy())}).items[4].annex===1&&state.items[0].days===4")
+    E('''state.borough.calendar=true;state.borough.day=7;state.season=2
+         state.items.push({kind:'Cultures',soil:10,x:5,z:6,a:0,w:1})
+         borough.advance();tick(7900)''')
+    assert E("state.season===3&&state.items.find(o=>o.kind==='Cultures').soil===24")
+    E('''for(let i=0;i<N;i++)for(let j=69;j<=73;j++)state.h[i*N+j]=-.6
+         state.items[4].stage=0;borough.advance()''')
+    assert E('state.items[4].stage===0')
+    E("state.items.push({kind:'Pont',points:[[-2,0],[2,0]],w:1});borough.advance()")
+    assert E('state.items[4].stage===1')
+    E("document.getElementById('marketScene').click();tick(9900)")
+    assert E("readVillage({format:'clairiere-2',village:JSON.parse(copy())}).borough.heads===6")
+    t.screenshot(path='/tmp/market25.png',style='header,footer,#ledger,#arrival,#handles{visibility:hidden!important}')
+    E("document.getElementById('undo').click()")
+    assert E('state.items[4].stage===1')
     assert not errors,errors
     print('Faubourgs OK')
     browser.close()

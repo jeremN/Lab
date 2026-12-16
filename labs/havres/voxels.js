@@ -96,7 +96,7 @@ function createArchipelago(canvas){
   build(scene,b=>{
    for(let x=u-round(r*1.2);x<u+r*1.2;x+=2)for(let z=v-round(s*1.2);z<v+s*1.2;z+=2){
     const h=bed[idx(x,z)]
-    if(h<-.23||x<0||x>W||z<0||z>H)continue
+    if(h<-.48||x<0||x>W||z<0||z>H)continue
     const garden=h>.28+rand()*.07
     const top=round(h*10)*.65
     const c=garden?[0x83b53a,0x92be40,0x8cb534]:[0xf7cf80,0xffdc93,0xffda8c]
@@ -189,7 +189,7 @@ function createArchipelago(canvas){
  const clock={value:0},levelY={value:0}
  const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>rand()*255),128,128,T.RedFormat)
  grain.magFilter=grain.minFilter=T.LinearFilter;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.needsUpdate=true
- const seaMat=new T.MeshLambertMaterial()
+ const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{ripple:{value:grain},groundMap:{value:surface},seconds:clock,seaHeight:levelY})
   const shared=`uniform sampler2D groundMap,ripple;
@@ -220,6 +220,11 @@ function createArchipelago(canvas){
    vec3 waterColor=mix(shelf,vec3(.002,.102,.225),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
    waterColor+=vec3(.018,.17,.17)*(peak+.06*wind+.22*(fine-.5));
    waterColor+=vec3(.15,.24,.21)*(1.-smoothstep(.0,.14,lace))*(1.-smoothstep(.26,1.16,d));
+   float shoal=1.-smoothstep(.06,.68,d);
+   float rim=abs(d-.14-.05*sin(.58*s+q.y*.15)-.035*wind);
+   foam+=shoal*(1.-smoothstep(.0,.038,rim))*smoothstep(.22,.74,fine);
+   waterColor+=shoal*vec3(.11,.18,.1)*smoothstep(1.25,1.88,lace);
+   diffuseColor.a=mix(1.,.52,shoal*(1.-smoothstep(.1,.48,d))*(1.-clamp(foam,0.,1.)));
    diffuseColor.rgb=mix(waterColor,vec3(.87,1.,1.),clamp(foam+glint,0.,1.));
   `)
  }
@@ -254,8 +259,44 @@ function createArchipelago(canvas){
  }
  $('plus').onclick=()=>change(1.28);$('minus').onclick=()=>change(1/1.28)
  canvas.onwheel=e=>{e.preventDefault();change(e.deltaY<0?.91**-1:.91)}
+ const traffic=fleet.ships.map(o=>build(scene,b=>{
+  const n=o.kind+1,r=3+n
+  for(let i=-9;i<=10;i++){
+   const width=min(r*2,3+(10-i)*1.3,6+(i+9)*2)
+   b(dark,i,1,0,1,4,width);b(oak,i,3,0,1,1,width)
+   if(i%2===0)b(brass,i,2,0,1,.6,width+.2)
+  }
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*7,h=12+i*2
+   b(wood,x,h/2+2,0,.7,h,.7)
+   for(let j=-5;j<=5;j++)b(o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
+   b(o.base?red:0x0c8e87,x-1.6,h+2,0,4,1.8,.4)
+  }
+  if(n===3)b(0x9b4427,-7,5,0,5,4,8)
+ }))
+ const extensions=[]
+ function docks(){
+  while(extensions.length<trip.log.docks.length){
+   const {x,y:z,kind}=trip.log.docks[extensions.length]
+   extensions.push(build(scene,b=>{
+    if(kind===1)return lodge(b,x,z,5,0x337b79)
+    for(let i=-6;i<=6;i++)b(i%2?wood:oak,x,3,z+i,10,1,1)
+    for(const s of [-1,1])for(const q of [-1,1])b(dark,x+4*s,0,z+q*5,1.5,9,1.5)
+    if(kind===2){
+     for(let i=0;i<6;i++)b(i%2?red:cream,x,5+3*i,z,8-i*.8,3,8-i*.8)
+     b(brass,x,22,z,5,3,5);b(dark,x,24,z,7,1,7)
+    }
+   }))
+  }
+ }
  const seaY=seaSurface
  function draw(dir){
+  docks()
+  traffic.forEach((g,i)=>{
+   const o=fleet.ships[i]
+   g.visible=!o.base||trip.log.raids
+   g.position.set(o.x,seaY(o.x,o.y),o.y);g.rotation.set(.08*sin(t*2+i),-o.a,.06*cos(t+i),'YXZ')
+  })
   clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   camera.position.set(x,6+pitch*600,z+cos(angle)*600)

@@ -26,7 +26,16 @@ const lands=(()=>{
    origin(u,height(u,v)+.055,v,-a);owner=id
    box(tint[k],0,0,0,.098,.08,.42*w)
   }
-  if(k===1)return oldGarden({...o,kind:'Blé'},id)
+  if(k===1){
+   if(state.season!==3&&o.soil!==0)oldGarden({...o,kind:'Blé'},id)
+   for(let i=-4;i<=4;i++)for(const s of [-1,1]){
+    const u=x+i*w*.25,v=z+s*w
+    origin(u,height(u,v),v);owner=id
+    box(0x815536,0,.24,0,.28*w,.08,.065)
+    if(i%2===0)box(0x785031,0,.21,0,.08,.51,.08)
+   }
+   return
+  }
   if(k===2){
    for(const [a,b] of [[-.61,.2],[.4,.51],[0,-.55]]){
     const u=x+a*w,v=z+b*w
@@ -92,22 +101,25 @@ const lands=(()=>{
   for(const [i,o] of workers.entries()){
    if(o==='Culture'&&state.season!==3){
     const field=near(homes[i],['Cultures','Blé']).find(f=>(f.stock||0)<18&&traffic(homes[i],f))
-    if(field)field.stock=min(18,(field.stock||0)+2)
+    if(field){
+     const n=min(18-(field.stock||0),Math.floor((field.soil??100)/10),state.season===2?3:2)
+     field.stock=(field.stock||0)+n;field.soil=(field.soil??100)-10*n
+    }
    }
    if(o==='Bois'&&near(homes[i],['Forêt']).some(f=>traffic(homes[i],f)))v.wood++
   }
   v.food+=bread;v.bread=bread
   const site=sites.find(o=>o.kind==='Habitat'&&o.stage)
   if(site){
-   if(++site.stage>=3){
-    Object.assign(site,{kind:'Maison',h:2.28,w:2.85,d:2.36,roof:v.day%2,style:homes[0]?.style||'Vallon',frame:true,age:.05})
+   if(country.crew(site,homes,v)&&++site.stage>=3){
+    Object.assign(site,{kind:'Maison',h:2.28,w:2.85,d:2.36,roof:v.day%3,style:homes[0]?.style||'Vallon',frame:true,age:.05})
     delete site.stage
    }
   }else if(v.heads>=homes.length&&v.joy>=55&&v.wood>=4&&v.food>=v.heads&&sites.length<1700){
    const plot=sites.find(o=>o.kind==='Habitat'&&abs(o.x)<16&&abs(o.z)<16&&
     !sites.some(q=>['Maison','Tour','Fournil','Halle','Entrepôt','Monastère','Château','Hôtel de ville','Moulin à vent'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<1.65+max(q.w,q.d||0)*.5)&&
     [-1,1].every(s=>[-1,1].every(t=>height(o.x+s*1.32,o.z+t*1.1)>.05)))
-   if(plot){
+   if(plot&&country.crew(plot,homes,v)){
     v.wood-=4
     plot.stage=1
    }

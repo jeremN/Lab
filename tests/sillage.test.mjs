@@ -591,3 +591,17 @@ test('Le volume des gaz évolue sans modifier la simulation de vol',()=>{
  project(a,gas,hot,0,6);project(b,gas,hot,5,6)
  assert.notDeepEqual(a,b);assert.ok(gas.every(g=>g===.5))
 })
+
+test('Les équipements restent locaux et les entrées inconnues sont écartées',async()=>{
+ const {validateFacilities,localFacility}=await import('../labs/sillage/passage.js')
+ const facilities=validateFacilities({belt:'cool',ice:'shield',unknown:'cargo',yard:'bad'})
+ assert.deepEqual(facilities,{belt:'cool',ice:'shield'})
+ const p={x:2,y:2,heat:1,shield:0},port={x:0,y:0}
+ localFacility({sector:'ice',facilities},port,p,1)
+ assert.equal(p.shield,.21)
+ localFacility({sector:'belt',facilities},port,p,1)
+ assert.equal(p.heat,.76)
+ p.x=20
+ localFacility({sector:'belt',facilities},port,p,1)
+ assert.equal(p.heat,.76)
+})

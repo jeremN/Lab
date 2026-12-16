@@ -38,6 +38,7 @@ function wave(x,y){
  const shallow=max(0,1-depth(x,y))
  return max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
 }
+const fleet=fleetAtSea(snapshot)
 const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
 const ctx=voxel?null:canvas.getContext('2d')
 function seaSurface(x,y){
@@ -51,7 +52,7 @@ function resize(){
  frame=ctx.createImageData(canvas.width,canvas.height)
 }
 onresize=resize;resize()
-function aim(e){goal=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight]}
+function aim(e){const q=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight];if(!fleet.place(q))goal=q;else canvas.releasePointerCapture(e.pointerId)}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
 onkeydown=e=>{keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
@@ -99,18 +100,22 @@ function simulate(dt){
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
  const drive=steering&&(x||y||hypot(...steering)>5)?rigs[rig].speed*efficiency*(full?1:.48):0
- p.v+=(drive*(1-.38*crest)-p.v)*dt*3
+ const mass=1+p.load*.07+(rig==='galleon'?.28:0)
+ p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
+ const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
+ const slip=.09*force*p.v*sin(relative)
+ const warning=fleet.step(dt)
  function drift(o,dx,dy){
   const a=min(W-14,max(14,o.x+dx)),b=min(H-14,max(14,o.y+dy))
   if(depth(a,b)>.08||depth(a,b)>depth(o.x,o.y)){o.x=a;o.y=b}
   else if(o===p&&drive){report('Haut-fond · Change de cap');p.v*=.62}
  }
  const leeway=storm*(trip.log.crew&2?3:9)*(full?1:.4)
- drift(p,dt*(p.v*cos(p.a)+crest*6+leeway*cos(wind)),dt*(p.v*sin(p.a)+crest*2+leeway*sin(wind)))
+ drift(p,dt*(p.v*cos(p.a)+currentX-slip*sin(p.a)+crest*6+leeway*cos(wind)),dt*(p.v*sin(p.a)+currentY+slip*cos(p.a)+crest*2+leeway*sin(wind)))
  trip.step(dt)
  for(const o of crates){
   const k=wave(o.x,o.y)
-  drift(o,(k*9-1.6)*dt,(sin(t*.84+o.x)*2+k)*dt)
+  drift(o,(currentX+k*9-1.6)*dt,(currentY+sin(t*.84+o.x)*2+k)*dt)
   if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
    p.load++;report('Caisse récupérée · Retour au quai')
    o.x=200+Math.random()*230;o.y=148+Math.random()*62
@@ -119,13 +124,13 @@ function simulate(dt){
  if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
   coin+=p.load*5;report('La Crique · +'+(p.load*5)+' écus');p.load=0;delivery=false;save()
  }
- if(!trip.log.cargo&&!delivery&&p.load&&hypot(p.x-home[0],p.y-home[1])<21){
+ if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
   coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
  }
  if(p.v>4)for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t})
  trail=trail.filter(q=>t-q.t<3.6)
  $('stock').textContent=p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
- $('guide').textContent=t<until?message:storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
+ $('guide').textContent=t<until?message:warning?warning:storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
@@ -161,6 +166,10 @@ function paint(){
    rect(j<3?'#a0bd43':j<5?'#4c9933':'#176344',x+j*cos(a),y-6+j*sin(a)*.67+(j-3)**2*.27,3,2)
   }
  }
+ for(const o of fleet.ships)if(!o.base||trip.log.raids){
+  rect('#5b3727',o.x-8,o.y-2,16,5);rect(o.base?'#d12c35':'#fff4bf',o.x-4,o.y-12,9,10)
+ }
+ for(const o of trip.log.docks)rect(['#9b5424','#d9974a','#fff2c6'][o.kind],o.x-5,o.y-6,10,12)
  const [sx,sy]=trip.ports[1]
  rect('#a96138',sx-5,sy-31,10,32)
  for(const [i,[x,y]] of trip.ports.entries())if(trip.log.built&1<<i){
