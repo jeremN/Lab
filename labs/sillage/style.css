@@ -140,3 +140,7 @@ body:has(#lens[open]) #radio{visibility:hidden}
 #starChart:not([hidden]){display:flex;gap:6px;max-width:100%;overflow:auto;align-items:center;padding:5px 0}
 #starChart button{flex:none;padding:7px 10px;font-size:12px}
 #starChart button:disabled{opacity:1;color:#082338;background:#89e2eb}
+/* Let the nested scroller handle sideways swipes and the dialog handle vertical ones. */
+#map #starChart,#map #starChart button{touch-action:pan-x pan-y}
+#map #starChart{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-color:#80cee4 #0a1c30}
+#map #starChart button{min-height:44px}
