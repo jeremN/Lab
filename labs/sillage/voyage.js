@@ -4,7 +4,7 @@ import {prepareLeg,legStep} from './odyssey.js'
 import {cometField,cometY,jetAngle} from './comets.js'
 import {random} from './render.js'
 
-export const sectors={binary:'Sœurs de Kalde',pulsar:'Phare de Nox',belt:'Anneau de cuivre',nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier naval',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
+export const sectors={binary:'Sœurs de Kalde',pulsar:'Phare de Nox',belt:'Anneau de cuivre',nebula:'Dentelles de Myr',giant:'Anneaux de Sève',orbit:'Orbite de Lys',flare:'Couronne solaire',well:'Puits de Janus',ice:'Anneau de glace',yard:'Chantier Atlas',moon:'Ombre de Nacre',wreck:'Cimetière de Vesta',comet:'Pluie de comètes',relay:'Relais du Voile'}
 export const phenomena={
   binary:'Deux soleils dévient la trajectoire selon leur phase orbitale.',
   pulsar:'Le faisceau tournant chauffe la coque. Favorise le bouclier.',
@@ -80,6 +80,9 @@ export function voyage(world,options){
   const science=sector==='comet'&&job==='corvette'
   const count=science?1:job==='tanker'?0:job?3:marks
   const port={port:true,x:sector==='moon'?5:10,y:1,vx:0,vy:0}
+  const atlas=options.space&&sector==='yard'&&!options.chapter&&!options.contract
+  const freighter=atlas?{freight:true,x:-5,y:3,vx:0,vy:0}:null
+  const epoch=options.elapsed||0
   const targets=Array.from({length:count},(_,i)=>({
     x:-7+(port.x+5)*(i+1)/(count+1),y:(i%2?5:0)+rand()*1.4,vx:0,vy:0
   }))
@@ -94,7 +97,8 @@ export function voyage(world,options){
   const convoy=options.chapter==='convoy'||job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
   const {objects,contacts,advance}=frontier(sector,seed,science)
   const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
-    get next(){return targets[this.index]},update,steer,impact}
+    freighter,collect:atlas&&!options.atlasSkip&&!options.atlasStage&&!options.cargo&&options.delivery!==sector,
+    get next(){return this.collect?freighter:targets[this.index]},update,steer,impact}
   if(sector==='nebula'){
     route.cloud=nebulaFlow(112)
     route.cloudTick=0
@@ -109,6 +113,8 @@ export function voyage(world,options){
     o.x=Math.cos(a)*r;o.y=Math.sin(a)*r
     if(sector==='ice'||sector==='giant'||sector==='belt'){o.vx=-Math.sin(a)*.38;o.vy=Math.cos(a)*.38;o.rate=.13}
     if(options.space&&Math.abs(o.y)<5)o.y=o.y>0?7:-7
+    // Keep Atlas and its approach lanes free of large foreground rocks.
+    if(atlas&&Math.hypot(o.x-port.x,o.y-(port.y-14.25))<13+o.r)continue
     rocks.push(o)
   }
   Object.assign(p,{vx:0,vy:0,a:0})
@@ -174,7 +180,14 @@ export function voyage(world,options){
         q.x=o.x-.85;q.y=o.y+2.35;q.vy=o.vy
       }
     }
-    port.y=1+2*Math.sin(time*.39);port.vy=.78*Math.cos(time*.39)
+    if(atlas){
+      // Service collar travels with the carrier. Guide matches both velocity components.
+      const t=epoch+time
+      freighter.x=-5+2.6*Math.sin(t*.18);freighter.vx=.468*Math.cos(t*.18)
+      freighter.y=3+.65*Math.sin(t*.31);freighter.vy=.2015*Math.cos(t*.31)
+    }else{
+      port.y=1+2*Math.sin(time*.39);port.vy=.78*Math.cos(time*.39)
+    }
     civilTraffic(route,time)
     if(convoy){
       const a=Math.atan2(p.y-convoy.y,p.x-convoy.x)
@@ -205,6 +218,13 @@ export function voyage(world,options){
     }
     route.relative=Math.hypot(p.vx-t.vx,p.vy-t.vy)
     if(route.done)return
+    if(t.freight){
+      route.hold=distance(p,t)<1.45&&route.relative<.95?route.hold+dt:0
+      if(route.hold>=1.5){
+        route.hold=0;route.collect=false;route.loaded=true
+      }
+      return
+    }
     if(t.sample){
       // Three seconds of cumulative exposure in the sampling zone.
       if(t.y< -20){route.failed='Comète hors de portée';return}

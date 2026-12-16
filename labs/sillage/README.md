@@ -1,4 +1,4 @@
-# Sillage 5.1 · Duel et traversées
+# Sillage 5.2 · Duel et traversées
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
@@ -147,10 +147,20 @@ Le hangar charge Three.js à la demande et utilise WebGL 2. La vue de vol conser
 
 ## 5.1 · Chantier Atlas
 
-[Observer le chantier](index.html#chantier) ou choisir « Chantier Atlas » dans le menu d’éclairage du hangar. La station de 1,2 km de diamètre tourne derrière la coque. Un portique se déplace le long d’un cargo de 400 m. Les dimensions du décor restent exprimées en mètres quand on change de vaisseau. Ces deux éléments font partie du décor du hangar.
+[Observer le chantier](index.html#chantier) ou choisir « Chantier Atlas » dans le menu d’éclairage du hangar. La station de 1,2 km de diamètre tourne derrière la coque. Un portique se déplace le long d’un cargo de 400 m. Les dimensions du décor restent exprimées en mètres quand on change de vaisseau. La version 5.2 les rend également accessibles en exploration.
 
 Dans la cale orbitale, « Amarrer » engage les supports et réduit la lueur des moteurs. « Larguer » libère le vaisseau. Ces commandes servent à l’inspection. L’amarrage en vol conserve ses règles habituelles.
 
 « Activité » suspend les drones, les hublots animés et le chantier. Les animations d’ambiance démarrent en pause si la réduction des mouvements est activée dans le système.
 
 En vol, la lumière réfléchie varie avec l’éclairement du secteur et les éclipses. L’expansion du panache dépend de la poussée vers l’avant et du niveau graphique.
+
+## 5.2 · Escale à Atlas
+
+[Préparer le vol](./index.html#escale), puis choisir « Décoller ». Dans une exploration en cours, ouvre la carte avec le bandeau de vol, sélectionne « Chantier Atlas » et traverse les portes indiquées.
+
+- Maintiens **Guide** ou **G** pour rejoindre le cargo de 400 m. En pilotage manuel, reste dans le cercle doré pendant 1,5 s avec une vitesse relative sous 0,95 u/s.
+- Une fois le conteneur chargé, maintiens la commande jusqu’au quai de la station rotative de 1,2 km. La livraison rapporte un point de Ligue par exploration. Le chargement et la livraison sont sauvegardés.
+- Pour rejoindre directement le quai avant le chargement, ouvre la carte et choisis « Viser directement le quai Atlas ». Tu peux y réactiver le rendez-vous tant que la livraison reste disponible.
+
+Le cargo et l’anneau reprennent la géométrie du hangar. Ils se trouvent sous le plan de vol. Tu peux les survoler librement et rejoindre leurs points de service. Le pilote conserve son propre vaisseau.

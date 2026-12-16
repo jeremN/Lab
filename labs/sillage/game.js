@@ -3,7 +3,7 @@ import {catalog,yards} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
+import {atlasCall,localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
 import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
@@ -596,6 +596,8 @@ function step(dt){
     }
     if(trip.space&&!r.failed){
       dispatch(r,p,dt)
+      const reportAtlas=atlasCall(trip,r)
+      if(reportAtlas){radio(reportAtlas);storeSpace()}
       if(Math.abs(p.x)>19&&Math.abs(p.y)<4){
         trip=crossing(trip,Math.sign(p.x),p)
         if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
@@ -612,7 +614,7 @@ function step(dt){
           if(trip.cargo){
             trip.industry+=trip.cargo;trip.cargo=0
             radio('Minerai livré · Extension de station '+trip.industry)
-          }else radio(portCall(trip))
+          }else if(!reportAtlas||trip.delivery===trip.sector)radio(portCall(trip))
           storeSpace()
         }
         r.done=false;r.docked=true
@@ -887,6 +889,32 @@ function drawFrontier(r){
     }
   }
 }
+let carrier,habitat,ringDetail
+function drawAtlas(r){
+  const high=quality>.75&&!modest
+  if(!habitat||ringDetail!==high){
+    ringDetail=high;habitat=ship([],false,high,'wheel')
+  }
+  carrier??=ship([],false,false,'freight')
+  const q=r.freighter,t=trip.elapsed
+  // At this orbital depth one flight unit represents 50 metres.
+  const x=X(q.x),y=Y(q.y-3.75)
+  model(habitat,X(r.port.x),Y(r.port.y-14.25),t*.013,scale*6,w,h,.57)
+  model(carrier,x,y,0,scale*6,w,h)
+  glow(x-scale*4,y,scale*.56,'#86ddff')
+  if(!photo){
+    ctx.save()
+    ctx.textAlign='center';ctx.font='bold 11px system-ui'
+    ctx.shadowColor='#030916';ctx.shadowBlur=5;ctx.fillStyle='#ffe0ab'
+    ctx.fillText('CARGO · 400 m',x,y-scale*1.14)
+    ctx.fillText('ATLAS · 1,2 km',X(r.port.x),Y(r.port.y-14.25)-scale*1.34)
+    if(r.collect){
+      line(x,y+.9*scale,x,Y(q.y)-scale*1.45,'#ffc58688',1)
+      ring(x,Y(q.y),scale*1.45,0,tau,'#ffd18c',2)
+    }
+    ctx.restore()
+  }
+}
 function drawRoute(r,p){
   drawFrontier(r)
   if(r.ore&&!r.ore.depleted){
@@ -941,7 +969,7 @@ function drawRoute(r,p){
       const dest=neighbour(trip,side)
       ctx.save();ctx.fillStyle='#b9f4ff';ctx.font='bold 12px monospace'
       ctx.textAlign=side===1?'right':'left'
-      ctx.fillText(sectors[dest],x-side*8,Y(-3))
+      ctx.fillText(sectors[dest],x-side*8,Y(r.freighter&&side===1?3:-3))
       ctx.restore()
     }
     line(x,Y(-4),x,Y(4),'#9ffcff88',3)
@@ -963,7 +991,8 @@ function drawRoute(r,p){
   if(r.sheltered&&!photo)ring(X(p.x),Y(p.y),scale*2.7,0,tau,'#68ffd7',1)
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
-  model(station,sx,sy,0,scale*1.6,w,h)
+  if(r.freighter)drawAtlas(r)
+  else model(station,sx,sy,0,scale*1.6,w,h)
   const facility=trip?.facilities?.[r.sector]
   if(facility){
     for(const side of [-1,1]){
@@ -981,7 +1010,7 @@ function drawRoute(r,p){
   if(lock>0){
     for(const side of [-1,1]){
       const x=sx+side*scale*(2.5-lock*.86)
-      model(station,x,Y(port.y),Math.PI/2,scale*.86,w,h)
+      model(station,x,Y(port.y),Math.PI/2,scale*(r.freighter?.49:.86),w,h)
       for(let j=-3;j<=3;j++)glow(x,Y(port.y)+j*scale*.41,scale*.16,r.docked?'#87ffbf':'#f8b96a')
     }
   }
@@ -992,7 +1021,7 @@ function drawRoute(r,p){
     glow(x,y,scale*.29,'#80e5ff')
   }
   for(const side of [-1,1]){
-    if(r.sector==='yard'||r.chapter==='evac'){
+    if(!r.freighter&&(r.sector==='yard'||r.chapter==='evac')){
       model(station,sx+scale*side*2.9,sy,.5*Math.PI,scale*.93,w,h)
       line(sx,sy,sx+scale*side*2.9,sy,'#7896aa',3)
     }
@@ -1021,7 +1050,7 @@ function drawRoute(r,p){
   }
   if(photo||r.docked)return
   const x=X(t.x),y=Y(t.y)
-  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.sample?3:.65)),'#7fffd5',4)
+  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
   if(t.port&&Math.hypot(p.x-t.x,p.y-t.y)<1.55)return
   const tx=Math.max(26,Math.min(w-26,x)),ty=Math.max(h<550?82:130,Math.min(h-100,y))
   ctx.save()
@@ -1034,14 +1063,16 @@ function drawRoute(r,p){
   if(t.sample&&Math.hypot(X(p.x)-tx,Y(p.y)-ty)<1.6*scale){
     ctx.shadowColor="#00151e";ctx.shadowBlur=4
     ctx.fillText("ÉOS",Math.min(w-26,tx+1.6*scale),ty-10)
-  }else ctx.fillText(t.port?'QUAI':t.sample?'ÉOS':String(r.index+1),tx,ty-10)
+  }else ctx.fillText(t.freight?'CARGO':t.port?(r.freighter?'ATLAS':'QUAI'):t.sample?'ÉOS':String(r.index+1),tx,ty-10)
   ctx.restore()
 }
 function routeStatus(r){
   if(trip.space){
     const i=passages.indexOf(r.sector),n=passages.length
     const turn=nextHeading(trip)
-    if(turn)return (turn<0?'‹ ':'› ')+sectors[trip.course||trip.delivery]+' · '+(turn<0?'Gauche':'Droite')
+    if(turn&&(trip.course||!r.freighter||!r.collect&&trip.atlasStage!==1))return (turn<0?'‹ ':'› ')+sectors[trip.course||trip.delivery]+' · '+(turn<0?'Gauche':'Droite')
+    if(r.collect)return 'Cargo · '+(r.hold?Math.floor(r.hold/1.5*100)+' %':touch?'Guide':'Maintiens G')
+    if(r.freighter&&trip.atlasStage===1)return 'Livrer à Atlas · '+(touch?'Guide':'Maintiens G')
     if(trip.cargo)return 'Minerai × '+trip.cargo+' · Guide'
     if(r.docked)return 'Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+' · '+trip.visited.length+'/'+n
     if(trip.delivery)return 'Fret · '+sectors[trip.delivery]+(trip.delivery===r.sector?' · Guide':'')
@@ -1067,18 +1098,21 @@ function render(dt){
   const focus=world.route?.next||b
   const motion=trip&&!reducedMotion.matches&&!photo
   const dock=motion?approach(world.route,p):0
+  const atlasView=motion&&world.route.freighter&&!world.route.collect?Math.max(0,1-Math.hypot(p.x-10,p.y-1)/15):0
   const burst=motion&&trip.space?gateMotion(p,world.time,entryDirection):0
   const lead=trip?Math.min(.34,2/Math.max(1,Math.hypot(p.vx,p.vy))):0
   const weight=trip?(1-Math.abs(burst))*Math.min(.26,3/Math.max(1,Math.hypot(focus.x-p.x,focus.y-p.y))):.5
   cx+=(p.x+p.vx*lead+(focus.x-p.x)*weight-cx)*f;cy+=(p.y+p.vy*lead+(focus.y-p.y)*weight-cy)*f
   if(trip){
     cx=p.x+Math.max(-3,Math.min(3,cx-p.x))
-    cy-=dock*f*1.25
-    cy=p.y+Math.max(-3,Math.min(3,cy-p.y))
+    cy-=(dock*1.25+atlasView*5.65)*f
+    cy=p.y+Math.max(world.route.freighter?-7:-3,Math.min(3,cy-p.y))
   }
   top=h*(menu?(h<550?.32:.37):touch?.45:.5)
   const target=world.route?.next.sample&&cinematic()?Math.min(w/10,h/10):trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
-  scale+=(target*(1+(h<550?.20:.48)*dock-.14*Math.abs(burst))-scale)*f
+  const flightScale=target*(1+(h<550?.20:.48)*dock-.14*Math.abs(burst))
+  const wide=Math.min(w/27,h/(w>h?46:39))
+  scale+=(flightScale+(wide-flightScale)*atlasView-scale)*f
   ctx.clearRect(0,0,w,h)
   if(!$('settings').hidden){
     if(viewer){
@@ -1296,6 +1330,13 @@ requestAnimationFrame(frame)
 function openGalaxy(){
   if(!trip?.space||mode!=='run'||photo)return
   screen('pause')
+  const r=world.route,selector=$('atlasTarget')
+  selector.hidden=!r.freighter||!!trip.atlasStage
+  selector.textContent=r.collect?'Viser directement le quai Atlas':'Récupérer le conteneur du cargo'
+  selector.onclick=()=>{
+    r.collect=!r.collect;trip.atlasSkip=!r.collect;r.hold=0;r.docked=false
+    trip.course=null;storeSpace();$('galaxy').close()
+  }
   const current=trip.facilities[trip.sector]
   if(current)$('facility').value=current
   $('installed').textContent=(current?'En service · '+$('facility').selectedOptions[0].text:'Aucune installation locale')+' · '+Object.keys(trip.facilities).length+' stations équipées'
@@ -1303,6 +1344,7 @@ function openGalaxy(){
   map.replaceChildren()
   $('manifest').textContent=trip.visited.length+(trip.visited.length===1?' secteur visité':' secteurs visités')+' · Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+
     (trip.commerce?' · Modules '+trip.industry+'/3 · ◆ gisement · ▸ cargo':'')
+  if(trip.atlasStage)$('manifest').textContent+=trip.atlasStage===1?' · Conteneur pour Atlas':' · Atlas livré ✓'
   const galaxy=$('orbitMap'),nodes=list.map((id,i)=>{
     const a=tau*i/list.length-1.57,f=1+.09*Math.sin(i*17+trip.seed)
     return [180+144*f*Math.cos(a),88+66*f*Math.sin(a)]

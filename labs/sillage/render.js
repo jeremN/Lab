@@ -1,3 +1,4 @@
+import {atlasParts} from './orbital.js'
 import {architecture,catalog,yards} from './architecture.js'
 import {shipyard} from './shipyard.js'
 // Shared material shader. Local coordinates keep surface detail anchored to the model.
@@ -155,7 +156,7 @@ export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false,damage=0,fault=nul
   const a=group.data
   a[i]=x*2/w-1;a[i+1]=1-y*2/h;a[i+2]=2*r/w;a[i+3]=2*r/h
   a[i+4]=Math.cos(angle);a[i+5]=Math.sin(angle);a[i+6]=Math.cos(tilt);a[i+7]=Math.sin(tilt)
-  a[i+8]=Math.cos(tilt-.57);a[i+9]=Math.sin(tilt-.57);a[i+10]=.6-y*.54/.84/(3*h);a[i+11]=damage>0?-(Math.min(.99,damage)+(fault==="bow"?1:fault==="engine"?2:0)):+ice
+  a[i+8]=Math.cos(tilt-.57);a[i+9]=Math.sin(tilt-.57);a[i+10]=mesh.layer??(.6-y*.54/.84/(3*h));a[i+11]=damage>0?-(Math.min(.99,damage)+(fault==="bow"?1:fault==="engine"?2:0)):+ice
 }
 function pack(light,quality){
   let base=0
@@ -384,6 +385,21 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       const j=(i+1)%a.length
       face([a[i],b[i],b[j],a[j]],color)
     }
+  }
+  if(Object.hasOwn(atlasParts,kind)){
+    // Flat normals on the six sides. One indexed batch per moving assembly.
+    atlasParts[kind]((x,y,z,w,h,d,color,angle=0,lit=false)=>{
+      const c=Math.cos(angle),s=Math.sin(angle),rgb=tint(color)
+      if(lit)rgb.push(1)
+      const corners=Array.from({length:8},(_,i)=>{
+        const u=(i&1?w:-w)*.5,v=(i&2?h:-h)*.5
+        return [(x+u*c-v*s)/300,(y+u*s+v*c)/300,(z+(i&4?d:-d)*.5)/300]
+      })
+      const bottom=[0,2,3,1].map(i=>corners[i]),top=[4,6,7,5].map(i=>corners[i])
+      face(bottom,rgb);skin(bottom,top,rgb);face(top.reverse(),rgb)
+    },!detail)
+    // The orbital plane sits below the player's flight corridor.
+    return {points:new Float32Array(vertices),faces:new Uint32Array(indices),layer:kind==='wheel'?.797:.76}
   }
   function hardLoft(y,z,frames,color){
     const [x0,w0,h0]=frames[0],last=frames.at(-1)

@@ -1,8 +1,73 @@
+const shadow=0x202c38,rib=0x586776,ceramic=0xbfc6bf,rust=0xb35127,warm=0xffd69a,ice=0x99deff
+// The hangar and flight renderers consume the same dimensions in metres.
+export const atlasParts={
+ wheel(b,mobile){
+   const n=mobile?48:96
+   for(let i=0;i<n;i++){
+    const a=2*Math.PI*i/n
+    const arc=(r,z,w,h,d,c,l=false)=>b(r*Math.cos(a),r*Math.sin(a),z,w,h,d,c,a,l)
+    const step=2*Math.PI/n
+    arc(571,0,56,577*step,68,i%6?rib:rust)
+    arc(571,39,42,540*step,15,i%3?ceramic:shadow)
+    arc(572,48,13,551*step,6,shadow)
+    for(let j=0;j<4;j++){
+     const t=a+step*(j-1.5)/4
+     if((i*3+j)%7)b(572*Math.cos(t),572*Math.sin(t),52,5,step*92,3,(i+j)%3?warm:ice,t,true)
+    }
+    arc(524,1,13,530*step,84,shadow)
+    arc(256,0,26,258*step,68,rib)
+    arc(256,36,9,230*step,6,ice,true)
+    if(i%(n/8)===0){
+     arc(291,0,511,36,40,shadow)
+     arc(389,22,247,18,16,ceramic)
+     arc(517,0,59,94,105,rust)
+     arc(515,55,18,64,5,warm,true)
+    }
+   }
+   for(let j=0;j<8;j++)b(0,0,0,194,81,226,rib,j*Math.PI/8)
+   b(0,0,118,131,131,23,rust)
+   b(0,0,133,98,98,12,shadow)
+ },
+ slip(b){
+   for(const y of [-65,65]){
+    b(0,y,0,636,19,66,shadow)
+    for(let i=-5;i<=5;i++){
+     b(55*i,y,22,52,22,36,rib)
+     b(55*i,y,41,38,3,3,ice,0,true)
+     b(55*i+23,y,0,6,37,106,rust)
+    }
+   }
+   for(const x of [-306,306])b(x,0,-27,23,163,32,ceramic)
+ },
+ crane(b){
+   b(0,0,63,12,168,12,rust)
+   b(0,0,72,23,39,11,shadow)
+   b(0,0,79,14,9,4,warm,0,true)
+ },
+ freight(b){
+   b(0,0,0,380,34,41,shadow)
+   for(let j=0;j<10;j++){
+    const x=-130+j*29
+    b(x,0,0,28,63,64,rib)
+    for(let k=-1;k<=1;k++){
+     b(x,k*19,0,25,17,72,[rust,ceramic,shadow,rib][(j+4+k)%4])
+     b(x-9,k*19,37,2,14,2,rib)
+    }
+   }
+   b(175,0,0,50,52,57,ceramic)
+   b(176,27,0,22,30,43,shadow)
+   b(176,36,23,16,4,4,warm,0,true)
+   for(const s of [-1,1]){
+    b(-170,20*s,0,46,33,52,rust)
+    b(-186,20*s,0,28,22,37,shadow)
+    b(-199,20*s,0,4,16,29,ice,0,true)
+   }
+ }
+}
 // Batch structural members separately from luminous ports, even on moving parts.
 export function orbitalWorks(T,world,cube,mobile){
  const steel=new T.MeshStandardMaterial({roughness:.48,metalness:.45})
  const lit=new T.MeshBasicMaterial({toneMapped:false})
- const shadow=0x202c38,rib=0x586776,ceramic=0xbfc6bf,rust=0xb35127,warm=0xffd69a,ice=0x99deff
  function assembly(parent,build){
   const node=new T.Group(),part=new T.Object3D(),sets=[[],[]]
   parent.add(node)
@@ -45,70 +110,12 @@ export function orbitalWorks(T,world,cube,mobile){
  let wheel,freight,crane,slip
  function construct(){
   // Everything in the exterior set is measured in metres.
-  wheel=assembly(yard,b=>{
-   const n=mobile?48:96
-   for(let i=0;i<n;i++){
-    const a=2*Math.PI*i/n
-    const arc=(r,z,w,h,d,c,l=false)=>b(r*Math.cos(a),r*Math.sin(a),z,w,h,d,c,a,l)
-    const step=2*Math.PI/n
-    arc(571,0,56,577*step,68,i%6?rib:rust)
-    arc(571,39,42,540*step,15,i%3?ceramic:shadow)
-    arc(572,48,13,551*step,6,shadow)
-    for(let j=0;j<4;j++){
-     const t=a+step*(j-1.5)/4
-     if((i*3+j)%7)b(572*Math.cos(t),572*Math.sin(t),52,5,step*92,3,(i+j)%3?warm:ice,t,true)
-    }
-    arc(524,1,13,530*step,84,shadow)
-    arc(256,0,26,258*step,68,rib)
-    arc(256,36,9,230*step,6,ice,true)
-    if(i%(n/8)===0){
-     arc(291,0,511,36,40,shadow)
-     arc(389,22,247,18,16,ceramic)
-     arc(517,0,59,94,105,rust)
-     arc(515,55,18,64,5,warm,true)
-    }
-   }
-   for(let j=0;j<8;j++)b(0,0,0,194,81,226,rib,j*Math.PI/8)
-   b(0,0,118,131,131,23,rust)
-   b(0,0,133,98,98,12,shadow)
-  })
+  wheel=assembly(yard,b=>atlasParts.wheel(b,mobile))
   wheel.rotation.y=.46
-  slip=assembly(yard,b=>{
-   for(const y of [-65,65]){
-    b(0,y,0,636,19,66,shadow)
-    for(let i=-5;i<=5;i++){
-     b(55*i,y,22,52,22,36,rib)
-     b(55*i,y,41,38,3,3,ice,0,true)
-     b(55*i+23,y,0,6,37,106,rust)
-    }
-   }
-   for(const x of [-306,306])b(x,0,-27,23,163,32,ceramic)
-  })
+  slip=assembly(yard,atlasParts.slip)
   slip.rotation.y=-.37
-  crane=assembly(slip,b=>{
-   b(0,0,63,12,168,12,rust)
-   b(0,0,72,23,39,11,shadow)
-   b(0,0,79,14,9,4,warm,0,true)
-  })
-  freight=assembly(slip,b=>{
-   b(0,0,0,380,34,41,shadow)
-   for(let j=0;j<10;j++){
-    const x=-130+j*29
-    b(x,0,0,28,63,64,rib)
-    for(let k=-1;k<=1;k++){
-     b(x,k*19,0,25,17,72,[rust,ceramic,shadow,rib][(j+4+k)%4])
-     b(x-9,k*19,37,2,14,2,rib)
-    }
-   }
-   b(175,0,0,50,52,57,ceramic)
-   b(176,27,0,22,30,43,shadow)
-   b(176,36,23,16,4,4,warm,0,true)
-   for(const s of [-1,1]){
-    b(-170,20*s,0,46,33,52,rust)
-    b(-186,20*s,0,28,22,37,shadow)
-    b(-199,20*s,0,4,16,29,ice,0,true)
-   }
-  })
+  crane=assembly(slip,atlasParts.crane)
+  freight=assembly(slip,atlasParts.freight)
  }
  return (mode,t,lock,length,aspect)=>{
   bay.visible=mode===0;yard.visible=mode===3

@@ -51,10 +51,10 @@ export function crossing(options,direction,p){
 }
 export function resumeSpace(){
   try{
-    const {facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
+    const {atlasSkip,atlasStage,facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
       ['frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply'].includes(kind)&&Number.isInteger(seed))
-      return {facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
+      return {atlasSkip:atlasSkip===true,atlasStage:atlasStage===1||atlasStage===2?atlasStage:0,facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
        elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0,
        mined:Array.isArray(mined)?mined.filter(x=>passages.includes(x)):[],
        cargo:Number.isInteger(cargo)&&cargo>=0&&cargo<=3?cargo:0,
@@ -84,6 +84,21 @@ export function circuit(seed){
 export function neighbour(plan,direction){
  const list=circuit(plan.seed)
  return list[(list.indexOf(plan.sector)+direction+list.length)%list.length]
+}
+export function atlasCall(plan,route){
+ if(!route.freighter)return
+ if(route.loaded){
+  route.loaded=false
+  if(!plan.atlasStage){
+   plan.atlasStage=1
+   return 'Cargo · Conteneur arrimé · Maintiens Guide pour rejoindre Atlas'
+  }
+ }
+ if(route.done&&plan.atlasStage===1){
+  plan.atlasStage=2
+  plan.guilds[0]++
+  return 'Atlas · Conteneur livré · Ligue +1'
+ }
 }
 export function portCall(plan){
  const rep=plan.guilds??=[0,0]

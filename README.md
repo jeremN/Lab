@@ -12,7 +12,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 [Faubourgs](labs/faubourgs/index.html) 2.5 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage](labs/sillage/README.md) 5.1 propose [le chantier Atlas](labs/sillage/index.html#chantier), [un hangar 3D et 45 variantes de coques](labs/sillage/index.html#hangar), un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
+[Sillage](labs/sillage/README.md) 5.2 propose [une livraison au chantier Atlas](labs/sillage/index.html#escale), [un hangar 3D et 45 variantes de coques](labs/sillage/index.html#hangar), un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 

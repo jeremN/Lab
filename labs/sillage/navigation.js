@@ -72,7 +72,9 @@ export function navigation($,depart,home,review){
       $('starChart').children[Math.floor(path.length/2)].scrollIntoView({block:'nearest',inline:'center'})
       plan.marks=0;plan.flight='inertia';$('motor').value='inertia'
       plan.visited=[plan.sector]
-      $('brief').textContent='Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
+      $('brief').textContent=plan.sector==='yard'?
+       'Maintiens Guide ou G pour prendre un conteneur au cargo de 400 m, puis livre-le à la station Atlas de 1,2 km. La carte permet de rejoindre directement le quai.':
+       'Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
     }
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
@@ -168,6 +170,7 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
+  if(location.hash==='#escale')open(false,{...chart({sector:'yard'}),space:true})
   if(location.hash==='#routes')open(false,{...chart({sector:'belt'}),space:true,commerce:true})
   if(location.hash==='#atlas')open(false,{...chart({sector:'binary'}),space:true})
   if(location.hash==='#eos'){

@@ -621,3 +621,51 @@ test('Les neuf coques ont cinq constructions compatibles avec le moteur de vol',
   assert.equal(counts.size,5)
  }
 })
+
+import {atlasCall} from '../labs/sillage/passage.js'
+test('Atlas · le guide suit le cargo puis livre une seule fois après la reprise',()=>{
+ for(const kind of ['frigate','tanker','courier','flagship','supply','survey','miner','salvager','corvette']){
+  const plan={sector:'yard',space:true,marks:0,guilds:[0,0],elapsed:43}
+  const start=()=>duel(721,0,()=>{},'inertia',kind,plan)
+  const run=g=>{
+   for(let i=0;i<2400;i++){
+    g.step({...idle,guide:true},tick)
+    if(atlasCall(plan,g.route))return
+   }
+   assert.fail(kind)
+  }
+  const first=start()
+  assert.equal(first.route.next,first.route.freighter)
+  run(first)
+  assert.equal(plan.atlasStage,1)
+  assert.equal(first.route.next,first.route.port)
+  const resumed=start()
+  assert.equal(resumed.route.next,resumed.route.port)
+  run(resumed)
+  assert.equal(resumed.route.done,true)
+  assert.equal(plan.atlasStage,2)
+  assert.equal(atlasCall(plan,resumed.route),undefined)
+  assert.deepEqual(plan.guilds,[1,0])
+ }
+})
+test('Atlas · le quai direct reste accessible et les contrats sont préservés',()=>{
+ const start=opts=>duel(721,0,()=>{},'inertia','frigate',{sector:'yard',marks:0,...opts}).route
+ for(const opts of [{space:true,cargo:1},{space:true,delivery:'yard'},{space:true,atlasStage:2}]){
+  const r=start(opts)
+  assert.equal(r.next,r.port)
+ }
+ assert.equal(start({contract:true}).freighter,null)
+ assert.equal(start({space:true,sector:'ice'}).freighter,null)
+})
+test('Atlas · géométrie des deux niveaux de détail et proportions en vol',()=>{
+ for(const high of [false,true]){
+  const extent=kind=>{
+   const {points,faces}=ship([],false,high,kind)
+   let radius=0
+   for(let i=0;i<points.length;i+=10)radius=Math.max(radius,Math.abs(points[i]))
+   assert.ok(faces.every(i=>i<points.length/10))
+   return radius
+  }
+  assert.ok(Math.abs(extent('wheel')/extent('freight')-3)<.05)
+ }
+})
