@@ -56,6 +56,8 @@ export function navigation($,depart,home,review){
     $('resumeSpace').hidden=plan.contract||!resumeSpace()
     $('marksOption').hidden=plan.contract||plan.space
     $('motor').disabled=plan.space
+    $('commerceOption').hidden=!plan.space
+    plan.commerce=plan.space&&$('commerce').checked
     $('starChart').hidden=!plan.space
     if(plan.space){
       const path=circuit(plan.seed),i=path.indexOf(plan.sector)
@@ -78,6 +80,7 @@ export function navigation($,depart,home,review){
   }
   function open(contract,preset=chart()){
     $('space').checked=!!preset.space
+    $('commerce').checked=!!preset.commerce
     arrived=false
     plan={contract,path:[],damage:0}
     $('vessel').value=contract?'tanker':$('hull').value
@@ -165,6 +168,7 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
+  if(location.hash==='#routes')open(false,{...chart({sector:'belt'}),space:true,commerce:true})
   if(location.hash==='#atlas')open(false,{...chart({sector:'binary'}),space:true})
   if(location.hash==='#eos'){
     open(true,chart({sector:'comet'}))

@@ -4,13 +4,20 @@ const {sin,cos,hypot,floor,max,min,round}=Math,W=600,H=400,bed=new Float32Array(
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
+const rigs={
+ sloop:{turn:6.4,speed:49,capacity:0,length:.76,width:.78},
+ brig:{turn:4.4,speed:42,capacity:1,length:1,width:1},
+ galleon:{turn:2.86,speed:36,capacity:3,length:1.2,width:1.17}
+}
+let rig='brig',wind=.38,force=1,trim=0,efficiency=1
+const capacity=()=>level+rigs[rig].capacity
 let delivery=false
 const keys=new Set(),saveKey='havres-1'
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
- if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){coin=s.coin;level=s.level}
+ if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level}))}catch{}}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig}))}catch{}}
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  let h=-1.42+.18*sin(y*.07+x*.03)+.14*cos(x*.08)
@@ -28,6 +35,10 @@ function wave(x,y){
 }
 const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
 const ctx=voxel?null:canvas.getContext('2d')
+function seaSurface(x,y){
+ const d=min(1,max(0,depth(x,y)/.48))
+ return tide()*6.5+d*d*(3-2*d)*(2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
+}
 function resize(){
  if(voxel)return voxel.resize()
  const k=max(2,min(innerWidth/255,innerHeight/185))
@@ -42,8 +53,18 @@ onkeydown=e=>{keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
 onkeyup=e=>keys.delete(e.key);onblur=()=>keys.clear()
 $('sail').onclick=()=>{full=!full;$('sail').textContent=full?'Réduire la voile':'Hisser la voile'}
 function report(text){message=text;until=t+3}
+$('breeze').onclick=()=>$('quay').click()
+$('boat').value=rig
+$('boat').onchange=e=>{
+ if(p.load>level+rigs[e.target.value].capacity){e.target.value=rig;$('balance').textContent='Livre les caisses avant de choisir une cale plus petite.';return}
+ rig=e.target.value;save();balance()
+}
+$('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
+function balance(){
+ $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Capacité '+capacity()+' caisses'
+}
 $('quay').onclick=()=>{
- $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Capacité '+(level+1)+' caisses'
+ balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
  $('build').disabled=level===5||coin<level*4
  $('trade').disabled=level<2
@@ -59,10 +80,17 @@ function simulate(dt){
  const steering=x||y?[x,y]:goal&&[goal[0]-p.x,goal[1]-p.y]
  if(steering){
   const turn=Math.atan2(steering[1],steering[0])-p.a
-  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*4.4)
+  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn)
  }
  const crest=wave(p.x,p.y),d=depth(p.x,p.y)
- const drive=steering&&(x||y||hypot(...steering)>5)?(full?42:19):0
+ wind=.38+sin(t*.084)*1.58+.35*sin(t*.23)
+ force=.91+.16*sin(.36*t)+.06*cos(.94*t)
+ const relative=wind-p.a,ideal=.95*sin(relative)
+ trim+=(( $('autoTrim').checked?ideal:Number($('trim').value)*Math.PI/180)-trim)*min(1,dt*4)
+ efficiency=(.37+.63*(.5+.5*cos(relative))**.45)*(.33+.67*max(0,cos(trim-ideal)))*force
+ $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
+ $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
+ const drive=steering&&(x||y||hypot(...steering)>5)?rigs[rig].speed*efficiency*(full?1:.48):0
  p.v+=(drive*(1-.38*crest)-p.v)*dt*3
  function drift(o,dx,dy){
   const a=min(W-14,max(14,o.x+dx)),b=min(H-14,max(14,o.y+dy))
@@ -73,7 +101,7 @@ function simulate(dt){
  for(const o of crates){
   const k=wave(o.x,o.y)
   drift(o,(k*9-1.6)*dt,(sin(t*.84+o.x)*2+k)*dt)
-  if(hypot(p.x-o.x,p.y-o.y)<15&&p.load<level+1){
+  if(hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
    p.load++;report('Caisse récupérée · Retour au quai')
    o.x=200+Math.random()*230;o.y=148+Math.random()*62
   }
@@ -84,9 +112,9 @@ function simulate(dt){
  if(!delivery&&p.load&&hypot(p.x-home[0],p.y-home[1])<21){
   coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
  }
- if(p.v>4)for(const s of [-1,1])trail.push({x:p.x-12*cos(p.a),y:p.y-12*sin(p.a),a:p.a+s*1.85,t})
- trail=trail.filter(q=>t-q.t<1.6)
- $('stock').textContent=p.load+'/'+(level+1)+' caisses · '+coin+' écus'
+ if(p.v>4)for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t})
+ trail=trail.filter(q=>t-q.t<3.6)
+ $('stock').textContent=p.load+'/'+capacity()+' caisses · '+coin+' écus'
  $('guide').textContent=t<until?message:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
@@ -143,12 +171,12 @@ function paint(){
   rect('#ffba37',o.x-4,y-5,8,7);rect('#fff4ab',o.x-4,y-6,8,3);rect('#994523',o.x-1,y-6,2,9)
  }
  for(const q of trail){
-  const f=t-q.t;ctx.globalAlpha=(1-f/1.6)*.72
+  const f=t-q.t;ctx.globalAlpha=(1-f/3.6)*.72
   rect('#daffff',q.x+cos(q.a)*f*9,q.y+sin(q.a)*f*9,2,2)
  }
  ctx.globalAlpha=1
  if(goal){ctx.strokeStyle='#ffffffaa';ctx.beginPath();ctx.arc(...goal,5,0,6.29);ctx.stroke()}
- ctx.translate(round(p.x),round(p.y-3*wave(p.x,p.y)));ctx.rotate(p.a)
+ ctx.translate(round(p.x),round(p.y-3*wave(p.x,p.y)));ctx.rotate(p.a);ctx.scale(rigs[rig].length,rigs[rig].width)
  for(let i=-19;i<=21;i++){
   const r=min(10,12-Math.abs(i)*.27,21-i)
   rect('#07324788',i+4,4-r,1,2*r)
@@ -164,13 +192,14 @@ function paint(){
   rect('#fcd67d',-13,d*7,23,1)
   for(let i=-12;i<12;i+=4)rect('#492628',i,d*6,2,2)
  }
- for(const x of [-10,2,12]){
+ for(const x of rig==='sloop'?[2]:rig==='brig'?[2,12]:[-10,2,12]){
+  ctx.save();ctx.translate(x,0);ctx.rotate(trim);ctx.translate(-x,0)
   const r=x===2?14:9
   for(let j=-r;j<=r;j++){
    const k=x+2-(j/r)**2*3
    rect('#593730',x-2,j,2,1);rect('#733525',k-4,j,9,1);rect('#cf8e54',k-3,j,8,1);rect(j%5?'#fff4cb':'#edd7a5',k-2,j,full?6:3,1)
   }
-  rect('#743932',x,-r-1,2,2*r+2)
+  rect('#743932',x,-r-1,2,2*r+2);ctx.restore()
  }
  rect('#583325',-22,-1,45,2)
  for(let j=0;j<10;j++)rect(j<6?'#b81f23':'#ff5332',j-24,-4+sin(t*6+j*.61)*1.5,1,5)

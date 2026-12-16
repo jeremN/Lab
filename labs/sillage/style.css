@@ -144,3 +144,15 @@ body:has(#lens[open]) #radio{visibility:hidden}
 #map #starChart,#map #starChart button{touch-action:pan-x pan-y}
 #map #starChart{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-color:#80cee4 #0a1c30}
 #map #starChart button{min-height:44px}
+#galaxy{color:#e0f6ff;background:radial-gradient(ellipse at center,#153756,#040b18);border:1px solid #78ccec77;border-radius:20px;text-align:center;width:min(470px,96vw);max-height:92dvh;padding:14px}
+#galaxy,#galaxy *{touch-action:pan-y}
+#galaxy::backdrop{background:#010710cc}
+#galaxy h2{margin:8px 0}
+#galaxy p{font-size:13px;line-height:1.55}
+#systemsMap{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+#systemsMap button{min-height:44px;font-size:12px;padding:5px 3px;border-radius:9px}
+#systemsMap button.active{border-color:#ffce85;color:#ffce85}
+#systemsMap button.here{background:#76d5e6;color:#012638}
+#score[role=button]{pointer-events:auto;cursor:pointer;min-height:24px}
+#score[role=button]::before{content:'✧  ';color:#fed080}
+#orbitMap{position:static;width:100%;height:auto;max-height:34dvh;background:#02122277;border-radius:14px}

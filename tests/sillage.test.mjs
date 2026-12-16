@@ -553,3 +553,41 @@ test('Le jet du pulsar chauffe la coque et le module de propulsion augmente la p
  assert.ok(run(0).heat>run(8).heat)
  assert.ok(run(8,'drive').drive>run(8).drive)
 })
+
+import {orbitBody,flyby} from '../labs/sillage/voyage.js'
+import {merchantAt,mine,nextHeading} from '../labs/sillage/passage.js'
+import {gasVolume} from '../labs/sillage/plasma.js'
+test('La prévision suit la déviation des satellites en mouvement',()=>{
+ const g=duel(33,0,()=>{},'inertia','frigate',{sector:'giant'})
+ const p={...g.player}
+ for(let i=1;i<=180;i++){
+  drift(p,null,tick);flyby(p,'giant',i*tick,tick)
+  g.step(idle,tick)
+ }
+ assert.ok(dist(p,g.player)<1e-6&&Math.hypot(p.vx,p.vy)>.02)
+ assert.notEqual(orbitBody('giant',0,1).x,orbitBody('giant',1,1).x)
+})
+test('Le convoi passe la porte, le cap indique le trajet le plus court',()=>{
+ const trip={seed:721,elapsed:0}
+ const start=merchantAt(trip,0)
+ trip.sector=start.sector;trip.course=neighbour(trip,1)
+ assert.equal(nextHeading(trip),1)
+ trip.elapsed=26
+ assert.equal(merchantAt(trip,0).sector,trip.course)
+ trip.course=neighbour(trip,-1)
+ assert.equal(nextHeading(trip),-1)
+})
+test('La foreuse demande un vol lent et le même filon ne paie qu’une fois',()=>{
+ const trip={kind:'miner',mined:[],cargo:0},route={sector:'belt',ore:{x:1,y:2,progress:0}}
+ const ship={x:1,y:2,vx:3,vy:0}
+ mine(trip,route,ship,5);assert.equal(trip.cargo,0)
+ ship.vx=0
+ mine(trip,route,ship,2);mine(trip,route,ship,5)
+ assert.equal(trip.cargo,1);assert.deepEqual(trip.mined,['belt'])
+})
+test('Le volume des gaz évolue sans modifier la simulation de vol',()=>{
+ const gas=new Float32Array(400).fill(.5),hot=new Float32Array(400)
+ const project=gasVolume(20,20),a=new Uint8ClampedArray(1600),b=a.slice()
+ project(a,gas,hot,0,6);project(b,gas,hot,5,6)
+ assert.notDeepEqual(a,b);assert.ok(gas.every(g=>g===.5))
+})

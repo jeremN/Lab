@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 0.2 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<title>Havres 0.5 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -9,12 +9,21 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 #view button{display:block;width:40px;height:40px;font:22px Georgia;padding:0;background:#082f3dee;color:#ffefbd;margin:5px 0}
 #guide{max-width:calc(100vw - 130px)}
 @media(max-width:500px){header{font-size:12px;padding:8px}a,span,button{padding:9px}a{font-size:17px}}
+#breeze{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));font:13px Georgia;background:#073645d9;color:#fff4d2}
+#breeze b{display:inline-block;font-size:18px;color:#ffdf92}
+#port label{display:flex;justify-content:space-between;margin:9px auto;align-items:center}
+#port select{max-width:70%;font:15px Georgia;padding:7px;border-radius:8px;background:#fff9e8}
+#trimBar{position:fixed;bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#073645dc;padding:8px;border-radius:10px;white-space:nowrap}#trimBar input{vertical-align:middle}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas>
 <header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
+<button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
+<label id="trimBar" hidden>Voiles <input type="range" min="-60" max="60" step="5" value="0" id="trim"></label>
 <footer><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
-<dialog id="port"><h2>Port des Alizés</h2><p id="balance"></p>
+<dialog id="port"><h2>Port des Alizés</h2><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<label>Orientation automatique des voiles<input type="checkbox" id="autoTrim" checked></label>
+<small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
 <p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
 <button id="build"></button><button id="trade"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="sea.js"></script></body></html>

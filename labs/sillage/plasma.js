@@ -182,6 +182,44 @@ export function nebulaFlow(resolution=112){
   return {step,expose,n,h,grains,get gas(){return gas},get hot(){return hot}}
 }
 
+// Build a small turbulent volume once per visit. Slice advection is visual
+// only, so changing the ray sample count cannot change flight physics.
+export function gasVolume(n,h){
+  const layers=10,volume=new Uint8Array(n*h*layers)
+  const {sin,cos}=Math
+  for(let z=0;z<layers;z++)for(let y=0;y<h;y++)for(let x=0;x<n;x++){
+    let u=x*.23,v=y*.24,w=z*.57,value=.5,weight=.26
+    for(let i=0;i<3;i++){
+      value+=weight*sin(u+cos(v-w))*cos(v+sin(w+u))
+      const q=1.53*u-1.42*v
+      v=1.42*u+1.53*v;u=q;w=w*1.77+u*.14;weight*=.54
+    }
+    volume[(z*h+y)*n+x]=value*255
+  }
+  return function project(out,gas,hot,time,samples){
+    const shift=[]
+    for(let k=0;k<samples;k++){
+      const z=Math.floor((k+.5)*layers/samples)
+      shift.push([z*n*h,Math.round(time*(1+.51*z)+4*sin(z+time*.45))%n,Math.round(4*cos(z+time*.32))])
+    }
+    for(let i=0;i<gas.length;i++){
+      const g=gas[i],e=hot[i],x=i%n,y=Math.floor(i/n)
+      let trans=1,light=0
+      for(let j=0;j<samples;j++){
+        const s=shift[j],at=s[0]+((y+s[2]+h)%h)*n+(x+s[1]+n)%n
+        const d=volume[at]/255
+        const opacity=Math.min(.92,(g*1.65+e)*d*d*3/samples)
+        light+=trans*opacity*(1.22-j/samples*.67)
+        trans*=1-opacity
+      }
+      out[i*4]=92+g*121+light*69
+      out[i*4+1]=39+e*186+light*76
+      out[i*4+2]=110+e*158+light*99
+      out[i*4+3]=Math.min(186,(1-trans)*(39+g*92)+e*143)
+    }
+  }
+}
+
 let cloud
 function drawGas(ctx,route,t,X,Y,quality,film){
   const flow=route.cloud
@@ -191,19 +229,13 @@ function drawGas(ctx,route,t,X,Y,quality,film){
     const c=document.createElement('canvas')
     c.width=n;c.height=flow.h
     const ink=c.getContext('2d')
-    cloud={flow,c,ink,pixels:ink.createImageData(n,flow.h),time:-1}
+    cloud={flow,c,ink,project:gasVolume(n,flow.h),pixels:ink.createImageData(n,flow.h),time:-1}
   }
   const {c,ink,pixels}=cloud
   if(cloud.time!==route.cloudTick){
     cloud.time=route.cloudTick
     const {hot,gas}=flow,data=pixels.data
-    for(let i=0;i<gas.length;i++){
-      const g=gas[i],e=hot[i],rim=Math.abs(g-gas[i+1]||0)
-      data[4*i]=105+142*g+88*rim
-      data[4*i+1]=52+181*e+85*rim
-      data[4*i+2]=122+164*e+95*rim
-      data[4*i+3]=g*g*95+rim*43+e*162
-    }
+    cloud.project(data,gas,hot,t,quality<.76?3:film?10:6)
     ink.putImageData(pixels,0,0)
   }
   ctx.save()

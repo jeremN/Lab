@@ -6,11 +6,11 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Ateliers et jeux
 
-[Havres](labs/havres/index.html) est un jeu maritime en 3D voxel. Récupère des caisses, agrandis le quai et livre les marchandises à la Crique.
+[Havres](labs/havres/index.html) est un jeu maritime en 3D voxel. Choisis un gréement, règle tes voiles et livre les marchandises à la Crique.
 
-[Faubourgs](labs/faubourgs/index.html) partage le moteur de Clairière et ajoute un conseil, des foyers et des ouvrages collectifs. Les deux jeux ont des sauvegardes distinctes.
+[Faubourgs](labs/faubourgs/index.html) partage le moteur de Clairière et ajoute un conseil, des parcelles à peindre et une filière du blé au pain. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage](labs/sillage/README.md) propose un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. Servir le dossier avec HTTP pour les modules JavaScript.
+[Sillage](labs/sillage/README.md) propose un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 

@@ -38,6 +38,24 @@ with sync_playwright() as p:
     t.reload();E("district.ready");assert E("borough.book().day===2")
     E("borough.book().wood=0;choose('Jardin');kind='Halle';action={};apply({x:1,z:1})")
     assert E('action===null')
+    E("""state.h.fill(.6);state.items=[];delete state.borough
+      for(const [i,kind] of ['Maison','Cultures','Moulin à vent','Fournil','Habitat','Forêt'].entries())
+        state.items.push({kind,x:i*4-10,z:0,a:0,w:1,d:2,h:2.4,roof:0,trade:'Culture'})
+      state.season=1;state.time=12;terrain();rebuild();borough.book()
+      for(let j=0;j<5;j++)borough.advance()
+      tick(7300)""")
+    assert E("state.items.some(o=>o.kind==='Chemin')&&state.items.filter(o=>o.kind==='Maison').length===2")
+    assert E("borough.book().bread>0&&readVillage({format:'clairiere-2',village:JSON.parse(copy())}).items.some(o=>o.stock)")
+    E("""state.h.fill(.6)
+        for(let i=0;i<N;i++)for(let j=69;j<=73;j++)state.h[i*N+j]=-.6
+        state.items=[{kind:'Cultures',x:-4,z:0,w:1,a:0,stock:3},{kind:'Moulin à vent',x:3,z:0,w:1,a:0}]
+        lands.advance(borough.book(),[])""")
+    assert E("state.items[0].stock===3")
+    E("""state.items.push({kind:'Pont',points:[[-2,0],[2,0]],w:1})
+        lands.advance(borough.book(),[])""")
+    assert E("state.items[1].stock===3")
+    E("document.querySelector('#ledger').click();document.querySelector('#zoning button').click()")
+    assert E("kind==='Habitat'&&!canPreview()")
     assert not errors,errors
     print('Faubourgs OK')
     browser.close()

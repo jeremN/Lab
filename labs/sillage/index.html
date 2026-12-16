@@ -36,6 +36,12 @@
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
 </section>
+<dialog id="galaxy">
+<button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
+<p id="manifest"></p><svg id="orbitMap" viewBox="0 0 360 178" aria-label="Itinéraire et systèmes planétaires"></svg><div id="systemsMap"></div>
+<p id="courseNote">Choisis un système pour tracer un itinéraire.</p>
+<button id="cancelCourse">Effacer le cap</button>
+</dialog>
 <dialog id="story">
 <small id="act"></small><h2 id="operation"></h2>
 <p id="dispatch"></p><p id="orders"></p><p id="journal"></p>
@@ -64,7 +70,7 @@
 <label>Vol <select id="motor"><option value="inertia">Inertiel</option><option value="assist">Assisté</option></select></label>
 <label>Départ <select id="zone"><option value="yard">Chantier naval</option><option value="ice">Anneau de glace</option><option value="moon">Ombre de Nacre</option></select></label>
 <label>Module<select id="module"><option value="">Standard</option><option value="drive">Turbine · poussée +15 %</option><option value="cool">Radiateur · refroidissement</option><option value="capacitor">Condensateur · recharge +30 %</option></select></label>
-<div id="starChart" hidden></div><label id="spaceOption">Exploration continue <input type="checkbox" id="space"></label><button id="resumeSpace" hidden>Reprendre l’exploration</button><details><summary>Atelier orbital</summary>
+<label id="commerceOption" hidden>Routes commerciales et mines<input type="checkbox" id="commerce"></label><div id="starChart" hidden></div><label id="spaceOption">Exploration continue <input type="checkbox" id="space"></label><button id="resumeSpace" hidden>Reprendre l’exploration</button><details><summary>Atelier orbital</summary>
 <label>Graine <input type="number" id="seed" min="1" max="999999" value="721"></label>
 <label>Roches <input type="number" id="density" min="0" max="22" value="14"></label>
 <label>Trafic <input type="number" id="traffic" min="0" max="6" value="3"></label>

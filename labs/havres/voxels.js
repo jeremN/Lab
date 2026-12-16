@@ -49,28 +49,36 @@ function createArchipelago(canvas){
    b(dark,-4,4,s*2.7,3,1.2,2)
   }
   b(wood,19,6,0,13,.83,.85,0,0,.26)
-  for(const [x,h,r] of [[-11,19,7],[0,28,10],[11,22,7]]){
-   b(wood,x,h/2,0,1.1,h,1.1);b(brass,x,h,0,1.3,1.4,1.3)
-   b(dark,x,h-3,0,3.3,1,3.3)
+ })
+ const masts=[[-11,19,7,7],[0,28,10,12],[11,22,7,10]].map(([x,h,r,rows])=>{
+  const mast=new T.Group();mast.position.x=x;hull.add(mast)
+  build(mast,b=>{
+   b(wood,0,h/2,0,1.1,h,1.1);b(brass,0,h,0,1.3,1.4,1.3)
+   b(dark,0,h-3,0,3.3,1,3.3)
    for(const s of [-1,1]){
     const len=h-7
-    b(0x513138,x,4+len/2,s*2.65,.3,hypot(len,5.3),.3,-s*Math.atan2(5.3,len))
+    b(0x513138,0,4+len/2,s*2.65,.3,hypot(len,5.3),.3,-s*Math.atan2(5.3,len))
    }
-   b(dark,x,h-5,0,.76,.76,r*2+2)
-  }
- })
- const cloth=build(hull,b=>{
-  for(const [x,h,r,rows] of [[-11,19,7,7],[0,28,10,12],[11,22,7,10]]){
+  })
+  const sail=build(mast,b=>{
+   b(dark,0,0,0,.76,.76,r*2+2)
    for(let j=0;j<rows;j++){
-    const f=j/rows,half=r-round(1.7*f),y=h-5-j
+    const f=j/rows,half=r-round(1.7*f)
     for(let k=-half;k<=half;k++){
-     const puff=round(2.4*sin(f*Math.PI)+1.4*(1-(k/half)**2)-k*.29)
+     const puff=round(2.4*sin(f*Math.PI)+1.4*(1-(k/half)**2))
      const emblem=!x&&Math.abs(Math.abs(k)+Math.abs(j-6)-3)<.5
      const c=emblem?red:Math.abs(k)===half?0xe9ba75:j===1||j===rows-2?0xffd48e:j%4?0xfff9df:0xffefbf
-     b(c,x+1+puff,y,k*1.04,1.14,1.06,1.08)
+     b(c,1+puff,-j,k*1.04,1.14,1.06,1.08)
     }
    }
-  }
+  })
+  sail.position.y=h-5
+  return {mast,sail}
+ })
+ const cabin=build(hull,b=>{
+  b(wood,-13,9,0,6,4,10)
+  b(dark,-13,11,0,7,1,11)
+  for(const z of [-5,5])for(let x=-15;x<=-11;x+=2)b(brass,x,9,z,1.2,2,.4)
  })
  const flag=build(hull,b=>{
   for(let i=0;i<10;i++)b(i===2?brass:red,-i,28+sin(i*.67)*.56,0,1.05,4-i*.27,.54)
@@ -167,7 +175,7 @@ function createArchipelago(canvas){
    vec3 transformed=position;
    uvSea=(modelMatrix*vec4(position,1.)).xz;
    float dep=sound(uvSea);
-   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(2.1*pow(max(0.,cos(phase(uvSea,dep))),10.)+.27*sin(position.z*.46+seconds*2.));
+   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9));
   `)
   shader.fragmentShader=shared+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=uvSea;
@@ -192,7 +200,7 @@ function createArchipelago(canvas){
  const grid=new T.PlaneGeometry(1,1,small?106:190,small?116:154).rotateX(-Math.PI/2)
  const sea=new T.Mesh(grid,seaMat)
  sea.receiveShadow=true;scene.add(sea)
- const spray=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xd9ffff}),320)
+ const spray=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xd9ffff}),720)
  spray.frustumCulled=false;scene.add(spray)
  const marker=new T.Mesh(new T.RingGeometry(3.2,3.8,24),new T.MeshBasicMaterial({color:0xfff6b6}))
  marker.rotation.x=-Math.PI/2;scene.add(marker)
@@ -220,7 +228,7 @@ function createArchipelago(canvas){
  }
  $('plus').onclick=()=>change(1.28);$('minus').onclick=()=>change(1/1.28)
  canvas.onwheel=e=>{e.preventDefault();change(e.deltaY<0?.91**-1:.91)}
- function seaY(x,y){return tide()*6.5+2.1*wave(x,y)}
+ const seaY=seaSurface
  function draw(dir){
   clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
@@ -228,11 +236,20 @@ function createArchipelago(canvas){
   camera.lookAt(x,6,z)
   sun.target.position.set(x,0,z);sun.position.set(x+115,188,z-112)
   sea.position.set(x,0,z)
-  hull.position.set(x,base+.5,z)
-  const dx=cos(p.a)*10,dz=sin(p.a)*10
-  hull.rotation.set(.044*sin(t*2.7),-p.a,.054*(seaY(x+dx,z+dz)-seaY(x-dx,z-dz)),'YXZ')
-  cloth.scale.y=full?1:.72;cloth.position.y=full?0:4
-  flag.rotation.y=.23*sin(t*5)
+  const spec=rigs[rig],dx=cos(p.a),dz=sin(p.a)
+  const l=12*spec.length,r=5.5*spec.width
+  const bow=seaY(x+l*dx,z+l*dz),aft=seaY(x-l*dx,z-l*dz)
+  const port=seaY(x+r*dz,z-r*dx),starboard=seaY(x-r*dz,z+r*dx)
+  hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63,z)
+  hull.scale.set(spec.length,spec.width,spec.width)
+  hull.rotation.set(Math.atan2(port-starboard,2*r)+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
+  cabin.visible=rig==='galleon'
+  masts.forEach(({mast,sail},i)=>{
+   mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
+   sail.scale.y=full?1:.46
+   sail.rotation.y=-trim
+  })
+  flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
   houses.forEach((g,i)=>g.visible=i<level)
   chests.forEach((g,i)=>{
    const q=crates[i];g.position.set(q.x,seaY(q.x,q.y),q.y)
@@ -241,11 +258,11 @@ function createArchipelago(canvas){
   let count=0
   for(const q of trail){
    const f=t-q.t
-   for(let j=0;j<3&&count<320;j++){
+   for(let j=0;j<3&&count<720;j++){
     const r=6+f*(7+j*2)+1.2*sin(q.t*42+j*17)
     const a=q.x+cos(q.a)*r,b=q.y+sin(q.a)*r
     matrix.position.set(a,seaY(a,b)+.46,b)
-    matrix.rotation.set(0,q.a,0);matrix.scale.set(1-f*.52,.55,2.1-f)
+    matrix.rotation.set(0,q.a,0);matrix.scale.set(1-f*.26,.48,2.1-f*.51)
     matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
    }
   }

@@ -1,9 +1,9 @@
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {campaign,crossing,passages,neighbour,portCall} from './passage.js'
+import {campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
 import {chapters} from './odyssey.js'
-import {sectors} from './voyage.js'
+import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
 import {navigation} from './navigation.js'
 import {renderer,model,ship,rock,random} from './render.js'
@@ -75,6 +75,12 @@ function dispatch(r,p,dt){
   if(r.cache&&Math.hypot(r.cache.x-p.x,r.cache.y-p.y)<1.9&&Math.hypot(p.vx,p.vy)<2.2){
     trip.salvage.push(r.sector);trip.guilds[1]++;r.cache=null
     p.shield=1;p.heat=0;storeSpace();radio('Collectif · Épave récupérée · Rang '+trip.guilds[1])
+  }
+  trip.elapsed+=dt
+  if(trip.course===r.sector){radio('Arrivée · '+sectors[r.sector]);trip.course=null;storeSpace()}
+  if(trip.commerce){
+    if(mine(trip,r,p,dt)){storeSpace();radio('Minerai chargé · Rallie le quai avec Guide')}
+    for(const [i,s] of r.merchants.entries())Object.assign(s,merchantAt(trip,i))
   }
   const q=r.distress
   if(world.time>=r.showerAt){
@@ -295,6 +301,14 @@ function reset(throughGate=false){
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
   if(trip?.space){
     trip.guilds??=[0,0];trip.salvage??=[]
+    trip.elapsed??=0;trip.mined??=[];trip.cargo??=0;trip.industry??=0
+    const r=world.route
+    r.merchants=[]
+    if(trip.commerce){
+      r.merchants=Array.from({length:12},(_,i)=>merchantAt(trip,i))
+      if(['ice','belt','yard'].includes(trip.sector)&&!trip.mined.includes(trip.sector))
+        r.ore={x:-3,y:-5,progress:0}
+    }
     if(trip.entry)Object.assign(world.player,trip.entry)
     if(!trip.salvage.includes(trip.sector)&&['belt','wreck','ice'].includes(trip.sector)){
       world.route.cache={x:2,y:5}
@@ -322,6 +336,11 @@ function screen(next){
   $('reactor').hidden=!run
   closePower()
   $('photo').hidden=!run||!trip
+  if(trip?.space&&run){
+    $('score').setAttribute('role','button');$('score').tabIndex=0;$('score').title='Carte stellaire'
+  }else{
+    $('score').removeAttribute('role');$('score').removeAttribute('tabindex');$('score').title=''
+  }
   $('menu').hidden=!paused
   $('fire').textContent=trip?'Guide':'Pulse'
   $('level').parentElement.hidden=$('flight').parentElement.hidden=!!trip
@@ -545,7 +564,13 @@ function step(dt){
         radio('Contrôle · Bienvenue · '+sectors[trip.sector])
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
-        if(!r.docked){radio(portCall(trip));storeSpace()}
+        if(!r.docked){
+          if(trip.cargo){
+            trip.industry+=trip.cargo;trip.cargo=0
+            radio('Minerai livré · Extension de station '+trip.industry)
+          }else radio(portCall(trip))
+          storeSpace()
+        }
         r.done=false;r.docked=true
       }else if(Math.hypot(p.x-r.port.x,p.y-r.port.y)>2)r.docked=false
       return
@@ -664,6 +689,7 @@ function forecast(m,p){
     if(m)for(let j=0;j<9;j++)drift(q,m,1/120)
     else drift(q,null,9/120)
     const t=world.time+i/120
+    flyby(q,world.route?.sector,t,9/120)
     if(comets)cometField(comets,q,t,9/120)
     const hit=o=>Math.hypot(o.x-q.x,(comets?cometY(o,t):o.y)-q.y)<o.r+1.08*p.size
     if(Math.hypot(q.x,q.y)>25||world.rocks.some(hit)||world.route?.contacts.some(hit))break
@@ -755,8 +781,8 @@ function drawFrontier(r){
     }
   }
   if(r.sector==='giant')for(let j=0;j<3;j++){
-    const a=world.time*(.08+j*.03)+j*2.1
-    const x=X(15*Math.cos(a)),y=Y(7*Math.sin(a)-3),size=scale*(.48+j*.31)
+    const body=orbitBody(r.sector,world.time,j)
+    const x=X(body.x),y=Y(body.y),size=scale*(.48+j*.31)
     const color=ctx.createRadialGradient(x+size*.38,y-size*.34,0,x,y,size)
     color.addColorStop(0,'#ffdea6');color.addColorStop(.42,'#976953');color.addColorStop(.77,'#261e27');color.addColorStop(1,'#0e111ccc')
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,size,0,tau);ctx.fill()
@@ -808,6 +834,23 @@ function drawFrontier(r){
 }
 function drawRoute(r,p){
   drawFrontier(r)
+  if(r.ore&&!r.ore.depleted){
+    const x=X(r.ore.x),y=Y(r.ore.y)
+    for(let i=0;i<5;i++){
+      const a=i*1.257+world.time*.19
+      model(fragments[i],x+scale*.61*Math.cos(a),y+scale*.44*Math.sin(a),a,scale*.46,w,h)
+    }
+    glow(x,y,scale*.5,'#ffb347')
+    if(!photo){
+      ring(x,y,scale*2.6,0,tau,'#ffe59577',1)
+      if(r.ore.progress)ring(x,y,scale*2.6,0,tau*r.ore.progress/4,'#ffdd78',3)
+      ctx.save();ctx.fillStyle='#ffde95';ctx.font='bold 12px monospace';ctx.fillText('Minerai · < 1,65 u/s',x-56,y-scale*2.45);ctx.restore()
+    }
+  }
+  for(const s of r.merchants||[])if(s.sector===r.sector){
+    model(tug,X(s.x),Y(s.y),s.a,scale*.84,w,h)
+    glow(X(s.x-Math.cos(s.a)),Y(s.y),scale*.39,'#84ffe4')
+  }
   if(world.time-r.shower<6&&!reducedMotion.matches){
     for(let i=0;i<(quality<.76?9:24);i++){
       const t=(world.time-r.shower-stars[i].x*4.4)/1.5
@@ -856,6 +899,12 @@ function drawRoute(r,p){
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   model(station,sx,sy,0,scale*1.6,w,h)
+  if(trip?.industry)for(let i=0;i<trip.industry;i++){
+    const a=world.time*.16+i*tau/trip.industry,x=sx+scale*2.85*Math.cos(a),y=sy+scale*1.44*Math.sin(a)
+    line(sx,sy,x,y,'#b3cde9',2)
+    model(station,x,y,a,scale*.57,w,h)
+    glow(x,y,scale*.29,'#80e5ff')
+  }
   for(const side of [-1,1]){
     if(r.sector==='yard'||r.chapter==='evac'){
       model(station,sx+scale*side*2.9,sy,.5*Math.PI,scale*.93,w,h)
@@ -905,9 +954,12 @@ function drawRoute(r,p){
 function routeStatus(r){
   if(trip.space){
     const i=passages.indexOf(r.sector),n=passages.length
+    const turn=nextHeading(trip)
+    if(turn)return (turn<0?'‹ ':'› ')+sectors[trip.course||trip.delivery]+' · '+(turn<0?'Gauche':'Droite')
+    if(trip.cargo)return 'Minerai × '+trip.cargo+' · Guide'
     if(r.docked)return 'Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+' · '+trip.visited.length+'/'+n
     if(trip.delivery)return 'Fret · '+sectors[trip.delivery]+(trip.delivery===r.sector?' · Guide':'')
-    return '‹ '+sectors[r.sector]+' · '+trip.visited.length+'/'+n+' ›'
+    return 'Carte · '+sectors[r.sector]+' · '+trip.visited.length+'/'+n+' ›'
   }
   if(r.chapter){
     if(r.hold&&!r.next.port)return chapters[r.chapter][2]+' · '+Math.floor(r.hold/.85*100)+' % · '+Math.ceil(r.limit-world.time)+' s'
@@ -1144,3 +1196,65 @@ function frame(now){
   render(dt);redraw=false
 }
 requestAnimationFrame(frame)
+
+// Route plotting is available in flight without restarting the current leg.
+function openGalaxy(){
+  if(!trip?.space||mode!=='run'||photo)return
+  screen('pause')
+  const map=$('systemsMap'),list=circuit(trip.seed)
+  map.replaceChildren()
+  $('manifest').textContent=trip.visited.length+(trip.visited.length===1?' secteur visité':' secteurs visités')+' · Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+
+    (trip.commerce?' · Modules '+trip.industry+'/3 · ◆ gisement · ▸ cargo':'')
+  const galaxy=$('orbitMap'),nodes=list.map((id,i)=>{
+    const a=tau*i/list.length-1.57,f=1+.09*Math.sin(i*17+trip.seed)
+    return [180+144*f*Math.cos(a),88+66*f*Math.sin(a)]
+  })
+  function shape(type,attrs){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',type)
+    for(const k in attrs)node.setAttribute(k,attrs[k])
+    galaxy.append(node);return node
+  }
+  function refresh(){
+    galaxy.replaceChildren()
+    const heading=nextHeading(trip)
+    const target=trip.course||trip.delivery
+    const path=[nodes[list.indexOf(trip.sector)]]
+    if(heading)for(let i=list.indexOf(trip.sector);list[i]!==target;){
+      i=(i+heading+list.length)%list.length;path.push(nodes[i])
+    }
+    shape('polygon',{points:nodes.join(' '),fill:'none',stroke:'#507896','stroke-dasharray':'3 3'})
+    shape('polyline',{points:path.join(' '),fill:'none',stroke:'#ffc576','stroke-width':2})
+    for(const [i,[cx,cy]] of nodes.entries()){
+      const id=list[i],color=id===trip.sector?'#6dffff':id===target?'#ffcd72':trip.visited.includes(id)?'#9cedba':'#adc6fc'
+      shape('circle',{cx,cy,r:8,fill:color,opacity:.2})
+      shape('circle',{cx,cy,r:3.8,fill:color})
+      for(let j=0;j<1+(trip.seed+i)%3;j++){
+        const a=i*13+j*2.9
+        shape('circle',{cx:cx+10*Math.cos(a),cy:cy+8*Math.sin(a),r:1.55,fill:color})
+      }
+      shape('text',{x:cx+10,y:cy+4,fill:color,'font-size':11}).textContent=i+1
+      shape('circle',{cx,cy,r:16,fill:'transparent',cursor:'pointer'}).onclick=()=>map.children[i].click()
+    }
+    shape('text',{x:180,y:86,'text-anchor':'middle',fill:'#f8d498','font-size':13}).textContent=sectors[target||trip.sector]
+    shape('text',{x:180,y:104,'text-anchor':'middle',fill:'#b1e2ee','font-size':10}).textContent=heading?(path.length-1)+(path.length===2?' transit · ':' transits · ')+(heading>0?'droite':'gauche'):'Position actuelle'
+    for(const b of map.children)b.classList.toggle('active',b.dataset.sector===trip.course)
+    const dir=nextHeading(trip)
+    $('courseNote').textContent=dir?'Cap sur '+sectors[trip.course||trip.delivery]+' · Porte '+(dir<0?'gauche':'droite'):'Choisis un système pour tracer un itinéraire.'
+    storeSpace()
+  }
+  for(const [i,id] of list.entries()){
+    const b=document.createElement('button')
+    b.dataset.sector=id;b.classList.toggle('here',id===trip.sector)
+    const ore=trip.commerce&&['belt','ice','yard'].includes(id)&&!trip.mined.includes(id)
+    const traffic=world.route.merchants.some(s=>s.sector===id)
+    b.textContent=(i+1)+' · '+sectors[id]+(ore?' ◆':'')+(traffic?' ▸':'')+(trip.visited.includes(id)?' ✓':'')
+    b.onclick=()=>{trip.course=id===trip.sector?null:id;refresh()}
+    map.append(b)
+  }
+  refresh();$('galaxy').showModal()
+}
+$('score').onclick=openGalaxy
+$('score').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();openGalaxy()}}
+$('cancelCourse').onclick=()=>{trip.course=null;storeSpace();$('galaxy').close()}
+$('returnFlight').onclick=()=>$('galaxy').close()
+$('galaxy').onclose=()=>{if(mode==='pause'&&!document.hidden)screen('run')}

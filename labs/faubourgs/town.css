@@ -8,3 +8,8 @@
 #households label{display:flex;justify-content:space-between;align-items:center;margin:3px}
 #needs,#chronicle{border-left:3px solid #bd8c53;padding-left:9px}
 body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display:none}
+#zoning{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#zoning button{font:600 14px Georgia;background:#e8c773;color:#382d16;padding:10px;border:0;border-radius:9px}
+#zoning button:first-child{background:#a2d8d8}
+#zoning button:nth-child(3){background:#b3ca8d}
+#supply{background:#ebe1c3;border-radius:10px;padding:10px;margin-bottom:4px;text-align:center}

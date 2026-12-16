@@ -1,6 +1,6 @@
 'use strict'
 const borough=(()=>{
- const prices={'Halle':[4,3],'Débarcadère':[5,2],'Abbaye':[9,8],'Pagode':[8,7],'Aqueduc':[7,4],'Cathédrale':[12,14]}
+ const prices={'Halle':[4,3],'Débarcadère':[5,2],'Abbaye':[9,8],'Pagode':[8,7],'Aqueduc':[7,4],'Cathédrale':[12,14],'Fournil':[3,2]}
  const names=['Aline','Basile','Céleste','Dorian','Éloïse','Flore','Gabin','Hélène']
  const trades=['Libre','Culture','Pêche','Bois','Commerce']
  const houses=()=>state.items.filter(o=>o.kind==='Maison')
@@ -11,14 +11,16 @@ const borough=(()=>{
   const v=read(data),s=data.village.borough
   if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
    v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
-   v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job})
+   v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job
+    const n=data.village.items[i].stock
+    if(Number.isInteger(n)&&n>=0&&n<=18)o.stock=n})
   }
   return v
  }
  function job(o,i){
   if(o.trade&&o.trade!=='Libre')return o.trade
   const nearby=state.items.filter(a=>hypot(a.x-o.x,a.z-o.z)<4.2)
-  if(nearby.some(a=>['Verger','Blé','Potager'].includes(a.kind)))return 'Culture'
+  if(nearby.some(a=>['Verger','Blé','Potager','Cultures'].includes(a.kind)))return 'Culture'
   if(nearby.some(a=>a.kind==='Halle'))return 'Commerce'
   if(nearby.some(a=>a.kind==='Roseaux'||a.kind==='Débarcadère'))return 'Pêche'
   return trades[1+i%3]
@@ -27,6 +29,7 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
+  $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
   $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
   $('#chronicle').textContent=v.news
@@ -51,8 +54,9 @@ const borough=(()=>{
   v.day++;v.heads=min(list.length,v.heads)
   const harvest=has('Blé')||has('Verger')||has('Potager')
   let sold=0
+  const workers=[]
   list.slice(0,v.heads).forEach((o,i)=>{
-   const work=job(o,i)
+   const work=job(o,i);workers.push(work)
    if(work==='Culture')v.food+=1+Number(harvest)+Number(has('Aqueduc'))+Number(state.season!==3)
    if(work==='Pêche')v.food+=port?4:2
    if(work==='Bois')v.wood+=2
@@ -60,6 +64,7 @@ const borough=(()=>{
    o.age=min(.87,(o.age??.12)+.006)
   })
   for(const o of state.items)if(o.kind==='Arbre'&&o.w<1.46)o.w+=.012
+  lands.advance(v,workers)
   v.food-=v.heads
   const feast=market&&v.day%7===0&&v.food>v.heads
   if(feast)v.food-=v.heads
@@ -97,7 +102,15 @@ const borough=(()=>{
   origin(o.x,max(.08,height(o.x,o.z)),o.z,o.a);owner=id
   const w=o.w,stone=0xd4bb94,wood=0x663a29,tile=0x944738
   const cube=(c,x,y,z,a,b,d,r=0)=>box(c,x*w,y*w,z*w,a*w,b*w,d*w,r)
-  if(k==='Halle'||k==='Débarcadère'){
+  if(k==='Fournil'){
+   cube(0xf8d099,0,.73,0,2.4,1.96,2)
+   for(const s of [-1,1])cube(tile,s*.68,2,0,1.67,.17,2.53,-s*.59)
+   cube(wood,0,.61,1.02,.7,1.28,.1)
+   cube(0xb56342,.72,1.96,-.48,.46,2.14,.46)
+   cube('lit',.73,.8,1.02,.42,.49,.09)
+   for(let i=0;i<3;i++)ball(0xe4a24a,w*(i*.21-.93),w*.68,w*1.12,w*.108,w*.13,w*.3)
+   cube(wood,-.72,.51,1.16,.85,.13,.5)
+  }else if(k==='Halle'||k==='Débarcadère'){
    for(let i=0;i<15;i++)cube(i%2?0xb8764a:0xc58954,0,.16,(i-7)*.18,2,.15,.17)
    for(const s of [-1,1])for(const t of [-1,1])cube(wood,s*.88,.04,t*1.14,.12,k==='Halle'?3.4:1.55,.12)
    if(k==='Halle')for(let i=0;i<11;i++)for(const s of [-1,1])cube(i%2?tile:0xffe1ae,s*.56,1.81,(i-5)*.25,1.3,.14,.26,-s*.35)

@@ -114,3 +114,11 @@ Le gaz entraîne légèrement les coques vers la vitesse du courant. Le front so
 - Guide permet d’accoster. La Ligue marchande propose une livraison au secteur suivant. Son rang améliore la propulsion. Les sauvetages et les épaves de Vesta, de l’Anneau de glace et de l’Anneau de cuivre augmentent le rang du Collectif et le bouclier disponible à l’arrivée. Approche une épave à moins de 2,2 u/s.
 
 La progression est locale. Le trafic civil évolue pendant le vol et repart à chaque entrée. Les positions des navettes ne sont pas simulées en arrière-plan.
+
+## 3.1 · Les lignes de commerce
+
+En **Exploration continue**, touche le nom du secteur en haut de l’écran pour ouvrir la carte. Choisis une étoile ou son nom, puis reprends le vol. Le trait doré montre le chemin le plus court. L’indication de porte se met à jour après chaque transit.
+
+[Routes commerciales et mines](./index.html#routes) lance la préparation du vol avec cette option cochée. Douze cargos suivent les lignes commerciales pendant les vols. Les gisements sont indiqués par un losange dans l’Anneau de cuivre, l’Anneau de glace et le Chantier naval. Reste dans le cercle doré sous 1,65 u/s pendant quatre secondes cumulées, ou deux secondes avec Basalte. Rejoins le quai avec Guide pour transformer la cargaison en module orbital. Chaque filon fournit un seul chargement par exploration. Le cap, les filons épuisés, les modules et l’horloge commerciale sont repris à la prochaine session.
+
+Dans les Anneaux de Sève, les trois lunes dévient les trajectoires. La prévision de vol tient compte de leurs mouvements et de ceux des deux étoiles de Kalde. Dans Myr, la lumière traverse un volume turbulent avec trois à dix échantillons par rayon selon la qualité graphique. La grille de vol bidimensionnelle reste commune à tous les appareils.

@@ -148,13 +148,7 @@ export function voyage(world,options){
   function update(dt){
     const time=world.time
     advance(time,p,dt)
-    if(sector==='binary'){
-      for(const side of [-1,1]){
-        const x=side*9*Math.cos(time*.17)-p.x,y=side*9*Math.sin(time*.17)-p.y
-        const k=dt*18/(x*x+y*y+7)**1.5
-        p.vx+=k*x;p.vy+=k*y
-      }
-    }
+    flyby(p,sector,time,dt)
     if(sector==='pulsar'){
       const d=p.x*Math.sin(time*.65)-p.y*Math.cos(time*.65)
       route.ionLoad=Math.exp(-d*d*.46)
@@ -238,4 +232,23 @@ export function voyage(world,options){
   }
   update(0)
   return route
+}
+
+// Moving sources can exchange orbital energy with the ship during a flyby.
+// Use the same positions and softened field for flight, charting and display.
+export function orbitBody(sector,time,j){
+ if(sector==='binary'){
+  const s=j?-9:9
+  return {x:s*Math.cos(.17*time),y:s*Math.sin(.17*time),mu:18,soft:7}
+ }
+ const a=time*(.08+j*.03)+j*2.1
+ return {x:15*Math.cos(a),y:7*Math.sin(a)-3,mu:5+j*3,soft:3.6}
+}
+export function flyby(p,sector,time,dt){
+ const n=sector==='binary'?2:sector==='giant'?3:0
+ for(let j=0;j<n;j++){
+  const m=orbitBody(sector,time,j),x=m.x-p.x,y=m.y-p.y
+  const k=dt*m.mu/(x*x+y*y+m.soft)**1.5
+  p.vx+=k*x;p.vy+=k*y
+ }
 }

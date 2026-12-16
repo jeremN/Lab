@@ -36,18 +36,38 @@ with sync_playwright() as p:
     assert t.evaluate('p.load>0')
     t.evaluate("goal=home;for(let i=0;i<190;i++)simulate(.04)")
     assert t.evaluate('coin>0')
+    t.tap('#quay')
+    for rig in ['sloop','brig','galleon']:
+        t.select_option('#boat',rig)
+        assert t.evaluate('rig')==rig
+    t.uncheck('#autoTrim')
+    t.tap('#back')
+    t.evaluate("document.getElementById('trim').value=45;for(let i=0;i<60;i++)simulate(.04)")
+    assert t.evaluate('Math.abs(trim-Math.PI/4)<.01')
+    t.screenshot(path='/tmp/galleon.png')
+    t.reload()
+    assert t.evaluate("rig==='galleon'")
     t.goto(url+'labs/sillage/index.html#atlas')
     t.wait_for_selector('#map[open]')
     assert t.locator('#starChart button').count()==14
-    for sector,hull in [('binary','miner'),('pulsar','supply'),('belt','supply')]:
+    for sector,hull in [('binary','miner'),('pulsar','supply'),('belt','supply'),('nebula','miner'),('giant','miner')]:
         t.select_option('#zone',sector)
         t.select_option('#vessel',hull)
         t.select_option('#module','drive')
+        t.check('#commerce')
         t.tap('#depart')
         t.wait_for_timeout(1600)
         t.screenshot(path='/tmp/'+sector+'.png')
         assert t.evaluate("JSON.parse(localStorage['sillage-space']).module==='drive'")
         assert not errors,errors
+        if sector=='belt':
+            t.tap('#score')
+            t.wait_for_selector('#galaxy[open]')
+            t.locator('#systemsMap button[data-sector=giant]').tap()
+            assert t.evaluate("JSON.parse(localStorage['sillage-space']).course==='giant'")
+            t.screenshot(path='/tmp/atlas31.png')
+            t.tap('#returnFlight')
+            t.wait_for_selector('#galaxy[open]',state='hidden')
         t.reload()
         t.wait_for_selector('#map[open]')
     assert not errors,errors

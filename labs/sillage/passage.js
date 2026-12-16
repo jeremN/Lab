@@ -51,10 +51,14 @@ export function crossing(options,direction,p){
 }
 export function resumeSpace(){
   try{
-    const {sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage}=JSON.parse(localStorage.getItem('sillage-space'))
+    const {sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
       ['frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply'].includes(kind)&&Number.isInteger(seed))
-      return {sector,visited,kind,seed,guilds:[0,1].map(i=>Number.isSafeInteger(guilds?.[i])?guilds[i]:0),
+      return {sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
+       elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0,
+       mined:Array.isArray(mined)?mined.filter(x=>passages.includes(x)):[],
+       cargo:Number.isInteger(cargo)&&cargo>=0&&cargo<=3?cargo:0,
+       industry:Number.isInteger(industry)&&industry>=0&&industry<=3?industry:0,guilds:[0,1].map(i=>Number.isSafeInteger(guilds?.[i])?guilds[i]:0),
        delivery:passages.includes(delivery)?delivery:null,module:['drive','cool','capacitor'].includes(module)?module:'',
        salvage:Array.isArray(salvage)?salvage.filter(x=>passages.includes(x)):[],rescuedAt:Array.isArray(rescuedAt)?rescuedAt.filter(x=>passages.includes(x)):[],space:true,flight:'inertia',marks:0}
   }catch{}
@@ -92,4 +96,29 @@ export function portCall(plan){
   return 'Fret embarqué · Cap à droite vers '+sectors[plan.delivery]
  }
  return 'Destination · '+sectors[plan.delivery]
+}
+
+// Global time advances only while flying. Every sector queries the same lanes.
+export function merchantAt(plan,i){
+ const list=circuit(plan.seed),sign=i%2?-1:1
+ const progress=(plan.elapsed||0)/(26+i%4*3)+i*.79+plan.seed%29/13
+ const fraction=progress%1,index=(list.length+sign*(Math.floor(progress)%list.length))%list.length
+ return {sector:list[index],x:sign*(fraction*38-19),y:Math.sin(fraction*Math.PI*2+i)*1.95,a:sign<0?Math.PI:0}
+}
+export function nextHeading(plan){
+ const list=circuit(plan.seed)
+ const dest=plan.course||plan.delivery
+ if(!dest||!list.includes(dest)||dest===plan.sector)return 0
+ return (list.indexOf(dest)-list.indexOf(plan.sector)+list.length)%list.length<=list.length/2?1:-1
+}
+export function mine(plan,route,p,dt){
+ if(!route.ore||route.ore.depleted)return false
+ const o=route.ore
+ if(Math.hypot(o.x-p.x,o.y-p.y)>2.6||Math.hypot(p.vx,p.vy)>1.65)return false
+ o.progress+=dt*(plan.kind==='miner'?2:1)
+ if(o.progress<4)return false
+ o.depleted=true
+ plan.mined.push(route.sector)
+ plan.cargo++
+ return true
 }
