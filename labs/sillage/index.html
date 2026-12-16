@@ -2,12 +2,12 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage · Lab</title>
+<title>Sillage 5.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<header>
+<canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
 <a href="../../" aria-label="Retour au Lab"><svg viewBox="0 0 42 36" width="42" fill="currentColor"><path d="M0 32 23 2h7L12 26zm15 0L34 7l7 25-11-8z"/></svg>SILLAGE</a>
 <div id="score" hidden></div>
 <nav>
@@ -20,7 +20,7 @@
 <h1 id="title">Duel orbital</h1>
 <p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
 <div id="settings" hidden>
-<div id="inspect"><button id="cinema">Cinéma</button><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
+<div id="inspect"><button id="cinema">Hangar 3D</button><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
 <label id="pilotOption" hidden>Pilotage <select id="pilot"><option value="thumb">Pouce libre</option><option value="direct">Sur la coque</option><option value="stick">Manche fixe</option></select></label>
 <label id="autoOption" hidden><input type="checkbox" id="autoPulse" checked> Pulse au toucher</label>
 <label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
@@ -88,6 +88,13 @@
 <button id="replay" hidden>Revoir</button>
 </dialog>
 <button id="photo" hidden>Photo</button>
+<div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span></div>
+<div id="dockTools" hidden>
+<select id="yard" aria-label="Constructeur"></select>
+<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option></select>
+<button id="deploy" aria-pressed="false">Radiateurs</button>
+<label>Usure <input id="wear" type="range" min="0" max="100" value="0"></label>
+</div>
 <div id="viewer" hidden><button id="back">Retour</button><select id="previewKind" aria-label="Coque à inspecter"></select><button id="closeup">Zoom +</button></div>
 <output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>

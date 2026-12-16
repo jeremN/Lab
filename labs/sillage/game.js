@@ -1,3 +1,5 @@
+import {loadDock} from './dock.js'
+import {catalog,yards} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
@@ -56,6 +58,7 @@ try{
   const saved=localStorage.getItem('sillage-graphics')
   if(['auto','eco','high','film'].includes(saved))graphics.value=saved
 }catch{}
+let showroom,loadingDock=false,dockFailed=false
 let viewer=false,filmMesh,filmZoom=false
 const cinematic=()=>viewer||graphics.value==='film'
 const modest=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
@@ -160,6 +163,11 @@ function sizeScene(){
   scene.width=w*ratio;scene.height=h*ratio
 }
 resize();addEventListener('resize',resize)
+const finishes={}
+try{
+ const prefs=JSON.parse(localStorage.getItem('sillage-yards'))
+ for(const id in catalog)if(Object.hasOwn(yards,prefs?.[id]))finishes[id]=prefs[id]
+}catch{}
 const livery=$('livery')
 try{
  const style=JSON.parse(localStorage.getItem('sillage-livery'))
@@ -170,7 +178,7 @@ function paint(){
   redraw=true;blue=$('paint').value
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
-  hero=ship(hue,false,false,hull.value,false,livery.value)
+  hero=ship(hue,false,false,hull.value,false,livery.value,finishes[hull.value])
   droneHull=hull.value==='flagship'?ship(hue,false,false,'drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
@@ -219,6 +227,7 @@ $('hangar').onclick=()=>{
   $('settings').classList.add('browse')
   $('menu').hidden=$('pause').hidden=$('score').hidden=true
   $('start').textContent='Retour au quai'
+  preview(true)
 }
 function exitHangar(){
   hangar=false
@@ -421,7 +430,19 @@ $('setup').onclick=()=>{
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
 $('previewKind').innerHTML=hull.innerHTML
-$('previewKind').onchange=()=>{filmMesh=null;redraw=true}
+const builder=$('yard')
+
+for(const [id,[name]] of Object.entries(yards))builder.add(new Option(name,id))
+builder.onchange=()=>{
+ const id=$('previewKind').value
+ finishes[id]=builder.value
+ try{localStorage.setItem('sillage-yards',JSON.stringify(finishes))}catch{}
+ paint()
+}
+$('previewKind').onchange=()=>{
+ builder.value=finishes[$('previewKind').value]||catalog[$('previewKind').value][2]
+ filmMesh=null;redraw=true
+}
 $('closeup').onclick=()=>{
   filmZoom=!filmZoom;redraw=true
   $('closeup').textContent=filmZoom?'Zoom −':'Zoom +'
@@ -432,14 +453,25 @@ function preview(show){
   $('pause').hidden=show||mode==='intro'||mode==='end'||hangar
   $('score').hidden=show||mode==='intro'||hangar
   $('tips').hidden=show||touch
-  $('previewKind').value=hull.value
+  if(show){
+    $('previewKind').value=hull.value
+    $('previewKind').onchange()
+  }else if(mode==='intro'&&hull.value!==$('previewKind').value){
+    hull.value=$('previewKind').value
+    hull.onchange()
+  }
+  if(!show){showroom?.hide();$('spec').hidden=$('dockTools').hidden=true}
+  else if(!showroom&&!loadingDock&&!dockFailed){
+    loadingDock=true
+    loadDock().then(d=>{showroom=d;redraw=true}).catch(e=>{dockFailed=true;console.warn(e)}).finally(()=>{loadingDock=false})
+  }
   filmMesh=null
   document.body.classList.toggle('viewing',show)
 }
 $('cinema').onclick=()=>preview(true)
 $('back').onclick=()=>preview(false)
 if(['#hangar','#cinema'].includes(location.hash))$('setup').click()
-if(location.hash==='#cinema')preview(true)
+if(['#hangar','#cinema'].includes(location.hash))preview(true)
 $('start').onclick=()=>{
   if(hangar)return exitHangar()
   if(mode!=='pause')reset();audio?.resume()
@@ -1038,7 +1070,16 @@ function render(dt){
   if(!$('settings').hidden){
     if(viewer){
       const kind=$('previewKind').value
-      filmMesh??=ship(hue,false,true,kind,true,livery.value)
+      filmMesh??=ship(hue,false,true,kind,true,livery.value,builder.value)
+      if(showroom){
+        $('spec').hidden=$('dockTools').hidden=false
+        const [name,length,original]=catalog[kind]
+        $('maker').textContent=yards[builder.value][0]
+        $('callsign').textContent=name+(original===builder.value?'':' / '+yards[builder.value][1])
+        $('dimensions').textContent=length+' m  ·  '+(filmMesh.faces.length/3).toLocaleString('fr-FR')+' triangles'
+        showroom.show(filmMesh,kind,filmZoom)
+        return
+      }
       const r=Math.min(w*.246,h*.285)*(filmZoom?1.41:1),x=w*.5,y=h*.48
       model(filmMesh,x,y,inspectionAngle,r,w,h,inspectionTilt)
       draw(illumination(),2)
@@ -1062,7 +1103,7 @@ function render(dt){
     $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
     $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
     const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
-    displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value)
+    displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])
     if(inspectRival)displayRival??=ship([255,95,34],true,true,"frigate",cinematic())
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
     const span=inspectRival?.51:fleet[hull.value].span
@@ -1133,7 +1174,7 @@ function render(dt){
   }
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(trip&&o===b)continue
-    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value)):m
+    const hullMesh=o===p&&(cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
     if(!photo&&mode!=='review')hud(o,c)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')

@@ -1,4 +1,4 @@
-# Sillage · Duel et traversées
+# Sillage 5.0 · Duel et traversées
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
@@ -134,3 +134,13 @@ En vol libre, ouvre la carte stellaire et choisis l’installation du prochain a
 Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les neuf modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
 
 Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coque. La vue de vol conserve les volumes principaux. Le hangar ajoute les attaches, trappes, conduites, repères et détails de surface. Les proportions sont conçues pour le jeu.
+
+## 5.0 · Cale orbitale
+
+[Ouvrir le hangar 3D](./index.html#hangar) et choisir la frégate Vigie de 80 m pour examiner les sections pressurisées et le bâti des moteurs. Fais glisser la vue pour tourner autour du vaisseau. Pince à deux doigts ou utilise la molette pour zoomer.
+
+Chacune des neuf coques existe chez cinq constructeurs. Leurs pièces et leurs finitions diffèrent. Le navigateur mémorise le constructeur choisi pour chaque coque. Depuis l’accueil, « Retour » sélectionne le modèle exposé. Pendant une pause, la visite conserve le vaisseau en vol.
+
+Compare les reflets sous les éclairages Cale orbitale, Aube et Glace. « Radiateurs » déploie et replie les panneaux. Le curseur d’usure simule le vieillissement dans le hangar sans modifier la partie. En vol, les traces suivent les dégâts subis.
+
+Le hangar charge Three.js à la demande et utilise WebGL 2. La vue de vol conserve un niveau de détail adapté au matériel.

@@ -156,3 +156,24 @@ body:has(#lens[open]) #radio{visibility:hidden}
 #score[role=button]{pointer-events:auto;cursor:pointer;min-height:24px}
 #score[role=button]::before{content:'✧  ';color:#fed080}
 #orbitMap{position:static;width:100%;height:auto;max-height:34dvh;background:#02122277;border-radius:14px}
+#dock{cursor:grab}#dock:active{cursor:grabbing}
+#spec,#dockTools{position:fixed;left:4vw;text-shadow:0 2px 6px #000}
+#spec{top:max(86px,calc(env(safe-area-inset-top) + 60px));pointer-events:none;display:grid;gap:4px}
+#spec strong{font-size:clamp(23px,3vw,38px);letter-spacing:-.04em}
+#spec span{font:12px monospace;color:#d4e4ee}
+#dockTools{left:auto;right:4vw;top:88px;display:grid;gap:6px;max-width:184px}
+#dockTools>*{font:13px system-ui;background:#081727df;border:1px solid #7691a677;border-radius:12px;padding:9px}
+#dockTools label{display:flex;align-items:center;gap:8px}#wear{width:90px;accent-color:#72e4f2}
+#dockTools [aria-pressed=true]{background:#235363}
+#viewer>*{background:#071521ee}
+.viewing:has(#dock:not([hidden])) :is(#fx,#scene){pointer-events:none}
+.viewing:has(#dock:not([hidden])) :is(#fx,#scene){visibility:hidden}
+@media(max-width:720px),(max-height:520px){
+ #dockTools{top:auto;bottom:calc(79px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;left:5vw;right:5vw;max-width:370px;margin:auto}
+ #dockTools>*{min-width:0;font-size:12px}#wear{min-width:0;width:90%}
+ #spec{top:78px}
+}
+@media(max-height:520px){
+ #spec{top:62px}#dockTools{left:auto;right:10px;bottom:14px;max-width:160px;grid-template-columns:1fr}
+ #viewer{right:168px;left:0;gap:3px}#viewer>*{padding:8px;font-size:12px}#viewer select{max-width:31vw}
+}

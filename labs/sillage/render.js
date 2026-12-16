@@ -1,3 +1,4 @@
+import {architecture,catalog,yards} from './architecture.js'
 import {shipyard} from './shipyard.js'
 // Shared material shader. Local coordinates keep surface detail anchored to the model.
 const wgsl=`
@@ -94,7 +95,17 @@ fn stoneNoise(p:vec3f)->f32{
   let gloss=.28+.64*scuff;
   let rim=exp(-abs(horizon-.31)*48.);
   let glint=vec3f(1.,.97,.91)*pow(spec,128.)*.78;
-  let finish=reflected*(.23+gloss)+glint+env.xyz*rim*gloss*.48;
+  // GGX distribution with Schlick Fresnel and Smith visibility.
+  let metal=1.-smoothstep(.44,.84,max(c.r,max(c.g,c.b)));
+  let micro=.31+.23*patina+.08*grain;
+  let alpha=micro*micro*micro*micro;
+  let denom=spec*spec*(alpha-1.)+1.;
+  let ndv=max(.001,dot(n,view));
+  let geo=(micro+1.)*(micro+1.)*.125;
+  let smith=(ndv*(1.-geo)+geo)*(light*(1.-geo)+geo);
+  let f0=mix(vec3f(.04),albedo*.78,metal);
+  let brdf=(f0+(vec3f(1.)-f0)*fresnel)*alpha*light/(12.566*denom*denom*smith+.0001);
+  let finish=reflected*(.23+gloss)+glint*.35+env.xyz*rim*gloss*.48+brdf*.59;
   let strips=pow(max(0.,1.-abs(sky.y+.19)*13.),3.);
   let glint2=vec3f(.63,.82,1.)*strips*gloss*smoothstep(.86,1.,env.w)*.36;
   if(env.w>1.5){
@@ -121,7 +132,7 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
   .replaceAll('input.environment','environment')
   .replace('let env=environment','vec4 env=environment')
   .replace('input.local','P').replace('input.color','tint').replace('input.normal','N')
-  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker back'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
+  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker back metal micro alpha denom ndv geo smith'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
   .replaceAll('vec3f','vec3').replaceAll('vec4f','vec4')
   .replace(/return (vec4\([^;]+\));/g,'pixel=$1;return;')
 // Retain indexed geometry on the device. Only transformation and lighting
@@ -343,10 +354,12 @@ export function rock(detail,moon=false,comet=false){
   }
   return {points,faces}
 }
-export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false,livery="plain"){
+export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false,livery="plain",yard=catalog[kind]?.[2]){
   const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
-  const shell=heavy?[170,130,103]:cinema?[112,126,133]:[135,165,175]
-  const paint=livery!=='plain'?accent:cinema?[188,72,29]:accent.map(v=>v*.65)
+  const tint=n=>[n>>16,(n>>8)&255,n&255]
+  const factory=yards[yard]
+  const shell=heavy?[170,130,103]:factory?tint(factory[2]):cinema?[112,126,133]:[135,165,175]
+  const paint=livery!=='plain'?accent:factory?tint(factory[3]):cinema?[188,72,29]:accent.map(v=>v*.65)
   const lamp=[...accent,1],warm=[255,190,97,1]
   const vertices=[],indices=[]
   function vertex(x,y,z,nx,ny,nz,color){
@@ -1046,6 +1059,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     if(detail||cinema)seams()
   }else if(cinema&&['flagship','corvette','tanker','frigate'].includes(kind))precision()
   shipyard(kind,detail,cinema,heavy,{face,skin,loft,panel})
+  if(!heavy)architecture(kind,yard,detail,cinema,{panel,loft,face,plate})
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
   return {points,faces}

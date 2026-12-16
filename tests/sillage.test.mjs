@@ -605,3 +605,19 @@ test('Les équipements restent locaux et les entrées inconnues sont écartées'
  localFacility({sector:'belt',facilities},port,p,1)
  assert.equal(p.heat,.76)
 })
+
+test('Les neuf coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
+ const {catalog,yards}=await import('../labs/sillage/architecture.js')
+ assert.equal(catalog.frigate[1],80)
+ assert.deepEqual(Object.keys(catalog).sort(),Object.keys(fleet).sort())
+ for(const kind of Object.keys(catalog)){
+  const counts=new Set()
+  for(const id of Object.keys(yards)){
+   const m=ship([102,220,255],false,false,kind,false,'plain',id)
+   assert.ok(m.points.every(Number.isFinite))
+   assert.ok(m.faces.every(i=>i<m.points.length/10))
+   counts.add(m.faces.length)
+  }
+  assert.equal(counts.size,5)
+ }
+})

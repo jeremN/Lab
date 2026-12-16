@@ -1,0 +1,288 @@
+import {fleet} from './sim.js'
+const $=id=>document.getElementById(id)
+let loading
+export function loadDock(){
+ if(!loading)loading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='../clairiere/three.min.js'
+  script.onload=()=>{try{resolve(createDock(window.THREE))}catch(e){reject(e)}}
+  script.onerror=reject
+  document.head.append(script)
+ })
+ return loading
+}
+function createDock(T){
+ const canvas=$('dock'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+ const world=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.04,70)
+ const mobile=matchMedia('(pointer:coarse)').matches
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ const sun=new T.DirectionalLight(0xffeed9,3.8)
+ sun.position.set(1,5,2);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-3,right:3,bottom:-3,top:3,near:.1,far:12})
+ sun.shadow.mapSize.setScalar(mobile?1024:2048)
+ sun.shadow.bias=-.0002;sun.shadow.normalBias=.003
+ const rim=new T.DirectionalLight(0x90d6ff,3.2)
+ rim.position.set(-1,1,-3)
+ world.add(sun,rim,new T.HemisphereLight(0xc8e1ff,0xa9907a,.86))
+ const room=new T.Group(),body=new T.Group(),cube=new T.BoxGeometry()
+ world.add(room,body)
+ body.rotation.x=-Math.PI/2
+ // A soft glow for the engine inserts. Depth testing hides the bloom
+ // when the observer moves around to the bow.
+ const glow=document.createElement('canvas')
+ glow.width=glow.height=128
+ const ctx=glow.getContext('2d'),ramp=ctx.createRadialGradient(64,64,1,64,64,63)
+ ramp.addColorStop(0,'#e3fbff');ramp.addColorStop(.14,'#72cfff88');ramp.addColorStop(.45,'#4e8dff29');ramp.addColorStop(1,'#072d6200')
+ ctx.fillStyle=ramp;ctx.fillRect(0,0,128,128)
+ const flare=new T.SpriteMaterial({map:new T.CanvasTexture(glow),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
+ const engines=[-1,1,-1,1].map(()=>{const lamp=new T.Sprite(flare);body.add(lamp);return lamp})
+ const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27]]
+ // Reflection probes are generated locally. A broad planetary limb, opposing
+ // light banks and the horizon become increasingly diffuse with roughness.
+ const generator=new T.PMREMGenerator(renderer)
+ let probe,baseExposure
+ function environment(index){
+  const [,bg,tint,exposure]=profiles[index]
+  $('sky').style.filter=index===2?'hue-rotate(188deg) saturate(.72)':''
+  room.visible=index===0
+  baseExposure=exposure
+  world.fog=index?null:new T.FogExp2(bg,.079)
+  world.background=index?null:new T.Color(bg)
+  sun.color.set(index===1?0xffbd80:0xfff0dc);rim.color.set(tint)
+  sun.position.set(index===1?-4:1,index?3:5,2)
+  const texture=document.createElement('canvas')
+  texture.width=512;texture.height=256
+  const g=texture.getContext('2d')
+  g.fillStyle='#081223';g.fillRect(0,0,512,256)
+  if(index){
+   const x=index===1?174:322
+   const c=g.createRadialGradient(x,297,100,x,297,184)
+   c.addColorStop(0,'#0b172b');c.addColorStop(.82,index===1?'#e78753':'#5288c6')
+   c.addColorStop(.9,'#e1faff');c.addColorStop(.94,'#4573ac');c.addColorStop(1,'#081223')
+   g.fillStyle=c;g.fillRect(0,0,512,256)
+  }else{
+   for(let j=0;j<12;j++){
+    g.fillStyle=j%3?'#a1c8df':'#f1bc8a';g.fillRect(j*43,60,8,90)
+    g.fillStyle='white';g.fillRect(j*43,32,36,14)
+   }
+  }
+  const tex=new T.CanvasTexture(texture)
+  tex.colorSpace=T.SRGBColorSpace
+  probe?.dispose();probe=generator.fromEquirectangular(tex);tex.dispose()
+  world.environment=probe.texture
+ }
+ const grey=new T.MeshStandardMaterial({color:0x344653,metalness:.69,roughness:.48})
+ const dark=new T.MeshStandardMaterial({color:0x17232f,metalness:.45,roughness:.46})
+ const amber=new T.MeshStandardMaterial({color:0xe98e36,metalness:.32})
+ const strip=new T.MeshBasicMaterial({color:0xbceaff,toneMapped:false})
+ const red=new T.MeshBasicMaterial({color:0xff8247,toneMapped:false})
+ // Cut away only the near side of the building when orbiting.
+ const cutaway=new T.Plane()
+ renderer.localClippingEnabled=true
+ const batches=new Map()
+ function block(mat,x,y,z,w,h,d,a=0){
+  if(!batches.has(mat))batches.set(mat,[])
+  const obj=new T.Object3D()
+  obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.z=a;obj.updateMatrix()
+  batches.get(mat).push(obj.matrix)
+ }
+ block(dark,0,-1.34,0,40,.1,40)
+ for(let i=-8;i<=8;i++){
+  for(let j=-5;j<=5;j++)block(grey,i*1.6,-1.283,j*1.2,1.58,.025,1.18)
+  for(const s of [-1,1]){
+   block(grey,i*1.6,-1.257,s*1.206,1.58,.015,.028)
+   block(dark,i*1.6,-1.255,s*1.36,1.6,.04,.12)
+   block(strip,i*1.6,-1.23,s*1.36,1.31,.012,.026)
+   for(let k=0;k<8;k++)block(amber,i*1.6+k*.2,-1.26,s*1.51,.112,.025,.038)
+  }
+ }
+ for(const s of [-1,1]){
+  block(dark,0,1.7,s*5.7,30,7,.25)
+  block(dark,s*9,1,0,.4,9,12)
+  for(let i=-5;i<=5;i++){
+   const x=i*1.58
+   block(grey,x,1.52,s*5.4,.15,6,.37)
+   block(strip,x+.18,1.88,s*5.18,.041,3.14,.043)
+   block(grey,x+.78,.04,s*5.26,1.46,2.1,.09)
+   for(const y of [-.6,.29,.88]){
+    block(dark,x+.8,y,s*5.15,1.38,.14,.12)
+    block(y<0?red:strip,x+.8,y,s*5.075,.74,.03,.044)
+   }
+   block(amber,x,3.36,0,.14,.16,10.8)
+   block(strip,x,3.25,s*2.7,.1,.045,4.35)
+  }
+  for(const x of [-2.4,2.4]){
+   block(grey,x,-1.11,s*.88,.24,.34,.23)
+   block(red,x,-.92,s*.88,.22,.035,.21)
+  }
+ }
+ for(const [mat,items] of batches){
+  const wall=mat.clone()
+  wall.clippingPlanes=[cutaway]
+  const mesh=new T.InstancedMesh(cube,wall,items.length)
+  items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.receiveShadow=true;room.add(mesh)
+ }
+ // Painted docking grid and bay numbering on a single transparent plane.
+ const markings=document.createElement('canvas')
+ markings.width=2048;markings.height=1024
+ const ink=markings.getContext('2d')
+ ink.fillStyle='#bad0d9';ink.strokeStyle='#c8e3ee';ink.lineWidth=3
+ ink.font='bold 76px monospace';ink.fillText('05',380,780)
+ ink.font='bold 24px monospace';ink.fillText('SILLAGE   /   CALE ORBITALE',506,774)
+ ink.fillStyle='#f9a735';ink.fillRect(366,722,8,61)
+ for(let i=0;i<150;i++){
+  const x=i*14
+  ink.fillStyle=i%5?'#607786':'#c6def2'
+  ink.fillRect(x,512,3,i%5?7:19)
+  for(const z of [296,702])ink.fillRect(x,z,9,2)
+ }
+ for(const x of [430,1618]){
+  ink.beginPath();ink.arc(x,512,65,0,2*Math.PI);ink.stroke()
+  ink.fillRect(x-93,511,186,3);ink.fillRect(x-1,422,3,180)
+ }
+ const deck=new T.Mesh(new T.PlaneGeometry(10,5),new T.MeshBasicMaterial({map:new T.CanvasTexture(markings),transparent:true,opacity:.59,depthWrite:false,clippingPlanes:[cutaway]}))
+ deck.rotation.x=-Math.PI*.5;deck.position.y=-1.263;room.add(deck)
+ // Vertex attributes retain baked ambient visibility, surface class and
+ // emissive inserts without splitting the hull into hundreds of draw calls.
+ const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
+ const condition={value:0}
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.condition=condition
+  shader.vertexShader='attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfinish=surface;hullPos=position;')
+  shader.fragmentShader='varying vec3 finish; varying vec3 hullPos; uniform float condition;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 cell=floor(hullPos*vec3(19.,33.,36.));
+    float lot=fract(sin(dot(cell,vec3(17.2,41.3,9.3)))*416.73);
+    vec3 p=hullPos*vec3(5.,14.,14.);
+    vec3 edge=abs(fract(p)-.5);
+    vec3 mask=smoothstep(vec3(.472),vec3(.5),edge)*max(vec3(0.),1.-fwidth(p)*2.);
+    float seam=max(mask.x,max(mask.y,mask.z));
+    float scuff=sin(hullPos.y*1370.+sin(hullPos.x*23.))*sin(hullPos.z*831.+lot);
+    float wear=condition*(.24+.57*lot+.19*scuff);
+    float scorch=condition*(1.-smoothstep(.0,.13+.52*condition,length(hullPos-vec3(-.92,-.31,.22))+.1*lot));
+    diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
+   `)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x+.08*scuff+.25*wear,.17,.98);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=finish.y;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance=finish.z*diffuseColor.rgb*4.;')
+ }
+ let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
+ function put(data,kind){
+  if(source===data)return
+  source=data
+  engines.forEach((lamp,i)=>{
+   lamp.visible=i<2||kind==='flagship'
+   lamp.position.set(-1.69,(i%2?1:-1)*(i<2?fleet[kind].span:.23),0)
+   lamp.scale.setScalar(i<2?.83:.44)
+  })
+  if(mesh){body.remove(mesh);mesh.geometry.dispose()}
+  for(const parts of wings)body.remove(parts[0])
+  wings=[]
+  const geo=new T.BufferGeometry(),n=data.points.length/10
+  const pos=new Float32Array(3*n),norm=new Float32Array(3*n),colors=new Float32Array(3*n),surface=new Float32Array(3*n),c=new T.Color()
+  for(let i=0;i<n;i++){
+   const a=i*10,b=i*3,v=data.points
+   const ao=Math.hypot(v[a+3],v[a+4],v[a+5])
+   for(let j=0;j<3;j++){pos[b+j]=v[a+j];norm[b+j]=v[a+j+3]/ao}
+   c.setRGB(v[a+6],v[a+7],v[a+8],T.SRGBColorSpace)
+   const ceramic=c.r>.47&&c.b>.31,paint=c.r>c.b*1.7,metal=c.r<.1
+   c.multiplyScalar(.34+.66*ao).toArray(colors,b)
+   surface[b]=ceramic?.48:paint?.39:metal?.31:.33
+   surface[b+1]=ceramic?.16:paint?.32:metal?.57:.76
+   surface[b+2]=v[a+9]
+  }
+  for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
+  geo.setIndex(new T.BufferAttribute(data.faces,1))
+  mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;body.add(mesh)
+  // Two articulated radiator leaves swing away from the ventral service spine.
+  for(const sign of [-1,1]){
+   const leaves=[]
+   const h=({corvette:.22,courier:.21,survey:.23,salvager:.32,miner:.4,supply:.4})[kind]||.3
+   for(let j=0;j<3;j++){
+    const leaf=new T.Group()
+    if(!j){leaf.position.set(-.65,.083*sign,-h-.105);body.add(leaf)}
+    else{leaf.position.set(0,sign*.366,j%2?-.021:.021);leaves[j-1].add(leaf)}
+    leaves.push(leaf)
+    function part(mat,x,y,z,w,d,h){
+     const piece=new T.Mesh(cube,mat)
+     piece.position.set(x,sign*y,z);piece.scale.set(w,d,h);piece.castShadow=true;piece.receiveShadow=true;leaf.add(piece)
+    }
+    part(dark,0,.183,0,.79,.34,.026)
+    part(grey,0,.183,-.016,.71,.3,.009)
+    part(amber,0,0,0,.77,.019,.036)
+    for(const s of [-1,1])part(grey,s*.366,.18,.016,.026,.354,.022)
+   }
+   wings.push(leaves)
+  }
+ }
+ function frame(time){
+  raf=0
+  if(!visible||document.hidden)return
+  const dt=Math.min(.1,(time-last)/1000);last=time
+  deploy+=Math.sign(desired-deploy)*Math.min(Math.abs(desired-deploy),dt*.84)
+  const f=1-deploy*deploy*(3-2*deploy)
+  wings.forEach(([a,b,c],i)=>{
+   const s=i?1:-1
+   a.rotation.x=-s*.18*f
+   b.rotation.x=-s*3.085*f
+   c.rotation.x=s*3.085*f
+  })
+  const radius=6.23*Math.max(1,1.02/camera.aspect)/zoom
+  camera.position.set(Math.sin(angle)*Math.cos(elevation)*radius,Math.sin(elevation)*radius,Math.cos(angle)*Math.cos(elevation)*radius)
+  cutaway.normal.copy(camera.position).normalize().negate()
+  cutaway.constant=elevation<0?.65:1.55
+  if(world.fog)world.fog.density=.32/radius
+  // Meter the direct light against the current viewing angle.
+  const keyFacing=-cutaway.normal.dot(sun.position)/sun.position.length()
+  renderer.toneMappingExposure=baseExposure*(1.12-.2*keyFacing)
+  camera.lookAt(0,0,0);renderer.render(world,camera)
+  if(desired!==deploy)request()
+ }
+ function request(){if(visible&&!raf)raf=requestAnimationFrame(frame)}
+ function resize(){
+  if(!visible)return
+  camera.aspect=innerWidth/innerHeight
+  camera.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt((mobile?1450000:3200000)/(innerWidth*innerHeight))))
+  renderer.setSize(innerWidth,innerHeight,false);request()
+ }
+ const pointers=new Map()
+ const gap=()=>{
+  const [a,b]=pointers.values()
+  return Math.max(12,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))
+ }
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+ canvas.onpointermove=e=>{
+  const pointer=pointers.get(e.pointerId)
+  if(!pointer)return
+  if(pointers.size===2){
+   const before=gap();pointers.set(e.pointerId,e)
+   zoom=Math.max(.78,Math.min(2.4,zoom*gap()/before))
+  }else{
+   angle-=(e.clientX-pointer.clientX)*5/innerWidth
+   elevation=Math.max(-1.35,Math.min(1.35,elevation+(e.clientY-pointer.clientY)*4/innerHeight))
+   pointers.set(e.pointerId,e)
+  }
+  request()
+ }
+ canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
+ canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
+ $('lighting').onchange=e=>{environment(e.target.selectedIndex);request()}
+ $('deploy').onclick=()=>{desired=1-desired;if(matchMedia('(prefers-reduced-motion: reduce)').matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
+ $('wear').oninput=e=>{condition.value=e.target.value/100;request()}
+ addEventListener('resize',resize)
+ document.addEventListener('visibilitychange',request)
+ environment(0)
+ return {
+  show(data,kind,close){
+   if(!visible||close!==this.close)zoom=close?1.52:1
+   this.close=close;visible=true;canvas.hidden=false
+   $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''
+   put(data,kind);resize()
+  },
+  hide(){visible=false;canvas.hidden=true;$('sky').style.filter=''}
+ }
+}
