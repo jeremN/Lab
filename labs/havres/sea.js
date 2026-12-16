@@ -1,7 +1,7 @@
 'use strict'
-const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 const {sin,cos,hypot,floor,max,min,round}=Math,W=600,H=400,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
-const p={x:164,y:213,a:-.42,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129]].map(([x,y])=>({x,y}))
+const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
 let delivery=false
@@ -26,13 +26,16 @@ function wave(x,y){
  const shallow=max(0,1-depth(x,y))
  return max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
 }
+const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
+const ctx=voxel?null:canvas.getContext('2d')
 function resize(){
+ if(voxel)return voxel.resize()
  const k=max(2,min(innerWidth/255,innerHeight/185))
  canvas.width=round(innerWidth/k);canvas.height=round(innerHeight/k)
  frame=ctx.createImageData(canvas.width,canvas.height)
 }
 onresize=resize;resize()
-function aim(e){goal=[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight]}
+function aim(e){goal=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight]}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
 onkeydown=e=>{keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
@@ -88,6 +91,9 @@ function simulate(dt){
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
+ const target=p.load?(delivery?trade:home):crates.reduce((a,b)=>hypot(a.x-p.x,a.y-p.y)<hypot(b.x-p.x,b.y-p.y)?a:b)
+ const dir=Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
+ if(voxel)return voxel.draw(dir)
  const w=canvas.width,h=canvas.height
  ox=round(p.x-w/2);oy=round(p.y-h/2)
  const a=frame.data,sea=tide()
@@ -170,8 +176,6 @@ function paint(){
  for(let j=0;j<10;j++)rect(j<6?'#b81f23':'#ff5332',j-24,-4+sin(t*6+j*.61)*1.5,1,5)
  rect('#ffa23d',-2,-2,4,4)
  ctx.restore()
- const target=p.load?(delivery?trade:home):crates.map(o=>[o.x,o.y]).sort((a,b)=>hypot(a[0]-p.x,a[1]-p.y)-hypot(b[0]-p.x,b[1]-p.y))[0]
- const dir=Math.atan2(target[1]-p.y,target[0]-p.x)
  ctx.save();ctx.translate(w/2+cos(dir)*34,h/2+sin(dir)*34);ctx.rotate(dir)
  for(let i=0;i<6;i++)rect('#ffe589',i,i-5,1,11-i*2)
  ctx.restore()
@@ -179,7 +183,7 @@ function paint(){
 
 function loop(now){
  requestAnimationFrame(loop)
- if(now-last<32)return
+ if(now-last<32||document.hidden)return
  const dt=min(.08,(now-last)/1000);last=now
  if(!$('port').open){simulate(dt);paint()}
 }

@@ -6,7 +6,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Ateliers et jeux
 
-[Havres](labs/havres/index.html) est un prototype maritime en pixel art. Récupère des caisses, agrandis le quai et livre les marchandises à la Crique.
+[Havres](labs/havres/index.html) est un jeu maritime en 3D voxel. Récupère des caisses, agrandis le quai et livre les marchandises à la Crique.
 
 [Faubourgs](labs/faubourgs/index.html) partage le moteur de Clairière et ajoute un conseil, des foyers et des ouvrages collectifs. Les deux jeux ont des sauvegardes distinctes.
 
