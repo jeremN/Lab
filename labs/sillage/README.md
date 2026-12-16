@@ -128,3 +128,9 @@ Dans les Anneaux de Sève, les trois lunes dévient les trajectoires. La prévis
 Dans les réglages, combine une teinte et une livrée. L’usure se concentre sur la zone touchée et disparaît après réparation. Le rendu adapte les cargos et la poussière à la qualité active.
 
 En vol libre, ouvre la carte stellaire et choisis l’installation du prochain amarrage. Approche lentement avec Guide. Les radiateurs refroidissent la coque, le relais recharge le bouclier et le terminal civil accueille deux navettes. Chaque secteur conserve son installation dans la sauvegarde locale. Une nouvelle escale peut remplacer l’installation.
+
+## 4.1 · Chantier orbital
+
+Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les neuf modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
+
+Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coque. La vue de vol conserve les volumes principaux. Le hangar ajoute les attaches, trappes, conduites, repères et détails de surface. Les proportions sont conçues pour le jeu.

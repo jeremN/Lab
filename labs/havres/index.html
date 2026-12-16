@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 1.4 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<title>Havres 1.5 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -17,24 +17,31 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 #chart{position:fixed;right:12px;top:calc(64px + env(safe-area-inset-top))}
 #port{max-height:88dvh;overflow:auto}#port summary{cursor:pointer;font-weight:bold}#atlas{width:min(420px,95vw);max-height:88dvh}
 #waters{background:#125269;border-radius:12px;width:100%;margin-top:8px;display:block}
-#waters text{font:bold 23px Georgia;fill:white;stroke:#153849;stroke-width:4;paint-order:stroke}
+#waters text{font:bold 34px Georgia;fill:white;stroke:#153849;stroke-width:4;paint-order:stroke}
 #routes{display:grid;grid-template-columns:42% 58%;font-size:14px}
 #routes button{padding:9px 3px;border-radius:10px}
 #routes button:nth-child(odd){background:#286563;color:#fff4d2}
 #squall{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#142039bf,#30618355),repeating-linear-gradient(115deg,transparent 0 34px,#dbf8ff66 35px,transparent 36px 68px);opacity:0}
+#battle{position:fixed;bottom:calc(68px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;background:#052835ed;padding:9px;border-radius:16px;border:1px solid #eead73}
+#battleStatus{display:block;font:600 14px Georgia;padding:2px 6px 9px}
+#battle button{min-width:106px;min-height:44px}
+#evade{color:white;background:#236263}
+body:has(#battle:not([hidden])) #guide{display:none}
+body:has(#battle:not([hidden])) #trimBar{bottom:calc(178px + env(safe-area-inset-bottom))}
+@media(max-height:500px){#battle{left:10px;transform:none;bottom:8px}#battle button{min-height:35px}#battleStatus{font-size:12px}body:has(#battle:not([hidden])) #trimBar{bottom:64px}}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><button id="chart">Carte</button>
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
 <small>⚑ Oriente le compas. Explore les quais blancs. Le cercle sombre annonce le grain.</small>
-<div id="routes"></div>
+<div id="routes"></div><details><summary>Grand large · prix par caisse</summary><div id="east"></div></details>
 <small>Avec la cale vide, charge du sel aux Salines (1 toutes les 15 s). Le fumoir des Alizés transforme le sel en salaisons. Vends-les à la Crique pour 9 écus par lot, ou 12 avec le comptoir. Le barreur accélère les virages, le gabier limite la dérive sous le grain.</small>
 <button id="resume">Reprendre la mer</button></dialog>
 <header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
 <button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
 <label id="trimBar" hidden>Voiles <input type="range" min="-60" max="60" step="5" value="0" id="trim"></label>
-<footer><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
+<div id="battle" hidden><b id="battleStatus"></b><button id="salvo">Salve</button> <button id="evade">Esquive</button></div><footer><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
 <dialog id="port"><h2>Port des Alizés</h2><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <label>Orientation automatique des voiles<input type="checkbox" id="autoTrim" checked></label>
 <small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
@@ -42,6 +49,6 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 <details><summary>Chantier côtier · 2 à 7 écus</summary>
 <small>Choisis puis touche une rive libre. Le ponton sert à livrer des caisses, l’entrepôt près des Salines ou de la Crique rapporte du fret, le phare éloigne les rivaux.</small><div id="yard"></div></details>
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
-<small>Le sloop accélère, le brigantin anticipe ton cap, le galion surveille un large secteur. En rouge sur la carte. Protège ta cargaison près des ports et des phares.</small>
+<small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
 <button id="build"></button><button id="trade"></button><button id="back">Reprendre la mer</button></dialog>
-<script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="fleet.js"></script><script src="sea.js"></script></body></html>
+<script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script></body></html>

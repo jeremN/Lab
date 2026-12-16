@@ -1,3 +1,4 @@
+import {shipyard} from './shipyard.js'
 // Shared material shader. Local coordinates keep surface detail anchored to the model.
 const wgsl=`
 struct Out {
@@ -40,8 +41,8 @@ fn stoneNoise(p:vec3f)->f32{
   let q=input.local;
   let c=input.color;
   let normal=input.normal;
-  let pitch=vec3f(6.,12.,11.);
-  let uv=q*pitch;
+  let pitch=vec3f(3.2,6.,6.);
+  let uv=q*pitch+vec3f(.22*floor(q.y*6.),0.,0.);
   let dx=fwidth(uv);
   if(dot(normal,normal)<.001){return vec4f(c,1.);}
   let n=normalize(normal);
@@ -86,7 +87,7 @@ fn stoneNoise(p:vec3f)->f32{
   let seam=smoothstep(vec3f(.477)-dx*.55,vec3f(.499)+dx*.55,edge)*clamp(vec3f(1.)-dx*2.,vec3f(0.),vec3f(1.));
   let cut=max(seam.x,max(seam.y,seam.z));
   let ao=clamp(length(normal),.23,1.);
-  let albedo=c*(.72+tile*.13+grain*.11+patina*.21+scuff*.18)*(1.-cut*.38);
+  let albedo=c*(.83+tile*.068+grain*.075+patina*.15+scuff*.084)*(1.-cut*.24);
   let base=albedo*(vec3f(.21,.32,.49)+vec3f(1.14,1.06,.92)*light);
   let shine=vec3f(1.,.92,.76)*(pow(spec,58.)*(.09+.4*scuff)+pow(spec,9.)*.09);
   let bounce=vec3f(.26,.65,.95)*(grazing*.58+sheen*.18+pow(max(0.,-sky.x),18.)*.32);
@@ -100,12 +101,13 @@ fn stoneNoise(p:vec3f)->f32{
     let brush=stoneNoise(q*vec3f(32.,465.,479.));
     let scratches=pow(max(0.,1.-abs(brush-.59)*46.),2.)*.105;
     let mask=smoothstep(.22,.8,patina);
-    let rough=.23+.38*mask+.08*grain;
+    let rough=.33+.106*mask+.044*grain;
     let glossy=pow(spec,3.+.98/(rough*rough*rough));
     let kicker=pow(max(0.,dot(n,normalize(vec3f(.28,-.85,.44)))),14.);
-    let fill=albedo*(vec3f(.09,.15,.23)+vec3f(1.51,1.51,1.47)*light*light);
-    let scratched=vec3f(.94,.97,1.)*(glossy*.48+scratches*light+kicker*.54);
-    let film=(fill+scratched+finish*1.19+bounce*.33+glint2)*ao;
+    let back=pow(max(0.,dot(n,normalize(vec3f(-.72,.38,.55)))),2.);
+    let fill=albedo*(vec3f(.052,.085,.136)+vec3f(1.73,1.62,1.42)*light+vec3f(.18,.33,.51)*back);
+    let scratched=vec3f(.94,.97,1.)*(glossy*.33+scratches*light+kicker*.54);
+    let film=(fill+scratched+finish*.84+bounce*.27+glint2*.64)*ao;
     return vec4f(film/(vec3f(.84)+film*.27),1.);
   }
   return vec4f((base*.83+shine+bounce*.51+finish+glint2)*ao,1.);
@@ -119,7 +121,7 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
   .replaceAll('input.environment','environment')
   .replace('let env=environment','vec4 env=environment')
   .replace('input.local','P').replace('input.color','tint').replace('input.normal','N')
-  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
+  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker back'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
   .replaceAll('vec3f','vec3').replaceAll('vec4f','vec4')
   .replace(/return (vec4\([^;]+\));/g,'pixel=$1;return;')
 // Retain indexed geometry on the device. Only transformation and lighting
@@ -495,9 +497,27 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     loft(y,z,[[x-l/2,w,h],[x+l/2,w*taper,h]],c)
   }
   function drive(y,r){
-    loft(y,0,[[-1.64,r,r],[-1.37,r*.71,r*.71],[-1.19,r,r]],steel,1)
-    loft(y,0,[[-1.665,r*.83,r*.83],[-1.635,r*.83,r*.83]],lamp,1)
-    for(let i=0;i<3;i++){const x=-1.57+i*.135;loft(y,0,[[x-.021,r,r],[x+.021,r,r]],coal,1)}
+    const count=cinema?48:detail?28:12
+    const ring=(x,k)=>Array.from({length:count},(_,i)=>{
+      const a=i*Math.PI*2/count
+      return [x,y+r*k*Math.sin(a),r*k*Math.cos(a)]
+    })
+    let last=ring(-1.19,1)
+    for(const [x,k,c] of [[-1.33,.81,steel],[-1.47,.76,carbon],[-1.65,1,steel],[-1.676,.96,silver],
+        [-1.676,.868,steel],[-1.624,.81,carbon],[-1.55,.65,[44,69,87]],[-1.49,.51,[73,145,185,1]]]){
+      const next=ring(x,k)
+      for(let j=0;j<count;j++){
+        const i=(j+1)%count
+        face([last[j],last[i],next[i],next[j]],x===-1.65&&j%3===0?coal:c)
+      }
+      last=next
+    }
+    face(last,[185,239,255,1])
+    if(detail)for(let i=0;i<12;i++){
+      const a=i*Math.PI/6
+      const u=y+Math.sin(a)*r*.9,v=Math.cos(a)*r*.9
+      loft(u,v,[[-1.59,.01,.01],[-1.27,.016,.016]],i%3?steel:copper,1)
+    }
   }
   function bridge(x,z,width){
     panel(x,0,z,.47,width,.115,steel,.8)
@@ -603,10 +623,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       panel(-.4,s*span,.231,.14,.091,.017,paint)
       panel(-.63,s*(span+.225),.02,.98,.035,.048,steel,.38)
       panel(-.97,s*(span+.241),.072,.09,.028,.018,lamp)
-      // Engine bells, alternating compression bands and bright exhaust cores.
-      loft(s*span,0,[[-1.64,.173,.173],[-1.52,.146,.146],[-1.4,.109,.109],[-1.23,.172,.172]],coal,1)
-      for(let i=0;i<3;i++){const x=-1.58+i*.09,r=.175-i*.02;loft(s*span,0,[[x-.015,r,r],[x+.015,r,r]],steel,1)}
-      loft(s*span,0,[[-1.662,.135,.135],[-1.637,.135,.135]],lamp,1)
+      drive(s*span,.173)
       for(let i=0;i<(heavy?4:3);i++){
         const x=-.86+i*.324
         panel(x,s*.177,.292,.294,.13,.091,i===1?paint:silver,.88)
@@ -702,12 +719,9 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
         panel(1.47,s*.122,.098,.47,.008,.008,steel,.48)
         panel(1.698,s*.122,.098,.022,.009,.01,lamp)
       }
-      // A painted two-digit deck number on a recessed graphite identification plate.
+      // Optical head and protective brow.
       panel(-.15,0,.547,.222,.087,.009,coal)
-      const numerals=heavy?['111101101101111','111001111100111']:['111101101101111','111001010010010']
-      for(let j=0;j<2;j++)for(let i=0;i<15;i++){
-        if(numerals[j][i]==='1')panel(-.214+j*.084+(i%3)*.022,-.048+Math.floor(i/3)*.024,.557,.022,.012,.001,ceramic)
-      }
+      for(let j=0;j<4;j++)panel(-.22+j*.044,0,.56,.028,.065,.008,steel)
       panel(-.47,0,.563,.082,.043,.015,silver)
       panel(-.47,0,.635,.014,.009,.091,steel)
       panel(-.47,0,.727,.017,.012,.01,warm)
@@ -860,9 +874,6 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     for(const s of [-1,1]){
       const [y,r]=kind==='corvette'?[.48,.16]:kind==='tanker'?[.54,.251]:kind==='flagship'?[.63,.235]:[heavy?.51:.38,.173]
       // Concentric ceramic liner, cooling loop and turbogenerator housings.
-      seal(-1.667,y*s,0,.033,r*.87,coal)
-      seal(-1.688,y*s,0,.017,r*.74,[50,116,169,1])
-      seal(-1.699,y*s,0,.011,r*.53,[204,244,255,1])
       for(let j=0;j<20;j++){
         const a=j*Math.PI/10,dy=Math.cos(a)*r,dz=Math.sin(a)*r
         seal(-1.634,y*s+dy, dz,.054,.009,j%4?steel:ceramic)
@@ -962,22 +973,54 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }
   function modular(mine){
     panel(.12,0,0,2.88,.46,.32,steel)
-    panel(-1.04,0,0,.68,1.3,.57,coal)
+    // Load-bearing motor cradle, separated from the cargo rails.
+    loft(0,0,[[-1.42,.65,.29],[-1.29,.89,.395],[-.98,.97,.4],[-.79,.76,.32]],coal)
+    panel(-1.07,0,.397,.47,.21,.057,shell)
+    for(const s of [-1,1]){
+      loft(.55*s,0,[[-1.37,.273,.284],[-1.16,.33,.442],[-.84,.269,.412]],steel)
+      radiator(-1.09,s*.56,.439,.41,.19)
+      rail(-1.126,s*.34,.441,.52,.021,copper)
+    }
     bridge(1.08,.41,.42)
     for(const s of [-1,1]){
       drive(s*(mine?.51:.42),.27)
       panel(.09,s*.6,-.04,2.31,.21,.23,steel)
-      for(let j=0;j<(mine?3:4);j++){
-        const x=-.68+j*.47,y=s*.48
-        panel(x,y,.19,.429,.65,.49,mine?[202,130,53]:j%2?silver:paint)
-        for(const v of [-1,1])panel(x+v*.154,y,.45,.04,.62,.045,coal)
-        if(detail)for(let k=0;k<6;k++)panel(x,y+s*(k-2.5)*.084,.445,.24,.029,.031,steel)
+      const count=mine?3:4
+      for(let j=0;j<count;j++){
+        const x=-.56+j*.431,y=s*.627
+        const hue=mine?[179,112,42]:[ivory,steel,paint,ivory][j]
+        // Bolted cassettes on the spine, with separate thermal panels and latches.
+        panel(x,y,.017,.399,.412,.398,coal)
+        panel(x,y,.19,.38,.393,.261,hue)
+        panel(x,y,.456,.291,.316,.012,carbon)
+        panel(x,y,.471,.262,.297,.009,hue)
+        for(const v of [-1,1]){
+          panel(x+v*.176,y,.447,.035,.416,.038,steel)
+          panel(x+v*.16,y+s*.407,.073,.032,.016,.334,silver)
+          if(detail)for(const d of [-1,1])panel(x+v*.157,y+d*.344,.49,.032,.032,.01,ivory)
+        }
+        if(detail){
+          for(let k=0;k<8;k++)panel(x,y+(k-3.5)*.064,.48,.246,.008,.009,steel)
+          panel(x,y+s*.242,.495,.123,.051,.009,ivory)
+          for(let k=0;k<4;k++)panel(x-.038+k*.027,y+s*.242,.506,.012,.034,.002,carbon)
+        }
       }
+      const len=count*.431
+      panel(-.77+len/2,.165*s,.301,len,.045,.086,steel)
+      for(let i=0;i<3;i++)rail(-.77+len/2,(.032+.046*i)*s,.393,len,.014,i===1?copper:carbon)
       if(mine){
-        panel(1.21,s*.6,0,1.13,.24,.32,paint)
+        panel(1.12,s*.6,0,1.2,.165,.184,steel)
+        for(const sign of [-1,1]){
+          rail(1.11,s*.6+sign*.141,.204,1.23,.035,silver)
+          rail(1.11,s*.6+sign*.168,-.16,1.23,.03,copper)
+        }
+        for(let i=0;i<5;i++){
+          panel(.62+i*.23,s*.6,0,.079,.218,.246,paint)
+          panel(.62+i*.23,s*.6,.246,.057,.12,.021,carbon)
+        }
         for(let i=0;i<5;i++)panel(1.65+i*.075,s*.6,0,.055,.47-i*.068,.47-i*.068,i%2?steel:coal)
       }else panel(1.21,s*.41,.18,.49,.42,.44,shell)
-      panel(-1.1,s*.57,.32,.35,.08,.05,warm)
+      panel(-1.1,s*.82,.253,.18,.012,.015,warm)
     }
   }
   const builders={miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
@@ -1001,7 +1044,8 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   if(['flagship','corvette','tanker','frigate'].includes(kind))outfit()
   if(['courier','salvager','survey'].includes(kind)){
     if(detail||cinema)seams()
-  }else if(cinema)precision()
+  }else if(cinema&&['flagship','corvette','tanker','frigate'].includes(kind))precision()
+  shipyard(kind,detail,cinema,heavy,{face,skin,loft,panel})
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
   return {points,faces}

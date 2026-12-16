@@ -8,11 +8,11 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 [Émergence](labs/emergence/index.html) 0.1 · Compare les récoltes de deux parcelles et propose au village les pratiques qui ont fait leurs preuves.
 
-[Havres](labs/havres/index.html) 1.4 propose un archipel voxel persistant, des chantiers côtiers et des équipages ennemis facultatifs. Explore les Salines, recrute ton équipage et livre des salaisons à la Crique.
+[Havres](labs/havres/index.html) 1.5 propose six ports, des chantiers côtiers et des batailles navales facultatives. Explore les Salines, recrute ton équipage et livre des salaisons à la Crique.
 
 [Faubourgs](labs/faubourgs/index.html) 2.5 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage](labs/sillage/README.md) 4.0 propose un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
+[Sillage](labs/sillage/README.md) 4.1 propose [neuf coques à inspecter](labs/sillage/index.html#cinema), un duel spatial, une campagne à embranchements et quatorze secteurs reliés en exploration continue. [Les routes commerciales](labs/sillage/index.html#routes) activent les mines et les convois. Servir le dossier avec HTTP pour les modules JavaScript.
 
 Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de plages ou la création de paysages. Dans Estran Next, le mode automatique garde l’éditeur complet pour les dioramas. **Tous les outils** permet aussi de quitter l’atelier WebGPU.
 

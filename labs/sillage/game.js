@@ -1044,8 +1044,8 @@ function render(dt){
       draw(illumination(),2)
       for(const side of [-1,1]){
         const a=inspectionAngle,sy=side*fleet[kind].span
-        const u=x+r*(-1.68*Math.cos(a)-sy*Math.sin(a))
-        const v=y+Math.cos(inspectionTilt)*r*(-1.68*Math.sin(a)+sy*Math.cos(a))
+        const u=x+r*(-1.676*Math.cos(a)-sy*Math.sin(a))
+        const v=y+Math.cos(inspectionTilt)*r*(-1.676*Math.sin(a)+sy*Math.cos(a))
         const bright=Math.max(0,-Math.sin(a)*Math.sin(inspectionTilt))
         if(bright>.01){
           const plume=r*.58*bright

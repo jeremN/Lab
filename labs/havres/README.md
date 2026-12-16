@@ -1,4 +1,4 @@
-# Havres 1.4 · La passe des Alizés
+# Havres 1.5 · La passe des Alizés
 
 [Prendre la mer](./index.html). Touche une destination, fais glisser le doigt pour corriger le cap ou utilise les flèches. L’indicateur doré désigne la caisse la plus proche puis le quai. Réduis la voile pour les manœuvres. Les vagues déplacent les cargaisons et la marée rend certains bancs franchissables.
 
@@ -26,4 +26,10 @@ La masse du bateau et du chargement modifie l’inertie. La dérive dépend du c
 
 Dans **Mon port → Chantier côtier**, sélectionne un ouvrage puis touche un emplacement libre près de la rive. Le ponton reçoit des caisses, un entrepôt à moins de 70 unités de la Crique ou des Salines rapporte un écu par arrivée marchande, le phare protège sur 55 unités. Le monde accepte 18 ouvrages.
 
-**Équipages ennemis** est désactivé au départ. Le sloop poursuit les bateaux chargés, le brigantin coupe leur route, le galion surveille une zone étendue. Un contact fait perdre un lot et donne 32 secondes de répit. Les trois ports protègent dans un rayon de 40 unités.
+**Équipages ennemis** est désactivé au départ. Le sloop poursuit les bateaux chargés, le brigantin coupe leur route, le galion surveille une zone étendue. Depuis la version 1.5, la défaite fait perdre au plus un lot et donne 32 secondes de répit. Les trois ports protègent dans un rayon de 40 unités.
+
+## 1.5 · Le Grand large
+
+La mer mesure maintenant 1 200 × 800 unités. Les îles et les sauvegardes de la version 1.4 restent dans le quart nord-ouest. Dans **Carte → Grand large**, sélectionne Opale, Sirocco ou Ébène pour orienter le compas. Ces ports achètent les caisses ordinaires pour 6, 7 ou 8 écus. Ils servent également de refuges.
+
+Dans **Mon port**, active **Équipages ennemis** pour rencontrer neuf adversaires, même à vide. Le jeu ne présente qu’un duel à la fois. Les commandes Salve et Esquive sont également disponibles avec Espace et E. Le jeu affiche la prochaine riposte et indique quand le bonus de flanc est actif. Une île entre les deux bateaux, un port, un phare ou une distance suffisante mettent fin à la poursuite. Les victoires rapportent 6, 10 ou 14 écus selon le navire.

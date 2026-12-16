@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const {sin,cos,hypot,floor,max,min,round}=Math,W=600,H=400,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
-const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129]].map(([x,y])=>({x,y}))
+const {sin,cos,hypot,floor,max,min,round}=Math,W=1200,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
+const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
 const rigs={
@@ -24,12 +24,22 @@ const trip=voyage(snapshot,isles)
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 $('sail').textContent=full?'Réduire la voile':'Hisser la voile'
+// Rasterise only the bounding rectangle of each island, keeping the
+// original soundings intact in the north-west quadrant.
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
- let h=-1.42+.18*sin(y*.07+x*.03)+.14*cos(x*.08)
- for(const [a,b,r,s] of isles)h=max(h,1.05-hypot((x-a)/r,(y-b)/s))
  const bank=.035-hypot((x-315)/42,(y-245+.36*(x-315))/10)*.28
- bed[y*W+x]=max(bank,h)+.046*sin(x*.21+cos(y*.15))+.035*sin(y*.42+x*.16)
+ bed[y*W+x]=max(bank,-1.42+.18*sin(y*.07+x*.03)+.14*cos(x*.08))
 }
+for(const [a,b,r,s] of isles){
+ for(let y=max(0,floor(b-3*s));y<min(H,b+3*s);y++){
+  for(let x=max(0,floor(a-3*r));x<min(W,a+3*r);x++){
+   const k=y*W+x
+   bed[k]=max(bed[k],1.05-hypot((x-a)/r,(y-b)/s))
+  }
+ }
+}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+ bed[y*W+x]+=.046*sin(x*.21+cos(y*.15))+.035*sin(y*.42+x*.16)
 const idx=(x,y)=>min(H-1,max(0,floor(y)))*W+min(W-1,max(0,floor(x)))
 const tide=()=>sin(t*.19)*.16
 const depth=(x,y)=>tide()-bed[idx(x,y)]
@@ -118,7 +128,12 @@ function simulate(dt){
   drift(o,(currentX+k*9-1.6)*dt,(currentY+sin(t*.84+o.x)*2+k)*dt)
   if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
    p.load++;report('Caisse récupérée · Retour au quai')
-   o.x=200+Math.random()*230;o.y=148+Math.random()*62
+   const sector=crates.indexOf(o)<5?0:crates.indexOf(o)%3+1
+   for(let j=0;j<20;j++){
+    const u=sector?80+440*Math.random()+600*(sector%2):200+Math.random()*230
+    const v=sector?80+240*Math.random()+400*floor(sector/2):148+Math.random()*62
+    if(depth(u,v)>.4&&hypot(u-p.x,v-p.y)>42){o.x=u;o.y=v;break}
+   }
   }
  }
  if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
@@ -134,8 +149,9 @@ function simulate(dt){
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
+ const opponent=fleet.battle.target
  const target=p.load?(delivery?trade:home):crates.reduce((a,b)=>hypot(a.x-p.x,a.y-p.y)<hypot(b.x-p.x,b.y-p.y)?a:b)
- const pin=trip.ports[trip.log.pin]
+ const pin=opponent?[opponent.x,opponent.y]:trip.ports[trip.log.pin]
  const dir=pin?Math.atan2(pin[1]-p.y,pin[0]-p.x):Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
  if(voxel)return voxel.draw(dir)
  const w=canvas.width,h=canvas.height
@@ -166,10 +182,14 @@ function paint(){
    rect(j<3?'#a0bd43':j<5?'#4c9933':'#176344',x+j*cos(a),y-6+j*sin(a)*.67+(j-3)**2*.27,3,2)
   }
  }
- for(const o of fleet.ships)if(!o.base||trip.log.raids){
+ for(const o of fleet.ships)if(!o.base||trip.log.raids&&!(o.away>t)){
   rect('#5b3727',o.x-8,o.y-2,16,5);rect(o.base?'#d12c35':'#fff4bf',o.x-4,o.y-12,9,10)
  }
  for(const o of trip.log.docks)rect(['#9b5424','#d9974a','#fff2c6'][o.kind],o.x-5,o.y-6,10,12)
+ for(const [x,y] of trip.ports.slice(3)){
+  rect('#925534',x-6,y-38,12,39);rect('#fcd283',x-10,y-49,20,16);rect('#b14130',x-11,y-53,22,6)
+ }
+ for(const q of fleet.battle.fx)rect('#fff4be',q.x-2,q.y-2,5,5)
  const [sx,sy]=trip.ports[1]
  rect('#a96138',sx-5,sy-31,10,32)
  for(const [i,[x,y]] of trip.ports.entries())if(trip.log.built&1<<i){

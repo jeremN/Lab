@@ -8,10 +8,16 @@ function voyage(s,isles){
  // A coral rim open towards the west, with a navigable inner lagoon.
  const x=503+roll(24),y=195+roll(30)
  for(let i=-3;i<=3;i++)isles.push([x+round(43*cos(i*.7)),y+round(44*sin(i*.7)),10+roll(5),11+roll(4)])
- const ports=[home,salt,trade],names=['Alizés','Salines','Crique']
+ const ports=[home,salt,trade,[895,173],[306,653],[1038,685]]
+ const names=['Alizés','Salines','Crique','Opale','Sirocco','Ébène']
+ for(const [u,v] of ports.slice(3))isles.push([u,v-51,56,35])
+ for(const [u,v] of [[709,89],[1106,104],[747,325],[972,408],[1129,327],[85,635],[457,491],[592,739],[723,554],[923,727],[1137,500]]){
+  isles.push([u+roll(30),v+roll(25),25+roll(25),19+roll(20)])
+ }
+ for(let i=0;i<8;i++)isles.push([715+i*26,434+round(22*sin(i*.66)),8+roll(6),9+roll(5)])
  const valid=(n,lo,hi,d=0)=>Number.isFinite(n)&&n>=lo&&n<=hi?n:d
  const count=(n,hi)=>floor(valid(n,0,hi))
- const log={seed,found:1|count(s.found,7),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,2,-1)}
+ const log={seed,found:1|count(s.found,63),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,5,-1)}
  if(!Number.isInteger(log.pin))log.pin=-1
  if(s.p){
   p.x=valid(s.p.x,14,W-14,164);p.y=valid(s.p.y,14,H-14,213)
@@ -36,6 +42,10 @@ function voyage(s,isles){
    if(!(log.found&(1<<k))){
     log.found|=1<<k;coin+=4;report(names[k]+' · Découverte +4 écus');save()
    }
+   if(k>=3&&p.load&&!log.cargo){
+    const value=p.load*(k+3)
+    coin+=value;report(names[k]+' · +'+value+' écus');p.load=0;delivery=false;save()
+   }
    if(k===1&&(log.built&2)&&log.stock&&p.load<capacity()&&(!p.load||log.cargo===1)){
     const n=min(log.stock,capacity()-p.load)
     p.load+=n;log.stock-=n;log.cargo=1;log.pin=0;report('Sel embarqué · Cap sur les Alizés');save()
@@ -52,6 +62,7 @@ function voyage(s,isles){
  }
  function chart(){
   const map=$('waters'),[a,b]=weather()
+  map.setAttribute('viewBox','0 0 '+W+' '+H)
   let land='',reef=''
   for(let i=0;i<W;i+=5)for(let j=0;j<H;j+=5){
    const d=depth(i,j),cell='M'+i+' '+j+'h5v5h-5z'
@@ -60,14 +71,14 @@ function voyage(s,isles){
   }
   map.innerHTML='<path fill="#48afa7" d="'+reef+'"/><path fill="#edc47a" d="'+land+'"/>'+
    '<circle cx="'+a+'" cy="'+b+'" r="76" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
-   fleet.chart()+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+32)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
-   '<path transform="translate('+p.x+' '+p.y+') rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'
-  $('folio').textContent='Carte n° '+seed+' · '+coin+' écus · '+log.stock+'/8 sel'
+   fleet.chart()+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+48)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
+   '<path transform="translate('+p.x+' '+p.y+') scale(1.6) rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'
+  $('folio').textContent='Carte n° '+seed+' · '+coin+' écus · '+log.stock+'/8 sel · '+log.wins+' victoires'
   const list=$('routes');list.replaceChildren()
   function action(label,fn,disabled=false){
    const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=()=>{fn();save();if($('atlas').open)chart()};list.append(b)
   }
-  ports.forEach((q,i)=>{
+  ports.slice(0,3).forEach((q,i)=>{
    const bit=1<<i,cost=[4,3,6][i],work=['Fumoir','Marais salant','Comptoir'][i]
    action((log.pin===i?'✓ ':'⚑ ')+names[i],()=>{log.pin=log.pin===i?-1:i;$('atlas').close();report(log.pin===i?'Compas vers '+names[i]:'Compas automatique')})
    action(work+(log.built&bit?' ✓':log.found&bit?' · '+cost+' écus':' · Explorer'),()=>{
@@ -78,6 +89,13 @@ function voyage(s,isles){
    const bit=1<<i
    action(name+(log.crew&bit?' ✓':' · 5 écus'),()=>{coin-=5;log.crew|=bit},coin<5||!!(log.crew&bit))
   }
+ }
+ for(const [i,name] of names.entries()){
+  if(i<3)continue
+  const b=document.createElement('button')
+  b.textContent=name+' · '+(i+3)+' écus'
+  b.onclick=()=>{log.pin=i;delivery=false;$('atlas').close();save();report('Cap sur '+name)}
+  $('east').append(b)
  }
  $('chart').onclick=()=>{chart();$('atlas').showModal()}
  $('resume').onclick=()=>$('atlas').close()

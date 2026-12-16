@@ -130,7 +130,7 @@ function createArchipelago(canvas){
   for(let i=0;i<18;i++)b(i%2?oak:wood,sx,2,sz-i*2,11,1,1.9)
   for(const s of [-1,1])for(let i=0;i<4;i++)b(dark,sx+s*5,1,sz-i*9,1.5,7,1.5)
   lodge(b,sx,sz-44,7,0x327f80)
-  for(const [x,z] of isles.slice(7))for(let i=0;i<15;i++){
+  for(const [x,z] of [...isles.slice(7,14),...isles.slice(-8)])for(let i=0;i<15;i++){
    const a=x+round(14*cos(i)),y=z+round(14*sin(i))
    if(bed[idx(a,y)]<-.31)continue
    b(i%2?0xc15745:0xff9a62,a,.3,y,1,3,1)
@@ -151,6 +151,12 @@ function createArchipelago(canvas){
   b(0xedac72,-4,7,s*4,1.8,1.8,1.8)
   b(s===1?red:cream,-4,8,s*4,2.4,.7,2.4)
  }))
+ for(const [i,[x,z]] of trip.ports.slice(3).entries())build(scene,b=>{
+  for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
+  for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
+  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648][i])
+  for(let j=0;j<=i+2;j++)palm(b,x-38+j*3,3,z-39-j*7,.86)
+ })
  const houses=[]
  for(let i=0;i<5;i++)houses.push(build(scene,b=>lodge(b,70-i%2*20,182+floor(i/2)*21,6,i%2?0x358481:0xc54827)))
  build(scene,b=>{
@@ -195,7 +201,7 @@ function createArchipelago(canvas){
   const shared=`uniform sampler2D groundMap,ripple;
    uniform float seconds,seaHeight;
    varying vec2 uvSea;
-   float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(600.,400.)).r*4.-2.);}
+   float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
    float phase(vec2 q,float d){return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-max(0.,1.-d)*1.46;}`
   shader.vertexShader=shared+'\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
@@ -231,6 +237,10 @@ function createArchipelago(canvas){
  const grid=new T.PlaneGeometry(1,1,small?106:190,small?116:154).rotateX(-Math.PI/2)
  const sea=new T.Mesh(grid,seaMat)
  sea.receiveShadow=true;scene.add(sea)
+ const smoke=new T.InstancedMesh(cube,new T.MeshLambertMaterial({transparent:true,opacity:.57,depthWrite:false}),144)
+ smoke.frustumCulled=false;scene.add(smoke)
+ const sparks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffe399}),18)
+ sparks.frustumCulled=false;scene.add(sparks)
  const spray=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xd9ffff}),720)
  spray.frustumCulled=false;scene.add(spray)
  const marker=new T.Mesh(new T.RingGeometry(3.2,3.8,24),new T.MeshBasicMaterial({color:0xfff6b6}))
@@ -294,7 +304,7 @@ function createArchipelago(canvas){
   docks()
   traffic.forEach((g,i)=>{
    const o=fleet.ships[i]
-   g.visible=!o.base||trip.log.raids
+   g.visible=!o.base||trip.log.raids&&!(o.away>t)
    g.position.set(o.x,seaY(o.x,o.y),o.y);g.rotation.set(.08*sin(t*2+i),-o.a,.06*cos(t+i),'YXZ')
   })
   clock.value=t;levelY.value=tide()
@@ -324,7 +334,38 @@ function createArchipelago(canvas){
    const q=crates[i];g.position.set(q.x,seaY(q.x,q.y),q.y)
    g.rotation.set(.12*sin(t*3+i),i+.19*sin(t*.71),.14*cos(t*2+i))
   })
+  sparks.count=smoke.count=0
+  for(const q of fleet.battle.fx){
+   if(sparks.count>=18)break
+   const age=t-q.start
+   if(age<0)continue
+   for(let j=0;j<7;j++){
+    const splash=q.hit&&j>1,f=splash?age-.4:age
+    const [a,b]=splash?q.to:q.from
+    const radius=1+f*(splash?18:10)
+    matrix.position.set(a+cos(j*2.4)*radius+cos(wind)*f*10,
+     seaY(a,b)+(splash?2+26*f*(1-f*2.6):6+f*10+j*.55),b+sin(j*2.4)*radius+sin(wind)*f*10)
+    matrix.rotation.set(j,f,j*1.6);matrix.scale.setScalar((splash?2.8:3.6)*(1-age))
+    matrix.updateMatrix();smoke.setMatrixAt(smoke.count,matrix.matrix)
+    smoke.setColorAt(smoke.count++,color.set(splash?0xffe6ae:0xe9e5d7))
+   }
+   matrix.position.set(q.x,seaY(q.x,q.y)+q.h,q.y)
+   matrix.scale.setScalar(q.hit?3.5:1.8);matrix.rotation.set(t*9,0,t*3);matrix.updateMatrix()
+   sparks.setMatrixAt(sparks.count++,matrix.matrix)
+  }
+  sparks.instanceMatrix.needsUpdate=true
+  smoke.instanceMatrix.needsUpdate=true
+  if(smoke.instanceColor)smoke.instanceColor.needsUpdate=true
   let count=0
+  for(const o of fleet.ships){
+   if(o.base&&(!trip.log.raids||o.away>t)||hypot(p.x-o.x,p.y-o.y)>220)continue
+   for(let j=0;j<16;j++){
+    const reach=10+(j+t*14)%16,side=(j%2?1:-1)*reach*.33
+    const u=o.x-reach*cos(o.a)-side*sin(o.a),v=o.y-reach*sin(o.a)+side*cos(o.a)
+    matrix.position.set(u,seaY(u,v)+.5,v);matrix.rotation.set(0,-o.a,0);matrix.scale.set(2,.52,1.3-reach*.04)
+    matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
+   }
+  }
   for(const q of trail){
    const f=t-q.t
    for(let j=0;j<3&&count<720;j++){
