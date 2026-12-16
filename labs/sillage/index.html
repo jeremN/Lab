@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 5.0 · Lab</title>
+<title>Sillage 5.1 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -88,11 +88,13 @@
 <button id="replay" hidden>Revoir</button>
 </dialog>
 <button id="photo" hidden>Photo</button>
-<div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span></div>
+<div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
 <div id="dockTools" hidden>
 <select id="yard" aria-label="Constructeur"></select>
-<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option></select>
+<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option></select>
 <button id="deploy" aria-pressed="false">Radiateurs</button>
+<button id="moor" aria-pressed="false">Amarrer</button>
+<button id="activity" aria-pressed="true">Activité</button>
 <label>Usure <input id="wear" type="range" min="0" max="100" value="0"></label>
 </div>
 <div id="viewer" hidden><button id="back">Retour</button><select id="previewKind" aria-label="Coque à inspecter"></select><button id="closeup">Zoom +</button></div>

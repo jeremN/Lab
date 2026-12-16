@@ -177,3 +177,10 @@ body:has(#lens[open]) #radio{visibility:hidden}
  #spec{top:62px}#dockTools{left:auto;right:10px;bottom:14px;max-width:160px;grid-template-columns:1fr}
  #viewer{right:168px;left:0;gap:3px}#viewer>*{padding:8px;font-size:12px}#viewer select{max-width:31vw}
 }
+#moor:disabled{opacity:.52}
+#scaleInfo{color:#ffe0a6}
+@media(max-height:520px){
+ #dockTools{top:54px;bottom:auto;gap:3px}
+ #dockTools>*{padding:5px}
+}
+#spec:has(#scaleInfo:not([hidden])){background:#04101dbd;border-radius:12px;padding:8px 11px}

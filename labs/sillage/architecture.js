@@ -145,6 +145,11 @@ export function architecture(kind,yard,detail,ultra,{panel,loft,face,plate}){
    panel(x,v,z+.174,.036,.021,.014,[180,232,255,1])
   }
   if(!ultra)continue
+  // Recessed cabin lights in the outboard strip of the service module.
+  for(let i=-2;i<=2;i++){
+   panel(x+i*length*.155,v+s*.086,z-.047,length*.071,.006,.013,
+    i===s?titanium:[255,208,141,1])
+  }
   for(const a of [-1,1]){
    const u=x+a*length*.48
    panel(u,v,z+.066,.018,.112,.014,seal)

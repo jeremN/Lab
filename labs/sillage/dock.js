@@ -1,3 +1,5 @@
+import {orbitalWorks} from './orbital.js'
+import {catalog} from './architecture.js'
 import {fleet} from './sim.js'
 const $=id=>document.getElementById(id)
 let loading
@@ -28,6 +30,11 @@ function createDock(T){
  world.add(sun,rim,new T.HemisphereLight(0xc8e1ff,0xa9907a,.86))
  const room=new T.Group(),body=new T.Group(),cube=new T.BoxGeometry()
  world.add(room,body)
+ const updateWorks=orbitalWorks(T,world,cube,mobile)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let active=!reduced.matches,mode=0,lock=0,moored=false,length=80,timer
+ const elapsed={value:0}
+ $('activity').setAttribute('aria-pressed',String(active))
  body.rotation.x=-Math.PI/2
  // A soft glow for the engine inserts. Depth testing hides the bloom
  // when the observer moves around to the bow.
@@ -38,7 +45,7 @@ function createDock(T){
  ctx.fillStyle=ramp;ctx.fillRect(0,0,128,128)
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(glow),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  const engines=[-1,1,-1,1].map(()=>{const lamp=new T.Sprite(flare);body.add(lamp);return lamp})
- const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27]]
+ const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23]]
  // Reflection probes are generated locally. A broad planetary limb, opposing
  // light banks and the horizon become increasingly diffuse with roughness.
  const generator=new T.PMREMGenerator(renderer)
@@ -46,7 +53,16 @@ function createDock(T){
  function environment(index){
   const [,bg,tint,exposure]=profiles[index]
   $('sky').style.filter=index===2?'hue-rotate(188deg) saturate(.72)':''
-  room.visible=index===0
+  renderer.shadowMap.needsUpdate=true
+  mode=index
+  room.visible=mode===0
+  $('scaleInfo').hidden=mode!==3
+  $('moor').disabled=mode!==0
+  camera.far=mode===3?410:70
+  camera.updateProjectionMatrix()
+  if(mode===3){angle=-.67;elevation=.57;zoom=1}
+  sun.intensity=index?5.4:3.8
+  rim.intensity=index?1.72:3.2
   baseExposure=exposure
   world.fog=index?null:new T.FogExp2(bg,.079)
   world.background=index?null:new T.Color(bg)
@@ -149,9 +165,9 @@ function createDock(T){
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
  const condition={value:0}
  material.onBeforeCompile=shader=>{
-  shader.uniforms.condition=condition
+  shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
   shader.vertexShader='attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfinish=surface;hullPos=position;')
-  shader.fragmentShader='varying vec3 finish; varying vec3 hullPos; uniform float condition;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 cell=floor(hullPos*vec3(19.,33.,36.));
     float lot=fract(sin(dot(cell,vec3(17.2,41.3,9.3)))*416.73);
@@ -167,12 +183,15 @@ function createDock(T){
    `)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x+.08*scuff+.25*wear,.17,.98);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=finish.y;')
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance=finish.z*diffuseColor.rgb*4.;')
+   .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
+    float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
+    totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),cabin);`)
  }
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function put(data,kind){
   if(source===data)return
-  source=data
+  renderer.shadowMap.needsUpdate=true
+  source=data;length=catalog[kind][1]
   engines.forEach((lamp,i)=>{
    lamp.visible=i<2||kind==='flagship'
    lamp.position.set(-1.69,(i%2?1:-1)*(i<2?fleet[kind].span:.23),0)
@@ -221,7 +240,15 @@ function createDock(T){
  function frame(time){
   raf=0
   if(!visible||document.hidden)return
-  const dt=Math.min(.1,(time-last)/1000);last=time
+  const dt=Math.min(.15,(time-last)/1000);last=time
+  if(desired!==deploy||lock!==Number(moored))renderer.shadowMap.needsUpdate=true
+  if(active)elapsed.value+=dt
+  const target=Number(moored)
+  lock+=Math.sign(target-lock)*Math.min(Math.abs(target-lock),dt*.64)
+  const latch=mode===0?lock*lock*(3-2*lock):0
+  updateWorks(mode,elapsed.value,latch,length,camera.aspect)
+  body.position.y=-.05*latch
+  for(const lamp of engines)lamp.material.opacity=1-.93*latch
   deploy+=Math.sign(desired-deploy)*Math.min(Math.abs(desired-deploy),dt*.84)
   const f=1-deploy*deploy*(3-2*deploy)
   wings.forEach(([a,b,c],i)=>{
@@ -239,9 +266,25 @@ function createDock(T){
   const keyFacing=-cutaway.normal.dot(sun.position)/sun.position.length()
   renderer.toneMappingExposure=baseExposure*(1.12-.2*keyFacing)
   camera.lookAt(0,0,0);renderer.render(world,camera)
-  if(desired!==deploy)request()
+  renderer.shadowMap.autoUpdate=false
+  if(desired!==deploy||lock!==target)request()
+  else if(active)timer=setTimeout(request,mobile?65:32)
  }
- function request(){if(visible&&!raf)raf=requestAnimationFrame(frame)}
+ function request(){
+  clearTimeout(timer)
+  if(visible&&!raf&&!document.hidden)raf=requestAnimationFrame(frame)
+ }
+ $('activity').onclick=()=>{
+  active=!active;$('activity').setAttribute('aria-pressed',String(active));request()
+ }
+ $('moor').onclick=()=>{
+  moored=!moored
+  $('moor').textContent=moored?'Larguer':'Amarrer'
+  $('moor').setAttribute('aria-pressed',String(moored))
+  renderer.shadowMap.needsUpdate=true
+  if(reduced.matches)lock=Number(moored)
+  request()
+ }
  function resize(){
   if(!visible)return
   camera.aspect=innerWidth/innerHeight
@@ -271,11 +314,12 @@ function createDock(T){
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
  $('lighting').onchange=e=>{environment(e.target.selectedIndex);request()}
- $('deploy').onclick=()=>{desired=1-desired;if(matchMedia('(prefers-reduced-motion: reduce)').matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
+ $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;desired=1-desired;if(matchMedia('(prefers-reduced-motion: reduce)').matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
  $('wear').oninput=e=>{condition.value=e.target.value/100;request()}
  addEventListener('resize',resize)
  document.addEventListener('visibilitychange',request)
- environment(0)
+ if(location.hash==='#chantier')$('lighting').selectedIndex=3
+ environment($('lighting').selectedIndex)
  return {
   show(data,kind,close){
    if(!visible||close!==this.close)zoom=close?1.52:1
@@ -283,6 +327,6 @@ function createDock(T){
    $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''
    put(data,kind);resize()
   },
-  hide(){visible=false;canvas.hidden=true;$('sky').style.filter=''}
+  hide(){clearTimeout(timer);visible=false;canvas.hidden=true;$('sky').style.filter=''}
  }
 }

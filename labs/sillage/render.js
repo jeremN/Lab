@@ -68,7 +68,9 @@ fn stoneNoise(p:vec3f)->f32{
     return vec4f(mineral,1.);
   }
   let env=input.environment;
-  let light=max(0.,dot(n,key));
+  // The sector irradiance falls during an eclipse. Retain a cold sky fill.
+  let solar=smoothstep(.04,.49,max(env.r,max(env.g,env.b)));
+  let light=max(0.,dot(n,key))*(.16+.84*solar);
   let grazing=pow(max(0.,1.-dot(n,view)),3.);
   let spec=max(0.,dot(n,normalize(key+view)));
   let sky=reflect(-view,n);
@@ -78,7 +80,7 @@ fn stoneNoise(p:vec3f)->f32{
   let rimlight=smoothstep(.15,.43,horizon);
   let reflected=env.xyz*(.08+rimlight*(.28+fresnel*.61));
   if(env.w<.76){
-    return vec4f(c*(.17+light*1.23)+reflected*.54+vec3f(pow(spec,24.)*.37),1.);
+    return vec4f(c*(.17+light*1.23)+reflected*.54+vec3f(pow(spec,24.)*.37*solar),1.);
   }
   let grain=hash(floor(q*230.))-.5;
   let scuff=stoneNoise(q*vec3f(9.,164.,164.));
@@ -89,7 +91,7 @@ fn stoneNoise(p:vec3f)->f32{
   let cut=max(seam.x,max(seam.y,seam.z));
   let ao=clamp(length(normal),.23,1.);
   let albedo=c*(.83+tile*.068+grain*.075+patina*.15+scuff*.084)*(1.-cut*.24);
-  let base=albedo*(vec3f(.21,.32,.49)+vec3f(1.14,1.06,.92)*light);
+  let base=albedo*(vec3f(.084,.113,.163)+env.xyz*(.085+.26*max(0.,-n.x))+vec3f(1.64,1.51,1.36)*light);
   let shine=vec3f(1.,.92,.76)*(pow(spec,58.)*(.09+.4*scuff)+pow(spec,9.)*.09);
   let bounce=vec3f(.26,.65,.95)*(grazing*.58+sheen*.18+pow(max(0.,-sky.x),18.)*.32);
   let gloss=.28+.64*scuff;
@@ -105,7 +107,7 @@ fn stoneNoise(p:vec3f)->f32{
   let smith=(ndv*(1.-geo)+geo)*(light*(1.-geo)+geo);
   let f0=mix(vec3f(.04),albedo*.78,metal);
   let brdf=(f0+(vec3f(1.)-f0)*fresnel)*alpha*light/(12.566*denom*denom*smith+.0001);
-  let finish=reflected*(.23+gloss)+glint*.35+env.xyz*rim*gloss*.48+brdf*.59;
+  let finish=reflected*(.23+gloss)+glint*.35*solar+env.xyz*rim*gloss*.48+brdf*.59;
   let strips=pow(max(0.,1.-abs(sky.y+.19)*13.),3.);
   let glint2=vec3f(.63,.82,1.)*strips*gloss*smoothstep(.86,1.,env.w)*.36;
   if(env.w>1.5){
@@ -121,7 +123,7 @@ fn stoneNoise(p:vec3f)->f32{
     let film=(fill+scratched+finish*.84+bounce*.27+glint2*.64)*ao;
     return vec4f(film/(vec3f(.84)+film*.27),1.);
   }
-  return vec4f((base*.83+shine+bounce*.51+finish+glint2)*ao,1.);
+  return vec4f((base*.83+shine*solar+bounce*.33+finish+glint2)*ao,1.);
 }`
 // Translate the small shared expression set to GLSL ES 3 for the fallback.
 const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in vec4 environment; out vec4 pixel;\n'+
@@ -132,7 +134,7 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
   .replaceAll('input.environment','environment')
   .replace('let env=environment','vec4 env=environment')
   .replace('input.local','P').replace('input.color','tint').replace('input.normal','N')
-  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker back metal micro alpha denom ndv geo smith'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
+  .replace(/let (\w+)=/g,(_,name)=>('crag strata fleck fissure chip fade sun patina scuff graininess shadow solar light grazing spec sheen grain tile cut ao horizon fresnel rimlight gloss rim strips brush scratches mask rough glossy kicker back metal micro alpha denom ndv geo smith'.split(' ').includes(name)?'float ':'vec3 ')+name+'=')
   .replaceAll('vec3f','vec3').replaceAll('vec4f','vec4')
   .replace(/return (vec4\([^;]+\));/g,'pixel=$1;return;')
 // Retain indexed geometry on the device. Only transformation and lighting

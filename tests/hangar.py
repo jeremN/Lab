@@ -28,6 +28,18 @@ with sync_playwright() as p:
         assert not errors,errors
     t.select_option('#previewKind','frigate')
     t.select_option('#yard','helios')
+    t.tap('#activity')
+    assert t.locator('#activity').get_attribute('aria-pressed')=='false'
+    t.tap('#moor')
+    assert t.locator('#moor').inner_text()=='Larguer'
+    t.wait_for_timeout(1850)
+    t.screenshot(path='/tmp/berth.png')
+    t.select_option('#lighting',index=3)
+    t.wait_for_selector('#scaleInfo:visible')
+    assert t.locator('#moor').is_disabled()
+    t.screenshot(path='/tmp/atlas.png')
+    t.select_option('#lighting',index=0)
+    t.tap('#moor')
     t.tap('#deploy')
     t.locator('#wear').evaluate("e=>{e.value=60;e.dispatchEvent(new Event('input'))}")
     t.wait_for_timeout(1450)

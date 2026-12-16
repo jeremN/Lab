@@ -470,8 +470,10 @@ function preview(show){
 }
 $('cinema').onclick=()=>preview(true)
 $('back').onclick=()=>preview(false)
-if(['#hangar','#cinema'].includes(location.hash))$('setup').click()
-if(['#hangar','#cinema'].includes(location.hash))preview(true)
+if(['#hangar','#cinema','#chantier'].includes(location.hash)){
+  $('setup').click()
+  preview(true)
+}
 $('start').onclick=()=>{
   if(hangar)return exitHangar()
   if(mode!=='pause')reset();audio?.resume()
@@ -686,11 +688,22 @@ function hud(p,c){
   for(const s of [-1,1]){
     const span=p.span
     const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
-    const len=r*(.27+.92*Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+.07*Math.sin(clock*31)+(p.guard?.85:0))
-    const plume=ctx.createLinearGradient(a,b,a-len*co,b-len*si*.84)
-    plume.addColorStop(0,'#eaffff');plume.addColorStop(.24,c+'bf');plume.addColorStop(1,c+'00')
-    line(a,b,a-len*co,b-len*si*.84,plume,r*.18)
-    line(a,b,a-len*co,b-len*si*.84,plume,r*.07)
+    const power=Math.min(1.4,Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+(p.guard?.85:0))
+    const len=r*(.24+1.54*power)*(1+.038*Math.sin(clock*31+s))
+    // Expanding exhaust envelope, with a shorter hot core at the nozzle.
+    ctx.save()
+    ctx.translate(a,b);ctx.scale(1,.84);ctx.rotate(p.a)
+    ctx.globalCompositeOperation='lighter'
+    const plume=ctx.createLinearGradient(0,0,-len,0)
+    plume.addColorStop(0,'#eaffff');plume.addColorStop(.21,c+'ab');plume.addColorStop(1,c+'00')
+    if(quality>.75){
+      const throat=r*.077,spread=throat+len*.145
+      ctx.fillStyle=plume
+      ctx.beginPath();ctx.moveTo(0,-throat);ctx.lineTo(-len,-spread)
+      ctx.lineTo(-len,spread);ctx.lineTo(0,throat);ctx.fill()
+    }
+    line(0,0,-len,0,plume,r*(quality>.75?.063:.135))
+    ctx.restore()
     glow(a,b,r*.33,c)
   }
 }

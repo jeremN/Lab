@@ -1,4 +1,4 @@
-# Sillage 5.0 · Duel et traversées
+# Sillage 5.1 · Duel et traversées
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 
@@ -144,3 +144,13 @@ Chacune des neuf coques existe chez cinq constructeurs. Leurs pièces et leurs f
 Compare les reflets sous les éclairages Cale orbitale, Aube et Glace. « Radiateurs » déploie et replie les panneaux. Le curseur d’usure simule le vieillissement dans le hangar sans modifier la partie. En vol, les traces suivent les dégâts subis.
 
 Le hangar charge Three.js à la demande et utilise WebGL 2. La vue de vol conserve un niveau de détail adapté au matériel.
+
+## 5.1 · Chantier Atlas
+
+[Observer le chantier](index.html#chantier) ou choisir « Chantier Atlas » dans le menu d’éclairage du hangar. La station de 1,2 km de diamètre tourne derrière la coque. Un portique se déplace le long d’un cargo de 400 m. Les dimensions du décor restent exprimées en mètres quand on change de vaisseau. Ces deux éléments font partie du décor du hangar.
+
+Dans la cale orbitale, « Amarrer » engage les supports et réduit la lueur des moteurs. « Larguer » libère le vaisseau. Ces commandes servent à l’inspection. L’amarrage en vol conserve ses règles habituelles.
+
+« Activité » suspend les drones, les hublots animés et le chantier. Les animations d’ambiance démarrent en pause si la réduction des mouvements est activée dans le système.
+
+En vol, la lumière réfléchie varie avec l’éclairement du secteur et les éclipses. L’expansion du panache dépend de la poussée vers l’avant et du niveau graphique.
