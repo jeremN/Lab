@@ -13,3 +13,11 @@ body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display
 #zoning button:first-child{background:#a2d8d8}
 #zoning button:nth-child(3){background:#b3ca8d}
 #supply{background:#ebe1c3;border-radius:10px;padding:10px;margin-bottom:4px;text-align:center}
+#council details{background:#ede2c9;margin:9px 0;padding:9px 12px;border-radius:12px}
+#council summary{cursor:pointer;font:bold 16px Georgia;color:#305343;padding:5px}
+#council details button{font:600 13px Georgia;background:#345c48;color:#fff4ce;border-radius:9px;padding:10px;margin:4px 3px;border:0}
+#council details button:disabled{opacity:.55}
+#council details p{margin:8px 0 0}
+#households label{font-size:13px;gap:6px}
+#households details{margin:0 0 12px;padding:4px 8px;font-size:13px}
+#households summary{font-size:13px}

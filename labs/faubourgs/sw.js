@@ -1,4 +1,4 @@
-const revision='ab74654cb57828fc'
+const revision='deba831e0f0dc250'
 const assets=[
  "../../lab.svg",
  "../arrival.js",
@@ -51,6 +51,7 @@ const assets=[
  "app.webmanifest",
  "index.html",
  "lands.js",
+ "realm.js",
  "town.css",
  "town.js"
 ]

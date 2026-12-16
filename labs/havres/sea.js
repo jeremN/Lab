@@ -13,12 +13,17 @@ let rig='brig',wind=.38,force=1,trim=0,efficiency=1
 const capacity=()=>level+rigs[rig].capacity
 let delivery=false
 const keys=new Set(),saveKey='havres-1'
+let snapshot={}
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
- if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
+ if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){snapshot=s;coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig}))}catch{}}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig,p,crates,t,full,delivery,...trip.log}))}catch{}}
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
+const trip=voyage(snapshot,isles)
+addEventListener('pagehide',save)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+$('sail').textContent=full?'Réduire la voile':'Hisser la voile'
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  let h=-1.42+.18*sin(y*.07+x*.03)+.14*cos(x*.08)
  for(const [a,b,r,s] of isles)h=max(h,1.05-hypot((x-a)/r,(y-b)/s))
@@ -67,7 +72,7 @@ $('quay').onclick=()=>{
  balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
  $('build').disabled=level===5||coin<level*4
- $('trade').disabled=level<2
+ $('trade').disabled=level<2||!!trip.log.cargo
  $('trade').textContent=delivery?'Revenir au quai des Alizés':level<2?'Commerce au niveau 2':'Livrer à la Crique · 5 écus par caisse'
  $('port').showModal()
 }
@@ -80,11 +85,14 @@ function simulate(dt){
  const steering=x||y?[x,y]:goal&&[goal[0]-p.x,goal[1]-p.y]
  if(steering){
   const turn=Math.atan2(steering[1],steering[0])-p.a
-  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn)
+  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn*(trip.log.crew&1?1.32:1))
  }
  const crest=wave(p.x,p.y),d=depth(p.x,p.y)
- wind=.38+sin(t*.084)*1.58+.35*sin(t*.23)
- force=.91+.16*sin(.36*t)+.06*cos(.94*t)
+ const storm=trip.storm()
+ $('squall').style.opacity=storm
+ if(storm)$('squall').style.backgroundPosition='0 0,'+round(t*185)+'px 0'
+ wind=storm*.64*sin(t*1.3)+.38+sin(t*.084)*1.58+.35*sin(t*.23)
+ force=storm*(.35+.23*sin(t*3))+.91+.16*sin(.36*t)+.06*cos(.94*t)
  const relative=wind-p.a,ideal=.95*sin(relative)
  trim+=(( $('autoTrim').checked?ideal:Number($('trim').value)*Math.PI/180)-trim)*min(1,dt*4)
  efficiency=(.37+.63*(.5+.5*cos(relative))**.45)*(.33+.67*max(0,cos(trim-ideal)))*force
@@ -97,30 +105,33 @@ function simulate(dt){
   if(depth(a,b)>.08||depth(a,b)>depth(o.x,o.y)){o.x=a;o.y=b}
   else if(o===p&&drive){report('Haut-fond · Change de cap');p.v*=.62}
  }
- drift(p,dt*(p.v*cos(p.a)+crest*6),dt*(p.v*sin(p.a)+crest*2))
+ const leeway=storm*(trip.log.crew&2?3:9)*(full?1:.4)
+ drift(p,dt*(p.v*cos(p.a)+crest*6+leeway*cos(wind)),dt*(p.v*sin(p.a)+crest*2+leeway*sin(wind)))
+ trip.step(dt)
  for(const o of crates){
   const k=wave(o.x,o.y)
   drift(o,(k*9-1.6)*dt,(sin(t*.84+o.x)*2+k)*dt)
-  if(hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
+  if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
    p.load++;report('Caisse récupérée · Retour au quai')
    o.x=200+Math.random()*230;o.y=148+Math.random()*62
   }
  }
- if(delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
+ if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
   coin+=p.load*5;report('La Crique · +'+(p.load*5)+' écus');p.load=0;delivery=false;save()
  }
- if(!delivery&&p.load&&hypot(p.x-home[0],p.y-home[1])<21){
+ if(!trip.log.cargo&&!delivery&&p.load&&hypot(p.x-home[0],p.y-home[1])<21){
   coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
  }
  if(p.v>4)for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t})
  trail=trail.filter(q=>t-q.t<3.6)
- $('stock').textContent=p.load+'/'+capacity()+' caisses · '+coin+' écus'
- $('guide').textContent=t<until?message:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
+ $('stock').textContent=p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
+ $('guide').textContent=t<until?message:storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
  const target=p.load?(delivery?trade:home):crates.reduce((a,b)=>hypot(a.x-p.x,a.y-p.y)<hypot(b.x-p.x,b.y-p.y)?a:b)
- const dir=Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
+ const pin=trip.ports[trip.log.pin]
+ const dir=pin?Math.atan2(pin[1]-p.y,pin[0]-p.x):Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
  if(voxel)return voxel.draw(dir)
  const w=canvas.width,h=canvas.height
  ox=round(p.x-w/2);oy=round(p.y-h/2)
@@ -142,13 +153,18 @@ function paint(){
  }
  ctx.putImageData(frame,0,0)
  ctx.save();ctx.translate(-ox,-oy)
- for(const [u,v] of isles)for(let i=0;i<19;i++){
+ for(const [u,v,r] of isles)for(let i=0;i<min(19,r*.55);i++){
   const x=u+cos(i*4.7)*i*1.4,y=v+sin(i*4.7)*i
   rect('#155745',x-4,y,8,3);rect('#603528',x,y-6,2,8)
   for(let k=0;k<6;k++)for(let j=0;j<7;j++){
    const a=k*1.04+i
    rect(j<3?'#a0bd43':j<5?'#4c9933':'#176344',x+j*cos(a),y-6+j*sin(a)*.67+(j-3)**2*.27,3,2)
   }
+ }
+ const [sx,sy]=trip.ports[1]
+ rect('#a96138',sx-5,sy-31,10,32)
+ for(const [i,[x,y]] of trip.ports.entries())if(trip.log.built&1<<i){
+  rect('#ffe592',x-8,y-18,16,10);rect('#bc5637',x-10,y-21,20,5)
  }
  for(let j=0;j<150;j++){
   const x=88+cos(j*54)*25,y=186+sin(j*3.1)*90
@@ -214,6 +230,6 @@ function loop(now){
  requestAnimationFrame(loop)
  if(now-last<32||document.hidden)return
  const dt=min(.08,(now-last)/1000);last=now
- if(!$('port').open){simulate(dt);paint()}
+ if(!$('port').open&&!$('atlas').open){simulate(dt);paint()}
 }
 requestAnimationFrame(loop)

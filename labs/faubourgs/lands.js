@@ -36,6 +36,7 @@ const lands=(()=>{
    }
   }else{
    origin(x,height(x,z),z);owner=id
+   if(o.stage)return realm.scaffold(o.stage,box)
    box(0x654730,0,.6,0,.09,1.3,.09)
    box(tint[0],.28,1,0,.59,.36,.065)
   }
@@ -96,14 +97,19 @@ const lands=(()=>{
    if(o==='Bois'&&near(homes[i],['Forêt']).some(f=>traffic(homes[i],f)))v.wood++
   }
   v.food+=bread;v.bread=bread
-  if(v.heads>=homes.length&&v.joy>=55&&v.wood>=4&&v.food>=v.heads&&sites.length<1700){
+  const site=sites.find(o=>o.kind==='Habitat'&&o.stage)
+  if(site){
+   if(++site.stage>=3){
+    Object.assign(site,{kind:'Maison',h:2.28,w:2.85,d:2.36,roof:v.day%2,style:homes[0]?.style||'Vallon',frame:true,age:.05})
+    delete site.stage
+   }
+  }else if(v.heads>=homes.length&&v.joy>=55&&v.wood>=4&&v.food>=v.heads&&sites.length<1700){
    const plot=sites.find(o=>o.kind==='Habitat'&&abs(o.x)<16&&abs(o.z)<16&&
-    !sites.some(q=>['Maison','Tour','Fournil','Halle','Moulin à vent'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<1.65+max(q.w,q.d||0)*.5)&&
+    !sites.some(q=>['Maison','Tour','Fournil','Halle','Entrepôt','Monastère','Château','Hôtel de ville','Moulin à vent'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<1.65+max(q.w,q.d||0)*.5)&&
     [-1,1].every(s=>[-1,1].every(t=>height(o.x+s*1.32,o.z+t*1.1)>.05)))
    if(plot){
     v.wood-=4
-    Object.assign(plot,{kind:'Maison',h:2.28,w:2.85,d:2.36,roof:v.day%2,style:homes[0]?.style||'Vallon',frame:true,age:.05})
-    v.news+=' Une maison a été construite.'
+    plot.stage=1
    }
   }
  }
@@ -116,12 +122,12 @@ const lands=(()=>{
   return wheat+' blé → '+flour+' farine → '+(state.borough?.bread||0)+' pains ce jour'
  }
  function round2(x){return Math.round(x*100)/100}
- return {advance,summary}
+ return {advance,summary,route}
 })()
 
 // Show the last day's flour and grain runs, including their bridge crossing.
 {
- const carts=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),48)
+ const carts=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),96)
  carts.count=0;carts.frustumCulled=false;life.add(carts)
  const old=animate,m=new T.Object3D(),c=new T.Color()
  animate=function(t){
@@ -137,6 +143,11 @@ const lands=(()=>{
     m.scale.set(w,l,d);m.updateMatrix()
     carts.setMatrixAt(carts.count,m.matrix);carts.setColorAt(carts.count++,c.set(tint))
    }
+   const step=sin(t*9+j)*.06
+   part(.47,.49,.21,.3,.2,0x307581)
+   part(.7,.49,.18,.18,.18,0xf4bd87)
+   part(.81,.49,.26,.055,.26,0xdb9f44)
+   for(const s of [-1,1])part(.22+s*step,.49+s*.06,.08,.23,.09,0x503225)
    part(.18,0,.49,.19,.68,0x964921)
    for(const s of [-1,1])part(.12,s*.25,.07,.27,.25,0x3e2318)
    if(f<1)part(.39,0,.4,.32,.49,flour?0xffefbf:0xf9ae3a)

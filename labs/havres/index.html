@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 0.5 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<title>Havres 1.0 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -14,8 +14,22 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 #port label{display:flex;justify-content:space-between;margin:9px auto;align-items:center}
 #port select{max-width:70%;font:15px Georgia;padding:7px;border-radius:8px;background:#fff9e8}
 #trimBar{position:fixed;bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#073645dc;padding:8px;border-radius:10px;white-space:nowrap}#trimBar input{vertical-align:middle}
+#chart{position:fixed;right:12px;top:calc(64px + env(safe-area-inset-top))}
+#atlas{width:min(420px,95vw);max-height:88dvh}
+#waters{background:#125269;border-radius:12px;width:100%;margin-top:8px;display:block}
+#waters text{font:bold 23px Georgia;fill:white;stroke:#153849;stroke-width:4;paint-order:stroke}
+#routes{display:grid;grid-template-columns:42% 58%;font-size:14px}
+#routes button{padding:9px 3px;border-radius:10px}
+#routes button:nth-child(odd){background:#286563;color:#fff4d2}
+#squall{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#142039bf,#30618355),repeating-linear-gradient(115deg,transparent 0 34px,#dbf8ff66 35px,transparent 36px 68px);opacity:0}
 </style></head><body>
-<canvas aria-label="Archipel des Alizés"></canvas>
+<canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><button id="chart">Carte</button>
+<dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
+<svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
+<small>⚑ Oriente le compas. Explore les quais blancs. Le cercle sombre annonce le grain.</small>
+<div id="routes"></div>
+<small>Avec la cale vide, charge du sel aux Salines (1 toutes les 15 s). Le fumoir des Alizés transforme le sel en salaisons. Vends-les à la Crique pour 9 écus par lot, ou 12 avec le comptoir. Le barreur accélère les virages, le gabier limite la dérive sous le grain.</small>
+<button id="resume">Reprendre la mer</button></dialog>
 <header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
 <button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
@@ -26,4 +40,4 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 <small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
 <p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
 <button id="build"></button><button id="trade"></button><button id="back">Reprendre la mer</button></dialog>
-<script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="sea.js"></script></body></html>
+<script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="sea.js"></script></body></html>

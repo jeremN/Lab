@@ -1,8 +1,8 @@
 'use strict'
 const borough=(()=>{
- const prices={'Halle':[4,3],'Débarcadère':[5,2],'Abbaye':[9,8],'Pagode':[8,7],'Aqueduc':[7,4],'Cathédrale':[12,14],'Fournil':[3,2]}
+ const prices={'Halle':[4,3],'Débarcadère':[5,2],'Abbaye':[9,8],'Pagode':[8,7],'Aqueduc':[7,4],'Cathédrale':[12,14],'Fournil':[3,2],...realm.prices}
  const names=['Aline','Basile','Céleste','Dorian','Éloïse','Flore','Gabin','Hélène']
- const trades=['Libre','Culture','Pêche','Bois','Commerce']
+ const trades=['Libre','Culture','Pêche','Bois','Commerce','Transport']
  const houses=()=>state.items.filter(o=>o.kind==='Maison')
  const has=k=>state.items.some(o=>o.kind===k)
  function book(){return state.borough??={day:1,wood:12,food:20,coins:9,joy:65,heads:houses().length,news:'Le conseil attend ta première décision.'}}
@@ -11,6 +11,7 @@ const borough=(()=>{
   const v=read(data),s=data.village.borough
   if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
    v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
+   realm.restore(v,data.village)
    v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job
     const n=data.village.items[i].stock
     if(Number.isInteger(n)&&n>=0&&n<=18)o.stock=n})
@@ -29,6 +30,7 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
+  realm.show(v)
   $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
   $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
@@ -41,7 +43,9 @@ const borough=(()=>{
    for(const t of trades)select.add(new Option(t==='Libre'?'Auto · '+job({...o,trade:null},i):t,t))
    select.value=o.trade||'Libre'
    select.onchange=()=>{o.trade=select.value;rebuild();save()}
+   if(i<v.heads)label.append(' · '+realm.status(o))
    label.append(select);$('#households').append(label)
+   if(i<v.heads)$('#households').append(realm.families(o,i))
   })
   for(const b of $('#works').children){
    const [wood,cost]=prices[b.dataset.site]
@@ -65,6 +69,7 @@ const borough=(()=>{
   })
   for(const o of state.items)if(o.kind==='Arbre'&&o.w<1.46)o.w+=.012
   lands.advance(v,workers)
+  const report=realm.advance(v,list,workers)
   v.food-=v.heads
   const feast=market&&v.day%7===0&&v.food>v.heads
   if(feast)v.food-=v.heads
@@ -76,6 +81,7 @@ const borough=(()=>{
   if(v.food<0){v.news='Pénurie dans le bourg.';v.food=0;if(v.heads>1&&v.joy<30)v.heads--}
   else if(v.heads<list.length&&(v.joy>55||!v.heads)){v.heads++;v.news+=' Un foyer s’installe.'}
   if(!v.heads&&list.length)v.heads=1
+  if(report)v.news+=' '+report
   terrain();rebuild();record(before);save();show()
  }
  const prior=garden,place=apply
@@ -94,7 +100,13 @@ const borough=(()=>{
    action=null;$('#hint').textContent='Réserves insuffisantes · Ouvre le conseil du bourg'
    return
   }
-  v.wood-=wood;v.coins-=cost;place(p,end);show()
+  const n=state.items.length
+  place(p,end)
+  if(state.items.length>n){
+   v.wood-=wood;v.coins-=cost
+   if(Object.hasOwn(realm.prices,kind))state.items.at(-1).stage=0
+  }
+  show()
  }
  garden=function(o,id){
   const k=o.kind
@@ -102,6 +114,7 @@ const borough=(()=>{
   origin(o.x,max(.08,height(o.x,o.z)),o.z,o.a);owner=id
   const w=o.w,stone=0xd4bb94,wood=0x663a29,tile=0x944738
   const cube=(c,x,y,z,a,b,d,r=0)=>box(c,x*w,y*w,z*w,a*w,b*w,d*w,r)
+  if(Object.hasOwn(realm.prices,k))return realm.draw(o,cube)
   if(k==='Fournil'){
    cube(0xf8d099,0,.73,0,2.4,1.96,2)
    for(const s of [-1,1])cube(tile,s*.68,2,0,1.67,.17,2.53,-s*.59)

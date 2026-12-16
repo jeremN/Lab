@@ -1,10 +1,18 @@
-# Havres 0.5 · La passe des Alizés
+# Havres 1.0 · La passe des Alizés
 
 [Prendre la mer](./index.html). Touche une destination, fais glisser le doigt pour corriger le cap ou utilise les flèches. L’indicateur doré désigne la caisse la plus proche puis le quai. Réduis la voile pour les manœuvres. Les vagues déplacent les cargaisons et la marée rend certains bancs franchissables.
 
-Livre deux caisses pour agrandir le quai dans **Mon port**. Au niveau 2, la Crique achète chaque caisse cinq écus. Le niveau du port et les écus sont enregistrés dans le navigateur. Les positions et la cargaison en mer repartent au lancement.
+Livre deux caisses pour agrandir le quai dans **Mon port**. Au niveau 2, la Crique achète chaque caisse cinq écus. La sauvegarde locale conserve le monde, le temps de mer, le bateau, les caisses, la cargaison, les bâtiments et les recrutements. Les anciennes parties conservent leurs écus, leur niveau de port et leur gréement.
 
 Le voilier, les palmiers et les ports utilisent des blocs 3D en WebGL 2. Les boutons + et − règlent le zoom. Les appareils sans WebGL 2 gardent le rendu Canvas 2D. Une onde analytique locale réagit à la profondeur. Il reprend les idées de marée et de petits fonds d’Estran avec un modèle plus léger.
+
+## 1.0 · Les Salines
+
+Ouvre **Carte** pour repérer les quais blancs, le récif du lagon et le grain mobile. Les deux ports historiques restent fixes. La position des Salines, des îlots et du récif dépend du numéro de carte. Choisis un port pour orienter le compas et touche son nom à nouveau pour revenir au guidage automatique. La carte suspend le temps de mer.
+
+La première visite de chaque port extérieur rapporte quatre écus. Construis le marais aux Salines et le fumoir aux Alizés. Approche les Salines à vide pour embarquer du sel. Chaque lot supplémentaire demande quinze secondes de navigation. Les Alizés achètent le sel brut deux écus ou le transforment en salaisons si tu as le fumoir. La Crique achète chaque salaison neuf écus, douze avec un comptoir.
+
+Le barreur améliore la vitesse de rotation. Le gabier et la réduction de voile limitent la dérive lors des rafales.
 
 ## 0.5 · Trois gréements
 

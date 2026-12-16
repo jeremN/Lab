@@ -125,6 +125,32 @@ function createArchipelago(canvas){
   b(cream,x-4,h+11,z-2,2.6,6,2.6)
   b(dark,x-4,h+14,z-2,3.3,1,3.3)
  }
+ const [sx,sz]=trip.ports[1]
+ build(scene,b=>{
+  for(let i=0;i<18;i++)b(i%2?oak:wood,sx,2,sz-i*2,11,1,1.9)
+  for(const s of [-1,1])for(let i=0;i<4;i++)b(dark,sx+s*5,1,sz-i*9,1.5,7,1.5)
+  lodge(b,sx,sz-44,7,0x327f80)
+  for(const [x,z] of isles.slice(7))for(let i=0;i<15;i++){
+   const a=x+round(14*cos(i)),y=z+round(14*sin(i))
+   if(bed[idx(a,y)]<-.31)continue
+   b(i%2?0xc15745:0xff9a62,a,.3,y,1,3,1)
+   b(0xffc595,a+.7,1,y,1.6,.7,.9)
+  }
+ })
+ const workshops=[[88,221],[sx+17,sz-37],[435,344]].map(([x,z],i)=>build(scene,b=>{
+  lodge(b,x,z,5,[0x983b32,0x36788d,0x42506a][i])
+  for(let j=0;j<7;j++)b(j%2?cream:red,x-6+j*2,10,z+9,2,1,6,.22)
+  for(const s of [-1,1])b(wood,x+6*s,5,z+11,1,10,1)
+  for(let j=0;j<4;j++){
+   b(i===1?cream:oak,x+j*3-5,5,z+9,2.9,3,3)
+   b(dark,x+j*3-5,5,z+9,.47,3.2,3.2)
+  }
+ }))
+ const crew=[-1,1].map(s=>build(hull,b=>{
+  b(0x224055,-4,5,s*4,2,3,2)
+  b(0xedac72,-4,7,s*4,1.8,1.8,1.8)
+  b(s===1?red:cream,-4,8,s*4,2.4,.7,2.4)
+ }))
  const houses=[]
  for(let i=0;i<5;i++)houses.push(build(scene,b=>lodge(b,70-i%2*20,182+floor(i/2)*21,6,i%2?0x358481:0xc54827)))
  build(scene,b=>{
@@ -250,6 +276,8 @@ function createArchipelago(canvas){
    sail.rotation.y=-trim
   })
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
+  crew.forEach((g,i)=>{g.visible=!!(trip.log.crew&1<<i);g.position.x=sin(t+i)*2.3})
+  workshops.forEach((g,i)=>g.visible=!!(trip.log.built&1<<i))
   houses.forEach((g,i)=>g.visible=i<level)
   chests.forEach((g,i)=>{
    const q=crates[i];g.position.set(q.x,seaY(q.x,q.y),q.y)

@@ -47,6 +47,21 @@ with sync_playwright() as p:
     t.screenshot(path='/tmp/galleon.png')
     t.reload()
     assert t.evaluate("rig==='galleon'")
+    t.tap('#chart')
+    assert t.locator('#routes button').count()==8
+    assert t.evaluate("document.getElementById('atlas').scrollWidth<=document.getElementById('atlas').clientWidth")
+    t.tap('#resume')
+    seed=t.evaluate('trip.log.seed')
+    t.evaluate('''coin=24;goal=null;p.v=0
+        function dock(i){[p.x,p.y]=trip.ports[i];simulate(.04)}
+        dock(1);document.querySelector('#chart').click()
+        for(const i of [1,3,6,7])document.querySelectorAll('#routes button')[i].click()
+        document.querySelector('#resume').click();dock(1);dock(0);save()''')
+    assert t.evaluate('trip.log.cargo===2&&p.load===3&&trip.log.crew===3')
+    t.reload()
+    assert t.evaluate('trip.log.seed')==seed
+    assert t.evaluate('trip.log.cargo===2&&p.load===3')
+    assert t.evaluate('''()=>{const before=coin;[p.x,p.y]=trade;simulate(.04);return !p.load&&coin-before===31}''')
     t.goto(url+'labs/sillage/index.html#atlas')
     t.wait_for_selector('#map[open]')
     assert t.locator('#starChart button').count()==14

@@ -56,6 +56,15 @@ with sync_playwright() as p:
     assert E("state.items[1].stock===3")
     E("document.querySelector('#ledger').click();document.querySelector('#zoning button').click()")
     assert E("kind==='Habitat'&&!canPreview()")
+    E('''state.h.fill(.6);state.items=[];delete state.borough
+       for(const [i,kind] of ['Maison','Puits','Halle','Entrepôt','Château','Monastère','Hôtel de ville'].entries())
+         state.items.push({kind,x:i*3-9,z:0,w:1,a:0,h:2,d:2,roof:0,trade:'Transport',stage:0})
+       Object.assign(borough.book(),{food:90,coins:40,claims:4,orders:4})
+       for(let i=0;i<3;i++)borough.advance()
+       tick(7500);document.querySelector('#ledger').click()''')
+    assert E("state.items[3].stage===3&&state.items[3].stock===0&&borough.book().news.includes('Brume')")
+    E("document.querySelector('#annexes button').click();borough.advance()")
+    assert E("readVillage({format:'clairiere-2',village:JSON.parse(copy())}).items[4].annex===1&&state.items[0].days===4")
     assert not errors,errors
     print('Faubourgs OK')
     browser.close()

@@ -393,8 +393,37 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       skin(d,e,color);skin(e,f,coal);face(f.reverse(),color)
     }else face(d.reverse(),color)
   }
+  // Raised shoulder plates surround a recessed service channel. Coordinates
+  // follow the upper surface of the corresponding bevelled hull section.
+  function serviceBay(s,x,y,z,l,w){
+    const dark=[23,35,47]
+    const strip=(a,b,c,u,v,h,t)=>panel(x+a*l,s*(y+b*w),z+c,u*l,v*w,h,t)
+    strip(0,0,.002,1,.85,.009,dark)
+    for(const edge of [-1,1]){
+      const v=y+edge*w*.76
+      plate(s,[[x-l*.64,v-w*.31],[x+l*.42,v-w*.31],[x+l*.68,v-w*.05],
+        [x+l*.32,v+w*.31],[x-l*.48,v+w*.31]],z-.016,.055,shell)
+      strip(-.34,edge*.74,.041,.14,.21,.005,paint)
+    }
+    strip(-.43,0,.017,.14,.48,.023,steel)
+    strip(.42,0,.021,.17,.48,.032,silver)
+    strip(.45,0,.039,.036,.25,.005,lamp)
+    for(let i=0;i<(cinema?9:4);i++){
+      const n=cinema?9:4
+      strip(-.31+i*.6/(n-1),0,.012,.34/n,.34,.012,i%3?steel:silver)
+    }
+  }
   function facets(){
     for(const s of [-1,1]){
+      if(detail||cinema){
+        if(kind==='corvette')serviceBay(s,.59,.131,.225,.31,.053)
+        if(kind==='tanker')serviceBay(s,-1.19,.57,.254,.29,.145)
+        if(kind==='frigate')serviceBay(s,-.09,.425,.227,.28,.074)
+        if(kind==='flagship'){
+          serviceBay(s,-.69,.477,.252,.49,.092)
+          serviceBay(s,1.04,.788,.17,.28,.064)
+        }
+      }
       if(kind==='corvette'){
         plate(s,[[-1.17,.54],[-.81,.58],[.25,.25],[.38,.29],[-.71,.78],[-1.04,.8]],-.042,.149,shell)
         plate(s,[[.25,.05],[1.04,.03],[.84,.175],[.37,.246],[.22,.19]],.128,.104,steel)
