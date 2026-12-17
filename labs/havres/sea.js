@@ -10,8 +10,8 @@ const rigs={
  galleon:{draft:.32,turn:2.86,speed:36,capacity:3,length:1.2,width:1.17}
 }
 let rig='brig',wind=.38,force=1,trim=0,efficiency=1
-const draft=()=>rigs[rig].draft+p.load*.013
-const capacity=()=>level+rigs[rig].capacity
+const draft=()=>rigs[rig].draft+p.load*.013+(trip.log.plan===1?.034:0)
+const capacity=()=>level+rigs[rig].capacity+(trip.log.plan===3?2:0)
 let delivery=false
 const keys=new Set(),excursion=window.location?.hash==='#passe',saveKey=excursion?'havres-passe':'havres-1'
 let snapshot={}
@@ -78,7 +78,7 @@ const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:fals
 const ctx=voxel?null:canvas.getContext('2d')
 function seaSurface(x,y){
  const d=min(1,max(0,depth(x,y)/.48))
- return tide()*6.5+d*d*(3-2*d)*((1+.64*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
+ return tide()*6.5+d*d*(3-2*d)*((1+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
 }
 function resize(){
  if(voxel)return voxel.resize()
@@ -115,14 +115,34 @@ function report(text){message=text;until=t+3}
 $('breeze').onclick=()=>$('quay').click()
 $('boat').value=rig
 $('boat').onchange=e=>{
- if(p.load>level+rigs[e.target.value].capacity){e.target.value=rig;$('balance').textContent='Livre les caisses avant de choisir une cale plus petite.';return}
+ if(fleet.battle.target||p.load>level+rigs[e.target.value].capacity+(trip.log.plan===3?2:0)){e.target.value=rig;$('balance').textContent='Livre les caisses avant de choisir une cale plus petite.';return}
  rig=e.target.value;save();balance()
 }
 $('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
+const blueprints=['Gréement d’origine','+2 points de coque · tirant +3,4 cm','Vitesse +15 % · coque −1','+2 caisses · vitesse −9 %']
+function quote(){
+ const id=$('plan').selectedIndex,cost=trip.log.plans&1<<id?0:6
+ $('effect').textContent=blueprints[id]
+ $('assemble').textContent=fleet.battle.target?'Combat en cours':p.load>level+rigs[rig].capacity+(id===3?2:0)?'Livre le surplus':cost?'Construire · 6 écus':'Installer'
+ $('assemble').disabled=!!fleet.battle.target||coin<cost||p.load>level+rigs[rig].capacity+(id===3?2:0)
+ return cost
+}
+$('plan').onchange=quote
+$('assemble').onclick=()=>{
+ const cost=quote()
+ if($('assemble').disabled)return
+ coin-=cost
+ for(const key of ['fabric','timber','plan'])trip.log[key]=$(key).selectedIndex
+ trip.log.plans|=1<<trip.log.plan
+ save();balance();quote();$('port').close();report('Navire équipé · '+blueprints[trip.log.plan])
+}
 function balance(){
  $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Tirant '+round(draft()*100)+' cm · Capacité '+capacity()+' caisses'
 }
 $('quay').onclick=()=>{
+ for(const key of ['fabric','timber','plan'])$(key).selectedIndex=trip.log[key]
+ $('boat').disabled=!!fleet.battle.target
+ quote()
  balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
  $('build').disabled=level===5||coin<level*4
@@ -143,21 +163,40 @@ function simulate(dt){
  }
  const crest=wave(p.x,p.y),d=depth(p.x,p.y)
  const storm=trip.storm()
+ const stroke=t%7.68
+ $('lightning').style.opacity=storm>.62?.65*storm*max(0,1-stroke*2.7):0
+ $('lightning').style.transform=floor(t/7.68)%2?'scaleX(-1)':'none'
  $('squall').style.opacity=storm
  if(storm)$('squall').style.backgroundPosition='0 0,'+round(t*185)+'px 0'
  wind=storm*.64*sin(t*1.3)+.38+sin(t*.084)*1.58+.35*sin(t*.23)
  force=storm*(.35+.23*sin(t*3))+.91+.16*sin(.36*t)+.06*cos(.94*t)
- const relative=wind-p.a,ideal=.95*sin(relative)
+ // Resolve the apparent wind in the vessel frame before trimming the yards.
+ const relative=wind-p.a
+ const apparent=Math.atan2(force*sin(relative),force*cos(relative)-p.v/92)
+ const ideal=.98*sin(apparent)
  trim+=(( $('autoTrim').checked?ideal:Number($('trim').value)*Math.PI/180)-trim)*min(1,dt*4)
- efficiency=(.37+.63*(.5+.5*cos(relative))**.45)*(.33+.67*max(0,cos(trim-ideal)))*force
+ efficiency=(.24+.76*(.5+.5*cos(apparent))**.46)*(.24+.76*max(0,cos(trim-ideal))**2)*force
+ // Automatic tacking keeps a reduced sail manoeuvrable against headwinds.
+ if($('autoTrim').checked)efficiency=max(efficiency,.72*min(1,force+.23))
+ efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)
+ if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
  const drive=steering&&(x||y||hypot(...steering)>5)?rigs[rig].speed*efficiency*(full?1:.48):0
  const mass=1+p.load*.07+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
- const slip=.09*force*p.v*sin(relative)
+ const slip=.11*force*p.v*sin(apparent)*(full?1:.52)
  const warning=fleet.step(dt)
+ for(let i=trip.log.wrecks.length-1;i>=0;i--){
+  const o=trip.log.wrecks[i],age=t-o.born
+  if(age>90){trip.log.wrecks.splice(i,1);continue}
+  const x=o.x+currentX*dt,y=o.y+currentY*dt
+  if(x>5&&x<W-5&&y>5&&y<H-5&&depth(x,y)>.09){o.x=x;o.y=y}
+  if(age>3&&hypot(p.x-o.x,p.y-o.y)<19){
+   trip.log.wrecks.splice(i,1);coin+=3;report('Bois de l’épave · +3 écus');save()
+  }
+ }
  if(filming&&fleet.battle.target)film(false)
  grounded=clearance(p.x,p.y)<=0
  $('free').hidden=!grounded
@@ -239,6 +278,7 @@ function paint(){
  for(const [x,y] of trip.ports.slice(3)){
   rect('#925534',x-6,y-38,12,39);rect('#fcd283',x-10,y-49,20,16);rect('#b14130',x-11,y-53,22,6)
  }
+ for(const o of trip.log.wrecks)rect('#714929',o.x-9,o.y-3,18,6)
  for(const q of fleet.battle.fx)rect('#fff4be',q.x-2,q.y-2,5,5)
  const [sx,sy]=trip.ports[1]
  rect('#a96138',sx-5,sy-31,10,32)
@@ -280,7 +320,7 @@ function paint(){
 
  for(let i=-16;i<20;i++){
   const r=min(8,10-Math.abs(i)*.27,20-i)
-  rect('#4e3130',i,-r,1,2*r);rect('#d88434',i,-r+2,1,2*r-4)
+  rect('#4e3130',i,-r,1,2*r);rect(['#d88434','#543538','#f2bb78'][trip.log.timber],i,-r+2,1,2*r-4)
  }
  rect('#603730',-19,-1,41,2)
  for(const d of [-1,1]){
@@ -292,7 +332,7 @@ function paint(){
   const r=x===2?14:9
   for(let j=-r;j<=r;j++){
    const k=x+2-(j/r)**2*3
-   rect('#593730',x-2,j,2,1);rect('#733525',k-4,j,9,1);rect('#cf8e54',k-3,j,8,1);rect(j%5?'#fff4cb':'#edd7a5',k-2,j,full?6:3,1)
+   rect('#593730',x-2,j,2,1);rect('#733525',k-4,j,9,1);rect('#cf8e54',k-3,j,8,1);rect(j%5?['#fff4cb','#f6a849','#66ccdf','#d66a95'][trip.log.fabric]:'#edd7a5',k-2,j,full?6:3,1)
   }
   rect('#743932',x,-r-1,2,2*r+2);ctx.restore()
  }

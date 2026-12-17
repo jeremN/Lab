@@ -1,4 +1,20 @@
-# Havres 3.0 · La passe des Brumes
+# Havres 3.5 · Les grains du large
+
+[Prendre la mer](./index.html) · [Entrer dans le détroit en sloop](./index.html#passe) · [Voir le grain](./grain.webp)
+
+Dans **Mon port → Chantier naval**, choisis une toile, un bois et un plan. Les couleurs sont gratuites. Chaque nouveau plan coûte six écus au premier montage puis reste disponible sur les trois gréements. Termine le combat et livre l’éventuel surplus avant de changer de cale.
+
+| Plan | Effet |
+|---|---|
+| Coque doublée | Deux points de coque supplémentaires et 3,4 cm de tirant en plus |
+| Flèche de course | Vitesse +15 % et un point de coque en moins |
+| Cale agrandie | Deux caisses supplémentaires et vitesse −9 % |
+
+Le réglage des vergues tient compte du vent apparent. À pleine voile les rafales augmentent la dérive et diminuent le rendement. Pour essayer les conditions tropicales, choisis **Provoquer un grain** pendant 45 secondes. La réduction des animations système désactive les éclairs. En WebGL, le fond réfracté est estimé depuis la carte des profondeurs et la pente des vaguelettes. Le rendu Canvas conserve les règles de navigation.
+
+Avec **Équipages ennemis** activé, endommage un adversaire jusqu’à la moitié de sa coque puis approche à moins de 37 mètres. Touche **Aborder** et reste au contact deux secondes pour obtenir cinq écus de prime. Si tu le coules, rejoins son épave entre trois et quatre-vingt-dix secondes après le naufrage pour récupérer trois écus. Les dégâts réduisent la poussée pendant le combat. La coque est remise en état en fin de rencontre.
+
+## 3.0 · La passe des Brumes
 
 [Essayer le détroit en sloop](./index.html#passe) utilise une sauvegarde séparée. Vise le nord à marée montante. Le tirant augmente de 1,3 cm par caisse. En cas d’échouage, attends le flot ou touche **Dégager**. Le galion doit contourner les îles. La carte permet de guider le compas vers le chenal.
 

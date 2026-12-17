@@ -18,11 +18,15 @@ function voyage(s,isles){
  const valid=(n,lo,hi,d=0)=>Number.isFinite(n)&&n>=lo&&n<=hi?n:d
  const count=(n,hi)=>floor(valid(n,0,hi))
  const log={seed,found:1|count(s.found,255),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,7,-1)}
+ log.fabric=count(s.fabric,3);log.timber=count(s.timber,2)
+ log.plans=count(s.plans,15)|1
+ log.plan=log.plans&1<<count(s.plan,3)?count(s.plan,3):0
+ log.wrecks=(Array.isArray(s.wrecks)?s.wrecks:[]).filter(o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.y>=0&&o.x<W&&o.y<H&&Number.isFinite(o.a)&&o.born<=s.t&&o.born>s.t-90).slice(-6)
  if(!Number.isInteger(log.pin))log.pin=-1
  if(s.p){
   p.x=valid(s.p.x,14,W-14,164);p.y=valid(s.p.y,14,H-14,213)
   p.a=valid(s.p.a,-1e6,1e6,.64);p.v=valid(s.p.v,0,100)
-  p.load=count(s.p.load,capacity());t=valid(s.t,0,1e9)
+  p.load=count(s.p.load,level+rigs[rig].capacity+(log.plan===3?2:0));t=valid(s.t,0,1e9)
   full=s.full!==false;delivery=!!s.delivery
   if(!p.load)log.cargo=0
   crates.forEach((q,i)=>{
@@ -48,7 +52,9 @@ function voyage(s,isles){
    panel.append(b)
   })
  }
- const storm=()=>max(0,1-distance(weather())/76)
+ let squall=0
+ const storm=()=>max(0,1-distance(weather())/76,min(1,(squall-t)/6,(t-squall+45)/5))
+ $('tempest').onclick=()=>{squall=t+45;$('port').close();report('Grain en approche · Réduis la voile')}
  let saved=t
  function step(dt){
   if(floor(t/18)>floor((t-dt)/18))log.goods.forEach((n,i)=>{

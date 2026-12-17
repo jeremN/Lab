@@ -29,7 +29,7 @@ function createArchipelago(canvas){
  }
  const dark=0x472532,wood=0x975031,oak=0xd28844,brass=0xffb636,cream=0xffedb5,red=0xb92927
  const hull=new T.Group();scene.add(hull)
- build(hull,b=>{
+ const planks=build(hull,b=>{
   for(let i=-16;i<=18;i++){
    const r=round(min(6,7.5-Math.abs(i)*.146,(20-i)*.54))
    const deck=i< -9?7:i>12?5:4
@@ -50,6 +50,25 @@ function createArchipelago(canvas){
   }
   b(wood,19,6,0,13,.83,.85,0,0,.26)
  })
+ const shellColors=planks.instanceColor.array.slice()
+ const plankPose=planks.instanceMatrix.array.slice()
+ let damageStage=-1
+ let finish=-1
+ const refits=[null,build(hull,b=>{
+  for(const s of [-1,1])for(let x=-13;x<=12;x+=2){
+   const y=min(6,7.5-Math.abs(x)*.146,(20-x)*.54)
+   b(0x98603f,x,2,s*y,2.1,2.3,.75)
+   b(brass,x,2,s*(y+.45),.4,.4,.32)
+  }
+ }),build(hull,b=>{
+  b(wood,23,7,0,17,.67,.67,0,0,.24)
+  for(let j=0;j<12;j++)b(cream,18+j*.92,9+(12-j)*.46,0,1.1,12-j,.31)
+ }),build(hull,b=>{
+  for(const side of [-1,1])for(let x=-6;x<=6;x+=4){
+   b(oak,x,5,side*3.8,3.8,3.4,2.9)
+   b(dark,x,5,side*3.8,.61,3.6,3.1)
+  }
+ })]
  const masts=[[-11,19,7,7],[0,28,10,12],[11,22,7,10]].map(([x,h,r,rows])=>{
   const mast=new T.Group();mast.position.x=x;hull.add(mast)
   build(mast,b=>{
@@ -76,7 +95,12 @@ function createArchipelago(canvas){
   canvasSail.castShadow=true;sail.add(canvasSail)
   // Stretch the canvas along the boom normal as the apparent wind fills it.
   sail.position.y=h-5
-  return {mast,sail}
+  const rest=points.array.slice()
+  const cords=new T.BufferGeometry(),lines=new T.BufferAttribute(new Float32Array(24),3)
+  cords.setAttribute('position',lines)
+  const ropes=new T.LineSegments(cords,new T.LineBasicMaterial({color:0x402c23}))
+  ropes.frustumCulled=false;mast.add(ropes)
+  return {mast,sail,cloth,canvasSail,points,rest,lines,h,r,rows}
  })
  const cabin=build(hull,b=>{
   b(wood,-13,9,0,6,4,10)
@@ -233,6 +257,12 @@ function createArchipelago(canvas){
    float bands=texture2D(ripple,q*.00072+vec2(-s*.003,s*.0009)).r;
    float fine=texture2D(ripple,q*.003+vec2(s*.005,-s*.005)).r;
    float wind=sin(q.x*.64+sin(q.y*.85+s)+s+bands*6.)+sin(q.y*1.33+sin(q.x*.66-s)+fine*4.);
+   // Snell refraction through moving capillary waves onto the depth field.
+   vec3 N=normalize(vec3(.11*wind,1.,.19*(fine-.5)+.095*cos(q.y*.53+s)));
+   vec3 ray=refract(vec3(0.,-.703,-.711),N,.7519);
+   vec2 floorUV=q+ray.xz*(6.5*max(0.,d)/max(.4,-ray.y));
+   float seabed=sound(floorUV);
+   float coral=texture2D(ripple,floorUV*.002).r;
    float ch=cos(phase(q,d)+wind*.048);
    float peak=pow(max(0.,ch),10.);
    float lace=abs(sin(q.x*.47+q.y*.38+wind*.55+s*.6)+sin(q.y*.76+wind*.63-s*.82));
@@ -243,6 +273,14 @@ function createArchipelago(canvas){
    vec3 waterColor=mix(shelf,vec3(.002,.064,.088),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
    waterColor+=vec3(.009,.067,.067)*(peak+.06*wind+.22*(fine-.5));
    waterColor+=vec3(.15,.24,.21)*(1.-smoothstep(.0,.14,lace))*(1.-smoothstep(.26,1.16,d));
+   float reef=(1.-smoothstep(.26,.97,seabed))*smoothstep(.07,.26,seabed);
+   vec2 rippleUV=floorUV*.53+N.xz*2.;
+   float rays=abs(sin(rippleUV.x+s*.4)+cos(rippleUV.y-s*.56)+.4*sin(dot(rippleUV,vec2(1.7,-.8))));
+   waterColor=mix(waterColor,vec3(.014,.128,.09),reef*.77*smoothstep(.43,.75,coral));
+   waterColor+=reef*vec3(.12,.22,.155)*(1.-smoothstep(.01,.17,rays));
+   float gale=clamp((swellGain-1.)*.794,0.,1.);
+   waterColor*=1.-gale*.46;
+   foam+=gale*smoothstep(.36,.95,peak)*smoothstep(.21,.7,fine);
    float shoal=1.-smoothstep(.06,.68,d);
    float rim=abs(d-.14-.05*sin(.58*s+q.y*.15)-.035*wind);
    foam+=shoal*(1.-smoothstep(.0,.038,rim))*smoothstep(.22,.74,fine);
@@ -253,7 +291,7 @@ function createArchipelago(canvas){
    foam+=wake*(.33+fine+.31*wind);
    waterColor*=1.-.44*clouds(q+vec2(16.,-15.));
    glint+=smoothstep(1.87,2.,wind)*.87;
-   diffuseColor.a=mix(1.,.52,shoal*(1.-smoothstep(.1,.48,d))*(1.-clamp(foam,0.,1.)));
+   diffuseColor.a=mix(1.,.48,(1.-smoothstep(.09,.84,d))*(1.-clamp(foam,0.,1.)));
    diffuseColor.rgb=mix(waterColor,vec3(.87,1.,1.),clamp(foam+glint,0.,1.));
   `)
  }
@@ -323,6 +361,14 @@ function createArchipelago(canvas){
    b(0x26171e,x,2.4+sin(i),i%2?6.05:-6.05,1.8,1.55,.4)
   }
  })
+ const wrecks=Array.from({length:6},()=>build(scene,b=>{
+  for(let j=-4;j<=4;j++){
+   b(j%2?dark:wood,j*2.7,.3+sin(j*3),sin(j)*2,2.2,2.8,7+2*cos(j))
+   b(oak,j*2.7,1.7,cos(j)*5,1.8,.7,5,0,j*.57)
+  }
+  b(dark,-3,3,0,.7,16,.7,.62,0,.94)
+  b(red,-7,7,2,4,1.9,.51)
+ }))
  const extensions=[]
  function docks(){
   while(extensions.length<trip.log.docks.length){
@@ -350,13 +396,48 @@ function createArchipelago(canvas){
   }
   docks()
   cargoStacks.forEach((g,i)=>g.count=2*trip.log.goods[i])
+  const appearance=trip.log.timber*4+trip.log.fabric
+  if(appearance!==finish){
+   finish=appearance
+   const c=[0xffffff,0x765969,0xffddb1][trip.log.timber]
+   const rgb=new T.Color(c).toArray()
+   planks.instanceColor.array.set(shellColors.map((a,i)=>a*rgb[i%3]))
+   planks.instanceColor.needsUpdate=true
+   for(const m of masts)m.canvasSail.material.color.set([0xffffff,0xf6a849,0x66ccdf,0xd66a95][trip.log.fabric])
+  }
+  refits.forEach((v,i)=>{if(v)v.visible=i===trip.log.plan})
+  wrecks.forEach((v,i)=>{
+   const q=trip.log.wrecks[i]
+   v.visible=!!q
+   if(!q)return
+   const age=t-q.born
+   v.position.set(q.x,seaY(q.x,q.y)+max(0,3-age)-max(0,age-84),q.y)
+   v.rotation.set(.28+.15*sin(t*2),-q.a,.19*cos(t),'YXZ')
+  })
   scars.count=floor(16*fleet.battle.wear)
+  if(damageStage!==scars.count){
+   damageStage=scars.count
+   planks.instanceMatrix.array.set(plankPose)
+   for(let j=0;j<planks.count;j++){
+    const k=j*16,x=plankPose[k+12],y=plankPose[k+13]
+    // Break the raised rail first, then open gaps above the waterline.
+    if(y>=2&&Math.abs(x)<15&&((j*37+11)%53)<damageStage*(y>=4?1.7:.6)){
+     planks.instanceMatrix.array[k+5]=.24
+     planks.instanceMatrix.array[k+10]*=.58
+    }
+   }
+   planks.instanceMatrix.needsUpdate=true
+  }
   traffic.forEach((g,i)=>{
    const o=fleet.ships[i]
    g.visible=!o.base||trip.log.raids&&!(o.away>t)
-   g.position.set(o.x,seaY(o.x,o.y),o.y);g.rotation.set(.08*sin(t*2+i),-o.a,.06*cos(t+i),'YXZ')
+   const damage=o===fleet.battle.target?fleet.battle.damage:0
+   g.count=floor(g.instanceMatrix.count*(1-damage*.38))
+   g.position.set(o.x,seaY(o.x,o.y)-damage*1.6,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56,-o.a,.06*cos(t+i),'YXZ')
   })
-  swell.value=1+.64*trip.storm();clock.value=t;levelY.value=tide()
+  const storm=trip.storm()
+  sun.intensity=2.24-storm*1.16
+  swell.value=1+1.26*storm;clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   const blend=1-Math.exp(-min(dt,90)*.003),lead=filming?min(p.v*.69,width*.18):0
   leadX+=(lead*cos(p.a)-leadX)*blend;leadZ+=(lead*sin(p.a)-leadZ)*blend
@@ -376,13 +457,26 @@ function createArchipelago(canvas){
   hull.scale.set(spec.length,spec.width,spec.width)
   hull.rotation.set(Math.atan2(port-starboard,2*r)+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
   cabin.visible=rig==='galleon'
-  masts.forEach(({mast,sail},i)=>{
+  masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
+   if(!mast.visible)return
    const tension=min(1,efficiency*.82)
    sail.scale.x=.54+tension*.58+.085*sin(t*4+i)*(1.3-tension)
    sail.scale.y=(full?1:.46)*(1-.19*fleet.battle.wear)
    sail.rotation.z=.035*sin(t*4.5+i)*(1.4-tension)
    sail.rotation.y=-trim
+   // Leave the head attached to the yard, let the clews flutter under load.
+   for(let j=0;j<points.count;j++){
+    const f=-rest[3*j+1]/rows,k=rest[3*j+2]/r
+    points.setX(j,rest[3*j]+f*(.36+storm+.54*(1-tension))*sin(t*5.2+k*3+f*4+i))
+   }
+   points.needsUpdate=true;cloth.computeVertexNormals()
+   for(let j=0;j<4;j++){
+    const s=j%2?1:-1,z=s*(j<2?r:r-1.6)
+    lines.setXYZ(j*2,-sin(trim)*z,h-5-(j<2?0:rows*sail.scale.y),cos(trim)*z)
+    lines.setXYZ(j*2+1,j<2?-5:4,4,s*4.8)
+   }
+   lines.needsUpdate=true
   })
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
   crew.forEach((g,i)=>{g.visible=!!(trip.log.crew&1<<i);g.position.x=sin(t+i)*2.3})

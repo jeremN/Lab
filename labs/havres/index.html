@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 3.0 · La passe des Brumes</title><link rel="icon" href="../../lab.svg">
+<title>Havres 3.5 · Les grains du large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -45,8 +45,13 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 #stock{white-space:nowrap}dialog summary{cursor:pointer}
 @media(max-width:370px){header{gap:3px}header>*{padding:9px 5px}#guide{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#battle{max-width:96vw;white-space:normal}#battle button{min-width:80px;padding:8px}
+#works{margin:12px 0;padding:10px;border:1px solid #97754666;border-radius:12px}
+#works button{font-size:14px;padding:10px;margin:4px 0}#works small{display:block;line-height:1.45}
+#lightning{position:fixed;inset:0;background:#d3edff;pointer-events:none;opacity:0}
+@media(prefers-reduced-motion:reduce){#lightning{display:none}}
 </style></head><body>
-<canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><button id="chart">Carte</button>
+<canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
@@ -59,14 +64,21 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
 <button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
 <label id="trimBar" hidden>Voiles <input type="range" min="-60" max="60" step="5" value="0" id="trim"></label>
-<div id="battle" hidden><b id="battleStatus"></b><button id="salvo">Salve</button> <button id="evade">Esquive</button></div><footer><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
+<div id="battle" hidden><b id="battleStatus"></b><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
 <dialog id="port"><h2>Port des Alizés</h2><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<details id="works"><summary>Chantier naval · gréement et coque</summary>
+<label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>
+<label>Bordage<select id="timber"><option>Acajou</option><option>Ébène</option><option>Chêne blond</option></select></label>
+<label>Plan<select id="plan"><option>Équilibré</option><option>Coque doublée</option><option>Flèche de course</option><option>Cale agrandie</option></select></label>
+<small id="effect"></small><button id="assemble">Construire</button>
+<small>Les pièces construites restent disponibles pour les trois gréements. Remplace-les librement hors combat.</small>
+<button id="tempest">Provoquer un grain · 45 s</button></details>
 <label>Orientation automatique des voiles<input type="checkbox" id="autoTrim" checked></label>
 <small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
 <p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
 <details><summary>Chantier côtier · 2 à 7 écus</summary>
 <small>Choisis puis touche une rive libre. Le ponton sert à livrer des caisses, l’entrepôt près des Salines ou de la Crique rapporte du fret, le phare éloigne les rivaux.</small><div id="yard"></div></details>
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
-<small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
+<small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Quand le rival est à mi-coque, approche à moins de 37 m et maintiens le contact deux secondes après avoir touché Aborder. Les épaves se récupèrent après trois secondes. Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
 <button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="back">Reprendre la mer</button></dialog>
 <script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="tropical.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

@@ -3,6 +3,8 @@
 function seaBattle(ships,safe,log){
  const box=$('battle'),act=$('salvo'),dodge=$('evade')
  const fx=[]
+ let boarding=null
+ const strength=()=>({sloop:4,brig:5,galleon:7})[rig]+(log.plan===1?2:log.plan===2?-1:0)
  const visible=o=>{
   const n=Math.ceil(distance(o)/4)
   for(let i=1;i<n;i++)if(depth(p.x+(o.x-p.x)*i/n,p.y+(o.y-p.y)*i/n)<.02)return false
@@ -16,13 +18,17 @@ function seaBattle(ships,safe,log){
   for(let i=-1;i<=1;i++)fx.push({x:a.x,y:a.y,from:[a.x,a.y],to:[b.x,b.y+i*4],start:t+.045*i})
  }
  function end(){
-  target=null;box.hidden=true
+  target=null;boarding=null;box.hidden=true;$('board').hidden=true
  }
- function finish(won){
+ function finish(won,captured=false){
   if(won){
-   const reward=6+target.kind*4
+   const reward=6+target.kind*4+(captured?5:0)
+   if(!captured){
+    log.wrecks.push({x:target.x,y:target.y,a:target.a,born:t})
+    if(log.wrecks.length>6)log.wrecks.shift()
+   }
    coin+=reward;target.away=t+75
-   log.wins++;report(target.name+' se rend · +'+reward+' écus')
+   log.wins++;report(target.name+(captured?' capturé · +':' coulé · +')+reward+' écus')
   }else{
    if(p.load){p.load--;report('Repli · Un lot perdu')}
    else report('Repli · Équipage à l’abri')
@@ -32,12 +38,17 @@ function seaBattle(ships,safe,log){
  }
  function engage(o){
   target=o;support=t+6;helper=t+3;ready=t;reply=t+4;guard=escape=0
-  hp=({sloop:4,brig:5,galleon:7})[rig]
+  hp=strength()
   limit=rival=3+o.kind*2
   box.hidden=false
  }
+ $('board').onclick=()=>{
+  if(target&&rival<=Math.ceil(limit/2)&&distance(target)<37&&boarding===null){
+   boarding=t;p.v*=.42;goal=null;guard=t+1.1
+  }
+ }
  act.onclick=()=>{
-  if(!target||t<ready||distance(target)>84||!visible(target))return
+  if(!target||boarding!==null||t<ready||distance(target)>84||!visible(target))return
   const side=broadside()
   burst(p,target)
   rival-=side>.72?2:1
@@ -72,6 +83,11 @@ function seaBattle(ships,safe,log){
    engage(o)
   }
   const d=distance(target)
+  if(d>=37)boarding=null
+  $('board').hidden=rival>Math.ceil(limit/2)
+  $('board').disabled=d>=37||boarding!==null
+  $('board').textContent=d>=37?'Approche':boarding===null?'Aborder':Math.ceil(2-(t-boarding))+' s'
+  if(boarding!==null&&t-boarding>=2){finish(true,true);return}
   if(t>=reply){
    if(d<80){
     burst(target,p)
@@ -92,10 +108,10 @@ function seaBattle(ships,safe,log){
   }
   if(hp<=0){finish(false);return}
   $('battleStatus').textContent=target.name+' '+rival+'/'+limit+' · Toi '+hp+' · '+(t<guard?'Esquive':d>=80?'Hors de portée':'Riposte '+Math.ceil(reply-t)+' s')
-  act.disabled=ready>t||d>84
+  act.disabled=boarding!==null||ready>t||d>84
   act.textContent=d>84?'Trop loin':ready>t?'Salve · '+Math.ceil(ready-t)+' s':broadside()>.72?'Salve ×2':'Salve'
   dodge.disabled=escape>t
   dodge.textContent=escape>t?'Esquive · '+Math.ceil(escape-t)+' s':'Esquive'
  }
- return {get wear(){return target?1-hp/({sloop:4,brig:5,galleon:7})[rig]:0},get target(){return target},fx,update,end}
+ return {get wear(){return target?1-hp/strength():0},get damage(){return target?1-rival/limit:0},get boarding(){return boarding!==null},get target(){return target},fx,update,end}
 }

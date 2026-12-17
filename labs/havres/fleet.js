@@ -65,6 +65,7 @@ function fleetAtSea(s){
     target=alert?[p.x+ahead*cos(p.a),p.y+ahead*sin(p.a)]:[x+39*cos(t*.17+i),y+23*sin(t*.17+i)]
     if(alert){
      warning=o.name+' en chasse · Rejoins un port'
+     if(o===battle.target&&battle.boarding)continue
      if(o===battle.target&&d<49){
       const theta=Math.atan2(o.y-p.y,o.x-p.x)+.78
       target=[p.x+40*cos(theta),p.y+40*sin(theta)]
