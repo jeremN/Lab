@@ -219,8 +219,33 @@ wccccccccccccccw
 ......kddk......`].map((m,i)=>{let b=document.createElement('canvas');b.width=b.height=16;c=b.getContext('2d');pixels(m,0,1,{k:'#1b172d',w:'#fff9d6',s:'#92abce',c:['#6edbba','','#ffc74f','#649ff0'][i],d:'#f3b354',b:i===3?'#3b5ea3':'#38778c'});c=ctx;return b.toDataURL()})
 let units,active,mode,moved,hover,fx,end,timer=0,muted=true,audio
 const tile=(x,y)=>tiles.find(t=>t.x==x&&t.y==y),dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
-const living=()=>units.filter(u=>u.hp>0),at=t=>living().find(u=>u.t===t)
+const living=()=>units.filter(u=>u.hp>0),at=t=>units.find(u=>u.hp>0&&u.t===t)
 function beep(n){if(muted)return;audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=n;o.type='triangle';o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.17,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.25);o.start();o.stop(audio.currentTime+.26)}
+const slot='ambre-combat-1'
+function checkpoint(){
+ // Snapshot decisions, never a partially resolved strike or walking animation.
+ if(!active||end)return
+ LabSession.write(slot,JSON.stringify({
+  active:active.id,mode,moved:tiles.indexOf(moved),
+  team:units.map(u=>({t:tiles.indexOf(u.t),hp:u.hp,p:u.p,guard:!!u.guard,
+   target:u.cast?.target.id??-1,m:u.cast?.m??0}))
+ }))
+}
+function resume(){
+ const validIndex=(i,n)=>Number.isInteger(i)&&i>=0&&i<n
+ const saved=LabSession.read(slot,s=>validIndex(s.active,3)&&validIndex(s.mode,3)&&
+  (s.moved===-1||validIndex(s.moved,64)&&!tiles[s.moved].prop)&&
+  Array.isArray(s.team)&&s.team.length===6&&s.team[s.active]?.hp>0&&
+  s.team.every((u,i)=>validIndex(u.t,64)&&!tiles[u.t].prop&&validIndex(u.hp,units[i].max+1)&&
+   Number.isFinite(u.p)&&u.p>=0&&u.p<=100&&
+   (u.target===-1||validIndex(u.target,6)&&[1,2].includes(u.m)&&i!==s.active&&(i<3)!==(u.target<3))))
+ if(!saved)return
+ saved.team.forEach(({t,hp,p,guard,target,m},i)=>{
+  Object.assign(units[i],{t:tiles[t],hp,p,guard:!!guard,cast:target<0?null:{target:units[target],m}})
+ })
+ active=units[saved.active];mode=saved.mode;moved=tiles[saved.moved]||null
+ update()
+}
 function start(){
 attack=walk=null;units=[[2,5,100,70,19,'Kaël','Chevalier'],[0,5,68,42,18,'Lyra','Mage'],[3,7,76,15,22,'Syl','Archère'],[4,4,72,57,15,'Griffe',''],[4,2,60,78,14,'Oracle',''],[6,1,82,29,17,'Ronce','']].map(([x,y,hp,p,s,name,job],id)=>({id,t:tile(x,y),hp,max:hp,p,s,name,job,bad:id>2}))
 units[4].cast={target:units[0],m:1}
@@ -230,8 +255,9 @@ let a=[u.t]
 for(let i=0;i<3;i++)a.push(...tiles.filter(t=>!t.prop&&!at(t)&&!a.includes(t)&&a.some(v=>dist(v,t)==1)))
 return a}
 function range(u,m){return m==2?5:[2,5,5,1,5,2][u.id]}
+let reachable=new Set()
 function valid(t){if(walk||!active||!t)return false
-if(!mode)return !at(t)&&reach(active).includes(t)
+if(!mode)return !at(t)&&reachable.has(t)
 return at(t)?.bad&&dist(active.t,t)<=range(active,mode)}
 function dmg(u,v,m){return (m==2?14:[36,30,26,22,26,25][u.id])+(u.t.z>v.t.z?8:0)}
 function hint(){
@@ -250,6 +276,7 @@ for(let u of units){let img=$('#p'+u.id)
 if(!img){img=faces[u.id];img.id='p'+u.id;box.append(img)}
 img.hidden=u.hp<=0;img.className=(u.bad?'bad ':'')+(u===active?'now':'');img.title=u.name+(u.cast?' → '+u.cast.target.name:'');img.style.left=u.p+'%'}}
 function update(){
+reachable=new Set(active&&!mode?reach(active):[])
 let u=active||units.find(u=>!u.bad&&u.hp>0)||units[0]
 $('#score').textContent=(6-3-living().filter(v=>v.bad).length)+' / 3'
 $('#hero').innerHTML='<canvas width="160" height="160"></canvas><div id="stats"><strong>'+u.name+'</strong> <small>'+u.job+'</small><div id="hp"><b style="width:'+u.hp/u.max*100+'%"></b></div><small>'+u.hp+' / '+u.max+' PV</small></div>'
@@ -265,12 +292,12 @@ function choose(i){if(walk||!active)return
 beep(540)
 if(i===3){active.guard=true;active.p=32;active=null}
 else{if(i===0&&moved){travel(active,moved);moved=null}mode=i}
-hover=null;update()}
+hover=null;update();checkpoint()}
 function click(t){if(!valid(t))return
 beep(780)
 if(!mode){moved=active.t;travel(active,t);mode=1}
 else{active.cast={target:at(t),m:mode};active=null}
-hover=null;update()}
+hover=null;update();checkpoint()}
 function hit(u){
 let {target:v,m}=u.cast;u.cast=null;u.p=0
 if(v.hp<=0){u.p=55;return}
@@ -301,7 +328,7 @@ u.p=Math.min(u.cast?100:70,u.p+dt*(u.cast?(u.cast.m==2?70:u.bad?14:28):u.s))
 if(u.p>=100){launch(u);break}
 if(u.p>=70&&!u.cast){
 u.guard=false
-if(!u.bad){active=u;moved=hover=null;mode=0;beep(660);update();break}
+if(!u.bad){active=u;moved=hover=null;mode=0;beep(660);update();checkpoint();break}
 let v=living().filter(a=>!a.bad).sort((a,b)=>dist(a.t,u.t)-dist(b.t,u.t))[0]
 if(dist(u.t,v.t)>range(u,1))travel(u,reach(u).sort((a,b)=>dist(a,v.t)-dist(b,v.t))[0])
 if(dist(u.t,v.t)<=range(u,1)){u.cast={target:v,m:1};$('#tip').textContent=u.name+' vise '+v.name}
@@ -311,9 +338,9 @@ if(walk)break
 track()}
 function resize(){
 let bottom=$('footer').getBoundingClientRect().top-42
-let scale=Math.min(innerWidth/424,(bottom-26)/248)
+let scale=Math.max(.24,Math.min(innerWidth/424,(bottom-26)/248))
 W=Math.ceil(innerWidth/scale);H=Math.ceil(innerHeight/scale);Y=Math.round((bottom+79)/2/scale)
-let d=Math.min(4,Math.max(1,scale*devicePixelRatio))
+let d=Math.min(4,Math.sqrt(2200000/(W*H)),Math.max(1,scale*devicePixelRatio))
 cv.width=W*d;cv.height=H*d
 base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;c=base.getContext('2d')
 c.setTransform(cv.width/W,0,0,cv.height/H,0,0)
@@ -325,7 +352,7 @@ if(lake<H){c.save();c.translate(0,2*lake-3);c.scale(1,-1);c.drawImage(sunset,(W-
 seed=345;terrain();c=ctx;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.imageSmoothingQuality='high'}
 function draw(now){
 c.save()
-if((attack||fx)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+if((attack||fx)&&!reduceMotion.matches){
  let act=attack||fx,[x,y]=pos(act.v.t),z=1+.13*(attack?attack.p**2:clamp(timer/.55)**2)
  c.translate(x,y);c.scale(z,z);c.translate(-x,-y)
 }
@@ -478,7 +505,7 @@ cv.onpointerleave=()=>{hover=null;if(active)hint()}
 cv.onclick=e=>click(target(e))
 function popup(title,body,restart=false){
 let d=$('#modal');d.innerHTML='<h2>'+title+'</h2>'+body+'<p></p><button>'+(restart?'Rejouer':'Au combat')+'</button>'+(restart&&!end?'<button>Annuler</button>':'')
-d.querySelector('button').onclick=()=>{d.close();if(restart)start()}
+d.querySelector('button').onclick=()=>{d.close();if(restart){start();checkpoint()}}
 if(restart&&!end)d.lastChild.onclick=()=>d.close()
 d.oncancel=e=>{if(end)e.preventDefault()};d.showModal()}
 $('#reset').onclick=()=>popup('Recommencer ?','La bataille en cours sera perdue.',true)
@@ -486,7 +513,18 @@ $('#help').onclick=()=>popup('Guide du combat',`<p><b>Déplacement</b> · Clique
 $('#sound').onclick=function(){muted=!muted;this.title=muted?'Activer le son':'Couper le son';this.classList.toggle('sel',!muted);beep(490)}
 onkeydown=e=>{if(!$('#modal').open&&['1','2','3','4'].includes(e.key))choose(+e.key-1)}
 Promise.all([...sheets,scenery,sunset,stone].map(i=>i.decode())).then(()=>{
- prepare();portraits();onresize=resize;start();resize();requestAnimationFrame(frame)
+ prepare();portraits();onresize=resize;start();resume();resize();requestAnimationFrame(frame)
 })
 let last=0
-function frame(now){tick(Math.min(.06,(now-last)/1000));last=now;draw(clock);requestAnimationFrame(frame)}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const coarse=matchMedia('(pointer:coarse)').matches
+function frame(now){
+ requestAnimationFrame(frame)
+ if(document.hidden||$('#modal').open){last=now;return}
+ if(now-last<(active&&!walk?40:coarse?31:15))return
+ tick(Math.min(.06,(now-last)/1000));last=now;draw(clock)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){checkpoint();audio?.suspend()}
+ else{last=performance.now();if(!muted)audio?.resume()}
+})

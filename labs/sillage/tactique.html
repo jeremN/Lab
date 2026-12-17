@@ -27,6 +27,7 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 #fleet button,#fleet select{padding:9px 5px;font-size:12px}
 #fleet[hidden]{display:none}
 @media(max-width:700px),(max-height:520px){#fleet{left:2%;top:91px;width:96%;display:flex;flex-wrap:wrap;justify-content:center}#fleet button,#fleet select{width:auto;padding:6px;font-size:11px}}
+@media(pointer:coarse){#fleet button,#fleet select{min-height:36px}header a,header button{min-height:40px}}
 </style>
 <canvas id="sky"></canvas><canvas id="models"></canvas><canvas id="hud"></canvas>
 <header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 12.0</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
@@ -44,4 +45,5 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 <div><button id="thrust">Poussée</button><button id="repair">Réparer</button><button id="help">Renfort</button><button class="primary" id="fire">Torpilles</button></div>
 </footer>
 <div id="tools" hidden><span id="hint"></span><select id="brush" aria-label="Outil"><option>Astéroïde</option><option>Effacer</option><option>Cuirassé</option><option>Frégate A</option><option>Frégate B</option></select><button id="reset">Défaut</button><button id="cancel">Retour</button><button id="save" class="primary">Enregistrer</button></div>
+<script src="../session.js"></script>
 <script src="../clairiere/three.min.js"></script><script type="module" src="tactique.js"></script></html>

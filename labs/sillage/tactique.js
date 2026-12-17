@@ -93,7 +93,7 @@ function setup(next='brief'){
  g=battle(mode,data);$('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
 }
-try{custom=readMap(JSON.parse(localStorage.getItem('sillage-map11')))}catch{}
+try{custom=readMap(LabSession.read('sillage-map11',readMap))}catch{}
 $('start').onclick=()=>{
  if(state==='end')setup('play')
  else change('play')
@@ -138,7 +138,7 @@ $('edit').onclick=()=>{
 $('reset').onclick=()=>editMap(maps.rempart)
 $('cancel').onclick=()=>setup()
 $('save').onclick=()=>{
- try{localStorage.setItem('sillage-map11',JSON.stringify(draft))}
+ try{LabSession.write('sillage-map11',JSON.stringify(draft))}
  catch{$('hint').textContent='Stockage local indisponible';return}
  custom=draft;mode='rempart';history.replaceState(null,'','#rempart');setup()
 }

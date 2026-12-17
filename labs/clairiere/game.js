@@ -18,7 +18,8 @@ function save(){
  try{
   const raw=action?.before??(filming?JSON.stringify({...state,season:filming.season}):copy())
   window.studioNext?.archive(raw)
-  localStorage.setItem(key,raw)
+  if(window.LabSession)LabSession.write(key,raw)
+  else localStorage.setItem(key,raw)
  }
  catch{$('#status').textContent='Stockage indisponible sur cet appareil.'}
 }
@@ -456,7 +457,12 @@ canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),5
 canvas.ondblclick=e=>{if(tool==='Vue'){const p=point(e);if(p){cx=p.x;cz=p.z;view()}}}
 window.onresize=resize
 window.onpagehide=()=>{stopPanorama();cancel();save()}
-try{state=JSON.parse(localStorage.getItem(key))}catch{}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){walkKeys.clear();pointers.clear();cancel();save()}
+})
+try{
+ state=window.LabSession?LabSession.read(key,s=>Array.isArray(s.h)&&s.h.length===N*N&&s.h.every(Number.isFinite)&&Array.isArray(s.items)&&s.items.every(o=>typeof o?.kind==='string')):JSON.parse(localStorage.getItem(key))
+}catch{}
 if(state?.h?.length!==N*N)fresh()
 if(state.outline)center()
 load();resize()

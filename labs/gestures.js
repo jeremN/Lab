@@ -25,6 +25,7 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel,begin){
   line.setAttribute('points',path.map(q=>q.clientX+','+q.clientY).join(' '))
  }
  canvas.onpointerdown=e=>{
+  if(active.size>=2)return
   canvas.setPointerCapture(e.pointerId)
   active.set(e.pointerId,e)
   if(active.size>1){multi=true;clear();cancel();return}
@@ -40,7 +41,13 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel,begin){
   const old=active.size===2?pair():null
   active.set(e.pointerId,e)
   if(old){transform(old,pair());return}
-  if(multi||!start)return
+  if(multi){
+   // Continue panning with the remaining finger. Never place an object on release.
+   const a=project(prev.clientX,prev.clientY),b=project(e.clientX,e.clientY)
+   move(a.x-b.x,a.z-b.z)
+   return
+  }
+  if(!start)return
   if(guide){guide.update(e);return}
   if(path.length){append(e);return}
   if(start.shiftKey||start.button!==0){
@@ -53,7 +60,12 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel,begin){
   clear()
   if(!active.size)multi=false
  }
- canvas.onpointercancel=canvas.onlostpointercapture=release
+ function interrupt(){
+  if(!active.size)return
+  active.clear();multi=false;clear();cancel()
+ }
+ addEventListener('blur',interrupt)
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(active.has(e.pointerId))interrupt()}
  canvas.onpointerup=e=>{
   const valid=start&&start.pointerId===e.pointerId&&!multi&&!start.shiftKey&&start.button===0
   if(valid&&path.length)append(e)
@@ -72,6 +84,7 @@ function mapGestures(canvas,project,move,orbit,draws,commit,cancel,begin){
  }
  canvas.oncontextmenu=e=>e.preventDefault()
  return ()=>{
+  removeEventListener('blur',interrupt)
   overlay.remove()
   canvas.onpointerdown=canvas.onpointerup=canvas.onpointermove=canvas.onpointercancel=null
   canvas.onlostpointercapture=canvas.onwheel=canvas.oncontextmenu=null

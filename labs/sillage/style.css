@@ -221,3 +221,4 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #component{color:#ffd086;font:600 13px system-ui}
 #component:empty{display:none}
 @media(max-height:700px){#tech{padding:7px;gap:4px}#tech button,#tech select{padding:6px}}
+@media(pointer:coarse){header a{min-height:42px}#panel button,#map button{min-height:40px}}

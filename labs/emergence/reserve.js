@@ -18,7 +18,7 @@
   }
  }
  try{
-  world=JSON.parse(localStorage.getItem(key))
+  world=LabSession.read(key,s=>s.cells?.length===N&&s.lines?.length>0&&s.lines.length<=400&&Array.isArray(s.events)&&s.cells.every(a=>a.id?.length===3))
   if(world.cells.length!==N||!world.lines.length||world.lines.length>400)fresh()
  }catch{fresh()}
  function neighbour(i){
@@ -104,7 +104,7 @@
    li.textContent=names[v.k]+' № '+(i+1)+(v.parent<0?' · origine':' ← № '+(v.parent+1))+' · '+v.born+' – '+(v.end||'présent')+' · humidité préférée '+Math.round(100*v.water)+' % · mobilité '+Math.round(100*v.roam)+' %'
    list.append(li)
   })
-  try{localStorage.setItem(key,JSON.stringify(world))}catch{el('record').textContent+=' · Sauvegarde indisponible'}
+  try{LabSession.write(key,JSON.stringify(world))}catch{el('record').textContent+=' · Sauvegarde indisponible'}
  }
  canvas.onclick=e=>{
   const r=canvas.getBoundingClientRect()

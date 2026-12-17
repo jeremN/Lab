@@ -155,6 +155,7 @@ function render(){
  }
 }
 function frame(now){
+ if(document.hidden||((paused||!playing)&&now-previous<40)){requestAnimationFrame(frame);return}
  const dt=Math.min(.09,(now-previous)/1000);previous=now
  if(playing&&!paused){
   const command=input(),n=Math.ceil(dt*60)
@@ -163,7 +164,7 @@ function frame(now){
   if(g.done){
    const district=districts[stage]
    progress=Math.max(progress,stage+1);stage=(stage+1)%3
-   try{localStorage.setItem(key,progress)}catch{}
+   try{progress=Math.max(progress,Math.min(3,Number(localStorage.getItem(key))||0));localStorage.setItem(key,progress)}catch{}
    menu(district+' en ligne')
   }else if(!g.hp)menu('Convoi perdu')
  }

@@ -4,7 +4,9 @@ import {sectors} from './voyage.js'
 export function campaign($,launch,home){
   const key='sillage-passe-1',modal=$('story')
   let log=readLog(null)
-  try{log=readLog(localStorage.getItem(key))}catch{}
+  const persist=()=>LabSession.write(key,JSON.stringify(log))
+  const prior=LabSession.read(key,s=>Array.isArray(s.journal)&&readLog(JSON.stringify(s)).journal.length===s.journal.length)
+  if(prior)log=readLog(JSON.stringify(prior))
   function show(result=''){
     const entry=chapters[log.node]
     $('act').textContent=entry?.[0]||'Épilogue'
@@ -21,7 +23,7 @@ export function campaign($,launch,home){
     modal.close()
     if(!chapters[log.node]){
       log=readLog(null)
-      try{localStorage.removeItem(key)}catch{}
+      persist()
       show()
     }else launch(assignment(log))
   }
@@ -37,7 +39,7 @@ export function campaign($,launch,home){
     if(r.chapter==='salvage')log=takeSalvage(log)
     log=resolveLeg(log,!r.failed)
     let report=r.failed|| (log.bonus?'Blindage chargé pour le départ':'Équipage à quai')
-    try{localStorage.setItem(key,JSON.stringify(log))}catch{report+=' · Sauvegarde indisponible'}
+    if(!persist())report+=' · Sauvegarde indisponible'
     show(report)
   }
 }
@@ -51,7 +53,7 @@ export function crossing(options,direction,p){
 }
 export function resumeSpace(){
   try{
-    const {horizons,atlasSkip,atlasStage,facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=JSON.parse(localStorage.getItem('sillage-space'))
+    const {horizons,atlasSkip,atlasStage,facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=globalThis.LabSession?LabSession.read('sillage-space',s=>passages.includes(s.sector)&&Array.isArray(s.visited)&&Number.isInteger(s.seed)):JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
       ['frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply','fork','carrier','cistern','destroyer','cruiser','tender','lab','dread','hangarship','hauler'].includes(kind)&&Number.isInteger(seed))
       return {horizons,atlasSkip:atlasSkip===true,atlasStage:atlasStage===1||atlasStage===2?atlasStage:0,facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,

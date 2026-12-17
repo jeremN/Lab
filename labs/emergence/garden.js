@@ -10,7 +10,7 @@ const seasons=['Printemps','Été','Automne','Hiver']
 const key='emergence-field-1'
 let data={turn:0,seed:Math.floor(Math.random()*1e8),food:32,soil:.66,practice:[],study:0,history:[]}
 try{
- const s=JSON.parse(localStorage.getItem(key))
+ const s=LabSession.read(key,s=>Array.isArray(s.history)&&Array.isArray(s.practice)&&ideas[s.study]&&Number.isInteger(s.turn))
  if(s&&Array.isArray(s.history)&&Array.isArray(s.practice)&&ideas[s.study])data=s
 }catch{}
 function random(){
@@ -48,7 +48,7 @@ function show(){
   li.textContent=seasons[o.q]+' · '+ideas[o.id][0]+' · Pluie '+Math.round(o.rain*100)+' mm · '+o.control+' contre '+o.trial+' sacs'
   el('book').append(li)
  }
- try{localStorage.setItem(key,JSON.stringify(data))}catch{el('note').textContent+=' Sauvegarde indisponible.'}
+ try{LabSession.write(key,JSON.stringify(data))}catch{el('note').textContent+=' Sauvegarde indisponible.'}
  valley(last)
 }
 ideas.forEach(([name],i)=>el('factor').add(new Option(name,i)))

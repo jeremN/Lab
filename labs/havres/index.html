@@ -56,6 +56,7 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 @media(max-height:500px){#battle{width:min(345px,85vw);bottom:5px}#battle button{padding:5px}}
 #ashore{position:fixed;left:12px;top:calc(123px + env(safe-area-inset-top))}
 .film #ashore{visibility:hidden}
+@media(pointer:coarse){button,header a{min-height:40px}dialog{overscroll-behavior:contain}dialog select{font-size:16px}}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
@@ -95,4 +96,5 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Quand le rival est à mi-coque, approche à moins de 37 m et maintiens le contact deux secondes après avoir touché Aborder. Les épaves se récupèrent après trois secondes. Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
 <button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
+<script src="../session.js"></script>
 <script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

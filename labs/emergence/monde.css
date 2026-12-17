@@ -69,3 +69,9 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #world{filter:drop-shadow(0 18px 16px #284d392e)}
 @media(max-width:675px){#world{filter:drop-shadow(0 8px 10px #284d3936)}}
 @media(max-width:390px){nav button{font-size:10px}}
+@media(pointer:coarse){
+ #step,#camera button,header button,header a{min-width:40px;min-height:40px}
+ button,a{touch-action:manipulation}
+ aside{overscroll-behavior:contain}
+}
+@media(max-width:370px){header h1{font-size:17px}#stock{gap:4px;padding-inline:5px}}

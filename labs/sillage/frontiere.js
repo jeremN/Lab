@@ -13,14 +13,14 @@ const gl=canvas.getContext('webgl2')
 const profile=graphicsProfile(quality,navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||gl?.getParameter(gl.MAX_TEXTURE_SIZE)<8192)
 let state=restore(),zone=0,side=0,kind='destroyer',g,paused=false,stick,w,h,r,portrait,last=0,notice=''
 try{
- const saved=JSON.parse(localStorage.getItem(key))
+ const saved=LabSession.read(key,s=>Array.isArray(s.ports)&&s.ports.length===3&&Number.isInteger(s.day))
  state=restore(saved)
  if(Number.isInteger(saved?.zone)&&saved.zone in sectors)zone=saved.zone
  if(saved?.side===1)side=1
  if(Object.hasOwn(catalog,saved?.kind))kind=saved.kind
 }catch{}
 function save(){
- try{localStorage.setItem(key,JSON.stringify({...state,zone,side,kind}))}
+ try{LabSession.write(key,JSON.stringify({...state,zone,side,kind}))}
  catch{notice='Sauvegarde locale indisponible'}
 }
 const traffic=ship([241,178,65],false,false,'supply'),station=ship([120,216,255],false,false,'station')
@@ -262,8 +262,11 @@ function flight(g,hero,rival){
  ctx.restore()
 }
 function frame(now){
+ if(document.hidden||((paused||!g&&!orbit.active)&&now-last<32&&!photoQueued)){
+  requestAnimationFrame(frame);return
+ }
  const dt=Math.min(.09,(now-last)/1000);last=now
- if(profile.sample(dt))resize()
+ if(!paused&&(g||orbit.active)&&profile.sample(dt))resize()
  ctx.drawImage(background,0,0)
  if(zone===1){
   ctx.save()
@@ -329,6 +332,10 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 addEventListener('pagehide',save)
+document.addEventListener('visibilitychange',()=>{
+ stick=null;held.clear();keys.clear();last=performance.now()
+ if(document.hidden){if(g&&!paused&&!replay)$('pause').click();save()}
+})
 resize();menu()
 if(orbit.active||location.hash==='#systeme')explore(orbit.active)
 requestAnimationFrame(frame)

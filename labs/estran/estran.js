@@ -712,7 +712,8 @@ function save(){
   const raw=JSON.stringify({board,coast,look,h:packed(heights),items:objects,water,
    vaults:window.archSand?.dump()??stored?.vaults})
   window.studioNext?.archive(raw)
-  localStorage.setItem(key,raw)
+  if(window.LabSession)LabSession.write(key,raw)
+  else localStorage.setItem(key,raw)
  }
  catch{$('#storage').textContent='Sauvegarde locale indisponible. Garde cet onglet ouvert.'}
  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
@@ -896,7 +897,13 @@ function travel(from,to){
  if(old!==board?.margin)$('#home').click()
 }
 let stored
-try{stored=JSON.parse(localStorage.getItem(key))}catch{}
+try{
+ stored=window.LabSession?LabSession.read(key,s=>{
+  const grid=a=>Array.isArray(a)&&a.length===N*N&&a.every(Number.isFinite)
+  return grid(s.h)&&Array.isArray(s.items)&&s.items.every(o=>o&&typeof o==='object')&&
+   ['depth','moisture','mud','compaction','ridges'].every(k=>s.water?.[k]==null||grid(s.water[k]))
+ }):JSON.parse(localStorage.getItem(key))
+}catch{}
 const freshBeach=!stored||stored.h?.length!==N*N||!Array.isArray(stored.items)
 if(freshBeach)stored=shoreBoard()
 restore(stored)
@@ -947,8 +954,12 @@ $('#drag').onchange=e=>{sea.drag=Number(e.target.value);queueSave()}
 $('#currents').onchange=showCurrents
 $('#sea').onclick=()=>{$('#tides').showModal();waveControls()}
 $('#closeTides').onclick=()=>$('#tides').close()
-window.addEventListener('pagehide',save)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!action)save()})
+function suspendBeach(){
+ for(const pointerId of [...pointers.keys()])end({pointerId,type:'pointercancel'})
+ if(!action)save()
+}
+window.addEventListener('pagehide',suspendBeach)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendBeach()})
 const svg=()=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>'
 const tools={plans:'Plans',drawbridge:'Pont-levis',spring:'Source',river:'Rivière',pump:'Pompe',weir:'Seuil',add:'Ajouter',dig:'Creuser',rake:'Râteau',smooth:'Lisser',tamp:'Tasser',bucket:'Seau',tower:'Tour',wall:'Mur',gate:'Arche',stairs:'Escalier',flag:'Décor',erase:'Retirer',orbit:'Caméra',curve:'Courbe',terrace:'Relief',stamp:'Moule',ditch:'Chenal',lock:'Écluse',switcher:'Vanne',bridge:'Pont',tunnel:'Tunnel',canal:'Aqueduc',copy:'Copier',move:'Déplacer'}
 const decorations=[...shoreProps,'pine','basalt','blossom','grass','flag','palm','parasol','shell','star','stones','wood']

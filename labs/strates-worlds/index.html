@@ -65,6 +65,7 @@ body.printing canvas{visibility:hidden}
 </dialog>
 <button id="stopVideo" hidden>■ Arrêter</button>
 
+<script src="../session.js"></script>
 <script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
 <script src="../atmosphere-grid.js"></script><script src="../album.js"></script><script type="module">
@@ -678,7 +679,7 @@ function illuminate(){
  gl.texImage3D(T,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,volume)
  dirty=true
 }
-let yaw=0,pitch=-.11,distance=4.2,playing=true,dirty=true,time=0,last=0,drag
+let yaw=0,pitch=-.11,distance=4.2,playing=true,dirty=true,time=0,last=0
 const route=$('#path')
 let elapsed=0,base
 function free(){route.selectedIndex=0;hud.route()}
@@ -918,24 +919,15 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='c'||(e.key==='Escape'&&document.body.classList.contains('cinema')))cinema()
  if(e.code==='Space'&&document.body.classList.contains('cinema')){e.preventDefault();play(!playing)}
 })
-let startTouch
-canvas.onpointerdown=e=>{startTouch=e;canvas.setPointerCapture(e.pointerId);drag=e}
-canvas.onpointermove=e=>{
- if(!drag)return
- free()
- yaw-=(e.clientX-drag.clientX)*.008
- pitch=Math.min(1.49,Math.max(-1.49,pitch+(e.clientY-drag.clientY)*.008))
- drag=e;dirty=true
-}
-canvas.onpointerup=e=>{
- if(startTouch&&Math.hypot(e.clientX-startTouch.clientX,e.clientY-startTouch.clientY)<5&&document.body.classList.contains('cinema'))cinema()
- drag=startTouch=null
-}
-canvas.onpointercancel=()=>drag=startTouch=null
-canvas.onwheel=e=>{free();distance=Math.min(6,Math.max(.05,distance*Math.exp(.001*e.deltaY)));dirty=true}
+touchCamera(canvas,(dx,dy)=>{
+ free();yaw-=dx*.008
+ pitch=Math.min(1.49,Math.max(-1.49,pitch+dy*.008));dirty=true
+},factor=>{
+ free();distance=Math.min(6,Math.max(.05,distance*factor));dirty=true
+},()=>{if(document.body.classList.contains('cinema'))cinema()})
 // Adapt only during continuous playback. Resize events and long gaps restart the sample window.
 const studio=$('#studio'),quality=$('#quality'),notice=$('#notice')
-let cancelPrint=false,budget=1440,frames=0,windowStart=0,fps=0,printing=false,recorder=null
+let cancelPrint=false,budget=matchMedia('(pointer:coarse)').matches?960:1440,frames=0,windowStart=0,fps=0,printing=false,recorder=null
 const sizeLabel=()=>canvas.width+' × '+canvas.height
 function metrics(){
  $('#metrics').textContent=sizeLabel()+(playing?(fps?' · '+fps+' i/s':''):' · En pause')
@@ -1133,8 +1125,14 @@ $('#share').onclick=async()=>{
   notice.textContent='Copiez le lien sélectionné.'
  }
 }
+const slot='strates-worlds-scene-5'
+const sharedScene=location.hash.length>1
+function checkpoint(){
+ if(!sharedScene)LabSession.write(slot,JSON.stringify({scene:new URL(sceneURL()).hash.slice(1)}))
+}
 function restoreScene(){
- const params=new URLSearchParams(location.hash.slice(1))
+ const saved=sharedScene?null:LabSession.read(slot,s=>typeof s.scene==='string'&&s.scene.startsWith('worlds=50&'))
+ const params=new URLSearchParams(saved?.scene||location.hash.slice(1))
  if(!['43','50'].includes(params.get('worlds')))return
  if(params.get('worlds')==='43')$('#cirrus').value=0
  function read(key,fallback,min=0,max=1e7){
@@ -1171,6 +1169,11 @@ function restoreScene(){
   boltTime=read('boltTime',-10,time-1.6,time)
  }
 }
+addEventListener('pagehide',checkpoint)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)checkpoint()
+ last=performance.now();windowStart=frames=0
+})
 window.addEventListener('hashchange',()=>location.reload())
 
 const hdr=gl.getExtension('EXT_color_buffer_float')
@@ -1223,7 +1226,7 @@ function resizeBuffers(width,height){
 function smoothstepDistance(d){return Math.min(1,d/3)}
 function draw(ms){
  requestAnimationFrame(draw)
- if(printing)return
+ if(printing||document.hidden)return
  adapt(ms)
  const dt=Math.min(.1,Math.max(0,(ms-last)/1000))
  last=ms

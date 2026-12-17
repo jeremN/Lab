@@ -440,7 +440,7 @@ function sectorSky(){
   paintSky(trip?.horizons?.refuge?'binary':world.route?.sector||skies7[world.front?.stage]||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
 }
 function storeSpace(){
-  try{localStorage.setItem('sillage-space',JSON.stringify(trip))}catch{}
+  if(trip?.space)LabSession.write('sillage-space',JSON.stringify(trip))
 }
 function reset(throughGate=false){
   if(!throughGate)offsetX=offsetY=entryDirection=0
@@ -679,6 +679,7 @@ $('sound').onclick=()=>{
   $('mute').style.display=audio?'none':''
 }
 function leave(){
+  if(trip?.space)storeSpace()
   if(mode==='run'&&!photo)screen('pause')
   audio?.suspend()
 }
@@ -1625,7 +1626,7 @@ function render(dt){
 let last=performance.now(),acc=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(photo){last=now;return}
+  if(document.hidden||photo){last=now;return}
   if(paintSky.update(now)&&!gravity.hidden)redraw=true
   if(mode==='review'){
     const snap=historyFrames[Math.floor((now-replayStart)*.015)]
@@ -1634,7 +1635,7 @@ function frame(now){
     last=now;return
   }
   if(mode==='arrival'){last=now;return}
-  if(document.hidden||(!redraw&&(mode==='pause'||mode==='end'))){last=now;return}
+  if(!redraw&&(mode==='pause'||mode==='end')){last=now;return}
   if(!redraw&&(mode==='intro'||!$('settings').hidden)){last=now;return}
   if(mode==='run'&&now-last<(graphics.value==='eco'?31:15))return
   const previous=last,dt=Math.min(.1,(now-last)/1000);last=now

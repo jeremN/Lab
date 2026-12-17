@@ -31,6 +31,7 @@ meter{width:100%;height:13px}#signal{margin-top:5px}#market{border-top:1px solid
 #orbit,#again{flex:1}
 #port summary{cursor:pointer;padding:7px 0}
 @media(max-height:500px){#camera{bottom:59px}}
+@media(pointer:coarse){#camera button,header a,footer button{min-height:40px}}
 </style>
 <canvas id="sky"></canvas><canvas id="models"></canvas>
 <header><nav><a href="index.html">‹ Sillage</a><b id="score"></b><button id="pause" hidden>Pause</button><a id="hangar" href="index.html#hangar">Hangar ↗</a></nav><div id="signal"></div></header>
@@ -46,4 +47,5 @@ meter{width:100%;height:13px}#signal{margin-top:5px}#market{border-top:1px solid
 <footer hidden id="controls"><button id="brake">Freiner</button><button id="decoy">Leurres</button><button id="volley">Salve</button><button id="fire" class="primary">Missiles</button></footer>
 <footer hidden id="orbitControls"><output id="route"></output><select id="destination" aria-label="Destination"></select><button id="go">Cap</button><button id="land">Accoster</button></footer>
 <div id="camera" hidden><button id="tracking">Caméra</button><button id="review">Revoir</button><button id="photo10">Photo</button></div>
+<script src="../session.js"></script>
 <script type="module" src="frontiere.js"></script></html>

@@ -131,7 +131,8 @@ window.studioNext=(()=>{
  const activity=()=>{lastInput=performance.now()}
  for(const event of ['pointermove','pointerdown','pointerup','wheel','keydown','visibilitychange'])
   addEventListener(event,activity,{capture:true,passive:true})
- const compact=matchMedia('(pointer:coarse)').matches||navigator.connection?.saveData
- const idle=()=>!!(compact||(beach?graphics.eco:low))&&performance.now()-lastInput>7000
+ const compact=navigator.connection?.saveData
+ const touchDevice=matchMedia('(pointer:coarse)').matches
+ const idle=()=>!!(compact||touchDevice||(beach?graphics.eco:low))&&performance.now()-lastInput>(touchDevice?4500:7000)
  return {archive,history,idle}
 })()

@@ -26,6 +26,7 @@
 </section>
 <div hidden><select id="path" aria-label="Trajectoire cinématique"><option>Caméra libre</option><option>Orbite</option><option>Survol</option><option>Immersion</option></select><select id="family" aria-label="Formation"><option>Cumulus</option><option>Cumulonimbus</option><option>Cirrus</option><option>Lenticulaire</option><option>Mammatus</option><option>Stratocumulus</option><option>Supercellule</option><option>Mer de nuages</option></select><select id="light" aria-label="Éclairage"><option>Heure dorée</option><option>Midi</option><option>Crépuscule</option><option>Clair de lune</option><option>Contre-jour</option><option>Aube</option><option>Orage</option><option>Percée solaire</option><option>Cycle solaire</option></select></div>
 </main>
+<script src="../session.js"></script>
 <script src="../strates-ui/interface.js"></script>
 <p id="error"></p>
 <script src="../album.js"></script><script type="module">
@@ -361,7 +362,7 @@ function illuminate(){
  gl.texImage3D(T,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,volume)
  dirty=true
 }
-let yaw=0,pitch=.06,distance=2.86,playing=true,dirty=true,time=0,last=0,drag
+let yaw=0,pitch=.06,distance=2.86,playing=true,dirty=true,time=0,last=0
 const route=$('#path')
 let elapsed=0,base
 function free(){route.selectedIndex=0;hud.route()}
@@ -473,21 +474,12 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='c'||(e.key==='Escape'&&document.body.classList.contains('cinema')))cinema()
  if(e.code==='Space'&&document.body.classList.contains('cinema')){e.preventDefault();play(!playing)}
 })
-let startTouch
-canvas.onpointerdown=e=>{startTouch=e;canvas.setPointerCapture(e.pointerId);drag=e}
-canvas.onpointermove=e=>{
- if(!drag)return
- free()
- yaw-=(e.clientX-drag.clientX)*.008
- pitch=Math.min(1.49,Math.max(-1.49,pitch+(e.clientY-drag.clientY)*.008))
- drag=e;dirty=true
-}
-canvas.onpointerup=e=>{
- if(startTouch&&Math.hypot(e.clientX-startTouch.clientX,e.clientY-startTouch.clientY)<5&&document.body.classList.contains('cinema'))cinema()
- drag=startTouch=null
-}
-canvas.onpointercancel=()=>drag=startTouch=null
-canvas.onwheel=e=>{free();distance=Math.min(6,Math.max(.05,distance*Math.exp(.001*e.deltaY)));dirty=true}
+touchCamera(canvas,(dx,dy)=>{
+ free();yaw-=dx*.008
+ pitch=Math.min(1.49,Math.max(-1.49,pitch+dy*.008));dirty=true
+},factor=>{
+ free();distance=Math.min(6,Math.max(.05,distance*factor));dirty=true
+},()=>{if(document.body.classList.contains('cinema'))cinema()})
 $('#keepPhoto').onclick=e=>labAlbum(e.currentTarget,canvas,'Strates')
 $('#save').onclick=()=>{const a=document.createElement('a');a.download='strates-'+seed+'.png';a.href=canvas.toDataURL();a.click()}
 const hdr=gl.getExtension('EXT_color_buffer_float')
@@ -518,8 +510,10 @@ function render(pass,out,h=null,s=null,b=null){
  gl.activeTexture(gl.TEXTURE0)
  gl.drawArrays(gl.TRIANGLES,0,3)
 }
+const handheld=matchMedia('(pointer:coarse)').matches
+let cap=handheld?960:1440,sampleStart=0,frames=0
 window.onresize=()=>{
- const scale=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+ const scale=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))
  canvas.width=Math.max(1,innerWidth*scale);canvas.height=Math.max(1,innerHeight*scale)
  for(const t of [previous,current,glow,temp]){
   const divisor=t===glow||t===temp?4:1
@@ -532,6 +526,17 @@ window.onresize=()=>{
  gl.uniform2f(loc('size'),canvas.width,canvas.height);dirty=true
 }
 function draw(ms){
+ if(document.hidden||handheld&&playing&&ms-last<31&&ms>0){requestAnimationFrame(draw);return}
+ if(handheld&&playing){
+  if(!sampleStart)sampleStart=ms
+  frames++
+  if(ms-sampleStart>1800){
+   const fps=1000*frames/(ms-sampleStart)
+   const next=fps<21?Math.max(480,Math.round(cap*.8)):fps>28?Math.min(1200,Math.round(cap*1.1)):cap
+   if(next!==cap){cap=next;window.onresize()}
+   sampleStart=frames=0
+  }
+ }else sampleStart=frames=0
  const dt=Math.min(.1,(ms-last)/1000)
  last=ms
  if(playing){time+=dt;move(dt);if(lighting.selectedIndex===8)minutes=(minutes+dt*12)%1440}
@@ -563,5 +568,35 @@ function draw(ms){
  }
  requestAnimationFrame(draw)
 }
-hud.init();window.onresize();shape();draw(0)
+const slot='strates-scene-3'
+const fields=['family','light','path'],sliders=['mist','bloom','cut']
+const saved=LabSession.read(slot,s=>[s.yaw,s.pitch,s.distance,s.seed,s.minutes,s.time].every(Number.isFinite)&&
+ s.distance>=.05&&s.distance<=6&&Math.abs(s.pitch)<=1.49&&Number.isSafeInteger(s.seed)&&s.seed>=0&&
+ fields.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<$('#'+k).options.length)&&
+ sliders.every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=100))
+if(saved){
+ for(const k of fields)$('#'+k).selectedIndex=saved[k]
+ for(const k of sliders)$('#'+k).value=saved[k]
+ ;({yaw,pitch,distance,seed,minutes,time}=saved)
+ base={yaw,pitch,distance}
+ if([saved.base?.yaw,saved.base?.pitch,saved.base?.distance,saved.elapsed].every(Number.isFinite)){
+  base=saved.base;elapsed=saved.elapsed
+ }
+ playing=saved.playing===true
+ $('#seed strong').textContent=seed
+ $('#clock').hidden=lighting.selectedIndex!==8
+ setStorm(saved.storm===true&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+function checkpoint(){
+ const s={yaw,pitch,distance,seed,minutes,time,elapsed,base,playing,storm:storm.getAttribute('aria-pressed')==='true'}
+ for(const k of fields)s[k]=$('#'+k).selectedIndex
+ for(const k of sliders)s[k]=Number($('#'+k).value)
+ LabSession.write(slot,JSON.stringify(s))
+}
+addEventListener('pagehide',checkpoint)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)checkpoint()
+ last=performance.now();sampleStart=frames=0
+})
+hud.init();hud.play(playing);window.onresize();shape();draw(0)
 </script></html>

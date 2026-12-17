@@ -458,7 +458,7 @@ function createArchipelago(canvas){
  const seaY=seaSurface
  function draw(dir){
   const now=performance.now(),dt=now-lastDraw;lastDraw=now
-  if(settings.quality==='auto'&&dt>0&&dt<250){samples++;frameCost+=dt}
+  if(settings.quality==='auto'&&!restingAtSea()&&dt>0&&dt<250){samples++;frameCost+=dt}
   if(samples>=48&&settings.quality==='auto'){
    const avg=frameCost/samples
    const next=max(.62,min(1,resolution+(avg>(limited?40:26)?-.1:avg<(limited?32:19)?.04:0)))

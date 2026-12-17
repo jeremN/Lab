@@ -169,6 +169,7 @@ export function diorama(canvas,choose){
  }
  const dist=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
+  if(pointers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
   drag={x:e.clientX,y:e.clientY,tx,tz,zoom,span:pointers.size>1?dist():0,moved:pointers.size>1}
@@ -184,15 +185,17 @@ export function diorama(canvas,choose){
    tz=max(-H/2,min(H/2,drag.tz+x*sin(angle)-y*cos(angle)));view()
   }
  }
- canvas.onpointerup=e=>{
-  if(drag&&!drag.moved){
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!pointers.delete(e.pointerId))return
+  if(e.type==='pointerup'&&drag&&!drag.moved){
    ray.setFromCamera({x:e.clientX*2/width-1,y:1-e.clientY*2/height},camera)
    const hit=ray.intersectObject(ground,false)[0]
    if(hit)choose(hit.instanceId)
   }
-  pointers.delete(e.pointerId);drag=null
+  const point=pointers.values().next().value
+  drag=point?{...point,tx,tz,zoom,span:0,moved:true}:null
  }
- canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null}
+ addEventListener('blur',()=>{pointers.clear();drag=null})
  function move(action){
   if(action==='fit'){tx=tz=0;zoom=1;angle=.41}
   if(action==='spin')angle+=PI/2

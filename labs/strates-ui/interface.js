@@ -107,3 +107,38 @@ const hud = (() => {
  }
  return {init,route,play}
 })()
+
+// Keep the remaining finger anchored when switching from pinch to orbit.
+function touchCamera(canvas,rotate,zoom,tap){
+ const points=new Map()
+ let start
+ const span=()=>{
+  const [a,b]=points.values()
+  return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+ }
+ canvas.onpointerdown=e=>{
+  if(points.size>=2)return
+  canvas.setPointerCapture(e.pointerId)
+  points.set(e.pointerId,e);start=points.size===1?e:null
+ }
+ canvas.onpointermove=e=>{
+  const before=points.get(e.pointerId)
+  if(!before)return
+  const gap=points.size===2?span():0
+  points.set(e.pointerId,e)
+  if(points.size===2){
+   const next=span()
+   if(next>8&&gap>8)zoom(gap/next)
+  }else{
+   if(start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>5)start=null
+   rotate(e.clientX-before.clientX,e.clientY-before.clientY)
+  }
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!points.delete(e.pointerId))return
+  if(e.type==='pointerup'&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)tap()
+  start=null
+ }
+ addEventListener('blur',()=>{points.clear();start=null})
+ canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
+}

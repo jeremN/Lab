@@ -18,10 +18,14 @@ let delivery=false
 const keys=new Set(),coastStart=window.location?.hash==='#corail',excursion=window.location?.hash==='#passe',saveKey=ocean?'havres-ocean-5':coastStart?'havres-corail':excursion?'havres-passe':'havres-1'
 let snapshot={}
 try{
- const s=JSON.parse(localStorage.getItem(saveKey))
+ const s=window.LabSession?LabSession.read(saveKey,q=>Number.isSafeInteger(q.coin)&&q.coin>=0&&Number.isInteger(q.level)&&q.level>=1&&q.level<=5&&Number.isFinite(q.p?.x)&&Number.isFinite(q.p?.y)):JSON.parse(localStorage.getItem(saveKey))
  if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){snapshot=s;coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log}))}catch{}}
+function save(){
+ const raw=JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log})
+ if(window.LabSession)LabSession.write(saveKey,raw)
+ else try{localStorage.setItem(saveKey,raw)}catch{}
+}
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
 if(excursion&&!snapshot.p){
  rig='sloop';snapshot={seed:8267,full:false,t:3,level:1,p:{x:1412,y:407,a:-1.47,load:0,v:0}}
@@ -412,11 +416,16 @@ function paint(){
  ctx.fillRect(0,0,w,h)
 }
 
+const mobileSea=matchMedia('(pointer:coarse)').matches
+function restingAtSea(){
+ return mobileSea&&settings.quality==='auto'&&!helm&&!goal&&!keys.size&&!filming&&!fleet.battle.target&&p.v<.5
+}
 function loop(now){
  requestAnimationFrame(loop)
- if(now-last<(settings.quality==='eco'?32:15)||document.hidden)return
+ if($('port').open||$('atlas').open||document.hidden){last=now;return}
+ if(now-last<(settings.quality==='eco'||restingAtSea()?31:15))return
  const dt=min(.08,(now-last)/1000);last=now
- if(!$('port').open&&!$('atlas').open){simulate(dt);paint()}
+ simulate(dt);paint()
 }
 requestAnimationFrame(loop)
 

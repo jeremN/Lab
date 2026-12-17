@@ -21,3 +21,4 @@ body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display
 #households label{font-size:13px;gap:6px}
 #households details{margin:0 0 12px;padding:4px 8px;font-size:13px}
 #households summary{font-size:13px}
+@media(pointer:coarse){#ledger{min-height:40px;touch-action:manipulation}}

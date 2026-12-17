@@ -10,11 +10,10 @@ function garden(){
  try{return JSON.parse(localStorage.getItem('emergence-field-1'))?.practice||[]}catch{return []}
 }
 function load(){
- try{
-  const s=JSON.parse(localStorage.getItem(key))
-  if(s?.version===2&&s.cells?.length===N&&s.history?.length&&s.lines?.length>=3&&s.cells.every(a=>a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))return s
- }catch{}
- return create(247,0,garden())
+ return LabSession.read(key,s=>s.version===2&&Number.isInteger(s.turn)&&Array.isArray(s.cells)&&s.cells.length===N&&
+  s.history?.length&&s.lines?.length>=3&&Array.isArray(s.events)&&s.river?.length===N/W&&
+  (!large||s.towns?.length===4&&s.towns.every(t=>Array.isArray(t.workers)&&Array.isArray(t.craft))&&s.links?.length===6&&Array.isArray(s.annals))&&
+  s.cells.every(a=>Number.isFinite(a.h)&&a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))||create(247,0,garden())
 }
 let w=load(),active='',tool='',selected=-1,timer,remaining=0,continuous=false,branch=0,index=-1
 if(large){
@@ -34,24 +33,29 @@ if(large){
 }
 const view=diorama($('world'),select)
 function message(text){$('message').textContent=text}
+let savedTurn=-1
 function save(){
- try{localStorage.setItem(key,JSON.stringify(w))}catch{message('Stockage local indisponible · Partie en mémoire')}
+ try{if(LabSession.write(key,JSON.stringify(w)))savedTurn=w.turn}catch{message('Stockage local indisponible · Partie en mémoire')}
 }
 function pause(){
- clearTimeout(timer);continuous=false;remaining=0
+ clearTimeout(timer);if(remaining)render();continuous=false;remaining=0
  $('play').textContent='▶';$('play').setAttribute('aria-label','Observer en continu')
- save()
+ if(w.turn!==savedTurn)save()
 }
+let paintedAt=0
 function run(){
  if(document.hidden)return pause()
  const n=continuous?1:Math.min(large?16:50,remaining)
- for(let i=0;i<n;i++)advance(w)
- remaining-=continuous?0:n
+ const deadline=performance.now()+12
+ let count=0
+ do{advance(w);count++}while(count<n&&performance.now()<deadline)
+ if(!continuous)remaining-=count
  index=-1
- render()
+ if(!remaining||performance.now()-paintedAt>=120){render();paintedAt=performance.now()}
  const event=w.events[0]
- message(remaining?'Génération '+w.turn+' · '+remaining+' restantes':event.turn>=w.turn-n?'G'+event.turn+' · '+event.text:w.moves+' déplacements · '+w.grain+' sacs récoltés')
- if(remaining||continuous)timer=setTimeout(run,continuous?640:22)
+ message(remaining?'Génération '+w.turn+' · '+remaining+' restantes':event.turn>=w.turn-count?'G'+event.turn+' · '+event.text:w.moves+' déplacements · '+w.grain+' sacs récoltés')
+ if(continuous&&w.turn-savedTurn>=12)save()
+ if(remaining||continuous)timer=setTimeout(run,continuous?640:8)
  else pause()
 }
 function start(n){

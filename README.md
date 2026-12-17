@@ -4,6 +4,12 @@
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
+## Jeu mobile et reprise
+
+Les parties restent dans le navigateur de l’appareil. Ouvrir un autre navigateur ou effacer les données du site fait perdre l’accès à ces sauvegardes. Si un autre onglet a enregistré une partie plus récente, un avertissement invite à recharger la page pour éviter de l’écraser. Une copie précédente peut servir à la reprise si la sauvegarde devient illisible, dans la limite de l’espace disponible et de la taille des données.
+
+Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La scène locale est mémorisée quand vous quittez la page ou passez en arrière-plan. Un lien partagé ouvre sa propre scène sans remplacer la vôtre. **Les Îles d’Ambre** reprend au dernier choix du joueur. Dans **Sillage**, les points de reprise dépendent du mode et ne conservent pas chaque instant du combat.
+
 ## Album du Lab
 
 **Photos** sur l’accueil ouvre les images ajoutées avec **Album du Lab**. Dans les éditeurs Next et Faubourgs, cette commande se trouve dans **Historique et comparaison**. Dans Havres, ouvre **Mon port**. Dans Sillage, passe en mode photo en vol. Dans Strates, ouvre les réglages et dans Strates Worlds, le Studio. Les captures restent dans IndexedDB sur cet appareil. Télécharge les images à conserver avant de vider les données du navigateur.

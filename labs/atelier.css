@@ -56,3 +56,11 @@ footer #dock{background:none;box-shadow:none;border:0;padding:0}
  #dock #categories button:not(#collapse){height:32px}
  #dock #tools button{height:37px}
 }
+@media(pointer:coarse){
+ #dock #tools button{min-height:40px}
+ header nav button,header .bar button,header>a,#dock #categories button,#dock #categories #collapse{min-height:40px}
+ header>a,#dock #categories #collapse{min-width:38px}
+ #dock #categories #collapse{padding:3px}
+ dialog,.studio{overscroll-behavior:contain}
+ #dock #categories button:not(#collapse){height:40px}
+}
