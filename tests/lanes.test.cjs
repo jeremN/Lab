@@ -3,10 +3,10 @@ const fs=require('fs'),vm=require('vm')
 const read=name=>fs.readFileSync(__dirname+'/../labs/havres/'+name+'.js','utf8')
 const source=[read('voyages'),read('fleet'),read('battle'),read('sea').split('const voxel=')[0]].join('\n')
 const document={getElementById:()=>({append(){}}),createElement:()=>({}),querySelector(){},addEventListener(){}}
-test('Les six lignes de Havres assurent un aller-retour sur huit cartes',()=>{
+test('Les sept lignes de Havres assurent un aller-retour sur huit cartes',()=>{
 for(const seed of [0,917,5261,45111,4117,43,628567,1818]){
  const arrivals=vm.runInNewContext(source+`
- let arrivals=Array(7).fill(0)
+ let arrivals=Array(9).fill(0)
  const merchants=fleet.ships.filter(q=>q.path)
  for(let tick=0;tick<6000;tick++){
  t+=.05

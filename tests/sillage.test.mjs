@@ -84,10 +84,10 @@ test('Escorte de l’amiral et du porte-drones, une seule réparation par retour
   const g=duel(6,0,()=>{},'inertia',kind)
   g.player.hp=3;g.bot.cd=100
   g.step({...idle,launch:true},tick)
-  assert.equal(g.drones.length,['flagship','carrier'].includes(kind)?8:0)
+  assert.equal(g.drones.length,['flagship','carrier','hangarship'].includes(kind)?8:0)
   for(let i=0;i<720;i++)g.step({...idle,launch:true},tick)
   assert.equal(g.drones.length,0)
-  assert.equal(g.player.hp,['flagship','carrier'].includes(kind)?4:3)
+  assert.equal(g.player.hp,['flagship','carrier','hangarship'].includes(kind)?4:3)
  }
 })
 test('Impact, fragmentation et disparition des éclats',()=>{
@@ -606,7 +606,7 @@ test('Les équipements restent locaux et les entrées inconnues sont écartées'
  assert.equal(p.heat,.76)
 })
 
-test('Les seize coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
+test('Les dix-neuf coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
  const {catalog,yards}=await import('../labs/sillage/architecture.js')
  assert.equal(catalog.frigate[1],80)
  assert.deepEqual(Object.keys(catalog).sort(),Object.keys(fleet).sort())

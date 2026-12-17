@@ -22,7 +22,7 @@ with sync_playwright() as p:
     t.add_init_script("""window.requestAnimationFrame=f=>{if(f.name==='frame')window.tick=f;else setTimeout(()=>f(performance.now()),20)}""")
     E=t.evaluate
     t.goto(url+'labs/estran-next/index.html?gpu=0')
-    E("""$('#beaches').click();$('#custom').click();$('#shape').value='falls';$('#soil').value='gravel';$('#shape').onchange();$('#createBoard').click();tick(1200)""")
+    E("""$('#beaches').click();$('#custom').click();$('#shape').value='falls';$('#soil').value='gravel';$('#shape').onchange();$('#createBoard').click();const now=performance.now();tick(now+200);tick(now+400);tick(now+600)""")
     assert E('sea.sources.length===1 && sea.depth[sea.sources[0].i]>.05 && heights.every(Number.isFinite) && sea.compaction.some(x=>x>.3)'),errors
     assert not errors,errors
     t.screenshot(path='/tmp/terraces.png')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     assert E('trip.log.mail===0')
     E('[p.x,p.y]=trip.ports[3];trip.step(.05);save()')
     t.reload()
-    assert E('trip.log.fame[0]===1&&trip.log.mail===-1&&fleet.ships.length===21')
+    assert E('trip.log.fame[0]===1&&trip.log.mail===-1&&fleet.ships.length===26')
     assert not errors,errors
     E("document.getElementById('keepPhoto').click()")
     t.wait_for_function("document.getElementById('keepPhoto').textContent.includes('✓')",polling=80)

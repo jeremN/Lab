@@ -1,6 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const {sin,cos,hypot,floor,max,min,round}=Math,W=1680,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
+const {sin,cos,hypot,floor,max,min,round}=Math,W=2160,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
@@ -13,7 +13,7 @@ let rig='brig',wind=.38,force=1,trim=0,efficiency=1
 const draft=()=>rigs[rig].draft+p.load*.013+(trip.log.plan===1?.034:0)
 const capacity=()=>level+rigs[rig].capacity+(trip.log.plan===3?2:0)
 let delivery=false
-const keys=new Set(),excursion=window.location?.hash==='#passe',saveKey=excursion?'havres-passe':'havres-1'
+const keys=new Set(),coastStart=window.location?.hash==='#corail',excursion=window.location?.hash==='#passe',saveKey=coastStart?'havres-corail':excursion?'havres-passe':'havres-1'
 let snapshot={}
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
@@ -24,6 +24,7 @@ const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,3
 if(excursion&&!snapshot.p){
  rig='sloop';snapshot={seed:8267,full:false,t:3,level:1,p:{x:1412,y:407,a:-1.47,load:0,v:0}}
 }
+if(coastStart&&!snapshot.p)snapshot={seed:8267,full:false,t:3,level:1,p:{x:1830,y:208,a:1.55,load:0,v:0}}
 const trip=voyage(snapshot,isles)
 let filming=false,grounded=false,shoalPin=false
 const gate=x=>1420+4*sin((x-335)*.046)
@@ -31,6 +32,8 @@ isles.push([1240,159,35,32],[1240,499,31,34],[1340,335,72,68],[1500,335,72,77],[
  [1289,100,30,45],[1580,519,68,31],[1545,714,83,48],[1355,180,29,25],[1609,244,34,64],
  [1317,477,30,24],[1477,525,28,21],[1277,744,38,33],[1499,208,16,17],[1560,212,27,19])
 
+isles.push([1830,135,58,43],[2040,543,59,45],[1783,413,73,81],[2054,181,64,76],
+ [1977,344,43,36],[1837,704,46,62],[2078,723,68,31],[1767,578,31,37],[1938,80,40,39])
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 $('sail').textContent=full?'Réduire la voile':'Hisser la voile'
@@ -108,7 +111,8 @@ function film(on){
  $('film').setAttribute('aria-pressed',String(on))
  $('film').title=on?'Afficher les commandes':'Vue cinéma'
 }
-if(excursion){$('excursion').href='index.html';$('excursion').textContent='Retour à ma partie'}
+if(excursion||coastStart){$('excursion').href='index.html';$('excursion').textContent='Retour à ma partie'}
+if(coastStart)$('corail').hidden=true
 $('film').onclick=()=>film(!filming)
 $('passage').onclick=()=>{shoalPin=!shoalPin;trip.log.pin=-1;$('atlas').close();report(shoalPin?'Cap sur la passe des Brumes':'Compas automatique')}
 $('free').onclick=()=>{
@@ -158,6 +162,7 @@ $('quay').onclick=()=>{
  for(const key of ['fabric','timber','plan'])$(key).selectedIndex=trip.log[key]
  $('boat').disabled=!!fleet.battle.target
  quote()
+ fleet.admiralty()
  balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
  $('build').disabled=level===5||coin<level*4
@@ -193,7 +198,7 @@ function simulate(dt){
  efficiency=(.24+.76*(.5+.5*cos(apparent))**.46)*(.24+.76*max(0,cos(trim-ideal))**2)*force
  // Automatic tacking keeps a reduced sail manoeuvrable against headwinds.
  if($('autoTrim').checked)efficiency=max(efficiency,.72*min(1,force+.23))
- efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)
+ efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)*(1-.42*fleet.battle.flood)
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
@@ -286,7 +291,7 @@ function paint(){
    rect(j<3?'#a0bd43':j<5?'#4c9933':'#176344',x+j*cos(a),y-6+j*sin(a)*.67+(j-3)**2*.27,3,2)
   }
  }
- for(const o of fleet.ships)if(!o.base||trip.log.raids&&!(o.away>t)){
+ for(const o of [...fleet.ships,...fleet.escorts,fleet.guard])if(!o.hidden&&(!o.base||trip.log.raids&&!(o.away>t))){
   rect('#5b3727',o.x-8,o.y-2,16,5);rect(o.base?'#d12c35':'#fff4bf',o.x-4,o.y-12,9,10)
  }
  for(const o of trip.log.docks)rect(['#9b5424','#d9974a','#fff2c6'][o.kind],o.x-5,o.y-6,10,12)

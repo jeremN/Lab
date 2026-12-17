@@ -127,7 +127,7 @@ function createArchipelago(canvas){
   cords.setAttribute('position',lines)
   const ropes=new T.LineSegments(cords,new T.LineBasicMaterial({color:0x402c23}))
   ropes.frustumCulled=false;mast.add(ropes)
-  return {mast,sail,cloth,canvasSail,points,rest,lines,h,r,rows}
+  return {intact:cloth.index.array.slice(),tear:0,mast,sail,cloth,canvasSail,points,rest,lines,h,r,rows}
  })
  const cabin=build(hull,b=>{
   b(wood,-13,9,0,6,4,10)
@@ -198,7 +198,7 @@ function createArchipelago(canvas){
  for(const [i,[x,z]] of trip.ports.slice(3).entries())build(scene,b=>{
   for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
   for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
-  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e][i])
+  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e,0xd46642,0x317568][i])
   if(i>=3)for(const side of [-1,1]){
    const a=x+side*25
    b(0xa1866c,a,6,z-29,12,16,12)
@@ -377,8 +377,10 @@ function createArchipelago(canvas){
  }
  $('plus').onclick=()=>change(1.28);$('minus').onclick=()=>change(1/1.28)
  canvas.onwheel=e=>{e.preventDefault();change(e.deltaY<0?.91**-1:.91)}
- const traffic=fleet.ships.map(o=>build(scene,b=>{
-  const n=o.kind+1,r=3+n
+ const updateCoast=coast(T,scene,small)
+ const vessels=[...fleet.ships,fleet.guard,...fleet.escorts]
+ const traffic=vessels.map(o=>build(scene,b=>{
+  const n=o.ally?3:o.kind+1,r=3+n
   for(let i=-9;i<=10;i++){
    const width=min(r*2,3+(10-i)*1.3,6+(i+9)*2)
    b(dark,i,1,0,1,4,width);b(oak,i,3,0,1,1,width)
@@ -387,7 +389,7 @@ function createArchipelago(canvas){
   for(let i=0;i<n;i++){
    const x=(i-(n-1)/2)*7,h=12+i*2
    b(wood,x,h/2+2,0,.7,h,.7)
-   for(let j=-5;j<=5;j++)b(o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
+   for(let j=-5;j<=5;j++)b(o.ally?0x55dace:o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
    b([0x38bfb9,0xff9638,0x735bbb][o.flag],x-1.6,h+2,0,4,1.8,.4)
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)
@@ -474,12 +476,15 @@ function createArchipelago(canvas){
    planks.instanceMatrix.needsUpdate=true
   }
   traffic.forEach((g,i)=>{
-   const o=fleet.ships[i]
-   g.visible=!o.base||trip.log.raids&&!(o.away>t)
+   const o=vessels[i]
+   g.visible=!o.hidden&&(!o.base||trip.log.raids&&!(o.away>t))
    if(Math.abs(o.x-p.x)>width*.71+32||Math.abs(o.y-p.y)>span/pitch*.71+50)g.visible=false
    if(!g.visible)return
    const damage=o===fleet.battle.target?fleet.battle.damage:0
-   g.count=floor(g.instanceMatrix.count*(1-damage*.38))
+   const rigLoss=o===fleet.battle.target?fleet.battle.rigDamage:0
+   if(o.ally)g.scale.setScalar(.76+.12*o.kind)
+   const intact=o.ally?50+13*(1+o.kind):g.instanceMatrix.count
+   g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56,-o.a,.06*cos(t+i),'YXZ')
   })
   const storm=trip.storm()
@@ -500,13 +505,25 @@ function createArchipelago(canvas){
   const l=12*spec.length,r=5.5*spec.width
   const bow=seaY(x+l*dx,z+l*dz),aft=seaY(x-l*dx,z-l*dz)
   const port=seaY(x+r*dz,z-r*dx),starboard=seaY(x-r*dz,z+r*dx)
-  hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63,z)
+  hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63-fleet.battle.flood*3,z)
   hull.scale.set(spec.length,spec.width,spec.width)
-  hull.rotation.set(Math.atan2(port-starboard,2*r)+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
+  hull.rotation.set(Math.atan2(port-starboard,2*r)+fleet.battle.flood*.38+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
   cabin.visible=rig==='galleon'
   masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
    if(!mast.visible)return
+   const m=masts[i],tear=floor(fleet.battle.wear*9+fleet.battle.flames*3)
+   if(tear!==m.tear){
+    m.tear=tear
+    const index=cloth.index.array
+    index.set(m.intact)
+    for(let k=0;k<index.length;k+=3){
+     const u=index[k]%17,v=floor(index[k]/17)
+     if(tear>0&&((u-5-i)**2+(v-7)**2<tear||((u-14)**2+(v-3-i)**2)*.7<tear-1))
+      index[k+1]=index[k+2]=index[k]
+    }
+    cloth.index.needsUpdate=true
+   }
    const tension=min(1,efficiency*.82)
    sail.scale.x=.54+tension*.58+.085*sin(t*4+i)*(1.3-tension)
    sail.scale.y=(full?1:.46)*(1-.19*fleet.battle.wear)
@@ -587,6 +604,7 @@ function createArchipelago(canvas){
   if(goal)marker.position.set(goal[0],base+3.4,goal[1])
   arrow.position.set(x+cos(dir)*28,base+6,z+sin(dir)*28)
   arrow.rotation.y=-dir
+  updateCoast()
   renderer.render(scene,camera)
  }
  return {resize,point,draw}

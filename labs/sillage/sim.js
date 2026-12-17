@@ -15,6 +15,9 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ dread:{size:1.55,hp:12,drive:.61,span:.66},
+ hangarship:{size:1.42,hp:8,drive:.72,span:.76},
+ hauler:{size:1.24,hp:9,drive:.83,span:.64},
  destroyer:{size:1.04,hp:6,drive:1.14,span:.43},
  cruiser:{size:1.36,hp:10,drive:.64,span:.69},
  tender:{size:1.18,hp:7,drive:.89,span:.56},
@@ -214,7 +217,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     if(trip){
       const {x,y,a}=state.route.steer(input)
       move(player,bot,x,y,false,input.dash,a,dt,input.brake)
-      if(kind==='flagship'||kind==='carrier')escort(state,input.launch,dt,event)
+      if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
       state.route.update(dt)
       if(!player.hp)state.route.failed="Coque perdue"
       return
@@ -229,7 +232,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     const lead=inertial?d/(15+level*2):0
     if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
     move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/24:0),-dx-aim.vx*(inertial?d/24:0)),dt,input.brake)
-    if(kind==='flagship'||kind==='carrier')escort(state,input.launch,dt,event)
+    if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
     state.pulses=state.pulses.filter(b=>{
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false

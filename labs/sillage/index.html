@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 9.4 · Lab</title>
+<title>Sillage 10.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -26,7 +26,7 @@
 <label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
 <label id="leftOption" hidden><input type="checkbox" id="left"> Gaucher</label>
 <label>Vol <select id="flight"><option value="inertia">Inertiel</option><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
-<label>Coque <select id="hull"><option value="frigate" selected>Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option><option value="fork">Élingue · Remorqueur à fourche</option><option value="cistern">Soute · Pétrolier</option><option value="carrier">Essaim · Porte-drones</option><option value="destroyer">Foudre · Destroyer</option><option value="cruiser">Rempart · Croiseur lourd</option><option value="tender">Nourrice · Ravitailleur</option><option value="lab">Spectre · Laboratoire</option></select></label>
+<label>Coque <select id="hull"><option value="frigate" selected>Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option><option value="fork">Élingue · Remorqueur à fourche</option><option value="cistern">Soute · Pétrolier</option><option value="carrier">Essaim · Porte-drones</option><option value="destroyer">Foudre · Destroyer</option><option value="cruiser">Rempart · Croiseur lourd</option><option value="tender">Nourrice · Ravitailleur</option><option value="lab">Spectre · Laboratoire</option><option value="dread">Zénith · Cuirassé</option><option value="hangarship">Alvéole · Porte-chasseurs</option><option value="hauler">Cabestan · Remorqueur lourd</option></select></label>
 <label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="film">Ultra · cinéma</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option><option value="mantle">Écailles</option></select></label>
@@ -100,7 +100,7 @@
 <button id="cameraMode" hidden>Vue 3D</button>
 <button id="photo" hidden>Photo</button>
 <div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
-<div id="tech" hidden><select id="slot" aria-label="Système"><option value="0">Propulsion</option><option value="1">Protection</option><option value="2">Armement</option></select><button id="exitTech">Fermer</button><button id="explode">Vue éclatée</button><div id="part"></div><button id="replace"></button><small id="result" role="status"></small></div>
+<div id="tech" hidden><select id="slot" aria-label="Système"><option value="0">Propulsion</option><option value="1">Protection</option><option value="2">Armement</option></select><button id="exitTech">Fermer</button><button id="explode">Vue éclatée</button><small id="component" aria-live="polite"></small><div id="part"></div><button id="replace"></button><small id="result" role="status"></small></div>
 <div id="dockTools" hidden><button id="inspectTech">Inspection</button>
 <select id="finish7" aria-label="Livrée"></select><select id="yard" aria-label="Constructeur"></select>
 <select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option></select>

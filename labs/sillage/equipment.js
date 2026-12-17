@@ -1,3 +1,4 @@
+import {assembly} from './assemblies.js'
 export const slots=[
  ['Propulsion','Tuyère standard','Poussée normale','Injecteur haute pression','Poussée +20 % · cadence −5 %'],
  ['Protection','Cloison standard','Masse normale','Blindage composite','Coque +2 · poussée −8 %'],
@@ -39,8 +40,9 @@ export function inspection(T,body,canvas,request){
  let spread=0
  let kind,index=-1,blend=0,focus=new T.Vector3(),start
  function select(i){
-  if(i!==index)spread=0
+  if(i<0)spread=0
   index=i
+  $('component').textContent=spread?'Touche une pièce pour identifier sa fonction.':''
   $('explode').textContent=['Vue éclatée','Extraire les modules','Remonter'][spread]
   $('explode').setAttribute('aria-pressed',String(!!spread))
   $('tech').hidden=i<0
@@ -65,7 +67,8 @@ export function inspection(T,body,canvas,request){
   refresh();select(index);$('result').textContent='Installé · prochain départ'
  }
  function refresh(){
-  parts.forEach(({cells},i)=>cells.forEach((m,j)=>m.material=mats[kit(kind).bits&1<<i?j%2?5:2:j%2?3:1]))
+  const bits=kit(kind).bits
+  parts.forEach(({cells},i)=>cells.forEach(({trim})=>trim.forEach(m=>m.material=mats[bits&1<<i?5:3])))
  }
  function mount(mesh,id){
   kind=id
@@ -77,7 +80,7 @@ export function inspection(T,body,canvas,request){
    let z=-1
    for(let j=0;j<p.count;j++)if(Math.abs(p.getX(j)-x)<.19&&Math.abs(p.getY(j)-y)<.24)z=Math.max(z,p.getZ(j))
    z=Math.min(.57,Math.max(.17,z))
-   const group=new T.Group(),lid=new T.Group(),cells=[]
+   const group=new T.Group(),lid=new T.Group()
    group.position.set(x,y,z);root.add(group)
    piece(group,0,0,0,-.077,.41,.38,.19)
    for(const s of [-1,1]){
@@ -85,10 +88,7 @@ export function inspection(T,body,canvas,request){
     piece(group,1,s*.19,0,.05,.03,.35,.095)
     piece(group,2,s*.128,.192,.105,.076,.044,.042)
    }
-   for(let j=-2;j<=2;j++){
-    cells.push(piece(group,3,j*.068,0,.061,i===0?.025:.043,.248,.055,i===0))
-    for(const s of [-1,1])piece(group,2,j*.068,s*.13,.06,.034,.027,.049)
-   }
+   const cells=assembly(T,group,i,id,piece)
    group.add(lid);lid.position.set(0,.176,.112)
    piece(lid,4,0,-.176,0,.406,.35,.028)
    for(let j=-2;j<=2;j++)piece(lid,0,j*.053,-.145,.017,.024,.153,.01)
@@ -138,6 +138,10 @@ export function inspection(T,body,canvas,request){
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
   const hit=ray.intersectObjects([root,mesh],true)[0]
   if(!hit)return
+  if(index>=0){
+   const part=parts[index].cells.find(c=>c.node===hit.object.parent)
+   if(part){$('component').textContent=part.label;return}
+  }
   const x=body.worldToLocal(hit.point).x
   select(x<-.77?0:x<-.07?1:2)
  }
@@ -145,15 +149,14 @@ export function inspection(T,body,canvas,request){
   const f=reduced?1:1-Math.exp(-dt*7)
   const target=new T.Vector3()
   if(index>=0)parts[index].group.getWorldPosition(target)
-  if(spread){target.y+=spread===1?.18:.28;target.z+=spread===1?.06:.17}
+  if(spread){target.y+=spread===1?.05:.12;target.z+=spread===1?.06:.17}
   focus.lerp(target,f);blend+=((index>=0?1:0)-blend)*f
   let moving=Math.abs(blend-(index>=0?1:0))>.001||focus.distanceTo(target)>.002
   parts.forEach(({lid,arms,cells},i)=>{
    const stage=index===i?spread:0
-   cells.forEach((cell,j)=>{
-    const x=(j-2)*(stage?.101:.068),z=.061+(stage===1?.215:stage===2?.44:0)
-    const y=stage===2?-.4:0
-    const v=cell.position
+   cells.forEach(({node,poses})=>{
+    const [x,y,z]=poses[stage]
+    const v=node.position
     if(Math.abs(x-v.x)+Math.abs(y-v.y)+Math.abs(z-v.z)>.002)moving=true
     v.x+=(x-v.x)*f;v.y+=(y-v.y)*f;v.z+=(z-v.z)*f
    })
@@ -172,7 +175,7 @@ export function inspection(T,body,canvas,request){
    }
   })
   const r=(1.5+.18*spread)*Math.max(1,.8/camera.aspect)
-  camera.position.lerp(new T.Vector3(-.25*r,r,.54*r).add(focus),blend)
+  camera.position.lerp(new T.Vector3(-.36*r,r,.72*r).add(focus),blend)
   camera.lookAt(focus)
   return moving
  }

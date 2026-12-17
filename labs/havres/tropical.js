@@ -16,13 +16,13 @@ function tropics(T,scene,rand,small){
    const x=u+step*i,z=v+step*j,k=j*33+i,h=bed[idx(x,z)]
    const cliff=x>1200&&Math.abs(x-1240)>36
    const rise=cliff?max(0,min(1,(h-.24)*4)):0
-   const y=h*6.5+rise*(10+4*cos(x*.17)+3*sin(z*.13))
+   const base=h*6.5+rise*(10+4*cos(x*.17)+3*sin(z*.13)),y=riverBed(x,z,base)
    pos.push(x,y,z)
    color.set(h<-.08?0x96b996:h<.24?0xefd599:rise>0&&rise<.86?0x8c785d:0x7d983e)
    rgb.push(...color.multiplyScalar(.83+rand()*.21).toArray())
    if(i&&j&&max(y,pos[(k-1)*3+1],pos[(k-33)*3+1],pos[(k-34)*3+1])>-3)
     faces.push(k-34,k-1,k,k-34,k,k-33)
-   if(i===32||j===32||h<-.48||h<.04&&Math.abs(x-1420)<13)continue
+   if(y!==base||i===32||j===32||h<-.48||h<.04&&Math.abs(x-1420)<13)continue
    if(trip.ports.some(([a,b])=>Math.abs(a-x)<36&&z>b-65&&z<b+10))continue
    if(h<.24){
     if(rand()<.088){

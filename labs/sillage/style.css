@@ -218,3 +218,6 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 @media(max-height:500px){#tech{left:auto;right:6px;transform:none;width:230px}#tech select{min-width:0}}
 #tech #explode[aria-pressed=true]{background:#244858;color:#ffd689}
 @media(max-height:520px){#tech{max-height:92dvh;overflow:auto;touch-action:pan-y}}
+#component{color:#ffd086;font:600 13px system-ui}
+#component:empty{display:none}
+@media(max-height:700px){#tech{padding:7px;gap:4px}#tech button,#tech select{padding:6px}}

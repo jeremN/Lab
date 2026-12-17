@@ -32,9 +32,14 @@ with sync_playwright() as p:
     t.wait_for_timeout(1200)
     assert t.inner_text('#explode')=='Remonter'
     t.screenshot(path='/tmp/inspection.png')
+    for i in [1,2]:
+        t.select_option('#slot',str(i))
+        assert t.inner_text('#explode')=='Remonter'
+        t.wait_for_timeout(1450)
+        t.screenshot(path=f'/tmp/assembly{i}.png')
     assert t.evaluate("localStorage.getItem('sillage-kit-frigate')==='1'")
     t.click('#exitTech')
-    for kind in ['destroyer','cruiser','lab','tender']:
+    for kind in ['destroyer','cruiser','lab','tender','dread','hangarship','hauler']:
         t.select_option('#previewKind',kind)
         t.wait_for_timeout(650)
         t.screenshot(path='/tmp/'+kind+'.png')

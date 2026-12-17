@@ -8,8 +8,8 @@ function voyage(s,isles){
  // A coral rim open towards the west, with a navigable inner lagoon.
  const x=503+roll(24),y=195+roll(30)
  for(let i=-3;i<=3;i++)isles.push([x+round(43*cos(i*.7)),y+round(44*sin(i*.7)),10+roll(5),11+roll(4)])
- const ports=[home,salt,trade,[895,173],[306,653],[1038,685],[1240,210],[1240,550]]
- const names=['Alizés','Salines','Crique','Opale','Sirocco','Ébène','Sentinelle','Bastion']
+ const ports=[home,salt,trade,[895,173],[306,653],[1038,685],[1240,210],[1240,550],[1830,203],[2040,617]]
+ const names=['Alizés','Salines','Crique','Opale','Sirocco','Ébène','Sentinelle','Bastion','Corail','Mandragore']
  for(const [u,v] of ports.slice(3,6))isles.push([u,v-51,56,35])
  for(const [u,v] of [[709,89],[1106,104],[747,325],[972,408],[1129,327],[85,635],[457,491],[592,739],[723,554],[923,727],[1137,500]]){
   isles.push([u+roll(30),v+roll(25),25+roll(25),19+roll(20)])
@@ -17,7 +17,7 @@ function voyage(s,isles){
  for(let i=0;i<8;i++)isles.push([715+i*26,434+round(22*sin(i*.66)),8+roll(6),9+roll(5)])
  const valid=(n,lo,hi,d=0)=>Number.isFinite(n)&&n>=lo&&n<=hi?n:d
  const count=(n,hi)=>floor(valid(n,0,hi))
- const log={seed,found:1|count(s.found,255),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,7,-1)}
+ const log={seed,found:1|count(s.found,1023),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,9,-1)}
  log.fabric=count(s.fabric,3);log.timber=count(s.timber,2)
  log.plans=count(s.plans,15)|1
  log.plan=log.plans&1<<count(s.plan,3)?count(s.plan,3):0
@@ -106,6 +106,7 @@ function voyage(s,isles){
   map.innerHTML='<path fill="#48afa7" d="'+reef+'"/><path fill="#edc47a" d="'+land+'"/>'+
    '<circle cx="'+a+'" cy="'+b+'" r="76" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
    fleet.chart()+'<circle cx="1420" cy="335" r="21" stroke="#ffe0a2" stroke-width="5" fill="none"/>'+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+48)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
+   ports.slice(3).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="21" fill="none" stroke="'+['#8fdfff','#ffd058','#ef869d'][log.owners[i+3]]+'" stroke-width="6"/>').join('')+
    '<path transform="translate('+p.x+' '+p.y+') scale(1.6) rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'
   $('folio').textContent='Carte n° '+seed+' · '+coin+' écus · '+log.stock+'/8 sel · '+log.wins+' victoires'
   const list=$('routes');list.replaceChildren()

@@ -1,3 +1,4 @@
+import {universe} from './system10.js'
 import {fleet} from './sim.js'
 import {kit} from './equipment.js'
 
@@ -7,7 +8,7 @@ export const modules=['Chantier','Batterie','Raffinerie']
 const clamp=(v,n,m)=>Math.max(n,Math.min(v,m))
 export function restore(s={}){
  const num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:d
- return {credits:num(s?.credits,30,1e8),cargo:num(s?.cargo,0,6),day:num(s?.day,1,1e7),
+ return {orbit:universe(s?.orbit),credits:num(s?.credits,30,1e8),cargo:num(s?.cargo,0,6),day:num(s?.day,1,1e7),
  rep:factions.map((_,i)=>num(s?.rep?.[i],0,99)),ports:sectors.map((_,i)=>({
   stock:num(s?.ports?.[i]?.stock,6+i*3,20),built:num(s?.ports?.[i]?.built,0,7),
   control:num(s?.ports?.[i]?.control,[25,50,75][i],100)}))}
@@ -28,7 +29,7 @@ export function resolve(s,zone,side,won){
  const q=s.ports[zone],sign=side?1:-1
  q.control=clamp(q.control+sign*(won?25:-10),0,100)
  s.rep[side]=clamp(s.rep[side]+(won?2:-1),0,99)
- if(won)s.credits+=12+Math.min(10,s.rep[side])
+ if(won)s.credits+=(s.orbit.officer===2?5:0)+12+Math.min(10,s.rep[side])
  s.day++
  s.ports.forEach((v,i)=>{
   v.stock=clamp(v.stock+(v.built&4?2:0)+((s.day+i)%3===0?2:-1),0,20)
@@ -43,7 +44,7 @@ export function sortie(s,zone,side,kind){
  const enemy=actor(9,0,5+zone,Math.PI)
  const dry=h.size**3,load=.05*s.cargo
  Object.assign(p,{fuel:.24*dry,mass:1.24*dry+load,center:0,omega:0})
- const g={p,enemy,time:0,missiles:[],fx:[],salvos:0,decoy:0,charge:0,result:null,step,hit}
+ const g={p,enemy,time:0,missiles:[],fx:[],rack:0,queue:0,delay:0,salvos:0,decoy:0,charge:0,result:null,step,hit}
  function spark(x,y,type,a=0,extra={}){g.fx.push({x,y,type,a,born:g.time,...extra})}
  function hit(b,dx,dy){
   const axial=dx*Math.cos(b.a)+dy*Math.sin(b.a)
@@ -61,7 +62,8 @@ export function sortie(s,zone,side,kind){
   spark(b.x,b.y,'impact')
  }
  function launch(b,target,v){
-  const a=Math.atan2(target.y-b.y,target.x-b.x)
+  const lead=Math.min(2,dist(b,target)/v)
+  const a=Math.atan2(target.y+target.vy*lead-b.y,target.x+target.vx*lead-b.x)
   g.missiles.push({x:b.x,y:b.y,a,v,target,ttl:7})
  }
  function step(dt,c={}){
@@ -90,7 +92,7 @@ export function sortie(s,zone,side,kind){
   const supply=burn?Math.min(1,p.fuel/burn):1
   p.fuel=Math.max(0,p.fuel-burn)
   p.main*=supply;p.rcs*=supply
-  const thrust=7*h.drive*k.drive*1.24*dry/p.mass
+  const thrust=7*(s.orbit.officer===0?1.15:1)*h.drive*k.drive*1.24*dry/p.mass
   const moment=-offset*p.main*thrust-.68*p.rcs*p.center*thrust
   p.omega+=dt*((p.turn*9-p.omega*4)*supply+moment)/(1+p.center*p.center)
   p.a+=dt*p.omega
@@ -112,7 +114,15 @@ export function sortie(s,zone,side,kind){
    }
   }
   if(c.fire&&!p.cool&&!p.jam){
-   launch(p,enemy,9);p.cool=1.42/k.rate;g.salvos++
+   launch(p,enemy,9);p.cool=(s.orbit.officer===1?1.13:1.42)/k.rate;g.salvos++
+  }
+  g.rack=Math.max(0,g.rack-dt);g.delay=Math.max(0,g.delay-dt)
+  if(c.volley&&!g.rack&&!p.jam){g.queue=3;g.rack=9}
+  if(g.queue&&!g.delay){
+   launch(p,enemy,6.8)
+   const m=g.missiles.at(-1)
+   m.a+=(g.queue-2)*.34;m.torpedo=true
+   g.queue--;g.delay=.27
   }
   if(!enemy.cool&&!enemy.jam){launch(enemy,p,6+zone);enemy.cool=2.18-zone*.24}
   if(c.decoy&&!g.decoy){g.decoy=5;g.charge=0;spark(p.x,p.y,'flare')}
@@ -121,7 +131,7 @@ export function sortie(s,zone,side,kind){
    if(incoming&&g.decoy>4&&d<9){m.ttl=0;spark(m.x,m.y,'flare');continue}
    const reload=incoming?(q.built&2?2.4:5):6
    if(!b.guard&&!b.jam&&d<3.6&&(!incoming||!g.charge)){
-    b.guard=reload;m.ttl=0;spark(m.x,m.y,'intercept');continue
+    b.guard=reload;m.ttl=0;spark(m.x,m.y,'intercept',0,{fromX:b.x,fromY:b.y});continue
    }
    if(d<1.3){hit(b,(m.x-b.x)/(d||1),(m.y-b.y)/(d||1));m.ttl=0;continue}
    const gap=Math.atan2(b.y-m.y,b.x-m.x)-m.a

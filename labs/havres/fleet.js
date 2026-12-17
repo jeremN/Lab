@@ -23,12 +23,44 @@ function fleetAtSea(s){
  for(const [x,y,kind] of [[1217,354,0],[1320,414,1],[1479,450,2],[1400,225,0],[1541,606,2]]){
   ships.push({x,y,a:0,flag:2,kind,name:rivals[kind],base:[x,y],speed:[23,17,12][kind]})
  }
+ const spice=[trip.ports[8],[1880,263],[1880,565],[1940,617],trip.ports[9]]
+ routes.push(spice)
+ for(let i=0;i<2;i++)ships.push({path:spice,dir:1,leg:1,x:1830,y:203+i*29,a:1.5,kind:2-i,flag:1,name:i?'Patrouille':'Épices',speed:14})
+ for(const [x,y,kind] of [[1780,274,1],[1902,478,2],[2020,390,0]])ships.push({x,y,a:0,flag:2,kind,name:rivals[kind],base:[x,y],speed:[23,17,12][kind]})
+ const valid=v=>Number.isInteger(v)&&v>=0&&v<=2
+ log.banner=valid(s.banner)?s.banner:0
+ log.owners=trip.ports.map((_,i)=>valid(s.owners?.[i])?s.owners[i]:i%3)
+ log.renown=[0,1,2].map(i=>Number.isInteger(s.renown?.[i])?max(0,min(99,s.renown[i])):0)
+ log.captured=Array.isArray(s.captured)?s.captured.filter(valid).slice(0,3):[]
+ log.anchor=s.anchor===true
+ const escorts=Array.from({length:3},(_,i)=>({x:p.x,y:p.y,a:p.a,kind:log.captured[i]??0,flag:log.banner,ally:true,hidden:true,slot:i}))
+ const guard={x:0,y:0,a:0,kind:2,flag:2,name:'Garnison',base:[0,0],away:Infinity,speed:9}
  let escort=0
  const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
- const battle=seaBattle(ships,safe,log)
+ const battle=seaBattle([...ships,guard],safe,log,escorts)
+ const factions=['Opale','Sirocco','Ébène']
+ const nearPort=()=>trip.ports.findIndex(([x,y],i)=>i>=3&&hypot(p.x-x,p.y-y)<44)
+ function admiralty(){
+  $('banner').selectedIndex=log.banner;$('orders').selectedIndex=Number(log.anchor)
+  $('banner').disabled=!!battle.target
+  $('rank').textContent=factions.map((v,i)=>v+' '+log.renown[i]).join(' · ')+' — '+(log.captured.map(i=>rivals[i]).join(', ')||'Aucune prise')
+  $('colonies').textContent=trip.names.slice(3).map((v,i)=>v+' · '+factions[log.owners[i+3]]).join(' / ')
+  const i=nearPort()
+  $('siege').disabled=!log.raids||!!battle.target||i<0||log.owners[i]===log.banner
+  $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':'Prendre '+trip.names[i]
+ }
+ $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();save()}
+ $('orders').onchange=e=>{log.anchor=!!e.target.selectedIndex;save()}
+ $('siege').onclick=()=>{
+  const i=nearPort()
+  if(!log.raids||i<0||battle.target||log.owners[i]===log.banner)return
+  const [x,y]=trip.ports[i]
+  Object.assign(guard,{x,y:y+32,base:[x,y+32],away:0,fort:i,flag:log.owners[i]})
+  battle.assault(guard);$('port').close()
+ }
  let tool=-1
  $('raids').checked=log.raids
- $('raids').onchange=e=>{log.raids=e.target.checked;if(!log.raids)battle.end();save()}
+ $('raids').onchange=e=>{log.raids=e.target.checked;if(!log.raids)battle.end();admiralty();save()}
  const prices=[2,5,7]
  for(const [i,name] of ['Ponton','Entrepôt','Phare'].entries()){
   const b=document.createElement('button')
@@ -50,6 +82,18 @@ function fleetAtSea(s){
   coin-=prices[tool];log.docks.push({x,y,kind:tool});cancel();save();report('Ouvrage construit');return true
  }
  function step(dt){
+  for(const a of escorts){
+   a.hidden=a.slot>=log.captured.length||log.anchor
+   if(a.hidden)continue
+   a.kind=log.captured[a.slot];a.flag=log.banner
+   const dir=p.a+Math.PI+(a.slot===0?-.63:a.slot===1?.63:0)
+   const gap=a.slot===2?65:39
+   const u=p.x+gap*cos(dir),v=p.y+gap*sin(dir)
+   a.a=Math.atan2(v-a.y,u-a.x)
+   const f=min(1,dt*1.6),x=a.x+(u-a.x)*f,y=a.y+(v-a.y)*f
+   if(depth(x,y)>.06){a.x=x;a.y=y}
+   else if(hypot(a.x-p.x,a.y-p.y)>82){a.x=p.x;a.y=p.y}
+  }
   battle.update()
   const chase=log.raids&&p.load&&t>=log.truce&&!safe()
   let warning=''
@@ -91,7 +135,7 @@ function fleetAtSea(s){
    }
    const turn=Math.atan2(target[1]-o.y,target[0]-o.x)-o.a
    o.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*(o.base?4-o.kind:3))
-   const speed=o.speed*(alert?1:.8)
+   const speed=o.speed*(alert?1:.8)*(battle.target===o?1-.86*battle.rigDamage:1)
    for(const angle of [0,.8,-.8,1.6,-1.6,3]){
     const a=o.a+angle,x=o.x+cos(a)*speed*dt,y=o.y+sin(a)*speed*dt
     if(depth(x,y)>.085||depth(x,y)>depth(o.x,o.y)){o.x=x;o.y=y;o.a=a;break}
@@ -105,5 +149,5 @@ function fleetAtSea(s){
    ships.filter(o=>!o.base||log.raids&&!(o.away>t)).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
    log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
  }
- return {ships,place,step,chart,battle}
+ return {ships,escorts,guard,admiralty,place,step,chart,battle}
 }

@@ -192,7 +192,7 @@ function paint(){
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
   hero=ship(hue,false,false,hull.value,false,livery.value,finishes[hull.value])
-  droneHull=['flagship','carrier'].includes(hull.value)?ship(hue,false,false,'drone'):null
+  droneHull=['flagship','carrier','hangarship'].includes(hull.value)?ship(hue,false,false,'drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
 paint();$('paint').onchange=livery.onchange=paint
@@ -503,7 +503,7 @@ function screen(next){
   if(paused&&trip)$('title').textContent='Escale en pause'
   $('start').textContent=paused?'Reprendre':mode==='end'?'Rejouer':'Lancer le duel'
   pilotTip()
-  swarm.hidden=!run||!['flagship','carrier'].includes(world.kind)
+  swarm.hidden=!run||!['flagship','carrier','hangarship'].includes(world.kind)
   hull.disabled=$('level').disabled=$('flight').disabled=paused
   $('brake').hidden=$('telemetry').hidden=!run||!world.inertial
   canvas.style.cursor=run?'crosshair':'default'
@@ -538,7 +538,7 @@ function pilotTip(){
     $('autoOption').hidden=true
     $('info').textContent=touch?'Maintiens Guide pour rejoindre la cible. Relâche pour reprendre la main.':'Maintiens G pour rejoindre la cible. Maj pour freiner.'
   }
-  if(['flagship','carrier'].includes(hull.value))$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
+  if(['flagship','carrier','hangarship'].includes(hull.value))$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
 }
 pilot.onchange=()=>{
   try{localStorage.setItem('sillage-pilot',pilot.value)}catch{}

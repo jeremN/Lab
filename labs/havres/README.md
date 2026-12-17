@@ -1,4 +1,17 @@
-# Havres 3.8 · Les feux du soir
+# Havres 4.0 · La route de Corail
+
+[Partir à Corail](./index.html#corail) · [Voir le siège et les cascades](./corail.webp) · [Reprendre sa partie](./index.html)
+
+Corail et Mandragore portent à dix le nombre de ports sur une carte de 2 160 × 800 unités. La septième route marchande traverse les îles de l’est. Le départ à Corail utilise une sauvegarde séparée. Les deux ports sont aussi accessibles depuis **Carte → Grand large** dans la partie habituelle.
+
+La navigation reste paisible par défaut. Pour prendre un port, active **Équipages ennemis** dans **Mon port**. Choisis une allégeance dans **Escadre et pavillons**, approche à moins de 44 mètres d’un port extérieur rival et défie sa garnison. Les couleurs de la carte indiquent qui contrôle les quais. Les victoires augmentent la réputation de ton pavillon et les primes.
+
+Présente le flanc pour doubler les dégâts des boulets. Coupe le gréement avec les chaînes, incendie le pont ou utilise la mitraille pour faciliter l’abordage. Surveille les entrées d’eau. La pompe sert aussi à éteindre le feu. Les voiles se déchirent et la coque s’enfonce pendant le combat. Les trois premiers navires capturés peuvent t’escorter ou rester au mouillage. Les prises, les ordres et les conquêtes sont sauvegardés.
+
+En WebGL, des marins parcourent les pontons, les oiseaux longent la côte et les poissons nagent sous la surface. Les cascades sont des effets visuels sans incidence sur les courants.
+
+## 3.8 · Les feux du soir
+
 
 Dans **Mon port → Lumière et performances**, laisse le cycle de huit minutes ou fixe l’heure à l’aube, à midi, au coucher du soleil ou la nuit. L’heure visuelle est indépendante de la marée. Les réglages graphiques et l’heure sont conservés dans le navigateur, y compris pour la partie d’essai.
 

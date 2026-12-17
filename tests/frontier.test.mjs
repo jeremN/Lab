@@ -91,3 +91,45 @@ test('Le carburant déplace le centre de masse et la perte d’une tuyère crée
  g.step(.01,{x:1})
  assert.equal(vx,p.vx)
 })
+
+import {navigate,deliver,evolve,patrol} from '../labs/sillage/system10.js'
+test('Carte solaire · livraison unique et éjection au dernier quai après reprise',()=>{
+ const s=restore(),credits=s.credits
+ s.orbit.contract=s.orbit.goal=1
+ assert.equal(deliver(s,1),false)
+ for(let i=0;i<200;i++)navigate(s,.05,[0,0])
+ assert.ok(deliver(s,1))
+ assert.equal(deliver(s,1),false)
+ assert.equal(s.credits,credits+18)
+ s.orbit.goal=3
+ for(let i=0;i<200&&!s.orbit.fall;i++)navigate(s,.05,[0,0])
+ assert.ok(s.orbit.fall>0)
+ const resumed=restore(JSON.parse(JSON.stringify(s)))
+ for(let i=0;i<60;i++)navigate(resumed,.05,[0,0])
+ assert.equal(navigate(resumed,.05,[0,0]),1)
+})
+test('Trafic · défense des stocks pendant le raid',()=>{
+ for(const built of [0,2]){
+  const s=restore(),port=s.ports[patrol(2,3).to]
+  port.built=built;port.stock=10
+  evolve(s,2)
+  assert.equal(port.stock,built?10:7)
+ }
+})
+test('Salve · trois départs et verrouillage du lanceur',()=>{
+ const g=sortie(restore(),0,0,'dread')
+ for(let i=0;i<50;i++)g.step(.02,{volley:true})
+ assert.equal(g.missiles.filter(m=>m.torpedo).length,3)
+ assert.ok(g.rack>7)
+})
+test('Carte solaire · tous les trajets commerciaux évitent le puits',()=>{
+ const s=restore()
+ for(const i of [1,2,0,2,1,0]){
+  s.orbit.goal=i
+  for(let j=0;j<240&&s.orbit.goal>=0;j++){
+   navigate(s,.05,[0,0])
+   assert.equal(s.orbit.fall,0)
+  }
+  assert.equal(s.orbit.lastDock,i)
+ }
+})

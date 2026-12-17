@@ -1,4 +1,19 @@
-# Sillage 9.4 · Sous le blindage
+# Sillage 10.0 · La carte solaire
+
+[Explorer le système](./frontiere.html#systeme) · [Voir la singularité](./horizon10.webp) · [Comparer les trois démontages](./modules10.webp) · [Voir les nouvelles coques](./flotte10.webp)
+
+Dans [l’inspection](./index.html#inspection), ouvre la **Vue éclatée** et extrais les modules. Passe de Propulsion à Protection puis Armement sans refermer la trappe. La turbopompe et les injecteurs se séparent dans l’axe du moteur, les couches du blindage se déploient côte à côte et les rails s’écartent des bobines. Touche une pièce pour lire son rôle. Les modèles lourds et scientifiques apportent des variantes à ces trois mécanismes.
+
+Dans [Frontière](./frontiere.html), choisis ton officier et accepte un courrier avant de partir. Les trois colonies partagent une carte continue. Choisis une destination et touche **Cap**, ou glisse pour reprendre la main. **Accoster** livre le courrier et ouvre le marché. Convois, pirates et escadres modifient les stocks et le contrôle des colonies tant que la simulation tourne. La position et le contrat sont enregistrés dans le navigateur.
+
+Les anneaux industriels, la circulation civile et la dislocation près de la singularité s’inspirent des [recherches de Mircea sur Void Horizon](https://x.com/MirceaOfRivia/status/2133130275806912704). Choisis **Singularité** pour tester la limite gravitationnelle. La capsule revient au dernier quai. Les trois liaisons commerciales contournent cette zone.
+
+En combat, les pointillés projettent deux secondes de dérive. **Salve** (T) lance trois torpilles et recharge en neuf secondes. **Caméra** suit le dernier projectile, **Revoir** rejoue les dernières secondes à mi-vitesse et **Photo** enregistre un PNG sans interface. La relecture reste en mémoire jusqu’au prochain combat ou au rechargement.
+
+Le cuirassé Zénith, le porte-chasseurs Alvéole et le remorqueur Cabestan sont disponibles dans le [hangar](./index.html#hangar) et au départ de Frontière.
+
+## 9.4 · Sous le blindage
+
 
 [Inspecter le moteur](./index.html#inspection) · [Jouer à Frontière](./frontiere.html) · [Voir les quatre nouvelles coques](./flotte9.webp)
 
@@ -26,7 +41,7 @@ Dans le hangar, touche la poupe, le centre ou la proue pour ouvrir le capot corr
 
 Les effets se cumulent au départ du prochain vol, y compris dans Frontière. Relève orbitale conserve ses deux appareils de mission prédéfinis.
 
-Les seize coques se déclinent chez cinq constructeurs. **Foudre** est un destroyer rapide. **Rempart** dispose de dix points de coque de base. **Nourrice** emporte des réservoirs et deux bras de transfert. **Spectre** déploie une grande surface de panneaux pour les missions de relevé.
+Les dix-neuf coques se déclinent chez cinq constructeurs. **Foudre** est un destroyer rapide. **Rempart** dispose de dix points de coque de base. **Nourrice** emporte des réservoirs et deux bras de transfert. **Spectre** déploie une grande surface de panneaux pour les missions de relevé.
 
 ## Campagne solo Frontière
 
@@ -42,7 +57,7 @@ Choisis une faction, une coque et un secteur. Atteins 100 % d’influence pour l
 
 [Entrer dans le hangar](./index.html#hangar) · [Lancer le sauvetage](./secours.html) · [Voir les quatre coques](./releve.webp)
 
-Vigie reçoit des berceaux de propulsion, des brides et deux supports circulaires sur l’avant. Choisis **Élingue** pour inspecter les mâchoires sur glissières, **Soute** pour les quatre réservoirs arrimés à la poutre centrale ou **Essaim** pour les huit baies latérales. En vol, Essaim lance ses drones avec la même commande que Citadelle. Les seize coques sont disponibles chez cinq constructeurs.
+Vigie reçoit des berceaux de propulsion, des brides et deux supports circulaires sur l’avant. Choisis **Élingue** pour inspecter les mâchoires sur glissières, **Soute** pour les quatre réservoirs arrimés à la poutre centrale ou **Essaim** pour les huit baies latérales. En vol, Essaim lance ses drones avec la même commande que Citadelle. Les dix-neuf coques sont disponibles chez cinq constructeurs.
 
 ## Relève orbitale
 
@@ -57,7 +72,7 @@ La progression reste dans ce navigateur, séparément des autres campagnes. Les 
 
 ## 7.1 · La ligne des Îles
 
-Dans le [hangar 3D](./index.html#hangar), touche **Radiateurs** pour ouvrir les capots, sortir les rails puis déployer les ailettes. Une seconde pression inverse la course. La séquence s’adapte aux seize coques. En vol, la poussée amorce l’ouverture et le refroidissement commande le déploiement complet.
+Dans le [hangar 3D](./index.html#hangar), touche **Radiateurs** pour ouvrir les capots, sortir les rails puis déployer les ailettes. Une seconde pression inverse la course. La séquence s’adapte aux dix-neuf coques. En vol, la poussée amorce l’ouverture et le refroidissement commande le déploiement complet.
 
 [Voir la frégate déployée](radiateurs.png) · [Voir la poussière en combat](poussiere.png)
 
@@ -203,7 +218,7 @@ En vol libre, ouvre la carte stellaire et choisis l’installation du prochain a
 
 ## 4.1 · Chantier orbital
 
-Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les seize modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
+Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les dix-neuf modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
 
 Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coque. La vue de vol conserve les volumes principaux. Le hangar ajoute les attaches, trappes, conduites, repères et détails de surface. Les proportions sont conçues pour le jeu.
 
@@ -211,7 +226,7 @@ Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coqu
 
 [Ouvrir le hangar 3D](./index.html#hangar) et choisir la frégate Vigie de 80 m pour examiner les sections pressurisées et le bâti des moteurs. Fais glisser la vue pour tourner autour du vaisseau. Pince à deux doigts ou utilise la molette pour zoomer.
 
-Chacune des seize coques existe chez cinq constructeurs. Leurs pièces et leurs finitions diffèrent. Le navigateur mémorise le constructeur choisi pour chaque coque. Depuis l’accueil, « Retour » sélectionne le modèle exposé. Pendant une pause, la visite conserve le vaisseau en vol.
+Chacune des dix-neuf coques existe chez cinq constructeurs. Leurs pièces et leurs finitions diffèrent. Le navigateur mémorise le constructeur choisi pour chaque coque. Depuis l’accueil, « Retour » sélectionne le modèle exposé. Pendant une pause, la visite conserve le vaisseau en vol.
 
 Compare les reflets sous les éclairages Cale orbitale, Aube et Glace. « Radiateurs » déploie et replie les panneaux. Le curseur d’usure simule le vieillissement dans le hangar sans modifier la partie. En vol, les traces suivent les dégâts subis.
 
