@@ -9,18 +9,28 @@ export function armada(g,vessel){
   g.ships.push(q);return q
  }
  const carrier=add('hangarship',82,42,3.8,85),base=add('station',88,21,4,125)
+ const halo=add('halo',88,34,4.35,76)
+ halo.guns=[];halo.order='move';halo.dest={x:88,y:34}
+ halo.radius=14
  base.guns=[];base.modules=[];carrier.stock=4
- const wing=g.wing={base,carrier,scrap:6,formation:0,recall:false,notice:'Sélectionne les coques bleues',next:14,waves:2,queue:null}
+ const wing=g.wing={base,carrier,halo,scrap:6,formation:0,recall:false,notice:'Sélectionne les coques bleues',next:14,waves:2,queue:null}
  const escorts=()=>g.ships.filter(q=>q.id<0&&q!==base&&q.hp&&!q.fighter)
  const chosen=()=>escorts().filter(q=>q.selected)
  for(const y of [20,39])add('corvette',68,y,2,43).selected=true
  function group(q){
-  if(q!==base&&q.hp&&q.id<0&&!q.fighter)q.selected=!q.selected
+  if(q!==base&&q.hp&&q.id<0&&!q.fighter){
+   q.selected=!q.selected
+   if(q===halo)wing.notice=q.selected?'Halo · déplace le relais de boucliers':'Halo reste en position'
+  }
  }
  function command(point){
   const enemy=g.ships.find(q=>q.id>0&&q.hp&&dist(q,point)<5)
   const wreck=g.ships.find(q=>q.id>0&&!q.hp&&!q.stripped&&dist(q,point)<4)
   chosen().forEach((q,i)=>{
+   if(q===halo){
+    q.order='move';q.dest={x:max(5,min(95,point.x)),y:max(5,min(55,point.y))}
+    return
+   }
    q.order=enemy?'attack':wreck?'salvage':'move'
    q.dest=enemy||wreck||{x:point.x,y:min(55,point.y+5*i)}
   })
@@ -35,7 +45,7 @@ export function armada(g,vessel){
  function launch(){
   if(!carrier.hp||wing.recall)return
   if(!carrier.stock){wing.recall=!wing.recall;return}
-  wing.recall=false
+  wing.recall=false;carrier.departure=g.time
   while(carrier.stock){
    const f=add('corvette',carrier.x,carrier.y+carrier.stock,.76,9)
    f.fighter=true;f.guns[0].wait=.24*carrier.stock;carrier.stock--
@@ -83,6 +93,10 @@ export function armada(g,vessel){
    }
    wing.notice='Chantier terminé'
   }
+  if(halo.hp)for(const q of g.ships){
+   if(q!==halo&&q.id<=0&&q.hp&&dist(q,halo)<=halo.radius)
+    q.shield=min(q.capacity,q.shield+dt*1.25)
+  }
   if(base.modules.includes('shipWorks'))for(const q of g.ships)
    if(q.hp&&q.id<=0&&dist(q,base)<17)q.hp=min(q.max,q.hp+2*dt)
  }
@@ -115,7 +129,7 @@ export function armada(g,vessel){
    to.id=serial--;to.hp=to.max*.55;to.order='escort';to.shield=0
    q.order='escort';wing.notice='Abordage réussi · frégate ralliée'
   }
-  const f=min(1,(q.fighter?13:7)/(d||1))
+  const f=min(1,(q===halo?3.5:q.fighter?13:7)/(d||1))
   q.vx+=((to.x-q.x)*f-q.vx)*dt*3
   q.vy+=((to.y-q.y)*f-q.vy)*dt*3
  }

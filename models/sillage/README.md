@@ -45,3 +45,12 @@ python models/sillage/bake.py halo rempart zenith
 ```
 
 Dans Halo.blend, les douze valeurs non nulles de `armor` identifient les secteurs solidaires de la couronne. Le moyeu reste fixe. La verrière occupe la case 10 de la palette. Les coques humaines utilisent un second atlas linéaire `*-relief-*.webp` dont les deux premiers canaux codent les normales tangentes et le troisième la rugosité. Les niveaux 2K et 1K sont filtrés depuis la même source 4K.
+
+### Alvéole · 13.1
+
+```sh
+blender -b --python-exit-code 1 -P models/sillage/alveole.py
+python models/sillage/bake.py alveole
+```
+
+Le générateur reconstruit Alveole.blend. Les douze pièces mobiles portent les indices signés 1 à 6 dans la propriété `armor`. Le moteur fait coulisser les obturateurs par paires dans le pont inférieur et ajoute séparément les moteurs et les radiateurs.

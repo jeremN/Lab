@@ -6,7 +6,7 @@ export function universe(raw={}){
  const bounded=(n,a,b)=>Number.isFinite(n)?Math.min(b,Math.max(a,n)):0
  return {time:bounded(raw?.time,0,1e9),x:bounded(raw?.x,-22,103),y:bounded(raw?.y,-55,59),
   officer:choice(raw?.officer,0),contract:choice(raw?.contract,-1),active:raw?.active===true,
-  lastDock:choice(raw?.lastDock,0),fall:bounded(raw?.fall,0,2.8),goal:raw?.goal===3?3:choice(raw?.goal,-1),log:typeof raw?.log==='string'?raw.log.slice(0,90):'Trafic normal'}
+  lastDock:choice(raw?.lastDock,0),fall:bounded(raw?.fall,0,2.8),goal:raw?.goal===4?4:raw?.goal===3?3:choice(raw?.goal,-1),log:typeof raw?.log==='string'?raw.log.slice(0,90):'Trafic normal'}
 }
 export function patrol(time,i){
  const leg=time/(i<3?26:37)+i*.316
@@ -32,6 +32,23 @@ export function evolve(s,dt){
   }
  }
 }
+// Match the tangential velocity at the aft transfer point, clear of the rotor.
+export function haloOrbit(time){
+ const t=time*.048,x=16+8*Math.sin(t),y=-11-5*Math.cos(t)
+ const a=Math.atan2(5*Math.sin(t),8*Math.cos(t))
+ return {x,y,a,berth:[x-5.3*Math.cos(a),y-5.3*Math.sin(a)]}
+}
+export function rendezvous(o){
+ return !o.fall&&distance([o.x,o.y],haloOrbit(o.time).berth)<1.6
+}
+export function supplyHalo(s){
+ if(!rendezvous(s.orbit)||!s.cargo)return false
+ s.cargo--;s.credits+=16;s.orbit.log='Halo ravitaillé · +16 CR'
+ return true
+}
+export function course(o){
+ return o.goal===4?haloOrbit(o.time).berth:o.goal===3?singularity:docks[o.goal]
+}
 export function navigate(s,dt,vector){
  const o=s.orbit
  if(o.fall){
@@ -43,7 +60,7 @@ export function navigate(s,dt,vector){
   }
   return -1
  }
- const target=o.goal===3?singularity:docks[o.goal]
+ const target=course(o)
  const dx=target?target[0]-o.x:vector[0],dy=target?target[1]-o.y:vector[1]
  const d=Math.hypot(dx,dy),step=Math.min(1,dt*(o.officer===0?10.35:9)/Math.max(.001,d))
  if(d>.001){
@@ -51,6 +68,7 @@ export function navigate(s,dt,vector){
   o.y=Math.min(59,Math.max(-55,o.y+dy*step))
   o.angle=Math.atan2(dy,dx)
  }
+ if(o.goal===4&&rendezvous(o))o.angle=haloOrbit(o.time).a
  gravity(o,dt)
  const nearest=docks.findIndex(q=>distance([o.x,o.y],q)<2)
  if(nearest>=0)o.lastDock=nearest
@@ -65,7 +83,7 @@ export function deliver(s,i){
  return true
 }
 // Orbital map uses a continuous world transform. Only local bodies are painted.
-export function orbitView({ctx,model,station,traffic,pirate,capital,hero,shards,s,w,h,r,labels}){
+export function orbitView({ctx,model,station,traffic,pirate,capital,halo,hero,shards,s,w,h,r,labels}){
  const o=s.orbit,z=Math.max(r*.68,Math.min(w,h)/33)
  const X=x=>w*.5+(x-o.x)*z,Y=y=>h*.5+(y-o.y)*z,t=o.time
  ctx.save()
@@ -120,8 +138,17 @@ export function orbitView({ctx,model,station,traffic,pirate,capital,hero,shards,
   if(Math.abs(a.x-o.x)*z>w/2+z*3||Math.abs(a.y-o.y)*z>h/2+z*3)continue
   model(i<3?traffic[i]:i===3?pirate:capital,X(a.x),Y(a.y),a.a,z*(i<4?.53:1.04),w,h)
  }
- if(docks[o.goal]||o.goal===3){
-  const [x,y]=docks[o.goal]||singularity,a=Math.atan2(y-o.y,x-o.x)
+ const ship=haloOrbit(t)
+ if(halo&&Math.abs(ship.x-o.x)*z<w/2+6*z&&Math.abs(ship.y-o.y)*z<h/2+6*z){
+  model(halo,X(ship.x),Y(ship.y),ship.a,z*2.08,w,h,.64)
+  ctx.fillStyle='#ffdd9b';ctx.textAlign='center';ctx.font='bold 12px system-ui'
+  ctx.fillText('HALO',X(ship.x),Y(ship.y)-2.9*z)
+  const [u,v]=ship.berth
+  ctx.strokeStyle='#ffda87';ctx.lineWidth=1.5
+  ctx.beginPath();ctx.arc(X(u),Y(v),1.6*z,0,7);ctx.stroke()
+ }
+ if(course(o)&&!(o.goal===4&&rendezvous(o))){
+  const [x,y]=course(o),a=Math.atan2(y-o.y,x-o.x)
   ctx.translate(w/2,h/2);ctx.rotate(a);ctx.fillStyle='#ffcb6e'
   ctx.beginPath();ctx.moveTo(z*3,0);ctx.lineTo(z*2.4,z*.28);ctx.lineTo(z*2.4,-z*.28);ctx.fill()
  }

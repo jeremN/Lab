@@ -1,3 +1,6 @@
+import {capitalReady} from './capital.js'
+import {slideBays} from './mechanics.js'
+import {spinHabitat} from './habitat.js'
 import {scars} from './scars.js'
 import {openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
@@ -113,6 +116,8 @@ function geometry(data){
   c.multiplyScalar(points[k+9]?3.5:Math.hypot(points[k+3],points[k+4],points[k+5])).toArray(colors,i*3)
  }
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
+ if(data.rig?.bays)g.userData.carrier=data
+ if(data.rig?.habitat)g.userData.habitat=data
  if(data.rig?.mounts||data.rig?.petals)g.userData.battery=data
  if(armor){
   // Partition the index buffer once. Keep the same vertex attributes on
@@ -171,7 +176,7 @@ export function theatre(canvas,small,quality){
    const key=q.kind||(q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette')
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:q.kind==='hive'?chitin:skin)
-   body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
+   body.scale.setScalar(q.stone?q.r:q.r*(key==='halo'?.79:1.23));body.castShadow=body.receiveShadow=shadows;node.add(body)
    if(!body.geometry.userData.battery&&!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
     const mount=new T.Group()
     mount.position.set(0,-gun.side*q.r*.65,q.r*.51)
@@ -196,7 +201,7 @@ export function theatre(canvas,small,quality){
     const sector=x<-.9?2:x>.5?0:side>0?3:1
     return {part,side,sector,threshold:q.armor[sector]*(.22+.16*(i%6))}
    })
-  }else if(!q.ark&&!q.stone&&!q.modules&&!q.fighter&&q.kind!=='hive'&&!q.larva){
+  }else if(!q.ark&&!q.stone&&!q.modules&&!q.fighter&&q.kind!=='halo'&&q.kind!=='hive'&&!q.larva){
    const panels=[]
    for(let j=0;j<6;j++){
     const plate=new T.Mesh(barrel,metal)
@@ -237,9 +242,37 @@ export function theatre(canvas,small,quality){
    if(q.ark){node.rotation.z=a;ark.update(t,q.parts)}
    else if(q.stone)node.rotation.set(i+t*.043,i*.35,t*.03+i)
    else{
-    node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
+    node.rotation.set(-.48,q.kind==='halo'?.54:.08*sin(t+q.id),-q.a+a,'ZXY')
     const geo=node.children[0].geometry,battery=geo?.userData.battery
-    if(battery){
+    if(q.kind==='hangarship'&&!small){
+     const hull=node.children[0]
+     if(!geo.userData.carrier&&capitalReady('hangarship')){
+      hull.geometry=geometry(ship([75,204,255],false,true,'hangarship',false,'plain','orbis'))
+      assets.set('hangarship',hull.geometry);geo.dispose()
+     }
+     const carrier=hull.geometry.userData.carrier
+     const age=g.time-(q.departure??-10)
+     if(carrier&&slideBays(carrier,g.wing?.recall?1:Math.min(age*4,2.2-age))){
+      const buffer=hull.geometry.attributes.position.data
+      buffer.addUpdateRange?.(carrier.rig.offset,carrier.points.length-carrier.rig.offset)
+      buffer.needsUpdate=true
+     }
+    }
+    if(q.kind==='halo'){
+     const hull=node.children[0]
+     if(!small&&!geo.userData.habitat.authored&&capitalReady('halo')){
+      hull.geometry=geometry(ship([75,204,255],false,true,'halo',false,'plain','orbis'))
+      assets.set('halo',hull.geometry);geo.dispose()
+     }
+     const data=hull.geometry.userData.habitat
+     const before=data.rig.version
+     spinHabitat(data,Math.floor(g.time*24)*.008)
+     if(before!==data.rig.version){
+      const buffer=hull.geometry.attributes.position.data
+      buffer.addUpdateRange?.(data.rig.offset,data.points.length-data.rig.offset)
+      buffer.needsUpdate=true
+     }
+    }else if(battery){
      const age=g.time-(q.release??q.brood)
      if(battery.rig.petals?openHive(battery,maxOpening(age),age):aimBatteries(battery,m=>{
       const gun=q.guns.find(g=>g.side===-m.side)||q.guns[0]

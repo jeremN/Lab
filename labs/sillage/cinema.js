@@ -86,7 +86,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    if(!hero&&r<.18&&quality<.92)continue
    if(!geometries.has(data))geometries.set(data,geometry(data))
    const geo=geometries.get(data)
-   if(hero)syncRig(data,geo)
+   if(hero||data.rig?.habitat)syncRig(data,geo)
    let o=pool[count++]
    if(!o){o=new T.Mesh(geo,material);scene.add(o);pool.push(o)}
    o.geometry=geo;o.material=hero?material:intact

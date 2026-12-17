@@ -66,6 +66,11 @@ with sync_playwright() as pw:
     page.tap('#heal')
     page.wait_for_function("document.querySelector('#wear').value>0")
     page.wait_for_function("document.querySelector('#wear').value==='0'")
+    page.select_option('#previewKind','hangarship')
+    page.wait_for_selector('#dock[data-relief="alveole-1024"]')
+    assert page.inner_text('#salute')=='Ouvrir les hangars'
+    page.tap('#salute')
+    page.wait_for_selector('#dock[data-batteries=active]')
     page.select_option('#previewKind','halo')
     page.wait_for_selector('#dock[data-relief="halo-1024"]')
     assert not page.is_visible('#deploy')

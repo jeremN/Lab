@@ -133,3 +133,20 @@ test('Carte solaire · tous les trajets commerciaux évitent le puits',()=>{
   assert.equal(s.orbit.lastDock,i)
  }
 })
+
+test('Halo · rendez-vous mobile, reprise et fret débité une seule fois',async()=>{
+ const {rendezvous,supplyHalo,haloOrbit}=await import('../labs/sillage/system10.js')
+ const s=restore({cargo:1,orbit:{active:true,goal:4}})
+ assert.equal(s.orbit.goal,4)
+ assert.equal(supplyHalo(s),false)
+ for(let i=0;i<240;i++){evolve(s,.05);navigate(s,.05,[0,0])}
+ assert.equal(rendezvous(s.orbit),true)
+ const resumed=restore(JSON.parse(JSON.stringify(s)))
+ const credits=resumed.credits
+ assert.equal(supplyHalo(resumed),true)
+ assert.equal(supplyHalo(resumed),false)
+ assert.equal(resumed.credits,credits+16)
+ assert.equal(resumed.cargo,0)
+ const h=haloOrbit(resumed.orbit.time)
+ assert.ok(Math.hypot(resumed.orbit.x-h.x,resumed.orbit.y-h.y)>5)
+})

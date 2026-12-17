@@ -8,7 +8,7 @@ def serve(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
     if path.name=='frontiere.js':
         route.fulfill(content_type='application/javascript',
-                      body=path.read_text()+'\nwindow.flightTest={orbit};')
+                      body=path.read_text()+'\nwindow.flightTest={orbit,state};')
     elif path.is_file():
         route.fulfill(path=path)
     else:
@@ -53,6 +53,15 @@ with sync_playwright() as p:
                 u,v=t.evaluate('[flightTest.orbit.x,flightTest.orbit.y]')
                 assert u*dx+v*dy>0,(width,key,keyboard,u,v)
     t.set_viewport_size({'width':390,'height':844})
+    t.evaluate('flightTest.state.cargo=1')
+    credits=t.evaluate('flightTest.state.credits')
+    t.select_option('#destination','4')
+    t.tap('#go')
+    t.wait_for_function("document.querySelector('#land').textContent==='Livrer'")
+    t.tap('#land')
+    t.wait_for_selector('#land:disabled')
+    assert t.evaluate('flightTest.state.credits')==credits+16
+    assert t.evaluate('flightTest.state.cargo')==0
     t.select_option('#destination','1')
     t.tap('#go')
     t.wait_for_function("document.querySelector('#route').textContent==='Brumes de Myr'",timeout=55000)

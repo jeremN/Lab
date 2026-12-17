@@ -1,6 +1,7 @@
 import {aimBatteries} from './batteries.js'
 import {prepareCapital} from './capital.js'
-import {singularity,docks,evolve,navigate,orbitView,deliver,officers,distance} from './system10.js'
+import {spinHabitat} from './habitat.js'
+import {course,rendezvous,supplyHalo,singularity,docks,evolve,navigate,orbitView,deliver,officers,distance} from './system10.js'
 import {graphicsProfile} from './graphics.js'
 import {fracture,split} from './fracture.js'
 import {renderer,ship,model,random} from './render.js'
@@ -28,7 +29,7 @@ function save(){
 const traffic=ship([241,178,65],false,false,'supply'),station=ship([120,216,255],false,false,'station')
 const additions=['shipWorks','battery','refinery'].map(id=>ship([248,165,23],false,false,id))
 const opponent=ship([255,90,35],false,false,'corvette')
-let civilians,shards,hero,rival,capital,tracking=false,replay=null,records=[],dock=-1
+let halo,civilians,shards,hero,rival,capital,tracking=false,replay=null,records=[],dock=-1
 const orbit=state.orbit
 let savedAt=0
 function snapshot(){
@@ -97,11 +98,17 @@ factions.forEach((s,i)=>$('side').add(new Option(s,i)))
 officers.forEach((v,i)=>$('officer').add(new Option(v,i)))
 sectors.forEach((v,i)=>$('destination').add(new Option(v,i)))
 $('destination').add(new Option('Singularité · danger',3))
+$('destination').add(new Option('Halo · fret +16 CR',4))
 $('officer').onchange=e=>{orbit.officer=+e.target.value;save()}
 $('contract').onclick=()=>{orbit.contract=orbit.contract<0?(zone+1)%3:-1;save();menu()}
 function explore(resume=false){
  if(!resume){[orbit.x,orbit.y]=docks[zone];orbit.goal=-1}
  orbit.active=true;resize();save()
+ halo??=ship([226,117,43],false,false,'halo',false,'plain','orbis')
+ if(!halo.authored&&quality!=='eco'&&!matchMedia('(pointer:coarse)').matches){
+  const upgrade=()=>{halo=ship([226,117,43],false,true,'halo',false,'plain','orbis')}
+  if(!prepareCapital('halo',quality,upgrade))upgrade()
+ }
  capital??=ship([252,182,89],false,false,'dread')
  civilians??=[traffic,ship([123,205,245],false,false,'cistern',false,'race'),ship([252,182,89],false,false,'courier',false,'race')]
  hero=ship([122,222,255],false,false,kind)
@@ -113,6 +120,7 @@ function explore(resume=false){
 $('orbit').onclick=()=>explore()
 $('go').onclick=()=>{orbit.goal=+$('destination').value;save()}
 $('land').onclick=()=>{
+ if(rendezvous(orbit)){if(supplyHalo(state))save();return}
  if(dock<0)return
  zone=dock;orbit.active=false;orbit.goal=-1;stick=null
  notice=deliver(state,dock)?orbit.log:'Amarrage · '+sectors[zone]
@@ -297,11 +305,14 @@ function frame(now){
   if(Math.hypot(...vector)>.04)orbit.goal=-1
   else vector.fill(0)
   dock=navigate(state,dt,vector)
-  $('land').disabled=dock<0
-  $('route').textContent=dock>=0?sectors[dock]:orbit.goal>=0?(sectors[orbit.goal]||'Singularité')+' · '+Math.ceil(distance([orbit.x,orbit.y],docks[orbit.goal]||singularity))+' u':'Glisse pour piloter ou choisis un cap'
+  const nearHalo=rendezvous(orbit)
+  $('land').disabled=nearHalo?!state.cargo:dock<0
+  $('land').textContent=nearHalo?'Livrer':'Accoster'
+  $('route').textContent=nearHalo?'Halo · Fret '+state.cargo+'/6 · 16 CR par unité':course(orbit)?(orbit.goal===4?'Halo':sectors[orbit.goal]||'Singularité')+' · '+Math.ceil(distance([orbit.x,orbit.y],course(orbit)))+' u':dock>=0?sectors[dock]:'Glisse pour piloter ou choisis un cap'
   const near=distance([orbit.x,orbit.y],singularity)<14
   $('signal').textContent=orbit.fall?'Dislocation · capsule éjectée':near?'Puits gravitationnel · éloigne-toi':orbit.log
-  orbitView({ctx,model,station,traffic:civilians,shards,pirate:opponent,capital,hero,s:state,w,h,r,labels:sectors})
+  spinHabitat(halo,Math.floor(orbit.time*24)*.008)
+  orbitView({halo,ctx,model,station,traffic:civilians,shards,pirate:opponent,capital,hero,s:state,w,h,r,labels:sectors})
   if(now-savedAt>2000){save();savedAt=now}
  }else if(replay){
   replay.time+=dt*.5

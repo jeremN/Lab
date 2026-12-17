@@ -61,3 +61,21 @@ test('Orbite · trois vagues et station à défendre',()=>{
  lost.wing.base.hp=0;lost.step(1/60)
  assert.equal(lost.result,'Station perdue')
 })
+
+test('Nacre · déplacement et portée du relais de boucliers Halo',()=>{
+ const g=battle('orbite'),f=g.wing,h=f.halo
+ assert.equal(h.guns.length,0)
+ f.group(h)
+ f.command({x:48,y:43})
+ assert.equal(h.order,'move')
+ f.steer(h,null,.1)
+ assert.ok(h.vx<0)
+ g.p.shield=0
+ h.x=g.p.x+h.radius+1;h.y=g.p.y
+ f.update(1)
+ assert.equal(g.p.shield,0)
+ h.x-=2;f.update(1)
+ assert.equal(g.p.shield,1.25)
+ h.hp=0;f.update(1)
+ assert.equal(g.p.shield,1.25)
+})

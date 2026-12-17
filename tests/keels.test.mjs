@@ -42,7 +42,7 @@ test('Nacre · régénération interrompue, un seul essaim, aucune résurrection
  assert.equal(g.ships.filter(q=>q.larva).length,3)
 })
 
-for(const name of ['rempart','zenith','chrysalide','halo'])test(name+' · géométrie Blender complète et douze plaques distinctes',async()=>{
+for(const name of ['rempart','zenith','chrysalide','halo','alveole'])test(name+' · géométrie Blender complète et douze plaques distinctes',async()=>{
  const {readFile}=await import('node:fs/promises')
  const {decodeCapital}=await import('../labs/sillage/capital.js')
  const bytes=await readFile(new URL('../labs/sillage/'+name+'.bin',import.meta.url))
@@ -179,4 +179,24 @@ test('Nacre · impacts de coque localisés et cicatrisation après quatre second
  assert.equal(h.hp,wounded)
  g.time=33.1;g.wing.update()
  assert.ok(h.hp>wounded)
+})
+
+test('Alvéole · les douze sas coulissent indépendamment des radiateurs',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {prepareCapital}=await import('../labs/sillage/capital.js')
+ const {slideBays}=await import('../labs/sillage/mechanics.js')
+ const fetch=globalThis.fetch
+ try{
+  globalThis.fetch=async url=>new Response(await readFile(url))
+  await prepareCapital('hangarship','high')
+ }finally{globalThis.fetch=fetch}
+ const mesh=ship([212,127,81],false,true,'hangarship')
+ const {rig,points}=mesh,initial=points.slice()
+ assert.equal(rig.bays.length,12)
+ slideBays(mesh,1)
+ for(const {start} of rig.bays)assert.ok(points[start*10+2]<initial[start*10+2]-.24)
+ articulate(mesh,.7)
+ slideBays(mesh,0)
+ articulate(mesh,0)
+ assert.deepEqual(points,initial)
 })

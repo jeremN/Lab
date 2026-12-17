@@ -85,7 +85,7 @@ function change(next){
   if(next==='brief'){
    $('tag').textContent='03   /   DÉFENSE DE STATION'
    $('title').textContent='Les veilleurs de Nacre'
-   $('desc').textContent='Défends la station contre trois vagues. Concentre le feu sur la ruche pour empêcher sa régénération. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
+   $('desc').textContent='Défends la station contre trois vagues. Halo recharge les boucliers dans son cercle turquoise. Concentre le feu sur la ruche avant sa régénération. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
   }
  }
  $('start').disabled=false
@@ -96,7 +96,7 @@ function setup(next='brief'){
  $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
  g=battle(mode,data)
- if(g.wing&&!small)prepareCapital('hive',quality)
+ if(g.wing&&!small)for(const kind of ['halo','hangarship','hive'])prepareCapital(kind,quality)
  $('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
 }
@@ -299,12 +299,13 @@ function effects(e){
  c.restore()
 }
 function rings(q){
+ if(g.wing&&q.id<0&&q.hp===q.max&&q.shield>=q.capacity&&q!==tracked&&!q.selected)return
  const friendly=q.id<=0,color=friendly?'#6ee9ff':'#ff6655',r=q.r*2.35
  c.save();c.translate(q.x,q.y);c.scale(1,.79)
  c.shadowBlur=4;c.shadowColor=color
  arc(0,0,r,0,PI*2,color+'66',.09)
  arc(0,0,r,-PI*.5,PI*(2*q.hp/q.max-.5),color,.14)
- arc(0,0,r+.55,-PI*.5,PI*(2*q.shield/q.capacity-.5),'#d9edff',.09)
+ if(q.capacity)arc(0,0,r+.55,-PI*.5,PI*(2*q.shield/q.capacity-.5),'#d9edff',.09)
  for(let i=0;i<4;i++){
   const a=q.a+i*PI/2
   arc(0,0,r-.61,a-.69,a+.69,q.armor[i]>0?color+'99':'#ff9730',.18)
@@ -373,6 +374,12 @@ function draw(){
  }
  if(g.wing){
   for(const q of g.ships){
+   if(q===g.wing.halo&&q.hp){
+    c.save();c.translate(q.x,q.y);if(portrait)c.rotate(-PI/2)
+    c.font='bold '+max(1.05,10*d/k)+'px monospace';c.textAlign='center'
+    c.fillStyle='#87ffec';c.fillText('HALO',0,-q.r*1.32);c.restore()
+    arc(q.x,q.y,q.radius,0,PI*2,q.selected?'#76fce7bf':'#76fce756',.18)
+   }
    if(q.selected&&q.hp){
     arc(q.x,q.y,q.r*2.7,0,PI*2,'#83ffad',.18)
     if(q.dest&&q.order!=='escort')line(c,q.x,q.y,q.dest.x,q.dest.y,'#8df1c399',.09)
@@ -422,7 +429,7 @@ function draw(){
  if(g.wing){
   const f=g.wing
   $('status').textContent='Station '+Math.ceil(f.base.hp)+' · Coque '+Math.ceil(p.hp)+' · '+f.scrap+' alliages · Vague '+(3-f.waves)+'/3\n'+(f.queue?'Construction · '+Math.ceil(f.queue.end-g.time)+' s':f.notice)
-  if(tracked?.hp)$('status').textContent='Inspection · '+(tracked.id>0?'Hostile':'Allié')+' · Coque '+Math.ceil(tracked.hp)+' / '+tracked.max+' · Bouclier '+Math.ceil(tracked.shield||0)
+  if(tracked?.hp)$('status').textContent='Inspection · '+(tracked===f.halo?'Halo':tracked.id>0?'Hostile':'Allié')+' · Coque '+Math.ceil(tracked.hp)+' / '+tracked.max+' · Bouclier '+Math.ceil(tracked.shield||0)
   $('multi').textContent='Groupe · '+f.chosen().length
   $('form').textContent=['Chevron','Ligne','Cercle'][f.formation]
   $('launch12').disabled=!f.carrier.hp||f.recall||(!f.carrier.stock&&!g.ships.some(q=>q.fighter&&q.hp))

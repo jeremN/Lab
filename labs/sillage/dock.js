@@ -6,7 +6,7 @@ import {spinHabitat} from './habitat.js'
 import {atlasSize,plating} from './plating.js'
 import {starfield} from './starfield.js'
 import {inspection} from './equipment.js'
-import {articulate,syncRig} from './mechanics.js'
+import {articulate,syncRig,slideBays} from './mechanics.js'
 import {flightCamera} from './cinema.js'
 import {orbitalWorks} from './orbital.js'
 import {exhibits} from './architecture.js'
@@ -304,8 +304,8 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals
-  $('salute').textContent=data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
+  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays
+  $('salute').textContent=data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
   salute=-1;hatch.value=0
   brood?.(0,0);canvas.dataset.larvae='0'
   const organic=kind==='hive',special=organic||kind==='halo'
@@ -403,7 +403,7 @@ function createDock(T){
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
    if(brood)canvas.dataset.larvae=String(brood(cycle,opened))
   }
-  const moved=source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
+  const moved=source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
   })

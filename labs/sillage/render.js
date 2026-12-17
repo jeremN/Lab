@@ -811,6 +811,19 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     }
     panel(0,0,.6,.51,.28,.14,steel)
     panel(0,0,.75,.44,.23,.024,warm)
+    // Telescoping collars and a recessed, illuminated pressure hatch at each end.
+    for(const s of [-1,1]){
+      const sleeve=(a,b,r,t,color)=>loft(0,0,[[a*s,r,r],[b*s,t,t]].sort((u,v)=>u[0]-v[0]),color,1)
+      sleeve(1.63,1.81,.39,.328,coal)
+      sleeve(1.81,1.92,.337,.343,copper)
+      sleeve(1.92,1.99,.313,.309,steel)
+      sleeve(1.99,2.01,.26,.26,carbon)
+      sleeve(2.01,2.021,.18,.18,silver)
+      for(const d of [-1,1]){
+        panel(s*1.84,.32*d,0,.29,.036,.058,ivory)
+        panel(s*1.99,.32*d,0,.026,.032,.043,lamp)
+      }
+    }
     // Berthing arms, service galleries, cargo pods and radiator fins.
     for(const s of [-1,1]){
       for(let j=0;j<7;j++){
@@ -1225,14 +1238,25 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     }
     bridge(-.44,.36,.19)
   }
+  if(kind==='hangarship'&&detail){
+    const api={vertex,vertices,indices,uv:[],shell,paint}
+    const bays=capitalModel(kind,yard,api)
+    if(bays){
+      for(const s of [-1,1])drive(s*.76,.253)
+      const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive})
+      rig.bays=bays;rig.offset=bays[0].start*10
+      const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+      occlusion(points,faces)
+      return {points,faces,authored:kind,rig,uv:new Float32Array(api.uv)}
+    }
+  }
   if(kind==='halo'){
     const api={vertex,vertices,indices,uv:[],shell,paint}
-    const habitat=detail&&capitalModel(kind,yard,api)
-    if(!habitat)carrier({loft,skin,shell,steel,paint})
+    const built=detail&&capitalModel(kind,yard,api)
+    const habitat=built||carrier({loft,skin,shell,steel,paint,panel,vertices})
     const points=new Float32Array(vertices),faces=new Uint32Array(indices)
     occlusion(points,faces)
-    if(!habitat)return {points,faces}
-    return {points,faces,authored:kind,uv:new Float32Array(api.uv),
+    return {points,faces,authored:built?kind:null,uv:new Float32Array(api.uv),
       rig:{offset:habitat[0].start*10,version:0,habitat}}
   }
   if(kind==='hive'||kind==='larva'){

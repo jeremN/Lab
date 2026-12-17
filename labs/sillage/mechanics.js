@@ -75,7 +75,7 @@ export function articulate(data,amount,grip=amount,steer=0){
  const a=data.points,{x,y,z,offset}=rig
  const rest=rig.rest??=a.slice(offset)
  rig.pose=t;rig.version++
- if(!t&&!jaw&&!turn){a.set(rig.mounts?rest.subarray(0,rig.mounts[0].start-offset):rest,offset);return}
+ if(!t&&!jaw&&!turn){rig.openBays=0;a.set(rig.mounts?rest.subarray(0,rig.mounts[0].start-offset):rest,offset);return}
  for(const {start,end,type,j,s} of rig.parts){
   if(type==='jaw'||type==='nozzle'){
    const co=Math.cos(turn*.22),si=Math.sin(turn*.22)
@@ -129,4 +129,18 @@ export function syncRig(data,geometry){
   attr.needsUpdate=true
  }
  geometry.userData.pose=rig.version
+}
+
+// Shutters retract into the lower deck in pairs, from aft to bow.
+export function slideBays({points,rig},amount){
+ if(!rig?.bays)return false
+ const value=Math.round(Math.max(0,Math.min(1,amount))*90)/90
+ if(value===(rig.openBays||0))return false
+ const rest=rig.rest??=points.slice(rig.offset)
+ for(const {start,end,id} of rig.bays){
+  const shift=.246*ease(value*1.6-.12*(Math.abs(id)-1))
+  for(let i=start*10+2;i<end*10;i+=10)points[i]=rest[i-rig.offset]-shift
+ }
+ rig.openBays=value;rig.version++
+ return true
 }

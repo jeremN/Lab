@@ -1,7 +1,8 @@
 import {aimBatteries} from './batteries.js'
+import {spinHabitat} from './habitat.js'
 import {prepareCapital} from './capital.js'
 import {equip} from './equipment.js'
-import {articulate} from './mechanics.js'
+import {articulate,slideBays} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
@@ -167,7 +168,7 @@ function illumination(){
 }
 graphics.onchange=()=>{
   try{localStorage.setItem('sillage-graphics',graphics.value)}catch{}
-  filmMesh=displayHull=displayRival=null
+  atlasHalo=null;filmMesh=displayHull=displayRival=null
   requestModel(viewer?$('previewKind').value:hull.value)
   profile=graphicsProfile(graphics.value,modest)
   quality=profile.value;resize()
@@ -638,7 +639,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo'})[location.hash]
+const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship'})[location.hash]
 if(exhibit)gallery(exhibit)
 else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
@@ -1137,7 +1138,7 @@ function drawFrontier(r){
     }
   }
 }
-let carrier,habitat,ringDetail
+let carrier,habitat,ringDetail,atlasHalo
 function drawAtlas(r){
   const high=quality>.75&&!modest
   if(!habitat||ringDetail!==high){
@@ -1145,6 +1146,22 @@ function drawAtlas(r){
   }
   carrier??=ship([],false,false,'freight')
   const q=r.freighter,t=trip.elapsed
+  if(!atlasHalo){
+    atlasHalo=ship([205,91,36],false,false,'halo',false,'plain','orbis')
+    if(high&&!touch&&graphics.value!=='eco'){
+      const upgrade=()=>{if(graphics.value==='eco')return;atlasHalo=ship([205,91,36],false,true,'halo',false,'plain','orbis')}
+      if(!prepareCapital('halo',graphics.value,upgrade))upgrade()
+    }
+  }
+  const hx=X(-12.15+1.12*Math.sin(t*.086)),hy=Y(.43-1.6*Math.sin(t*.086))
+  if(hx>-scale*4&&hx<w+scale*4&&hy>-scale*4){
+    spinHabitat(atlasHalo,Math.floor(t*24)*.008)
+    model(atlasHalo,hx,hy,-.83,scale*1.21,w,h,.62)
+    if(!photo){
+      ctx.save();ctx.fillStyle='#ffe0ab';ctx.font='bold 11px system-ui';ctx.textAlign='center'
+      ctx.fillText('HALO · 812 m',hx,hy-scale*1.79);ctx.restore()
+    }
+  }
   // At this orbital depth one flight unit represents 50 metres.
   const x=X(q.x),y=Y(q.y-3.75)
   model(habitat,X(r.port.x),Y(r.port.y-14.25),t*.013,scale*6,w,h,.57)
@@ -1562,6 +1579,12 @@ function render(dt){
       const prev=p.coolantPose||0
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
       articulate(hullMesh,p.coolantPose||0)
+      if(hullMesh.rig?.bays){
+        const open=world.drones.some(d=>d.age<1.2||d.age>3.9)
+        const from=p.bayPose||0
+        if(!photo&&mode==='run')p.bayPose=from+Math.sign(Number(open)-from)*Math.min(dt*3,Math.abs(Number(open)-from))
+        slideBays(hullMesh,p.bayPose||0)
+      }
       aimBatteries(hullMesh,()=>({bearing:(p.fireBearing??p.a)-p.a,age:world.time-(p.firedAt??-1)}))
     }
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)

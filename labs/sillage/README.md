@@ -1,16 +1,30 @@
-# Sillage 13.0 · Halo
+# Sillage 13.1 · Halo et Alvéole
 
 [Observer Halo](index.html#halo) · [Rempart](index.html#rempart) · [Zénith](index.html#zenith) · [Chrysalide](index.html#ruche)
 
 ![Halo et ses douze secteurs habitables](halo-13.webp)
 
-Halo est un porte-habitat de 812 m réservé à la galerie. Ses douze secteurs tournent autour du moyeu central sur la version Blender. Active **Activité** dans les réglages pour démarrer la rotation si les animations sont réduites. La sélection du vaisseau piloté reste inchangée.
+Halo est un porte-habitat de 812 m. Ses douze secteurs tournent autour du moyeu central, y compris sur le modèle léger. Le joueur conserve le pilotage de sa propre coque.
+
+- Dans [Frontière](frontiere.html#systeme), achète du fret au port puis choisis **Halo · fret +16 CR** et **Cap**. Le pilote automatique suit le quai arrière. **Livrer** vend une unité à la fois et garde le contrat de courrier en cours. Un geste sur la carte reprend la main.
+- Au [Chantier Atlas](index.html#escale), Halo passe derrière le couloir du cargo. Le fret d’Atlas garde son propre objectif.
+- Dans [Les veilleurs de Nacre](tactique.html#orbite), touche Halo, puis sa destination. Les alliés dans le cercle turquoise récupèrent jusqu’à 1,25 point de bouclier supplémentaire par seconde. Halo se déplace lentement et ne possède pas de canons. Sa destruction arrête la recharge.
+
+Dans la galerie, observe la rotation de l’habitat. Active **Activité** dans les réglages pour démarrer la rotation si les animations sont réduites. La sélection du vaisseau piloté reste inchangée.
+
+## Alvéole
+
+[Ouvrir la galerie du porte-chasseurs](index.html#alveole)
+
+![Alvéole, ses deux ponts et sa passerelle](alveole.webp)
+
+Choisis **Réglages → Ouvrir les hangars** pour voir les douze portes coulisser par paires. Le modèle Blender suit les départs et les retours des drones en vol détaillé et des chasseurs dans Nacre sur ordinateur. Le rendu tactique mobile et le profil Économie utilisent une coque simplifiée. Les stations disposent aussi de nouveaux colliers d’amarrage.
 
 ## Surfaces et dommages
 
 [Passerelle de Rempart](rempart-13.webp) · [Passerelle de Zénith](zenith-13.webp)
 
-Rempart, Zénith et Halo partagent des passerelles vitrées, des conduites et des brides modélisées dans Blender. Les joints de panneaux, les grilles et les fixations réagissent à la lumière grâce aux cartes de normales et de rugosité. La galerie et la caméra de vol utilisent une paire de textures à la fois.
+Rempart, Zénith, Halo et Alvéole partagent des passerelles vitrées, des conduites et des brides modélisées dans Blender. Les joints de panneaux, les grilles et les fixations réagissent à la lumière grâce aux cartes de normales et de rugosité. La galerie et la caméra de vol utilisent une paire de textures à la fois.
 
 | Profil | Définition des cartes industrielles |
 | --- | --- |

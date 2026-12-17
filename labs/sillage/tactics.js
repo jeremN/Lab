@@ -168,7 +168,7 @@ export function battle(mode='rempart',map=maps[mode]){
    if(!q.hp||q.ark)continue
    const self=q===p,friendly=q.id<0
    const b=g.wing?g.wing.target(q,target):self||friendly?target:ark&&q.id!==2?ark:p
-   const a=b?bearing(q,b):q.a
+   const a=q.kind==='halo'?(hypot(q.vx,q.vy)>.2?atan2(q.vy,q.vx):q.a):b?bearing(q,b):q.a
    if(friendly&&g.wing){g.wing.steer(q,b,dt);if(q.docked)continue}
    else if(!self&&b){
     const side=q.id%2?1:-1,d=distance(q,b)
