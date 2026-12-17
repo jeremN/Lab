@@ -1,3 +1,4 @@
+import {equip} from './equipment.js'
 import {articulate} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
@@ -429,6 +430,7 @@ function reset(throughGate=false){
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
+  equip(world.player,world.kind)
   if(trip?.space){
     trip.horizons=manifest(trip.horizons)
     if(!trip.horizons.owned.includes(trip.kind))trip.horizons.owned.push(trip.kind)
@@ -601,7 +603,7 @@ function preview(show){
 }
 $('cinema').onclick=()=>preview(true)
 $('back').onclick=()=>preview(false)
-if(['#hangar','#cinema','#chantier'].includes(location.hash)){
+if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
   preview(true)
 }

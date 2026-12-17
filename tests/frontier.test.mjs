@@ -1,0 +1,61 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {restore,exchange,price,resolve,sortie} from '../labs/sillage/frontier.js'
+import {equip} from '../labs/sillage/equipment.js'
+test('Frontière · stocks, revente, construction unique et reprise',()=>{
+ const s=restore(null)
+ assert.equal(exchange(s,0,'sell'),false)
+ assert.ok(exchange(s,2,'buy'))
+ assert.equal(price(s.ports[2]),10)
+ assert.ok(exchange(s,0,'sell'))
+ assert.equal(s.credits,35)
+ assert.ok(exchange(s,0,2))
+ assert.equal(exchange(s,0,2),false)
+ assert.equal(s.credits,15)
+ resolve(s,0,0,true)
+ assert.equal(s.ports[0].control,0)
+ assert.equal(s.ports[0].stock,8)
+ assert.equal(s.rep[0],2)
+ assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s)
+})
+test('Frontière · les deux factions peuvent contrôler le système',()=>{
+ for(const side of [0,1]){
+  const s=restore()
+  for(let i=0;i<3;i++){
+   const g=sortie(s,i,side,'destroyer')
+   for(let j=0;j<5401&&g.result===null;j++)g.step(1/60,{fire:true,decoy:true})
+   assert.equal(g.result,true)
+   for(let n=0;n<3;n++)resolve(s,i,side,g.result)
+   assert.equal(s.ports[i].control,100*side)
+  }
+  resolve(s,0,side,false)
+  assert.notEqual(s.ports[0].control,100*side)
+ }
+})
+test('Frontière · avaries, dérive et contre-mesures',()=>{
+ const g=sortie(restore(),0,0,'cruiser'),p=g.p
+ g.step(.1,{y:1})
+ const vy=p.vy
+ g.step(.1)
+ assert.equal(p.vy,vy)
+ g.hit(p,-1,1);assert.equal(p.lost,1)
+ g.hit(p,0,1);assert.ok(p.leak)
+ g.hit(p,1,0);assert.ok(p.jam)
+ g.missiles[0].x=p.x+6
+ g.step(.01,{decoy:true})
+ assert.equal(g.missiles.length,0)
+})
+test('Inspection · les trois unités ont des effets distincts par coque',()=>{
+ const saved=globalThis.localStorage
+ try{
+  globalThis.localStorage={getItem:k=>k==='sillage-kit-frigate'?'7':null}
+  const p={baseDrive:1,hp:5,maxHp:5}
+  equip(p,'frigate')
+  assert.equal(p.hp,6);assert.equal(p.maxHp,6)
+  assert.equal(p.rate,.95*1.25)
+  assert.equal(p.baseDrive,1.2*.92)
+  const q=sortie(restore(),0,0,'frigate')
+  assert.equal(q.p.hp,p.hp)
+  assert.equal(sortie(restore(),0,0,'corvette').p.hp,4)
+ }finally{if(saved===undefined)delete globalThis.localStorage;else globalThis.localStorage=saved}
+})

@@ -1,3 +1,4 @@
+import {inspection} from './equipment.js'
 import {articulate,syncRig} from './mechanics.js'
 import {flightCamera} from './cinema.js'
 import {orbitalWorks} from './orbital.js'
@@ -209,6 +210,9 @@ function createDock(T){
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
  }
+ let openBay=location.hash==='#inspection'
+ const tech=inspection(T,body,canvas,request)
+ canvas.addEventListener('pointerup',e=>{if(visible)tech.tap(e,camera,mesh)})
  function put(data,kind){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
@@ -223,6 +227,8 @@ function createDock(T){
   wings=[]
   const geo=geometry(data)
   mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;body.add(mesh)
+  tech.close();tech.mount(mesh,kind)
+  if(openBay){tech.select(0);openBay=false}
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
    const leaves=[]
@@ -278,9 +284,11 @@ function createDock(T){
   // Meter the direct light against the current viewing angle.
   const keyFacing=-cutaway.normal.dot(sun.position)/sun.position.length()
   renderer.toneMappingExposure=baseExposure*(1.12-.2*keyFacing)
-  camera.lookAt(0,0,0);renderer.render(world,camera)
+  const moving=tech.update(camera,dt,reduced.matches)
+  if(moving)renderer.shadowMap.needsUpdate=true
+  renderer.render(world,camera)
   renderer.shadowMap.autoUpdate=false
-  if(desired!==deploy||lock!==target)request()
+  if(moving||desired!==deploy||lock!==target)request()
   else if(active)timer=setTimeout(request,mobile?65:32)
  }
  function request(){
@@ -346,6 +354,6 @@ function createDock(T){
    $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''
    put(data,kind);resize()
   },
-  hide(){clearTimeout(timer);visible=false;canvas.hidden=true;$('sky').style.filter=''}
+  hide(){clearTimeout(timer);visible=false;tech.close();$("dockTools").hidden=true;canvas.hidden=true;$('sky').style.filter=''}
  }
 }

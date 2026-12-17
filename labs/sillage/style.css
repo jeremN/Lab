@@ -209,3 +209,10 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #wingOrders button{font:12px monospace;min-height:42px;background:#05182bed;padding:8px 12px}
 @media(max-height:550px){#wingOrders{top:76px}#wingOrders button{min-height:35px}}
 @media(max-width:410px){#expedition button{padding:10px 6px;font-size:12px}}
+#tech{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:7px;width:min(94vw,420px);padding:12px;background:#071929f5;border:1px solid #6cc5db77;border-radius:17px;font-size:13px;text-align:center}
+#tech>*{grid-column:1/-1}
+#tech select,#tech #exitTech{grid-column:auto}
+#tech button,#tech select{padding:9px;font-size:14px}
+#replace{background:#acebf9;color:#0a2335}
+.technical :is(#dockTools,#viewer){display:none!important}
+@media(max-height:500px){#tech{left:auto;right:6px;transform:none;width:230px}#tech select{min-width:0}}

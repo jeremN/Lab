@@ -606,7 +606,7 @@ test('Les équipements restent locaux et les entrées inconnues sont écartées'
  assert.equal(p.heat,.76)
 })
 
-test('Les douze coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
+test('Les seize coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
  const {catalog,yards}=await import('../labs/sillage/architecture.js')
  assert.equal(catalog.frigate[1],80)
  assert.deepEqual(Object.keys(catalog).sort(),Object.keys(fleet).sort())
@@ -755,7 +755,7 @@ test('Flotte · la parade retourne une impulsion vers son émetteur',()=>{
 
 import {articulate,syncRig} from '../labs/sillage/mechanics.js'
 import {turbulence} from '../labs/sillage/front.js'
-test('Thermique · les douze cassettes se replient sans dérive, même après inversion',()=>{
+test('Thermique · les seize cassettes se replient sans dérive, même après inversion',()=>{
  for(const kind of Object.keys(fleet)){
   const data=ship([70,201,255],false,false,kind)
   const {points,rig}=data,base=points.slice()

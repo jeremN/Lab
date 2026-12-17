@@ -1087,9 +1087,102 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     panel(0,0,.42,.81,.21,.03,coal)
     for(const x of [-.27,0,.27])panel(x,0,.46,.18,.13,.02,lamp)
   }
-  const builders={modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
+  function generation(){
+    const heavyHull=kind==='cruiser',science=kind==='lab',supply=kind==='tender'
+    const span=({destroyer:.43,cruiser:.69,tender:.56,lab:.36})[kind]
+    const beam=heavyHull?.58:.29,r=heavyHull?.34:supply?.29:.24
+    loft(0,0,[[-1.42,.19,.17],[-1.15,beam,.27],[.57,beam*.81,.24],[1.51,beam*.41,.144]],coal)
+    for(const s of [-1,1]){
+      const y=s*span
+      drive(y,r*.84)
+      panel(-1,y*.5,0,.52,span*.59,.16,steel)
+      loft(y,0,[[-1.35,r*.77,r*.77],[-1.17,r,r],[-.65,r,r],[-.36,r*.58,r*.56]],shell)
+      for(const x of [-1.25,-.73])loft(y,0,[[x,r,r],[x+.053,r,r]],paint,1)
+      if(science){
+        panel(.36,y,0,.18,.54,.072,steel)
+        for(let j=0;j<3;j++){
+          const v=s*(.64+.35*j)
+          panel(.36,v,.09,.91,.16,.031,silver)
+          for(let k=-2;k<=2;k++)panel(.36+k*.17,v,.129,.15,.142,.012,[38,72,108])
+        }
+        loft(.18*s,.17,[[.68,.04,.04],[1.55,.032,.032]],bronze9,1)
+      }else if(supply){
+        for(let j=0;j<3;j++){
+          const x=-.23+j*.568
+          panel(x,y/2,0,.23,.33,.13,steel)
+          loft(y,0,[[x-.264,.108,.11],[x-.2,.257,.26],[x+.2,.257,.26],[x+.264,.108,.11]],shell,1)
+          for(const k of [-1,1])panel(x+k*.145,y,0,.041,.262,.264,paint)
+        }
+        panel(.29,y,.274,1.91,.042,.044,bronze9)
+        panel(.52,s*.91,0,.17,.42,.074,steel)
+        panel(.52,s*1.28,0,.29,.07,.131,shell)
+      }else{
+        const n=heavyHull?5:3
+        for(let j=0;j<n;j++){
+          const x=-.65+j*1.78/n,b=(heavyHull?.92:.52)-.054*j
+          plate(s,[[x,.06],[x+1.68/n,.08],[x+1.68/n,b-.09],[x+.11,b],[x,b-.03]],-.21,.49-j*.025,j===1?paint:shell)
+          panel(x+.15,s*(b-.14),.29-j*.025,.145,.096,.043,coal)
+          if(detail)for(let k=-1;k<=1;k++)panel(x+.15+k*.037,s*(b-.14),.34-j*.025,.019,.069,.012,silver)
+        }
+        const v=heavyHull?.41:.176
+        loft(s*v,0,[[.25,.134,.152],[1.21,.102,.136],[1.67,.074,.061]],steel)
+        for(let j=0;j<(heavyHull?3:1);j++){
+          const x=-.5+j*.644
+          panel(x,s*v,.324,.23,.105,.094,steel)
+          for(const k of [-1,1])loft(s*v+k*.05,.396,[[x,.027,.027],[x+.39,.022,.022]],coal,1)
+        }
+      }
+      if(detail)for(let j=0;j<6;j++){
+        panel(-1.22+j*.081,y+s*r,.04,.039,.037,.081,j===2?lamp:steel)
+        panel(-1.24+j*.075,y-s*r*.67,.214,.038,.03,.042,bronze9)
+      }
+    }
+    if(science)loft(0,0,[[.92,.17,.18],[1.2,.27,.25],[1.49,.18,.17],[1.63,.042,.04]],shell,1)
+    panel(-.28,0,.282,.59,.19,.103,shell)
+    panel(.01,0,.33,.042,.164,.038,lamp)
+  }
+  function shipWorks(){
+    // Paired slipway gantries frame a clear passage along the thrust axis.
+    for(const s of [-1,1]){
+      panel(0,s*.71,0,2.1,.135,.15,steel)
+      for(let j=-1;j<=1;j++){
+        panel(j*.91,s*.68,.31,.16,.17,.34,shell)
+        panel(j*.91,s*.45,.68,.18,.39,.065,paint)
+        panel(j*.91,s*.11,.61,.09,.08,.096,lamp)
+      }
+    }
+    panel(0,0,-.17,1.81,.82,.055,coal)
+  }
+  function battery(){
+    loft(0,0,[[-.62,.28,.21],[-.34,.62,.34],[.48,.61,.27]],steel)
+    for(const s of [-1,1])for(const y of [.15,.42]){
+      loft(y*s,.21,[[-.43,.106,.12],[.72,.106,.12],[1.21,.074,.074]],shell,1)
+      panel(.53,y*s,.335,.167,.094,.035,paint)
+    }
+  }
+  function refinery(){
+    for(const s of [-1,0,1]){
+      loft(s*.49,0,[[-.83,.08,.08],[-.67,.22,.22],[.66,.22,.22],[.83,.08,.08]],shell,1)
+      for(const x of [-.54,.54])panel(x,s*.49,.22,.111,.23,.041,paint)
+    }
+    panel(0,0,-.23,1.22,.7,.069,coal)
+  }
+  const bronze9=[196,132,67]
+  const builders={shipWorks,battery,refinery,destroyer:generation,cruiser:generation,tender:generation,lab:generation,modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   const industrial=['fork','cistern','carrier'].includes(kind)
   if(!industrial)builders[kind]()
+  if(detail&&catalog[kind]){
+    // Braced aerial and paired feeder lines, anchored above the aft spine.
+    for(const side of [-1,1]){
+      panel(-.77,side*.11,.306,.16,.056,.127,steel)
+      panel(-.77,side*.11,.464,.092,.044,.05,paint)
+      panel(-.77,side*.11,.585,.018,.012,.104,silver)
+      panel(-.77,side*.11,.695,.031,.023,.013,lamp)
+      for(const k of [-1,1]){
+        loft(side*.11+k*.022,.413,[[-.829,.009,.009],[-.74,.009,.009,.087],[-.65,.009,.009,-.092]],k<0?copper:coal,1)
+      }
+    }
+  }
   if(industrial||kind==='frigate'&&!heavy)
     structures(kind,detail,cinema,{panel,skin,loft,drive,shell,paint,steel,coal,silver,lamp})
   if(livery==='mantle'&&['frigate','flagship','corvette'].includes(kind)){

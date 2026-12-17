@@ -15,6 +15,10 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ destroyer:{size:1.04,hp:6,drive:1.14,span:.43},
+ cruiser:{size:1.36,hp:10,drive:.64,span:.69},
+ tender:{size:1.18,hp:7,drive:.89,span:.56},
+ lab:{size:.96,hp:5,drive:1.06,span:.36},
  fork:{size:1.04,hp:6,drive:.92,span:.59},
  cistern:{size:1.29,hp:9,drive:.62,span:.52},
  carrier:{size:1.26,hp:7,drive:.73,span:.68},
@@ -186,7 +190,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       if(speed*overlap<0){state.route?.impact(Math.abs(speed));if(trip&&Math.abs(speed)>4.5)strike(p,dx,dy);p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(fire&&p.cd<=0){
-      p.cd=p===player?.54/p.pulse:state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
+      p.cd=p===player?.54/p.pulse/(p.rate||1):state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
       if(p===player)p.heat=Math.min(1,p.heat+.105)
       const speed=p===player?24:p.side===1?19:15+level*2
       state.pulses.push({x:p.x,y:p.y,vx:Math.cos(p.a)*speed,vy:Math.sin(p.a)*speed,owner:p})

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sillage · Frontière</title><link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e3f7ff;background:#060d19;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models{pointer-events:none}
+header,aside,footer{position:fixed;border:1px solid #80d5ff44;background:#061423eF;border-radius:20px;padding:15px}
+header,footer{left:50%;transform:translateX(-50%);width:min(570px,96%);text-align:center}
+header{top:max(9px,env(safe-area-inset-top));padding:10px}
+nav,footer,.row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+footer{bottom:max(9px,env(safe-area-inset-bottom));justify-content:center;padding:8px}
+a,button,select{color:#c6efff;font:600 14px system-ui;text-decoration:none}
+button,select{background:#102a40;border:1px solid #68c3e544;border-radius:10px;padding:10px;cursor:pointer;min-width:0}
+button:active,.primary{background:#a2effc;color:#042236}button:disabled{opacity:.52}footer button{touch-action:none;flex:1}
+aside{right:4%;top:52%;transform:translateY(-46%);width:min(370px,93%);max-height:calc(100dvh - 106px);overflow:auto;scrollbar-width:thin}
+small,#signal{font:12px monospace;color:#ffd185}h1{margin:7px 0;font-size:26px}
+select,#launch{width:100%;margin:4px 0}p{line-height:1.4;margin:8px 0;color:#bbd1df}
+meter{width:100%;height:13px}#signal{margin-top:5px}#market{border-top:1px solid #4f6378;padding-top:10px;margin:9px auto}
+#build{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#build button{font-size:12px;padding:9px 3px}
+[hidden]{display:none}
+@media(max-width:740px){aside{right:50%;transform:translateX(50%);top:auto;bottom:2%;max-height:69dvh;padding:12px}h1{font-size:21px}}
+@media(max-height:500px){aside{max-height:calc(100dvh - 86px);top:auto;bottom:5px;transform:none;right:2%}header{top:3px;padding:4px}footer{bottom:3px;padding:4px}}
+</style>
+<canvas id="sky"></canvas><canvas id="models"></canvas>
+<header><nav><a href="index.html">‹ Sillage</a><b id="score"></b><button id="pause" hidden>Pause</button><a id="hangar" href="index.html#hangar">Hangar ↗</a></nav><div id="signal"></div></header>
+<aside id="port"><small id="day"></small><h1>Frontière</h1>
+<select id="zone" aria-label="Secteur"></select><div class="row"><span id="league"></span><span id="union"></span></div><meter id="control" max="100"></meter>
+<select id="side" aria-label="Faction"></select><select id="kind" aria-label="Coque"></select>
+<p id="info"></p><button id="launch" class="primary">Défendre le secteur</button>
+<div id="market" class="row"><span id="stock"></span><button id="buy"></button><button id="sell"></button></div>
+<div id="build"></div><p>Chantier +1 PV · Batterie d’interception accélérée · Raffinerie +2 lots par jour.</p>
+<details><summary>Ordres de vol</summary><p>Glisse pour accélérer. La proue suit la cible. Maintiens Missiles pour saturer la défense adverse. L’interception est automatique. Déclenche les leurres à moins de 9 unités. Détruis le rival en 90 secondes.</p><p>Flèches, espace pour tirer, L pour les leurres et Maj pour freiner. Remporte les trois secteurs à 100 % pour la même faction.</p></details></aside>
+<footer hidden id="controls"><button id="brake">Freiner</button><button id="decoy">Leurres</button><button id="fire" class="primary">Missiles</button></footer>
+<script type="module" src="frontiere.js"></script></html>
