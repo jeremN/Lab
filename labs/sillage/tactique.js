@@ -9,7 +9,7 @@ let quality='auto'
 try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
 const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
-try{renderer=theatre($('models'),small||quality==='eco')}catch(e){console.warn(e)}
+try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
 let mode=location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
 const controls={},keys=new Set()
 function beep(type){
@@ -44,7 +44,7 @@ function layout(){
   const u=(e.clientX*w/innerWidth-mx)/k,b=(e.clientY*h/innerHeight-my)/k
   return portrait?{x:cx+b,y:cy-u}:{x:cx+u,y:cy+b}
  }
- v={w,h,d,k,portrait,project,world}
+ v={w,h,d,k,portrait,project,world,preview}
  const backdrop=g.ark?'quasar':'dust'
  if($('sky').width!==w||$('sky').height!==h||$('sky').dataset.mode!==backdrop){
   $('sky').width=w;$('sky').height=h;$('sky').dataset.mode=backdrop;cosmos($('sky'),!!g.ark)
@@ -55,7 +55,7 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 11.0'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 11.1'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Glisse pour pousser, touche une cible pour la verrouiller. Les tourelles tirent seules.'
@@ -182,9 +182,17 @@ function effects(e){
   const blue=e.type==='pulse',color=blue?'#3385ff':'#ff922f',size=r*(.3+2.6*(1-exp(-t*3)))
   if(t<.68)halo(c,0,0,r*(2+t*7),color,1-t/.68)
   c.globalAlpha=max(0,1-t/2)
-  for(let i=0;i<94;i++){
-   const a=i*2.4,f=size*(.87+.11*sin(i*31+5*t)),v=f*(.64+.31*sin(i*2))
-   line(c,cos(a)*v,sin(a)*v,cos(a+.05)*f,sin(a+.05)*f,blue?'#61acffb0':'#ffb25d91',.22)
+  // The shock front breaks up into expanding, independently fading lobes.
+  if(t<2){
+   c.globalAlpha=max(0,1-t/2)*.73
+   const count=small?32:60
+   for(let i=0;i<count;i++){
+    const a=2*PI*i/count+.06*sin(i*31+t*3),f=size*(.87+.13*sin(i*31+2*t))
+    const x=cos(a)*f,y=sin(a)*f
+    halo(c,x,y,size*(.21+.068*cos(i*7)),blue?'#2864ff':'#fa5c19',.87)
+    halo(c,x,y,size*.115,blue?'#84ccff':'#ffce60',.6)
+    if(i%2===0)line(c,x*.73,y*.73,x,y,blue?'#7fcaff99':'#ffd78b99',.13)
+   }
   }
   if(!blue){
    c.globalCompositeOperation='source-over';c.globalAlpha=max(0,min(1,7-t))
@@ -228,7 +236,7 @@ function draw(){
  const [x,y]=project({x:0,y:0})
  c.save();c.translate(x,y);if(portrait)c.rotate(PI/2);c.scale(k,k)
  if(state==='edit'){c.strokeStyle='#98edff';c.lineWidth=.2;c.strokeRect(0,0,100,60)}
- for(const q of g.rocks)if(q.hp){
+ for(const q of g.rocks)if(q.hp&&!v.preview){
   c.save();c.translate(q.x,q.y);c.rotate(2.42)
   const l=q.r*7,shade=c.createLinearGradient(0,0,l,0)
   shade.addColorStop(0,'#1109196b');shade.addColorStop(1,'#10092100')
@@ -242,7 +250,7 @@ function draw(){
   if(!renderer){c.fillStyle='#513744';c.beginPath();c.arc(q.x,q.y,q.r,0,PI*2);c.fill()}
   if(g.focus===q)arc(q.x,q.y,q.r+.7,0,PI*2,'#ffdc76',.19)
  }
- for(const q of g.ships)if(q.hp){
+ for(const q of g.ships)if(q.hp&&(!v.preview||q.ark)){
   c.save();c.translate(q.x,q.y);c.rotate(q.a)
   const l=q.ark?14:q.r*1.5
   if(!renderer){c.fillStyle=q.id>0?'#c45342':'#77b1bc';c.fillRect(-l,-q.r*.65,2*l,q.r*1.3)}

@@ -1,11 +1,12 @@
+import {finish,atmosphere} from './radiance.js'
 import {ship,rock,random} from './render.js'
 const T=window.THREE
 const {cos,sin,PI}=Math
 // All dimensions are local to the central truss. Each drum turns on its own bearing.
-function arkModel(){
+function arkModel(shadows){
  const root=new T.Group(),rand=random(466),drums=[],sections=[]
  const alloy=0xbfc6cc,base=0x343a43,iron=0x727888,oxide=0x923b26
- const mat=new T.MeshStandardMaterial({metalness:.22,roughness:.5})
+ const mat=finish(new T.MeshStandardMaterial({metalness:.22,roughness:.5}))
  function batch(parent,build){
   const blocks=[],o=new T.Object3D()
   build((c,x,y,z,w,h,d,a=0,b=0)=>{
@@ -14,7 +15,7 @@ function arkModel(){
   })
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,blocks.length)
   blocks.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
-  parent.add(mesh)
+  mesh.castShadow=mesh.receiveShadow=shadows;parent.add(mesh)
  }
  for(let i=0;i<3;i++){const group=new T.Group();sections.push(group);root.add(group)}
  batch(root,box=>{
@@ -62,7 +63,7 @@ function arkModel(){
    for(let j=0;j<32;j++){
     const f=j/32,x=1.2+f*13,r=1.37+2.86*f
     if(j<5&&i%7===0)continue
-    box(j===31||j%9===0?iron:rand()<.035?oxide:alloy,x,r*cos(a),r*sin(a),.404,.26,r*.151,a,-.21)
+    box(j===31||j%9===0?iron:rand()<.035?oxide:alloy,x,r*cos(a),r*sin(a),.404,.26,r*.151,a)
     if(rand()<.43)box(rand()<.4?base:iron,x,(r+.15)*cos(a),(r+.15)*sin(a),.12,.05,.083,a)
    }
   }
@@ -73,6 +74,17 @@ function arkModel(){
     box(alloy,3+i*.424,s*1.83,1.9,.406,.16,.24)
    }
    box(iron,9,s*.95,2.31,7,.54,.36)
+   box(base,9,s*.95,2.51,7.2,.43,.09)
+   for(let j=0;j<52;j++){
+    const x=5.5+j*.135
+    box(j%7?iron:alloy,x,s*.95,2.58,.082,.39,.09)
+    if(j%7===0)box(0xffc674,x,s*1.2,2.55,.09,.07,.07)
+   }
+   for(let i=0;i<32;i++){
+    const x=1.2+i*.40625,r=1.37+i*.089
+    box(i%8?iron:base,x,s*.863*r,.5*r,.406,.3,.2)
+    box(alloy,x,s*.863*r,.5*r+.13,.401,.19,.09)
+   }
   }
  })
  root.rotation.set(-.58,.27,.12)
@@ -94,17 +106,26 @@ function geometry({points,faces}){
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
  return g
 }
-export function theatre(canvas,small){
+export function theatre(canvas,small,quality){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!small})
+ const fog=atmosphere(renderer,small,quality)
+ const shadows=!small&&quality!=='eco'
+ renderer.shadowMap.enabled=shadows
+ renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,500)
  camera.position.z=200
  const sun=new T.DirectionalLight(0xffdece,3.6),rim=new T.DirectionalLight(0x6ab7ff,1.15)
+ sun.castShadow=shadows
+ sun.shadow.mapSize.set(quality==='film'?2048:1024,quality==='film'?2048:1024)
+ Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:140})
+ sun.shadow.normalBias=.043;sun.shadow.bias=-.0002
+ scene.add(sun.target)
  sun.position.set(6,5,4);rim.position.set(-5,-2,1)
  scene.add(sun,rim,new T.HemisphereLight(0xc9d7ff,0xcb6847,.68))
  const lights=Array.from({length:small?2:4},()=>{const l=new T.PointLight(0xff9836,0,26,1);scene.add(l);return l})
- const models=new Map(),assets=new Map(),ark=arkModel()
- const skin=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide})
- const basalt=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98})
+ const models=new Map(),assets=new Map(),ark=arkModel(shadows)
+ const skin=finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide}))
+ const basalt=finish(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98}),true)
  const barrel=new T.BoxGeometry(1.7,.19,.19),metal=new T.MeshStandardMaterial({color:0xb8c9cd})
  function mesh(q,id){
   const node=new T.Group();scene.add(node)
@@ -113,7 +134,7 @@ export function theatre(canvas,small){
    const key=q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette'
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
-   body.scale.setScalar(q.stone?q.r:q.r*1.23);node.add(body)
+   body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
    if(!q.stone)for(const gun of q.guns){
     const mount=new T.Group()
     mount.position.set(0,-gun.side*q.r*.65,q.r*.51)
@@ -127,7 +148,14 @@ export function theatre(canvas,small){
  }
  return function render(g,v,t){
   const {w,h,k,project,portrait}=v
-  sun.intensity=g.ark?4.7:3.6
+  sun.intensity=g.ark?3.65+g.flux*.85:3.65
+  sun.color.set(g.ark?0xf9faff:0xffd0b4)
+  const [sx,sy]=project(g.ark||g.p)
+  sun.target.position.set((sx-w/2)/k,(h/2-sy)/k,0)
+  sun.position.copy(sun.target.position)
+  sun.position.x+=g.ark?Math.max(-55,Math.min(55,(.29*w-sx)/k)):42
+  sun.position.y+=g.ark?Math.max(14,(sy-.205*h)/k):38
+  sun.position.z=32
   rim.intensity=g.ark?2:1.15
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
@@ -137,7 +165,7 @@ export function theatre(canvas,small){
   items.forEach((q,i)=>{
    if(!models.has(q))models.set(q,mesh(q,i))
    const node=models.get(q),[x,y]=project(q)
-   node.visible=q.hp>0
+   node.visible=q.hp>0&&(!v.preview||!!q.ark)
    node.position.set((x-w/2)/k,(h/2-y)/k,0)
    const a=portrait?-PI/2:0
    if(q.ark){node.rotation.z=a;ark.update(t,q.parts)}
@@ -156,6 +184,9 @@ export function theatre(canvas,small){
    l.color.set(e.type==='pulse'?0x409aff:0xff9a41)
    l.intensity=(1-(g.time-e.start)/.42)*e.size*46
   })
+  fog(g,v,t,burst)
+  renderer.autoClear=quality==='eco'||!renderer.capabilities.isWebGL2
   renderer.render(scene,camera)
+  renderer.autoClear=true
  }
 }

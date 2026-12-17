@@ -32,9 +32,9 @@ export function cosmos(canvas,escort){
    const z=abs(v-.205),dx=(i-W*.29)/H
    const beam=exp(-pow((dx+.041*n*z)/(.004+.23*z),2))*(.8+n)*exp(-z*2)
    const filaments=beam*(.74+.26*sin(dx*240+58*n+z*33+2*sin(z*45+5*n)))+beam*beam*.72
-   pix[k]=6+grain+dust*25+filaments*178
-   pix[k+1]=8+grain+dust*26+filaments*108
-   pix[k+2]=14+grain+dust*37+filaments*59
+   pix[k]=6+grain+dust*25+filaments*139
+   pix[k+1]=8+grain+dust*26+filaments*93
+   pix[k+2]=14+grain+dust*37+filaments*57
   }else{
    const edge=u+.51*v+warp*.028
    const arc=exp(-pow((edge-1.08)*11,2))*(.66+n*.67)
@@ -74,11 +74,13 @@ export function cosmos(canvas,escort){
 export function jets(c,w,h,t,flux){
  c.save();c.translate(w*.29,h*.205);c.scale(h,h)
  c.globalCompositeOperation='lighter'
- for(let i=0;i<85;i++){
+ for(let i=0;i<112;i++){
   const z=(t*(.09+i%5*.03)+i*.073)% .77
   const x=(sin(40*i)+.19*sin(z*45+i))*(.003+z*.14)
   const a=i%2?-1:1
-  line(c,x*.79,a*z*.83,x,a*z,'#ffd7a52e',.0011)
+  c.beginPath();c.moveTo(x*.79,a*z*.83)
+  c.quadraticCurveTo(x*.91+z*.019*sin(i+t),a*z*.91,x,a*z)
+  c.strokeStyle='#ffdbab3e';c.lineWidth=.00082;c.stroke()
  }
  for(let i=0;i<48;i++){
   const r=.014+.0024*i,a=i*2.7+t*.71/(r+.07)

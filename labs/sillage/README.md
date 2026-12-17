@@ -1,6 +1,12 @@
-# Sillage 11.0 · Batailles tactiques
+# Sillage 11.1 · Lumière et matière
 
-[Le dernier rempart](./tactique.html) · [L’Exode](./tactique.html#exode) · [Captures des deux missions](./batailles11.webp)
+[Le dernier rempart](./tactique.html) · [L’Exode](./tactique.html#exode) · [Captures des deux missions](./batailles111.webp)
+
+Dans les deux missions tactiques, le rendu WebGL 2 échantillonne un volume de bruit en trois dimensions pour animer la poussière et les jets du quasar. Les détonations éclairent le gaz environnant. Les aspérités des astéroïdes, les joints et les variations de rugosité suivent les surfaces pendant la rotation. La lumière sur les anneaux change avec la position de l’arche et le flux du quasar.
+
+Le profil graphique de Sillage règle aussi les batailles. Le mode Économie garde le fond procédural et les filaments sans calcul de volume. Sur les appareils tactiles à pointeur grossier ou à mémoire limitée, le volume utilise sept échantillons par rayon et une résolution maximale de 280 pixels sur le grand côté. Sur ordinateur, le profil Ultra monte à dix-huit échantillons et 900 pixels pour le volume. Les modèles et les commandes gardent leur propre résolution. Les ombres portées en 3D sont réservées aux profils ordinateur hors Économie.
+
+## 11.0 · Batailles tactiques
 
 Depuis l’accueil de Sillage, ouvre **Tactique**. Les deux scénarios se jouent en solo et sont disponibles dès le départ. Ils utilisent leur propre simulation et laissent les sauvegardes de Frontière intactes.
 
