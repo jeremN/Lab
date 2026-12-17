@@ -133,11 +133,34 @@ $('free').onclick=()=>{
  }
  if(best){[p.x,p.y]=best;p.v=0;goal=null;trail=[];report('Remorquage en eau libre')}
 }
-function aim(e){const q=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight];if(ashore||!fleet.place(q))goal=q;else canvas.releasePointerCapture(e.pointerId)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)}
-canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
-onkeydown=e=>{if(e.key==="Escape"&&filming)film(false);keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
-onkeyup=e=>keys.delete(e.key);onblur=()=>keys.clear()
+// A tap sets a waypoint. A held pointer steers relative to the moving boat.
+let helm=null
+function pointAt(e){
+ return voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight]
+}
+canvas.onpointerdown=e=>{
+ if(helm||!e.isPrimary||e.button!==0)return
+ const q=pointAt(e)
+ if(!ashore&&fleet.place(q))return
+ canvas.setPointerCapture(e.pointerId)
+ helm={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,start:e.timeStamp,drag:false}
+ goal=q
+}
+canvas.onpointermove=e=>{
+ if(e.pointerId!==helm?.id)return
+ if(hypot(e.clientX-helm.startX,e.clientY-helm.startY)>7)helm.drag=true
+ helm.x=e.clientX;helm.y=e.clientY
+ goal=pointAt(e)
+}
+function releaseHelm(e){
+ if(!helm||e&&e.pointerId!==helm.id)return
+ if(!e||e.type!=='pointerup'||!ashore&&(helm.drag||e.timeStamp-helm.start>260))goal=null
+ helm=null
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=releaseHelm
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHelm()})
+onkeydown=e=>{if(e.key==="Escape"&&filming)film(false);keys.add(e.key);if(e.key.startsWith('Arrow')){releaseHelm();goal=null}}
+onkeyup=e=>keys.delete(e.key);onblur=()=>{releaseHelm();keys.clear()}
 $('sail').onclick=()=>{full=!full;$('sail').textContent=full?'Réduire la voile':'Hisser la voile'}
 function report(text){message=text;until=t+3}
 $('breeze').onclick=()=>$('quay').click()
@@ -186,6 +209,9 @@ $('build').onclick=()=>{if(level<5&&coin>=level*4){coin-=level*4;level++;save();
 function simulate(dt){
  t+=dt
  const x=+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=+keys.has('ArrowDown')-keys.has('ArrowUp')
+ if(helm&&!ashore)goal=pointAt({clientX:helm.x,clientY:helm.y})
+ // Retire the waypoint before inertia and currents carry the ship past it.
+ if(goal&&!ashore&&hypot(goal[0]-p.x,goal[1]-p.y)<=5)goal=null
  const steering=x||y?[x,y]:goal&&[goal[0]-p.x,goal[1]-p.y]
  if(ashore)return walk(dt,steering)
  if(steering){
@@ -213,7 +239,9 @@ function simulate(dt){
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
- const drive=steering&&(x||y||hypot(...steering)>5)?rigs[rig].speed*efficiency*(full?1:.48):0
+ const cruising=rigs[rig].speed*efficiency*(full?1:.48)
+ // Ease off on the final approach to a tap, especially with a fast following wind.
+ const drive=!steering?0:helm||x||y?cruising:min(cruising,1.3*hypot(...steering))
  const mass=1+p.load*.07+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
@@ -266,7 +294,7 @@ function simulate(dt){
  trail=trail.filter(q=>t-q.t<6)
  $('stock').textContent=p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
  const inGate=Math.abs(p.x-1420)<68&&Math.abs(p.y-335)<115
- $('guide').textContent=grounded?'Échoué · Attends le flot ou dégage la coque':t<until?message:warning?warning:inGate?'Passe · '+(draft()>.303?'Contourne les îles':draft()>tide()+.143?'Attends la marée':'Chenal ouvert')+' · '+round(100*clearance(p.x,p.y))+' cm sous la quille':storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
+ $('guide').textContent=grounded?'Échoué · Attends le flot ou dégage la coque':t<until?message:warning?warning:inGate?'Passe · '+(draft()>.303?'Contourne les îles':draft()>tide()+.143?'Attends la marée':'Chenal ouvert')+' · '+round(100*clearance(p.x,p.y))+' cm sous la quille':storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche pour viser · Maintiens pour barrer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
@@ -413,7 +441,7 @@ if(ocean){
    }
    if(!ashore)return report('Approche à moins de 70 m du rivage')
   }
-  goal=null;trail=[]
+  releaseHelm();goal=null;trail=[]
   $('ashore').textContent=ashore?'Remonter à bord':'Débarquer'
   $('sail').hidden=!!ashore;$('free').hidden=!!ashore||!grounded
   $('quay').disabled=$('breeze').disabled=$('chart').disabled=!!ashore

@@ -33,9 +33,9 @@ with sync_playwright() as p:
     t.tap('#sail')
     assert t.evaluate('!full')
     t.evaluate("goal=[210,176];for(let i=0;i<130;i++)simulate(.04)")
-    assert t.evaluate('p.load>0')
-    t.evaluate("goal=home;for(let i=0;i<190;i++)simulate(.04)")
-    assert t.evaluate('coin>0')
+    assert t.evaluate('p.load>0'),t.evaluate('({p,goal,helm,t,crate:crates[0]})')
+    t.evaluate("goal=home;for(let i=0;i<300&&p.load;i++)simulate(.04)")
+    assert t.evaluate('coin>0'),t.evaluate('({p,goal,helm,t,grounded})')
     t.tap('#quay')
     for rig in ['sloop','brig','galleon']:
         t.select_option('#boat',rig)
@@ -82,6 +82,30 @@ with sync_playwright() as p:
     t.evaluate("document.querySelector('#yard button').click();fleet.place([95,200]);save()")
     t.reload()
     assert t.evaluate('trip.log.raids&&trip.log.wins===1&&trip.log.docks.length===1&&p.x>1000&&p.y>600')
+    t.goto('about:blank')
+    t.goto(url+'labs/havres/index.html#large')
+    t.wait_for_selector('#ashore:visible')
+    # A passing ship must not turn back toward an expired waypoint.
+    assert t.evaluate('''()=>{
+        const before={...p}
+        p.a=0;p.v=32;goal=[p.x+4,p.y]
+        for(let i=0;i<60;i++)simulate(.04)
+        const ok=!goal&&p.a===0&&p.x>before.x+5
+        Object.assign(p,before)
+        return ok
+    }''')
+    cdp=t.context.new_cdp_session(t)
+    for end in ['touchEnd','touchCancel']:
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=200,y=410)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchMove',touchPoints=[dict(x=330,y=420)]))
+        t.wait_for_function('helm?.drag&&goal[0]>p.x')
+        cdp.send('Input.dispatchTouchEvent',dict(type=end,touchPoints=[]))
+        t.wait_for_function('!helm&&!goal')
+        assert t.evaluate('''()=>{
+            const angle=p.a
+            for(let i=0;i<30;i++)simulate(.04)
+            return p.a===angle
+        }''')
     t.goto(url+'labs/sillage/index.html#atlas')
     t.wait_for_selector('#map[open]')
     assert t.locator('#starChart button').count()==14

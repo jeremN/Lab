@@ -4,6 +4,7 @@
 
 La carte de 3 456 × 1 344 comprend les dix anciens ports et trois nouvelles escales, avec des îles générées selon la graine. Deux navires t’escortent au départ. Pour un siège, active les équipages ennemis dans **Mon port** et approche un port rival à moins de 44 m. La garnison reçoit un appui côtier. Les combats restent facultatifs.
 
+- **Navigation** · Touche brièvement la mer pour viser un point. Maintiens ou glisse pour barrer. Au relâchement, le navire garde son orientation et ralentit sous l’effet de son inertie et des courants.
 - **Débarquer** fonctionne à moins de 70 m de la terre, hors combat. Touche le sol ou utilise les flèches. L’exploration de l’intérieur rapporte trois écus par île. Le trafic maritime reste en pause pendant la marche.
 - **Mon port** permet d’acheter un lot d’étoffes puis de le revendre dans un autre port à moins de 35 m. Stock, pavillon, distance et renommée influencent le prix.
 - Place un ponton et un entrepôt à moins de 48 m l’un de l’autre pour ouvrir un port franc. Livre tes étoffes au ponton. Une batterie côtière tire sur les rivaux à moins de 93 m.
