@@ -6,7 +6,10 @@ root=Path(__file__).resolve().parents[1]
 url='http://localhost/'
 def serve(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
-    if path.is_file():
+    if path.name=='tactique.js':
+        route.fulfill(content_type='application/javascript',
+                      body=path.read_text()+'\nwindow.pilot=()=>g.p;')
+    elif path.is_file():
         route.fulfill(path=path)
     else:
         route.fulfill(status=404)
@@ -28,6 +31,9 @@ with sync_playwright() as p:
     assert t.evaluate("!!document.querySelector('#models').getContext('webgl2')")
     t.screenshot(path='/tmp/rem11.png')
     t.tap('#start')
+    # A tap in empty space should steer the flagship.
+    t.touchscreen.tap(480,330)
+    t.wait_for_function('pilot().x<70')
     t.tap('#fire')
     t.keyboard.down('ArrowLeft')
     t.wait_for_timeout(200)
@@ -49,6 +55,18 @@ with sync_playwright() as p:
     t.set_viewport_size({'width':390,'height':844})
     t.wait_for_timeout(450)
     t.screenshot(path='/tmp/phone11.png')
+    # Both events fall within a single frame on a slow phone.
+    t.evaluate('''()=>{
+        const hud=document.querySelector('#hud')
+        hud.setPointerCapture=()=>{}
+        for(const [type,x] of [['pointerdown',160],['pointerup',230]]){
+            hud.dispatchEvent(new PointerEvent(type,{pointerId:8,clientX:x,clientY:440}))
+        }
+        delete hud.setPointerCapture
+    }''')
+    t.wait_for_function('pilot().vy < -1')
+    t.tap('#thrust')
+    t.wait_for_function('pilot().vx > 1')
     t.tap('#pause')
     t.tap('#edit')
     t.touchscreen.tap(195,422)

@@ -13,6 +13,7 @@ try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){consol
 let tracked=null,free=false,scale=1,panX=50,panY=30
 let mode=location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
 const controls={},keys=new Set()
+let waypoint=null,impulse=null
 function beep(type){
  if(!audio||!sound||audio.state!=='running')return
  const deep=type==='break'||type==='pulse',duration=deep?.85:.11,t=audio.currentTime
@@ -29,7 +30,7 @@ $('sound').onclick=()=>{
  $('sound').textContent=sound?'Son on':'Son off'
 }
 function clear(){
- stick=null;keys.clear()
+ stick=null;waypoint=null;impulse=null;keys.clear()
  for(const key in controls)delete controls[key]
 }
 function layout(){
@@ -60,7 +61,7 @@ function change(next){
  $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 12.0'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
- $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Glisse pour pousser, touche une cible pour la verrouiller. Les tourelles tirent seules.'
+ $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Les tourelles tirent seules.'
  $('start').textContent=next==='pause'?'Reprendre':next==='end'?'Rejouer':'Engager'
  $('switch').textContent=g.ark?'Le rempart':'L’Exode'
  $('crew').hidden=next!=='pause'
@@ -118,9 +119,13 @@ $('repair').onclick=()=>g.patch()
 $('help').onclick=()=>controls.reserve=true
 $('fire').onclick=()=>controls.salvo=true
 $('auto').onclick=()=>g.p.manual=false
-for(const [id,key] of [['left','left'],['right','right'],['stop','brake']]){
+for(const [id,key] of [['left','left'],['right','right'],['stop','brake'],['thrust','forward']]){
  const el=$(id)
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);controls[key]=true}
+ el.onpointerdown=e=>{
+  el.setPointerCapture(e.pointerId);controls[key]=true
+  if(key==='forward'||key==='brake'){waypoint=null;impulse=null}
+  if(key==='forward')impulse={forward:true,left:.25}
+ }
  el.onlostpointercapture=()=>controls[key]=false
 }
 function editMap(map){
@@ -149,7 +154,7 @@ canvas.onpointerdown=e=>{
  if(state==='edit')return place(v.world(e))
  if(state!=='play'||stick)return
  canvas.setPointerCapture(e.pointerId)
- stick={cx:panX,cy:panY,id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
+ stick={held:0,cx:panX,cy:panY,id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
 }
 canvas.onpointermove=e=>{
  if(stick?.id!==e.pointerId)return
@@ -163,6 +168,7 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=e=>{
  if(stick?.id!==e.pointerId)return
+ stick.u=e.clientX-stick.x;stick.b=e.clientY-stick.y
  if(hypot(stick.u,stick.b)<7){
   const a=v.world(e)
   if(g.wing){
@@ -176,10 +182,18 @@ canvas.onpointerup=e=>{
    g.wing.command(a)
   }
   g.focus=[...g.ships.filter(o=>o.id>0),...g.rocks].find(q=>q.hp&&distance(q,a)<max(q.r+2,18*v.d/v.k))
+  if(!g.wing&&!g.focus){
+   waypoint={x:min(96,max(4,a.x)),y:min(56,max(4,a.y))}
+   impulse=null
+  }
+ }else if(!free){
+  // A short swipe can start and end between two rendered frames.
+  waypoint=null
+  impulse={u:stick.u,b:stick.b,left:max(0,.25-stick.held)}
  }
  stick=null
 }
-canvas.onlostpointercapture=()=>stick=null
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null}
 addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat&&['play','pause'].includes(state))return change(state==='pause'?'play':'pause')
  if(state!=='play'||e.target.tagName==='SELECT')return
@@ -196,14 +210,32 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pagehide',()=>audio?.suspend())
 addEventListener('resize',layout)
 function advance(dt){
- let u=free?0:stick?.u||0,b=free?0:stick?.b||0
- u+=50*(keys.has('ArrowRight')-keys.has('ArrowLeft'));b+=50*(keys.has('ArrowDown')-keys.has('ArrowUp'))
+ const dragging=!free&&stick&&hypot(stick.u,stick.b)>=7
+ let u=50*(keys.has('ArrowRight')-keys.has('ArrowLeft')),b=50*(keys.has('ArrowDown')-keys.has('ArrowUp'))
+ if(dragging||u||b||controls.brake){waypoint=null;impulse=null}
+ if(dragging){u+=stick.u;b+=stick.b}
+ else if(impulse?.left>0&&!impulse.forward){u=impulse.u;b=impulse.b}
  const n=max(48,hypot(u,b))
  controls.x=(v.portrait?b:u)/n;controls.y=(v.portrait?-u:b)/n
+ const p=g.p
+ if(controls.forward||impulse?.forward&&impulse.left>0){
+  controls.x=cos(p.a);controls.y=sin(p.a)
+ }else if(waypoint){
+  const dx=waypoint.x-p.x,dy=waypoint.y-p.y,d=hypot(dx,dy)
+  const speed=min(12,Math.sqrt(12*d),2*d)
+  const ax=dx*speed/max(.01,d)-p.vx,ay=dy*speed/max(.01,d)-p.vy
+  const gain=max(2,hypot(ax,ay))
+  controls.x=ax/gain;controls.y=ay/gain
+  if(d<.3&&hypot(p.vx,p.vy)<.35){waypoint=null;p.vx=p.vy=0;controls.x=controls.y=0}
+ }
  controls.turn=Number(!!controls.right)-Number(!!controls.left)
  accumulator+=dt
  if(accumulator<1/60)return
- while(accumulator>=1/60){g.step(1/60,controls);accumulator-=1/60}
+ while(accumulator>=1/60){
+  g.step(1/60,controls);accumulator-=1/60
+  if(dragging)stick.held+=1/60
+  if(impulse)impulse.left-=1/60
+ }
  controls.reserve=controls.salvo=false
  for(const e of g.events)if(!e.played){
   e.played=true
@@ -279,6 +311,10 @@ function draw(){
  if(g.ark)jets(c,w,h,clock,g.flux)
  const [x,y]=project({x:0,y:0})
  c.save();c.translate(x,y);if(portrait)c.rotate(PI/2);c.scale(k,k)
+ if(waypoint){
+  arc(waypoint.x,waypoint.y,1.3,0,PI*2,'#83ffad',.16)
+  line(c,g.p.x,g.p.y,waypoint.x,waypoint.y,'#83ffad88',.09)
+ }
  if(state==='edit'){c.strokeStyle='#98edff';c.lineWidth=.2;c.strokeRect(0,0,100,60)}
  for(const q of g.rocks)if(q.hp&&!v.preview){
   c.save();c.translate(q.x,q.y);c.rotate(2.42)

@@ -2,7 +2,7 @@
 
 [Défendre la station](tactique.html#orbite) · [Aperçu](nacre.webp)
 
-Depuis **Tactique**, choisis **Orbite**. Garde le cuirassé et la station en vie pendant trois vagues. Glisse pour piloter. Touche les alliés pour composer le groupe, puis une destination pour le déplacer. Le bouton de formation rappelle la sélection en escorte. Une attaque ciblée permet l’abordage à moins de 10 unités si la coque ennemie passe sous 35 %.
+Depuis **Tactique**, choisis **Orbite**. Garde le cuirassé et la station en vie pendant trois vagues. Glisse pour piloter ton cuirassé ou maintiens **Poussée** pour avancer dans la direction de sa proue. Touche les alliés pour composer le groupe, puis une destination pour le déplacer. Le bouton de formation rappelle la sélection en escorte. Une attaque ciblée permet l’abordage à moins de 10 unités si la coque ennemie passe sous 35 %.
 
 Le porte-vaisseaux lance quatre chasseurs. Rappelle les survivants avant de les redéployer. Envoie une escorte vers une épave orange pour récupérer quatre alliages. Au chantier, trois alliages suffisent pour une corvette, une batterie ou un module de réparation qui agit dans un rayon de 17 unités.
 
@@ -22,7 +22,7 @@ Depuis l’accueil de Sillage, ouvre **Tactique**. Les deux scénarios se jouent
 
 ### Le dernier rempart
 
-Le cuirassé Zénith commence à 72 % de coque face à deux frégates. Glisse pour accélérer, relâche pour conserver ta vitesse et maintiens **Frein** pour ralentir. Sur ordinateur, les flèches pilotent aussi la translation. Touche une frégate ou un astéroïde pour le cibler. Touche le vide pour reprendre la sélection automatique.
+Le cuirassé Zénith commence à 72 % de coque face à deux frégates. Dans Le dernier rempart et L’Exode, touche une zone vide pour rejoindre un point en ligne droite. Glisse pour reprendre le contrôle et accélérer, relâche pour conserver ta vitesse et maintiens **Frein** pour ralentir. Sur ordinateur, les flèches pilotent aussi la translation. Touche une frégate ou un astéroïde pour le cibler. Touche le vide pour reprendre la sélection automatique.
 
 Les tourelles tirent indépendamment et anticipent la trajectoire de la cible. La proue s’aligne automatiquement. Maintiens **Gauche** ou **Droite** pour imposer un cap, puis touche **Auto** pour rétablir l’alignement. Les limites orangées encadrent l’angle mort arrière. Un astéroïde peut arrêter une salve, puis éclater sous les tirs.
 
