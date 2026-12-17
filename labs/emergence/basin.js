@@ -1,5 +1,7 @@
 import "./harvest.js"
-export const W=32,H=21,N=W*H
+import {settle,waters,societies} from './nations.js'
+export const large=new URLSearchParams(globalThis.location?.search||new URL(import.meta.url).search).has('continent')
+export const W=large?64:32,H=large?42:21,N=W*H
 export const names=['Brins','Sauteurs','Fauves'],methods=['Irrigation','Compost','Semis dense','Paillage']
 export const climates=['Vallée tempérée','Delta humide','Hauts plateaux']
 const {min,max,abs,round,floor,sin,cos}=Math
@@ -37,13 +39,14 @@ export function create(seed=247,climate=0,practice=[]){
   const a=w.cells[w.home+y*W+x]
   if(!a.river)Object.assign(a,{land:y===-1?'field':x===0&&y===0?'school':'house',tree:false,id:[-1,-1,-1]})
  }
+ if(large)settle(w,W,H)
  log(w,'Fondation du village · 12 habitants')
  census(w)
  return w
 }
 export function intervene(w,i,tool){
  const a=w.cells[i]
- if(!a||a.river||['school','house','field'].includes(a.land))return 'Parcelle occupée'
+ if(!a||a.river||['site','school','house','field'].includes(a.land))return 'Parcelle occupée'
  if(tool==='plant'&&!a.tree&&!a.land&&w.wood>=1&&!a.fire){
   a.tree=true;w.wood--
  }else if(tool==='cut'&&a.tree){
@@ -106,7 +109,7 @@ function ecology(w){
  const {lines,cells}=w
  w.moves=0
  const losses={}
- w.motion={}
+ w.motion=Object.fromEntries((w.herds||[]).map(([i,j])=>[3*j+1,i]))
  function remove(a,k,reason){
   losses[a.id[k]]=reason
   a.id[k]=-1
@@ -159,6 +162,7 @@ function village(w,q){
   if(!w.people)log(w,'Village abandonné après des récoltes insuffisantes')
   else if(w.people%3===0)log(w,'Disette · '+w.people+' habitants')
  }else if(w.food>44&&q===0&&w.people<40){
+  if(w.towns){if(w.people<w.towns[0].homes*3){w.people++;w.food-=6}return}
   const built=w.cells.filter(a=>a.land==='house').length
   if(w.people>=built*3){
    if(w.wood<4)return
@@ -190,5 +194,9 @@ function census(w){
 }
 export function advance(w){
  const q=w.turn++%4
- weather(w,q);ecology(w);village(w,q);census(w)
+ weather(w,q)
+ if(w.towns)waters(w,W,H)
+ ecology(w);village(w,q)
+ if(w.towns)societies(w,W)
+ census(w)
 }

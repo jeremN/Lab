@@ -23,14 +23,22 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 [hidden]{display:none!important}
 @media(max-width:540px),(max-height:520px){button,a,select{font-size:12px;padding:10px 8px}#brief{padding:14px}#name,#status{font-size:11px;letter-spacing:0}footer{gap:4px}footer button,footer select{flex:auto;min-width:0;padding:11px 5px}#brief button{padding:10px 6px}}
 @media(max-height:520px){#brief{left:auto;right:2%;transform:none;width:47%;max-height:79dvh}footer div{width:auto}#status{top:48px}}
+#fleet{position:fixed;left:8px;top:102px;display:grid;gap:4px;width:126px}
+#fleet button,#fleet select{padding:9px 5px;font-size:12px}
+#fleet[hidden]{display:none}
+@media(max-width:700px),(max-height:520px){#fleet{left:2%;top:91px;width:96%;display:flex;flex-wrap:wrap;justify-content:center}#fleet button,#fleet select{width:auto;padding:6px;font-size:11px}}
 </style>
 <canvas id="sky"></canvas><canvas id="models"></canvas><canvas id="hud"></canvas>
-<header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 11.1</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
+<header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 12.0</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
 <div id="status" hidden></div>
 <section id="brief"><small id="tag"></small><h1 id="title">Préparation du secteur…</h1><p id="desc"></p>
 <label id="crew" hidden>Équipage <select id="duty"><option>Réparations</option><option>Artillerie</option><option>Défense</option></select></label>
-<nav><button class="primary" id="start" disabled>Engager</button><button id="switch">L’Exode</button><button hidden id="restart">Rejouer</button><button id="edit">Éditeur</button></nav></section>
-<footer hidden id="commands">
+<nav><button class="primary" id="start" disabled>Engager</button><button id="orbit12">Orbite</button><button id="switch">L’Exode</button><button hidden id="restart">Rejouer</button><button id="edit">Éditeur</button></nav></section>
+<div id="fleet" hidden>
+<button id="multi">Sélection</button><button id="form">Formation</button>
+<button id="launch12">Chasseurs</button><select aria-label="Chantier" id="build12"><option value="">Chantier · 3</option><option value="battery">Batterie</option><option value="shipWorks">Réparation</option><option value="corvette">Corvette</option></select>
+<button id="free12">Caméra libre</button><button id="plus12">Zoom +</button><button id="minus12">Zoom −</button>
+</div><footer hidden id="commands">
 <div><button id="left">↶ Gauche</button><button id="auto">Auto</button><button id="right">Droite ↷</button><button id="stop">Frein</button>
 <select aria-label="Énergie" id="power"><option>Équilibré</option><option>Armes</option><option>Boucliers</option><option>Moteurs</option></select></div>
 <div><button id="repair">Réparer</button><button id="help">Renfort</button><button class="primary" id="fire">Torpilles</button></div>

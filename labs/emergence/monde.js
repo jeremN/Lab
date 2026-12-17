@@ -1,10 +1,11 @@
-import {W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
+import {crafts,jobs} from './nations.js'
+import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
 import {diorama} from './diorama.js'
 const $=id=>document.getElementById(id)
-const key='emergence-monde-2',seasons=['Printemps','Été','Automne','Hiver']
+const key=large?'emergence-continent-3':'emergence-monde-2',seasons=['Printemps','Été','Automne','Hiver']
 const percent=x=>Math.round(x*100)+' %'
-const label={map:'Observatoire',works:'Aménagement',academy:'Académie',life:'Lignées',past:'Histoire',settings:'Le monde du Val'}
-const land={house:'Maison',field:'Champ',school:'Académie',canal:'Canal'}
+const label={civ:'Civilisations',map:'Observatoire',works:'Aménagement',academy:'Académie',life:'Lignées',past:'Histoire',settings:'Le monde du Val'}
+const land={site:'Chantier',house:'Maison',field:'Champ',school:'Académie',canal:'Canal'}
 function garden(){
  try{return JSON.parse(localStorage.getItem('emergence-field-1'))?.practice||[]}catch{return []}
 }
@@ -16,6 +17,21 @@ function load(){
  return create(247,0,garden())
 }
 let w=load(),active='',tool='',selected=-1,timer,remaining=0,continuous=false,branch=0,index=-1
+if(large){
+ document.title='Émergence 3.0 · Les civilisations'
+ $('world').setAttribute('aria-label','Continent, quatre villages et littoral')
+ $('other').href='monde.html';$('other').textContent='Retour au Val ↗'
+ $('nation').hidden=false
+ for(const n of ['Territoires','Nappes'])$('layer').add(new Option(n))
+ for(const t of w.towns)$('town').add(new Option(t.name))
+ $('town').onchange=panel
+ $('pact').onchange=()=>{
+  const link=w.links.find(l=>l.a===0&&l.b===$('town').selectedIndex)
+  if(link)link.policy=[0,3,-4][$('pact').selectedIndex]
+  save();panel()
+ }
+ $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
+}
 const view=diorama($('world'),select)
 function message(text){$('message').textContent=text}
 function save(){
@@ -28,7 +44,7 @@ function pause(){
 }
 function run(){
  if(document.hidden)return pause()
- const n=continuous?1:Math.min(50,remaining)
+ const n=continuous?1:Math.min(large?16:50,remaining)
  for(let i=0;i<n;i++)advance(w)
  remaining-=continuous?0:n
  index=-1
@@ -120,9 +136,19 @@ function lineage(){
  $('ancestry').textContent=path.join(' ← ')+' · Apparition G'+t.born+(t.end?' · Disparition G'+t.end+' · '+t.cause:' · '+pop[branch]+' parcelles')+' · Humidité préférée '+percent(t.water)+' · Mobilité '+percent(t.roam)
 }
 function panel(){
- if(active==='map'){
+ if(active==='civ'){
+  const id=$('town').selectedIndex,v=w.towns[id],l=w.links.find(q=>q.a===0&&q.b===id)
+  $('pact').disabled=!l;$('pact').selectedIndex=l?[0,3,-4].indexOf(l.policy):0
+  $('economy').textContent=w.towns.map(a=>a.name+' '+a.people).join(' · ')+' · '+w.trades+' sacs échangés · '+w.migrants+' migrations'
+  $('local').textContent=v.food+' sacs · '+v.wood+' bois · '+v.homes+' maisons · '+(v.catch||0)+' poissons · '+(v.craft.map(k=>crafts[k]).join(', ')||'Aucune technique')+(l?' · Confiance '+l.trust+' %':'')
+  list('news',w.annals.slice(0,20).map(e=>'G'+e.turn+' · '+e.text))
+ }else if(active==='map'){
   const a=w.cells[selected]
-  $('parcel').textContent=a?[(land[a.land]||(a.river?'Rivière':a.tree?'Forêt':'Prairie')),a.fire?'Feu':a.flood?'Inondation':'','Humidité '+percent(a.wet),...a.id.map((id,k)=>id>=0?names[k]+' № '+(id+1):'')].filter(Boolean).join(' · '):'Choisis une parcelle.'
+  $('parcel').textContent=a?[(land[a.land]||(a.ocean?'Mer':a.lake?'Lac':a.ruin?'Ruines':a.river?'Rivière':a.tree?'Forêt':'Prairie')),a.fire?'Feu':a.flood?'Inondation':'','Humidité '+percent(a.wet),...a.id.map((id,k)=>id>=0?names[k]+' № '+(id+1):'')].filter(Boolean).join(' · '):'Choisis une parcelle.'
+  if(large&&a){
+   const roles=w.towns.flatMap(v=>v.workers.slice(0,v.people).filter(p=>p.i===selected).map(p=>jobs[p.job]))
+   $('parcel').textContent+=' · Nappe '+percent(a.table)+(a.border>=0?' · '+w.towns[a.border].name:'')+(a.fish?' · '+Math.floor(a.fish)+' poissons':'')+' '+roles.join(', ')
+  }
   if(a)for(const id of a.id)if(id>=0){
    const b=document.createElement('button');b.textContent='Suivre '+names[w.lines[id].k]+' № '+(id+1)
    b.onclick=()=>{branch=id;openPanel('life')};$('parcel').append(b)

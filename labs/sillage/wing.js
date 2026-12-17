@@ -1,0 +1,103 @@
+const {hypot,min,max,cos,sin}=Math
+const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y)
+export const orbitalMap={ships:[[72,30],[11,25],[28,49],[22,10],[14,45]],rocks:[[32,16,3],[56,47,3],[42,36,3],[74,9,3],[91,53,4]]}
+export function armada(g,vessel){
+ g.p.hp=g.p.max;g.p.shield=g.p.capacity
+ let serial=-10
+ const add=(kind,x,y,r,hp)=>{
+  const q=Object.assign(vessel(x,y,serial--),{kind,r,hp,max:hp,selected:false,order:'escort',a:Math.PI})
+  g.ships.push(q);return q
+ }
+ const carrier=add('hangarship',82,42,3.8,85),base=add('station',88,21,4,125)
+ base.guns=[];base.modules=[];carrier.stock=4
+ const wing=g.wing={base,carrier,scrap:6,formation:0,recall:false,notice:'Sélectionne les coques bleues',next:14,waves:2,queue:null}
+ const escorts=()=>g.ships.filter(q=>q.id<0&&q!==base&&q.hp&&!q.fighter)
+ const chosen=()=>escorts().filter(q=>q.selected)
+ for(const y of [20,39])add('corvette',68,y,2,43).selected=true
+ function group(q){
+  if(q!==base&&q.hp&&q.id<0&&!q.fighter)q.selected=!q.selected
+ }
+ function command(point){
+  const enemy=g.ships.find(q=>q.id>0&&q.hp&&dist(q,point)<5)
+  const wreck=g.ships.find(q=>q.id>0&&!q.hp&&!q.stripped&&dist(q,point)<4)
+  chosen().forEach((q,i)=>{
+   q.order=enemy?'attack':wreck?'salvage':'move'
+   q.dest=enemy||wreck||{x:point.x,y:min(55,point.y+5*i)}
+  })
+  wing.notice=enemy?'Attaque ciblée':wreck?'Récupération en route':'Cap fixé'
+ }
+ function build(kind){
+  if(wing.queue||!base.hp)return
+  if(kind!=='corvette'&&base.modules.includes(kind)){wing.notice='Module déjà installé';return}
+  if(wing.scrap<3){wing.notice='Récupère une épave · 3 alliages requis';return}
+  wing.scrap-=3;wing.queue={kind,end:g.time+4}
+ }
+ function launch(){
+  if(!carrier.hp||wing.recall)return
+  if(!carrier.stock){wing.recall=!wing.recall;return}
+  wing.recall=false
+  while(carrier.stock){
+   const f=add('corvette',carrier.x,carrier.y+carrier.stock,.76,9)
+   f.fighter=true;f.guns[0].wait=.24*carrier.stock;carrier.stock--
+  }
+ }
+ function update(dt=1/60){
+  for(let i=g.ships.length-1;i>=0;i--)if(g.ships[i].docked)g.ships.splice(i,1)
+  if(wing.recall&&!g.ships.some(q=>q.fighter&&q.hp))wing.recall=false
+  if(wing.waves&&g.time>=wing.next){
+   wing.next+=15
+   for(const y of [12,47]){
+    const enemy=vessel(6,y,100+wing.waves*2+(y===12?1:0))
+    enemy.cool=3;enemy.guns[0].wait=1.5;g.ships.push(enemy)
+   }
+   wing.waves--;wing.notice='Escadre ennemie en approche'
+  }
+  if(wing.queue&&g.time>=wing.queue.end){
+   const {kind}=wing.queue;wing.queue=null
+   if(kind==='corvette')add(kind,82,26,2,43)
+   else{
+    base.modules.push(kind)
+    if(kind==='battery')base.guns.push({side:0,a:3,wait:0,burst:0})
+   }
+   wing.notice='Chantier terminé'
+  }
+  if(base.modules.includes('shipWorks'))for(const q of g.ships)
+   if(q.hp&&q.id<=0&&dist(q,base)<17)q.hp=min(q.max,q.hp+2*dt)
+ }
+ function target(q,fallback){
+  if(q.id>=100&&q.id%2&&base.hp)return base
+  if(q.id>0)return g.ships.filter(o=>o.hp&&o.id<=0).sort((a,b)=>dist(a,q)-dist(b,q))[0]
+  if(q.order==='attack'&&q.dest?.hp&&q.dest.id>0)return q.dest
+  if(q.order==='attack')q.order='escort'
+  return fallback
+ }
+ function steer(q,b,dt){
+  if(q===base){q.vx=q.vy=0;return}
+  let to=q.dest
+  if(q.fighter){
+   to=wing.recall&&carrier.hp?carrier:b
+   if(to===carrier&&dist(q,to)<6){carrier.stock++;q.hp=0;q.docked=true;return}
+  }else if(q.order==='escort'){
+   const i=escorts().indexOf(q),s=i%2?1:-1,n=1+Math.floor(i/2)
+   const [x,y]=[[n*8,s*8*n],[0,s*7*n],[cos(i*2)*11,sin(i*2)*11]][wing.formation]
+   to={x:g.p.x+x,y:g.p.y+y}
+  }
+  if(!to)return
+  const d=dist(q,to)
+  if(q.order==='salvage'&&d<7){
+   if(!to.stripped){wing.scrap+=4;to.stripped=true;wing.notice='Épave récupérée · +4 alliages'}
+   q.order='escort'
+  }
+  if(q.order==='attack'&&d<10&&to.id>0&&to.hp&&to.hp<to.max*.35){
+   if(g.focus===to)g.focus=null
+   to.id=serial--;to.hp=to.max*.55;to.order='escort';to.shield=0
+   q.order='escort';wing.notice='Abordage réussi · frégate ralliée'
+  }
+  const f=min(1,(q.fighter?13:7)/(d||1))
+  q.vx+=((to.x-q.x)*f-q.vx)*dt*3
+  q.vy+=((to.y-q.y)*f-q.vy)*dt*3
+ }
+ return Object.assign(wing,{group,command,chosen,build,launch,update,target,steer,
+  all(){const all=escorts();const yes=all.some(q=>!q.selected);all.forEach(q=>q.selected=yes)},
+  form(){wing.formation=(wing.formation+1)%3;chosen().forEach(q=>q.order='escort')}})
+}

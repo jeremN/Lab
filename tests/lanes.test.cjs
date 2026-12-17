@@ -43,3 +43,21 @@ test('La passe des Brumes filtre le tirant et la charge selon la marée',()=>{
  {document,window:{},localStorage:{getItem(){return null}},addEventListener(){}})
  assert.deepEqual([...values],[false,true,true,false,true,false])
 })
+
+test('Grand Large · les deux lignes orientales font un aller-retour et les 13 ports sont accessibles',()=>{
+ for(const seed of [0,247,8192]){
+  const state={seed,coin:26,level:1,p:{x:2400,y:232},found:8191,pin:12}
+  const ok=vm.runInNewContext(source+`
+   const ships=fleet.ships.filter(o=>o.path).slice(-2)
+   let n=[0,0]
+   for(let i=0;i<4000;i++){
+    t+=.05
+    const a=ships[0].dir,b=ships[1].dir
+    fleet.step(.05)
+    n[0]+=Number(a!==ships[0].dir);n[1]+=Number(b!==ships[1].dir)
+   }
+   ;n.every(count=>count>=2)&&trip.log.pin===12&&trip.log.found===8191&&trip.ports.length===13&&trip.ports.every(([x,y])=>depth(x,y)>0)
+  `,{document,window:{location:{hash:'#large'}},localStorage:{getItem(){return JSON.stringify(state)}},addEventListener(){}})
+  assert.ok(ok,'carte '+seed)
+ }
+})

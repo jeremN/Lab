@@ -1,4 +1,14 @@
-# Émergence 2.0 · Le monde du Val
+# Émergence 3.0 · Les civilisations
+
+[Ouvrir le continent](monde.html?continent) · [Aperçu](continent.webp)
+
+Lance une saison puis ouvre **Peuples**. Sélectionne Orme, Sureau ou Les Dunes pour suivre les réserves, les chantiers et les découvertes. Une alliance accélère la confiance. À 55 %, les voisins peuvent échanger des sacs tous les quatre tours et partager leurs techniques tous les douze tours. Un embargo suspend les échanges directs avec le Val.
+
+Les couches **Territoires** et **Nappes** montrent l’influence des villages et les réserves d’eau. Les crues érodent les rives. Le lac et la mer nourrissent les pêcheurs. Les travailleurs empruntent des trajets simples et les sentiers apparaissent au fil des passages. La chronique des villages se trouve dans Peuples. Le graphique de population suit le Val.
+
+La partie du continent utilise la sauvegarde locale `emergence-continent-3`. Le menu du monde permet de retrouver la vallée précédente.
+
+## Émergence 2.0 · Le monde du Val
 
 [Ouvrir la vallée](monde.html) · [Voir le diorama](val.webp) · [Les jardins](index.html) · [La réserve](index.html#reserve)
 

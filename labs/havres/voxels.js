@@ -198,7 +198,7 @@ function createArchipelago(canvas){
  for(const [i,[x,z]] of trip.ports.slice(3).entries())build(scene,b=>{
   for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
   for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
-  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e,0xd46642,0x317568][i])
+  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e,0xd46642,0x317568,0xa04835,0x297780,0xe29d37][i])
   if(i>=3)for(const side of [-1,1]){
    const a=x+side*25
    b(0xa1866c,a,6,z-29,12,16,12)
@@ -259,16 +259,25 @@ function createArchipelago(canvas){
   return smoothstep(.44,.84,.54*texture2D(ripple,q).r+.29*texture2D(ripple,q*2.7).r+.17*texture2D(ripple,q*6.6).r);
  }`
  const mist=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{seconds:clock,ripple:{value:grain},center:boatPos},
+  transparent:true,depthWrite:false,uniforms:{rain5:{value:0},seconds:clock,ripple:{value:grain},center:boatPos},
   vertexShader:`varying vec2 world;
    void main(){vec4 v=modelMatrix*vec4(position,1.);world=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
   fragmentShader:sky+`
    varying vec2 world;
+   uniform float rain5;
    uniform vec2 center;
    void main(){
     float f=clouds(world)*smoothstep(18.,105.,distance(world,center));
     float rays=sin(dot(world,vec2(.31,.17))+.2*seconds)*.035;
-    gl_FragColor=vec4(.88,.97,1.,f*(.57+rays));
+    float fog=0.;
+    if(rain5>.01){
+     for(int i=0;i<6;i++){
+      float z=float(i);
+      vec2 at=world+vec2(z*8.-seconds*2.,z*14.);
+      fog+=clouds(at*5.)*(1.-fog)*.27;
+     }
+    }
+    gl_FragColor=vec4(mix(vec3(.88,.97,1.),vec3(.29,.38,.49),rain5),min(.83,f*(.57+rays)+fog*rain5*smoothstep(12.,80.,distance(world,center))));
    }`
  }))
  mist.renderOrder=5;scene.add(mist)
@@ -368,7 +377,7 @@ function createArchipelago(canvas){
   mist.scale.copy(sea.scale)
  }
  function point(e){
-  return [p.x+leadX+(e.clientX/innerWidth-.5)*width/camera.zoom,p.y+leadZ+(e.clientY/innerHeight-.5)*span/pitch/camera.zoom-(6-tide()*6.5)/Math.tan(angle)]
+  return [p.x+leadX+(e.clientX/innerWidth-.5)*width/camera.zoom,p.y+leadZ+(e.clientY/innerHeight-.5)*span/pitch/camera.zoom-(6-(ashore?walker.position.y:tide()*6.5))/Math.tan(angle)]
  }
  $('view').hidden=$('film').hidden=false
  function change(k){
@@ -381,6 +390,9 @@ function createArchipelago(canvas){
  const vessels=[...fleet.ships,fleet.guard,...fleet.escorts]
  const traffic=vessels.map(o=>build(scene,b=>{
   const n=o.ally?3:o.kind+1,r=3+n
+  if(ocean)for(const side of [-1,1]){
+   b(red,-5,5,side*3,1.8,3,1.8);b(cream,-5,7,side*3,2,1.6,2)
+  }
   for(let i=-9;i<=10;i++){
    const width=min(r*2,3+(10-i)*1.3,6+(i+9)*2)
    b(dark,i,1,0,1,4,width);b(oak,i,3,0,1,1,width)
@@ -424,6 +436,13 @@ function createArchipelago(canvas){
     if(kind===1)return lodge(b,x,z,5,0x337b79)
     for(let i=-6;i<=6;i++)b(i%2?wood:oak,x,3,z+i,10,1,1)
     for(const s of [-1,1])for(const q of [-1,1])b(dark,x+4*s,0,z+q*5,1.5,9,1.5)
+    if(kind===3){
+     b(0x736465,x,6,z,11,7,12)
+     for(const side of [-1,1]){
+      b(cream,x+side*4,11,z,3,4,10)
+      b(dark,x+side*2,11,z+4,2,2,9)
+     }
+    }
     if(kind===2){
      for(let i=0;i<6;i++)b(i%2?red:cream,x,5+3*i,z,8-i*.8,3,8-i*.8)
      b(brass,x,22,z,5,3,5);b(dark,x,24,z,7,1,7)
@@ -431,6 +450,11 @@ function createArchipelago(canvas){
    }))
   }
  }
+ const walker=ocean&&build(scene,b=>{
+  b(dark,0,1.3,0,2,2.6,2);b(red,0,3.3,0,2.8,2.8,3)
+  b(cream,0,5.4,0,2.4,2,2.4);b(brass,0,6.6,0,4,.8,4)
+  b(dark,0,7.2,0,2.6,1,2.6)
+ })
  const seaY=seaSurface
  function draw(dir){
   const now=performance.now(),dt=now-lastDraw;lastDraw=now
@@ -483,17 +507,18 @@ function createArchipelago(canvas){
    const damage=o===fleet.battle.target?fleet.battle.damage:0
    const rigLoss=o===fleet.battle.target?fleet.battle.rigDamage:0
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
-   const intact=o.ally?50+13*(1+o.kind):g.instanceMatrix.count
+   const intact=o.ally?(ocean?54:50)+13*(1+o.kind):g.instanceMatrix.count
    g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56,-o.a,.06*cos(t+i),'YXZ')
   })
   const storm=trip.storm()
   lights.update(storm)
-  swell.value=1+1.26*storm;clock.value=t;levelY.value=tide()
+  mist.material.uniforms.rain5.value=ocean?storm:0
+  swell.value=(ocean?1.38:1)+1.26*storm;clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   const blend=1-Math.exp(-min(dt,90)*.003),lead=filming?min(p.v*.69,width*.18):0
   leadX+=(lead*cos(p.a)-leadX)*blend;leadZ+=(lead*sin(p.a)-leadZ)*blend
-  camera.zoom+=((filming?.84:1)-camera.zoom)*blend
+  camera.zoom+=((ashore?1.7:filming?.84:1)-camera.zoom)*blend
   camera.updateProjectionMatrix()
   camera.position.set(x+leadX,6+pitch*600,z+leadZ+cos(angle)*600)
   camera.lookAt(x+leadX,6,z+leadZ)
@@ -508,6 +533,14 @@ function createArchipelago(canvas){
   hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63-fleet.battle.flood*3,z)
   hull.scale.set(spec.length,spec.width,spec.width)
   hull.rotation.set(Math.atan2(port-starboard,2*r)+fleet.battle.flood*.38+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
+  if(walker)walker.visible=!!ashore
+  if(ashore){
+   hull.position.set(ashore.x,seaY(ashore.x,ashore.y)+.63,ashore.y)
+   hull.rotation.set(0,-ashore.a,0)
+   const h=bed[idx(x,z)],rise=x>1200&&Math.abs(x-1240)>36?min(1,max(0,(h-.24)*4)):0
+   walker.position.set(x,riverBed(x,z,h*6.5+rise*(10+4*cos(x*.17)+3*sin(z*.13))),z)
+   walker.rotation.y=-p.a
+  }
   cabin.visible=rig==='galleon'
   masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'

@@ -1,4 +1,14 @@
-# Sillage 11.1 · Lumière et matière
+# Sillage 12.0 · Les veilleurs de Nacre
+
+[Défendre la station](tactique.html#orbite) · [Aperçu](nacre.webp)
+
+Depuis **Tactique**, choisis **Orbite**. Garde le cuirassé et la station en vie pendant trois vagues. Glisse pour piloter. Touche les alliés pour composer le groupe, puis une destination pour le déplacer. Le bouton de formation rappelle la sélection en escorte. Une attaque ciblée permet l’abordage à moins de 10 unités si la coque ennemie passe sous 35 %.
+
+Le porte-vaisseaux lance quatre chasseurs. Rappelle les survivants avant de les redéployer. Envoie une escorte vers une épave orange pour récupérer quatre alliages. Au chantier, trois alliages suffisent pour une corvette, une batterie ou un module de réparation qui agit dans un rayon de 17 unités.
+
+En **Caméra libre**, touche une coque pour la suivre et lire ses dégâts. Glisse pour détacher la caméra ou reviens au pilotage. La bataille continue pendant l’inspection. La planète et son atmosphère sont calculées par un shader, avec une ombre mobile. La mission ne remplace aucune sauvegarde.
+
+## Sillage 11.1 · Lumière et matière
 
 [Le dernier rempart](./tactique.html) · [L’Exode](./tactique.html#exode) · [Captures des deux missions](./batailles111.webp)
 

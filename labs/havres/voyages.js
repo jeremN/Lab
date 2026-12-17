@@ -15,9 +15,23 @@ function voyage(s,isles){
   isles.push([u+roll(30),v+roll(25),25+roll(25),19+roll(20)])
  }
  for(let i=0;i<8;i++)isles.push([715+i*26,434+round(22*sin(i*.66)),8+roll(6),9+roll(5)])
+ if(ocean){
+  ports.push([2400,220],[3140,220],[3140,1030])
+  names.push('Amarante','Levant','Caldeira')
+  for(const [x,y] of ports.slice(10))isles.push([x,y-68,57,43])
+  // Keep the trading lanes and approaches clear, including the eastern bypass.
+  for(let i=0,n=0;i<320&&n<44;i++){
+   const x=90+roll(W-180),y=90+roll(H-180)
+   if(x<2220&&y<890||x>2210&&y<340||x>3010&&y<1140)continue
+   if(isles.some(([a,b])=>hypot(a-x,b-y)<160))continue
+   isles.push([x,y,26+roll(40),23+roll(32)]);n++
+  }
+ }
  const valid=(n,lo,hi,d=0)=>Number.isFinite(n)&&n>=lo&&n<=hi?n:d
  const count=(n,hi)=>floor(valid(n,0,hi))
- const log={seed,found:1|count(s.found,1023),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,9,-1)}
+ const log={seed,found:1|count(s.found,(1<<ports.length)-1),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,ports.length-1,-1)}
+ log.visits=Array.isArray(s.visits)?s.visits.filter(Number.isInteger).slice(0,200):[]
+ log.lot=Number.isInteger(s.lot)?valid(s.lot,0,ports.length-1,-1):-1
  log.fabric=count(s.fabric,3);log.timber=count(s.timber,2)
  log.plans=count(s.plans,15)|1
  log.plan=log.plans&1<<count(s.plan,3)?count(s.plan,3):0
@@ -34,7 +48,7 @@ function voyage(s,isles){
    q.x=valid(a?.x,14,W-14,q.x);q.y=valid(a?.y,14,H-14,q.y)
   })
  }
- const weather=()=>{const [a,b]=LabWeather.front(t*.64,seed%9);return [310+240*a,194+164*b]}
+ const weather=()=>{const [a,b]=LabWeather.front(t*.64,seed%9);if(ocean)return [2700+520*a,490+320*b];return [310+240*a,194+164*b]}
  const distance=([u,v])=>hypot(u-p.x,v-p.y)
  const companies=['République d’Opale','Ligue de Sirocco','Couronne d’Ébène']
  log.fame=companies.map((_,i)=>count(s.fame?.[i],30))
@@ -53,7 +67,7 @@ function voyage(s,isles){
   })
  }
  let squall=0
- const storm=()=>max(0,1-distance(weather())/76,min(1,(squall-t)/6,(t-squall+45)/5))
+ const storm=()=>max(0,1-distance(weather())/(ocean?190:76),min(1,(squall-t)/6,(t-squall+45)/5))
  $('tempest').onclick=()=>{squall=t+45;$('port').close();report('Grain en approche · Réduis la voile')}
  let saved=t
  function step(dt){
@@ -104,7 +118,7 @@ function voyage(s,isles){
    else if(d<.24)reef+=cell
   }
   map.innerHTML='<path fill="#48afa7" d="'+reef+'"/><path fill="#edc47a" d="'+land+'"/>'+
-   '<circle cx="'+a+'" cy="'+b+'" r="76" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
+   '<circle cx="'+a+'" cy="'+b+'" r="'+(ocean?190:76)+'" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
    fleet.chart()+'<circle cx="1420" cy="335" r="21" stroke="#ffe0a2" stroke-width="5" fill="none"/>'+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+48)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
    ports.slice(3).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="21" fill="none" stroke="'+['#8fdfff','#ffd058','#ef869d'][log.owners[i+3]]+'" stroke-width="6"/>').join('')+
    '<path transform="translate('+p.x+' '+p.y+') scale(1.6) rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'

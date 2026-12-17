@@ -10,7 +10,8 @@ try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
 const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
 try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
-let mode=location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
+let tracked=null,free=false,scale=1,panX=50,panY=30
+let mode=location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
 const controls={},keys=new Set()
 function beep(type){
  if(!audio||!sound||audio.state!=='running')return
@@ -33,10 +34,11 @@ function clear(){
 }
 function layout(){
  const d=min(devicePixelRatio*1.35*profile.value,Math.sqrt((small?1400000:2600000)/innerWidth/innerHeight)*profile.value)
- const w=canvas.width=round(innerWidth*d),h=canvas.height=round(innerHeight*d)
+ const w=round(innerWidth*d),h=round(innerHeight*d)
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const portrait=h>w*1.05,preview=state==='brief'&&g.ark
- const k=preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,(h-190*d)/100):min(w/100,(h-min(h*.28,145*d))/60)
- const cx=preview?g.ark.x:50,cy=preview?g.ark.y:30,mx=w*.5,my=preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
+ const k=scale*(preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,(h-190*d)/100):min(w/100,(h-min(h*.28,145*d))/60))
+ const cx=preview?g.ark.x:panX,cy=preview?g.ark.y:panY,mx=w*.5,my=preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
  function project({x,y}){
   return portrait?[mx-(y-cy)*k,my+(x-cx)*k]:[mx+(x-cx)*k,my+(y-cy)*k]
  }
@@ -55,7 +57,7 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 11.1'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 12.0'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Glisse pour pousser, touche une cible pour la verrouiller. Les tourelles tirent seules.'
@@ -69,10 +71,23 @@ function change(next){
  }
  $('restart').hidden=next!=='pause'
  $('edit').textContent='Éditeur'
+ $('fleet').hidden=!(playing&&g.wing)
+ $('help').hidden=!!g.wing
+ $('orbit12').textContent=g.wing?'Rempart':'Orbite'
+ if(g.wing){
+  $('name').textContent='GUERRE ORBITALE'
+  if(next==='brief'){
+   $('tag').textContent='03   /   DÉFENSE DE STATION'
+   $('title').textContent='Les veilleurs de Nacre'
+   $('desc').textContent='Défends la station contre trois vagues. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
+  }
+ }
  $('start').disabled=false
  layout()
 }
 function setup(next='brief'){
+ tracked=null;free=false;scale=1;panX=50;panY=30
+ $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
  g=battle(mode,data);$('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
@@ -84,6 +99,19 @@ $('start').onclick=()=>{
 }
 $('pause').onclick=()=>change('pause')
 $('switch').onclick=()=>{mode=g.ark?'rempart':'exode';history.replaceState(null,'','#'+mode);setup()}
+$('orbit12').onclick=()=>{mode=g.wing?'rempart':'orbite';history.replaceState(null,'','#'+mode);setup()}
+$('multi').onclick=()=>g.wing.all()
+$('form').onclick=()=>g.wing.form()
+$('launch12').onclick=()=>g.wing.launch()
+$('build12').onchange=e=>{if(e.target.value)g.wing.build(e.target.value);e.target.selectedIndex=0}
+$('free12').onclick=()=>{
+ free=!free
+ if(!free){tracked=null;scale=1;panX=50;panY=30;layout()}
+ $('free12').textContent=free?'Pilotage':'Caméra libre'
+}
+function zoom12(f){if(!free)$('free12').click();scale=max(1,min(5,scale*f));layout()}
+$('plus12').onclick=()=>zoom12(1.4)
+$('minus12').onclick=()=>zoom12(1/1.4)
 $('power').onchange=e=>g.power=e.target.selectedIndex
 $('duty').onchange=e=>g.duty=e.target.selectedIndex
 $('repair').onclick=()=>g.patch()
@@ -121,16 +149,32 @@ canvas.onpointerdown=e=>{
  if(state==='edit')return place(v.world(e))
  if(state!=='play'||stick)return
  canvas.setPointerCapture(e.pointerId)
- stick={id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
+ stick={cx:panX,cy:panY,id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
 }
 canvas.onpointermove=e=>{
  if(stick?.id!==e.pointerId)return
  stick.u=e.clientX-stick.x;stick.b=e.clientY-stick.y
+ if(free&&g.wing){
+  if(hypot(stick.u,stick.b)>6)tracked=null
+  panX=min(100,max(0,stick.cx-(v.portrait?stick.b:stick.u)*v.d/v.k))
+  panY=min(60,max(0,stick.cy-(v.portrait?-stick.u:stick.b)*v.d/v.k))
+  layout()
+ }
 }
 canvas.onpointerup=e=>{
  if(stick?.id!==e.pointerId)return
  if(hypot(stick.u,stick.b)<7){
   const a=v.world(e)
+  if(g.wing){
+   if(free){
+    tracked=g.ships.find(q=>q.hp&&distance(q,a)<q.r+2)
+    if(tracked)scale=max(2.4,scale)
+    stick=null;return
+   }
+   const ally=g.ships.find(q=>q.hp&&q.id<0&&q!==g.wing.base&&!q.fighter&&distance(q,a)<q.r+1.5)
+   if(ally){g.wing.group(ally);stick=null;return}
+   g.wing.command(a)
+  }
   g.focus=[...g.ships.filter(o=>o.id>0),...g.rocks].find(q=>q.hp&&distance(q,a)<max(q.r+2,18*v.d/v.k))
  }
  stick=null
@@ -152,7 +196,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pagehide',()=>audio?.suspend())
 addEventListener('resize',layout)
 function advance(dt){
- let u=stick?.u||0,b=stick?.b||0
+ let u=free?0:stick?.u||0,b=free?0:stick?.b||0
  u+=50*(keys.has('ArrowRight')-keys.has('ArrowLeft'));b+=50*(keys.has('ArrowDown')-keys.has('ArrowUp'))
  const n=max(48,hypot(u,b))
  controls.x=(v.portrait?b:u)/n;controls.y=(v.portrait?-u:b)/n
@@ -284,6 +328,18 @@ function draw(){
    for(const s of [-1,1])line(c,q.x+r*.62*cos(a+s*2.78),q.y+r*.62*sin(a+s*2.78),q.x+r*cos(a+s*2.78),q.y+r*sin(a+s*2.78),'#ffa64c9c',.16)
   }
  }
+ if(g.wing){
+  for(const q of g.ships){
+   if(q.selected&&q.hp){
+    arc(q.x,q.y,q.r*2.7,0,PI*2,'#83ffad',.18)
+    if(q.dest&&q.order!=='escort')line(c,q.x,q.y,q.dest.x,q.dest.y,'#8df1c399',.09)
+   }
+   if(!q.hp&&q.id>0&&!q.stripped){
+    arc(q.x,q.y,2,0,PI*2,'#ffb74c',.19)
+    for(let i=0;i<7;i++)line(c,q.x+sin(i),q.y+cos(i),q.x+1.6*sin(i),q.y+1.7*cos(i),'#ac876b',.48)
+   }
+  }
+ }
  if(g.ark&&state==='play'){
   if(g.flux>.36){
    c.save();c.globalCompositeOperation='lighter'
@@ -320,6 +376,15 @@ function draw(){
  const alert=g.heat>.8?'Surchauffe':critical>=0?'Brèche · '+sectors[critical]:g.target&&obstruction(p,g.target,g.rocks)?'Tir masqué':!p.guns.some(o=>o.free)?'Hors secteur':''
  const extra=ark?'Chaleur '+round(g.heat*100)+' % · '+(g.flux>.6?'Capteurs brouillés':'Flux '+round(g.flux*100)+' %'):'Blindage '+p.armor.map(round).join(' / ')
  $('status').textContent='Coque '+Math.ceil(p.hp)+' · Écran '+round(p.shield)+' · '+extra+(alert?' · '+alert:'')+(ark?'\nSaut '+round((ark.x-21)/.58)+' % · '+['Réact.','Hab.','Rad.'].map((m,i)=>m+' '+Math.ceil(ark.parts[i])).join(' · '):'')
+ if(g.wing){
+  const f=g.wing
+  $('status').textContent='Station '+Math.ceil(f.base.hp)+' · Coque '+Math.ceil(p.hp)+' · '+f.scrap+' alliages · Vague '+(3-f.waves)+'/3\n'+(f.queue?'Construction · '+Math.ceil(f.queue.end-g.time)+' s':f.notice)
+  if(tracked?.hp)$('status').textContent='Inspection · '+(tracked.id>0?'Hostile':'Allié')+' · Coque '+Math.ceil(tracked.hp)+' / '+tracked.max+' · Bouclier '+Math.ceil(tracked.shield||0)
+  $('multi').textContent='Groupe · '+f.chosen().length
+  $('form').textContent=['Chevron','Ligne','Cercle'][f.formation]
+  $('launch12').disabled=!f.carrier.hp||f.recall||(!f.carrier.stock&&!g.ships.some(q=>q.fighter&&q.hp))
+  $('launch12').textContent=f.recall?'En retour':f.carrier.stock?'Lancer ×'+f.carrier.stock:'Rappeler'
+ }
  $('help').disabled=!g.reserve||g.time<12
  $('help').textContent=!g.reserve?'En ligne':g.time<12?'Renfort '+Math.ceil(12-g.time)+' s':'Renfort'
  const available=g.crew-Number(!!g.duty)
@@ -340,6 +405,7 @@ function frame(now){
  }
  if(state==='end')after=min(8,after+dt)
  if(state==='play'||state==='brief')clock+=dt
+ if(free&&tracked?.hp){panX=tracked.x;panY=tracked.y;layout()}
  renderer?.(g,v,clock);draw()
 }
 setup();requestAnimationFrame(frame)

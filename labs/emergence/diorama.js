@@ -1,3 +1,4 @@
+import {colors} from './nations.js'
 import {W,H,N} from './basin.js'
 const {abs,min,max,sin,cos,floor,PI}=Math
 const noise=i=>{const n=sin(i*137.279)*31311.7;return n-floor(n)}
@@ -17,7 +18,7 @@ export function diorama(canvas,choose){
  renderer.setPixelRatio(min(devicePixelRatio,low?1.45:1.75))
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  sun.castShadow=true;sun.shadow.mapSize.set(low?1024:2048,low?1024:2048)
- Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:90})
+ Object.assign(sun.shadow.camera,{left:-W,right:W,top:W,bottom:-W,near:.5,far:90})
  sun.shadow.normalBias=.026;sun.shadow.bias=-.0002
  const cube=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(1),leaf=new T.IcosahedronGeometry(1,0)
  const material=new T.MeshLambertMaterial(),water=new T.MeshStandardMaterial({roughness:.27,metalness:.18})
@@ -28,8 +29,8 @@ export function diorama(canvas,choose){
   mesh.frustumCulled=false;scene.add(mesh);groups.push(mesh)
   return mesh
  }
- const ground=batch(cube,N),blocks=batch(cube,18000),tops=batch(leaf,4000),stones=batch(stone,2000),stream=batch(cube,1100,water)
- const ripples=batch(cube,220,water)
+ const ground=batch(cube,N),blocks=batch(cube,Math.max(18000,N*16)),tops=batch(leaf,Math.max(4000,N*4)),stones=batch(stone,2000),stream=batch(cube,N,water)
+ const ripples=batch(cube,N,water)
  const ray=new T.Raycaster(),pointers=new Map()
  const highlight=new T.Mesh(new T.RingGeometry(.58,.68,40),new T.MeshBasicMaterial({color:0xfff7a8,depthTest:false,transparent:true}))
  highlight.rotation.x=-PI/2;highlight.renderOrder=10;scene.add(highlight)
@@ -79,17 +80,21 @@ export function diorama(canvas,choose){
   const season=w.turn?(w.turn+3)%4:0
   w.cells.forEach((a,i)=>{
    const [x,z]=position(i),j=noise(i+1),y=a.h
-   const c=paint(a,layer,season)
+   const c=layer===3&&a.border>=0?colors[a.border]:layer===4?new T.Color(0xe4c98e).lerp(new T.Color(0x278291),a.table):paint(a,layer,season)
    put(ground,0xa27b51,x,(y-1.42)/2,z,1.002,y+1.42,1.002,0,0,.8+.18*j)
    box(c,x,y+.055,z,1,.11,1,0,0,.89+.18*j)
    if(a.flow||a.flood){
     const l=a.flood?.19:.14+min(1,a.flow)*.17
-    put(stream,a.flood?0x80bac1:0x239db7,x,y+l-.13,z,1.005,.35,1.005,0,0,.75+.42*j)
+    put(stream,a.ocean?0x207da1:a.flood?0x80bac1:0x239db7,x,y+l-.13,z,1.005,.35,1.005,0,0,.75+.42*j)
     put(ripples,0xc0fff2,x+.48*j-.24,y+l+.055,z+j*.34-.17,.048,.02,.28)
    }
    if(!layer&&(a.land==='school'||a.land==='house'))cottage(x,y+.11,z,a.land==='school')
    if(!layer&&a.land==='field')for(let u=-2;u<=2;u++)box(season===3?0xab8957:season===1?0xe4ae43:0xd0ce58,x+u*.19,y+.18,z,.14,.19,.91)
-   if(layer) return
+   if(layer)return
+   if(a.path&&!a.land)box(0xba9560,x,y+.12,z,.63,.03,.63)
+   if(a.land==='site'||a.ruin)for(const d of [-1,1])box(0x91826a,x+d*.34,y+.2,z,.17,a.ruin?.45:a.stage*.3,.8)
+   if(a.land==='school'&&a.owner!==undefined)box(colors[a.owner],x+.21,y+2.18,z,.45,.25,.07)
+   if(a.fish>3&&j>.72)put(stones,0xb9eddb,x,y+.36,z,.24,.074,.09,j*3)
    if(a.tree){
     const s=.68+.62*j
     box(0x6a4830,x,y+.51*s,z,.14*s,s,.15*s)
@@ -126,6 +131,20 @@ export function diorama(canvas,choose){
     }
    }
   })
+  if(!layer&&w.towns)for(const v of w.towns)for(const p of v.workers.slice(0,v.people)){
+   const [x,z]=position(p.i),y=w.cells[p.i].h+.26+(w.cells[p.i].flow?.28:0)
+   const first=blocks.count
+   box([0xffc42c,0x3070bb,0xb0392a,0x663477][p.job],x,y,z,.27,.39,.29)
+   box(0xeeb887,x,y+.3,z,.23,.23,.24)
+   box(colors[w.towns.indexOf(v)],x,y+.46,z,.34,.12,.34)
+   if(animate&&p.from!==undefined){
+    const [u,b]=position(p.from)
+    for(let j=first;j<blocks.count;j++){
+     const n=j*16+12,m=blocks.instanceMatrix.array
+     walking.push([n,m[n],m[n+1],m[n+2],u-x,w.cells[p.from].h-w.cells[p.i].h,b-z])
+    }
+   }
+  }
   for(const mesh of groups){
    mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
@@ -161,8 +180,8 @@ export function diorama(canvas,choose){
   const x=(e.clientX-drag.x)/unit,y=(e.clientY-drag.y)/unit/.675
   if(Math.hypot(x,y)*unit>6)drag.moved=true
   if(drag.moved){
-   tx=max(-17,min(17,drag.tx-x*cos(angle)-y*sin(angle)))
-   tz=max(-12,min(12,drag.tz+x*sin(angle)-y*cos(angle)));view()
+   tx=max(-W/2,min(W/2,drag.tx-x*cos(angle)-y*sin(angle)))
+   tz=max(-H/2,min(H/2,drag.tz+x*sin(angle)-y*cos(angle)));view()
   }
  }
  canvas.onpointerup=e=>{

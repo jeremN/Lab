@@ -1,6 +1,8 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const {sin,cos,hypot,floor,max,min,round}=Math,W=2160,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
+const ocean=window.location?.hash==='#large'
+let ashore=null
+const {sin,cos,hypot,floor,max,min,round}=Math,W=ocean?3456:2160,H=ocean?1344:800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
@@ -13,18 +15,25 @@ let rig='brig',wind=.38,force=1,trim=0,efficiency=1
 const draft=()=>rigs[rig].draft+p.load*.013+(trip.log.plan===1?.034:0)
 const capacity=()=>level+rigs[rig].capacity+(trip.log.plan===3?2:0)
 let delivery=false
-const keys=new Set(),coastStart=window.location?.hash==='#corail',excursion=window.location?.hash==='#passe',saveKey=coastStart?'havres-corail':excursion?'havres-passe':'havres-1'
+const keys=new Set(),coastStart=window.location?.hash==='#corail',excursion=window.location?.hash==='#passe',saveKey=ocean?'havres-ocean-5':coastStart?'havres-corail':excursion?'havres-passe':'havres-1'
 let snapshot={}
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
  if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){snapshot=s;coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
-function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig,p,crates,t,full,delivery,...trip.log}))}catch{}}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log}))}catch{}}
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
 if(excursion&&!snapshot.p){
  rig='sloop';snapshot={seed:8267,full:false,t:3,level:1,p:{x:1412,y:407,a:-1.47,load:0,v:0}}
 }
 if(coastStart&&!snapshot.p)snapshot={seed:8267,full:false,t:3,level:1,p:{x:1830,y:208,a:1.55,load:0,v:0}}
+if(ocean){
+ for(const [x,y] of [[2465,254],[2750,266],[3135,562]])crates.push({x,y})
+ if(!snapshot.p){
+  coin=26
+  snapshot={full:false,t:3,crew:3,captured:[0,1],p:{x:2400,y:232,a:1.55,load:0,v:0}}
+ }
+}
 const trip=voyage(snapshot,isles)
 let filming=false,grounded=false,shoalPin=false
 const gate=x=>1420+4*sin((x-335)*.046)
@@ -96,7 +105,7 @@ const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:fals
 const ctx=voxel?null:canvas.getContext('2d')
 function seaSurface(x,y){
  const d=min(1,max(0,depth(x,y)/.48))
- return tide()*6.5+d*d*(3-2*d)*((1+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9)+.57*sin(y*.14-x*.048-t*.92)+.24*sin(x*.42+y*.05-t*2.15))
+ return tide()*6.5+d*d*(3-2*d)*(((ocean?1.38:1)+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9)+.57*sin(y*.14-x*.048-t*.92)+.24*sin(x*.42+y*.05-t*2.15))
 }
 function resize(){
  if(voxel)return voxel.resize()
@@ -124,7 +133,7 @@ $('free').onclick=()=>{
  }
  if(best){[p.x,p.y]=best;p.v=0;goal=null;trail=[];report('Remorquage en eau libre')}
 }
-function aim(e){const q=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight];if(!fleet.place(q))goal=q;else canvas.releasePointerCapture(e.pointerId)}
+function aim(e){const q=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight];if(ashore||!fleet.place(q))goal=q;else canvas.releasePointerCapture(e.pointerId)}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
 onkeydown=e=>{if(e.key==="Escape"&&filming)film(false);keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
@@ -163,6 +172,7 @@ $('quay').onclick=()=>{
  $('boat').disabled=!!fleet.battle.target
  quote()
  fleet.admiralty()
+ if(ocean)market()
  balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
  $('build').disabled=level===5||coin<level*4
@@ -177,6 +187,7 @@ function simulate(dt){
  t+=dt
  const x=+keys.has('ArrowRight')-keys.has('ArrowLeft'),y=+keys.has('ArrowDown')-keys.has('ArrowUp')
  const steering=x||y?[x,y]:goal&&[goal[0]-p.x,goal[1]-p.y]
+ if(ashore)return walk(dt,steering)
  if(steering){
   const turn=Math.atan2(steering[1],steering[0])-p.a
   p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn*(trip.log.crew&1?1.32:1))
@@ -236,6 +247,7 @@ function simulate(dt){
   drift(o,(currentX+k*9-1.6)*dt,(currentY+sin(t*.84+o.x)*2+k)*dt)
   if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
    p.load++;report('Caisse récupérée · Retour au quai')
+   if(ocean&&crates.indexOf(o)>=12){o.x=2500+Math.random()*580;o.y=255;continue}
    const sector=crates.indexOf(o)<5?0:crates.indexOf(o)%3+1
    for(let j=0;j<20;j++){
     const u=sector?80+440*Math.random()+600*(sector%2):200+Math.random()*230
@@ -330,6 +342,10 @@ function paint(){
   rect('#daffff',q.x+cos(q.a)*f*9,q.y+sin(q.a)*f*9,2,2)
  }
  ctx.globalAlpha=1
+ if(ashore){
+  rect('#c83320',p.x-2,p.y-2,5,5);rect('#fff4ab',p.x-2,p.y-5,5,3)
+  ctx.restore();return
+ }
  if(goal){ctx.strokeStyle='#ffffffaa';ctx.beginPath();ctx.arc(...goal,5,0,6.29);ctx.stroke()}
  ctx.translate(round(p.x),round(p.y-3*wave(p.x,p.y)));ctx.rotate(p.a);ctx.scale(rigs[rig].length,rigs[rig].width)
  for(let i=-19;i<=21;i++){
@@ -377,3 +393,75 @@ function loop(now){
 requestAnimationFrame(loop)
 
 $('keepPhoto').onclick=e=>{paint();labAlbum(e.currentTarget,canvas,'Havres')}
+
+$('large').textContent=ocean?'Retour à ma partie classique':'Grand Large · partie séparée'
+$('large').onclick=()=>{save();location.hash=ocean?'':'large';location.reload()}
+// A shore visit is temporary. Save the moored ship so reloading is always safe.
+if(ocean){
+ $('port').querySelector('h2').textContent='Grand Large'
+ $('ashore').hidden=false
+ $('ashore').onclick=()=>{
+  if(fleet.battle.target||!$('cancelBuild').hidden)return report('Termine la manœuvre avant de débarquer')
+  if(ashore){
+   Object.assign(p,ashore);ashore=null
+  }else{
+   for(let r=1;r<70&&!ashore;r+=2)for(let k=0;k<48;k++){
+    const x=p.x+r*cos(k*Math.PI/24),y=p.y+r*sin(k*Math.PI/24)
+    if(x<2||y<2||x>=W-2||y>=H-2||bed[idx(x,y)]<.24)continue
+    ashore={...p,v:0}
+    Object.assign(p,{x,y,v:0});break
+   }
+   if(!ashore)return report('Approche à moins de 70 m du rivage')
+  }
+  goal=null;trail=[]
+  $('ashore').textContent=ashore?'Remonter à bord':'Débarquer'
+  $('sail').hidden=!!ashore;$('free').hidden=!!ashore||!grounded
+  $('quay').disabled=$('breeze').disabled=$('chart').disabled=!!ashore
+  save()
+ }
+}
+function walk(dt,steering){
+ const d=steering&&hypot(...steering)
+ if(d&&(keys.size||d>1)){
+  p.a=Math.atan2(steering[1],steering[0])
+  const x=p.x+dt*13*cos(p.a),y=p.y+dt*13*sin(p.a)
+  if(x>=2&&y>=2&&x<W-2&&y<H-2&&bed[idx(x,y)]>.18){p.x=x;p.y=y}
+ }
+ const log=trip.log
+ if(bed[idx(p.x,p.y)]>.56){
+  const i=isles.findIndex(([a,b,r,s])=>hypot((p.x-a)/r,(p.y-b)/s)<.6)
+  if(i>=0&&!log.visits.includes(i)){
+   log.visits.push(i);coin+=3;report('Île cartographiée · +3 écus');save()
+  }
+ }
+ $('guide').textContent=t<until?message:'Touche la terre pour marcher · '+log.visits.length+' îles explorées'
+}
+function market(){
+ const log=trip.log,i=trip.ports.findIndex(([x,y])=>hypot(x-p.x,y-p.y)<35)
+ const selling=log.lot>=0,button=$('barter')
+ $('market5').hidden=false
+ $('marketInfo').textContent=(selling?'En cale · étoffes de '+trip.names[log.lot]+' · ':'')+(i<0?'Approche à 35 m d’un port':trip.names[i]+' · '+log.goods[i]+'/16 lots')
+ button.hidden=i<0
+ if(i<0){
+  const pier=fleet.freePorts().find(q=>hypot(p.x-q.x,p.y-q.y)<35)
+  if(!pier)return
+  $('marketInfo').textContent='Port franc · '+(selling?'Étoffes de '+trip.names[log.lot]:'Apporte des étoffes depuis un autre port')
+  button.hidden=!selling
+  if(!selling)return
+  const [x,y]=trip.ports[log.lot]
+  const reward=10+min(8,floor(hypot(pier.x-x,pier.y-y)/150))
+  button.textContent='Livrer · '+reward+' écus'
+  button.disabled=!!fleet.battle.target
+  button.onclick=()=>{coin+=reward;log.lot=-1;save();balance();market()}
+  return
+ }
+ const owner=log.owners[i],price=4+floor((16-log.goods[i])/3)+(selling?min(7,round(hypot(p.x-trip.ports[log.lot][0],p.y-trip.ports[log.lot][1])/180))+floor(log.fame[owner]/8):Number(owner!==log.banner))
+ button.textContent=(selling?'Vendre':'Acheter')+' · '+price+' écus'
+ button.disabled=!!fleet.battle.target||(selling?log.lot===i||log.goods[i]===16:coin<price||!log.goods[i])
+ button.onclick=()=>{
+  log.goods[i]+=selling?1:-1;coin+=selling?price:-price
+  log.lot=selling?-1:i
+  if(selling)log.fame[owner]=min(30,log.fame[owner]+1)
+  save();balance();market()
+ }
+}

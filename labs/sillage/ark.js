@@ -1,3 +1,4 @@
+import {nacre} from './nacre.js'
 import {finish,atmosphere} from './radiance.js'
 import {ship,rock,random} from './render.js'
 const T=window.THREE
@@ -123,6 +124,7 @@ export function theatre(canvas,small,quality){
  sun.position.set(6,5,4);rim.position.set(-5,-2,1)
  scene.add(sun,rim,new T.HemisphereLight(0xc9d7ff,0xcb6847,.68))
  const lights=Array.from({length:small?2:4},()=>{const l=new T.PointLight(0xff9836,0,26,1);scene.add(l);return l})
+ const orbit=nacre(T,scene)
  const models=new Map(),assets=new Map(),ark=arkModel(shadows)
  const skin=finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide}))
  const basalt=finish(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98}),true)
@@ -131,7 +133,7 @@ export function theatre(canvas,small,quality){
   const node=new T.Group();scene.add(node)
   if(q.ark)node.add(ark.root)
   else{
-   const key=q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette'
+   const key=q.kind||(q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette')
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
    body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
@@ -143,6 +145,22 @@ export function theatre(canvas,small,quality){
     }
     node.add(mount)
    }
+  }
+  if(q.modules){
+   for(const [j,id] of ['shipWorks','battery'].entries()){
+    const unit=new T.Mesh(geometry(ship([245,171,69],false,false,id)),skin)
+    unit.name=id;unit.position.set(j?5:-5,0,1);unit.scale.setScalar(2);node.add(unit)
+   }
+  }
+  if(!q.ark&&!q.stone&&!q.modules&&!q.fighter){
+   const panels=[]
+   for(let j=0;j<6;j++){
+    const plate=new T.Mesh(barrel,metal)
+    plate.scale.set(q.r*.42,2,2)
+    plate.position.set((j%3-1)*q.r*.68,(j<3?1:-1)*q.r*.56,q.r*.14)
+    node.add(plate);panels.push(plate)
+   }
+   node.userData.plates=panels
   }
   return node
  }
@@ -160,6 +178,7 @@ export function theatre(canvas,small,quality){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
   camera.updateProjectionMatrix()
+  orbit(!!g.wing,t)
   const items=[...g.rocks,...g.ships]
   for(const [q,node] of models)if(!items.includes(q)){scene.remove(node);models.delete(q)}
   items.forEach((q,i)=>{
@@ -172,7 +191,17 @@ export function theatre(canvas,small,quality){
    else if(q.stone)node.rotation.set(i+t*.043,i*.35,t*.03+i)
    else{
     node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
-    q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
+    if(q.modules){
+     for(const m of node.children.slice(1))m.visible=q.modules.includes(m.name)
+    }else q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
+    node.userData.plates?.forEach((plate,j)=>{
+     if(q.hp/q.max<.85-j*.13){
+      plate.userData.fall??=t
+      const f=t-plate.userData.fall
+      plate.position.y=(j<3?1:-1)*(q.r*.56+f*2)
+      plate.rotation.x=f*3;plate.rotation.z=f*1.44;plate.visible=f<2
+     }
+    })
    }
   })
   const burst=g.events.filter(e=>g.time-e.start<.42&&['flash','break','pulse','spark'].includes(e.type)).slice(-lights.length)

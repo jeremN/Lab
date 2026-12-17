@@ -3,7 +3,7 @@ function fleetAtSea(s){
  const log=trip.log
  log.raids=s.raids===true
  log.wins=Number.isSafeInteger(s.wins)&&s.wins>=0?s.wins:0
- log.docks=(Array.isArray(s.docks)?s.docks:[]).slice(0,18).filter(o=>o&&Number.isInteger(o.kind)&&o.kind>=0&&o.kind<3&&o.x>=10&&o.x<=W-10&&o.y>=10&&o.y<=H-10&&Number.isFinite(o.x+o.y))
+ log.docks=(Array.isArray(s.docks)?s.docks:[]).slice(0,18).filter(o=>o&&Number.isInteger(o.kind)&&o.kind>=0&&o.kind<(ocean?4:3)&&o.x>=10&&o.x<=W-10&&o.y>=10&&o.y<=H-10&&Number.isFinite(o.x+o.y))
  log.truce=Number.isFinite(s.truce)?min(t+32,s.truce):0
  const routes=[[home,[153,145],trip.ports[1]], [home,[170,256],[222,318],trade]]
  const [opale,sirocco,ebene]=trip.ports.slice(3)
@@ -27,6 +27,16 @@ function fleetAtSea(s){
  routes.push(spice)
  for(let i=0;i<2;i++)ships.push({path:spice,dir:1,leg:1,x:1830,y:203+i*29,a:1.5,kind:2-i,flag:1,name:i?'Patrouille':'Épices',speed:14})
  for(const [x,y,kind] of [[1780,274,1],[1902,478,2],[2020,390,0]])ships.push({x,y,a:0,flag:2,kind,name:rivals[kind],base:[x,y],speed:[23,17,12][kind]})
+ if(ocean){
+  const [a,b,c]=trip.ports.slice(10)
+  for(const path of [[a,[2400,268],[3140,268],b],[b,[3260,250],[3260,1030],c]]){
+   ships.push({path,dir:1,leg:1,x:path[0][0],y:path[0][1],a:0,kind:1,flag:path[0]===a?1:2,name:'Indiennes',speed:17})
+  }
+  for(const [u,v] of [[2650,290],[3270,640]])for(const kind of [0,1,2]){
+   const x=u+kind*24,y=v-kind*21
+   ships.push({x,y,a:0,base:[x,y],kind,flag:2,name:rivals[kind],speed:[23,17,12][kind]})
+  }
+ }
  const valid=v=>Number.isInteger(v)&&v>=0&&v<=2
  log.banner=valid(s.banner)?s.banner:0
  log.owners=trip.ports.map((_,i)=>valid(s.owners?.[i])?s.owners[i]:i%3)
@@ -49,7 +59,7 @@ function fleetAtSea(s){
   $('siege').disabled=!log.raids||!!battle.target||i<0||log.owners[i]===log.banner
   $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':'Prendre '+trip.names[i]
  }
- $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();save()}
+ $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();if(ocean)market();save()}
  $('orders').onchange=e=>{log.anchor=!!e.target.selectedIndex;save()}
  $('siege').onclick=()=>{
   const i=nearPort()
@@ -61,8 +71,12 @@ function fleetAtSea(s){
  let tool=-1
  $('raids').checked=log.raids
  $('raids').onchange=e=>{log.raids=e.target.checked;if(!log.raids)battle.end();admiralty();save()}
- const prices=[2,5,7]
- for(const [i,name] of ['Ponton','Entrepôt','Phare'].entries()){
+ // A jetty and a nearby storehouse form a free port, keyed by construction order.
+ function freePorts(){
+  return log.docks.filter(o=>o.kind===0&&log.docks.some(q=>q.kind===1&&hypot(q.x-o.x,q.y-o.y)<48))
+ }
+ const prices=[2,5,7,9]
+ for(const [i,name] of ['Ponton','Entrepôt','Phare','Batterie'].slice(0,ocean?4:3).entries()){
   const b=document.createElement('button')
   b.textContent=name+' · '+prices[i]
   b.onclick=()=>{tool=i;$('port').close();$('cancelBuild').hidden=false;report('Touche la côte pour construire')}
@@ -79,7 +93,8 @@ function fleetAtSea(s){
   if(x<10||x>W-10||y<10||y>H-10||h<-.56||h>.42||log.docks.some(o=>hypot(o.x-x,o.y-y)<12)){
    report('Choisis une rive libre, près de l’eau');return true
   }
-  coin-=prices[tool];log.docks.push({x,y,kind:tool});cancel();save();report('Ouvrage construit');return true
+  const count=freePorts().length
+  coin-=prices[tool];log.docks.push({x,y,kind:tool});cancel();save();report(ocean&&freePorts().length>count?'Port franc fondé · livre tes étoffes ici':'Ouvrage construit');return true
  }
  function step(dt){
   for(const a of escorts){
@@ -95,7 +110,7 @@ function fleetAtSea(s){
    else if(hypot(a.x-p.x,a.y-p.y)>82){a.x=p.x;a.y=p.y}
   }
   battle.update()
-  const chase=log.raids&&p.load&&t>=log.truce&&!safe()
+  const chase=log.raids&&(p.load||log.lot>=0)&&t>=log.truce&&!safe()
   let warning=''
   for(const [i,o] of ships.entries()){
    let target,alert=false
@@ -149,5 +164,5 @@ function fleetAtSea(s){
    ships.filter(o=>!o.base||log.raids&&!(o.away>t)).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
    log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
  }
- return {ships,escorts,guard,admiralty,place,step,chart,battle}
+ return {freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
 }

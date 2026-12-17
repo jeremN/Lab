@@ -1,3 +1,4 @@
+import {armada,orbitalMap} from './wing.js'
 const {cos,sin,hypot,atan2,PI,min,max,abs}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
 export const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y)
@@ -6,6 +7,7 @@ const delta=a=>atan2(sin(a),cos(a))
 export const sectors=['Proue','Tribord','Poupe','Bâbord']
 export const modules=['Réacteur','Habitats','Radiateurs']
 export const maps={
+ orbite:orbitalMap,
  rempart:{ships:[[71,32],[17,17],[24,48]],rocks:[[11,35,3],[38,6,4],[49,22,3],[57,53,4],[88,13,5],[83,48,2],[6,9,2]]},
  exode:{ships:[[29,34],[91,35],[69,53]],rocks:[[11,51,4],[52,38,3],[84,47,3],[6,32,2],[94,5,3]]}
 }
@@ -43,6 +45,7 @@ export function battle(mode='rempart',map=maps[mode]){
  const ships=map.ships.map(([x,y],i)=>vessel(x,y,i)),p=ships[0],ark=escort?vessel(21,17,-1):null
  if(ark)ships.push(ark)
  const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0}
+ if(mode==='orbite')armada(g,vessel)
  const effect=(type,x,y,size,angle=0)=>g.events.push({type,x,y,size,angle,start:g.time})
  function hit(q,amount,from){
   if(q.hp<=0)return
@@ -105,7 +108,7 @@ export function battle(mode='rempart',map=maps[mode]){
     gun.burst=(gun.burst+1)%3
     gun.wait=gun.burst?.115:self?(g.power===1?.74:1.25)*(q.armor[1+(gun.side<0?2:0)]?1:1.7):2.55
    }
-   if(!self&&q.cool<=0){fire(q,b,gun,true);q.cool=8}
+   if(!self&&!q.fighter&&q.cool<=0){fire(q,b,gun,true);q.cool=8}
   }
  }
  function updateShots(dt){
@@ -113,7 +116,7 @@ export function battle(mode='rempart',map=maps[mode]){
    m.life-=dt
    if(m.missile){
     m.a+=clamp(delta(bearing(m,m.target)-m.a),-dt*2,dt*2)
-    if(m.owner!==p&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
+    if((g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
      p.defense=g.power===2?1.4:4.7;m.life=0
      effect('beam',m.x,m.y,distance(m,p),bearing(m,p));effect('pulse',m.x,m.y,3);continue
     }
@@ -131,6 +134,7 @@ export function battle(mode='rempart',map=maps[mode]){
  function step(dt,c={}){
   if(g.result)return
   g.time+=dt
+  g.wing?.update(dt)
   g.events=g.events.filter(e=>g.time-e.start<(e.type==='break'?7:e.type==='vent'||e.type==='pulse'?2:.42))
   g.repair=max(0,g.repair-dt);g.charge=max(0,g.charge-dt*(g.duty===1?1.5:1))
   p.defense-=dt*(g.duty===2?1.6:1)
@@ -146,7 +150,7 @@ export function battle(mode='rempart',map=maps[mode]){
    hit(ark,drain*dt,{x:ark.x+8,y:0})
    if(g.time-dt<24&&g.time>=24)ships.push(vessel(95,29,3))
   }
-  if(c.reserve&&g.reserve&&g.time>=12){
+  if(!g.wing&&c.reserve&&g.reserve&&g.time>=12){
    g.reserve=false;ships.push(vessel(clamp(p.x+5,4,96),clamp(p.y+8,4,56),-2))
   }
   const accel=(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
@@ -158,9 +162,10 @@ export function battle(mode='rempart',map=maps[mode]){
   for(const q of ships){
    if(!q.hp||q.ark)continue
    const self=q===p,friendly=q.id<0
-   const b=self||friendly?target:ark&&q.id!==2?ark:p
+   const b=g.wing?g.wing.target(q,target):self||friendly?target:ark&&q.id!==2?ark:p
    const a=b?bearing(q,b):q.a
-   if(!self&&b){
+   if(friendly&&g.wing){g.wing.steer(q,b,dt);if(q.docked)continue}
+   else if(!self&&b){
     const side=q.id%2?1:-1,d=distance(q,b)
     const dir=a+side*clamp((46-d)*.09,.15,2.4)
     q.vx+=(cos(dir)*4-q.vx)*dt;q.vy+=(sin(dir)*4-q.vy)*dt
@@ -169,11 +174,11 @@ export function battle(mode='rempart',map=maps[mode]){
    if(turn)p.manual=true
    if(c.align)p.manual=false
    q.a+=dt*(self&&p.manual?turn*1.52:clamp(delta(a-q.a)*2,-1.2,1.2))
-   const speed=hypot(q.vx,q.vy),limit=self?16:5
+   const speed=hypot(q.vx,q.vy),limit=self?16:q.fighter?13:5
    if(speed>limit){q.vx*=limit/speed;q.vy*=limit/speed}
    q.x+=q.vx*dt;q.y+=q.vy*dt
    for(const o of [...rocks,...ships]){
-    if(o===q||!o.hp)continue
+    if(o===q||!o.hp||q.kind==='station')continue
     const gap=distance(q,o)-q.r-o.r
     if(gap<0){
      const u=bearing(o,q)
@@ -192,8 +197,9 @@ export function battle(mode='rempart',map=maps[mode]){
    g.charge=8
   }
   updateShots(dt)
-  if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'
-  else if(ark?ark.x>=79:!ships.some(q=>q.id>0&&q.hp))g.result=ark?'Population évacuée':'Secteur sécurisé'
+  if(g.wing&&!g.wing.base.hp)g.result='Station perdue'
+  else if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'
+  else if(ark?ark.x>=79:!g.wing?.waves&&!ships.some(q=>q.id>0&&q.hp))g.result=ark?'Population évacuée':'Secteur sécurisé'
  }
  return Object.assign(g,{step,hit,patch})
 }

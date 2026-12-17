@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 4.0 · L’âge des corsaires</title><link rel="icon" href="../../lab.svg">
+<title>Havres 5.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -54,6 +54,8 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 #ammo{background:#ffdf92;color:#372825;border:0;border-radius:10px;padding:8px;font:600 14px Georgia}
 #battle{width:min(380px,96vw)}#battleStatus{font-size:13px}
 @media(max-height:500px){#battle{width:min(345px,85vw);bottom:5px}#battle button{padding:5px}}
+#ashore{position:fixed;left:12px;top:calc(123px + env(safe-area-inset-top))}
+.film #ashore{visibility:hidden}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
@@ -66,10 +68,10 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <button id="resume">Reprendre la mer</button></dialog>
 <header><a href="../../">‹ Havres</a><span id="stock"></span><button id="quay">Mon port</button></header>
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
-<button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
+<button id="ashore" hidden>Débarquer</button><button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
 <label id="trimBar" hidden>Voiles <input type="range" min="-60" max="60" step="5" value="0" id="trim"></label>
 <div id="battle" hidden><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
-<dialog id="port"><h2>Port des Alizés</h2><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<dialog id="port"><h2>Port des Alizés</h2><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <details id="works"><summary>Chantier naval · gréement et coque</summary>
 <label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>
 <label>Bordage<select id="timber"><option>Acajou</option><option>Ébène</option><option>Chêne blond</option></select></label>
@@ -92,5 +94,5 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <small>Active les ennemis et rejoins un port rival à moins de 44 m pour défier sa garnison. Les trois premières prises par abordage rejoignent ton escadre. Les chaînes coupent les mâts, la mitraille facilite la capture. Pompe ou éteins le feu entre les salves.</small></details>
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Quand le rival est à mi-coque, approche à moins de 37 m et maintiens le contact deux secondes après avoir touché Aborder. Les épaves se récupèrent après trois secondes. Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
-<button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="back">Reprendre la mer</button></dialog>
+<button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
