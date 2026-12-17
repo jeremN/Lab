@@ -15,12 +15,18 @@ export function prepareCapital(kind,quality,refresh){
 }
 export function decodeCapital(buffer){
  const view=new DataView(buffer),parts=[]
- let offset=0
+ if(view.getUint32(0)!==0x53313232)throw Error('Version de coque inconnue')
+ let offset=4
  const short=()=>{const v=view.getUint16(offset,true);offset+=2;return v}
  const coord=()=>{const v=view.getInt16(offset,true);offset+=2;return v/16000}
  while(offset<view.byteLength){
   const id=view.getInt8(offset++),n=short(),count=short()
-  const points=Array.from({length:n},()=>[coord(),coord(),coord()])
+  const points=Array.from({length:n},()=>{
+   const p=[coord(),coord(),coord()]
+   p.normal=[view.getInt8(offset++),view.getInt8(offset++),view.getInt8(offset++)]
+   p.uv=[short()/65535,short()/65535]
+   return p
+  })
   const faces=[]
   for(let i=0;i<count;i++){
    const tri=[points[short()],points[short()],points[short()]],material=view.getUint8(offset++)
@@ -32,7 +38,7 @@ export function decodeCapital(buffer){
  if(parts.filter(p=>p.id).length!==12)throw Error('Blindage incomplet')
  return parts
 }
-export function capitalModel(kind,yard,{face,vertices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
+export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
  if(!parts)return
  const alloy=[119,124,132],dark=[29,36,45],gold=[181,127,81],rim=[160,167,174]
  const amber=[255,184,101,1],ice=[155,218,255,1]
@@ -41,7 +47,17 @@ export function capitalModel(kind,yard,{face,vertices,loft,panel,plate,shell,pai
  const armor=[]
  for(const {id,faces} of parts){
   const start=vertices.length/10
-  for(const {tri,material} of faces)face(tri,palette[material])
+  const used=new Map()
+  for(const {tri,material} of faces)for(const p of tri){
+   // Share only identical corners. UV seams, sharp edges and paint boundaries split vertices.
+   if(!used.has(p))used.set(p,new Map())
+   const colors=used.get(p)
+   if(!colors.has(material)){
+    colors.set(material,vertex(...p,...p.normal,palette[material]))
+    uv.push(...p.uv)
+   }
+   indices.push(colors.get(material))
+  }
   if(id)armor.push({side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
  // Rings follow the actual cylinder axis so the clevis, ram and sleeve
@@ -85,16 +101,7 @@ export function capitalModel(kind,yard,{face,vertices,loft,panel,plate,shell,pai
   for(const s of [-1,1]){
    for(const [x,y] of [[-.417,.705],[.103,.529]]){
     const v=y*s,lift=x<0?.108:0
-    // Recess floor Z=.119. The rotary seat contacts the floor and
-    // carries the trunnion across the two recoil sleeves.
-    ram([x,v,.115+lift],[x,v,.191+lift],.113,[[0,1,dark],[.42,1,alloy],[.5,.86,rim],[1,.8,dark]],20)
-    ram([x,v-.11,.201+lift],[x,v+.11,.201+lift],.073,[[0,.72,gold],[.09,1,alloy],[.91,1,dark],[1,.72,gold]],16)
-    loft(v,.226+lift,[[x-.106,.065,.037],[x-.048,.092,.057],[x+.094,.086,.051],[x+.137,.071,.032]],shell)
     for(const k of [-1,1]){
-     const w=v+k*.042
-     ram([x+.065,w,.222+lift],[x+.474,w,.222+lift],.027,[
-      [0,1.25,alloy],[.26,1.25,dark],[.32,.93,rim],[.37,.93,gold],
-      [.4,.64,dark],[.87,.64,alloy],[.89,.8,dark],[1,.8,alloy],[1,.51,rim],[.93,.48,dark]],12)
      ram([1.193,s*.342+k*.044,.008],[1.637,s*.342+k*.044,.008],.04,[
       [0,1,alloy],[.5,.94,dark],[.65,.88,gold],[.68,.64,alloy],[.95,.64,dark],[1,.5,rim]],12)
     }
@@ -156,7 +163,6 @@ export function capitalModel(kind,yard,{face,vertices,loft,panel,plate,shell,pai
   for(const k of [-1,1]){
    ram([-.886,s*.618,.113*k],[-.131,s*.39,.068*k],.036,piston)
    ram([-.52,s*.583,.043*k],[.06,s*.42,.059*k],.021,piston)
-   ram([.612,s*.374,.04*k],[1.365,s*.302,.028*k],.028,sensor)
    ram([-.968,s*.059*k,.334],[-1.16,s*.071*k,.466],.013,sensor)
   }
   ram([1.37,s*.144,.06],[1.82,s*.118,.028],.017,sensor)

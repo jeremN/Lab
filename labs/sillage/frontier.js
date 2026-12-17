@@ -64,6 +64,7 @@ export function sortie(s,zone,side,kind){
  function launch(b,target,v){
   const lead=Math.min(2,dist(b,target)/v)
   const a=Math.atan2(target.y+target.vy*lead-b.y,target.x+target.vx*lead-b.x)
+  b.firedAt=g.time
   g.missiles.push({x:b.x,y:b.y,a,v,target,ttl:7})
  }
  function step(dt,c={}){

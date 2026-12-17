@@ -1,12 +1,16 @@
-# Sillage 12.1 · Rempart Mk II
+# Sillage 12.2 · Rempart Mk II
 
-[Comparer la 12.0 et la 12.1](rempart.html) · [Voir la poupe](rempart-poupe.webp)
+[Comparer la 12.0 et la 12.2](rempart.html) · [Voir la poupe](rempart-poupe.webp)
+
+Dans **Galerie 3D → Réglages → Essai batteries**, observe le soulèvement des berceaux, le pointage en azimut et en hauteur, le recul puis le retour en position. Rempart porte deux affûts doubles et Zénith en porte quatre. En combat, les affûts suivent la consigne de visée dans les limites de leur débattement. Cette animation conserve la trajectoire et les dégâts des tirs de la simulation.
+
+Les deux modèles Blender utilisent un dépliage UV par coque et des normales pondérées. Dans la galerie et en vol cinématique, les textures de détail sont en 2 048 × 2 048 en Élevé, Ultra et Auto sur ordinateur, et en 1 024 × 1 024 en Équilibré et Auto tactile. Économie conserve les coques procédurales.
 
 Sur Rempart, les nacelles se prolongent dans la structure de la coque. Deux affûts suivent les flancs jusqu’à la proue. À la poupe, six verrous entourent le sas entre les tuyères. En vue détaillée, les marquages et le grain du métal suivent la coque. Le réglage **Usure** agit aussi sur la peinture. Pour voir les capots s’ouvrir, active **Radiateurs** dans les réglages de la galerie.
 
 [Zénith en 3D](index.html#zenith) · [Capture du cuirassé](zenith.webp)
 
-La coque détaillée de Zénith vient également de Blender. Ses quatre batteries occupent des logements usinés à deux hauteurs. Les canons arrière passent au-dessus des affûts avant. La vue tactique utilise cette coque sur ordinateur avec les profils Élevé et Ultra. Sur mobile, elle conserve le modèle simplifié. Les batteries du modèle restent fixes, les tourelles de jeu assurent la visée.
+La coque détaillée de Zénith vient également de Blender. Ses quatre batteries occupent des logements usinés à deux hauteurs. Les canons arrière passent au-dessus des affûts avant. La vue tactique utilise cette coque sur ordinateur avec les profils Élevé et Ultra. Sur mobile, elle conserve le modèle simplifié. Les batteries de Zénith suivent les deux groupes de tir de la simulation tactique.
 
 ## Galerie orbitale
 

@@ -1,3 +1,4 @@
+import {aimBatteries} from './batteries.js'
 import {nacre} from './nacre.js'
 import {finish,atmosphere} from './radiance.js'
 import {ship,rock,random} from './render.js'
@@ -94,7 +95,8 @@ function arkModel(shadows){
   sections.forEach((v,i)=>v.visible=parts[i]>0)
  }}
 }
-function geometry({points,faces,armor}){
+function geometry(data){
+ const {points,faces,armor}=data
  const g=new T.BufferGeometry(),n=points.length/10,colors=new Float32Array(n*3)
  const buffer=new T.InterleavedBuffer(points,10),c=new T.Color()
  g.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
@@ -105,6 +107,7 @@ function geometry({points,faces,armor}){
   c.multiplyScalar(points[k+9]?3.5:Math.hypot(points[k+3],points[k+4],points[k+5])).toArray(colors,i*3)
  }
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
+ if(data.rig?.mounts)g.userData.battery=data
  if(armor){
   // Partition the index buffer once. Keep the same vertex attributes on
   // both sides of the break, including the baked ambient visibility.
@@ -151,7 +154,7 @@ export function theatre(canvas,small,quality){
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
    body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
-   if(!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
+   if(!body.geometry.userData.battery&&!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
     const mount=new T.Group()
     mount.position.set(0,-gun.side*q.r*.65,q.r*.51)
     for(const s of [-1,1]){
@@ -214,7 +217,17 @@ export function theatre(canvas,small,quality){
    else if(q.stone)node.rotation.set(i+t*.043,i*.35,t*.03+i)
    else{
     node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
-    if(q.modules){
+    const geo=node.children[0].geometry,battery=geo?.userData.battery
+    if(battery){
+     if(aimBatteries(battery,m=>{
+      const gun=q.guns.find(g=>g.side===-m.side)||q.guns[0]
+      return {bearing:q.a-gun.a,age:g.time-(gun.firedAt??-1)}
+     })){
+      const buffer=geo.attributes.position.data
+      buffer.addUpdateRange?.(battery.rig.offset,battery.points.length-battery.rig.offset)
+      buffer.needsUpdate=true
+     }
+    }else if(q.modules){
      for(const m of node.children.slice(1))m.visible=q.modules.includes(m.name)
     }else if(q.kind!=='hive'&&!q.larva)q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
     node.userData.armor?.forEach(piece=>{

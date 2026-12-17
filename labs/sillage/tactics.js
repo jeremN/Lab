@@ -86,6 +86,7 @@ export function battle(mode='rempart',map=maps[mode]){
   effect('repair',a.x,a.y,a.r)
  }
  function fire(q,b,gun,missile=false){
+  gun.firedAt=g.time
   const a=gun.a,side=gun.side*q.r*.65
   const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
   g.shots.push({x,y,a,speed:missile?21:76,life:missile?5:1.45,owner:q,target:b,missile})

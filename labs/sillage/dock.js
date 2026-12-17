@@ -1,3 +1,4 @@
+import {aimBatteries} from './batteries.js'
 import {plating} from './plating.js'
 import {starfield} from './starfield.js'
 import {inspection} from './equipment.js'
@@ -190,6 +191,11 @@ function createDock(T){
  // emissive inserts without splitting the hull into hundreds of draw calls.
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
  const condition={value:0},atlas={value:null}
+ const loadAtlas=plating(T,atlas,canvas,request)
+ function finishFor(data){
+  const high=['film','high'].includes($('graphics').value)||(!mobile&&$('graphics').value==='auto')
+  loadAtlas(data.authored,high?2048:1024)
+ }
  material.onBeforeCompile=shader=>{
   shader.uniforms.platingMap=atlas
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
@@ -197,7 +203,7 @@ function createDock(T){
   shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 ink=vec3(.5,0.,0.);
-    if(plateUV.x>0.)ink=texture2D(platingMap,plateUV).rgb;
+    if(plateUV.x>=0.)ink=texture2D(platingMap,plateUV).rgb;
     float etch=ink.r-.5;
     float stencil=ink.b;
     vec3 cell=floor(hullPos*vec3(19.,33.,36.));
@@ -236,15 +242,11 @@ function createDock(T){
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
   const geo=new T.BufferGeometry(),n=data.points.length/10
-  const uv=new Float32Array(2*n)
-  if(data.authored)atlas.value??=plating(T)
+  const uv=new Float32Array(2*n).fill(-1)
+  if(data.uv)uv.set(data.uv)
   const pos=new Float32Array(3*n),norm=new Float32Array(3*n),colors=new Float32Array(3*n),surface=new Float32Array(3*n),c=new T.Color()
   for(let i=0;i<n;i++){
    const a=i*10,b=i*3,v=data.points
-   if(data.authored&&i*10<data.rig.offset){
-    uv[i*2]=.5+v[a]/3.84
-    uv[i*2+1]=Math.abs(v[a+5])>Math.abs(v[a+4])?Math.abs(v[a+1])/1.92:.75-v[a+2]/1.92
-   }
    const ao=Math.hypot(v[a+3],v[a+4],v[a+5])
    for(let j=0;j<3;j++){pos[b+j]=v[a+j];norm[b+j]=v[a+j+3]/ao}
    c.setRGB(Math.abs(v[a+6]),Math.abs(v[a+7]),Math.abs(v[a+8]),T.SRGBColorSpace)
@@ -266,6 +268,8 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
+  $('salute').hidden=!data.rig?.mounts
+  salute=-1
   const organic=kind==='hive'
   for(const id of ['inspectTech','yard','finish7','deploy'])$(id).hidden=organic
   if(mode===4)world.background=organic?(violet??=starfield(T,true)):stars
@@ -306,6 +310,11 @@ function createDock(T){
    wings.push(leaves)
   }
  }
+ let salute=-1
+ $('salute').onclick=()=>{
+  salute=performance.now()
+  request()
+ }
  function frame(time){
   raf=0
   if(!visible||document.hidden)return
@@ -324,7 +333,18 @@ function createDock(T){
    if(progress>=Math.abs(desired-strokeFrom))deploy=desired
   }
   if(deploy===desired)$('deploy').dataset.position=desired?'open':'closed'
-  articulate(source,deploy);syncRig(source,mesh.geometry)
+  articulate(source,deploy)
+  const cycle=salute<0?0:Math.max(0,(time-salute)/1000)
+  if(cycle>=3.4)salute=-1
+  const turn=salute<0?0:Math.min(1,cycle/.82,(3.4-cycle)/.85)
+  const opened=turn*turn*(3-2*turn)
+  const moved=aimBatteries(source,m=>{
+   const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
+   return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
+  })
+  if(moved)renderer.shadowMap.needsUpdate=true
+  canvas.dataset.batteries=salute<0?'rest':'active'
+  syncRig(source,mesh.geometry)
   const f=1-deploy*deploy*(3-2*deploy)
   wings.forEach(([a,b,c],i)=>{
    const s=i?1:-1
@@ -347,7 +367,7 @@ function createDock(T){
   if(moving)renderer.shadowMap.needsUpdate=true
   renderer.render(world,camera)
   renderer.shadowMap.autoUpdate=false
-  if(moving||desired!==deploy||lock!==target)request()
+  if(moving||salute>=0||desired!==deploy||lock!==target)request()
   else if(rotating)timer=setTimeout(request,mobile?24:12)
   else if(active)timer=setTimeout(request,mobile?65:32)
  }
@@ -415,6 +435,7 @@ function createDock(T){
    environment(4);spin(!reduced.matches);tools(false);request()
   },
   flight(frame){
+   finishFor(frame.player)
    condition.value=frame.wear;elapsed.value=frame.time
    return cinema({...frame,env:probe.texture})
   },
@@ -423,7 +444,7 @@ function createDock(T){
    if(!visible||close!==this.close)zoom=close?1.52:1
    toggle.hidden=false;this.close=close;visible=true;canvas.hidden=false
    $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''
-   put(data,kind);resize()
+   finishFor(data);put(data,kind);resize()
   },
   hide(){toggle.hidden=true;$('sky').classList.remove('organic');clearTimeout(timer);visible=false;tech.close();$("dockTools").hidden=true;canvas.hidden=true;$('sky').style.filter=''}
  }

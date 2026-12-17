@@ -7,9 +7,16 @@ Après modification du fichier Blender, exécuter depuis la racine du dépôt
 ```sh
 blender -b models/sillage/Rempart.blend --python-exit-code 1 -P models/sillage/export.py
 blender -b models/sillage/Zenith.blend --python-exit-code 1 -P models/sillage/export.py
+python models/sillage/bake.py
 node --test tests/keels.test.mjs
 python tests/gallery.py
 ```
+
+### Surfaces de la version 12.2
+
+L’export réécrit le fichier Blender ouvert. Il conserve les modificateurs des objets sources et reconstruit la collection masquée **UV • 12.2** à partir de la géométrie évaluée. Modifier les sources, car les modifications directes de la collection UV sont perdues au prochain export. Le format S122 sépare les sommets aux discontinuités de normales et d’UV. Chaque sommet contient trois coordonnées signées 16 bits, trois composantes de normale signées 8 bits et deux coordonnées UV non signées 16 bits.
+
+Après export des deux fichiers, lancer `bake.py` avec NumPy, SciPy, Pillow et la police DejaVu Sans Bold. Le script calcule les deux résolutions de texture par coque. Le rouge module la finition métallique, le vert masque la peinture et le bleu les inscriptions. Ces images doivent rester en espace linéaire. Les normales pondérées sont portées par la géométrie.
 
 Conserver sur les panneaux la propriété entière `armor` signée de 1 à 6 de chaque côté, de la poupe à la proue. Le moteur détache les triangles correspondants lors des impacts. Les pièces fixes portent la valeur zéro. Chaque objet exporté doit rester sous 65 536 sommets et 65 536 triangles, dans l’intervalle de coordonnées ±2,047.
 

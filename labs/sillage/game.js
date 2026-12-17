@@ -1,3 +1,4 @@
+import {aimBatteries} from './batteries.js'
 import {prepareCapital} from './capital.js'
 import {equip} from './equipment.js'
 import {articulate} from './mechanics.js'
@@ -1560,6 +1561,7 @@ function render(dt){
       const prev=p.coolantPose||0
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
       articulate(hullMesh,p.coolantPose||0)
+      aimBatteries(hullMesh,()=>({bearing:(p.fireBearing??p.a)-p.a,age:world.time-(p.firedAt??-1)}))
     }
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
     if(!photo&&mode!=='review')hud(o,c)

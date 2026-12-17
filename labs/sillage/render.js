@@ -1,3 +1,4 @@
+import {batteries} from './batteries.js'
 import {capitalModel} from './capital.js'
 import {capitalShip,colony} from './keels.js'
 import {structures} from './structures.js'
@@ -1230,13 +1231,14 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     return {points,faces}
   }
   if(kind==='cruiser'||kind==='dread'){
-    const api={face,loft,panel,plate,drive,shell,paint,detail,cinema,vertices,livery}
+    const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}
     const built=detail&&capitalModel(kind,yard,api)
     const armor=built||capitalShip(kind,yard,api)
     const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive})
+    rig.mounts=batteries(kind,built,detail,api)
     const points=new Float32Array(vertices),faces=new Uint32Array(indices)
     occlusion(points,faces)
-    return {points,faces,rig,armor,authored:built?kind:null}
+    return {points,faces,rig,armor,uv:new Float32Array(api.uv),authored:built?kind:null}
   }
   const builders={hauler:capital,hangarship:capital,shipWorks,battery,refinery,destroyer:generation,tender:generation,lab:generation,modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   const industrial=['fork','cistern','carrier'].includes(kind)

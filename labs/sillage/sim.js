@@ -192,7 +192,9 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       const speed=(p.vx-(o.vx||0))*dx+(p.vy-(o.vy||0))*dy
       if(speed*overlap<0){state.route?.impact(Math.abs(speed));if(trip&&Math.abs(speed)>4.5)strike(p,dx,dy);p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
+    if(p===player)p.fireBearing=angle
     if(fire&&p.cd<=0){
+      p.firedAt=state.time
       p.cd=p===player?.54/p.pulse/(p.rate||1):state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
       if(p===player)p.heat=Math.min(1,p.heat+.105)
       const speed=p===player?24:p.side===1?19:15+level*2

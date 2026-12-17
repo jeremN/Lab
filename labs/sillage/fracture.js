@@ -17,7 +17,7 @@ export function split(mesh,test){
   points.set(p.subarray(v*10,v*10+10),i*10)
   points[i*10]-=x;points[i*10+1]-=y;points[i*10+2]-=z
  })
- return {body:{armor:mesh.armor,points:p,faces:new Uint32Array(kept)},x,y,
+ return {body:{armor:mesh.armor,rig:mesh.rig,points:p,faces:new Uint32Array(kept)},x,y,
   debris:{points,faces:Uint32Array.from(removed,(_,i)=>i)}}
 }
 export function fracture(mesh,event){

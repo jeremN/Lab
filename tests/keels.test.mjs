@@ -52,6 +52,30 @@ for(const name of ['rempart','zenith'])test(name+' · géométrie Blender compl�
  for(const {faces} of parts)for(const {tri} of faces){
   assert.ok(tri.every(point=>point.every(Number.isFinite)))
   assert.equal(new Set(tri).size,3)
+  for(const p of tri){assert.ok(p.uv.every(t=>t>=0&&t<=1));assert.ok(Math.abs(Math.hypot(...p.normal)-127)<1)}
  }
  assert.throws(()=>decodeCapital(new ArrayBuffer(0)))
 })
+
+import {aimBatteries} from '../labs/sillage/batteries.js'
+import {articulate} from '../labs/sillage/mechanics.js'
+for(const kind of ['cruiser','dread']){
+ test(kind+' · débattement, recul et rétraction sans dérive',()=>{
+  const mesh=ship([72,195,222],false,true,kind)
+  const {rig,points}=mesh,initial=points.slice()
+  assert.equal(rig.mounts.length,kind==='dread'?4:2)
+  const m=rig.mounts[0]
+  aimBatteries(mesh,()=>({age:.039}))
+  assert.equal(points[m.start],initial[m.start])
+  assert.ok(points[m.barrels]<initial[m.barrels])
+  const aim=q=>({bearing:q.side*1.1,pitch:.25,age:1})
+  assert.ok(aimBatteries(mesh,aim))
+  const pose=points.slice(m.start)
+  assert.ok(rig.mounts.every(q=>q.yaw*q.side>1&&q.tilt>.2))
+  articulate(mesh,.64);articulate(mesh,0)
+  assert.deepEqual(points.slice(m.start),pose)
+  assert.equal(aimBatteries(mesh,aim),false)
+  aimBatteries(mesh,()=>({}))
+  assert.deepEqual(points,initial)
+ })
+}

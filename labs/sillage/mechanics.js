@@ -75,7 +75,7 @@ export function articulate(data,amount,grip=amount,steer=0){
  const a=data.points,{x,y,z,offset}=rig
  const rest=rig.rest??=a.slice(offset)
  rig.pose=t;rig.version++
- if(!t&&!jaw&&!turn){a.set(rest,offset);return}
+ if(!t&&!jaw&&!turn){a.set(rig.mounts?rest.subarray(0,rig.mounts[0].start-offset):rest,offset);return}
  for(const {start,end,type,j,s} of rig.parts){
   if(type==='jaw'||type==='nozzle'){
    const co=Math.cos(turn*.22),si=Math.sin(turn*.22)

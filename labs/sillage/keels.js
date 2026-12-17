@@ -97,17 +97,6 @@ export function capitalShip(kind,yard,{loft,panel,plate,drive,shell,paint,detail
   }
   // The battleship carries broad swept magazines, the cruiser two narrow lances.
   if(dread){
-   // A barbette on each shoulder carries two independently sleeved cannon.
-   for(let j=0;j<2;j++){
-    const x=-.45+j*.46,v=s*(.61-j*.121)
-    loft(v,.219,[[x-.17,.078,.05],[x-.082,.108,.103],[x+.109,.099,.085]],gun)
-    panel(x,v,.314,.181,.074,.013,bone)
-    for(const k of [-1,1]){
-     tube(x+.047,x+.54,v+k*.046,.258,.019,graphite)
-     tube(x+.08,x+.236,v+k*.046,.258,.033,rim)
-     if(detail)tube(x+.47,x+.546,v+k*.046,.258,.024,gun)
-    }
-   }
    // Two sloped armour belts enclose a recessed deck along the swept flank.
    const belt=[[-1.28,.27],[.92,.17],[.4,.59],[-.47,.93],[-1.18,.87]]
    plate(s,belt,-.177,.105,shell)
