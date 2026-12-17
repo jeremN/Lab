@@ -1,3 +1,5 @@
+import {cruiserModel} from './rempart.js'
+import {capitalShip,colony} from './keels.js'
 import {structures} from './structures.js'
 import {cassette} from './mechanics.js'
 import {atlasParts} from './orbital.js'
@@ -1095,9 +1097,9 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     for(const x of [-.27,0,.27])panel(x,0,.46,.18,.13,.02,lamp)
   }
   function generation(){
-    const heavyHull=kind==='cruiser',science=kind==='lab',supply=kind==='tender'
-    const span=({destroyer:.43,cruiser:.69,tender:.56,lab:.36})[kind]
-    const beam=heavyHull?.58:.29,r=heavyHull?.34:supply?.29:.24
+    const science=kind==='lab',supply=kind==='tender'
+    const span=({destroyer:.43,tender:.56,lab:.36})[kind]
+    const beam=.29,r=supply?.29:.24
     loft(0,0,[[-1.42,.19,.17],[-1.15,beam,.27],[.57,beam*.81,.24],[1.51,beam*.41,.144]],coal)
     for(const s of [-1,1]){
       const y=s*span
@@ -1124,20 +1126,17 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
         panel(.52,s*.91,0,.17,.42,.074,steel)
         panel(.52,s*1.28,0,.29,.07,.131,shell)
       }else{
-        const n=heavyHull?5:3
+        const n=3
         for(let j=0;j<n;j++){
-          const x=-.65+j*1.78/n,b=(heavyHull?.92:.52)-.054*j
+          const x=-.65+j*1.78/n,b=.52-.054*j
           plate(s,[[x,.06],[x+1.68/n,.08],[x+1.68/n,b-.09],[x+.11,b],[x,b-.03]],-.21,.49-j*.025,j===1?paint:shell)
           panel(x+.15,s*(b-.14),.29-j*.025,.145,.096,.043,coal)
           if(detail)for(let k=-1;k<=1;k++)panel(x+.15+k*.037,s*(b-.14),.34-j*.025,.019,.069,.012,silver)
         }
-        const v=heavyHull?.41:.176
+        const v=.176
         loft(s*v,0,[[.25,.134,.152],[1.21,.102,.136],[1.67,.074,.061]],steel)
-        for(let j=0;j<(heavyHull?3:1);j++){
-          const x=-.5+j*.644
-          panel(x,s*v,.324,.23,.105,.094,steel)
-          for(const k of [-1,1])loft(s*v+k*.05,.396,[[x,.027,.027],[x+.39,.022,.022]],coal,1)
-        }
+        panel(-.5,s*v,.324,.23,.105,.094,steel)
+        for(const k of [-1,1])loft(s*v+k*.05,.396,[[-.5,.027,.027],[-.11,.022,.022]],coal,1)
       }
       if(detail)for(let j=0;j<6;j++){
         panel(-1.22+j*.081,y+s*r,.04,.039,.037,.081,j===2?lamp:steel)
@@ -1176,7 +1175,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }
   const bronze9=[196,132,67]
   function capital(){
-    const tug=kind==='hauler',carrier=kind==='hangarship',span=tug?.64:carrier?.76:.66
+    const tug=kind==='hauler',span=tug?.64:.76
     const end=tug?.29:1.67
     loft(0,0,[[-1.42,.25,.23],[-1.16,.52,.33],[end-.42,.39,.31],[end,.19,.16]],shell)
     for(const s of [-1,1]){
@@ -1198,7 +1197,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
         panel(1.42,y*.86,0,.31,.267,.25,paint)
         for(const z of [-.16,.16])panel(1.49,y*.49,z,.26,.154,.075,silver)
         loft(.264*s,.046,[[.06,.213,.217],[.25,.211,.218],[.37,.11,.12]],steel,1)
-      }else if(carrier){
+      }else{
         panel(.26,y*.52,0,1.98,.134,.184,steel)
         for(const z of [-.19,.19]){
           panel(.24,y,z,2.33,.327,.072,coal)
@@ -1214,14 +1213,6 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
           panel(x,y,0,.085,.272,.052,silver)
           panel(x,y-.07*s,0,.277,.076,.032,paint)
         }
-      }else{
-        for(let j=0;j<5;j++){
-          const x=-.84+j*.425,b=.95-.099*j
-          plate(s,[[x,.05],[x+.41,.06],[x+.393,b-.12],[x+.1,b],[x,b-.1]],-.25,.57-.025*j,j===3?paint:shell)
-          panel(x+.17,s*b*.61,.31,.24,.129,.082,steel)
-          for(const d of [-1,1])loft(s*b*.61+.061*d,.382,[[x+.12,.034,.034],[x+.57,.029,.029]],coal,1)
-        }
-        loft(.19*s,.05,[[.75,.154,.154],[1.68,.105,.106]],steel)
       }
       if(detail)for(let j=0;j<22;j++){
         const x=-1.06+j*.093
@@ -1232,7 +1223,22 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     }
     bridge(-.44,.36,.19)
   }
-  const builders={dread:capital,hauler:capital,hangarship:capital,shipWorks,battery,refinery,destroyer:generation,cruiser:generation,tender:generation,lab:generation,modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
+  if(kind==='hive'||kind==='larva'){
+    colony({loft,skin,face,detail,cinema,larva:kind==='larva'})
+    const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+    occlusion(points,faces)
+    return {points,faces}
+  }
+  if(kind==='cruiser'||kind==='dread'){
+    const api={face,loft,panel,plate,drive,shell,paint,detail,cinema,vertices,livery}
+    const built=kind==='cruiser'&&detail&&cruiserModel(yard,api)
+    const armor=built||capitalShip(kind,yard,api)
+    const rig=cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,drive})
+    const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+    occlusion(points,faces)
+    return {points,faces,rig,armor,authored:!!built}
+  }
+  const builders={hauler:capital,hangarship:capital,shipWorks,battery,refinery,destroyer:generation,tender:generation,lab:generation,modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   const industrial=['fork','cistern','carrier'].includes(kind)
   if(!industrial)builders[kind]()
   // Pressure cells and alternating service conduits behind the outer plating.

@@ -80,7 +80,7 @@ function change(next){
   if(next==='brief'){
    $('tag').textContent='03   /   DÉFENSE DE STATION'
    $('title').textContent='Les veilleurs de Nacre'
-   $('desc').textContent='Défends la station contre trois vagues. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
+   $('desc').textContent='Défends la station contre trois vagues. Concentre le feu sur la ruche pour empêcher sa régénération. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
   }
  }
  $('start').disabled=false

@@ -1,7 +1,7 @@
 // Port and starboard thermal cassettes. Local origin is the hinge line.
 const mount={
- dread:[-1.11,.66,.36],hangarship:[-1.11,.76,.35],hauler:[-1.11,.64,.34],
- destroyer:[-1.11,.43,.27],cruiser:[-1.11,.69,.36],
+ dread:[-1.11,.66,.304],hangarship:[-1.11,.76,.35],hauler:[-1.11,.64,.34],
+ destroyer:[-1.11,.43,.27],cruiser:[-.996,.674,.273],
  tender:[-1.11,.56,.31],lab:[-1.11,.36,.26],
  fork:[-1.12,.59,.274],cistern:[-1.16,.52,.33],carrier:[-1.11,.68,.319],
  frigate:[-.88,.47,.316],flagship:[-.84,.79,.326],corvette:[-.9,.48,.225],

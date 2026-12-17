@@ -1,9 +1,10 @@
+import {prepareCruiser} from './rempart.js'
 import {equip} from './equipment.js'
 import {articulate} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
-import {catalog,yards} from './architecture.js'
+import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
@@ -166,6 +167,7 @@ function illumination(){
 graphics.onchange=()=>{
   try{localStorage.setItem('sillage-graphics',graphics.value)}catch{}
   displayHull=displayRival=null
+  requestModel(hull.value)
   profile=graphicsProfile(graphics.value,modest)
   quality=profile.value;resize()
 }
@@ -204,7 +206,11 @@ try{
  if(style&&[...livery.options].some(o=>o.value===style.pattern))livery.value=style.pattern
  if(style&&[...$('paint').options].some(o=>o.value===style.color))$('paint').value=style.color
 }catch{}
+function requestModel(kind){
+  prepareCruiser(kind,graphics.value,()=>{filmMesh=displayHull=null;redraw=true})
+}
 function paint(){
+  requestModel(hull.value)
   redraw=true;blue=$('paint').value
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
@@ -574,6 +580,7 @@ $('setup').onclick=()=>{
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
 $('previewKind').innerHTML=hull.innerHTML
+$('previewKind').add(new Option('Chrysalide · Vaisseau-ruche','hive'))
 $('finish7').innerHTML=livery.innerHTML
 $('finish7').onchange=()=>{livery.value=$('finish7').value;paint()}
 const builder=$('yard')
@@ -586,7 +593,8 @@ builder.onchange=()=>{
  paint()
 }
 $('previewKind').onchange=()=>{
- builder.value=finishes[$('previewKind').value]||catalog[$('previewKind').value][2]
+ requestModel($('previewKind').value)
+ builder.value=finishes[$('previewKind').value]||exhibits[$('previewKind').value][2]
  filmMesh=null;redraw=true
 }
 $('closeup').onclick=()=>{
@@ -603,7 +611,7 @@ function preview(show){
     $('finish7').value=livery.value
     $('previewKind').value=hull.value
     $('previewKind').onchange()
-  }else if(mode==='intro'&&hull.value!==$('previewKind').value){
+  }else if(mode==='intro'&&$('previewKind').value!=='hive'&&hull.value!==$('previewKind').value){
     hull.value=$('previewKind').value
     hull.onchange()
   }
@@ -620,7 +628,17 @@ function preview(show){
 }
 $('cinema').onclick=()=>preview(true)
 $('back').onclick=()=>preview(false)
-if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
+function gallery(id){
+  if($('settings').hidden)$('setup').click()
+  preview(true)
+  $('previewKind').value=id
+  $('previewKind').onchange()
+  loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
+}
+$('gallery').onclick=()=>gallery('cruiser')
+const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive'})[location.hash]
+if(exhibit)gallery(exhibit)
+else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
   preview(true)
 }
@@ -1419,13 +1437,15 @@ function render(dt){
   if(!$('settings').hidden){
     if(viewer){
       const kind=$('previewKind').value
-      filmMesh??=ship(hue,false,true,kind,true,livery.value,builder.value)
+      const tier=graphics.value==='eco'?0:graphics.value==='balanced'||graphics.value==='auto'&&(touch||modest)?1:2
+      filmMesh??=ship(hue,false,tier>0,kind,tier===2,livery.value,builder.value)
       if(showroom){
         $('spec').hidden=$('dockTools').hidden=false
-        const [name,length,original]=catalog[kind]
-        $('maker').textContent=yards[builder.value][0]
+        const [name,length,original]=exhibits[kind]
+        $('maker').textContent=kind==='hive'?'Couvée de Nacre':yards[builder.value][0]
         $('callsign').textContent=name+(original===builder.value?'':' / '+yards[builder.value][1])
         $('dimensions').textContent=length+' m  ·  '+(filmMesh.faces.length/3).toLocaleString('fr-FR')+' triangles'
+        $('dock').dataset.model=filmMesh.authored?'blender':'procedural'
         showroom.show(filmMesh,kind,filmZoom)
         return
       }
@@ -1433,6 +1453,7 @@ function render(dt){
       model(filmMesh,x,y,inspectionAngle,r,w,h,inspectionTilt)
       draw(illumination(),2)
       for(const side of [-1,1]){
+        if(kind==='hive')break
         const a=inspectionAngle,sy=side*fleet[kind].span
         const u=x+r*(-1.676*Math.cos(a)-sy*Math.sin(a))
         const v=y+Math.cos(inspectionTilt)*r*(-1.676*Math.sin(a)+sy*Math.cos(a))

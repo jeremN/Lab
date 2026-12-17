@@ -1,3 +1,4 @@
+import {prepareCruiser} from './rempart.js'
 import {singularity,docks,evolve,navigate,orbitView,deliver,officers,distance} from './system10.js'
 import {graphicsProfile} from './graphics.js'
 import {fracture,split} from './fracture.js'
@@ -143,7 +144,9 @@ function menu(){
 function order(id){if(exchange(state,zone,id)){save();menu()}}
 $('buy').onclick=()=>order('buy');$('sell').onclick=()=>order('sell')
 $('zone').onchange=e=>{zone=+e.target.value;resize();notice='';save();menu()}
-$('kind').onchange=e=>{kind=e.target.value;save()}
+function prepareHull(){if(quality==='film')prepareCruiser(kind,quality)}
+prepareHull()
+$('kind').onchange=e=>{kind=e.target.value;prepareHull();save()}
 $('side').onchange=e=>{side=+e.target.value;save();menu()}
 const held=new Map(),keys=new Set()
 function screen(active){

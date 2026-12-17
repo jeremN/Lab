@@ -67,6 +67,7 @@ export function battle(mode='rempart',map=maps[mode]){
     q.armor[j]-=absorb;d-=absorb
    }
   }
+  if(q===g.wing?.hive)q.lastWound=g.time
   q.hp=max(0,q.hp-d)
   if(!q.hp||amount>.2)effect(q.hp?'spark':'break',q.x+cos(a)*(q.hp?q.r:0),q.y+sin(a)*(q.hp?q.r:0),q.hp?1:q.r,a)
   if(!q.hp){
@@ -125,7 +126,7 @@ export function battle(mode='rempart',map=maps[mode]){
    const q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
    if(q){
     m.life=0
-    hit(q,m.missile?13:m.owner===p?1.55:m.owner.id<0?1:2.3,m)
+    hit(q,m.missile?13:m.owner===p?1.55:m.owner.id<0?1:m.owner.larva?.57:2.3,m)
     if(m.missile)effect('pulse',m.x,m.y,5)
    }
   }
@@ -168,13 +169,14 @@ export function battle(mode='rempart',map=maps[mode]){
    else if(!self&&b){
     const side=q.id%2?1:-1,d=distance(q,b)
     const dir=a+side*clamp((46-d)*.09,.15,2.4)
-    q.vx+=(cos(dir)*4-q.vx)*dt;q.vy+=(sin(dir)*4-q.vy)*dt
+    const speed=q.larva?10:4
+    q.vx+=(cos(dir)*speed-q.vx)*dt;q.vy+=(sin(dir)*speed-q.vy)*dt
    }
    const turn=self?(c.turn||0):0
    if(turn)p.manual=true
    if(c.align)p.manual=false
    q.a+=dt*(self&&p.manual?turn*1.52:clamp(delta(a-q.a)*2,-1.2,1.2))
-   const speed=hypot(q.vx,q.vy),limit=self?16:q.fighter?13:5
+   const speed=hypot(q.vx,q.vy),limit=self?16:q.fighter||q.larva?13:5
    if(speed>limit){q.vx*=limit/speed;q.vy*=limit/speed}
    q.x+=q.vx*dt;q.y+=q.vy*dt
    for(const o of [...rocks,...ships]){

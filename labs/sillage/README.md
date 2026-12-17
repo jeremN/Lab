@@ -1,4 +1,16 @@
-# Sillage 12.0 · Les veilleurs de Nacre
+# Sillage 12.0 · Galerie orbitale
+
+[Rempart](index.html#rempart) · [Zénith](index.html#zenith) · [Chrysalide](index.html#ruche)
+
+![Croiseur lourd Rempart dans le moteur du jeu](rempart.webp)
+
+Ouvre **Galerie 3D** depuis l’accueil de Sillage. Glisse pour interrompre la rotation et tourner autour de la coque. Pince pour zoomer. Dans **Réglages**, relance la rotation, change la lumière ou ouvre les trappes d’inspection. La rotation démarre à l’arrêt si la réduction des animations est activée sur l’appareil.
+
+Le croiseur Rempart utilise une coque façonnée dans Blender en vue détaillée. Le jeu conserve une version procédurale pour la vue éloignée, le profil Économie et le temps du chargement. Les tuyères, la livrée et les radiateurs animés sont assemblés dans le moteur. Zénith et Chrysalide sont procéduraux. Dans Frontière, un impact sur les flancs des deux coques lourdes peut arracher une des douze plaques. En tactique, Zénith perd son blindage selon le secteur touché.
+
+## Les veilleurs de Nacre
+
+La ruche Chrysalide arrive à la troisième vague et libère trois larves après deux secondes si elle survit. Les dégâts de coque interrompent sa régénération pendant quatre secondes. Les frégates restent capturables. La ruche et ses larves sont hostiles et ne peuvent pas être pilotées.
 
 [Défendre la station](tactique.html#orbite) · [Aperçu](nacre.webp)
 

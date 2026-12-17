@@ -94,7 +94,7 @@ function arkModel(shadows){
   sections.forEach((v,i)=>v.visible=parts[i]>0)
  }}
 }
-function geometry({points,faces}){
+function geometry({points,faces,armor}){
  const g=new T.BufferGeometry(),n=points.length/10,colors=new Float32Array(n*3)
  const buffer=new T.InterleavedBuffer(points,10),c=new T.Color()
  g.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
@@ -105,6 +105,20 @@ function geometry({points,faces}){
   c.multiplyScalar(points[k+9]?3.5:Math.hypot(points[k+3],points[k+4],points[k+5])).toArray(colors,i*3)
  }
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
+ if(armor){
+  // Partition the index buffer once. Keep the same vertex attributes on
+  // both sides of the break, including the baked ambient visibility.
+  const owner=new Uint8Array(n),groups=Array.from({length:armor.length+1},()=>[])
+  armor.forEach((p,i)=>owner.fill(i+1,p.start,p.end))
+  for(const i of faces)groups[owner[i]].push(i)
+  g.setIndex(groups[0])
+  g.userData.panels=armor.map(({side,x},i)=>{
+   const panel=new T.BufferGeometry()
+   for(const [name,attr] of Object.entries(g.attributes))panel.setAttribute(name,attr)
+   panel.setIndex(groups[i+1])
+   return {side,x,panel}
+  })
+ }
  return g
 }
 export function theatre(canvas,small,quality){
@@ -137,7 +151,7 @@ export function theatre(canvas,small,quality){
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
    body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
-   if(!q.stone)for(const gun of q.guns){
+   if(!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
     const mount=new T.Group()
     mount.position.set(0,-gun.side*q.r*.65,q.r*.51)
     for(const s of [-1,1]){
@@ -152,7 +166,16 @@ export function theatre(canvas,small,quality){
     unit.name=id;unit.position.set(j?5:-5,0,1);unit.scale.setScalar(2);node.add(unit)
    }
   }
-  if(!q.ark&&!q.stone&&!q.modules&&!q.fighter){
+  if(q.id===0){
+   const body=node.children[0]
+   node.userData.armor=body.geometry.userData.panels.map(({panel,side,x},i)=>{
+    const part=new T.Mesh(panel,skin)
+    part.castShadow=part.receiveShadow=shadows
+    body.add(part)
+    const sector=x<-.9?2:x>.5?0:side>0?3:1
+    return {part,side,sector,threshold:q.armor[sector]*(.22+.16*(i%6))}
+   })
+  }else if(!q.ark&&!q.stone&&!q.modules&&!q.fighter&&q.kind!=='hive'&&!q.larva){
    const panels=[]
    for(let j=0;j<6;j++){
     const plate=new T.Mesh(barrel,metal)
@@ -193,7 +216,15 @@ export function theatre(canvas,small,quality){
     node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
     if(q.modules){
      for(const m of node.children.slice(1))m.visible=q.modules.includes(m.name)
-    }else q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
+    }else if(q.kind!=='hive'&&!q.larva)q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
+    node.userData.armor?.forEach(piece=>{
+     if(q.armor[piece.sector]<piece.threshold)piece.fall??=t
+     if(piece.fall===undefined)return
+     const f=t-piece.fall
+     piece.part.position.y=piece.side*f*.76
+     piece.part.rotation.x=f*piece.side*2
+     piece.part.visible=f<2
+    })
     node.userData.plates?.forEach((plate,j)=>{
      if(q.hp/q.max<.85-j*.13){
       plate.userData.fall??=t

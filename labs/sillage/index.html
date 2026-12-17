@@ -32,7 +32,7 @@
 <label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option><option value="mantle">Écailles</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
-<div id="expedition"><button onclick="location.href='tactique.html'">Tactique</button> <button onclick="location.href='frontiere.html'">Frontière</button> <button type="button" onclick="location.href='secours.html'">Sauvetage</button> <button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button> <button disabled id="fleetStart">Flotte</button></div>
+<div id="expedition"><button onclick="location.href='tactique.html'">Tactique</button> <button onclick="location.href='frontiere.html'">Frontière</button> <button type="button" onclick="location.href='secours.html'">Sauvetage</button> <button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button> <button disabled id="fleetStart">Flotte</button> <button disabled id="gallery">Galerie 3D</button></div>
 <button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
@@ -101,15 +101,15 @@
 <button id="photo" hidden>Photo</button>
 <div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
 <div id="tech" hidden><select id="slot" aria-label="Système"><option value="0">Propulsion</option><option value="1">Protection</option><option value="2">Armement</option></select><button id="exitTech">Fermer</button><button id="explode">Vue éclatée</button><small id="component" aria-live="polite"></small><div id="part"></div><button id="replace"></button><small id="result" role="status"></small></div>
-<div id="dockTools" hidden><button id="inspectTech">Inspection</button>
+<div id="dockTools" hidden><button id="spin" aria-pressed="false">Rotation auto</button><button id="inspectTech">Inspection</button>
 <select id="finish7" aria-label="Livrée"></select><select id="yard" aria-label="Constructeur"></select>
-<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option></select>
+<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option><option>Champ stellaire</option></select>
 <button id="deploy" aria-pressed="false">Radiateurs</button>
 <button id="moor" aria-pressed="false">Amarrer</button>
 <button id="activity" aria-pressed="true">Activité</button>
 <label>Usure <input id="wear" type="range" min="0" max="100" value="0"></label>
 </div>
-<div id="viewer" hidden><button id="back">Retour</button><select id="previewKind" aria-label="Coque à inspecter"></select><button id="closeup">Zoom +</button></div>
+<button id="toolsToggle" hidden aria-expanded="true">Réglages</button><div id="viewer" hidden><button id="back">Retour</button><select id="previewKind" aria-label="Coque à inspecter"></select><button id="closeup">Zoom +</button></div>
 <output id="telemetry" hidden></output>
 <footer id="tips"><span><kbd>ZQSD</kbd> Piloter</span><span><kbd>Clic</kbd> Impulsion</span><span><kbd>Espace</kbd> Esquive</span></footer>
 <button id="swarm" hidden>Drones</button>

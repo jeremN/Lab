@@ -48,9 +48,27 @@ export function armada(g,vessel){
    wing.next+=15
    for(const y of [12,47]){
     const enemy=vessel(6,y,100+wing.waves*2+(y===12?1:0))
+    if(wing.waves===1&&y===12){
+     wing.hive=enemy
+     Object.assign(enemy,{kind:'hive',r:4.1,hp:68,max:68,brood:g.time+2,lastWound:g.time})
+    }
     enemy.cool=3;enemy.guns[0].wait=1.5;g.ships.push(enemy)
    }
-   wing.waves--;wing.notice='Escadre ennemie en approche'
+   wing.waves--;wing.notice=wing.hive?'Chrysalide approche · feu concentré pour bloquer sa régénération':'Escadre ennemie en approche'
+  }
+  const hive=wing.hive
+  if(hive?.hp){
+   if(g.time-hive.lastWound>4)hive.hp=min(hive.max,hive.hp+dt*1.6)
+   if(g.time>=hive.brood){
+    hive.brood=Infinity
+    wing.notice='Essaim lâché · cible la ruche'
+    for(let i=0;i<3;i++){
+     const larva=vessel(hive.x+4,hive.y+3*(i-1),110+i)
+     Object.assign(larva,{kind:'larva',larva:true,r:.87,hp:7,max:7,shield:0,capacity:0,armor:[0,0,0,0],cool:Infinity})
+     larva.guns[0].wait=.36*i
+     g.ships.push(larva)
+    }
+   }
   }
   if(wing.queue&&g.time>=wing.queue.end){
    const {kind}=wing.queue;wing.queue=null
@@ -88,7 +106,7 @@ export function armada(g,vessel){
    if(!to.stripped){wing.scrap+=4;to.stripped=true;wing.notice='Épave récupérée · +4 alliages'}
    q.order='escort'
   }
-  if(q.order==='attack'&&d<10&&to.id>0&&to.hp&&to.hp<to.max*.35){
+  if(q.order==='attack'&&d<10&&!to.kind&&to.id>0&&to.hp&&to.hp<to.max*.35){
    if(g.focus===to)g.focus=null
    to.id=serial--;to.hp=to.max*.55;to.order='escort';to.shield=0
    q.order='escort';wing.notice='Abordage réussi · frégate ralliée'
