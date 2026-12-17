@@ -79,15 +79,15 @@ test('Le doigt corrige la dérive en assistance et conserve l’inertie en orbit
  assert.ok(dragCommand(grip,p,100,100,10,false,false).x<0)
  assert.equal(dragCommand(grip,p,100,100,10,true,false).x,0)
 })
-test('Escorte réservée à l’amiral, une seule réparation par retour',()=>{
+test('Escorte de l’amiral et du porte-drones, une seule réparation par retour',()=>{
  for(const kind of Object.keys(fleet)){
   const g=duel(6,0,()=>{},'inertia',kind)
   g.player.hp=3;g.bot.cd=100
   g.step({...idle,launch:true},tick)
-  assert.equal(g.drones.length,kind==='flagship'?8:0)
+  assert.equal(g.drones.length,['flagship','carrier'].includes(kind)?8:0)
   for(let i=0;i<720;i++)g.step({...idle,launch:true},tick)
   assert.equal(g.drones.length,0)
-  assert.equal(g.player.hp,kind==='flagship'?4:3)
+  assert.equal(g.player.hp,['flagship','carrier'].includes(kind)?4:3)
  }
 })
 test('Impact, fragmentation et disparition des éclats',()=>{
@@ -606,7 +606,7 @@ test('Les équipements restent locaux et les entrées inconnues sont écartées'
  assert.equal(p.heat,.76)
 })
 
-test('Les neuf coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
+test('Les douze coques ont cinq constructions compatibles avec le moteur de vol',async()=>{
  const {catalog,yards}=await import('../labs/sillage/architecture.js')
  assert.equal(catalog.frigate[1],80)
  assert.deepEqual(Object.keys(catalog).sort(),Object.keys(fleet).sort())
@@ -755,7 +755,7 @@ test('Flotte · la parade retourne une impulsion vers son émetteur',()=>{
 
 import {articulate,syncRig} from '../labs/sillage/mechanics.js'
 import {turbulence} from '../labs/sillage/front.js'
-test('Thermique · les neuf cassettes se replient sans dérive, même après inversion',()=>{
+test('Thermique · les douze cassettes se replient sans dérive, même après inversion',()=>{
  for(const kind of Object.keys(fleet)){
   const data=ship([70,201,255],false,false,kind)
   const {points,rig}=data,base=points.slice()
@@ -783,4 +783,31 @@ test('Poussière · champ commun et reproductible sur les deux caméras',()=>{
  const field=turbulence()
  assert.deepEqual(field,turbulence())
  assert.ok(field.some(x=>x>.3)&&field.some(x=>x<-.3))
+})
+
+import {rescue} from '../labs/sillage/salvage.js'
+test('Relève · six parcours et escorte active requise',()=>{
+ for(let stage=0;stage<3;stage++)for(const escort of [false,true]){
+  const g=rescue(stage,escort)
+  for(let i=0;i<1800&&!g.done;i++)g.step(1/60,{guide:true,pulse:true})
+  assert.ok(g.done&&g.attached&&g.hp>0)
+  if(escort){
+   const idle=rescue(stage,true)
+   for(let i=0;i<1800;i++)idle.step(1/60)
+   assert.equal(idle.hp,0)
+  }
+ }
+})
+test('Relève · dérive libre, freinage et inertie du module',()=>{
+ const g=rescue(),p=g.pilot
+ g.step(.05,{x:1})
+ const speed=p.vx
+ g.step(.05)
+ assert.equal(p.vx,speed)
+ g.step(.05,{brake:true})
+ assert.equal(p.vx,0)
+ p.x=0;p.y=3.2;g.step(.05)
+ assert.ok(g.attached)
+ g.step(.05,{x:1})
+ assert.ok(p.vx>0&&p.vx<speed)
 })

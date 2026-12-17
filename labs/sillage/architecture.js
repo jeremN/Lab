@@ -8,6 +8,7 @@ export const yards={
  meridian:['Meridian Scientific','Parallaxe',0xd1dad6,0xb38a43]
 }
 export const catalog={
+ fork:['Élingue',67,'kessler'],cistern:['Soute',177,'helios'],carrier:['Essaim',186,'aster'],
  frigate:['Vigie',80,'aster'],corvette:['Épervier',52,'aster'],flagship:['Citadelle',218,'orbis'],
  tanker:['Atlas',146,'kessler'],survey:['Prisme',64,'meridian'],courier:['Flèche',38,'helios'],
  miner:['Basalte',94,'kessler'],supply:['Noria',108,'helios'],salvager:['Étau',73,'orbis']
@@ -66,6 +67,7 @@ export function architecture(kind,yard,detail,ultra,{panel,loft,face,plate}){
  }
  // Service spine positions differ between pressure bodies, tanks and cargo racks.
  const [x,y,z,length]={
+  fork:[-.67,.56,.257,.41],cistern:[-1.11,.5,.31,.36],carrier:[-.26,.16,.31,.85],
   frigate:[-.74,.344,.296,.58],corvette:[-.89,.47,.21,.56],
   flagship:[-.09,.751,.312,1.58],courier:[-.82,.169,.216,.56],
   tanker:[1.21,.48,.32,.38],miner:[-.39,.584,.51,.73],

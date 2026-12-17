@@ -55,3 +55,11 @@ Le détail de la coque et la densité des particules s’adaptent au temps de re
 Le noyau attire légèrement la coque. Cette attraction est amplifiée pour rester perceptible à l’échelle du jeu. La traînée bleue indique la direction opposée à la lumière. La poussière beige suit une courbe et entraîne le vaisseau selon sa vitesse relative et la surface exposée. Présente la proue au flux pour limiter la dérive. Les jets tournent avec le noyau.
 
 La quantité de particules affichées varie avec le profil graphique. Le calcul des forces reste identique.
+
+### Références de conception · Relève orbitale
+
+La version 8.0 retient la fourche, le choix du rôle et les trois quartiers à rallumer. La reconnaissance du pilote par les équipages reste une piste.
+
+Les [planches de Pascal Blanché](https://x.com/pascalblanche/status/2125643318348718207) donnent une piste pour un remorqueur orbital. Une fourche ouverte laisse la place au conteneur. Un poste de pilotage déporté conserve la vue sur les pinces. Deux grappes de propulseurs encadrent la charge, avec une ligne de poussée passant par le centre de masse de l’ensemble. Réserver le jaune aux pinces et aux zones mobiles. Tester la lecture de la silhouette à 48 pixels, moteurs éteints, avant de détailler les panneaux.
+
+Les extraits de *The Citadel* suggèrent un trajet jouable entre [hangar](https://x.com/PhyzixTeacher/status/2132529874141417659), [vol en espace contraint](https://x.com/PhyzixTeacher/status/2121990818206814629) et [combat](https://x.com/PhyzixTeacher/status/2127457345844437187). Essai possible en solo sur Sillage avec un convoi à sortir d’une station endommagée. Les modules sauvés rallument des secteurs du port lors du retour. Pour la [progression](https://x.com/PhyzixTeacher/status/2133405239327994095), commencer par deux spécialisations réversibles, remorquage ou escorte. Le [sentiment d’appartenance](https://x.com/PhyzixTeacher/status/2130340333632487590) pourrait venir des équipages qui reconnaissent le pilote aux escales suivantes.

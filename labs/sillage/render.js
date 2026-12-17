@@ -1,3 +1,4 @@
+import {structures} from './structures.js'
 import {cassette} from './mechanics.js'
 import {atlasParts} from './orbital.js'
 import {architecture,catalog,yards} from './architecture.js'
@@ -1080,8 +1081,17 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     plate(1,[[-.8,-.25],[-.64,.32],[.55,.18],[.81,-.15]],0,.12,shell)
     panel(-.34,.04,.13,.5,.06,.02,warm)
   }
-  const builders={shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
-  builders[kind]()
+  function modulePod(){
+    loft(0,0,[[-.97,.23,.23],[-.78,.41,.41],[.78,.41,.41],[.97,.23,.23]],paint)
+    for(const x of [-.64,.64])panel(x,0,0,.104,.445,.445,steel)
+    panel(0,0,.42,.81,.21,.03,coal)
+    for(const x of [-.27,0,.27])panel(x,0,.46,.18,.13,.02,lamp)
+  }
+  const builders={modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
+  const industrial=['fork','cistern','carrier'].includes(kind)
+  if(!industrial)builders[kind]()
+  if(industrial||kind==='frigate'&&!heavy)
+    structures(kind,detail,cinema,{panel,skin,loft,drive,shell,paint,steel,coal,silver,lamp})
   if(livery==='mantle'&&['frigate','flagship','corvette'].includes(kind)){
     for(const s of [-1,1]){
       const z=kind==='corvette'?.19:.25
@@ -1095,6 +1105,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   if(livery!=="plain"){
     const stripe=accent.map(v=>v*.84)
     const [x,span,z]=({
+      fork:[.62,.59,.131],carrier:[.11,.69,.261],cistern:[.12,.49,.336],
       frigate:[-.12,.39,.272],flagship:[-.69,.5,.298],tanker:[-1.18,.63,.296],
       corvette:[.57,.14,.266],miner:[-.65,.59,.48],supply:[-.65,.59,.48],
       courier:[-1.04,.61,.116],survey:[1.21,.13,.286],salvager:[-.94,.31,.405]
@@ -1114,7 +1125,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }else if(cinema&&['flagship','corvette','tanker','frigate'].includes(kind))precision()
   shipyard(kind,detail,cinema,heavy,{face,skin,loft,panel})
   if(!heavy)architecture(kind,yard,detail,cinema,{panel,loft,face,plate})
-  const rig=!heavy&&cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail})
+  const rig=!heavy&&cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,drive})
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
   return {points,faces,rig}

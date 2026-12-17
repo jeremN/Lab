@@ -1,5 +1,6 @@
 // Port and starboard thermal cassettes. Local origin is the hinge line.
 const mount={
+ fork:[-1.12,.59,.274],cistern:[-1.16,.52,.33],carrier:[-1.11,.68,.319],
  frigate:[-.88,.47,.316],flagship:[-.84,.79,.326],corvette:[-.9,.48,.225],
  courier:[-1.04,.52,.148],salvager:[-.88,.58,.456],survey:[-1.06,.22,.286],
  tanker:[-1.19,.54,.316],miner:[-1.08,.56,.49],supply:[-1.08,.56,.49]
@@ -8,7 +9,7 @@ function ease(t){
  const x=Math.min(1,Math.max(0,t))
  return x*x*(3-2*x)
 }
-export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail}){
+export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,drive}){
  if(!Object.hasOwn(mount,kind))return
  const [x,y,z]=mount[kind],parts=[]
  const at=()=>vertices.length
@@ -25,6 +26,15 @@ export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver
    parts.push({type,j,s,start,end:at()})
   }
   const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
+  if(kind==='fork'){
+   // Opposed sliding pads run inside the yellow guide at the tip of each fork.
+   part('nozzle',0,()=>drive(s*.59,.235*.84))
+   part('jaw',0,()=>{
+    panel(1.43,s*.45,0,.13,.165,.086,steel)
+    panel(1.43,s*.29,0,.24,.046,.14,coal)
+    panel(1.43,s*.29,.14,.12,.034,.012,lamp)
+   })
+  }
   // Two covers lift before the carrier extends. Keep the centre seam visible.
   for(const k of [-1,1])part('cover',k,()=>{
    block(k*.151,0,.095,.284,.15,.028,shell)
@@ -46,16 +56,30 @@ export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver
 }
 
 // Work from the rest pose each time, so reversing mid-stroke never accumulates drift.
-export function articulate(data,amount){
+export function articulate(data,amount,grip=amount,steer=0){
  const rig=data.rig
  if(!rig)return
  const t=Math.round(Math.max(0,Math.min(1,amount))*120)/120
- if(t===rig.pose)return
+ const jaw=Math.round(Math.max(0,Math.min(1,grip))*50)/50
+ const turn=Math.round(Math.max(-1,Math.min(1,steer))*24)/24
+ if(t===rig.pose&&jaw===(rig.jaw||0)&&turn===(rig.turn||0))return
+ rig.jaw=jaw;rig.turn=turn
  const a=data.points,{x,y,z,offset}=rig
  const rest=rig.rest??=a.slice(offset)
  rig.pose=t;rig.version++
- if(!t){a.set(rest,offset);return}
+ if(!t&&!jaw&&!turn){a.set(rest,offset);return}
  for(const {start,end,type,j,s} of rig.parts){
+  if(type==='jaw'||type==='nozzle'){
+   const co=Math.cos(turn*.22),si=Math.sin(turn*.22)
+   for(let i=start;i<end;i+=10){
+    const k=i-offset
+    if(type==='jaw'){a[i+1]=rest[k+1]-s*.126*jaw;continue}
+    const u=rest[k]+1.19,v=rest[k+1]-s*.59
+    a[i]=-1.19+co*u-si*v;a[i+1]=s*.59+si*u+co*v
+    a[i+3]=co*rest[k+3]-si*rest[k+4];a[i+4]=si*rest[k+3]+co*rest[k+4]
+   }
+   continue
+  }
   const lid=type==='cover',rail=type==='rail'||type==='hub'
   const f=ease((t-.31)/.36)
   const angle=lid?s*1.78*ease(t/.36):rail?0:s*(.62+j*.44)*ease((t-.52-j*.055)/.37)

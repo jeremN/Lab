@@ -1,6 +1,23 @@
-# Sillage 7.1 · La ligne des Îles
+# Sillage 8.0 · Relève orbitale
 
-Dans le [hangar 3D](./index.html#hangar), touche **Radiateurs** pour ouvrir les capots, sortir les rails puis déployer les ailettes. Une seconde pression inverse la course. La séquence s’adapte aux neuf coques. En vol, la poussée amorce l’ouverture et le refroidissement commande le déploiement complet.
+[Entrer dans le hangar](./index.html#hangar) · [Lancer le sauvetage](./secours.html) · [Voir les quatre coques](./releve.webp)
+
+Vigie reçoit des berceaux de propulsion, des brides et deux supports circulaires sur l’avant. Choisis **Élingue** pour inspecter les mâchoires sur glissières, **Soute** pour les quatre réservoirs arrimés à la poutre centrale ou **Essaim** pour les huit baies latérales. En vol, Essaim lance ses drones avec la même commande que Citadelle. Les douze coques sont disponibles chez cinq constructeurs.
+
+## Relève orbitale
+
+Cette courte campagne solo s’ouvre depuis **Sauvetage** et fonctionne en WebGL 2. Chaque quartier peut se jouer dans les deux rôles.
+
+- **Remorquer** avec Élingue. Approche le cercle doré à moins de 1,45 u/s pour saisir le module. La charge ralentit les rotations, l’accélération et le freinage. Remonte le chenal entre les cloisons, compense les fuites latérales et ralentis dans l’anneau turquoise.
+- **Escorter** en corvette. Reste devant le remorqueur autonome. Utilise Pulse à proximité des débris avant qu’ils ne heurtent le convoi. Les deux vaisseaux partagent leur réserve de points de coque.
+
+Glisse sur le fond pour pousser et relâche pour dériver. Maintiens **Freiner** pour annuler la vitesse ou **Guide** pour suivre le trajet. Au clavier, utilise les flèches, Maj gauche, G et Espace pour les impulsions. Échap suspend le vol.
+
+La progression reste dans ce navigateur, séparément des autres campagnes. Les Serres renforcent la coque, l’Atelier raccourcit la recharge et l’Observatoire indique les trajectoires des débris au rejeu. L’arrimage est automatique et la masse est simulée par des coefficients de manœuvre. Les débris et les courants de gaz agissent dans le plan de vol.
+
+## 7.1 · La ligne des Îles
+
+Dans le [hangar 3D](./index.html#hangar), touche **Radiateurs** pour ouvrir les capots, sortir les rails puis déployer les ailettes. Une seconde pression inverse la course. La séquence s’adapte aux douze coques. En vol, la poussée amorce l’ouverture et le refroidissement commande le déploiement complet.
 
 [Voir la frégate déployée](radiateurs.png) · [Voir la poussière en combat](poussiere.png)
 
@@ -146,7 +163,7 @@ En vol libre, ouvre la carte stellaire et choisis l’installation du prochain a
 
 ## 4.1 · Chantier orbital
 
-Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les neuf modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
+Dans le [hangar Cinéma](index.html#cinema), choisis une coque et fais-la tourner au doigt ou à la souris. Les douze modèles ont des tuyères creuses, des sas latéraux et un marquage de série. Les vaisseaux scientifiques disposent de supports articulés, les coques de transport de cassettes séparées et les modèles rapides de carénages ajustés à leurs sections.
 
 Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coque. La vue de vol conserve les volumes principaux. Le hangar ajoute les attaches, trappes, conduites, repères et détails de surface. Les proportions sont conçues pour le jeu.
 
@@ -154,7 +171,7 @@ Le module `shipyard.js` génère les pièces dans les mêmes tampons que la coqu
 
 [Ouvrir le hangar 3D](./index.html#hangar) et choisir la frégate Vigie de 80 m pour examiner les sections pressurisées et le bâti des moteurs. Fais glisser la vue pour tourner autour du vaisseau. Pince à deux doigts ou utilise la molette pour zoomer.
 
-Chacune des neuf coques existe chez cinq constructeurs. Leurs pièces et leurs finitions diffèrent. Le navigateur mémorise le constructeur choisi pour chaque coque. Depuis l’accueil, « Retour » sélectionne le modèle exposé. Pendant une pause, la visite conserve le vaisseau en vol.
+Chacune des douze coques existe chez cinq constructeurs. Leurs pièces et leurs finitions diffèrent. Le navigateur mémorise le constructeur choisi pour chaque coque. Depuis l’accueil, « Retour » sélectionne le modèle exposé. Pendant une pause, la visite conserve le vaisseau en vol.
 
 Compare les reflets sous les éclairages Cale orbitale, Aube et Glace. « Radiateurs » déploie et replie les panneaux. Le curseur d’usure simule le vieillissement dans le hangar sans modifier la partie. En vol, les traces suivent les dégâts subis.
 
