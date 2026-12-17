@@ -1,4 +1,5 @@
-import {openHive} from './hive.js'
+import {ship} from './render.js'
+import {broodDisplay,openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
 import {plating} from './plating.js'
 import {starfield} from './starfield.js'
@@ -40,7 +41,8 @@ function createDock(T){
  const updateWorks=orbitalWorks(T,world,cube,mobile)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let active=!reduced.matches,mode=0,lock=0,moored=false,length=80,timer
- const elapsed={value:0}
+ const elapsed={value:0},hatch={value:0}
+ let brood
  $('activity').setAttribute('aria-pressed',String(active))
  body.rotation.x=-Math.PI/2
  // A soft glow for the engine inserts. Depth testing hides the bloom
@@ -199,10 +201,10 @@ function createDock(T){
   loadAtlas(data.authored,high?2048:1024)
  }
  material.onBeforeCompile=shader=>{
-  shader.uniforms.platingMap=atlas;shader.uniforms.nacre=nacre
+  shader.uniforms.platingMap=atlas;shader.uniforms.nacre=nacre;shader.uniforms.hatch=hatch
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
   shader.vertexShader='varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;finish=surface;hullPos=position;')
-  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; uniform float hatch; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 ink=vec3(.5,0.,0.);
     if(plateUV.x>=0.)ink=texture2D(platingMap,plateUV).rgb;
@@ -245,7 +247,15 @@ function createDock(T){
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
-    totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),nacre?0.:cabin);`)
+    totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),nacre?0.:cabin);
+    if(nacre){
+     float wave=.5+.5*cos(5.*hullPos.x-2.8*elapsed);
+     float power=.54+.35*wave+1.1*hatch;
+     totalEmissiveRadiance*=vec3(1.,.51,.19)*power;
+     float gill=abs(hullPos.y)-.665+.14*hullPos.x+.247*hullPos.x*hullPos.x;
+     float rimGlow=exp(-34.*abs(hullPos.z)-11.*abs(gill));
+     totalEmissiveRadiance+=vec3(.73,.126,.012)*rimGlow*power;
+    }`)
  }
  let strokeStart=0,strokeFrom=0
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
@@ -279,7 +289,8 @@ function createDock(T){
   source=data;length=exhibits[kind][1]
   $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals
   $('salute').textContent=data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
-  salute=-1
+  salute=-1;hatch.value=0
+  brood?.(0,0);canvas.dataset.larvae='0'
   const organic=kind==='hive'
   for(const id of ['inspectTech','yard','finish7','deploy'])$(id).hidden=organic
   if(mode===4)world.background=organic?(violet??=starfield(T,true)):stars
@@ -345,9 +356,15 @@ function createDock(T){
   if(deploy===desired)$('deploy').dataset.position=desired?'open':'closed'
   articulate(source,deploy)
   const cycle=salute<0?0:Math.max(0,(time-salute)/1000)
-  if(cycle>=3.4)salute=-1
-  const turn=salute<0?0:Math.min(1,cycle/.82,(3.4-cycle)/.85)
+  const duration=source.rig?.petals?4.1:3.4
+  if(cycle>=duration)salute=-1
+  const turn=salute<0?0:Math.min(1,cycle/.82,(duration-cycle)/.85)
   const opened=turn*turn*(3-2*turn)
+  if(source.rig?.petals){
+   hatch.value=opened
+   if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
+   if(brood)canvas.dataset.larvae=String(brood(cycle,opened))
+  }
   const moved=source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}

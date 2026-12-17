@@ -1,8 +1,8 @@
-# Sillage 12.3 · Chrysalide
+# Sillage 12.4 · Chrysalide
 
-[Explorer la ruche](index.html#ruche) · [Capture en jeu](chrysalide.webp)
+[Explorer la ruche](index.html#ruche) · [Capture en jeu](chrysalide.webp) · [Départ des larves](essaim.webp)
 
-Dans **Réglages → Ouvrir la ruche**, huit plaques s’écartent et quatre aiguillons pivotent. La galerie utilise un atlas de nacre de 2 048 px ou 1 024 px selon le profil. En tactique sur ordinateur, la ruche s’ouvre au départ des larves dans **Les veilleurs de Nacre**. La vue tactique mobile et le profil Économie gardent la version procédurale.
+Dans **Réglages → Ouvrir la ruche**, huit plaques s’écartent et quatre aiguillons pivotent. Une onde ambrée éclaire les alvéoles pendant que trois larves quittent la coque à tour de rôle. En combat, les trois larves partent ensemble en éventail et héritent de la vitesse de Chrysalide. La galerie utilise un atlas de nacre de 2 048 px ou 1 024 px selon le profil. En tactique sur ordinateur, la ruche s’ouvre au départ des larves dans **Les veilleurs de Nacre**. La vue tactique mobile et le profil Économie gardent la version procédurale.
 
 ## Rempart et Zénith
 

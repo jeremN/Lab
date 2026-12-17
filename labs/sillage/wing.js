@@ -64,7 +64,10 @@ export function armada(g,vessel){
     hive.brood=Infinity
     wing.notice='Essaim lâché · cible la ruche'
     for(let i=0;i<3;i++){
-     const larva=vessel(hive.x+4,hive.y+3*(i-1),110+i)
+     // Clear the collision radius in the hive's moving reference frame.
+     const a=hive.a+.84*(i-1),dx=cos(a),dy=sin(a)
+     const larva=vessel(hive.x+5*dx,hive.y+5*dy,110+i)
+     larva.a=a;larva.vx=hive.vx+6*dx;larva.vy=hive.vy+6*dy
      Object.assign(larva,{kind:'larva',larva:true,r:.87,hp:7,max:7,shield:0,capacity:0,armor:[0,0,0,0],cool:Infinity})
      larva.guns[0].wait=.36*i
      g.ships.push(larva)

@@ -22,3 +22,54 @@ export function openHive({rig,points},amount,age){
  rig.version++
  return true
 }
+
+// Three diverging paths. The two side chambers clear the spines first.
+export function launchPath(index,seconds){
+ const t=(seconds-.84-.24*index)/2.05
+ if(t<=0||t>=1)return null
+ const side=[1,-1,0][index],s=t*t
+ return {
+  x:(side?-.47:.12)+.52*t+2.55*s,
+  y:side*(.56+.95*t+.52*s),
+  z:side?.04+.17*t:.18+.55*t+.14*s,
+  yaw:Math.atan2(side*(.95+1.04*t),.52+5.1*t),
+  pitch:Math.atan2(side?.17:.55+.28*t,.52+5.1*t),
+  scale:.115*Math.min(1,t*7,(1-t)*6)
+ }
+}
+
+export function broodDisplay(T,body,makeLarva){
+ const group=new T.Group()
+ body.add(group)
+ const larvae=[],lights=[]
+ for(const side of [-1,1]){
+  const lamp=new T.PointLight(0xff721d,0,1.05,2)
+  group.add(lamp);lights.push(lamp)
+  lamp.position.set(-.6,.81*side,.025)
+ }
+ const geometry=makeLarva()
+ const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.36})
+ for(let i=0;i<3;i++){
+  const mesh=new T.Mesh(geometry,material)
+  mesh.receiveShadow=true
+  group.add(mesh);larvae.push(mesh)
+ }
+ return (seconds,opening)=>{
+  group.visible=opening>0
+  let count=0
+  for(const lamp of lights){
+   lamp.position.x=-.73+1.65*Math.min(1,seconds/2.5)
+   lamp.intensity=.084*opening
+  }
+  larvae.forEach((mesh,i)=>{
+   const p=launchPath(i,seconds)
+   mesh.visible=!!p
+   if(!p)return
+   count++
+   mesh.position.set(p.x,p.y,p.z)
+   mesh.rotation.set(-p.yaw*.45,-p.pitch,p.yaw,'ZYX')
+   mesh.scale.setScalar(p.scale)
+  })
+  return count
+ }
+}

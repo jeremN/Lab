@@ -101,3 +101,29 @@ test('Chrysalide · ouverture, recul et fermeture des douze pièces sans dérive
  openHive(mesh,0,1)
  assert.deepEqual(points,initial)
 })
+
+test('Nacre · trois trajectoires distinctes et retour au repos',async()=>{
+ const {launchPath}=await import('../labs/sillage/hive.js')
+ for(let i=0;i<3;i++){
+  assert.equal(launchPath(i,0),null)
+  assert.equal(launchPath(i,3.4),null)
+  const p=launchPath(i,1.8)
+  assert.ok(p.scale>0&&Object.values(p).every(Number.isFinite))
+  assert.equal(Math.sign(p.y),[1,-1,0][i])
+  assert.ok(launchPath(i,2.4).x>p.x)
+ }
+ const g=battle('orbite'),f=g.wing
+ g.time=14;f.update()
+ g.time=29;f.update()
+ const h=f.hive
+ Object.assign(h,{x:50,y:25,a:Math.PI/2,vx:1.5,vy:2})
+ g.time=31;f.update()
+ const brood=g.ships.filter(q=>q.larva)
+ assert.equal(brood.length,3)
+ for(const q of brood){
+  assert.ok(Math.hypot(q.x-h.x,q.y-h.y)>q.r+h.r)
+  assert.ok(Math.abs(Math.hypot(q.vx-h.vx,q.vy-h.vy)-6)<1e-6)
+  assert.ok(q.vy>h.vy)
+  for(const other of brood)if(other!==q)assert.ok(Math.hypot(q.x-other.x,q.y-other.y)>q.r+other.r)
+ }
+})

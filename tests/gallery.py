@@ -55,7 +55,9 @@ with sync_playwright() as pw:
     page.wait_for_selector('#dock[data-atlas="chrysalide-1024"]')
     page.tap('#salute')
     page.wait_for_selector('#dock[data-batteries=active]')
+    page.wait_for_selector('#dock[data-larvae="3"]')
     page.wait_for_selector('#dock[data-batteries=rest]')
+    assert page.get_attribute('#dock','data-larvae')=='0'
     page.tap('#back')
     assert page.input_value('#hull') == 'frigate'
     assert not errors,errors
