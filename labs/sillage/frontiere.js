@@ -175,10 +175,15 @@ sky.onpointerdown=e=>{
 }
 sky.onpointermove=e=>{if(e.pointerId===stick?.id){stick.u=(e.clientX-stick.x)/46;stick.v=(e.clientY-stick.y)/46}}
 sky.onlostpointercapture=e=>{if(e.pointerId===stick?.id)stick=null}
-function command(){
- const down=(id,key)=>keys.has(key)||[...held.values()].includes(id)
+function screenVector(){
  const x=stick?stick.u:+keys.has('ArrowRight')-keys.has('ArrowLeft')
  const y=stick?stick.v:+keys.has('ArrowDown')-keys.has('ArrowUp')
+ return [x,y]
+}
+function command(){
+ // Only the combat camera rotates in portrait. The solar map stays north-up.
+ const [x,y]=screenVector()
+ const down=(id,key)=>keys.has(key)||[...held.values()].includes(id)
  return {x:portrait?-y:x,y:portrait?x:y,volley:down('volley','KeyT'),fire:down('fire','Space'),decoy:down('decoy','KeyL'),brake:down('brake','ShiftLeft')}
 }
 function detach(f){
@@ -279,7 +284,7 @@ function frame(now){
   if(before!==orbit.log&&!g&&!orbit.active){notice=orbit.log;save();menu()}
  }
  if(orbit.active){
-  const c=command(),vector=portrait?[-c.y,c.x]:[c.x,c.y]
+  const vector=screenVector()
   if(Math.hypot(...vector)>.04)orbit.goal=-1
   else vector.fill(0)
   dock=navigate(state,dt,vector)

@@ -6,7 +6,10 @@ root=Path(__file__).resolve().parents[1]
 url='http://localhost/'
 def serve(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
-    if path.is_file():
+    if path.name=='frontiere.js':
+        route.fulfill(content_type='application/javascript',
+                      body=path.read_text()+'\nwindow.flightTest={orbit};')
+    elif path.is_file():
         route.fulfill(path=path)
     else:
         route.fulfill(status=404)
@@ -26,6 +29,29 @@ with sync_playwright() as p:
     t.tap('#orbit')
     t.wait_for_timeout(700)
     t.screenshot(path='/tmp/system10.png')
+    t.set_viewport_size({'width':390,'height':844})
+    # The solar map keeps its axes even when the combat view rotates.
+    cdp=t.context.new_cdp_session(t)
+    def touch(event,points):
+        cdp.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=points))
+    for width,height in [(390,844),(960,660)]:
+        t.set_viewport_size(dict(width=width,height=height))
+        x,y=width//2,height//2
+        for key,dx,dy in [('Right',1,0),('Left',-1,0),('Up',0,-1),('Down',0,1)]:
+            for keyboard in [False,True]:
+                t.evaluate('Object.assign(flightTest.orbit,{x:0,y:0,goal:-1})')
+                if keyboard:
+                    t.keyboard.down('Arrow'+key)
+                else:
+                    touch('touchStart',[dict(x=x,y=y)])
+                    touch('touchMove',[dict(x=x+60*dx,y=y+60*dy)])
+                t.wait_for_function('Math.hypot(flightTest.orbit.x,flightTest.orbit.y)>.01')
+                if keyboard:
+                    t.keyboard.up('Arrow'+key)
+                else:
+                    touch('touchEnd',[])
+                u,v=t.evaluate('[flightTest.orbit.x,flightTest.orbit.y]')
+                assert u*dx+v*dy>0,(width,key,keyboard,u,v)
     t.set_viewport_size({'width':390,'height':844})
     t.select_option('#destination','1')
     t.tap('#go')
