@@ -1,0 +1,161 @@
+import {ship,rock,random} from './render.js'
+const T=window.THREE
+const {cos,sin,PI}=Math
+// All dimensions are local to the central truss. Each drum turns on its own bearing.
+function arkModel(){
+ const root=new T.Group(),rand=random(466),drums=[],sections=[]
+ const alloy=0xbfc6cc,base=0x343a43,iron=0x727888,oxide=0x923b26
+ const mat=new T.MeshStandardMaterial({metalness:.22,roughness:.5})
+ function batch(parent,build){
+  const blocks=[],o=new T.Object3D()
+  build((c,x,y,z,w,h,d,a=0,b=0)=>{
+   o.position.set(x,y,z);o.rotation.set(a,b,0);o.scale.set(w,h,d);o.updateMatrix()
+   blocks.push([o.matrix.clone(),new T.Color(c)])
+  })
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,blocks.length)
+  blocks.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+  parent.add(mesh)
+ }
+ for(let i=0;i<3;i++){const group=new T.Group();sections.push(group);root.add(group)}
+ batch(root,box=>{
+  box(base,0,0,0,29,1,1)
+  for(let i=0;i<90;i++){
+   const x=-14+i*.314
+   for(const s of [-1,1]){
+    box(i%6?iron:alloy,x,s*.55,0,.29,.26,.88+rand()*.45)
+    box(i%4?alloy:oxide,x,0,s*.61,.28,.7,.13)
+    box(iron,x,s*2.35,1.3,.32,.13,.17)
+   }
+  }
+  for(const s of [-1,1])for(let i=0;i<12;i++)
+   box(base,i*2.2-12,s*2.35,1.3,.39,.29,.32)
+ })
+ for(let j=0;j<3;j++){
+  const ring=new T.Group();ring.position.x=-6.5+j*3.1;drums.push(ring);sections[1].add(ring)
+  batch(ring,box=>{
+   for(let i=0;i<72;i++){
+    const a=PI*i/36
+    const radial=(c,r,w,h,d)=>box(c,0,r*cos(a),r*sin(a),w,h,d,a)
+    radial(i%6?alloy:iron,3.54,.87,.41,.32)
+    radial(base,3.23,.69,.21,.3)
+    radial(i%9?iron:oxide,3.79,.49,.11,.24)
+    if(i%9===0)radial(iron,1.8,.31,2.77,.16)
+    if(i%3===0)radial(0xffcd85,3.78,.09,.16,.17)
+   }
+  })
+ }
+ batch(sections[0],box=>{
+  for(let j=0;j<7;j++){
+   const a=j*PI/3,y=j===6?0:1.55*cos(a),z=j===6?0:1.55*sin(a)
+   for(let i=0;i<14;i++){
+    const r=1.03+.29*cos(i*.39)
+    box(i===7?oxide:i%4?iron:base,-14.5+i*.38,y,z,.35,r,r,a)
+   }
+   box(0x75dafa,-14.78,y,z,.18,.9,.9,a)
+  }
+ })
+ batch(sections[2],box=>{
+  // A segmented heat shield around the open radiator channel.
+  for(let i=0;i<42;i++){
+   const a=i*PI/21
+   if(sin(a)>.55)continue
+   for(let j=0;j<32;j++){
+    const f=j/32,x=1.2+f*13,r=1.37+2.86*f
+    if(j<5&&i%7===0)continue
+    box(j===31||j%9===0?iron:rand()<.035?oxide:alloy,x,r*cos(a),r*sin(a),.404,.26,r*.151,a,-.21)
+    if(rand()<.43)box(rand()<.4?base:iron,x,(r+.15)*cos(a),(r+.15)*sin(a),.12,.05,.083,a)
+   }
+  }
+  for(const s of [-1,1]){
+   for(let i=0;i<24;i++){
+    box(i%6?base:oxide,3+i*.424,s*1.17,.92,.39,.91,1.1)
+    box(iron,3+i*.424,s*1.17,1.57,.32,.88,.18)
+    box(alloy,3+i*.424,s*1.83,1.9,.406,.16,.24)
+   }
+   box(iron,9,s*.95,2.31,7,.54,.36)
+  }
+ })
+ root.rotation.set(-.58,.27,.12)
+ return {root,update(t,parts){
+  drums.forEach((v,i)=>v.rotation.x=t*(i===1?-.22:.17))
+  sections.forEach((v,i)=>v.visible=parts[i]>0)
+ }}
+}
+function geometry({points,faces}){
+ const g=new T.BufferGeometry(),n=points.length/10,colors=new Float32Array(n*3)
+ const buffer=new T.InterleavedBuffer(points,10),c=new T.Color()
+ g.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
+ g.setAttribute('normal',new T.InterleavedBufferAttribute(buffer,3,3))
+ for(let i=0;i<n;i++){
+  const k=i*10
+  c.setRGB(Math.abs(points[k+6]),points[k+7],points[k+8],T.SRGBColorSpace)
+  c.multiplyScalar(points[k+9]?3.5:Math.hypot(points[k+3],points[k+4],points[k+5])).toArray(colors,i*3)
+ }
+ g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
+ return g
+}
+export function theatre(canvas,small){
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!small})
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,500)
+ camera.position.z=200
+ const sun=new T.DirectionalLight(0xffdece,3.6),rim=new T.DirectionalLight(0x6ab7ff,1.15)
+ sun.position.set(6,5,4);rim.position.set(-5,-2,1)
+ scene.add(sun,rim,new T.HemisphereLight(0xc9d7ff,0xcb6847,.68))
+ const lights=Array.from({length:small?2:4},()=>{const l=new T.PointLight(0xff9836,0,26,1);scene.add(l);return l})
+ const models=new Map(),assets=new Map(),ark=arkModel()
+ const skin=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide})
+ const basalt=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98})
+ const barrel=new T.BoxGeometry(1.7,.19,.19),metal=new T.MeshStandardMaterial({color:0xb8c9cd})
+ function mesh(q,id){
+  const node=new T.Group();scene.add(node)
+  if(q.ark)node.add(ark.root)
+  else{
+   const key=q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette'
+   if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
+   const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
+   body.scale.setScalar(q.stone?q.r:q.r*1.23);node.add(body)
+   if(!q.stone)for(const gun of q.guns){
+    const mount=new T.Group()
+    mount.position.set(0,-gun.side*q.r*.65,q.r*.51)
+    for(const s of [-1,1]){
+     const b=new T.Mesh(barrel,metal);b.position.set(.84,s*.17,0);mount.add(b)
+    }
+    node.add(mount)
+   }
+  }
+  return node
+ }
+ return function render(g,v,t){
+  const {w,h,k,project,portrait}=v
+  sun.intensity=g.ark?4.7:3.6
+  rim.intensity=g.ark?2:1.15
+  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
+  camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
+  camera.updateProjectionMatrix()
+  const items=[...g.rocks,...g.ships]
+  for(const [q,node] of models)if(!items.includes(q)){scene.remove(node);models.delete(q)}
+  items.forEach((q,i)=>{
+   if(!models.has(q))models.set(q,mesh(q,i))
+   const node=models.get(q),[x,y]=project(q)
+   node.visible=q.hp>0
+   node.position.set((x-w/2)/k,(h/2-y)/k,0)
+   const a=portrait?-PI/2:0
+   if(q.ark){node.rotation.z=a;ark.update(t,q.parts)}
+   else if(q.stone)node.rotation.set(i+t*.043,i*.35,t*.03+i)
+   else{
+    node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
+    q.guns.forEach((gun,j)=>node.children[j+1].rotation.z=q.a-gun.a)
+   }
+  })
+  const burst=g.events.filter(e=>g.time-e.start<.42&&['flash','break','pulse','spark'].includes(e.type)).slice(-lights.length)
+  lights.forEach((l,i)=>{
+   const e=burst[i]
+   if(!e){l.intensity=0;return}
+   const [x,y]=project(e)
+   l.position.set((x-w/2)/k,(h/2-y)/k,3)
+   l.color.set(e.type==='pulse'?0x409aff:0xff9a41)
+   l.intensity=(1-(g.time-e.start)/.42)*e.size*46
+  })
+  renderer.render(scene,camera)
+ }
+}

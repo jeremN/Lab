@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sillage · Batailles tactiques</title><link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080913;color:#ecf8ff;font:14px system-ui;user-select:none;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#hud{touch-action:none;pointer-events:auto}
+header,footer,#brief,#tools,#status{position:fixed;left:50%;transform:translateX(-50%);width:min(96%,780px);display:flex;align-items:center;gap:6px;justify-content:center}
+header{top:max(9px,env(safe-area-inset-top));justify-content:space-between}
+button,a,select{border:1px solid #c6eaff42;color:inherit;background:#091320dc;text-decoration:none;border-radius:12px;padding:11px 13px;font:600 13px system-ui;cursor:pointer;touch-action:none}
+button:active,.primary,[aria-pressed=true]{background:#a6ecff;color:#081828}
+button:disabled{opacity:.52}option{background:#071421;color:white}
+#brief{width:min(94%,560px);bottom:max(15px,env(safe-area-inset-bottom));display:block;background:linear-gradient(110deg,#081221f5,#131624e6);border:1px solid #b1dbff4a;border-radius:20px;padding:19px;max-height:65dvh;overflow:auto;box-shadow:0 12px 64px #01041688}
+h1{font:500 clamp(26px,4vw,36px) Georgia;margin:7px 0}
+small,#status{font:600 12px monospace;letter-spacing:1px;color:#ffce8e}
+p{margin:8px 0 15px;line-height:1.5;color:#d4dfeb}
+#crew{display:block;margin:0 0 12px}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}
+footer,#tools{bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
+footer div{display:flex;gap:5px;width:100%;justify-content:center}
+#status{top:max(61px,calc(env(safe-area-inset-top) + 52px));text-align:center;pointer-events:none;text-shadow:0 1px 5px #000;background:#070a15a1;border-radius:12px;padding:5px;width:max-content;max-width:96%;white-space:pre-line}
+#name{font:600 12px monospace;letter-spacing:2px;text-shadow:0 1px 5px #000;text-align:center}
+#tools span{width:100%;text-align:center;text-shadow:0 1px 4px #000}
+[hidden]{display:none!important}
+@media(max-width:540px),(max-height:520px){button,a,select{font-size:12px;padding:10px 8px}#brief{padding:14px}#name,#status{font-size:11px;letter-spacing:0}footer{gap:4px}footer button,footer select{flex:auto;min-width:0;padding:11px 5px}#brief button{padding:10px 6px}}
+@media(max-height:520px){#brief{left:auto;right:2%;transform:none;width:47%;max-height:79dvh}footer div{width:auto}#status{top:48px}}
+</style>
+<canvas id="sky"></canvas><canvas id="models"></canvas><canvas id="hud"></canvas>
+<header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 11.0</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
+<div id="status" hidden></div>
+<section id="brief"><small id="tag"></small><h1 id="title">Préparation du secteur…</h1><p id="desc"></p>
+<label id="crew" hidden>Équipage <select id="duty"><option>Réparations</option><option>Artillerie</option><option>Défense</option></select></label>
+<nav><button class="primary" id="start" disabled>Engager</button><button id="switch">L’Exode</button><button hidden id="restart">Rejouer</button><button id="edit">Éditeur</button></nav></section>
+<footer hidden id="commands">
+<div><button id="left">↶ Gauche</button><button id="auto">Auto</button><button id="right">Droite ↷</button><button id="stop">Frein</button>
+<select aria-label="Énergie" id="power"><option>Équilibré</option><option>Armes</option><option>Boucliers</option><option>Moteurs</option></select></div>
+<div><button id="repair">Réparer</button><button id="help">Renfort</button><button class="primary" id="fire">Torpilles</button></div>
+</footer>
+<div id="tools" hidden><span id="hint"></span><select id="brush" aria-label="Outil"><option>Astéroïde</option><option>Effacer</option><option>Cuirassé</option><option>Frégate A</option><option>Frégate B</option></select><button id="reset">Défaut</button><button id="cancel">Retour</button><button id="save" class="primary">Enregistrer</button></div>
+<script src="../clairiere/three.min.js"></script><script type="module" src="tactique.js"></script></html>

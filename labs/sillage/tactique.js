@@ -1,0 +1,337 @@
+import {battle,maps,readMap,distance,sectors,obstruction} from './tactics.js'
+import {cosmos,halo,jets,line} from './cosmos.js'
+import {theatre} from './ark.js'
+import {graphicsProfile} from './graphics.js'
+const $=id=>document.getElementById(id),canvas=$('hud'),c=canvas.getContext('2d')
+const {sin,cos,hypot,min,max,PI,round,exp}=Math
+const small=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4
+let quality='auto'
+try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
+const profile=graphicsProfile(quality,small)
+let renderer,after=0,accumulator=0
+try{renderer=theatre($('models'),small||quality==='eco')}catch(e){console.warn(e)}
+let mode=location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
+const controls={},keys=new Set()
+function beep(type){
+ if(!audio||!sound||audio.state!=='running')return
+ const deep=type==='break'||type==='pulse',duration=deep?.85:.11,t=audio.currentTime
+ const osc=audio.createOscillator(),gain=audio.createGain()
+ osc.type=deep?'triangle':'sawtooth'
+ osc.frequency.setValueAtTime(deep?130:type==='beam'?740:240,t)
+ osc.frequency.exponentialRampToValueAtTime(deep?24:48,t+duration)
+ gain.gain.setValueAtTime(deep?.25:.035,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(t+duration)
+}
+$('sound').onclick=()=>{
+ sound=!sound
+ if(sound){audio??=new AudioContext();audio.resume()}else audio?.suspend()
+ $('sound').textContent=sound?'Son on':'Son off'
+}
+function clear(){
+ stick=null;keys.clear()
+ for(const key in controls)delete controls[key]
+}
+function layout(){
+ const d=min(devicePixelRatio*1.35*profile.value,Math.sqrt((small?1400000:2600000)/innerWidth/innerHeight)*profile.value)
+ const w=canvas.width=round(innerWidth*d),h=canvas.height=round(innerHeight*d)
+ const portrait=h>w*1.05,preview=state==='brief'&&g.ark
+ const k=preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,(h-190*d)/100):min(w/100,(h-min(h*.28,145*d))/60)
+ const cx=preview?g.ark.x:50,cy=preview?g.ark.y:30,mx=w*.5,my=preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
+ function project({x,y}){
+  return portrait?[mx-(y-cy)*k,my+(x-cx)*k]:[mx+(x-cx)*k,my+(y-cy)*k]
+ }
+ function world(e){
+  const u=(e.clientX*w/innerWidth-mx)/k,b=(e.clientY*h/innerHeight-my)/k
+  return portrait?{x:cx+b,y:cy-u}:{x:cx+u,y:cy+b}
+ }
+ v={w,h,d,k,portrait,project,world}
+ const backdrop=g.ark?'quasar':'dust'
+ if($('sky').width!==w||$('sky').height!==h||$('sky').dataset.mode!==backdrop){
+  $('sky').width=w;$('sky').height=h;$('sky').dataset.mode=backdrop;cosmos($('sky'),!!g.ark)
+ }
+}
+function change(next){
+ state=next;clear()
+ const playing=state==='play',editing=state==='edit'
+ $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
+ $('status').hidden=!playing;$('pause').hidden=!playing
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 11.0'
+ $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
+ $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
+ $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Glisse pour pousser, touche une cible pour la verrouiller. Les tourelles tirent seules.'
+ $('start').textContent=next==='pause'?'Reprendre':next==='end'?'Rejouer':'Engager'
+ $('switch').textContent=g.ark?'Le rempart':'L’Exode'
+ $('crew').hidden=next!=='pause'
+ if(next==='pause'){
+  $('duty').selectedIndex=g.duty
+  $('duty').disabled=!g.crew
+  $('desc').textContent='Il reste '+g.crew+' équipe(s). Réserve une équipe aux tourelles et torpilles ou à la défense et au refroidissement. Libère-la en choisissant Réparations.'
+ }
+ $('restart').hidden=next!=='pause'
+ $('edit').textContent='Éditeur'
+ $('start').disabled=false
+ layout()
+}
+function setup(next='brief'){
+ const data=mode==='rempart'&&custom||maps[mode]
+ g=battle(mode,data);$('power').selectedIndex=0;clock=after=accumulator=0
+ change(next)
+}
+try{custom=readMap(JSON.parse(localStorage.getItem('sillage-map11')))}catch{}
+$('start').onclick=()=>{
+ if(state==='end')setup('play')
+ else change('play')
+}
+$('pause').onclick=()=>change('pause')
+$('switch').onclick=()=>{mode=g.ark?'rempart':'exode';history.replaceState(null,'','#'+mode);setup()}
+$('power').onchange=e=>g.power=e.target.selectedIndex
+$('duty').onchange=e=>g.duty=e.target.selectedIndex
+$('repair').onclick=()=>g.patch()
+$('help').onclick=()=>controls.reserve=true
+$('fire').onclick=()=>controls.salvo=true
+$('auto').onclick=()=>g.p.manual=false
+for(const [id,key] of [['left','left'],['right','right'],['stop','brake']]){
+ const el=$(id)
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);controls[key]=true}
+ el.onlostpointercapture=()=>controls[key]=false
+}
+function editMap(map){
+ draft=structuredClone(map);g=battle('rempart',draft);$('hint').textContent='Touche le terrain pour placer ou déplacer · 18 rochers max.'
+}
+$('restart').onclick=()=>setup('play')
+$('edit').onclick=()=>{
+ editMap(custom||maps.rempart);change('edit')
+}
+$('reset').onclick=()=>editMap(maps.rempart)
+$('cancel').onclick=()=>setup()
+$('save').onclick=()=>{
+ try{localStorage.setItem('sillage-map11',JSON.stringify(draft))}
+ catch{$('hint').textContent='Stockage local indisponible';return}
+ custom=draft;mode='rempart';history.replaceState(null,'','#rempart');setup()
+}
+function place(at){
+ const m=structuredClone(draft),k=$('brush').selectedIndex,x=round(at.x),y=round(at.y)
+ if(k===0)m.rocks.push([x,y,3])
+ else if(k===1)m.rocks=m.rocks.filter(([u,b,r])=>hypot(u-x,b-y)>r+2)
+ else m.ships[k-2]=[x,y]
+ if(readMap(m))editMap(m)
+ else $('hint').textContent='Emplacement hors zone, occupé ou limite atteinte.'
+}
+canvas.onpointerdown=e=>{
+ if(state==='edit')return place(v.world(e))
+ if(state!=='play'||stick)return
+ canvas.setPointerCapture(e.pointerId)
+ stick={id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
+}
+canvas.onpointermove=e=>{
+ if(stick?.id!==e.pointerId)return
+ stick.u=e.clientX-stick.x;stick.b=e.clientY-stick.y
+}
+canvas.onpointerup=e=>{
+ if(stick?.id!==e.pointerId)return
+ if(hypot(stick.u,stick.b)<7){
+  const a=v.world(e)
+  g.focus=[...g.ships.filter(o=>o.id>0),...g.rocks].find(q=>q.hp&&distance(q,a)<max(q.r+2,18*v.d/v.k))
+ }
+ stick=null
+}
+canvas.onlostpointercapture=()=>stick=null
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&!e.repeat&&['play','pause'].includes(state))return change(state==='pause'?'play':'pause')
+ if(state!=='play'||e.target.tagName==='SELECT')return
+ if(e.code==='Space'){e.preventDefault();controls.salvo=true}
+ if(e.code==='KeyR'&&!e.repeat)g.patch()
+ keys.add(e.code)
+})
+addEventListener('keyup',e=>keys.delete(e.code))
+addEventListener('blur',()=>{if(state==='play')change('pause')})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){audio?.suspend();if(state==='play')change('pause')}
+ else if(sound)audio?.resume()
+})
+addEventListener('pagehide',()=>audio?.suspend())
+addEventListener('resize',layout)
+function advance(dt){
+ let u=stick?.u||0,b=stick?.b||0
+ u+=50*(keys.has('ArrowRight')-keys.has('ArrowLeft'));b+=50*(keys.has('ArrowDown')-keys.has('ArrowUp'))
+ const n=max(48,hypot(u,b))
+ controls.x=(v.portrait?b:u)/n;controls.y=(v.portrait?-u:b)/n
+ controls.turn=Number(!!controls.right)-Number(!!controls.left)
+ accumulator+=dt
+ if(accumulator<1/60)return
+ while(accumulator>=1/60){g.step(1/60,controls);accumulator-=1/60}
+ controls.reserve=controls.salvo=false
+ for(const e of g.events)if(!e.played){
+  e.played=true
+  if(['flash','pulse','break','beam'].includes(e.type))beep(e.type)
+ }
+ if(g.result)change('end')
+}
+const arc=(x,y,r,a,b,color,width)=>{
+ c.beginPath();c.arc(x,y,r,a,b);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function effects(e){
+ const t=g.time-e.start+after,r=e.size
+ c.save();c.translate(e.x,e.y);c.rotate(e.angle);c.globalCompositeOperation='lighter'
+ if(e.type==='vent'){
+  for(let i=0;i<16;i++){
+   const f=t+i*.019
+   halo(c,r+f*6,sin(i*47)*f*.83,f+1,'#a8cded',max(0,(1-f*.5)*.11))
+  }
+ }else if(e.type==='pulse'||e.type==='break'){
+  const blue=e.type==='pulse',color=blue?'#3385ff':'#ff922f',size=r*(.3+2.6*(1-exp(-t*3)))
+  if(t<.68)halo(c,0,0,r*(2+t*7),color,1-t/.68)
+  c.globalAlpha=max(0,1-t/2)
+  for(let i=0;i<94;i++){
+   const a=i*2.4,f=size*(.87+.11*sin(i*31+5*t)),v=f*(.64+.31*sin(i*2))
+   line(c,cos(a)*v,sin(a)*v,cos(a+.05)*f,sin(a+.05)*f,blue?'#61acffb0':'#ffb25d91',.22)
+  }
+  if(!blue){
+   c.globalCompositeOperation='source-over';c.globalAlpha=max(0,min(1,7-t))
+   for(let i=0;i<32;i++){
+    const a=4*i+t,f=r*(.41+t*(.63+.49*sin(62*i)))
+    c.save();c.translate(f*cos(i*2.4),f*sin(i*2.4));c.rotate(a)
+    c.fillStyle='#271f27';c.fillRect(-.46,-.24,.92,.48)
+    line(c,-.46,-.24,.46,-.24,i%4?'#ac9495':'#ff7b32',.09);c.restore()
+   }
+  }
+ }else if(t<.39){
+  c.globalAlpha=1-t/.39
+  if(e.type==='beam')line(c,0,0,r,0,'#83ecff',.17)
+  else if(e.type==='shield')arc(0,0,r*1.16,-.6,.6,'#73bcff',.24)
+  else if(e.type==='repair')arc(0,0,r+t*12,0,PI*2,'#83ffc5',.29)
+  else{
+   halo(c,0,0,3,'#ffb545');halo(c,0,0,1,'#ffffff')
+   if(e.type==='spark')for(let i=0;i<10;i++)line(c,0,0,t*cos(i*9)*11,t*sin(i*9)*11,'#ffd891',.087)
+  }
+ }
+ c.restore()
+}
+function rings(q){
+ const friendly=q.id<=0,color=friendly?'#6ee9ff':'#ff6655',r=q.r*2.35
+ c.save();c.translate(q.x,q.y);c.scale(1,.79)
+ c.shadowBlur=4;c.shadowColor=color
+ arc(0,0,r,0,PI*2,color+'66',.09)
+ arc(0,0,r,-PI*.5,PI*(2*q.hp/q.max-.5),color,.14)
+ arc(0,0,r+.55,-PI*.5,PI*(2*q.shield/q.capacity-.5),'#d9edff',.09)
+ for(let i=0;i<4;i++){
+  const a=q.a+i*PI/2
+  arc(0,0,r-.61,a-.69,a+.69,q.armor[i]>0?color+'99':'#ff9730',.18)
+ }
+ if(q===g.focus)for(let i=0;i<4;i++)arc(0,0,r+.94,i*1.57,i*1.57+.65,'#fff4c2',.22)
+ c.restore()
+}
+function draw(){
+ const {w,h,k,d,project,portrait}=v
+ c.clearRect(0,0,w,h)
+ if(g.ark)jets(c,w,h,clock,g.flux)
+ const [x,y]=project({x:0,y:0})
+ c.save();c.translate(x,y);if(portrait)c.rotate(PI/2);c.scale(k,k)
+ if(state==='edit'){c.strokeStyle='#98edff';c.lineWidth=.2;c.strokeRect(0,0,100,60)}
+ for(const q of g.rocks)if(q.hp){
+  c.save();c.translate(q.x,q.y);c.rotate(2.42)
+  const l=q.r*7,shade=c.createLinearGradient(0,0,l,0)
+  shade.addColorStop(0,'#1109196b');shade.addColorStop(1,'#10092100')
+  c.fillStyle=shade
+  for(let i=0;i<8;i++){
+   c.globalAlpha=.22
+   const spread=q.r*(.49+i*.066)
+   c.fillRect(q.r*.68,-spread,l,spread*2)
+  }
+  c.restore()
+  if(!renderer){c.fillStyle='#513744';c.beginPath();c.arc(q.x,q.y,q.r,0,PI*2);c.fill()}
+  if(g.focus===q)arc(q.x,q.y,q.r+.7,0,PI*2,'#ffdc76',.19)
+ }
+ for(const q of g.ships)if(q.hp){
+  c.save();c.translate(q.x,q.y);c.rotate(q.a)
+  const l=q.ark?14:q.r*1.5
+  if(!renderer){c.fillStyle=q.id>0?'#c45342':'#77b1bc';c.fillRect(-l,-q.r*.65,2*l,q.r*1.3)}
+  c.globalCompositeOperation='lighter'
+  if(!q.ark||q.parts[0]){
+   for(const s of [-1,1]){
+    const y=s*q.r*(q.ark?.22:.36),color=q.id>0?'#ff8b42':'#58baff'
+    halo(c,-l,y,q.r*.66,color,.77+.22*sin(clock*34))
+    const speed=hypot(q.vx,q.vy)
+    c.save();c.translate(-l,y);c.scale(1+speed*.17,.26)
+    halo(c,-.3,0,1.68,color);halo(c,-.05,0,.72,'#e7faff');c.restore()
+   }
+  }
+  if(q.hp<q.max*.47){
+   halo(c,-q.r*.4,0,q.r*.67,'#ff6921',.69+.29*cos(clock*19))
+   for(let j=0;j<15;j++){
+    const f=(clock*.64+j*.073)%1
+    halo(c,-q.r*(.4+f*2.2),sin(j*3.75)*f,1.3*f,'#bddeff',.4*(1-f))
+   }
+  }
+  c.restore()
+  if(!q.ark&&state!=='brief')rings(q)
+  if(q.hp<q.max*.3&&state==='play'){
+   c.save();c.translate(q.x,q.y);if(portrait)c.rotate(-PI/2)
+   c.font='bold '+max(1.05,10*d/k)+'px monospace';c.textAlign='center'
+   c.fillStyle='#ffbb77';c.fillText('COQUE CRITIQUE',0,-q.r*2.48);c.restore()
+  }
+  if(q===g.p&&state==='play'&&(q.manual||g.time<3)){
+   const a=q.a,r=q.r*3.3
+   arc(q.x,q.y,r,a-2.78,a+2.78,'#9feaff52',.1)
+   for(const s of [-1,1])line(c,q.x+r*.62*cos(a+s*2.78),q.y+r*.62*sin(a+s*2.78),q.x+r*cos(a+s*2.78),q.y+r*sin(a+s*2.78),'#ffa64c9c',.16)
+  }
+ }
+ if(g.ark&&state==='play'){
+  if(g.flux>.36){
+   c.save();c.globalCompositeOperation='lighter'
+   c.globalAlpha=g.flux*.36
+   for(let i=0;i<108;i++){
+    const u=(i*17.3)%105-2,z=(i*49.7+clock*35)%68-4
+    line(c,u,z,u+(u-52)*.026,z+(z+40)*.026,'#ffc980',.088)
+   }
+   c.restore()
+  }
+  arc(g.ark.x,g.ark.y,19,0,PI*2,g.power===2?'#7cdfffa0':'#c6ebff33',.13)
+  for(let j=0;j<3;j++){
+   const x=g.ark.x-10+10*j
+   line(c,x-3,g.ark.y-6,x+3,g.ark.y-6,'#191a26',.49)
+   line(c,x-3,g.ark.y-6,x-3+g.ark.parts[j]*.15,g.ark.y-6,g.ark.parts[j]<16?'#ff714a':'#a3eeff',.35)
+  }
+ }
+ for(const m of g.shots){
+  const length=m.missile?7:5.7,u=m.x-length*cos(m.a),b=m.y-length*sin(m.a)
+  const color=m.missile?'#a1ebff':'#ffe393'
+  const grad=c.createLinearGradient(u,b,m.x,m.y)
+  grad.addColorStop(0,color+'00');grad.addColorStop(1,color)
+  line(c,u,b,m.x,m.y,grad,m.missile?.28:.12)
+  halo(c,m.x,m.y,m.missile?1.3:.52,color)
+ }
+ for(const e of g.events)effects(e)
+ c.restore()
+ if(state!=='play')return
+ if(stick){
+  const x=stick.x*d,y=stick.y*d
+  arc(x,y,36*d,0,2*PI,'#d7f4ff77',d);line(c,x,y,x+stick.u*d,y+stick.b*d,'#acf3ff',2*d)
+ }
+ const p=g.p,ark=g.ark,critical=p.armor.findIndex(a=>a<=0)
+ const alert=g.heat>.8?'Surchauffe':critical>=0?'Brèche · '+sectors[critical]:g.target&&obstruction(p,g.target,g.rocks)?'Tir masqué':!p.guns.some(o=>o.free)?'Hors secteur':''
+ const extra=ark?'Chaleur '+round(g.heat*100)+' % · '+(g.flux>.6?'Capteurs brouillés':'Flux '+round(g.flux*100)+' %'):'Blindage '+p.armor.map(round).join(' / ')
+ $('status').textContent='Coque '+Math.ceil(p.hp)+' · Écran '+round(p.shield)+' · '+extra+(alert?' · '+alert:'')+(ark?'\nSaut '+round((ark.x-21)/.58)+' % · '+['Réact.','Hab.','Rad.'].map((m,i)=>m+' '+Math.ceil(ark.parts[i])).join(' · '):'')
+ $('help').disabled=!g.reserve||g.time<12
+ $('help').textContent=!g.reserve?'En ligne':g.time<12?'Renfort '+Math.ceil(12-g.time)+' s':'Renfort'
+ const available=g.crew-Number(!!g.duty)
+ $('repair').disabled=!!g.repair||!available
+ $('repair').textContent=g.repair?Math.ceil(g.repair)+' s':(ark&&distance(p,ark)<19&&ark.parts.some(x=>x<40)?'Arche':'Réparer')+' ×'+available
+ $('fire').disabled=!!g.charge;$('fire').textContent=g.charge?Math.ceil(g.charge)+' s':'Torpilles'
+ $('auto').setAttribute('aria-pressed',String(!p.manual))
+}
+function frame(now){
+ const elapsed=(now-last)/1000
+ requestAnimationFrame(frame)
+ if(document.hidden||elapsed<1/(state==='play'&&quality!=='eco'?62:31))return
+ last=now
+ const dt=min(.12,elapsed)
+ if(state==='play'){
+  if(profile.sample(elapsed))layout()
+  advance(dt)
+ }
+ if(state==='end')after=min(8,after+dt)
+ if(state==='play'||state==='brief')clock+=dt
+ renderer?.(g,v,clock);draw()
+}
+setup();requestAnimationFrame(frame)

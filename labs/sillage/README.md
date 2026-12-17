@@ -1,4 +1,32 @@
-# Sillage 10.0 · La carte solaire
+# Sillage 11.0 · Batailles tactiques
+
+[Le dernier rempart](./tactique.html) · [L’Exode](./tactique.html#exode) · [Captures des deux missions](./batailles11.webp)
+
+Depuis l’accueil de Sillage, ouvre **Tactique**. Les deux scénarios se jouent en solo et sont disponibles dès le départ. Ils utilisent leur propre simulation et laissent les sauvegardes de Frontière intactes.
+
+### Le dernier rempart
+
+Le cuirassé Zénith commence à 72 % de coque face à deux frégates. Glisse pour accélérer, relâche pour conserver ta vitesse et maintiens **Frein** pour ralentir. Sur ordinateur, les flèches pilotent aussi la translation. Touche une frégate ou un astéroïde pour le cibler. Touche le vide pour reprendre la sélection automatique.
+
+Les tourelles tirent indépendamment et anticipent la trajectoire de la cible. La proue s’aligne automatiquement. Maintiens **Gauche** ou **Droite** pour imposer un cap, puis touche **Auto** pour rétablir l’alignement. Les limites orangées encadrent l’angle mort arrière. Un astéroïde peut arrêter une salve, puis éclater sous les tirs.
+
+Le cercle autour du bâtiment indique la coque et le bouclier. Les quatre arcs intérieurs représentent le blindage de la proue, du tribord, de la poupe et du bâbord, dans l’ordre des valeurs affichées en haut. Perdre un flanc ralentit la tourelle correspondante. Une brèche arrière réduit la poussée. Les torpilles partent par trois avec **Espace** ou **Torpilles**. La défense rapprochée intercepte automatiquement les missiles à portée. Une corvette de renfort peut être appelée après douze secondes.
+
+### L’Exode
+
+L’arche Néréide doit atteindre le point de saut. Son réacteur règle sa vitesse, ses trois anneaux abritent la population et ses radiateurs atténuent les dommages dus au rayonnement. La perte des habitats met fin à la mission. Des renforts ennemis arrivent après 24 secondes.
+
+Reste dans le cercle bleu et donne la priorité aux **Boucliers** pour protéger l’arche. Dans ce périmètre, **Réparer** cible en priorité les modules endommagés. Le flux du quasar réduit la portée de détection et draine les écrans. Oriente l’axe du vaisseau vers le flux pour limiter la chaleur. La surchauffe réduit la poussée et peut endommager la coque.
+
+### Équipage et terrain
+
+Dans **Pause**, affecte une équipe à l’artillerie pour accélérer les tourelles et le rechargement des torpilles. La défense améliore le refroidissement et l’interception. Choisir **Réparations** libère cette équipe. Chaque intervention avec **R** ou **Réparer** consomme une équipe pour la durée de la mission.
+
+L’**Éditeur** personnalise le champ du Dernier rempart. Place les trois bâtiments et jusqu’à dix-huit astéroïdes en touchant le terrain. Les positions qui se chevauchent sont refusées. **Enregistrer** conserve une carte dans ce navigateur. Pour restaurer le terrain initial, choisis **Défaut** puis **Enregistrer**.
+
+Les modèles sont en 3D sur un plan tactique. Le rendu associe un fond procédural, des filaments animés, des éclairages locaux et des effets de particules. Une vue schématique de secours prend le relais sans WebGL. Le rayonnement et les dommages suivent des règles de jeu simplifiées. Les références visuelles sont [le combat présenté par Jan Orszulik](https://x.com/JanOrszulik/status/2133578899208458587) et [l’arche devant le quasar partagée par GiantLeap](https://x.com/GiantLeap/status/2133329824995332382). Les modèles et effets sont produits dans le Lab.
+
+## 10.0 · La carte solaire
 
 [Explorer le système](./frontiere.html#systeme) · [Voir la singularité](./horizon10.webp) · [Comparer les trois démontages](./modules10.webp) · [Voir les nouvelles coques](./flotte10.webp)
 

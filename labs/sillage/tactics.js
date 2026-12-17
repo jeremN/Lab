@@ -1,0 +1,199 @@
+const {cos,sin,hypot,atan2,PI,min,max,abs}=Math
+const clamp=(x,a,b)=>min(b,max(a,x))
+export const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y)
+const bearing=(a,b)=>atan2(b.y-a.y,b.x-a.x)
+const delta=a=>atan2(sin(a),cos(a))
+export const sectors=['Proue','Tribord','Poupe','Bâbord']
+export const modules=['Réacteur','Habitats','Radiateurs']
+export const maps={
+ rempart:{ships:[[71,32],[17,17],[24,48]],rocks:[[11,35,3],[38,6,4],[49,22,3],[57,53,4],[88,13,5],[83,48,2],[6,9,2]]},
+ exode:{ships:[[29,34],[91,35],[69,53]],rocks:[[11,51,4],[52,38,3],[84,47,3],[6,32,2],[94,5,3]]}
+}
+export function readMap(data){
+ if(!Array.isArray(data?.ships)||!Array.isArray(data.rocks)||data.ships.length!==3||data.rocks.length>18)return null
+ const all=[...data.ships,...data.rocks]
+ for(const [i,p] of all.entries()){
+  if(!Array.isArray(p)||p.length!==(i<3?2:3)||!p.every(Number.isFinite))return null
+  const [x,y,r=4]=p
+  if(r<2||r>5||x<r||x>100-r||y<r||y>60-r)return null
+  for(const [u,v,s=4] of all.slice(0,i))if(hypot(x-u,y-v)<s+r+1)return null
+ }
+ return structuredClone(data)
+}
+export function obstruction(a,b,rocks){
+ const dx=b.x-a.x,dy=b.y-a.y
+ let best=Infinity,hit
+ for(const q of rocks){
+  if(q===b||q.hp<=0)continue
+  const f=clamp(((q.x-a.x)*dx+(q.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1)
+  if(f<best&&hypot(a.x+dx*f-q.x,a.y+dy*f-q.y)<q.r){hit=q;best=f}
+ }
+ return hit
+}
+export function battle(mode='rempart',map=maps[mode]){
+ const escort=mode==='exode',rocks=map.rocks.map(([x,y,r])=>({x,y,r,hp:r*3,max:r*3,stone:true}))
+ function vessel(x,y,id){
+  const player=id===0,ark=id===-1
+  const max=ark?135:player?100:55
+  return {x,y,id,ark,r:ark?4:player?3.5:2.4,a:player&&!escort?PI:ark?0:player?-.15:bearing({x,y},{x:50,y:30}),
+   vx:0,vy:0,hp:player&&!escort?72:max,max,shield:player?16:ark?28:6,capacity:player?26:ark?28:6,
+   armor:player?[18,14,9,14]:[5,4,3,4],parts:[40,40,40],cool:2+id*.53,defense:0,
+   guns:(ark?[]:player?[-1,1]:[0]).map(side=>({side,a:0,wait:player?0:1.6+id*.64,burst:0}))}
+ }
+ const ships=map.ships.map(([x,y],i)=>vessel(x,y,i)),p=ships[0],ark=escort?vessel(21,17,-1):null
+ if(ark)ships.push(ark)
+ const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0}
+ const effect=(type,x,y,size,angle=0)=>g.events.push({type,x,y,size,angle,start:g.time})
+ function hit(q,amount,from){
+  if(q.hp<=0)return
+  const a=bearing(q,from)
+  let d=amount
+  if(!q.stone){
+   const blocked=min(q.shield,d)
+   q.shield-=blocked;d-=blocked
+   if(blocked&&amount>.2)effect('shield',q.x,q.y,q.r,a)
+   if(!d)return
+   if(q.ark){
+    const j=clamp(Math.round(1+(from.x-q.x)/7),0,2)
+    if(q.parts[j]&&q.parts[j]<=d)effect('break',q.x+(j-1)*10,q.y,2.4)
+    q.parts[j]=max(0,q.parts[j]-d)
+    if(!q.parts[1])q.hp=0
+   }else{
+    const j=(4+Math.round(delta(a-q.a)/(PI/2)))%4
+    const absorb=min(q.armor[j],d*.7)
+    q.armor[j]-=absorb;d-=absorb
+   }
+  }
+  q.hp=max(0,q.hp-d)
+  if(!q.hp||amount>.2)effect(q.hp?'spark':'break',q.x+cos(a)*(q.hp?q.r:0),q.y+sin(a)*(q.hp?q.r:0),q.hp?1:q.r,a)
+  if(!q.hp){
+   q.death=g.time
+   if(g.focus===q)g.focus=null
+  }else if(!q.stone&&q.hp<q.max*.55&&amount>1)effect('vent',q.x,q.y,q.r,a)
+ }
+ function patch(){
+  if(g.repair||g.crew<=Number(!!g.duty)||g.result)return
+  const a=ark&&distance(p,ark)<19&&ark.parts.some(v=>v<40)?ark:p
+  if(a.hp===a.max&&a===p&&p.armor.every((n,i)=>n===[18,14,9,14][i]))return
+  g.crew--;g.repair=5
+  a.hp=min(a.max,a.hp+21)
+  if(a.ark)a.parts=a.parts.map(n=>min(40,n+14))
+  else p.armor=p.armor.map((n,j)=>min([18,14,9,14][j],n+6))
+  effect('repair',a.x,a.y,a.r)
+ }
+ function fire(q,b,gun,missile=false){
+  const a=gun.a,side=gun.side*q.r*.65
+  const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
+  g.shots.push({x,y,a,speed:missile?21:76,life:missile?5:1.45,owner:q,target:b,missile})
+  effect('flash',x,y,missile?.9:.5,a)
+ }
+ function aim(q,b,dt){
+  if(!b)return
+  const d=distance(q,b),self=q===p
+  q.cool-=dt
+  for(const gun of q.guns){
+   gun.wait-=dt
+   const lead=d/76,a=atan2(b.y+(b.vy||0)*lead-q.y,b.x+(b.vx||0)*lead-q.x)
+   const arc=delta(a-q.a)
+   const free=!gun.side||gun.side*arc>-.28&&abs(arc)<2.78
+   const traverse=self&&g.duty===1?5:3.2
+   gun.a+=clamp(delta(a-gun.a),-dt*traverse,dt*traverse)
+   gun.free=free
+   if(!free||d>(self?g.flux>.6?46:84:64)||abs(delta(gun.a-a))>.16||obstruction(q,b,rocks))continue
+   if(gun.wait<=0){
+    fire(q,b,gun)
+    gun.burst=(gun.burst+1)%3
+    gun.wait=gun.burst?.115:self?(g.power===1?.74:1.25)*(q.armor[1+(gun.side<0?2:0)]?1:1.7):2.55
+   }
+   if(!self&&q.cool<=0){fire(q,b,gun,true);q.cool=8}
+  }
+ }
+ function updateShots(dt){
+  for(const m of g.shots){
+   m.life-=dt
+   if(m.missile){
+    m.a+=clamp(delta(bearing(m,m.target)-m.a),-dt*2,dt*2)
+    if(m.owner!==p&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
+     p.defense=g.power===2?1.4:4.7;m.life=0
+     effect('beam',m.x,m.y,distance(m,p),bearing(m,p));effect('pulse',m.x,m.y,3);continue
+    }
+   }
+   m.x+=dt*m.speed*cos(m.a);m.y+=dt*m.speed*sin(m.a)
+   const q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
+   if(q){
+    m.life=0
+    hit(q,m.missile?13:m.owner===p?1.55:m.owner.id<0?1:2.3,m)
+    if(m.missile)effect('pulse',m.x,m.y,5)
+   }
+  }
+  g.shots=g.shots.filter(m=>m.life>0)
+ }
+ function step(dt,c={}){
+  if(g.result)return
+  g.time+=dt
+  g.events=g.events.filter(e=>g.time-e.start<(e.type==='break'?7:e.type==='vent'||e.type==='pulse'?2:.42))
+  g.repair=max(0,g.repair-dt);g.charge=max(0,g.charge-dt*(g.duty===1?1.5:1))
+  p.defense-=dt*(g.duty===2?1.6:1)
+  if(ark){
+   ark.vx=(ark.parts[0]?1.3:.66);ark.x+=dt*ark.vx
+   g.flux=clamp((sin(g.time*.39-1)+.3)*.84,0,1)
+   const hot=abs(sin(bearing(p,{x:52,y:-40})-p.a))
+   g.heat=clamp(g.heat+dt*(g.flux*(.045+.135*hot)-((g.power===2?.107:.068)+(g.duty===2?.045:0))),0,1)
+   p.shield=max(0,p.shield-dt*3*g.flux)
+   if(g.heat>.9)hit(p,dt*4,ark)
+   const drain=g.flux*(ark.parts[2]?1.7:4)
+   if(distance(p,ark)<19&&g.power===2)ark.shield=min(28,ark.shield+dt*4)
+   hit(ark,drain*dt,{x:ark.x+8,y:0})
+   if(g.time-dt<24&&g.time>=24)ships.push(vessel(95,29,3))
+  }
+  if(c.reserve&&g.reserve&&g.time>=12){
+   g.reserve=false;ships.push(vessel(clamp(p.x+5,4,96),clamp(p.y+8,4,56),-2))
+  }
+  const accel=(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
+  p.vx+=(c.x||0)*accel*dt;p.vy+=(c.y||0)*accel*dt
+  if(c.brake){p.vx*=Math.exp(-4*dt);p.vy*=Math.exp(-4*dt)}
+  const hostiles=ships.filter(q=>q.id>0&&q.hp)
+  const target=g.focus?.hp?g.focus:hostiles.sort((a,b)=>Number(!!obstruction(p,a,rocks))-Number(!!obstruction(p,b,rocks))||distance(p,a)-distance(p,b))[0]
+  g.target=target
+  for(const q of ships){
+   if(!q.hp||q.ark)continue
+   const self=q===p,friendly=q.id<0
+   const b=self||friendly?target:ark&&q.id!==2?ark:p
+   const a=b?bearing(q,b):q.a
+   if(!self&&b){
+    const side=q.id%2?1:-1,d=distance(q,b)
+    const dir=a+side*clamp((46-d)*.09,.15,2.4)
+    q.vx+=(cos(dir)*4-q.vx)*dt;q.vy+=(sin(dir)*4-q.vy)*dt
+   }
+   const turn=self?(c.turn||0):0
+   if(turn)p.manual=true
+   if(c.align)p.manual=false
+   q.a+=dt*(self&&p.manual?turn*1.52:clamp(delta(a-q.a)*2,-1.2,1.2))
+   const speed=hypot(q.vx,q.vy),limit=self?16:5
+   if(speed>limit){q.vx*=limit/speed;q.vy*=limit/speed}
+   q.x+=q.vx*dt;q.y+=q.vy*dt
+   for(const o of [...rocks,...ships]){
+    if(o===q||!o.hp)continue
+    const gap=distance(q,o)-q.r-o.r
+    if(gap<0){
+     const u=bearing(o,q)
+     q.x-=gap*cos(u);q.y-=gap*sin(u)
+     q.vx+=cos(u)*dt*6;q.vy+=sin(u)*dt*6
+    }
+   }
+   if(q.x<4||q.x>96)q.vx*=-.4
+   if(q.y<4||q.y>56)q.vy*=-.4
+   q.x=clamp(q.x,4,96);q.y=clamp(q.y,4,56)
+   q.shield=min(q.capacity,q.shield+dt*(self?(g.power===2?2.45:.62):.28))
+   aim(q,b,dt)
+  }
+  if(c.salvo&&target&&!g.charge){
+   for(const s of [-1,0,1])fire(p,target,{a:bearing(p,target)+s*.35,side:s},true)
+   g.charge=8
+  }
+  updateShots(dt)
+  if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'
+  else if(ark?ark.x>=79:!ships.some(q=>q.id>0&&q.hp))g.result=ark?'Population évacuée':'Secteur sécurisé'
+ }
+ return Object.assign(g,{step,hit,patch})
+}
