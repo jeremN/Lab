@@ -8,7 +8,7 @@ function seaBattle(ships,safe,log){
   for(let i=1;i<n;i++)if(depth(p.x+(o.x-p.x)*i/n,p.y+(o.y-p.y)*i/n)<.02)return false
   return true
  }
- let target=null,ready=0,reply=0,guard=0,escape=0,hp=0,rival=0,limit=0
+ let support=0,helper=0,target=null,ready=0,reply=0,guard=0,escape=0,hp=0,rival=0,limit=0
  const distance=o=>hypot(p.x-o.x,p.y-o.y)
  const active=o=>o.base&&!(o.away>t)
  const broadside=()=>Math.abs(sin(Math.atan2(target.y-p.y,target.x-p.x)-p.a))
@@ -31,7 +31,7 @@ function seaBattle(ships,safe,log){
   log.truce=t+(won?10:32);end();save()
  }
  function engage(o){
-  target=o;ready=t;reply=t+4;guard=escape=0
+  target=o;support=t+6;helper=t+3;ready=t;reply=t+4;guard=escape=0
   hp=({sloop:4,brig:5,galleon:7})[rig]
   limit=rival=3+o.kind*2
   box.hidden=false
@@ -79,6 +79,16 @@ function seaBattle(ships,safe,log){
     else report('Esquive réussie')
    }
    reply=t+3.6+target.kind*.55
+  }
+  // The escort's second ship can intervene, and eastern patrols can join a pursuit.
+  if(p.x>1160){
+   const ally=ships.find(o=>o.convoy&&o.kind===1&&distance(o)<67&&visible(o))
+   if(ally&&t>=helper&&hypot(ally.x-target.x,ally.y-target.y)<85){
+    burst(ally,target);helper=t+4.5
+    if(--rival<=0){finish(true);return}
+   }
+   const other=ships.find(o=>o!==target&&active(o)&&distance(o)<74&&visible(o))
+   if(other&&t>=support){burst(other,p);support=t+6;if(t>=guard)hp--;report('Renfort pirate')}
   }
   if(hp<=0){finish(false);return}
   $('battleStatus').textContent=target.name+' '+rival+'/'+limit+' · Toi '+hp+' · '+(t<guard?'Esquive':d>=80?'Hors de portée':'Riposte '+Math.ceil(reply-t)+' s')

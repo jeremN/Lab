@@ -12,7 +12,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 [Émergence](labs/emergence/index.html) 1.0 · Observe [la réserve](labs/emergence/index.html#reserve) ou compare les récoltes de deux parcelles et propose au village les pratiques qui ont fait leurs preuves.
 
-[Havres](labs/havres/index.html) 2.0 propose six ports, cinq lignes marchandes, des chantiers côtiers et des batailles navales facultatives. Explore les Salines, recrute ton équipage et livre des salaisons à la Crique.
+[Havres](labs/havres/index.html) 3.0 propose huit ports, six lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante.
 
 [Faubourgs](labs/faubourgs/index.html) 3.0 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 

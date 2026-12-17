@@ -60,18 +60,20 @@ function createArchipelago(canvas){
     b(0x513138,0,4+len/2,s*2.65,.3,hypot(len,5.3),.3,-s*Math.atan2(5.3,len))
    }
   })
-  const sail=build(mast,b=>{
-   b(dark,0,0,0,.76,.76,r*2+2)
-   for(let j=0;j<rows;j++){
-    const f=j/rows,half=r-round(1.7*f)
-    for(let k=-half;k<=half;k++){
-     const puff=round(2.4*sin(f*Math.PI)+1.4*(1-(k/half)**2))
-     const emblem=!x&&Math.abs(Math.abs(k)+Math.abs(j-6)-3)<.5
-     const c=emblem?red:Math.abs(k)===half?0xe9ba75:j===1||j===rows-2?0xffd48e:j%4?0xfff9df:0xffefbf
-     b(c,1+puff,-j,k*1.04,1.14,1.06,1.08)
-    }
-   }
-  })
+  const sail=new T.Group();mast.add(sail)
+  build(sail,b=>b(dark,0,0,0,.76,.76,r*2+2))
+  const cloth=new T.PlaneGeometry(2,1,16,12),points=cloth.attributes.position,colors=[]
+  for(let i=0;i<points.count;i++){
+   const k=points.getX(i),f=.5-points.getY(i)
+   points.setXYZ(i,.5+sin(f*Math.PI)*(3.6-1.6*k*k)+f*(1-k*k),-rows*f,k*(r-1.6*f))
+   const emblem=!x&&Math.abs(Math.abs(k)*r+Math.abs(f*12-6)-3)<.8
+   colors.push(...color.set(emblem?red:Math.abs(k)>.95||f>.94?0xe7a650:0xfff3cf).toArray())
+  }
+  cloth.setIndex(Array.from(cloth.index.array).reverse())
+  cloth.computeVertexNormals()
+  const canvasSail=new T.Mesh(cloth,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}))
+  cloth.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  canvasSail.castShadow=true;sail.add(canvasSail)
   // Stretch the canvas along the boom normal as the apparent wind fills it.
   sail.position.y=h-5
   return {mast,sail}
@@ -93,26 +95,7 @@ function createArchipelago(canvas){
    b([0xb4d736,0x86c831,0x68b72c,0x389445,0x147249,0x11684d][j],x+r*cos(angle),y+size*(14+sin(j*.8)*2-j*.57+k%2),z+r*sin(angle),size*2,size*1.6,size*(j<4?3.2:1.75),0,-angle)
   }
  }
- for(const [u,v,r,s] of isles){
-  build(scene,b=>{
-   for(let x=u-round(r*1.2);x<u+r*1.2;x+=2)for(let z=v-round(s*1.2);z<v+s*1.2;z+=2){
-    const h=bed[idx(x,z)]
-    if(h<-.48||x<0||x>W||z<0||z>H)continue
-    const garden=h>.28+rand()*.07
-    const top=round(h*10)*.65
-    const c=garden?[0x83b53a,0x92be40,0x8cb534]:[0xf7cf80,0xffdc93,0xffda8c]
-    b(c[floor(rand()*3)],x,(top-4)/2,z,2,top+4,2)
-    if(garden&&rand()<.11)b(rand()<.5?0x489648:0xbad951,x,top+.51,z,2,1.1,2)
-    if(!garden&&rand()<.045)b(rand()<.5?0xe8a564:cream,x,top+.22,z,.83,.5,.75)
-    if(h>.12&&h<.41&&rand()<.053&&!(x<110&&z>144&&z<241)&&!(x>380&&z>290&&z<365))palm(b,x,top,z,.58+rand()*.62)
-    if(h<.12&&rand()<.014&&Math.abs(z-202)>14){
-     const q=1+rand()*2.9
-     b(0x70635b,x,top,z,q*2,q*1.8,q*1.81)
-     b(0xa58c75,x+.5,top+q*.82,z,q*1.6,q*.82,q*1.53)
-    }
-   }
-  })
- }
+ tropics(T,scene,rand,small)
  function lodge(b,x,z,h,c){
   b(0xc78258,x,h/2,z,15,h,13)
   b(cream,x,h+3,z,14,7,12)
@@ -155,7 +138,18 @@ function createArchipelago(canvas){
  for(const [i,[x,z]] of trip.ports.slice(3).entries())build(scene,b=>{
   for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
   for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
-  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648][i])
+  for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e][i])
+  if(i>=3)for(const side of [-1,1]){
+   const a=x+side*25
+   b(0xa1866c,a,6,z-29,12,16,12)
+   b(cream,a,14,z-29,14,2,14)
+   for(let j=-1;j<=1;j++)for(const d of [-6,6]){
+    b(cream,a+j*5,16,z-29+d,3,3,2)
+    b(cream,a+d,16,z-29+j*5,2,3,3)
+   }
+   b(dark,a,10,z-22,2,3,1)
+   b(wood,a,20,z-29,.7,12,.7);b(red,a+3,24,z-29,6,3,.6)
+  }
   for(let j=0;j<=i+2;j++)palm(b,x-38+j*3,3,z-39-j*7,.86)
  })
  const houses=[]
@@ -196,11 +190,33 @@ function createArchipelago(canvas){
  const swell={value:1},clock={value:0},levelY={value:0}
  const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>rand()*255),128,128,T.RedFormat)
  grain.magFilter=grain.minFilter=T.LinearFilter;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.needsUpdate=true
+ const wake=breakers(T),boatPos={value:new T.Vector2()}
+ const sky=`
+ uniform sampler2D ripple;
+ uniform float seconds;
+ float clouds(vec2 pos){
+  vec2 q=pos*.000065+vec2(-.00056,.00021)*seconds;
+  return smoothstep(.44,.84,.54*texture2D(ripple,q).r+.29*texture2D(ripple,q*2.7).r+.17*texture2D(ripple,q*6.6).r);
+ }`
+ const mist=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{seconds:clock,ripple:{value:grain},center:boatPos},
+  vertexShader:`varying vec2 world;
+   void main(){vec4 v=modelMatrix*vec4(position,1.);world=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
+  fragmentShader:sky+`
+   varying vec2 world;
+   uniform vec2 center;
+   void main(){
+    float f=clouds(world)*smoothstep(18.,105.,distance(world,center));
+    float rays=sin(dot(world,vec2(.31,.17))+.2*seconds)*.035;
+    gl_FragColor=vec4(.88,.97,1.,f*(.57+rays));
+   }`
+ }))
+ mist.renderOrder=5;scene.add(mist)
  const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
-  const shared=`uniform sampler2D groundMap,ripple;
-   uniform float swellGain,seconds,seaHeight;
+  Object.assign(shader.uniforms,{foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
+  const shared=sky+`uniform sampler2D groundMap,foamMap;uniform vec2 center;
+   uniform float swellGain,seaHeight;
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
    float phase(vec2 q,float d){return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-max(0.,1.-d)*1.46;}`
@@ -223,14 +239,20 @@ function createArchipelago(canvas){
    float glint=smoothstep(1.61,1.98,wind)*smoothstep(.42,.91,bands)*(.54+.46*peak);
    float foam=1.-smoothstep(.012,.076,abs(d-.065+.018*wind+.095*(fine-.5)));
    foam+=smoothstep(.8,1.,peak)*smoothstep(.39,.91,fine+.17*wind)*smoothstep(.05,.73,bands);
-   vec3 shelf=mix(vec3(.48,.83,.55),vec3(.018,.58,.52),smoothstep(.01,.45,d));
-   vec3 waterColor=mix(shelf,vec3(.002,.102,.225),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
-   waterColor+=vec3(.018,.17,.17)*(peak+.06*wind+.22*(fine-.5));
+   vec3 shelf=mix(vec3(.29,.69,.45),vec3(.008,.355,.294),smoothstep(.01,.45,d));
+   vec3 waterColor=mix(shelf,vec3(.002,.064,.088),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
+   waterColor+=vec3(.009,.067,.067)*(peak+.06*wind+.22*(fine-.5));
    waterColor+=vec3(.15,.24,.21)*(1.-smoothstep(.0,.14,lace))*(1.-smoothstep(.26,1.16,d));
    float shoal=1.-smoothstep(.06,.68,d);
    float rim=abs(d-.14-.05*sin(.58*s+q.y*.15)-.035*wind);
    foam+=shoal*(1.-smoothstep(.0,.038,rim))*smoothstep(.22,.74,fine);
    waterColor+=shoal*vec3(.11,.18,.1)*smoothstep(1.25,1.88,lace);
+   vec2 wakeUV=(q-center+vec2(wind,cos(lace+s))*.76)/128.+.5;
+   float wake=texture2D(foamMap,clamp(wakeUV,.005,.995)).r;
+   wake*=1.-smoothstep(.42,.49,max(abs(wakeUV.x-.5),abs(wakeUV.y-.5)));
+   foam+=wake*(.33+fine+.31*wind);
+   waterColor*=1.-.44*clouds(q+vec2(16.,-15.));
+   glint+=smoothstep(1.87,2.,wind)*.87;
    diffuseColor.a=mix(1.,.52,shoal*(1.-smoothstep(.1,.48,d))*(1.-clamp(foam,0.,1.)));
    diffuseColor.rgb=mix(waterColor,vec3(.87,1.,1.),clamp(foam+glint,0.,1.));
   `)
@@ -249,7 +271,7 @@ function createArchipelago(canvas){
  const arrow=build(scene,b=>{
   for(let i=0;i<5;i++)b(0xffcd39,i,0,0,1.05,1,7-i*1.52)
  })
- let width,span,zoom=1
+ let width,span,zoom=1,leadX=0,leadZ=0
  const limited=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
  let resolution=limited?.83:1,lastDraw=0,samples=0,frameCost=0
  const angle=.78,pitch=sin(angle)
@@ -260,12 +282,13 @@ function createArchipelago(canvas){
   width=max(145,min(395,166*ratio))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})
   camera.updateProjectionMatrix()
-  sea.scale.set(width+20,1,span/pitch+40)
+  sea.scale.set(width*1.25+20,1,span*1.25/pitch+40)
+  mist.scale.copy(sea.scale)
  }
  function point(e){
-  return [p.x+(e.clientX/innerWidth-.5)*width,p.y+(e.clientY/innerHeight-.5)*span/pitch-(6-tide()*6.5)/Math.tan(angle)]
+  return [p.x+leadX+(e.clientX/innerWidth-.5)*width/camera.zoom,p.y+leadZ+(e.clientY/innerHeight-.5)*span/pitch/camera.zoom-(6-tide()*6.5)/Math.tan(angle)]
  }
- $('view').hidden=false
+ $('view').hidden=$('film').hidden=false
  function change(k){
   zoom=min(1.65,max(.62,zoom*k));resize()
   $('plus').disabled=zoom>=1.65;$('minus').disabled=zoom<=.62
@@ -335,10 +358,16 @@ function createArchipelago(canvas){
   })
   swell.value=1+.64*trip.storm();clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
-  camera.position.set(x,6+pitch*600,z+cos(angle)*600)
-  camera.lookAt(x,6,z)
+  const blend=1-Math.exp(-min(dt,90)*.003),lead=filming?min(p.v*.69,width*.18):0
+  leadX+=(lead*cos(p.a)-leadX)*blend;leadZ+=(lead*sin(p.a)-leadZ)*blend
+  camera.zoom+=((filming?.84:1)-camera.zoom)*blend
+  camera.updateProjectionMatrix()
+  camera.position.set(x+leadX,6+pitch*600,z+leadZ+cos(angle)*600)
+  camera.lookAt(x+leadX,6,z+leadZ)
+  boatPos.value.set(x,z);wake.update()
+  mist.position.set(x+leadX,34,z+leadZ+28/Math.tan(angle))
   sun.target.position.set(x,0,z);sun.position.set(x+115,188,z-112)
-  sea.position.set(x,0,z)
+  sea.position.set(x+leadX,0,z+leadZ)
   const spec=rigs[rig],dx=cos(p.a),dz=sin(p.a)
   const l=12*spec.length,r=5.5*spec.width
   const bow=seaY(x+l*dx,z+l*dz),aft=seaY(x-l*dx,z-l*dz)
@@ -395,18 +424,8 @@ function createArchipelago(canvas){
     matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
    }
   }
-  for(const q of trail){
-   const f=t-q.t
-   for(let j=0;j<3&&count<720;j++){
-    const r=6+f*(7+j*2)+1.2*sin(q.t*42+j*17)
-    const a=q.x+cos(q.a)*r,b=q.y+sin(q.a)*r
-    matrix.position.set(a,seaY(a,b)+.46,b)
-    matrix.rotation.set(0,q.a,0);matrix.scale.set(1-f*.26,.48,2.1-f*.51)
-    matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
-   }
-  }
   spray.count=count;spray.instanceMatrix.needsUpdate=true
-  marker.visible=!!goal
+  arrow.visible=!filming;marker.visible=!filming&&!!goal
   if(goal)marker.position.set(goal[0],base+3.4,goal[1])
   arrow.position.set(x+cos(dir)*28,base+6,z+sin(dir)*28)
   arrow.rotation.y=-dir

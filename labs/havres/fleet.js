@@ -15,6 +15,15 @@ function fleetAtSea(s){
   ships.push({x,y,a:0,flag:i%3,kind:i%3,name:rivals[i%3],base:[x,y],speed:[23,17,12][i%3]})
  // Keep the original local captains in their chart slots.
  ships.push(...ships.splice(2,3))
+ // The mail boat and its guard share a circuit with a staggered departure.
+ const route=[trip.ports[6],[1276,240],[1276,539],trip.ports[7]]
+ routes.push(route)
+ const convoy=[0,1].map(i=>({path:route,convoy:true,dir:1,leg:1,x:1240,y:210,a:.7,kind:i?1:2,flag:0,name:i?'Garde':'Courrier',speed:14}))
+ ships.push(...convoy)
+ for(const [x,y,kind] of [[1217,354,0],[1320,414,1],[1479,450,2],[1400,225,0],[1541,606,2]]){
+  ships.push({x,y,a:0,flag:2,kind,name:rivals[kind],base:[x,y],speed:[23,17,12][kind]})
+ }
+ let escort=0
  const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
  const battle=seaBattle(ships,safe,log)
  let tool=-1
@@ -46,6 +55,8 @@ function fleetAtSea(s){
   let warning=''
   for(const [i,o] of ships.entries()){
    let target,alert=false
+   if(o===convoy[1]&&hypot(o.x-convoy[0].x,o.y-convoy[0].y)<25&&o.dir===convoy[0].dir&&o.leg===convoy[0].leg)continue
+   if(o===convoy[0]&&log.raids&&hypot(o.x-p.x,o.y-p.y)<72)escort+=dt
    if(o.base){
     if(!log.raids||o.away>t)continue
     const [x,y]=o.base,d=hypot(o.x-p.x,o.y-p.y)
@@ -63,6 +74,10 @@ function fleetAtSea(s){
     target=o.path[o.leg]
     if(hypot(target[0]-o.x,target[1]-o.y)<3){
      if(o.leg===o.path.length-1||!o.leg){
+      if(o===convoy[0]){
+       if(escort>=16){coin+=14;report('Convoi escorté · +14 écus')}
+       escort=0
+      }
       const port=trip.ports.indexOf(target)
       if(port>=0)log.goods[port]=min(16,log.goods[port]+2)
       o.dir*=-1
@@ -81,6 +96,7 @@ function fleetAtSea(s){
     if(depth(x,y)>.085||depth(x,y)>depth(o.x,o.y)){o.x=x;o.y=y;o.a=a;break}
    }
   }
+  if(!warning&&log.raids&&hypot(convoy[0].x-p.x,convoy[0].y)<72)warning='Escorte · '+min(16,floor(escort))+'/16 s · Prime à quai'
   return warning
  }
  function chart(){

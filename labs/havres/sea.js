@@ -1,18 +1,19 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const {sin,cos,hypot,floor,max,min,round}=Math,W=1200,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
+const {sin,cos,hypot,floor,max,min,round}=Math,W=1680,H=800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
 let coin=0,level=1,t=0,last=0,full=true,goal=null,frame,ox=0,oy=0,trail=[],message='',until=0
 const trade=[396,338]
 const rigs={
- sloop:{turn:6.4,speed:49,capacity:0,length:.76,width:.78},
- brig:{turn:4.4,speed:42,capacity:1,length:1,width:1},
- galleon:{turn:2.86,speed:36,capacity:3,length:1.2,width:1.17}
+ sloop:{draft:.04,turn:6.4,speed:49,capacity:0,length:.76,width:.78},
+ brig:{draft:.15,turn:4.4,speed:42,capacity:1,length:1,width:1},
+ galleon:{draft:.32,turn:2.86,speed:36,capacity:3,length:1.2,width:1.17}
 }
 let rig='brig',wind=.38,force=1,trim=0,efficiency=1
+const draft=()=>rigs[rig].draft+p.load*.013
 const capacity=()=>level+rigs[rig].capacity
 let delivery=false
-const keys=new Set(),saveKey='havres-1'
+const keys=new Set(),excursion=window.location?.hash==='#passe',saveKey=excursion?'havres-passe':'havres-1'
 let snapshot={}
 try{
  const s=JSON.parse(localStorage.getItem(saveKey))
@@ -20,7 +21,16 @@ try{
 }catch{}
 function save(){try{localStorage.setItem(saveKey,JSON.stringify({coin,level,rig,p,crates,t,full,delivery,...trip.log}))}catch{}}
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
+if(excursion&&!snapshot.p){
+ rig='sloop';snapshot={seed:8267,full:false,t:3,level:1,p:{x:1412,y:407,a:-1.47,load:0,v:0}}
+}
 const trip=voyage(snapshot,isles)
+let filming=false,grounded=false,shoalPin=false
+const gate=x=>1420+4*sin((x-335)*.046)
+isles.push([1240,159,35,32],[1240,499,31,34],[1340,335,72,68],[1500,335,72,77],[1514,120,59,48],[1348,622,79,59],
+ [1289,100,30,45],[1580,519,68,31],[1545,714,83,48],[1355,180,29,25],[1609,244,34,64],
+ [1317,477,30,24],[1477,525,28,21],[1277,744,38,33],[1499,208,16,17],[1560,212,27,19])
+
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 $('sail').textContent=full?'Réduire la voile':'Hisser la voile'
@@ -40,6 +50,13 @@ for(const [a,b,r,s] of isles){
 }
 for(let y=0;y<H;y++)for(let x=0;x<W;x++)
  bed[y*W+x]+=.046*sin(x*.21+cos(y*.15))+.035*sin(y*.42+x*.16)
+// Carve the bend after adding beach noise. The sill floods for part of each tide.
+for(let y=246;y<425;y++)for(let x=1380;x<1460;x++){
+ const d=Math.abs(x-gate(y)),v=(y-335)/42
+ const blend=min(1,max(0,(22-d)/10))*min(1,max(0,(2-Math.abs(v))*2))
+ const sill=-.143-.32*v*v+max(0,d-6)*.033
+ bed[y*W+x]+=(sill-bed[y*W+x])*blend
+}
 const idx=(x,y)=>min(H-1,max(0,floor(y)))*W+min(W-1,max(0,floor(x)))
 const tide=()=>sin(t*.19)*.16
 const depth=(x,y)=>tide()-bed[idx(x,y)]
@@ -47,6 +64,14 @@ const depth=(x,y)=>tide()-bed[idx(x,y)]
 function wave(x,y){
  const shallow=max(0,1-depth(x,y))
  return max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
+}
+function clearance(x,y){
+ let h=depth(x,y)
+ for(const side of [-1,1]){
+  const w=side*4.8*rigs[rig].width
+  h=min(h,depth(x-w*sin(p.a),y+w*cos(p.a)))
+ }
+ return h-draft()
 }
 const fleet=fleetAtSea(snapshot)
 const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
@@ -62,10 +87,28 @@ function resize(){
  frame=ctx.createImageData(canvas.width,canvas.height)
 }
 onresize=resize;resize()
+function film(on){
+ filming=on
+ document.body.classList.toggle('film',on)
+ $('film').setAttribute('aria-pressed',String(on))
+ $('film').title=on?'Afficher les commandes':'Vue cinéma'
+}
+if(excursion){$('excursion').href='index.html';$('excursion').textContent='Retour à ma partie'}
+$('film').onclick=()=>film(!filming)
+$('passage').onclick=()=>{shoalPin=!shoalPin;trip.log.pin=-1;$('atlas').close();report(shoalPin?'Cap sur la passe des Brumes':'Compas automatique')}
+$('free').onclick=()=>{
+ if(!grounded)return
+ let best=null
+ for(let r=3;r<130&&!best;r+=3)for(let k=0;k<32;k++){
+  const x=p.x+r*cos(k*.19635),y=p.y+r*sin(k*.19635)
+  if(x>14&&x<W-14&&y>14&&y<H-14&&clearance(x,y)>.09){best=[x,y];break}
+ }
+ if(best){[p.x,p.y]=best;p.v=0;goal=null;trail=[];report('Remorquage en eau libre')}
+}
 function aim(e){const q=voxel?voxel.point(e):[ox+e.clientX*canvas.width/innerWidth,oy+e.clientY*canvas.height/innerHeight];if(!fleet.place(q))goal=q;else canvas.releasePointerCapture(e.pointerId)}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
-onkeydown=e=>{keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
+onkeydown=e=>{if(e.key==="Escape"&&filming)film(false);keys.add(e.key);if(e.key.startsWith('Arrow'))goal=null}
 onkeyup=e=>keys.delete(e.key);onblur=()=>keys.clear()
 $('sail').onclick=()=>{full=!full;$('sail').textContent=full?'Réduire la voile':'Hisser la voile'}
 function report(text){message=text;until=t+3}
@@ -77,7 +120,7 @@ $('boat').onchange=e=>{
 }
 $('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
 function balance(){
- $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Capacité '+capacity()+' caisses'
+ $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Tirant '+round(draft()*100)+' cm · Capacité '+capacity()+' caisses'
 }
 $('quay').onclick=()=>{
  balance()
@@ -115,9 +158,15 @@ function simulate(dt){
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
  const slip=.09*force*p.v*sin(relative)
  const warning=fleet.step(dt)
+ if(filming&&fleet.battle.target)film(false)
+ grounded=clearance(p.x,p.y)<=0
+ $('free').hidden=!grounded
+ if(grounded&&filming)film(false)
+ if(shoalPin&&hypot(p.x-1420,p.y-335)<18)shoalPin=false
  function drift(o,dx,dy){
   const a=min(W-14,max(14,o.x+dx)),b=min(H-14,max(14,o.y+dy))
-  if(depth(a,b)>.08||depth(a,b)>depth(o.x,o.y)){o.x=a;o.y=b}
+  const next=o===p?clearance(a,b):depth(a,b)-.08
+  if(next>0||next>(o===p?clearance(o.x,o.y):depth(o.x,o.y)-.08)){o.x=a;o.y=b}
   else if(o===p&&drive){report('Haut-fond · Change de cap');p.v*=.62}
  }
  const leeway=storm*(trip.log.crew&2?3:9)*(full?1:.4)
@@ -142,16 +191,17 @@ function simulate(dt){
  if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
   coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
  }
- if(p.v>4)for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t})
- trail=trail.filter(q=>t-q.t<3.6)
+ if(p.v>4&&(!trail.length||t-trail.at(-1).t>.06))for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t,v:p.v})
+ trail=trail.filter(q=>t-q.t<6)
  $('stock').textContent=p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
- $('guide').textContent=t<until?message:warning?warning:storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
+ const inGate=Math.abs(p.x-1420)<68&&Math.abs(p.y-335)<115
+ $('guide').textContent=grounded?'Échoué · Attends le flot ou dégage la coque':t<until?message:warning?warning:inGate?'Passe · '+(draft()>.303?'Contourne les îles':draft()>tide()+.143?'Attends la marée':'Chenal ouvert')+' · '+round(100*clearance(p.x,p.y))+' cm sous la quille':storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche la mer pour naviguer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
 function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w),round(h))}
 function paint(){
  const opponent=fleet.battle.target
  const target=p.load?(delivery?trade:home):crates.reduce((a,b)=>hypot(a.x-p.x,a.y-p.y)<hypot(b.x-p.x,b.y-p.y)?a:b)
- const pin=opponent?[opponent.x,opponent.y]:trip.ports[trip.log.pin]
+ const pin=opponent?[opponent.x,opponent.y]:trip.ports[trip.log.pin]||(shoalPin?[1420,335]:null)
  const dir=pin?Math.atan2(pin[1]-p.y,pin[0]-p.x):Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
  if(voxel)return voxel.draw(dir)
  const w=canvas.width,h=canvas.height
@@ -216,7 +266,7 @@ function paint(){
   rect('#ffba37',o.x-4,y-5,8,7);rect('#fff4ab',o.x-4,y-6,8,3);rect('#994523',o.x-1,y-6,2,9)
  }
  for(const q of trail){
-  const f=t-q.t;ctx.globalAlpha=(1-f/3.6)*.72
+  const f=t-q.t;ctx.globalAlpha=(1-f/6)*.72
   rect('#daffff',q.x+cos(q.a)*f*9,q.y+sin(q.a)*f*9,2,2)
  }
  ctx.globalAlpha=1

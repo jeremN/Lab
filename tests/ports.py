@@ -78,7 +78,7 @@ with sync_playwright() as p:
     t.screenshot(path='/tmp/chart15.png')
     t.tap('#resume')
     assert t.evaluate('''()=>{const before=coin;[p.x,p.y]=trip.ports[5];simulate(.01)
-        return coin===before+12&&!p.load&&W===1200&&H===800}''')
+        return coin===before+12&&!p.load&&W===1680&&H===800}''')
     t.evaluate("document.querySelector('#yard button').click();fleet.place([95,200]);save()")
     t.reload()
     assert t.evaluate('trip.log.raids&&trip.log.wins===1&&trip.log.docks.length===1&&p.x>1000&&p.y>600')

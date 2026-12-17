@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 2.0 · La passe des Alizés</title><link rel="icon" href="../../lab.svg">
+<title>Havres 3.0 · La passe des Brumes</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -29,10 +29,28 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 body:has(#battle:not([hidden])) #guide{display:none}
 body:has(#battle:not([hidden])) #trimBar{bottom:calc(178px + env(safe-area-inset-bottom))}
 @media(max-height:500px){#battle{left:10px;transform:none;bottom:8px}#battle button{min-height:35px}#battleStatus{font-size:12px}body:has(#battle:not([hidden])) #trimBar{bottom:64px}}
+
+canvas{image-rendering:auto}
+body{--gold:#e4bf79;--panel:linear-gradient(170deg,#263b3aee,#10232af5 62%,#1a2426)}
+a,button,output,span,#breeze,#view button,#battle{background:var(--panel);color:#fff2cb;border:1px solid #d5aa64a6;box-shadow:inset 0 0 0 2px #12201f,0 3px 12px #00182152;border-radius:10px}
+button:hover,a:hover{border-color:#ffe8a3}
+#sail,#salvo,dialog button{background:linear-gradient(#ffe8ac,#dfb36c);color:#39291d;box-shadow:inset 0 0 0 2px #b0834f66,0 2px 6px #21160735}
+#breeze b{border-radius:50%;border:1px solid var(--gold);width:25px;height:25px;line-height:22px}
+header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
+.film :is(header,footer,#chart,#view,#breeze,#trimBar){opacity:0;visibility:hidden}
+#film{position:fixed;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));width:42px;height:42px;padding:8px;transition:opacity .6s}
+.film #film{opacity:.28}.film #film:hover{opacity:1}
+#free{position:fixed;left:12px;top:calc(123px + env(safe-area-inset-top))}
+#passage{font-size:14px}
+#stock{white-space:nowrap}dialog summary{cursor:pointer}
+@media(max-width:370px){header{gap:3px}header>*{padding:9px 5px}#guide{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><button id="chart">Carte</button>
+<button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
+<button id="passage"></button><details><summary>Détroit et convoi</summary>Le cercle doré à l’est marque le chenal. Prends le sloop à marée montante. Le galion contourne les îles. Entre Sentinelle et Bastion, accompagne le courrier pendant 16 secondes avec les ennemis activés pour gagner 14 écus à son arrivée. <a style="font-size:14px;display:inline-block" id="excursion" href="index.html#passe" onclick="setTimeout(()=>location.reload(),0)">Essai séparé en sloop</a></details>
 <small>⚑ Oriente le compas. Explore les quais blancs. Le cercle sombre annonce le grain.</small>
 <details><summary>Pavillons et courrier</summary><p id="letters"></p><div id="charters"></div></details><div id="routes"></div><details><summary>Grand large · prix par caisse</summary><div id="east"></div></details>
 <small>Avec la cale vide, charge du sel aux Salines (1 toutes les 15 s). Le fumoir des Alizés transforme le sel en salaisons. Vends-les à la Crique pour 9 écus par lot, ou 12 avec le comptoir. Le barreur accélère les virages, le gabier limite la dérive sous le grain.</small>
@@ -51,4 +69,4 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(178px + env(safe-area-inset
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
 <button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="back">Reprendre la mer</button></dialog>
-<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="tropical.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

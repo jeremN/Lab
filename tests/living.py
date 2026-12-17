@@ -45,7 +45,7 @@ with sync_playwright() as p:
     assert E('trip.log.mail===0')
     E('[p.x,p.y]=trip.ports[3];trip.step(.05);save()')
     t.reload()
-    assert E('trip.log.fame[0]===1&&trip.log.mail===-1&&fleet.ships.length===14')
+    assert E('trip.log.fame[0]===1&&trip.log.mail===-1&&fleet.ships.length===21')
     assert not errors,errors
     E("document.getElementById('keepPhoto').click()")
     t.wait_for_function("document.getElementById('keepPhoto').textContent.includes('✓')",polling=80)

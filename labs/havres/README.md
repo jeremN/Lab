@@ -1,4 +1,8 @@
-# Havres 2.0 · La passe des Alizés
+# Havres 3.0 · La passe des Brumes
+
+[Essayer le détroit en sloop](./index.html#passe) utilise une sauvegarde séparée. Vise le nord à marée montante. Le tirant augmente de 1,3 cm par caisse. En cas d’échouage, attends le flot ou touche **Dégager**. Le galion doit contourner les îles. La carte permet de guider le compas vers le chenal.
+
+Les ports fortifiés de Sentinelle et Bastion accueillent un convoi de deux navires. Active les ennemis et escorte le courrier pendant seize secondes pour obtenir la prime à son arrivée. En WebGL, touche l’œil pour suivre le voilier sans les instruments. Touche-le à nouveau pour revenir.
 
 [Prendre la mer](./index.html). Touche une destination, fais glisser le doigt pour corriger le cap ou utilise les flèches. L’indicateur doré désigne la caisse la plus proche puis le quai. Réduis la voile pour les manœuvres. Les vagues déplacent les cargaisons et la marée rend certains bancs franchissables.
 
@@ -18,7 +22,7 @@ Le barreur améliore la vitesse de rotation. Le gabier et la réduction de voile
 
 Dans **Mon port**, sélectionne le sloop à un mât pour sa maniabilité, le brigantin à deux mâts pour sa polyvalence ou le galion à trois mâts pour sa grande cale. Le choix reste enregistré. Livre le surplus avant de passer à un navire plus petit.
 
-La flèche indique la direction du vent et le pourcentage donne une estimation de la poussée. Désactive **Orientation automatique des voiles** pour utiliser le curseur en mer. Garde le vent de travers ou arrière. Une poussée minimale permet de manœuvrer au près. La houle additionne trois trains de vagues. Quatre points de la coque déterminent le roulis et le tangage. Le sillage persiste environ quatre secondes.
+La flèche indique la direction du vent et le pourcentage donne une estimation de la poussée. Désactive **Orientation automatique des voiles** pour utiliser le curseur en mer. Garde le vent de travers ou arrière. Une poussée minimale permet de manœuvrer au près. La houle additionne trois trains de vagues. Quatre points de la coque déterminent le roulis et le tangage. Le sillage persiste environ six secondes.
 
 ## 1.4 · Cabotage
 

@@ -3,10 +3,10 @@ const fs=require('fs'),vm=require('vm')
 const read=name=>fs.readFileSync(__dirname+'/../labs/havres/'+name+'.js','utf8')
 const source=[read('voyages'),read('fleet'),read('battle'),read('sea').split('const voxel=')[0]].join('\n')
 const document={getElementById:()=>({append(){}}),createElement:()=>({}),querySelector(){},addEventListener(){}}
-test('Les cinq lignes de Havres assurent un aller-retour sur huit cartes',()=>{
+test('Les six lignes de Havres assurent un aller-retour sur huit cartes',()=>{
 for(const seed of [0,917,5261,45111,4117,43,628567,1818]){
  const arrivals=vm.runInNewContext(source+`
- let arrivals=Array(5).fill(0)
+ let arrivals=Array(7).fill(0)
  const merchants=fleet.ships.filter(q=>q.path)
  for(let tick=0;tick<6000;tick++){
  t+=.05
@@ -29,4 +29,17 @@ test('Un front humide produit davantage de condensation',()=>{
  grid.init(.94)
  const wet=grid.update(2,7,.2,.3,.94,.96,false)
  assert.ok(wet[1]>dry[1])
+})
+
+test('La passe des Brumes filtre le tirant et la charge selon la marée',()=>{
+ const values=vm.runInNewContext(source+`
+ p.a=-Math.PI/2
+ function transit(k,phase,load=0){
+  rig=k;t=phase/.19;p.load=load
+  return clearance(gate(335),335)>0
+ }
+ ;[transit('sloop',-Math.PI/2),transit('sloop',0),transit('brig',.11),
+ transit('brig',.11,2),transit('brig',Math.PI/2),transit('galleon',Math.PI/2)]`,
+ {document,window:{},localStorage:{getItem(){return null}},addEventListener(){}})
+ assert.deepEqual([...values],[false,true,true,false,true,false])
 })
