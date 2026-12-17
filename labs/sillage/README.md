@@ -4,7 +4,9 @@
 
 Sur Rempart, les nacelles se prolongent dans la structure de la coque. Deux affûts suivent les flancs jusqu’à la proue. À la poupe, six verrous entourent le sas entre les tuyères. En vue détaillée, les marquages et le grain du métal suivent la coque. Le réglage **Usure** agit aussi sur la peinture. Pour voir les capots s’ouvrir, active **Radiateurs** dans les réglages de la galerie.
 
-Zénith reçoit une première révision procédurale de ses batteries, de son pont latéral et de sa passerelle.
+[Zénith en 3D](index.html#zenith) · [Capture du cuirassé](zenith.webp)
+
+La coque détaillée de Zénith vient également de Blender. Ses quatre batteries occupent des logements usinés à deux hauteurs. Les canons arrière passent au-dessus des affûts avant. La vue tactique utilise cette coque sur ordinateur avec les profils Élevé et Ultra. Sur mobile, elle conserve le modèle simplifié. Les batteries du modèle restent fixes, les tourelles de jeu assurent la visée.
 
 ## Galerie orbitale
 
@@ -14,7 +16,7 @@ Zénith reçoit une première révision procédurale de ses batteries, de son po
 
 Ouvre **Galerie 3D** depuis l’accueil de Sillage. Glisse pour interrompre la rotation et tourner autour de la coque. Pince pour zoomer. Dans **Réglages**, relance la rotation, change la lumière ou ouvre les trappes d’inspection. La rotation démarre à l’arrêt si la réduction des animations est activée sur l’appareil.
 
-Le croiseur Rempart utilise une coque façonnée dans Blender en vue détaillée. Le jeu conserve une version procédurale pour la vue éloignée, le profil Économie et le temps du chargement. Les tuyères, la livrée et les radiateurs animés sont assemblés dans le moteur. Zénith et Chrysalide sont procéduraux. Dans Frontière, un impact sur les flancs des deux coques lourdes peut arracher une des douze plaques. En tactique, Zénith perd son blindage selon le secteur touché.
+Le croiseur Rempart utilise une coque façonnée dans Blender en vue détaillée. Le jeu conserve une version procédurale pour la vue éloignée, le profil Économie et le temps du chargement. Les tuyères, la livrée et les radiateurs animés sont assemblés dans le moteur. Chrysalide reste procédurale. Dans Frontière, un impact sur les flancs des deux coques lourdes peut arracher une des douze plaques. En tactique, Zénith perd son blindage selon le secteur touché.
 
 ## Les veilleurs de Nacre
 

@@ -4,12 +4,14 @@ from pathlib import Path
 
 # Static triangle stream in model space. Signed plate IDs keep the damage map.
 deps=bpy.context.evaluated_depsgraph_get()
-target=Path(__file__).resolve().parents[2]/'labs/sillage/rempart.bin'
+name=Path(bpy.data.filepath).stem.lower()
+assert name in ('rempart','zenith')
+target=Path(__file__).resolve().parents[2]/'labs/sillage'/(name+'.bin')
 tmp=target.with_suffix('.tmp')
 plates=[]
 with tmp.open('wb') as out:
     for obj in bpy.context.scene.objects:
-        if obj.type!='MESH':continue
+        if obj.type!='MESH' or obj.get('cutter'):continue
         if obj.get('armor',0):plates.append(obj['armor'])
         model=obj.evaluated_get(deps)
         mesh=model.to_mesh()

@@ -42,16 +42,16 @@ test('Nacre · régénération interrompue, un seul essaim, aucune résurrection
  assert.equal(g.ships.filter(q=>q.larva).length,3)
 })
 
-test('Rempart · géométrie Blender complète et douze plaques distinctes',async()=>{
+for(const name of ['rempart','zenith'])test(name+' · géométrie Blender complète et douze plaques distinctes',async()=>{
  const {readFile}=await import('node:fs/promises')
- const {decodeCruiser}=await import('../labs/sillage/rempart.js')
- const bytes=await readFile(new URL('../labs/sillage/rempart.bin',import.meta.url))
- const parts=decodeCruiser(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
+ const {decodeCapital}=await import('../labs/sillage/capital.js')
+ const bytes=await readFile(new URL('../labs/sillage/'+name+'.bin',import.meta.url))
+ const parts=decodeCapital(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
  const ids=new Set(parts.map(p=>p.id))
  for(let i=-6;i<=6;i++)assert.ok(ids.has(i))
  for(const {faces} of parts)for(const {tri} of faces){
   assert.ok(tri.every(point=>point.every(Number.isFinite)))
   assert.equal(new Set(tri).size,3)
  }
- assert.throws(()=>decodeCruiser(new ArrayBuffer(0)))
+ assert.throws(()=>decodeCapital(new ArrayBuffer(0)))
 })

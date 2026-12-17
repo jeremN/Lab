@@ -31,10 +31,10 @@ export function plating(T){
  }
  c.fillStyle='#8000ff'
  c.font='900 25px monospace'
- c.fillText('R–17',655,87)
+ c.fillText('N°17',655,87)
  c.font='bold 11px monospace'
- c.fillText('REMPART',655,100)
- c.fillText('R-17',690,578)
+ c.fillText('ORBITAL',655,100)
+ c.fillText('N°17',690,578)
  c.fillText('DANGER',309,319)
  c.font='bold 8px monospace'
  for(let i=0;i<6;i++)c.fillText('0'+(i+1),262+155*i,122)

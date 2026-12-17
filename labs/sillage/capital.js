@@ -1,16 +1,19 @@
-// Blender is an authoring dependency only. Keep the low-detail procedural
-// cruiser usable while the optional geometry downloads, or if it fails.
-let pending,source
-export function prepareCruiser(kind,quality,refresh){
- if(kind!=='cruiser'||quality==='eco'||source)return
- pending??=fetch(new URL('./rempart.bin',import.meta.url)).then(async response=>{
-  if(!response.ok)throw Error('Rempart '+response.status)
-  source=decodeCruiser(await response.arrayBuffer())
-  return true
- }).catch(error=>{console.warn(error);pending=null;return false})
- pending.then(ready=>{if(ready)refresh?.()})
+// Shared optional Blender geometry. Load only the requested hull.
+const models=new Map(),pending=new Map()
+const files={cruiser:'rempart.bin',dread:'zenith.bin'}
+export function prepareCapital(kind,quality,refresh){
+ if(!Object.hasOwn(files,kind)||quality==='eco'||models.has(kind))return
+ if(!pending.has(kind)){
+  const request=fetch(new URL(files[kind],import.meta.url)).then(async response=>{
+   if(!response.ok)throw Error(files[kind]+' '+response.status)
+   models.set(kind,decodeCapital(await response.arrayBuffer()))
+   return true
+  }).catch(error=>{console.warn(error);return false}).finally(()=>pending.delete(kind))
+  pending.set(kind,request)
+ }
+ return pending.get(kind).then(ready=>{if(ready)refresh?.()})
 }
-export function decodeCruiser(buffer){
+export function decodeCapital(buffer){
  const view=new DataView(buffer),parts=[]
  let offset=0
  const short=()=>{const v=view.getUint16(offset,true);offset+=2;return v}
@@ -21,24 +24,25 @@ export function decodeCruiser(buffer){
   const faces=[]
   for(let i=0;i<count;i++){
    const tri=[points[short()],points[short()],points[short()]],material=view.getUint8(offset++)
-   if(material>9||tri.includes(undefined))throw Error('Face Rempart invalide')
+   if(material>9||tri.includes(undefined))throw Error('Face de coque invalide')
    faces.push({tri,material})
   }
   parts.push({id,faces})
  }
- if(parts.filter(p=>p.id).length!==12)throw Error('Blindage Rempart incomplet')
+ if(parts.filter(p=>p.id).length!==12)throw Error('Blindage incomplet')
  return parts
 }
-export function cruiserModel(yard,{face,vertices,loft,panel,plate,shell,paint,livery,cinema},parts=source){
+export function capitalModel(kind,yard,{face,vertices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
  if(!parts)return
  const alloy=[119,124,132],dark=[29,36,45],gold=[181,127,81],rim=[160,167,174]
  const amber=[255,184,101,1],ice=[155,218,255,1]
  const palette=[dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice]
+ const centers=kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
  const armor=[]
  for(const {id,faces} of parts){
   const start=vertices.length/10
   for(const {tri,material} of faces)face(tri,palette[material])
-  if(id)armor.push({side:Math.sign(id),x:[-1.21,-.87,-.445,-.032,.367,.79][Math.abs(id)-1],start,end:vertices.length/10})
+  if(id)armor.push({side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
  // Rings follow the actual cylinder axis so the clevis, ram and sleeve
  // always meet, including the inclined runs behind the saddle.
@@ -64,6 +68,69 @@ export function cruiserModel(yard,{face,vertices,loft,panel,plate,shell,paint,li
  const piston=[[0,1.18,dark],[.12,1.18,alloy],[.14,1,gold],[.54,1,dark],[.56,1.1,rim],
   [.61,1.1,alloy],[.61,.53,dark],[.91,.53,rim],[.93,1,gold],[1,1,dark]]
  const sensor=[[0,1.2,dark],[.22,1.2,alloy],[.27,.55,rim],[.74,.55,dark],[.78,.26,alloy],[1,.26,rim]]
+ if(kind==='dread'){
+  // The aft collector seats three bells, the central bell is larger.
+  for(const s of [-1,0,1]){
+   const y=s*.66
+   ram([-1.316,y,0],[-1.714,y,0],s?.203:.237,[
+    [0,1,dark],[.25,1.08,alloy],[.33,1.08,gold],[.38,.83,rim],
+    [.58,.81,dark],[.89,1,alloy],[.94,1,gold],[1,.97,dark],
+    [1,.88,rim],[.86,.8,alloy],[.46,.57,dark],[.42,.51,ice]],cinema?48:20)
+   if(cinema)for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,r=s?.204:.239
+    ram([-1.444,y+r*Math.cos(a),r*Math.sin(a)],[-1.68,y+r*Math.cos(a),r*Math.sin(a)],
+      .009,[[0,1,alloy],[.5,.71,i%4?dark:gold],[1,1,rim]],5)
+   }
+  }
+  for(const s of [-1,1]){
+   for(const [x,y] of [[-.417,.705],[.103,.529]]){
+    const v=y*s,lift=x<0?.108:0
+    // Recess floor Z=.119. The rotary seat contacts the floor and
+    // carries the trunnion across the two recoil sleeves.
+    ram([x,v,.115+lift],[x,v,.191+lift],.113,[[0,1,dark],[.42,1,alloy],[.5,.86,rim],[1,.8,dark]],20)
+    ram([x,v-.11,.201+lift],[x,v+.11,.201+lift],.073,[[0,.72,gold],[.09,1,alloy],[.91,1,dark],[1,.72,gold]],16)
+    loft(v,.226+lift,[[x-.106,.065,.037],[x-.048,.092,.057],[x+.094,.086,.051],[x+.137,.071,.032]],shell)
+    for(const k of [-1,1]){
+     const w=v+k*.042
+     ram([x+.065,w,.222+lift],[x+.474,w,.222+lift],.027,[
+      [0,1.25,alloy],[.26,1.25,dark],[.32,.93,rim],[.37,.93,gold],
+      [.4,.64,dark],[.87,.64,alloy],[.89,.8,dark],[1,.8,alloy],[1,.51,rim],[.93,.48,dark]],12)
+     ram([1.193,s*.342+k*.044,.008],[1.637,s*.342+k*.044,.008],.04,[
+      [0,1,alloy],[.5,.94,dark],[.65,.88,gold],[.68,.64,alloy],[.95,.64,dark],[1,.5,rim]],12)
+    }
+    for(let i=0;i<6;i++)panel(x-.1+i*.022,s*(y+.182),.105+lift,.011,.006,.029,i%3?alloy:amber)
+   }
+   for(let j=0;j<9;j++){
+    const x=-.136+.035*j
+    panel(x,s*.241,.296,.019,.053,.008,j%4?alloy:gold)
+   }
+   for(const k of [-1,1]){
+    ram([-.17,s*.241+.043*k,.304],[.172,s*.241+.043*k,.304],.009,piston)
+    ram([-1.26,s*.089+.023*k,.303],[-.834,s*.089+.023*k,.312],.022,piston)
+   }
+   for(let j=0;j<10;j++){
+    const x=-.729+j*.039
+    panel(x,s*(.314-.106*Math.abs(x+.542)*4),.422,.024,.016,.009,j%3?amber:dark)
+   }
+   ram([-.684,s*.151,.484],[-.81,s*.166,.701],.034,sensor)
+   ram([-.424,s*.161,.47],[-.451,s*.157,.594],.02,sensor)
+   for(const k of [-1,1]){
+    ram([-.86,s*.643,-.133+k*.044],[.59,s*.43,-.071+k*.044],.034,piston)
+    ram([.4,s*.21,.178+k*.03],[1.313,s*.17,.118+k*.016],.018,piston)
+   }
+   if(cinema)for(let j=0;j<12;j++){
+    const x=.531+.054*j
+    panel(x,s*(.597-.018*j),.042,.029,.012,.044,j%4?dark:rim)
+   }
+   if(livery!=='plain')for(let j=0;j<(livery==='race'?3:1);j++){
+    const x=.57+j*.053
+    plate(s,[[x,.223],[x+.036,.223],[x+.132,.438],[x+.096,.438]],.2,.018,paint)
+   }
+  }
+  loft(0,.248,[[-.386,.117,.069],[-.151,.135,.086],[.26,.076,.056],[.544,.042,.024]],alloy)
+  for(let i=0;i<8;i++)panel(-.091+i*.041,0,.331-.003*i,.024,.044,.008,i%4?dark:gold)
+  return armor
+ }
  // Recessed stern coupling and six keyed locking lugs on the pressure vessel.
  ram([-1.462,0,0],[-1.569,0,0],.131,[
   [0,1.1,alloy],[.6,1.08,dark],[.7,1,gold],[1,1,rim],

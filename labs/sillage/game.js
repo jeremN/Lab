@@ -1,4 +1,4 @@
-import {prepareCruiser} from './rempart.js'
+import {prepareCapital} from './capital.js'
 import {equip} from './equipment.js'
 import {articulate} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
@@ -207,7 +207,7 @@ try{
  if(style&&[...$('paint').options].some(o=>o.value===style.color))$('paint').value=style.color
 }catch{}
 function requestModel(kind){
-  prepareCruiser(kind,graphics.value,()=>{filmMesh=displayHull=null;redraw=true})
+  prepareCapital(kind,graphics.value,()=>{filmMesh=displayHull=null;redraw=true})
 }
 function paint(){
   requestModel(hull.value)
@@ -1445,6 +1445,7 @@ function render(dt){
         $('maker').textContent=kind==='hive'?'Couvée de Nacre':yards[builder.value][0]
         $('callsign').textContent=(kind==='cruiser'&&filmMesh.authored?'Rempart Mk II':name)+(original===builder.value?'':' / '+yards[builder.value][1])
         $('dimensions').textContent=length+' m  ·  '+(filmMesh.faces.length/3).toLocaleString('fr-FR')+' triangles'
+        $('dock').dataset.hull=kind
         $('dock').dataset.model=filmMesh.authored?'blender':'procedural'
         showroom.show(filmMesh,kind,filmZoom)
         return

@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     page.tap('#explode')
     page.tap('#exitTech')
     page.select_option('#previewKind','dread')
+    page.wait_for_selector('#dock[data-hull=dread][data-model=blender]')
     page.wait_for_function("document.querySelector('#callsign').textContent==='Zénith'")
     page.select_option('#previewKind','hive')
     page.wait_for_function("document.querySelector('#callsign').textContent==='Chrysalide'")

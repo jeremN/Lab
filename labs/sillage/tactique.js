@@ -1,3 +1,4 @@
+import {prepareCapital} from './capital.js'
 import {battle,maps,readMap,distance,sectors,obstruction} from './tactics.js'
 import {cosmos,halo,jets,line} from './cosmos.js'
 import {theatre} from './ark.js'
@@ -7,6 +8,10 @@ const {sin,cos,hypot,min,max,PI,round,exp}=Math
 const small=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4
 let quality='auto'
 try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
+if(!small&&['high','film'].includes(quality)){
+ // Keep the tactical briefing responsive when the optional mesh is slow.
+ await Promise.race([prepareCapital('dread',quality),new Promise(resolve=>setTimeout(resolve,1500))])
+}
 const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
 try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
