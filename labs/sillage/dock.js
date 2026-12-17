@@ -1,3 +1,4 @@
+import {openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
 import {plating} from './plating.js'
 import {starfield} from './starfield.js'
@@ -190,17 +191,18 @@ function createDock(T){
  // Vertex attributes retain baked ambient visibility, surface class and
  // emissive inserts without splitting the hull into hundreds of draw calls.
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
- const condition={value:0},atlas={value:null}
+ const condition={value:0},atlas={value:null},nacre={value:false}
  const loadAtlas=plating(T,atlas,canvas,request)
  function finishFor(data){
   const high=['film','high'].includes($('graphics').value)||(!mobile&&$('graphics').value==='auto')
+  nacre.value=data.authored==='hive'
   loadAtlas(data.authored,high?2048:1024)
  }
  material.onBeforeCompile=shader=>{
-  shader.uniforms.platingMap=atlas
+  shader.uniforms.platingMap=atlas;shader.uniforms.nacre=nacre
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
   shader.vertexShader='varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;finish=surface;hullPos=position;')
-  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 ink=vec3(.5,0.,0.);
     if(plateUV.x>=0.)ink=texture2D(platingMap,plateUV).rgb;
@@ -222,6 +224,12 @@ function createDock(T){
     float grain=fract(sin(dot(floor(hullPos*760.),vec3(73.3,19.7,52.3)))*416.73)-.5;
     grain*=1.-smoothstep(.4,2.,length(fwidth(hullPos*760.)));
     float chipped=smoothstep(.72,.97,lot+grain*.32)*seam*condition;
+    if(nacre){
+     float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
+     diffuseColor.rgb*=mix(vec3(1.05,.99,.96),vec3(.69,.85,1.17),rim*ink.b);
+     diffuseColor.rgb*=1.+etch*1.35;
+     brush=weld=wear=chipped=0.;
+    }else{
     if(finish.z<.5){
      float intact=1.-condition*smoothstep(.25,.87,lot+.24*scuff);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.095,.023),ink.g*intact);
@@ -231,12 +239,13 @@ function createDock(T){
     float scorch=condition*(1.-smoothstep(.0,.13+.52*condition,length(hullPos-vec3(-.92,-.31,.22))+.1*lot));
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
+    }
    `)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x-.28*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
-    totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),cabin);`)
+    totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),nacre?0.:cabin);`)
  }
  let strokeStart=0,strokeFrom=0
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
@@ -268,7 +277,8 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  $('salute').hidden=!data.rig?.mounts
+  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals
+  $('salute').textContent=data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
   salute=-1
   const organic=kind==='hive'
   for(const id of ['inspectTech','yard','finish7','deploy'])$(id).hidden=organic
@@ -338,7 +348,7 @@ function createDock(T){
   if(cycle>=3.4)salute=-1
   const turn=salute<0?0:Math.min(1,cycle/.82,(3.4-cycle)/.85)
   const opened=turn*turn*(3-2*turn)
-  const moved=aimBatteries(source,m=>{
+  const moved=source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
   })

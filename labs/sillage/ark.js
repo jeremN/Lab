@@ -1,3 +1,4 @@
+import {openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
 import {nacre} from './nacre.js'
 import {finish,atmosphere} from './radiance.js'
@@ -95,6 +96,10 @@ function arkModel(shadows){
   sections.forEach((v,i)=>v.visible=parts[i]>0)
  }}
 }
+function maxOpening(age){
+ const t=Math.max(0,1-Math.abs(age))
+ return t*t*(3-2*t)
+}
 function geometry(data){
  const {points,faces,armor}=data
  const g=new T.BufferGeometry(),n=points.length/10,colors=new Float32Array(n*3)
@@ -107,7 +112,7 @@ function geometry(data){
   c.multiplyScalar(points[k+9]?3.5:Math.hypot(points[k+3],points[k+4],points[k+5])).toArray(colors,i*3)
  }
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
- if(data.rig?.mounts)g.userData.battery=data
+ if(data.rig?.mounts||data.rig?.petals)g.userData.battery=data
  if(armor){
   // Partition the index buffer once. Keep the same vertex attributes on
   // both sides of the break, including the baked ambient visibility.
@@ -219,7 +224,8 @@ export function theatre(canvas,small,quality){
     node.rotation.set(-.48,.08*sin(t+q.id),-q.a+a,'ZXY')
     const geo=node.children[0].geometry,battery=geo?.userData.battery
     if(battery){
-     if(aimBatteries(battery,m=>{
+     const age=g.time-(q.release??q.brood)
+     if(battery.rig.petals?openHive(battery,maxOpening(age),age):aimBatteries(battery,m=>{
       const gun=q.guns.find(g=>g.side===-m.side)||q.guns[0]
       return {bearing:q.a-gun.a,age:g.time-(gun.firedAt??-1)}
      })){

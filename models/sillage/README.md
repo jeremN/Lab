@@ -25,3 +25,14 @@ Les scripts `rempart.py` et `zenith.py` reconstruisent les modèles d’origine 
 ## Technique de modélisation
 
 Dans **Zenith.blend**, la collection **Découpes** permet de modifier le rayon des angles intérieurs et la profondeur des logements. Les gabarits restent exclus de l’export. Le biseau de finition intervient après la soustraction booléenne sur les casemates et les mantelets. Les [démonstrations de découpe de Hard Ops](https://hardops-manual.readthedocs.io/en/latest/tips_boolean_exp/) et [l’exemple de chanfrein autour d’une ouverture](https://hardops-manual.readthedocs.io/en/latest/workflows/) ont guidé cette passe. Les scripts utilisent les modificateurs natifs de Blender.
+
+### Chrysalide · 12.3
+
+Depuis la racine, ces commandes régénèrent le fichier Blender, le maillage et les deux textures. La première écrase les retouches manuelles du fichier Blender. Pour conserver ces retouches, lancer uniquement export.py depuis le fichier ouvert puis refaire les textures.
+
+```sh
+blender -b --python-exit-code 1 -P models/sillage/chrysalide.py
+python models/sillage/bake.py chrysalide
+```
+
+La propriété signée `armor` indique le flanc. Les indices 1 à 4 désignent les opercules et 5 à 6 les aiguillons. Leurs pivots sont dans `labs/sillage/hive.js`. Les canaux rouge, vert et bleu encodent les stries, les nervures et la variation de nacre.

@@ -42,7 +42,7 @@ test('Nacre · régénération interrompue, un seul essaim, aucune résurrection
  assert.equal(g.ships.filter(q=>q.larva).length,3)
 })
 
-for(const name of ['rempart','zenith'])test(name+' · géométrie Blender complète et douze plaques distinctes',async()=>{
+for(const name of ['rempart','zenith','chrysalide'])test(name+' · géométrie Blender complète et douze plaques distinctes',async()=>{
  const {readFile}=await import('node:fs/promises')
  const {decodeCapital}=await import('../labs/sillage/capital.js')
  const bytes=await readFile(new URL('../labs/sillage/'+name+'.bin',import.meta.url))
@@ -79,3 +79,25 @@ for(const kind of ['cruiser','dread']){
   assert.deepEqual(points,initial)
  })
 }
+
+test('Chrysalide · ouverture, recul et fermeture des douze pièces sans dérive',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {prepareCapital}=await import('../labs/sillage/capital.js')
+ const {openHive}=await import('../labs/sillage/hive.js')
+ const fetch=globalThis.fetch
+ try{
+  globalThis.fetch=async url=>new Response(await readFile(url))
+  await prepareCapital('hive','high')
+ }finally{globalThis.fetch=fetch}
+ const mesh=ship([70,194,225],false,true,'hive')
+ const {rig,points}=mesh,initial=points.slice()
+ assert.equal(mesh.authored,'hive')
+ assert.equal(mesh.uv.length,points.length/5)
+ openHive(mesh,1,.2)
+ assert.ok(points.every(Number.isFinite))
+ assert.deepEqual(points.slice(0,rig.offset),initial.slice(0,rig.offset))
+ for(const p of rig.petals)assert.notEqual(points[p.start*10],initial[p.start*10])
+ assert.equal(openHive(mesh,1,.2),false)
+ openHive(mesh,0,1)
+ assert.deepEqual(points,initial)
+})

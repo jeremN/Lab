@@ -7,7 +7,7 @@ export function plating(T,uniform,canvas,request){
  let selected
  const maps=new Map()
  return (kind,size)=>{
-  const name=kind==='dread'?'zenith':kind==='cruiser'?'rempart':null
+  const name=kind==='hive'?'chrysalide':kind==='dread'?'zenith':kind==='cruiser'?'rempart':null
   const key=name&&name+'-'+size
   if(key===selected)return
   selected=key

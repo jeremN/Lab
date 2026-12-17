@@ -1225,9 +1225,13 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     bridge(-.44,.36,.19)
   }
   if(kind==='hive'||kind==='larva'){
-    colony({loft,skin,face,detail,cinema,larva:kind==='larva'})
+    const api={vertex,vertices,indices,uv:[]}
+    const petals=detail&&kind==='hive'&&capitalModel(kind,yard,api)
+    if(!petals)colony({loft,skin,face,detail,cinema,larva:kind==='larva'})
     const points=new Float32Array(vertices),faces=new Uint32Array(indices)
     occlusion(points,faces)
+    if(petals)return {points,faces,authored:kind,uv:new Float32Array(api.uv),
+      rig:{offset:petals[0].start*10,version:0,petals}}
     return {points,faces}
   }
   if(kind==='cruiser'||kind==='dread'){

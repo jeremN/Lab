@@ -1,4 +1,10 @@
-# Sillage 12.2 · Rempart Mk II
+# Sillage 12.3 · Chrysalide
+
+[Explorer la ruche](index.html#ruche) · [Capture en jeu](chrysalide.webp)
+
+Dans **Réglages → Ouvrir la ruche**, huit plaques s’écartent et quatre aiguillons pivotent. La galerie utilise un atlas de nacre de 2 048 px ou 1 024 px selon le profil. En tactique sur ordinateur, la ruche s’ouvre au départ des larves dans **Les veilleurs de Nacre**. La vue tactique mobile et le profil Économie gardent la version procédurale.
+
+## Rempart et Zénith
 
 [Comparer la 12.0 et la 12.2](rempart.html) · [Voir la poupe](rempart-poupe.webp)
 
@@ -20,7 +26,7 @@ La coque détaillée de Zénith vient également de Blender. Ses quatre batterie
 
 Ouvre **Galerie 3D** depuis l’accueil de Sillage. Glisse pour interrompre la rotation et tourner autour de la coque. Pince pour zoomer. Dans **Réglages**, relance la rotation, change la lumière ou ouvre les trappes d’inspection. La rotation démarre à l’arrêt si la réduction des animations est activée sur l’appareil.
 
-Le croiseur Rempart utilise une coque façonnée dans Blender en vue détaillée. Le jeu conserve une version procédurale pour la vue éloignée, le profil Économie et le temps du chargement. Les tuyères, la livrée et les radiateurs animés sont assemblés dans le moteur. Chrysalide reste procédurale. Dans Frontière, un impact sur les flancs des deux coques lourdes peut arracher une des douze plaques. En tactique, Zénith perd son blindage selon le secteur touché.
+Le croiseur Rempart utilise une coque façonnée dans Blender en vue détaillée. Le jeu conserve une version procédurale pour la vue éloignée, le profil Économie et le temps du chargement. Les tuyères, la livrée et les radiateurs animés sont assemblés dans le moteur. Dans Frontière, un impact sur les flancs des deux coques lourdes peut arracher une des douze plaques. En tactique, Zénith perd son blindage selon le secteur touché.
 
 ## Les veilleurs de Nacre
 

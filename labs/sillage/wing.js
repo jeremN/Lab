@@ -60,6 +60,7 @@ export function armada(g,vessel){
   if(hive?.hp){
    if(g.time-hive.lastWound>4)hive.hp=min(hive.max,hive.hp+dt*1.6)
    if(g.time>=hive.brood){
+    hive.release=g.time
     hive.brood=Infinity
     wing.notice='Essaim lâché · cible la ruche'
     for(let i=0;i<3;i++){

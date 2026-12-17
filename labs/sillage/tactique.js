@@ -95,7 +95,9 @@ function setup(next='brief'){
  tracked=null;free=false;scale=1;panX=50;panY=30
  $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
- g=battle(mode,data);$('power').selectedIndex=0;clock=after=accumulator=0
+ g=battle(mode,data)
+ if(g.wing&&!small)prepareCapital('hive',quality)
+ $('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
 }
 try{custom=readMap(LabSession.read('sillage-map11',readMap))}catch{}

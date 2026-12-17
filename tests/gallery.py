@@ -52,8 +52,10 @@ with sync_playwright() as pw:
     page.select_option('#previewKind','hive')
     page.wait_for_function("document.querySelector('#callsign').textContent==='Chrysalide'")
     assert not page.is_visible('#deploy')
-    assert not page.is_visible('#salute')
-    assert not page.get_attribute('#dock','data-atlas')
+    page.wait_for_selector('#dock[data-atlas="chrysalide-1024"]')
+    page.tap('#salute')
+    page.wait_for_selector('#dock[data-batteries=active]')
+    page.wait_for_selector('#dock[data-batteries=rest]')
     page.tap('#back')
     assert page.input_value('#hull') == 'frigate'
     assert not errors,errors
