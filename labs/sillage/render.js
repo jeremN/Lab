@@ -143,6 +143,7 @@ const glFragment='#version 300 es\nprecision highp float; in vec3 tint,N,P; in v
 // Retain indexed geometry on the device. Only transformation and lighting
 // records change each frame, grouped by shared mesh.
 const batches=new Map(),instances=new Float32Array(1024*16)
+export function discardFrame(){batches.clear()}
 let capture
 export function recordModels(transform){capture=transform}
 export function model(mesh,x,y,angle,r,w,h,tilt=.57,ice=false,damage=0,fault=null){
@@ -184,17 +185,14 @@ function pack(light,quality){
   return base*16
 }
 export async function renderer(canvas, fallback, forceGL=false){
+  let claimed=false
   if(!forceGL&&navigator.gpu) try{
     const adapter=await navigator.gpu.requestAdapter()
     if(adapter){
       const device=await adapter.requestDevice()
-      device.lost.then(()=>{
-        const recover=()=>{if(canvas.isConnected)fallback()}
-        if(document.hidden)document.addEventListener('visibilitychange',recover,{once:true})
-        else recover()
-      })
       device.onuncapturederror=e=>console.warn(e.error.message)
       canvas.gpu=adapter;const ctx=canvas.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat()
+      claimed=!!ctx
       const module=device.createShaderModule({code:wgsl})
       const pipeline=device.createRenderPipeline({layout:'auto',
         vertex:{module,entryPoint:'vert',buffers:[
@@ -211,6 +209,11 @@ export async function renderer(canvas, fallback, forceGL=false){
       }
       const buffer=device.createBuffer({size:instances.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST})
       ctx.configure({device,format,alphaMode:'premultiplied'})
+      if(fallback)device.lost.then(()=>{
+        const recover=()=>fallback(canvas)
+        if(document.hidden)document.addEventListener('visibilitychange',recover,{once:true})
+        else recover()
+      })
       let depth
       return function draw(light,quality){
         if(depth?.width!==canvas.width||depth?.height!==canvas.height){
@@ -237,7 +240,11 @@ export async function renderer(canvas, fallback, forceGL=false){
         pass.end();device.queue.submit([encoder.finish()])
       }
     }
-  }catch(error){console.warn(error)}
+  }catch(error){
+    console.warn(error)
+    // A canvas that acquired WebGPU cannot also acquire a WebGL context.
+    if(claimed&&fallback)return fallback(canvas)
+  }
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!gl)throw Error('WebGPU ou WebGL 2 requis')
   const program=gl.createProgram()

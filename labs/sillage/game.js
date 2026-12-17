@@ -12,17 +12,34 @@ import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
 import {navigation} from './navigation.js'
-import {recordModels,renderer,model,ship,rock,random} from './render.js'
+import {discardFrame,recordModels,renderer,model,ship,rock,random} from './render.js'
 import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
 import {graphicsProfile} from './graphics.js'
 import {skyPainter,skies} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
 let scene=$('scene'),draw,redraw=true
-async function fallback(){
-  const replacement=scene.cloneNode()
-  scene.replaceWith(replacement);scene=replacement
-  draw=await renderer(scene,null,true);redraw=true
+async function fallback(source){
+  // The GPU process may still be restarting when device.lost fires.
+  if(scene!==source||!source.isConnected)return
+  draw=discardFrame
+  for(const delay of [0,250,1000,2500]){
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay))
+    if(scene!==source||!source.isConnected)return
+    const replacement=source.cloneNode()
+    try{
+      const renderGL=await renderer(replacement,null,true)
+      source.replaceWith(replacement)
+      scene=replacement;draw=renderGL;redraw=true
+      return renderGL
+    }catch(error){
+      if(delay===2500){
+        $('info').textContent='Affichage 3D indisponible · Recharge la page'
+        console.error(error)
+      }
+    }
+  }
+  return draw
 }
 draw=await renderer(scene, fallback).catch(e=>{$('info').textContent=e.message;throw e})
 const paintSky=skyPainter($('sky'))
