@@ -10,7 +10,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Ateliers et jeux
 
-[Émergence](labs/emergence/index.html) 1.0 · Observe [la réserve](labs/emergence/index.html#reserve) ou compare les récoltes de deux parcelles et propose au village les pratiques qui ont fait leurs preuves.
+[Émergence](labs/emergence/monde.html) 2.0 · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
 [Havres](labs/havres/index.html) 4.0 propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 

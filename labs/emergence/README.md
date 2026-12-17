@@ -1,4 +1,30 @@
-# Émergence 1.0 · Les jardins de l’Académie
+# Émergence 2.0 · Le monde du Val
+
+[Ouvrir la vallée](monde.html) · [Voir le diorama](val.webp) · [Les jardins](index.html) · [La réserve](index.html#reserve)
+
+Le nouveau monde réunit un village, des cultures et trois populations sur 672 parcelles. Les trois modes conservent leurs propres sauvegardes. Une vallée créée dans ce navigateur reprend les pratiques déjà adoptées aux jardins, puis évolue indépendamment.
+
+## Première promenade
+
+Lance le temps avec **▶** ou avance de 1, 100 ou 1 000 générations. Une génération représente une saison. La pause interrompt aussi les avances rapides. Le monde est enregistré localement après chaque lot terminé et à la mise en arrière-plan. Le temps reste suspendu quand la page est fermée.
+
+Glisse pour te déplacer et pince pour zoomer. Les commandes à droite font aussi pivoter et recentrer la vue. Sans WebGL, une carte plane permet de continuer à observer et aménager les parcelles. Le menu **☰** propose une vallée tempérée, un delta humide ou de hauts plateaux. Une même graine permet de refaire une expérience avec les mêmes conditions initiales et pratiques.
+
+## Une expérience sur l’eau
+
+Dans **Observer**, choisis l’humidité du sol. Depuis **Terrain**, creuse un canal en touchant une case dégagée sur la rive, puis prolonge-le de proche en proche. Une saison plus tard, compare les niveaux d’humidité autour du canal et le débit en aval dans **Histoire**. Comble la prise d’eau et regarde ce qui change. Le débit est exprimé par rapport à une valeur de référence et peut dépasser 100 % pendant les crues.
+
+Chaque canal coûte deux bois. Planter coûte un bois et couper un arbre en rapporte trois. Les sécheresses favorisent les incendies, qui peuvent gagner les arbres voisins. Les crues submergent les parcelles basses. Le village puise dans ses réserves, utilise quatre bois par nouvelle maison et perd des habitants en période de disette.
+
+## Académie et lignées
+
+L’Académie teste une pratique par saison sur des parcelles comparables. L’adoption demande au moins trois saisons distinctes, un écart moyen de 1,5 sac et 60 % de résultats positifs. Les pratiques adoptées se cumulent. L’irrigation prélève de l’eau selon la taille du village.
+
+Les animaux se déplacent selon la nourriture et l’humidité. Les descendants peuvent avoir un pelage, une taille, une mobilité ou des préférences différentes. Touche une parcelle pour remonter la parenté. Le registre conserve jusqu’à 600 lignées, puis la simulation continue sans ouvrir de nouvelles branches. Il indique le dernier événement de disparition observé pour une lignée. Plusieurs facteurs peuvent avoir contribué à son déclin.
+
+**Histoire** conserve les 1 001 derniers relevés et les 160 derniers événements. Le curseur consulte les valeurs passées sans modifier la partie. Les règles écologiques et les seuils agricoles sont des choix de simulation ludiques.
+
+## 1.0 · Les jardins de l’Académie
 
 [Ouvrir le prototype](index.html). Quatre hypothèses agricoles sont proposées. Chaque essai compare deux parcelles avec le même sol, le même ensoleillement et la même pluie. Seule la parcelle expérimentale reçoit le traitement. Un faible bruit indépendant simule la variabilité locale.
 

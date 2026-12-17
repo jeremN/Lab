@@ -24,3 +24,4 @@ nav button{width:auto}nav [aria-pressed=false],#restart{background:#e8dfc7;color
 .pace{display:flex;gap:6px}
 #observe{padding:10px}#lineage{max-height:270px;overflow:auto}
 #wild>*{min-width:0}#record{font-size:14px}
+nav{flex-wrap:wrap}nav button{font-size:clamp(13px,3vw,16px);padding-inline:9px}

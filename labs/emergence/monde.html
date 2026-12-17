@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Émergence · Le monde du Val</title>
+<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="monde.css">
+</head><body>
+<canvas id="world" aria-label="Vallée en relief, rivière et village"></canvas>
+<header>
+ <a href="../../" aria-label="Retour au Lab">‹</a>
+ <div><h1>Émergence</h1><small id="biome"></small></div>
+ <button id="options" aria-label="Choisir le monde">☰</button>
+</header>
+<section class="clock">
+ <button id="play" aria-label="Observer en continu">▶</button>
+ <div><strong id="season"></strong><small id="weather"></small></div>
+ <button id="step">+1</button><button id="hundred">+100</button><button id="thousand">+1 000</button>
+</section>
+<section id="stock" aria-label="Ressources"></section>
+<div id="camera">
+ <button id="zoomIn" aria-label="Zoom avant">+</button><button id="zoomOut" aria-label="Zoom arrière">−</button>
+ <button id="spin" aria-label="Pivoter">↻</button><button id="fit" aria-label="Recentrer">⌂</button>
+</div>
+<aside id="panel" hidden>
+ <div class="head"><h2 id="heading"></h2><button id="close" aria-label="Fermer">×</button></div>
+ <section id="map" hidden>
+  <div id="parcel"></div>
+  <label for="layer">Afficher</label>
+  <select id="layer"><option>Relief et habitants</option><option>Humidité du sol</option><option>Chaîne alimentaire</option></select>
+  <p>Glisse pour déplacer la carte. Pince ou utilise la molette pour zoomer. Touche une parcelle pour voir ses habitants.</p>
+ </section>
+ <section id="works" hidden>
+  <p>Choisis un outil, puis touche le terrain. Chaque intervention interrompt le temps.</p>
+  <div class="tools"><button data-tool="plant">Planter · −1 bois</button><button data-tool="cut">Couper · +3 bois</button><button data-tool="canal">Creuser · −2 bois</button><button data-tool="close">Combler</button></div>
+  <p>Prolonge un canal depuis une rive dégagée. Les prélèvements réduisent le débit en aval dès la prochaine saison.</p>
+  <button id="inspect">Fin des travaux</button>
+ </section>
+ <section id="academy" hidden>
+  <label for="study">Pratique à comparer</label><select id="study"></select>
+  <div id="results"></div><button id="adopt">Adopter au village</button>
+  <p>Compare témoin et essai sur trois saisons différentes au minimum. Il faut un gain moyen de 1,5 sac et 60 % de succès. L’irrigation prélève de l’eau en aval du village.</p>
+  <div id="village"></div>
+ </section>
+ <section id="life" hidden>
+  <div id="census"></div>
+  <label for="branch">Suivre une lignée</label><select id="branch"></select>
+  <div id="ancestry"></div>
+ </section>
+ <section id="past" hidden>
+  <label for="metric">Évolution du Val</label>
+  <select id="metric"><option value="people">Village</option><option value="food">Grain</option><option value="trees">Arbres</option><option value="flow">Débit en aval</option><option value="0">Brins</option><option value="1">Sauteurs</option><option value="2">Fauves</option></select>
+  <canvas id="chart" width="600" height="174"></canvas>
+  <input id="cursor" type="range" min="0" max="0" value="0" aria-label="Génération consultée">
+  <div id="report"></div><h3>Chronique</h3><ol id="events"></ol>
+ </section>
+ <section id="settings" hidden>
+  <p>Une génération dure une saison. Le village consomme du grain, construit des maisons avec le bois disponible et grandit selon les réserves.</p>
+  <label for="climate">Terrain</label><select id="climate"></select>
+  <label for="seed">Graine de la carte</label><input id="seed" type="number" min="0" max="999999" step="1" required>
+  <button id="generate">Créer un monde</button>
+  <p>Chaque nouveau monde reprend les pratiques déjà adoptées aux jardins. Les sauvegardes des trois modes restent indépendantes.</p>
+  <a href="index.html">Les jardins de l’Académie ↗</a><a href="index.html#reserve">La réserve ↗</a>
+ </section>
+</aside>
+<footer>
+ <output id="message" aria-live="polite">Touche une parcelle ou lance le temps avec ▶</output>
+ <nav>
+ <button data-open="map">Observer</button><button data-open="works">Terrain</button><button data-open="academy">Académie</button><button data-open="life">Lignées</button><button data-open="past">Histoire</button>
+ </nav>
+</footer>
+<script src="../clairiere/three.min.js"></script><script type="module" src="monde.js"></script>
+</body></html>

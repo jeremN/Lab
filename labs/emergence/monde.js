@@ -1,0 +1,161 @@
+import {W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
+import {diorama} from './diorama.js'
+const $=id=>document.getElementById(id)
+const key='emergence-monde-2',seasons=['Printemps','Été','Automne','Hiver']
+const percent=x=>Math.round(x*100)+' %'
+const label={map:'Observatoire',works:'Aménagement',academy:'Académie',life:'Lignées',past:'Histoire',settings:'Le monde du Val'}
+const land={house:'Maison',field:'Champ',school:'Académie',canal:'Canal'}
+function garden(){
+ try{return JSON.parse(localStorage.getItem('emergence-field-1'))?.practice||[]}catch{return []}
+}
+function load(){
+ try{
+  const s=JSON.parse(localStorage.getItem(key))
+  if(s?.version===2&&s.cells?.length===N&&s.history?.length&&s.lines?.length>=3&&s.cells.every(a=>a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))return s
+ }catch{}
+ return create(247,0,garden())
+}
+let w=load(),active='',tool='',selected=-1,timer,remaining=0,continuous=false,branch=0,index=-1
+const view=diorama($('world'),select)
+function message(text){$('message').textContent=text}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(w))}catch{message('Stockage local indisponible · Partie en mémoire')}
+}
+function pause(){
+ clearTimeout(timer);continuous=false;remaining=0
+ $('play').textContent='▶';$('play').setAttribute('aria-label','Observer en continu')
+ save()
+}
+function run(){
+ if(document.hidden)return pause()
+ const n=continuous?1:Math.min(50,remaining)
+ for(let i=0;i<n;i++)advance(w)
+ remaining-=continuous?0:n
+ index=-1
+ render()
+ const event=w.events[0]
+ message(remaining?'Génération '+w.turn+' · '+remaining+' restantes':event.turn>=w.turn-n?'G'+event.turn+' · '+event.text:w.moves+' déplacements · '+w.grain+' sacs récoltés')
+ if(remaining||continuous)timer=setTimeout(run,continuous?640:22)
+ else pause()
+}
+function start(n){
+ if(tool)openPanel('')
+ pause();continuous=!n;remaining=n
+ $('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause')
+ run()
+}
+$('play').onclick=()=>continuous||remaining?pause():start(0)
+for(const [id,n] of [['step',1],['hundred',100],['thousand',1000]])$(id).onclick=()=>start(n)
+for(const id of ['zoomIn','zoomOut','spin','fit'])$(id).onclick=()=>view.move(id)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+addEventListener('pagehide',pause)
+function openPanel(id){
+ active=id
+ $('panel').hidden=!id
+ for(const name in label)$(name).hidden=name!==id
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.open===id))
+ $('heading').textContent=label[id]||''
+ $('panel').scrollTop=0
+ if(id==='settings'){
+  pause();$('seed').value=w.origin;$('climate').selectedIndex=w.climate
+ }
+ if(tool)message('Observation · Touche une parcelle')
+ tool=''
+ panel()
+}
+for(const b of document.querySelectorAll('[data-open]'))b.onclick=()=>openPanel(active===b.dataset.open&&!$('panel').hidden?'':b.dataset.open)
+$('close').onclick=()=>openPanel('')
+$('options').onclick=()=>openPanel(active==='settings'?'':'settings')
+addEventListener('keydown',e=>{if(e.key==='Escape')openPanel('')})
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{
+ pause()
+ tool=b.dataset.tool
+ selected=-1
+ message(b.textContent+' · Touche le terrain')
+ $('panel').hidden=true
+}
+$('inspect').onclick=()=>openPanel('map')
+function select(i){
+ selected=i
+ if(tool){
+  pause()
+  const error=intervene(w,i,tool)
+  message(error||w.events[0].text+' · Terrain pour changer')
+  save()
+ }else{
+  view.focus?.(i);openPanel('map')
+  message('Parcelle '+(i%W+1)+' · '+(Math.floor(i/W)+1))
+ }
+ render()
+}
+function list(id,strings){
+ $(id).replaceChildren(...strings.map(s=>{const li=document.createElement('li');li.textContent=s;return li}))
+}
+function history(){
+ const data=w.history,n=data.length-1,metric=$('metric').value
+ const pos=index<0?n:Math.min(n,index)
+ const values=data.map(h=>h[metric]??h.count[metric])
+ const high=Math.max(1,...values)
+ $('cursor').max=n;$('cursor').value=pos
+ const c=$('chart').getContext('2d')
+ c.clearRect(0,0,600,174)
+ c.beginPath()
+ values.forEach((v,i)=>c.lineTo(9+582*i/Math.max(1,n),163-148*v/high))
+ c.lineWidth=4;c.strokeStyle='#23674e';c.stroke()
+ c.fillStyle='#b14822';c.fillRect(7+582*pos/Math.max(1,n),0,4,174)
+ const h=data[pos]
+ $('report').textContent='G'+h.turn+' · '+h.weather+' · '+h.people+' habitants · '+h.grain+' sacs récoltés · '+h.food+' en réserve · '+h.trees+' arbres · Débit '+percent(h.flow)+' · '+names.map((a,i)=>a+' '+h.count[i]).join(' · ')
+ list('events',w.events.filter(e=>e.turn<=h.turn).slice(0,30).map(e=>'G'+e.turn+' · '+e.text))
+}
+function lineage(){
+ const pop=new Uint16Array(w.lines.length)
+ for(const a of w.cells)for(const id of a.id)if(id>=0)pop[id]++
+ $('census').textContent=names.map((n,i)=>n+' '+w.count[i]).join(' · ')+' · '+w.moves+' déplacements'
+ const select=$('branch')
+ select.replaceChildren()
+ for(let i=w.lines.length-1;i>=0;i--)select.add(new Option(names[w.lines[i].k]+' № '+(i+1)+' · '+(pop[i]||'disparue'),i))
+ select.value=branch
+ const t=w.lines[branch],path=[]
+ for(let id=branch;id>=0&&path.length<=w.lines.length;id=w.lines[id].parent)path.push('№ '+(id+1))
+ $('ancestry').textContent=path.join(' ← ')+' · Apparition G'+t.born+(t.end?' · Disparition G'+t.end+' · '+t.cause:' · '+pop[branch]+' parcelles')+' · Humidité préférée '+percent(t.water)+' · Mobilité '+percent(t.roam)
+}
+function panel(){
+ if(active==='map'){
+  const a=w.cells[selected]
+  $('parcel').textContent=a?[(land[a.land]||(a.river?'Rivière':a.tree?'Forêt':'Prairie')),a.fire?'Feu':a.flood?'Inondation':'','Humidité '+percent(a.wet),...a.id.map((id,k)=>id>=0?names[k]+' № '+(id+1):'')].filter(Boolean).join(' · '):'Choisis une parcelle.'
+  if(a)for(const id of a.id)if(id>=0){
+   const b=document.createElement('button');b.textContent='Suivre '+names[w.lines[id].k]+' № '+(id+1)
+   b.onclick=()=>{branch=id;openPanel('life')};$('parcel').append(b)
+  }
+ }else if(active==='life')lineage()
+ else if(active==='past')history()
+ else if(active==='academy'){
+  const t=w.trials[w.study]
+  $('study').selectedIndex=w.study
+  $('results').textContent=t.n?t.n+' essais · Témoin '+t.control+' sacs · Essai '+t.trial+' sacs · Écart moyen '+(t.sum/t.n).toFixed(1)+' · Succès '+percent(t.wins/t.n):'Avance d’une saison pour lancer le premier essai.'
+  $('adopt').disabled=!proven(t)||w.practice.includes(w.study)
+  $('village').textContent='Dernière récolte · '+w.grain+' sacs. '+(w.practice.map(i=>methods[i]).join(' · ')||'Culture traditionnelle')+' · Débit aval '+percent(w.flow)
+ }
+}
+function render(){
+ $('biome').textContent=climates[w.climate]
+ $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
+ $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
+ $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')
+ view.update(w,$('layer').selectedIndex,selected);panel()
+}
+methods.forEach(s=>$('study').add(new Option(s)))
+climates.forEach(s=>$('climate').add(new Option(s)))
+$('layer').onchange=render
+$('study').onchange=e=>{w.study=e.target.selectedIndex;panel();save()}
+$('adopt').onclick=()=>{adopt(w);panel();save();message(w.events[0].text)}
+$('branch').onchange=e=>{branch=+e.target.value;lineage()}
+$('metric').onchange=history
+$('cursor').oninput=e=>{pause();index=+e.target.value;history()}
+$('generate').onclick=()=>{
+ if(!$('seed').reportValidity()||!confirm('Remplacer le monde actuel et sa chronique ? Les jardins et la réserve seront conservés.'))return
+ pause();w=create(+$('seed').value,$('climate').selectedIndex,garden())
+ selected=index=-1;branch=0;$('layer').selectedIndex=0
+ view.move('fit');openPanel('');render();save();message('Nouveau monde · Graine '+w.origin)
+}
+render();save()
