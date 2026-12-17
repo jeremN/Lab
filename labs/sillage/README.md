@@ -1,4 +1,13 @@
-# Sillage 6.0 · Duel et traversées
+# Sillage 7.0 · La ligne des Îles
+
+[Ouvrir Flotte](./index.html#flotte) et choisir une coque. Le hangar permet de changer de constructeur et de livrée. **Écailles** ajoute des plaques en relief sur la frégate, la corvette et le vaisseau amiral. Déployer lance le secteur sélectionné.
+
+- **Chevron** place les ailiers en retrait. Touche le bouton pour passer à **Écran**, puis à **Dispersion** pour laisser chaque pilote poursuivre un adversaire. Une paire de renforts peut rejoindre la flotte par appel.
+- Les arcs indiquent les points de coque. Sur mobile, maintiens Pulse pour viser automatiquement le rival le plus proche. Une esquive au contact renvoie son impulsion. Les dégâts peuvent réduire la propulsion, le bouclier ou le refroidissement. **Réparer** consomme une réserve et rétablit le système et deux points de coque après trois secondes.
+- Opale, Givre, Braise, Aurore et Couronne proposent deux à quatre vagues. Givre ouvre une deuxième réparation et Aurore un deuxième appel. La progression et le grade sont conservés dans le navigateur à la victoire. Une sortie interrompue reprend au début du secteur. La campagne narrative garde sa propre sauvegarde.
+- Les éclats de coque dérivent et rebondissent sur les roches sans infliger de dégâts. La poussière éclairée utilise cinq couches à résolution réduite, désactivées en qualité basse. Les reflets des impacts sont estimés par objet.
+
+Les commandes et le vol libre restent accessibles depuis l’accueil.
 
 [Vol libre, contrats et commandes de voyage](CAP.md) · [Essayer un secteur partagé](./index.html#carte=ice.652.22.6.4)
 

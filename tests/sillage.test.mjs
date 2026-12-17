@@ -707,3 +707,48 @@ test('Le relevé de Vesta fournit un journal et un seul remorquage',()=>{
  assert.equal(plan.horizons.towing,false)
  assert.equal(plan.horizons.cash,335)
 })
+
+import {front,ledger,complete,rank} from '../labs/sillage/front.js'
+test('Flotte · une sauvegarde par secteur, sans saut ni perte au rejeu',()=>{
+ let value='invalide'
+ const db={getItem:()=>value,setItem:(k,v)=>{value=v}}
+ assert.equal(ledger(db),0)
+ complete(db,1,true)
+ complete(db,0,false)
+ assert.equal(ledger(db),0)
+ for(let i=0;i<5;i++){
+  complete(db,i,true)
+  complete(db,0,true)
+  assert.equal(ledger(db),i+1)
+ }
+ assert.equal(rank(ledger(db)),'Amiral')
+})
+test('Flotte · renfort limité, réparation différée et transition entre vagues',()=>{
+ const s=duel(50,1,()=>{}),f=front(s,0,()=>{})
+ f.call();f.call()
+ assert.equal(f.defenders.length,4)
+ s.player.fault='bow';s.player.hp=2
+ f.mend()
+ for(const ship of f.invaders)ship.hp=0
+ s.step(idle,tick)
+ assert.equal(s.player.hp,2)
+ assert.equal(f.invaders.length,0)
+ for(let i=0;i<361;i++)s.step(idle,tick)
+ assert.equal(s.player.hp,4)
+ assert.equal(s.player.fault,null)
+ assert.equal(f.wave,2)
+ assert.ok(f.invaders.some(o=>o.heavy))
+ for(const ship of f.invaders)ship.hp=0
+ s.step(idle,tick)
+ assert.equal(f.won,true)
+})
+test('Flotte · la parade retourne une impulsion vers son émetteur',()=>{
+ const s=duel(50,1,()=>{}),f=front(s,0,()=>{})
+ const owner=f.invaders[1],p=s.player
+ p.guard=.25
+ const b={x:p.x,y:p.y,vx:-10,vy:0,owner}
+ s.pulses.push(b)
+ s.step(idle,tick)
+ assert.equal(b.owner,p)
+ assert.ok(b.vx*(owner.x-b.x)+b.vy*(owner.y-b.y)>0)
+})

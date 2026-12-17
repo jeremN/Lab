@@ -193,3 +193,19 @@ body:has(#lens[open]) #radio{visibility:hidden}
 #operations div{padding:6px}
 #cameraMode{position:fixed;top:125px;right:3vw;background:#091622dd;font:12px system-ui}
 body:has(#lens[open]) #cameraMode{visibility:hidden}
+#theatre{color:#eefaff;background:linear-gradient(145deg,#102c41,#050d1b);border:1px solid #78d5f055;border-radius:22px;width:min(92vw,450px);max-height:90dvh;padding:24px;overflow:auto}
+#theatre,#theatre *{touch-action:pan-y}
+#theatre::backdrop{background:#010810ac}
+#theatre h2{margin:8px 0 20px;font-size:30px}
+#theatre label,.dispatch,#stages{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#theatre p{line-height:1.6;margin:18px 0}
+#theatre select{max-width:72%;background:#102637}
+#theatre button{font-size:13px;padding:12px}
+#stages button{flex:1}
+#stages [aria-pressed=true],#sortie{color:#062333;background:#96f3ff;font-weight:700}
+#theatre :disabled,#wingOrders :disabled{opacity:.45}
+.dispatch{margin-top:22px;flex-wrap:wrap}
+#wingOrders{position:fixed;right:3vw;top:125px;display:grid;gap:4px;z-index:3}
+#wingOrders button{font:12px monospace;min-height:42px;background:#05182bed;padding:8px 12px}
+@media(max-height:550px){#wingOrders{top:76px}#wingOrders button{min-height:35px}}
+@media(max-width:410px){#expedition button{padding:10px 6px;font-size:12px}}

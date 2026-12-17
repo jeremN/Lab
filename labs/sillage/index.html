@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 6.0 · Lab</title>
+<title>Sillage 7.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -29,14 +29,22 @@
 <label>Coque <select id="hull"><option value="frigate">Frégate · 5 PV</option><option value="corvette">Corvette rapide · 4 PV</option><option value="tanker">Tanker lourd · 8 PV</option><option value="flagship">Amiral · 6 PV + drones</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option></select></label>
 <label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Éco</option><option value="high">Élevé</option><option value="film">Cinéma · essai</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
-<label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option></select></label>
+<label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option><option value="mantle">Écailles</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
-<div id="expedition"><button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button></div>
+<div id="expedition"><button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button> <button disabled id="fleetStart">Flotte</button></div>
 <button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
 </section>
+<dialog id="theatre" aria-labelledby="frontTitle">
+<small id="grade"></small><h2 id="frontTitle">La ligne des Îles</h2>
+<div id="stages"></div>
+<p id="briefing"></p>
+<label>Coque <select id="leadHull"></select></label>
+<div class="dispatch"><button id="fit">Hangar 3D</button><button id="sortie">Déployer</button><button id="standDown">Retour</button></div>
+</dialog>
+<div id="wingOrders" hidden><button id="formation"></button><button id="reinforce"></button><button id="mend"></button></div>
 <dialog id="galaxy">
 <button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
 <label>Prochain amarrage <select id="facility"><option value="cool">Radiateurs</option><option value="shield">Relais de protection</option><option value="cargo">Terminal civil</option></select></label>
@@ -93,7 +101,7 @@
 <button id="photo" hidden>Photo</button>
 <div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
 <div id="dockTools" hidden>
-<select id="yard" aria-label="Constructeur"></select>
+<select id="finish7" aria-label="Livrée"></select><select id="yard" aria-label="Constructeur"></select>
 <select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option></select>
 <button id="deploy" aria-pressed="false">Radiateurs</button>
 <button id="moor" aria-pressed="false">Amarrer</button>

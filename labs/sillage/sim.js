@@ -174,7 +174,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     }
     p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
     for(const o of [...obstacles,other,{x:0,y:0,r:-26}]){
-      if(trip&&o===bot)continue
+      if((trip&&o===bot)||(state.front&&o===other&&!other.hp))continue
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
       const overlap=o.r<0?25-l:(o.r||1.1*other.size)+1.08*p.size-l
       if(o.r<0?overlap>=0:overlap<=0)continue
@@ -183,15 +183,16 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       if(speed*overlap<0){state.route?.impact(Math.abs(speed));if(trip&&Math.abs(speed)>4.5)strike(p,dx,dy);p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(fire&&p.cd<=0){
-      p.cd=p===player?.54/p.pulse:1.55-level*.28+rand()*.32
+      p.cd=p===player?.54/p.pulse:state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
       if(p===player)p.heat=Math.min(1,p.heat+.105)
-      const speed=p===player?24:15+level*2
+      const speed=p===player?24:p.side===1?19:15+level*2
       state.pulses.push({x:p.x,y:p.y,vx:Math.cos(p.a)*speed,vy:Math.sin(p.a)*speed,owner:p})
       event('pulse',p)
     }
   }
   function step(input,dt){
-    if(!player.hp||!bot.hp)return
+    const f=state.front
+    if(!player.hp||(f?f.won:!bot.hp))return
     systems(player,input,dt,state.route)
     const h=trip?.horizons
     if(h?.real)player.drive*=(h.fuel>0?1:.24)/(1+.12*cargoMass(trip)+.001*h.fuel)
@@ -211,20 +212,24 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       if(!player.hp)state.route.failed="Coque perdue"
       return
     }
-    const dx=player.x-bot.x,dy=player.y-bot.y,d=dist(bot,player)||1
+    if(f)f.tick(dt,move)
+    if(f?.won)return
+    const aim=state.bot
+    const dx=player.x-aim.x,dy=player.y-aim.y,d=dist(aim,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
-    const evasive=level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
+    const evasive=!f&&level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
     const damping=inertial ? .15 : 0
     const lead=inertial?d/(15+level*2):0
-    move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
-    move(player,bot,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-bot.vy*(inertial?d/24:0),-dx-bot.vx*(inertial?d/24:0)),dt,input.brake)
+    if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
+    move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/24:0),-dx-aim.vx*(inertial?d/24:0)),dt,input.brake)
     if(kind==='flagship')escort(state,input.launch,dt,event)
     state.pulses=state.pulses.filter(b=>{
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false
       const hit=rocks.find(o=>dist(b,o)<o.r)
       if(hit){fracture(state,hit,b,rand);event('spark',b);return false}
-      const target=b.owner===player?bot:player
+      const target=f?(b.owner.side===1?f.invaders:[player,...f.defenders]).find(t=>t.hp&&dist(b,t)<=(t.guard?2.45:1.12)*t.size):b.owner===player?bot:player
+      if(!target)return true
       if(dist(b,target)>(target.guard?2.45:1.12)*target.size)return true
       if(target.guard){
         const l=dist(b,b.owner)||1

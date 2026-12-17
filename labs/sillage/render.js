@@ -169,7 +169,12 @@ function pack(light,quality){
     for(let i=0;i<g.count*16;i+=16){
       const a=g.data
       const strength=1-.23*a[i]
-      a[i+12]=light[0]*strength;a[i+13]=light[1]*strength;a[i+14]=light[2]*strength;a[i+15]=quality
+      let flare=0
+      if(light.flares?.length)for(const b of light.flares){
+        const dx=(b.x-a[i])/b.rx,dy=(b.y-a[i+1])/b.ry
+        flare+=b.power/(1+dx*dx+dy*dy)
+      }
+      a[i+12]=light[0]*strength+flare;a[i+13]=light[1]*strength+flare*.45;a[i+14]=light[2]*strength+flare*.13;a[i+15]=quality
     }
     instances.set(g.data.subarray(0,g.count*16),base*16)
     base+=g.count
@@ -1057,8 +1062,22 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       panel(-1.1,s*.82,.253,.18,.012,.015,warm)
     }
   }
-  const builders={miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
+  function shard(){
+    plate(1,[[-.8,-.25],[-.64,.32],[.55,.18],[.81,-.15]],0,.12,shell)
+    panel(-.34,.04,.13,.5,.06,.02,warm)
+  }
+  const builders={shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   builders[kind]()
+  if(livery==='mantle'&&['frigate','flagship','corvette'].includes(kind)){
+    for(const s of [-1,1]){
+      const z=kind==='corvette'?.19:.25
+      for(let j=0;j<3;j++){
+        const x=-1.24+j*.53,b=.68-j*.135
+        plate(s,[[x,b*.48],[x+.48,b*.42],[x+.74,b*.68],[x+.26,b],[x-.08,b*.95]],z-j*.025,.069,j===1?paint:shell)
+        if(detail)panel(x+.24,s*b*.67,z-j*.025+.071,.19,.014,.008,lamp)
+      }
+    }
+  }
   if(livery!=="plain"){
     const stripe=accent.map(v=>v*.84)
     const [x,span,z]=({
