@@ -1443,7 +1443,7 @@ function render(dt){
         $('spec').hidden=$('dockTools').hidden=false
         const [name,length,original]=exhibits[kind]
         $('maker').textContent=kind==='hive'?'Couvée de Nacre':yards[builder.value][0]
-        $('callsign').textContent=name+(original===builder.value?'':' / '+yards[builder.value][1])
+        $('callsign').textContent=(kind==='cruiser'&&filmMesh.authored?'Rempart Mk II':name)+(original===builder.value?'':' / '+yards[builder.value][1])
         $('dimensions').textContent=length+' m  ·  '+(filmMesh.faces.length/3).toLocaleString('fr-FR')+' triangles'
         $('dock').dataset.model=filmMesh.authored?'blender':'procedural'
         showroom.show(filmMesh,kind,filmZoom)

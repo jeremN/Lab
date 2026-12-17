@@ -1,3 +1,4 @@
+import {plating} from './plating.js'
 import {starfield} from './starfield.js'
 import {inspection} from './equipment.js'
 import {articulate,syncRig} from './mechanics.js'
@@ -49,7 +50,7 @@ function createDock(T){
  ctx.fillStyle=ramp;ctx.fillRect(0,0,128,128)
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(glow),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  const engines=[-1,1,-1,1].map(()=>{const lamp=new T.Sprite(flare);body.add(lamp);return lamp})
- const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23],['stars',0x050810,0x88baff,1.12]]
+ const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23],['stars',0x050810,0x88baff,1.03]]
  // Reflection probes are generated locally. A broad planetary limb, opposing
  // light banks and the horizon become increasingly diffuse with roughness.
  const generator=new T.PMREMGenerator(renderer)
@@ -91,7 +92,7 @@ function createDock(T){
   if(index===4){
    if($('previewKind').value==='hive')world.background=violet??=starfield(T,true)
    angle=-.49;elevation=.37
-   sun.position.set(1.7,3,-1.7);rim.position.set(-2,1.3,3);rim.intensity=2.15;rim.color.set(0xc9d9f1)
+   sun.position.set(1.7,3,-1.7);rim.position.set(-2,1.3,3);rim.intensity=1.94;rim.color.set(0xb1cbfc)
   }else rim.position.set(-1,1,-3)
   const texture=document.createElement('canvas')
   texture.width=512;texture.height=256
@@ -188,12 +189,17 @@ function createDock(T){
  // Vertex attributes retain baked ambient visibility, surface class and
  // emissive inserts without splitting the hull into hundreds of draw calls.
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
- const condition={value:0}
+ const condition={value:0},atlas={value:null}
  material.onBeforeCompile=shader=>{
+  shader.uniforms.platingMap=atlas
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
-  shader.vertexShader='attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfinish=surface;hullPos=position;')
-  shader.fragmentShader='varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
+  shader.vertexShader='varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;finish=surface;hullPos=position;')
+  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 ink=vec3(.5,0.,0.);
+    if(plateUV.x>0.)ink=texture2D(platingMap,plateUV).rgb;
+    float etch=ink.r-.5;
+    float stencil=ink.b;
     vec3 cell=floor(hullPos*vec3(19.,33.,36.));
     float lot=fract(sin(dot(cell,vec3(17.2,41.3,9.3)))*416.73);
     vec3 p=hullPos*vec3(5.,14.,14.);
@@ -210,13 +216,18 @@ function createDock(T){
     float grain=fract(sin(dot(floor(hullPos*760.),vec3(73.3,19.7,52.3)))*416.73)-.5;
     grain*=1.-smoothstep(.4,2.,length(fwidth(hullPos*760.)));
     float chipped=smoothstep(.72,.97,lot+grain*.32)*seam*condition;
-    diffuseColor.rgb*=1.+.085*brush+.18*weld+.21*grain+.54*chipped;
+    if(finish.z<.5){
+     float intact=1.-condition*smoothstep(.25,.87,lot+.24*scuff);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.095,.023),ink.g*intact);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.056,.067),stencil*intact);
+    }
+    diffuseColor.rgb*=1.+.89*etch+.085*brush+.18*weld+.21*grain+.54*chipped;
     float scorch=condition*(1.-smoothstep(.0,.13+.52*condition,length(hullPos-vec3(-.92,-.31,.22))+.1*lot));
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
    `)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=finish.y;')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x-.28*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
     totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),cabin);`)
@@ -225,9 +236,15 @@ function createDock(T){
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
   const geo=new T.BufferGeometry(),n=data.points.length/10
+  const uv=new Float32Array(2*n)
+  if(data.authored)atlas.value??=plating(T)
   const pos=new Float32Array(3*n),norm=new Float32Array(3*n),colors=new Float32Array(3*n),surface=new Float32Array(3*n),c=new T.Color()
   for(let i=0;i<n;i++){
    const a=i*10,b=i*3,v=data.points
+   if(data.authored&&i*10<data.rig.offset){
+    uv[i*2]=.5+v[a]/3.84
+    uv[i*2+1]=Math.abs(v[a+5])>Math.abs(v[a+4])?Math.abs(v[a+1])/1.92:.75-v[a+2]/1.92
+   }
    const ao=Math.hypot(v[a+3],v[a+4],v[a+5])
    for(let j=0;j<3;j++){pos[b+j]=v[a+j];norm[b+j]=v[a+j+3]/ao}
    c.setRGB(Math.abs(v[a+6]),Math.abs(v[a+7]),Math.abs(v[a+8]),T.SRGBColorSpace)
@@ -238,6 +255,7 @@ function createDock(T){
    surface[b+2]=v[a+9]
   }
   for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
  }

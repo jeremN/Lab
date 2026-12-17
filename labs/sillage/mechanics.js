@@ -12,7 +12,7 @@ function ease(t){
  const x=Math.min(1,Math.max(0,t))
  return x*x*(3-2*x)
 }
-export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,drive}){
+export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive}){
  if(!Object.hasOwn(mount,kind))return
  const [x,y,z]=mount[kind],parts=[]
  const at=()=>vertices.length
@@ -40,9 +40,14 @@ export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver
   }
   // Two covers lift before the carrier extends. Keep the centre seam visible.
   for(const k of [-1,1])part('cover',k,()=>{
-   block(k*.151,0,.095,.284,.15,.028,shell)
-   block(k*.15,.12,.124,.22,.012,.005,paint)
-   if(detail)block(k*.23,.08,.126,.048,.009,.005,lamp)
+   if(plate&&detail){
+    const u=x+k*.151
+    plate(s,[[u-.141,y-.126],[u+.117,y-.13],[u+.144,y-.079],
+      [u+.111,y+.136],[u-.092,y+.151],[u-.141,y+.094]],z+.066,.057,shell)
+    for(let i=0;i<4;i++)block(k*.151-.058+i*.036,0,.121,.016,.063,.003,coal)
+   }else block(k*.151,0,.095,.284,.15,.028,shell)
+   block(k*.15,.104,.124,.197,.012,.005,paint)
+   if(detail)block(k*.23,.073,.124,.046,.009,.005,lamp)
   })
   for(let j=0;j<3;j++)part('fin',j,()=>{
    const h=.046+j*.009

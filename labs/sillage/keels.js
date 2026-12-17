@@ -108,14 +108,30 @@ export function capitalShip(kind,yard,{loft,panel,plate,drive,shell,paint,detail
      if(detail)tube(x+.47,x+.546,v+k*.046,.258,.024,gun)
     }
    }
-   plate(s,[[-1.28,.27],[.92,.17],[.4,.59],[-.47,.93],[-1.18,.87]],-.17,.32,shell)
+   // Two sloped armour belts enclose a recessed deck along the swept flank.
+   const belt=[[-1.28,.27],[.92,.17],[.4,.59],[-.47,.93],[-1.18,.87]]
+   plate(s,belt,-.177,.105,shell)
+   plate(s,belt,.045,.112,bone)
+   plate(s,belt.map(([a,b])=>[a,b*.93]),-.094,.152,graphite)
+   if(detail)for(let j=0;j<7;j++){
+    const x=-.412+j*.113,y=.853-j*.043
+    panel(x,s*y,-.012,.071,.016,.008,j%3?warm:gun)
+    panel(x-.045,s*(y+.027),-.012,.016,.031,.069,gun)
+   }
    for(let j=0;j<4;j++){
     const x=-.66+j*.29,w=.91-j*.112
     plate(s,[[x-.16,.36],[x+.1,.33],[x+.19,w-.126],[x-.13,w]],.125,.081,j===2?paint:bone)
     if(detail)for(let k=0;k<4;k++)panel(x-.08+.047*k,s*.48,.21,.031,.067,.009,graphite)
    }
-   loft(s*.38,.01,[[.27,.184,.146],[.9,.13,.12],[1.36,.063,.078]],bone)
-   for(const k of [-1,1])tube(1.17,1.56,s*.38,k*.044,.03,gun)
+   loft(s*.38,.01,[[.27,.17,.138],[.85,.115,.115],[1.31,.069,.086]],graphite)
+   for(const k of [-1,1]){
+    loft(s*.38,.087*k,[[.19,.137,.039],[.52,.194,.095],[.99,.138,.061],[1.39,.071,.033]],k>0?bone:shell)
+    tube(1.17,1.56,s*.38,k*.044,.03,gun)
+    if(detail){
+     tube(1.36,1.433,s*.38,k*.044,.041,rim)
+     tube(1.521,1.559,s*.38,k*.044,.032,graphite)
+    }
+   }
   }
   const b=s*(dread?.107:.135)
   loft(b,0,[[.87,.119,.182],[1.15,.12,.156],[1.42,.09,.093],[1.67,.061,.071]],bone)
@@ -149,9 +165,22 @@ export function capitalShip(kind,yard,{loft,panel,plate,drive,shell,paint,detail
  if(dread){
   drive(0,.248)
   loft(0,-.08,[[-1.3,.28,.254],[-.79,.265,.29],[.47,.186,.244]],gun)
-  panel(-.46,0,.33,.61,.236,.097,bone)
-  panel(-.52,0,.445,.35,.21,.024,graphite)
-  for(let j=-4;j<=4;j++)panel(-.52,j*.041,.469,.24,.011,.006,warm)
+  // Recessed panoramic bridge with a split roof, armoured shutters and mast.
+  loft(0,.334,[[-.926,.157,.051],[-.69,.258,.108],[-.262,.18,.097],[.105,.09,.03]],gun)
+  loft(0,.435,[[-.805,.158,.037],[-.572,.219,.069],[-.261,.139,.04]],graphite)
+  loft(0,.501,[[-.88,.073,.018],[-.647,.242,.043],[-.411,.182,.036],[-.256,.112,.019]],bone)
+  for(const s of [-1,1]){
+   for(let j=0;j<6;j++){
+    const y=.217-Math.abs(j-2)*.013
+    panel(-.655+j*.043,s*y,.452,.03,.011,.009,j===1?gun:warm)
+   }
+   loft(s*.077,.536,[[-.84,.026,.015],[-.69,.059,.042],[-.333,.023,.016]],shell)
+   if(detail){
+    panel(-.657,s*.079,.593,.058,.021,.048,gun)
+    panel(-.657,s*.079,.666,.016,.007,.062,rim)
+    panel(-.657,s*.079,.728,.023,.009,.006,warm)
+   }
+  }
  }
  return armor
 }

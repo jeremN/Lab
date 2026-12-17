@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     page.tap('#gallery')
     page.wait_for_selector('#dock:visible')
     page.wait_for_selector('#dock[data-model=blender]')
-    assert page.inner_text('#callsign') == 'Rempart'
+    assert page.inner_text('#callsign') == 'Rempart Mk II'
     assert page.get_attribute('#spin','aria-pressed') == 'true'
     page.mouse.move(110,410)
     page.mouse.down()

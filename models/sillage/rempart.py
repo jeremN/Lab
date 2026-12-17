@@ -138,17 +138,54 @@ for side,tag in [(1,'Bâbord'),(-1,'Tribord')]:
     cross=[(.07,.82),(.18,1),(.59,.99),(.856,.775),(1,.44),(1,-.34),(.83,-.69),
            (.47,-.92),(.11,-.84),(.105,-.62),(.53,-.57),(.72,-.36),(.75,.32),(.53,.64),(.07,.62)]
     edges=[(-1.36,.34,.235),(-1.06,.464,.297),(-.68,.46,.318),(-.21,.406,.272),
-           (.145,.45,.245),(.59,.36,.225),(.99,.278,.202)]
+           (.145,.447,.261),(.59,.372,.226),(1.016,.283,.177)]
     for j,((a,w,h),(b,v,k)) in enumerate(zip(edges,edges[1:])):
         sections=[]
-        for f,r in [(.022,.94),(.105,1),(.73,1),(.96,.96)]:
+        for f,r in [(.025,.92),(.137,1),(.79,1),(.961,.93)]:
             x=a+(b-a)*f
-            sections.append([Vector((x+.056*(u-.5)+.028*t,
+            sections.append([Vector((x-.186*(u-.5)+.054*t,
                     side*(w+(v-w)*f)*u*r,(h+(k-h)*f)*t*r)) for u,t in cross])
         sweep(tag+' • Bouclier '+str(j+1),sections,
-              lambda row,i: 0 if i>=9 else 1 if row==0 else (3 if j==3 else 2 if j!=1 else 7),
-              lambda row,i: (.024,6 if i==4 else 1) if row==1 and i in (1,4,6) else None,
+              lambda row,i: 0 if i>=9 else 1 if row==0 else (3 if j==2 else 2 if j not in (0,4) else 7),
+              lambda row,i: (.024,6 if i==4 else 1) if row==1 and (i==4 or i==1 and j in (1,3) or i==6 and j==2) else None,
               bevel=.004,plate=side*(j+1))
+    # The upper and lower spars follow the load path from the engine rings
+    # to the spine. A gap between them exposes the hydraulic tie rods.
+    def fairing(label,stations,colors,cut=None):
+        outline=[(-1,.35),(-.59,1),(.48,1),(.92,.56),(1,-.28),(.55,-.91),(-.68,-1),(-1,-.55)]
+        sweep(tag+' • '+label,axial([(x,side*y,z,w,h) for x,y,z,w,h in stations],outline),
+              lambda j,i: 0 if i in (5,6) else colors[j] if i!=2 else 7,
+              cut,bevel=.004)
+    fairing('Échine de poussée',[
+        (-1.384,.537,.155,.069,.086),(-1.22,.478,.181,.118,.123),
+        (-.96,.464,.207,.108,.107),(-.87,.461,.211,.101,.103),
+        (-.49,.409,.158,.085,.092),(-.128,.33,.109,.066,.059),
+        (.294,.27,.078,.052,.045)], [1,2,4,7,2,1],
+        lambda j,i:(.019,6) if j==3 and i==1 else None)
+    fairing('Sabot ventral',[
+        (-1.38,.615,-.14,.064,.03),(-1.17,.54,-.174,.116,.087),
+        (-.74,.499,-.18,.128,.09),(-.43,.433,-.163,.098,.074),
+        (.178,.286,-.092,.078,.052)], [7,1,3,7])
+    fairing('Déflecteur extérieur',[
+        (-1.42,.84,.042,.032,.054),(-1.19,.87,.084,.057,.091),
+        (-.841,.861,.069,.061,.092),(-.74,.851,.053,.054,.084),
+        (-.317,.72,.01,.067,.067),(.012,.521,-.044,.043,.039)],
+        [1,7,4,2,1],lambda j,i:(.012,0) if j==1 and i==3 else None)
+    # Dorsal rails converge on the fork rather than ending at the last plate.
+    fairing('Affût longitudinal',[
+        (-.31,.368,-.017,.06,.073),(-.098,.431,.027,.093,.132),
+        (.142,.447,.036,.092,.139),(.226,.436,.034,.096,.134),
+        (.554,.388,.038,.076,.109),(.773,.356,.025,.068,.093),
+        (1.052,.32,.003,.045,.054)], [1,2,0,3,7,1],
+        lambda j,i:(.022,6) if j in (1,3) and i==3 else None)
+    fairing('Carène de proue',[
+        (.592,.304,.094,.084,.046),(.885,.255,.077,.098,.087),
+        (1.23,.211,.056,.075,.09),(1.54,.145,.013,.047,.045),
+        (1.708,.12,-.009,.029,.028)], [1,2,7,0])
+    # Sculpt the housing around the moving cassette, leaving the hinge free.
+    fairing('Bec du radiateur',[
+        (-.716,.674,.273,.151,.078),(-.63,.66,.247,.155,.077),
+        (-.411,.61,.112,.112,.041),(-.234,.56,.026,.069,.023)], [1,2,7])
     # Offset fork tips converge towards a recessed optical bench.
     sweep(tag+' • Fourche',axial([(x,y*side,z,w,h) for x,y,z,w,h in [
         (.86,.205,.026,.089,.125),(1.12,.199,.015,.083,.115),(1.21,.185,.01,.082,.107),
@@ -156,7 +193,7 @@ for side,tag in [(1,'Bâbord'),(-1,'Tribord')]:
         lambda j,i: 0 if j in (1,4) else 3 if j==2 else 2,
         lambda j,i: (.015,0) if j==2 and i in (5,13) else None,bevel=.003)
 sweep('Observatoire',axial([(-1.215,0,.227,.1,.092),(-.982,0,.258,.146,.119),
-      (-.74,0,.273,.13,.109),(-.65,0,.263,.102,.09),(-.418,0,.228,.076,.056)]),
+      (-.74,0,.273,.13,.109),(-.65,0,.263,.102,.09),(-.29,0,.24,.079,.08),(.106,0,.206,.05,.058)]),
       lambda j,i: 0 if i==0 else 7 if j==2 else 2,
       lambda j,i: (.016,8) if j==1 and i in (5,13) else None)
 bpy.context.view_layer.update()

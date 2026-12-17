@@ -1233,7 +1233,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const api={face,loft,panel,plate,drive,shell,paint,detail,cinema,vertices,livery}
     const built=kind==='cruiser'&&detail&&cruiserModel(yard,api)
     const armor=built||capitalShip(kind,yard,api)
-    const rig=cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,drive})
+    const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive})
     const points=new Float32Array(vertices),faces=new Uint32Array(indices)
     occlusion(points,faces)
     return {points,faces,rig,armor,authored:!!built}

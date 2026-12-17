@@ -1,4 +1,12 @@
-# Sillage 12.0 · Galerie orbitale
+# Sillage 12.1 · Rempart Mk II
+
+[Comparer la 12.0 et la 12.1](rempart.html) · [Voir la poupe](rempart-poupe.webp)
+
+Sur Rempart, les nacelles se prolongent dans la structure de la coque. Deux affûts suivent les flancs jusqu’à la proue. À la poupe, six verrous entourent le sas entre les tuyères. En vue détaillée, les marquages et le grain du métal suivent la coque. Le réglage **Usure** agit aussi sur la peinture. Pour voir les capots s’ouvrir, active **Radiateurs** dans les réglages de la galerie.
+
+Zénith reçoit une première révision procédurale de ses batteries, de son pont latéral et de sa passerelle.
+
+## Galerie orbitale
 
 [Rempart](index.html#rempart) · [Zénith](index.html#zenith) · [Chrysalide](index.html#ruche)
 
