@@ -66,7 +66,7 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
 // Work from the rest pose each time, so reversing mid-stroke never accumulates drift.
 export function articulate(data,amount,grip=amount,steer=0){
  const rig=data.rig
- if(!rig||rig.petals)return
+ if(!rig||rig.petals||rig.habitat)return
  const t=Math.round(Math.max(0,Math.min(1,amount))*120)/120
  const jaw=Math.round(Math.max(0,Math.min(1,grip))*50)/50
  const turn=Math.round(Math.max(-1,Math.min(1,steer))*24)/24

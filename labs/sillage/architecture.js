@@ -17,7 +17,7 @@ export const catalog={
  miner:['Basalte',94,'kessler'],supply:['Noria',108,'helios'],salvager:['Étau',73,'orbis']
 }
 // Hostile specimens can be inspected without adding them to the player fleet.
-export const exhibits={...catalog,hive:['Chrysalide',714,'meridian']}
+export const exhibits={...catalog,halo:['Halo',812,'orbis'],hive:['Chrysalide',714,'meridian']}
 const seal=[26,32,39],titanium=[112,124,132],edge=[176,177,163],gold=[181,129,53]
 const rgb=n=>[n>>16,(n>>8)&255,n&255]
 export function architecture(kind,yard,detail,ultra,{panel,loft,face,plate}){

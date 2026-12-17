@@ -1,3 +1,4 @@
+import {scars} from './scars.js'
 import {openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
 import {nacre} from './nacre.js'
@@ -149,6 +150,18 @@ export function theatre(canvas,small,quality){
  const orbit=nacre(T,scene)
  const models=new Map(),assets=new Map(),ark=arkModel(shadows)
  const skin=finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide}))
+ const wound={value:0},impact={value:new T.Vector2()}
+ const chitin=new T.MeshStandardMaterial({vertexColors:true,metalness:.27,roughness:.43,side:T.DoubleSide})
+ chitin.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{impact,wound})
+  shader.vertexShader='varying vec3 shellPos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nshellPos=position;')
+  shader.fragmentShader=scars+'\nuniform float wound;varying vec3 shellPos;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    float scar=fractureMask(shellPos,wound);
+    if(scar>.965)discard;
+    diffuseColor.rgb*=1.-scar;`)
+   .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vec3(.86,.23,.025)*step(1.,diffuseColor.r)*(1.-scar);`)
+ }
  const basalt=finish(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98}),true)
  const barrel=new T.BoxGeometry(1.7,.19,.19),metal=new T.MeshStandardMaterial({color:0xb8c9cd})
  function mesh(q,id){
@@ -157,7 +170,7 @@ export function theatre(canvas,small,quality){
   else{
    const key=q.kind||(q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette')
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
-   const body=new T.Mesh(assets.get(key),q.stone?basalt:skin)
+   const body=new T.Mesh(assets.get(key),q.stone?basalt:q.kind==='hive'?chitin:skin)
    body.scale.setScalar(q.stone?q.r:q.r*1.23);body.castShadow=body.receiveShadow=shadows;node.add(body)
    if(!body.geometry.userData.battery&&!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
     const mount=new T.Group()
@@ -210,6 +223,9 @@ export function theatre(canvas,small,quality){
   camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
   camera.updateProjectionMatrix()
   orbit(!!g.wing,t)
+  const hive=g.wing?.hive
+  wound.value=hive?1-hive.hp/hive.max:0
+  if(hive?.scar)impact.value.set(...hive.scar)
   const items=[...g.rocks,...g.ships]
   for(const [q,node] of models)if(!items.includes(q)){scene.remove(node);models.delete(q)}
   items.forEach((q,i)=>{

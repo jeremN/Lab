@@ -53,11 +53,23 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#callsign').textContent==='Chrysalide'")
     assert not page.is_visible('#deploy')
     page.wait_for_selector('#dock[data-atlas="chrysalide-1024"]')
+    page.evaluate("""() => {
+      const dock=document.querySelector('#dock')
+      new MutationObserver(()=>{if(dock.dataset.larvae==='3')window.sawBrood=true})
+        .observe(dock,{attributes:true,attributeFilter:['data-larvae']})
+    }""")
     page.tap('#salute')
     page.wait_for_selector('#dock[data-batteries=active]')
-    page.wait_for_selector('#dock[data-larvae="3"]')
+    page.wait_for_function('window.sawBrood')
     page.wait_for_selector('#dock[data-batteries=rest]')
     assert page.get_attribute('#dock','data-larvae')=='0'
+    page.tap('#heal')
+    page.wait_for_function("document.querySelector('#wear').value>0")
+    page.wait_for_function("document.querySelector('#wear').value==='0'")
+    page.select_option('#previewKind','halo')
+    page.wait_for_selector('#dock[data-relief="halo-1024"]')
+    assert not page.is_visible('#deploy')
+    assert not page.is_visible('#heal')
     page.tap('#back')
     assert page.input_value('#hull') == 'frigate'
     assert not errors,errors

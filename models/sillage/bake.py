@@ -6,8 +6,8 @@ from PIL import Image,ImageDraw,ImageFont
 from scipy.ndimage import distance_transform_edt,gaussian_filter
 
 root=Path(__file__).resolve().parents[2]/'labs/sillage'
-size=2048
-def raster(name):
+
+def raster(name,size):
     world=np.full((size,size,3),np.nan,np.float32)
     with (root/(name+'.bin')).open('rb') as f:
         assert f.read(4)==b'S122'
@@ -33,7 +33,8 @@ def raster(name):
     return world
 
 def bake(name):
-    hull=raster(name)
+    size=2048 if name=="chrysalide" else 4096
+    hull=raster(name,size)
     valid=np.isfinite(hull[:,:,0])
     x,y,z=hull[valid].T
     if name=='chrysalide':
@@ -50,11 +51,19 @@ def bake(name):
         # them in each island. Adjacent faces share the same pattern at seams.
         u=(x+2)*720
         v=(abs(y)+.65*z)*720
-        a,b=u%95,v%56
+        row=np.floor(v/56)
+        shift=33*np.sin(row*45)
+        pitch=112+29*np.cos(row*17)
+        a,b=((u+shift)%pitch)*95/pitch,v%56
         seed=np.random.default_rng(451 if name=='zenith' else 246)
-        k=np.floor(u/95)+53*np.floor(v/56)
+        k=np.floor((u+shift)/pitch)+53*np.floor(v/56)
         mottled=gaussian_filter(seed.normal(size=valid.shape).astype('f'),3)[valid]
         value=128+13*np.sin(k*17)+mottled*105+seed.normal(0,7,len(x))
+        hatch=(np.sin(k*57)>.43)&(a>16)&(a<76)&(b>12)&(b<44)
+        recess=hatch&((a<18)|(a>74)|(b<14)|(b>42))
+        ribs=hatch&(np.cos(k*11)>.34)&(a>24)&(a<68)&(b>17)&(b<39)&(a%6<2)
+        value[hatch]-=13
+        value[recess|ribs]=56
         value[(a<1.6)|(b<1.8)]=48
         value[(a>93)|(b>54)]=168
         value[((a-7)**2+(b-6)**2<6)|((a-88)**2+(b-50)**2<6)]=30
@@ -68,17 +77,31 @@ def bake(name):
         sheet=Image.new('L',(2880,1440))
         pen=ImageDraw.Draw(sheet)
         for sign in (-1,1):
-            for text,px,py,scale in [('Z-486' if name=='zenith' else 'R-246',.528,.329 if name=='zenith' else .18,35),
+            for text,px,py,scale in [({'zenith':'Z-486','halo':'H-812','rempart':'R-246'}[name],.528,.329 if name=='zenith' else .18,35),
                                     ('DANGER',-1.11,.616,17),('NO STEP',-.465,.167,14),('01',1.117,.174,19)]:
                 f=ImageFont.truetype('DejaVuSans-Bold.ttf',scale)
                 pen.text(((px+2)*720,(1+sign*py)*720),text,anchor='mm',font=f,fill=255)
-        labels=np.asarray(sheet)[np.clip(((y+1)*720).astype(int),0,1439),u.astype(int)]*(z>0)
+        labels=np.asarray(sheet)[np.clip(((y+1)*720).astype(int),0,1439),np.clip(u.astype(int),0,2879)]*(z>0)
     ink=np.zeros((*valid.shape,3),np.uint8)
     ink[valid]=np.stack([value,paint,labels],axis=1).clip(0,255).astype('uint8')
     nearest=distance_transform_edt(~valid,return_distances=False,return_indices=True)
     image=Image.fromarray(ink[tuple(nearest)])
     print(name,round(valid.mean(),3),len(x),int((labels>0).sum()))
-    for res in (2048,1024):
-        image.resize((res,res),Image.Resampling.LANCZOS).save(root/f'{name}-{res}.webp',quality=92,method=5)
+    levels=(4096,2048,1024) if size==4096 else (2048,1024)
+    if size==4096:
+        # Derive normals within UV islands only. Neutral padding at the boundaries.
+        height=np.zeros(valid.shape,dtype='f')
+        height[valid]=(value-128)/150
+        dy,dx=np.gradient(gaussian_filter(height,.85))
+        inside=valid & np.roll(valid,1,0) & np.roll(valid,-1,0) & np.roll(valid,1,1) & np.roll(valid,-1,1)
+        packed=np.full_like(ink,128)
+        packed[:,:,0][inside]=np.clip(128-310*dx[inside],36,220)
+        packed[:,:,1][inside]=np.clip(128-310*dy[inside],36,220)
+        packed[:,:,2][valid]=np.clip(128+.48*(128-value)+26*np.cos(k*11),40,210)
+        normals=Image.fromarray(packed[tuple(nearest)])
+        for res in levels:
+            normals.resize((res,res),Image.Resampling.LANCZOS).save(root/f'{name}-relief-{res}.webp',quality=84,method=3)
+    for res in levels:
+        image.resize((res,res),Image.Resampling.LANCZOS).save(root/f'{name}-{res}.webp',quality=89,method=3)
 
-for name in sys.argv[1:] or ['zenith','rempart','chrysalide']:bake(name)
+for name in sys.argv[1:] or ['zenith','rempart','chrysalide','halo']:bake(name)

@@ -10,6 +10,13 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  sun.position.set(6,5,-4)
  const geometries=new Map(),pool=[],material=hullMaterial.clone()
  material.onBeforeCompile=hullMaterial.onBeforeCompile
+ // Rivals and rocks share neither player damage nor its hull atlas.
+ const intact=material.clone()
+ intact.onBeforeCompile=shader=>{
+  hullMaterial.onBeforeCompile(shader)
+  shader.uniforms.condition={value:0}
+  shader.vertexShader=shader.vertexShader.replace('plateUV=uv;', 'plateUV=vec2(-1.);')
+ }
  const lamps=[0,1].map(()=>{const s=new T.Sprite(flare.clone());scene.add(s);return s})
  // Integrate an animated field along each viewing ray on the far plane.
  const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -82,7 +89,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    if(hero)syncRig(data,geo)
    let o=pool[count++]
    if(!o){o=new T.Mesh(geo,material);scene.add(o);pool.push(o)}
-   o.geometry=geo
+   o.geometry=geo;o.material=hero?material:intact
    o.visible=true;o.scale.setScalar(r)
    o.position.set(x,data.layer?-2.6:0,z)
    o.rotation.set(-Math.PI/2,-a,0,'YXZ')

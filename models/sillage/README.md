@@ -16,7 +16,7 @@ python tests/gallery.py
 
 L’export réécrit le fichier Blender ouvert. Il conserve les modificateurs des objets sources et reconstruit la collection masquée **UV • 12.2** à partir de la géométrie évaluée. Modifier les sources, car les modifications directes de la collection UV sont perdues au prochain export. Le format S122 sépare les sommets aux discontinuités de normales et d’UV. Chaque sommet contient trois coordonnées signées 16 bits, trois composantes de normale signées 8 bits et deux coordonnées UV non signées 16 bits.
 
-Après export des deux fichiers, lancer `bake.py` avec NumPy, SciPy, Pillow et la police DejaVu Sans Bold. Le script calcule les deux résolutions de texture par coque. Le rouge module la finition métallique, le vert masque la peinture et le bleu les inscriptions. Ces images doivent rester en espace linéaire. Les normales pondérées sont portées par la géométrie.
+Après export des deux fichiers, lancer `bake.py` avec NumPy, SciPy, Pillow et la police DejaVu Sans Bold. Le script calcule les résolutions de texture par coque. Le rouge module la finition métallique, le vert masque la peinture et le bleu les inscriptions. Ces images doivent rester en espace linéaire. Les normales pondérées sont portées par la géométrie.
 
 Conserver sur les panneaux la propriété entière `armor` signée de 1 à 6 de chaque côté, de la poupe à la proue. Le moteur détache les triangles correspondants lors des impacts. Les pièces fixes portent la valeur zéro. Chaque objet exporté doit rester sous 65 536 sommets et 65 536 triangles, dans l’intervalle de coordonnées ±2,047.
 
@@ -36,3 +36,12 @@ python models/sillage/bake.py chrysalide
 ```
 
 La propriété signée `armor` indique le flanc. Les indices 1 à 4 désignent les opercules et 5 à 6 les aiguillons. Leurs pivots sont dans `labs/sillage/hive.js`. Les canaux rouge, vert et bleu encodent les stries, les nervures et la variation de nacre.
+
+### Halo et les surfaces industrielles · 13.0
+
+```sh
+blender -b --python-exit-code 1 -P models/sillage/halo.py
+python models/sillage/bake.py halo rempart zenith
+```
+
+Dans Halo.blend, les douze valeurs non nulles de `armor` identifient les secteurs solidaires de la couronne. Le moyeu reste fixe. La verrière occupe la case 10 de la palette. Les coques humaines utilisent un second atlas linéaire `*-relief-*.webp` dont les deux premiers canaux codent les normales tangentes et le troisième la rugosité. Les niveaux 2K et 1K sont filtrés depuis la même source 4K.

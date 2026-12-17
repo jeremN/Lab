@@ -167,8 +167,8 @@ function illumination(){
 }
 graphics.onchange=()=>{
   try{localStorage.setItem('sillage-graphics',graphics.value)}catch{}
-  displayHull=displayRival=null
-  requestModel(hull.value)
+  filmMesh=displayHull=displayRival=null
+  requestModel(viewer?$('previewKind').value:hull.value)
   profile=graphicsProfile(graphics.value,modest)
   quality=profile.value;resize()
 }
@@ -211,7 +211,7 @@ function requestModel(kind){
   prepareCapital(kind,graphics.value,()=>{filmMesh=displayHull=null;redraw=true})
 }
 function paint(){
-  requestModel(hull.value)
+  requestModel(viewer?$('previewKind').value:hull.value)
   redraw=true;blue=$('paint').value
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
@@ -581,6 +581,7 @@ $('setup').onclick=()=>{
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
 $('previewKind').innerHTML=hull.innerHTML
+$('previewKind').add(new Option('Halo · Porte-habitat','halo'))
 $('previewKind').add(new Option('Chrysalide · Vaisseau-ruche','hive'))
 $('finish7').innerHTML=livery.innerHTML
 $('finish7').onchange=()=>{livery.value=$('finish7').value;paint()}
@@ -612,7 +613,7 @@ function preview(show){
     $('finish7').value=livery.value
     $('previewKind').value=hull.value
     $('previewKind').onchange()
-  }else if(mode==='intro'&&$('previewKind').value!=='hive'&&hull.value!==$('previewKind').value){
+  }else if(mode==='intro'&&catalog[$('previewKind').value]&&hull.value!==$('previewKind').value){
     hull.value=$('previewKind').value
     hull.onchange()
   }
@@ -637,7 +638,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive'})[location.hash]
+const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo'})[location.hash]
 if(exhibit)gallery(exhibit)
 else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
@@ -1455,7 +1456,7 @@ function render(dt){
       model(filmMesh,x,y,inspectionAngle,r,w,h,inspectionTilt)
       draw(illumination(),2)
       for(const side of [-1,1]){
-        if(kind==='hive')break
+        if(!fleet[kind])break
         const a=inspectionAngle,sy=side*fleet[kind].span
         const u=x+r*(-1.676*Math.cos(a)-sy*Math.sin(a))
         const v=y+Math.cos(inspectionTilt)*r*(-1.676*Math.sin(a)+sy*Math.cos(a))

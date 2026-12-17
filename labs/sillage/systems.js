@@ -30,6 +30,7 @@ export function strike(p,nx,ny){
   if(p.shield>=1){p.shield-=1;return}
   p.hp=Math.max(0,p.hp-1)
   const along=nx*Math.cos(p.a)+ny*Math.sin(p.a)
+  p.scar=[-along*1.1,.52*(nx*Math.sin(p.a)-ny*Math.cos(p.a))]
   p.fault=along>.52?'engine':along<-.52?'bow':'radiator'
   if(p.fault==='bow')p.shield=0
   p.panel={x:p.x,y:p.y,vx:p.vx-nx*2,vy:p.vy-ny*2,life:3}

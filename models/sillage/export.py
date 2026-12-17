@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 name=Path(bpy.data.filepath).stem.lower()
-assert name in ('rempart','zenith','chrysalide')
+assert name in ('rempart','zenith','chrysalide','halo')
 target=Path(__file__).resolve().parents[2]/'labs/sillage'/(name+'.bin')
 tmp=target.with_suffix('.tmp')
 plates=[]

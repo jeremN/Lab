@@ -67,7 +67,10 @@ export function battle(mode='rempart',map=maps[mode]){
     q.armor[j]-=absorb;d-=absorb
    }
   }
-  if(q===g.wing?.hive)q.lastWound=g.time
+  if(q===g.wing?.hive){
+   q.lastWound=g.time
+   q.scar=[.99*cos(a-q.a),-.56*sin(a-q.a)]
+  }
   q.hp=max(0,q.hp-d)
   if(!q.hp||amount>.2)effect(q.hp?'spark':'break',q.x+cos(a)*(q.hp?q.r:0),q.y+sin(a)*(q.hp?q.r:0),q.hp?1:q.r,a)
   if(!q.hp){

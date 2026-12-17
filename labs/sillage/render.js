@@ -1,3 +1,4 @@
+import {carrier} from './habitat.js'
 import {batteries} from './batteries.js'
 import {capitalModel} from './capital.js'
 import {capitalShip,colony} from './keels.js'
@@ -1223,6 +1224,16 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       }
     }
     bridge(-.44,.36,.19)
+  }
+  if(kind==='halo'){
+    const api={vertex,vertices,indices,uv:[],shell,paint}
+    const habitat=detail&&capitalModel(kind,yard,api)
+    if(!habitat)carrier({loft,skin,shell,steel,paint})
+    const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+    occlusion(points,faces)
+    if(!habitat)return {points,faces}
+    return {points,faces,authored:kind,uv:new Float32Array(api.uv),
+      rig:{offset:habitat[0].start*10,version:0,habitat}}
   }
   if(kind==='hive'||kind==='larva'){
     const api={vertex,vertices,indices,uv:[]}

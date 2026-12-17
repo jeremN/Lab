@@ -74,7 +74,7 @@ export function inspection(T,body,canvas,request){
   kind=id
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
   root.clear();parts.length=0;index=-1;blend=0;focus.set(0,0,0)
-  if(id==='hive')return
+  if(id==='halo'||id==='hive')return
   const p=mesh.geometry.attributes.position
   for(const [i,x] of [-1.12,-.42,.27].entries()){
    const y=id==='fork'&&i===2?.59:0
@@ -135,7 +135,7 @@ export function inspection(T,body,canvas,request){
  }
  canvas.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
  function tap(e,camera,mesh){
-  if(kind==='hive'||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6||!mesh)return
+  if(kind==='halo'||kind==='hive'||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6||!mesh)return
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
   const hit=ray.intersectObjects([root,mesh],true)[0]
   if(!hit)return

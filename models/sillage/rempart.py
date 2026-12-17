@@ -89,6 +89,7 @@ sweep('Observatoire',axial([(-1.215,0,.227,.1,.092),(-.982,0,.258,.146,.119),
       (-.74,0,.273,.13,.109),(-.65,0,.263,.102,.09),(-.29,0,.24,.079,.08),(.106,0,.206,.05,.058)]),
       lambda j,i: 0 if i==0 else 7 if j==2 else 2,
       lambda j,i: (.016,8) if j==1 and i in (5,13) else None)
+tools['bridge'](-.76,.363,.16)
 bpy.context.view_layer.update()
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':

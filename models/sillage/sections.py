@@ -109,3 +109,37 @@ profile=[(-.24,.81),(.24,.81),(.32,1),(.67,1),(.92,.66),(1,.39),(1,-.28),
          (-1,-.28),(-1,.39),(-.92,.66),(-.67,1),(-.32,1)]
 def axial(stations,section=profile):
     return [[Vector((x,y+u*w,z+v*h)) for u,v in section] for x,y,z,w,h in stations]
+
+def bridge(x,z,w):
+    """Faceted blue-black canopy, thermal hood and pressurised service lines."""
+    from math import cos,sin,pi
+    glass=bpy.data.materials.get('Verrière')
+    if glass is None:
+        glass=bpy.data.materials.new('Verrière')
+        glass.diffuse_color=(.012,.059,.093,1)
+        glass.metallic=.55
+        glass.roughness=.12
+        mats.append(glass)
+    deck=[(-1,.18),(-.64,1),(.64,1),(1,.18),(.91,-.52),(.67,-1),(-.67,-1),(-.91,-.52)]
+    def station(t,h,b,d):return (x+t*w,0,z+h*w,b*w,d*w)
+    sweep('Passerelle • socle',axial([station(-1.6,-.21,.57,.32),station(-.68,-.08,1,.36),
+        station(.62,-.09,.92,.35),station(1.37,-.31,.41,.27)],deck),
+        lambda j,i:0 if i in (0,2,5) else 7,bevel=.004)
+    sweep('Passerelle • baie',axial([station(-.98,.17,.81,.19),station(-.54,.35,.92,.31),
+        station(.46,.31,.89,.31),station(.83,.23,.69,.27),station(1.02,.15,.38,.12)],deck),
+        lambda j,i:10 if j and i in (0,1,2,3,7) else 0,bevel=.002)
+    sweep('Passerelle • écran thermique',axial([station(-1.32,.19,.4,.095),
+        station(-.6,.64,.76,.101),station(.27,.64,.73,.081),station(.62,.54,.42,.04)],deck),
+        lambda j,i:2 if i==1 else 1,bevel=.003)
+    for t,h,b,d in [(-.45,.34,.94,.33),(.21,.32,.93,.33),(.77,.24,.77,.3)]:
+        sweep('Arceau',axial([station(t+u,h,b,d) for u in (-.036,.036)],deck),lambda j,i:7,bevel=.001)
+    tube=[(cos(i*pi/4),sin(i*pi/4)) for i in range(8)]
+    for s in (-1,1):
+        for k in range(3):
+            y=(.87+k*.102)*s
+            rows=[(-1.86,.52,-.54),(-1.46,.94,-.09),(-.96,1,.07),(.37,1,.04),(.96,.77,-.085),(1.2,.43,-.27)]
+            sweep('Faisceau • retour',axial([(x+t*w,y*r*w,z+h*w,.043*w,.043*w) for t,r,h in rows],tube),
+                  lambda j,i:5 if k==1 else 1,bevel=0)
+        for t in [-.73,-.08,.29]:
+            sweep('Bride',axial([(x+(t+u)*w,s*.96*w,z+.03*w,.185*w,.091*w) for u in [-.041,.041]],deck),
+                  lambda j,i:0,bevel=.001)

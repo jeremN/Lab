@@ -1,4 +1,29 @@
-# Sillage 12.4 · Chrysalide
+# Sillage 13.0 · Halo
+
+[Observer Halo](index.html#halo) · [Rempart](index.html#rempart) · [Zénith](index.html#zenith) · [Chrysalide](index.html#ruche)
+
+![Halo et ses douze secteurs habitables](halo-13.webp)
+
+Halo est un porte-habitat de 812 m réservé à la galerie. Ses douze secteurs tournent autour du moyeu central sur la version Blender. Active **Activité** dans les réglages pour démarrer la rotation si les animations sont réduites. La sélection du vaisseau piloté reste inchangée.
+
+## Surfaces et dommages
+
+[Passerelle de Rempart](rempart-13.webp) · [Passerelle de Zénith](zenith-13.webp)
+
+Rempart, Zénith et Halo partagent des passerelles vitrées, des conduites et des brides modélisées dans Blender. Les joints de panneaux, les grilles et les fixations réagissent à la lumière grâce aux cartes de normales et de rugosité. La galerie et la caméra de vol utilisent une paire de textures à la fois.
+
+| Profil | Définition des cartes industrielles |
+| --- | --- |
+| Ultra sur ordinateur | 4 096 px |
+| Élevé, Ultra tactile ou Auto sur ordinateur | 2 048 px |
+| Équilibré ou Auto tactile | 1 024 px |
+| Économie | Géométrie procédurale sans atlas |
+
+En vue de vol cinématique, les dommages du joueur se concentrent sur la direction du dernier impact de coque. La réparation réduit la marque. Utilise **Usure** en galerie pour prévisualiser les effets.
+
+## Chrysalide
+
+Dans **Réglages → Régénération**, observe les fissures se refermer et les alvéoles se rallumer. En mission, le dernier impact de coque localise la blessure et la régénération reprend après quatre secondes sans dégât. Les fissures sont un effet de surface.
 
 [Explorer la ruche](index.html#ruche) · [Capture en jeu](chrysalide.webp) · [Départ des larves](essaim.webp)
 
@@ -10,7 +35,7 @@ Dans **Réglages → Ouvrir la ruche**, huit plaques s’écartent et quatre aig
 
 Dans **Galerie 3D → Réglages → Essai batteries**, observe le soulèvement des berceaux, le pointage en azimut et en hauteur, le recul puis le retour en position. Rempart porte deux affûts doubles et Zénith en porte quatre. En combat, les affûts suivent la consigne de visée dans les limites de leur débattement. Cette animation conserve la trajectoire et les dégâts des tirs de la simulation.
 
-Les deux modèles Blender utilisent un dépliage UV par coque et des normales pondérées. Dans la galerie et en vol cinématique, les textures de détail sont en 2 048 × 2 048 en Élevé, Ultra et Auto sur ordinateur, et en 1 024 × 1 024 en Équilibré et Auto tactile. Économie conserve les coques procédurales.
+Les deux modèles Blender utilisent un dépliage UV par coque et des normales pondérées.
 
 Sur Rempart, les nacelles se prolongent dans la structure de la coque. Deux affûts suivent les flancs jusqu’à la proue. À la poupe, six verrous entourent le sas entre les tuyères. En vue détaillée, les marquages et le grain du métal suivent la coque. Le réglage **Usure** agit aussi sur la peinture. Pour voir les capots s’ouvrir, active **Radiateurs** dans les réglages de la galerie.
 

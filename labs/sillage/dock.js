@@ -1,7 +1,9 @@
 import {ship} from './render.js'
 import {broodDisplay,openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
-import {plating} from './plating.js'
+import {scars} from './scars.js'
+import {spinHabitat} from './habitat.js'
+import {atlasSize,plating} from './plating.js'
 import {starfield} from './starfield.js'
 import {inspection} from './equipment.js'
 import {articulate,syncRig} from './mechanics.js'
@@ -194,20 +196,26 @@ function createDock(T){
  // emissive inserts without splitting the hull into hundreds of draw calls.
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
  const condition={value:0},atlas={value:null},nacre={value:false}
- const loadAtlas=plating(T,atlas,canvas,request)
+ const relief={value:null},impact={value:new T.Vector2()}
+ const loadAtlas=plating(T,atlas,relief,canvas,request)
  function finishFor(data){
-  const high=['film','high'].includes($('graphics').value)||(!mobile&&$('graphics').value==='auto')
+  const size=atlasSize(data.authored,$('graphics').value,mobile)
   nacre.value=data.authored==='hive'
-  loadAtlas(data.authored,high?2048:1024)
+  loadAtlas(data.authored,Math.min(size,renderer.capabilities.maxTextureSize))
  }
  material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{impact,reliefMap:relief})
   shader.uniforms.platingMap=atlas;shader.uniforms.nacre=nacre;shader.uniforms.hatch=hatch
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
   shader.vertexShader='varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;finish=surface;hullPos=position;')
-  shader.fragmentShader='varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; uniform float hatch; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
+  shader.fragmentShader=scars+'\nuniform sampler2D reliefMap; varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; uniform float hatch; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 ink=vec3(.5,0.,0.);
     if(plateUV.x>=0.)ink=texture2D(platingMap,plateUV).rgb;
+    vec3 grooves=vec3(.5);
+    if(plateUV.x>=0.&&!nacre)grooves=texture2D(reliefMap,plateUV).rgb;
+    float scar=fractureMask(hullPos,condition);
+    if(nacre&&scar>.965)discard;
     float etch=ink.r-.5;
     float stencil=ink.b;
     vec3 cell=floor(hullPos*vec3(19.,33.,36.));
@@ -238,12 +246,20 @@ function createDock(T){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.056,.067),stencil*intact);
     }
     diffuseColor.rgb*=1.+.89*etch+.085*brush+.18*weld+.21*grain+.54*chipped;
-    float scorch=condition*(1.-smoothstep(.0,.13+.52*condition,length(hullPos-vec3(-.92,-.31,.22))+.1*lot));
+    float scorch=scar;
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
     }
+    diffuseColor.rgb*=1.-scar*.90;
    `)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x-.28*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+    vec2 ux=dFdx(plateUV),uy=dFdy(plateUV);
+    vec3 sx=cross(dy,normal),sy=cross(normal,dx);
+    vec3 tx=sx*ux.x+sy*uy.x,ty=sx*ux.y+sy*uy.y;
+    float inv=inversesqrt(max(1.e-18,max(dot(tx,tx),dot(ty,ty))));
+    normal=normalize(normal+inv*1.6*((grooves.r-.5)*tx+(grooves.g-.5)*ty));`)
+   .replace('#include <roughnessmap_fragment>' ,'float roughnessFactor=clamp(finish.x+.73*(grooves.b-.5)+.28*scar-.28*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
@@ -255,7 +271,8 @@ function createDock(T){
      float gill=abs(hullPos.y)-.665+.14*hullPos.x+.247*hullPos.x*hullPos.x;
      float rimGlow=exp(-34.*abs(hullPos.z)-11.*abs(gill));
      totalEmissiveRadiance+=vec3(.73,.126,.012)*rimGlow*power;
-    }`)
+    }
+    totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);`)
  }
  let strokeStart=0,strokeFrom=0
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
@@ -271,7 +288,7 @@ function createDock(T){
    c.setRGB(Math.abs(v[a+6]),Math.abs(v[a+7]),Math.abs(v[a+8]),T.SRGBColorSpace)
    const ceramic=c.r>.47&&c.b>.31,paint=c.r>c.b*1.7,metal=c.r<.1
    c.multiplyScalar(.34+.66*ao).toArray(colors,b)
-   surface[b]=ceramic?.48:paint?.39:metal?.31:.33
+   surface[b]=v[a+6]===Math.fround(18/255)&&v[a+7]===Math.fround(62/255)?.13:ceramic?.48:paint?.39:metal?.31:.33
    surface[b+1]=ceramic?.16:paint?.32:metal?.57:.76
    surface[b+2]=v[a+9]
   }
@@ -291,14 +308,16 @@ function createDock(T){
   $('salute').textContent=data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
   salute=-1;hatch.value=0
   brood?.(0,0);canvas.dataset.larvae='0'
-  const organic=kind==='hive'
-  for(const id of ['inspectTech','yard','finish7','deploy'])$(id).hidden=organic
+  const organic=kind==='hive',special=organic||kind==='halo'
+  $('heal').hidden=!organic;healing=-1
+  impact.value.set(-.42,-.51)
+  for(const id of ['inspectTech','yard','finish7','deploy'])$(id).hidden=special
   if(mode===4)world.background=organic?(violet??=starfield(T,true)):stars
   $('sky').classList.toggle('organic',organic)
-  if(organic){deploy=desired=0;$('deploy').dataset.position='closed';$('deploy').setAttribute('aria-pressed','false')}
+  if(special){deploy=desired=0;$('deploy').dataset.position='closed';$('deploy').setAttribute('aria-pressed','false')}
   engines.forEach((lamp,i)=>{
-   lamp.visible=!organic&&(i<2||kind==='flagship'||kind==='dread'&&i===2)
-   if(organic)return
+   lamp.visible=!special&&(i<2||kind==='flagship'||kind==='dread'&&i===2)
+   if(special)return
    lamp.position.set(-1.69,(i%2?1:-1)*(i<2?fleet[kind].span:kind==='dread'?0:.23),0)
    lamp.scale.setScalar(i<2?.83:.44)
   })
@@ -308,7 +327,7 @@ function createDock(T){
   const geo=geometry(data)
   mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;body.add(mesh)
   tech.close();tech.mount(mesh,kind)
-  if(organic)return
+  if(special)return
   if(openBay){tech.select(0);openBay=false}
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
@@ -331,9 +350,13 @@ function createDock(T){
    wings.push(leaves)
   }
  }
- let salute=-1
+ let salute=-1,healing=-1,cycle=0
+ $('heal').onclick=()=>{
+  healing=performance.now()
+  $('wear').value=100;request()
+ }
  $('salute').onclick=()=>{
-  salute=performance.now()
+  cycle=0;salute=performance.now()
   request()
  }
  function frame(time){
@@ -354,8 +377,23 @@ function createDock(T){
    if(progress>=Math.abs(desired-strokeFrom))deploy=desired
   }
   if(deploy===desired)$('deploy').dataset.position=desired?'open':'closed'
+  if(healing>=0){
+   const f=Math.max(0,1-Math.max(0,time-healing-700)/3800)
+   condition.value=f;$('wear').value=Math.round(f*100)
+   if(!f)healing=-1
+   renderer.shadowMap.needsUpdate=true
+  }
+  if(source.rig?.habitat){
+   spinHabitat(source,elapsed.value*.19)
+   renderer.shadowMap.needsUpdate=true
+  }
   articulate(source,deploy)
-  const cycle=salute<0?0:Math.max(0,(time-salute)/1000)
+  // Shader compilation can stall a frame on mobile. Preserve the release phase.
+  if(salute<0)cycle=0
+  else{
+   cycle+=Math.min(.36,Math.max(0,(time-salute)/1000))
+   salute=time
+  }
   const duration=source.rig?.petals?4.1:3.4
   if(cycle>=duration)salute=-1
   const turn=salute<0?0:Math.min(1,cycle/.82,(duration-cycle)/.85)
@@ -394,7 +432,7 @@ function createDock(T){
   if(moving)renderer.shadowMap.needsUpdate=true
   renderer.render(world,camera)
   renderer.shadowMap.autoUpdate=false
-  if(moving||salute>=0||desired!==deploy||lock!==target)request()
+  if(moving||healing>=0||salute>=0||desired!==deploy||lock!==target)request()
   else if(rotating)timer=setTimeout(request,mobile?24:12)
   else if(active)timer=setTimeout(request,mobile?65:32)
  }
@@ -450,7 +488,7 @@ function createDock(T){
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
  $('lighting').onchange=e=>{environment(e.target.selectedIndex);request()}
  $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;strokeStart=performance.now();strokeFrom=deploy;desired=1-desired;$('deploy').dataset.position='moving';if(reduced.matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
- $('wear').oninput=e=>{condition.value=e.target.value/100;request()}
+ $('wear').oninput=e=>{healing=-1;condition.value=e.target.value/100;request()}
  addEventListener('resize',resize)
  document.addEventListener('visibilitychange',request)
  if(location.hash==='#chantier')$('lighting').selectedIndex=3
@@ -463,11 +501,13 @@ function createDock(T){
   },
   flight(frame){
    finishFor(frame.player)
+   impact.value.set(...(frame.position.scar||[-.42,-.51]))
    condition.value=frame.wear;elapsed.value=frame.time
    return cinema({...frame,env:probe.texture})
   },
   show(data,kind,close){
-   condition.value=$('wear').value/100
+   impact.value.set(-.42,-.51)
+   if(healing<0)condition.value=$('wear').value/100
    if(!visible||close!==this.close)zoom=close?1.52:1
    toggle.hidden=false;this.close=close;visible=true;canvas.hidden=false
    $('sky').style.filter=$('lighting').selectedIndex===2?'hue-rotate(188deg) saturate(.72)':''

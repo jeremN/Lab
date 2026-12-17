@@ -1,6 +1,6 @@
 // Shared optional Blender geometry. Load only the requested hull.
 const models=new Map(),pending=new Map()
-const files={hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
+const files={halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
 export function prepareCapital(kind,quality,refresh){
  if(!Object.hasOwn(files,kind)||quality==='eco'||models.has(kind))return
  if(!pending.has(kind)){
@@ -30,7 +30,7 @@ export function decodeCapital(buffer){
   const faces=[]
   for(let i=0;i<count;i++){
    const tri=[points[short()],points[short()],points[short()]],material=view.getUint8(offset++)
-   if(material>9||tri.includes(undefined))throw Error('Face de coque invalide')
+   if(material>10||tri.includes(undefined))throw Error('Face de coque invalide')
    faces.push({tri,material})
   }
   parts.push({id,faces})
@@ -44,7 +44,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
  const amber=[255,184,101,1],ice=[155,218,255,1]
  const palette=kind==='hive'?
   [[48,43,57],[128,120,136],[219,217,205],[173,174,181],[83,78,96],[174,93,48],[23,19,32],[186,191,200],[255,144,45,1],[255,221,133,1]]:
-  [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice]
+  [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
  const centers=kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
  const armor=[]
  for(const {id,faces} of parts){
@@ -62,7 +62,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   }
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
- if(kind==='hive')return armor
+ if(kind==='hive'||kind==='halo')return armor
  // Rings follow the actual cylinder axis so the clevis, ram and sleeve
  // always meet, including the inclined runs behind the saddle.
  function ram(a,b,r,profile,n=8){
