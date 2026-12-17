@@ -1,6 +1,18 @@
-# Sillage 9.0 · Frontière
+# Sillage 9.4 · Sous le blindage
 
 [Inspecter le moteur](./index.html#inspection) · [Jouer à Frontière](./frontiere.html) · [Voir les quatre nouvelles coques](./flotte9.webp)
+
+## Vue éclatée
+
+Dans [l’inspection](./index.html#inspection), choisis **Vue éclatée**, puis **Extraire les modules** pour dégager les contacts et les pistes de cuivre. **Remonter** ramène les cartouches dans leur logement. Le démontage est visuel. Seul le remplacement d’une pièce modifie la configuration enregistrée. Les vérins suivent le mouvement du capot. Le métal brossé et les soudures réagissent à l’éclairage. Le curseur **Usure** accentue les marques localisées.
+
+[Voir les injecteurs extraits](./inspection94.webp)
+
+Dans **Frontière**, la masse relative du vaisseau dépend de la coque, du fret, des moteurs encore présents et des ergols. Le centre de masse évolue pendant le vol. Une poussée sur un seul moteur provoque un couple que le pilotage assisté tente de corriger. Les commandes de translation et de rotation consomment les ergols de la sortie. À sec, le vaisseau dérive. La réserve est reconstituée au départ suivant.
+
+La position de l’impact détermine quelles faces de la coque se détachent. Les fragments héritent de la vitesse du vaisseau et reçoivent une impulsion supplémentaire. Ils restent visibles six secondes sans infliger de dégâts secondaires. Les masses et les brèches utilisent un modèle de jeu simplifié.
+
+Le profil **Auto** adapte la résolution du vol et de Frontière. **Économie**, **Équilibré**, **Élevé** et **Ultra** imposent des budgets de rendu distincts. Le hangar ajuste aussi son budget au profil choisi.
 
 ## Inspection technique
 

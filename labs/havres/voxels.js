@@ -3,13 +3,14 @@ function createArchipelago(canvas){
  const T=THREE,renderer=new T.WebGLRenderer({canvas,context:canvas.getContext('webgl2'),preserveDrawingBuffer:true})
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,1400)
  const sun=new T.DirectionalLight(0xffe6bc,2.24)
- const small=matchMedia('(pointer:coarse)').matches
+ const small=renderer.capabilities.maxTextureSize<8192||navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1024:2048)
  Object.assign(sun.shadow.camera,{left:-155,right:155,top:155,bottom:-155,near:1,far:560})
  sun.shadow.bias=-.00032;sun.shadow.normalBias=.24
- scene.add(sun,sun.target,new T.HemisphereLight(0xfffbef,0x88afcf,1.71))
+ const ambient=new T.HemisphereLight(0xfffbef,0x88afcf,1.71)
+ scene.add(sun,sun.target,ambient)
  const cube=new T.BoxGeometry(),mat=new T.MeshLambertMaterial(),matrix=new T.Object3D(),color=new T.Color()
  let seed=873
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -50,6 +51,20 @@ function createArchipelago(canvas){
   }
   b(wood,19,6,0,13,.83,.85,0,0,.26)
  })
+ // Stagger the butt joints between adjacent deck planks.
+ const deckTrim=build(hull,b=>{
+  for(let z=-5;z<=5;z++){
+   for(let x=-8;x<13;){
+    const len=min(x===-8?4+(z+5)%4:7,13-x)
+    if(Math.abs(z)<5||x+len<11)b((z+x)%2?0xc48247:0xbc7443,x+(len-1)*.5,3.54,z,len-.085,.14,.91)
+    x+=len
+   }
+  }
+  for(const s of [-1,1])for(let x=-8;x<=10;x+=3){
+   b(dark,x,4.87,s*5.7,.34,2.4,.34)
+   b(oak,x+1.4,6,s*5.7,3.04,.34,.43)
+  }
+ })
  const shellColors=planks.instanceColor.array.slice()
  const plankPose=planks.instanceMatrix.array.slice()
  let damageStage=-1
@@ -77,6 +92,18 @@ function createArchipelago(canvas){
    for(const s of [-1,1]){
     const len=h-7
     b(0x513138,0,4+len/2,s*2.65,.3,hypot(len,5.3),.3,-s*Math.atan2(5.3,len))
+   }
+  })
+  // Two sets of shrouds, ratlines and brass blocks at the chainplates.
+  build(mast,b=>{
+   for(const side of [-1,1]){
+    for(const a of [-1,1]){
+     const rise=h-9
+     b(dark,1.65*a,5+rise/2,side*2.58,.125,hypot(rise,5.16),.125,-side*Math.atan2(5.16,rise))
+     b(oak,1.65*a,5.35,side*5,1.06,1.55,.86)
+     b(brass,1.65*a,5.35,side*5.42,.51,.51,.22)
+    }
+    for(let j=2;j<h-10;j+=1.36)b(wood,0,5+j,side*5.16*(1-j/(h-9)),3.45,.116,.14)
    }
   })
   const sail=new T.Group();mast.add(sail)
@@ -154,11 +181,20 @@ function createArchipelago(canvas){
    b(dark,x+j*3-5,5,z+9,.47,3.2,3.2)
   }
  }))
- const crew=[-1,1].map(s=>build(hull,b=>{
+ const crew=[-1,1].map(s=>{
+  const sailor=new T.Group();hull.add(sailor)
+  const limbs=[-1,1].map(k=>{
+   const arm=build(sailor,b=>b(s===1?red:cream,0,-.8,0,.62,1.9,.61))
+   arm.position.set(-4,6,s*4+k*1.12)
+   return arm
+  })
+  build(sailor,b=>{
   b(0x224055,-4,5,s*4,2,3,2)
   b(0xedac72,-4,7,s*4,1.8,1.8,1.8)
   b(s===1?red:cream,-4,8,s*4,2.4,.7,2.4)
- }))
+  })
+  return {sailor,limbs}
+ })
  for(const [i,[x,z]] of trip.ports.slice(3).entries())build(scene,b=>{
   for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
   for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
@@ -238,8 +274,8 @@ function createArchipelago(canvas){
  mist.renderOrder=5;scene.add(mist)
  const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
-  const shared=sky+`uniform sampler2D groundMap,foamMap;uniform vec2 center;
+  Object.assign(shader.uniforms,{skyLight:lights.phase,foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
+  const shared=sky+`uniform vec3 skyLight; uniform sampler2D groundMap,foamMap;uniform vec2 center;
    uniform float swellGain,seaHeight;
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
@@ -248,7 +284,7 @@ function createArchipelago(canvas){
    vec3 transformed=position;
    uvSea=(modelMatrix*vec4(position,1.)).xz;
    float dep=sound(uvSea);
-   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9));
+   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9)+.57*sin(uvSea.y*.14-uvSea.x*.048-seconds*.92)+.24*sin(uvSea.x*.42+uvSea.y*.05-seconds*2.15));
   `)
   shader.fragmentShader=shared+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=uvSea;
@@ -291,6 +327,10 @@ function createArchipelago(canvas){
    foam+=wake*(.33+fine+.31*wind);
    waterColor*=1.-.44*clouds(q+vec2(16.,-15.));
    glint+=smoothstep(1.87,2.,wind)*.87;
+   float path=exp(-abs(q.x-center.x-skyLight.z*28.+wind*8.)*.031);
+   float star=step(.974,texture2D(ripple,(q+N.xz)*.00085).r);
+   waterColor+=vec3(1.,.46,.11)*skyLight.y*path*(.22+glint+peak*.59);
+   waterColor+=(1.-skyLight.x)*vec3(.48,.65,1.)*(star*2.5+.25*peak*path);
    diffuseColor.a=mix(1.,.48,(1.-smoothstep(.09,.84,d))*(1.-clamp(foam,0.,1.)));
    diffuseColor.rgb=mix(waterColor,vec3(.87,1.,1.),clamp(foam+glint,0.,1.));
   `)
@@ -315,7 +355,11 @@ function createArchipelago(canvas){
  const angle=.78,pitch=sin(angle)
  function resize(){
   const ratio=innerWidth/innerHeight
-  const factor=min(devicePixelRatio,small?1.6:1.28,Math.sqrt(1760000/(innerWidth*innerHeight)))
+  const budget=({eco:540000,balanced:1100000,high:1840000,film:3280000})[settings.quality]||(small?1100000:1760000)
+  renderer.shadowMap.enabled=settings.quality!=='eco'
+  mist.visible=settings.quality!=='eco'
+  if(settings.quality!=='auto')resolution=1
+  const factor=min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
   renderer.setSize(round(innerWidth*factor*resolution),round(innerHeight*factor*resolution),false)
   width=max(145,min(395,166*ratio))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})
@@ -348,6 +392,7 @@ function createArchipelago(canvas){
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)
  }))
+ const lights=navigationLights(T,scene,hull,traffic,sun,ambient,small)
  const cargoStacks=trip.ports.map(([x,z])=>build(scene,b=>{
   for(let i=0;i<16;i++){
    const h=floor(i/8),u=x+(i%4-1.5)*3,v=z-19+floor(i%8/4)*3
@@ -387,10 +432,10 @@ function createArchipelago(canvas){
  const seaY=seaSurface
  function draw(dir){
   const now=performance.now(),dt=now-lastDraw;lastDraw=now
-  if(dt>0&&dt<250){samples++;frameCost+=dt}
-  if(samples>=48){
+  if(settings.quality==='auto'&&dt>0&&dt<250){samples++;frameCost+=dt}
+  if(samples>=48&&settings.quality==='auto'){
    const avg=frameCost/samples
-   const next=max(.62,min(1,resolution+(avg>49?-.1:avg<37?.04:0)))
+   const next=max(.62,min(1,resolution+(avg>(limited?40:26)?-.1:avg<(limited?32:19)?.04:0)))
    if(next!==resolution){resolution=next;resize()}
    samples=frameCost=0
   }
@@ -431,12 +476,14 @@ function createArchipelago(canvas){
   traffic.forEach((g,i)=>{
    const o=fleet.ships[i]
    g.visible=!o.base||trip.log.raids&&!(o.away>t)
+   if(Math.abs(o.x-p.x)>width*.71+32||Math.abs(o.y-p.y)>span/pitch*.71+50)g.visible=false
+   if(!g.visible)return
    const damage=o===fleet.battle.target?fleet.battle.damage:0
    g.count=floor(g.instanceMatrix.count*(1-damage*.38))
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56,-o.a,.06*cos(t+i),'YXZ')
   })
   const storm=trip.storm()
-  sun.intensity=2.24-storm*1.16
+  lights.update(storm)
   swell.value=1+1.26*storm;clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   const blend=1-Math.exp(-min(dt,90)*.003),lead=filming?min(p.v*.69,width*.18):0
@@ -447,7 +494,7 @@ function createArchipelago(canvas){
   camera.lookAt(x+leadX,6,z+leadZ)
   boatPos.value.set(x,z);wake.update()
   mist.position.set(x+leadX,34,z+leadZ+28/Math.tan(angle))
-  sun.target.position.set(x,0,z);sun.position.set(x+115,188,z-112)
+  sun.target.position.set(x,0,z)
   sea.position.set(x+leadX,0,z+leadZ)
   const spec=rigs[rig],dx=cos(p.a),dz=sin(p.a)
   const l=12*spec.length,r=5.5*spec.width
@@ -470,7 +517,8 @@ function createArchipelago(canvas){
     const f=-rest[3*j+1]/rows,k=rest[3*j+2]/r
     points.setX(j,rest[3*j]+f*(.36+storm+.54*(1-tension))*sin(t*5.2+k*3+f*4+i))
    }
-   points.needsUpdate=true;cloth.computeVertexNormals()
+   points.needsUpdate=true
+   if(settings.quality!=='eco'||floor(t*30)%3===0)cloth.computeVertexNormals()
    for(let j=0;j<4;j++){
     const s=j%2?1:-1,z=s*(j<2?r:r-1.6)
     lines.setXYZ(j*2,-sin(trim)*z,h-5-(j<2?0:rows*sail.scale.y),cos(trim)*z)
@@ -479,7 +527,11 @@ function createArchipelago(canvas){
    lines.needsUpdate=true
   })
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
-  crew.forEach((g,i)=>{g.visible=!!(trip.log.crew&1<<i);g.position.x=sin(t+i)*2.3})
+  crew.forEach(({sailor,limbs},i)=>{
+   sailor.visible=!!(trip.log.crew&1<<i)
+   sailor.position.x=sin(t+i)*2.3
+   limbs.forEach((arm,j)=>arm.rotation.z=.42+.81*sin(4*t+i+j*Math.PI))
+  })
   workshops.forEach((g,i)=>g.visible=!!(trip.log.built&1<<i))
   houses.forEach((g,i)=>g.visible=i<level)
   chests.forEach((g,i)=>{
@@ -518,6 +570,18 @@ function createArchipelago(canvas){
     matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
    }
   }
+  // Ballistic droplets follow the bow wave and fall back under gravity.
+  if(p.v>7){
+   const n=settings.quality==='eco'?10:36
+   for(let i=0;i<n;i++){
+    const f=(t*1.46+i*.618)%1,along=spec.length*(15-18*f),side=(i%2?1:-1)*(3+f*(7+3*sin(i)))
+    const rise=(.11*p.v+storm*3)*4*f*(1-f)
+    matrix.position.set(x+along*dx-side*dz,base+.5+rise,z+along*dz+side*dx)
+    matrix.scale.setScalar((1-f)*(.39+.43*storm))
+    matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)
+   }
+  }
+  deckTrim.visible=zoom>.74||settings.quality!=='eco'
   spray.count=count;spray.instanceMatrix.needsUpdate=true
   arrow.visible=!filming;marker.visible=!filming&&!!goal
   if(goal)marker.position.set(goal[0],base+3.4,goal[1])

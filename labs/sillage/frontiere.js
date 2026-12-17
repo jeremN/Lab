@@ -1,9 +1,15 @@
+import {graphicsProfile} from './graphics.js'
+import {fracture} from './fracture.js'
 import {renderer,ship,model,random} from './render.js'
 import {catalog} from './architecture.js'
 import {fleet} from './sim.js'
 import {restore,price,exchange,resolve,sortie,sectors,factions,modules} from './frontier.js'
 const $=id=>document.getElementById(id),sky=$('sky'),ctx=sky.getContext('2d'),canvas=$('models')
 const draw=await renderer(canvas,null,true),key='sillage-frontiere-1',rng=random(77)
+let quality='auto'
+try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
+const gl=canvas.getContext('webgl2')
+const profile=graphicsProfile(quality,navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||gl?.getParameter(gl.MAX_TEXTURE_SIZE)<8192)
 let state=restore(),zone=0,side=0,kind='destroyer',g,paused=false,stick,w,h,r,portrait,last=0,notice=''
 try{
  const saved=JSON.parse(localStorage.getItem(key))
@@ -18,12 +24,12 @@ function save(){
 }
 const traffic=ship([241,178,65],false,false,'supply'),station=ship([120,216,255],false,false,'station')
 const additions=['shipWorks','battery','refinery'].map(id=>ship([248,165,23],false,false,id))
-const rival=ship([255,90,35],false,false,'corvette')
-let hero
+const opponent=ship([255,90,35],false,false,'corvette')
+let hero,rival
 const stars=Array.from({length:680},()=>[rng(),rng(),rng()])
 const background=document.createElement('canvas')
 function resize(){
- const d=Math.min(1.6,devicePixelRatio,Math.sqrt(2e6/innerWidth/innerHeight))
+ const d=profile.value*Math.min(2,devicePixelRatio,Math.sqrt((quality==='film'?3200000:2000000)/innerWidth/innerHeight))
  w=background.width=canvas.width=sky.width=innerWidth*d
  h=background.height=canvas.height=sky.height=innerHeight*d
  portrait=w<h;r=portrait?Math.min(w/20,h/40):Math.min(w/34,h/24)
@@ -85,7 +91,8 @@ function screen(active){
  stick=null;held.clear();keys.clear();paused=false;$('pause').textContent='Pause'
 }
 $('launch').onclick=()=>{
- hero=ship([122,222,255],false,false,kind)
+ rival=opponent
+ hero=ship([122,222,255],false,quality==='film',kind)
  g=sortie(state,zone,side,kind);screen(true)
 }
 $('pause').onclick=()=>{
@@ -112,24 +119,15 @@ function command(){
  const y=stick?stick.v:+keys.has('ArrowDown')-keys.has('ArrowUp')
  return {x:portrait?-y:x,y:portrait?x:y,fire:down('fire','Space'),decoy:down('decoy','KeyL'),brake:down('brake','ShiftLeft')}
 }
-// Split the exhaust bell at the rear flange only when it shears off.
-const fragments=new WeakMap()
-function damaged(mesh,mask,detached=false){
- if(!mask)return mesh
- if(!fragments.has(mesh))fragments.set(mesh,[])
- const list=fragments.get(mesh)
- const id=detached?mask+4:mask
- if(!list[id]){
-  const faces=[],p=mesh.points
-  for(let i=0;i<mesh.faces.length;i+=3){
-   const k=mesh.faces[i]*10
-   const separated=p[k]<-1.35&&!!(mask&(p[k+1]>0?1:2))
-   if(detached!==separated)continue
-   faces.push(mesh.faces[i],mesh.faces[i+1],mesh.faces[i+2])
-  }
-  list[mask]={points:p,faces:new Uint32Array(faces)}
- }
- return list[id]
+function detach(f){
+ const parent=f.pilot?hero:rival
+ const part=fracture(parent,f)
+ if(f.pilot)hero=part.body
+ else rival=part.body
+ f.cut=true;f.mesh=part.debris
+ if(!f.mesh)return
+ f.x+=part.x*Math.cos(f.angle)-part.y*Math.sin(f.angle)
+ f.y+=part.y*Math.cos(f.angle)+part.x*Math.sin(f.angle)
 }
 function ring(x,y,radius,c){
  ctx.strokeStyle=c;ctx.lineWidth=.05;ctx.beginPath();ctx.arc(x,y,radius,0,7);ctx.stroke()
@@ -138,6 +136,7 @@ function flight(){
  const {p,enemy:e,time:t}=g
  $('score').textContent='Coque '+p.hp+' · Rival '+e.hp+' · '+Math.ceil(90-t)+' s'
  $('signal').textContent=paused?'En pause':p.leak?'Décompression · correction de dérive':p.jam?'Armement endommagé':g.charge?'Arc électrique · défense coupée':p.lost?'Propulsion réduite':'Interception '+(p.guard?p.guard.toFixed(1)+' s':'prête')+' · Distance '+Math.round(Math.hypot(p.x-e.x,p.y-e.y))
+ $('signal').textContent+=' · Ergols '+Math.round(100*p.fuel/(.24*fleet[kind].size**3))+' %'
  $('fire').textContent=p.jam?'Panne':p.cool?p.cool.toFixed(1)+' s':'Missiles'
  $('decoy').textContent=g.decoy?g.decoy.toFixed(1)+' s':'Leurres'
  ctx.save();ctx.translate(w*.5,h*.5);ctx.scale(r,r)
@@ -148,9 +147,10 @@ function flight(){
   for(let i=-40;i<=40;i++)ctx.lineTo(4*Math.sin(t)+Math.sin(i*37+t*17)*.72,i*.25)
   ctx.shadowBlur=14;ctx.shadowColor='#568bff';ctx.stroke();ctx.shadowBlur=0
  }
+ for(const f of g.fx)if(!f.cut&&(f.type==='engine'||f.type==='breach'))detach(f)
  for(const a of [p,e]){
   const friend=a===p
-  put(damaged(friend?hero:rival,a.lost),a.x,a.y,a.a,1)
+  put(friend?hero:rival,a.x,a.y,a.a,1)
   ring(a.x,a.y,1.93,friend?'#74dffa99':'#ff9165cf')
   ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.a)
   ctx.fillStyle='#98edff'
@@ -170,7 +170,8 @@ function flight(){
  }
  for(const f of g.fx){
   const age=t-f.born,x=f.x+age*2*Math.cos(f.a),y=f.y+age*2*Math.sin(f.a)
-  if(f.type==='engine')put(damaged(f.pilot?hero:rival,f.mask,true),x,y,f.a+age*2,1)
+  if(f.mesh)put(f.mesh,x+age*f.vx,y+age*f.vy,f.angle+age*f.side*1.7,1)
+  else if(f.type==='breach'||f.type==='engine')continue
   else if(f.type==='gas')ring(x,y,.38*age,'#daffff99')
   else ring(f.x,f.y,age*3,f.type==='impact'?'#ff9461':'#a8ecff')
  }
@@ -178,6 +179,7 @@ function flight(){
 }
 function frame(now){
  const dt=Math.min(.09,(now-last)/1000);last=now
+ if(profile.sample(dt))resize()
  ctx.drawImage(background,0,0)
  if(zone===1){
   ctx.save()

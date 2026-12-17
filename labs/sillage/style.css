@@ -216,3 +216,5 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #replace{background:#acebf9;color:#0a2335}
 .technical :is(#dockTools,#viewer){display:none!important}
 @media(max-height:500px){#tech{left:auto;right:6px;transform:none;width:230px}#tech select{min-width:0}}
+#tech #explode[aria-pressed=true]{background:#244858;color:#ffd689}
+@media(max-height:520px){#tech{max-height:92dvh;overflow:auto;touch-action:pan-y}}

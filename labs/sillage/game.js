@@ -60,7 +60,7 @@ let inspectionAngle=-.56,inspectionTilt=.67,turn=null,displayHull,displayRival,h
 const graphics=$('graphics')
 try{
   const saved=localStorage.getItem('sillage-graphics')
-  if(['auto','eco','high','film'].includes(saved))graphics.value=saved
+  if(['auto','eco','balanced','high','film'].includes(saved))graphics.value=saved
 }catch{}
 let showroom,loadingDock=false,dockFailed=false
 let viewer=false,filmMesh,filmZoom=false

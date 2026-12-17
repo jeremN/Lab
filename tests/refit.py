@@ -26,6 +26,11 @@ with sync_playwright() as p:
     t.click('#inspectTech')
     t.wait_for_timeout(1200)
     t.click('#replace')
+    t.click('#explode')
+    t.wait_for_timeout(1200)
+    t.click('#explode')
+    t.wait_for_timeout(1200)
+    assert t.inner_text('#explode')=='Remonter'
     t.screenshot(path='/tmp/inspection.png')
     assert t.evaluate("localStorage.getItem('sillage-kit-frigate')==='1'")
     t.click('#exitTech')

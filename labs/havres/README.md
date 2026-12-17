@@ -1,4 +1,14 @@
-# Havres 3.5 · Les grains du large
+# Havres 3.8 · Les feux du soir
+
+Dans **Mon port → Lumière et performances**, laisse le cycle de huit minutes ou fixe l’heure à l’aube, à midi, au coucher du soleil ou la nuit. L’heure visuelle est indépendante de la marée. Les réglages graphiques et l’heure sont conservés dans le navigateur, y compris pour la partie d’essai.
+
+[Voir le détroit au crépuscule et la nuit](./feux.webp)
+
+Les navires suivent plusieurs trains de houle. En WebGL, des embruns s’élèvent à l’étrave selon la vitesse. Zoome pour voir les planches du pont, les poulies, les enfléchures et les gestes des marins recrutés. Les lanternes du bateau et des quais s’allument au crépuscule. La caméra plongeante montre le reflet des étoiles sur la mer.
+
+Le profil **Auto** ajuste la résolution selon le temps de rendu. **Économie** limite la fréquence d’affichage, masque la brume et coupe les ombres dynamiques. **Équilibré**, **Élevé** et **Ultra** augmentent progressivement la résolution maximale. La vue Canvas de secours conserve le changement de luminosité et les règles de navigation.
+
+## 3.5 · Les grains du large
 
 [Prendre la mer](./index.html) · [Entrer dans le détroit en sloop](./index.html#passe) · [Voir le grain](./grain.webp)
 

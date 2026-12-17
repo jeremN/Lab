@@ -74,11 +74,26 @@ function clearance(x,y){
  return h-draft()
 }
 const fleet=fleetAtSea(snapshot)
+const settings={hour:'auto',quality:'auto'}
+for(const id in settings){
+ const input=$(id)
+ try{
+  const v=localStorage.getItem('havres-'+id)
+  if(Array.from(input.options).some(o=>o.value===v))settings[id]=v
+ }catch{}
+ input.value=settings[id]
+ input.onchange=()=>{
+  settings[id]=input.value
+  try{localStorage.setItem('havres-'+id,input.value)}catch{}
+  if(id==='quality')resize()
+ }
+}
+const skyHour=()=>settings.hour==='auto'?(10+t/20)%24:Number(settings.hour)
 const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
 const ctx=voxel?null:canvas.getContext('2d')
 function seaSurface(x,y){
  const d=min(1,max(0,depth(x,y)/.48))
- return tide()*6.5+d*d*(3-2*d)*((1+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9))
+ return tide()*6.5+d*d*(3-2*d)*((1+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9)+.57*sin(y*.14-x*.048-t*.92)+.24*sin(x*.42+y*.05-t*2.15))
 }
 function resize(){
  if(voxel)return voxel.resize()
@@ -343,11 +358,14 @@ function paint(){
  ctx.save();ctx.translate(w/2+cos(dir)*34,h/2+sin(dir)*34);ctx.rotate(dir)
  for(let i=0;i<6;i++)rect('#ffe589',i,i-5,1,11-i*2)
  ctx.restore()
+ const elev=sin((skyHour()-6)*Math.PI/12)
+ ctx.fillStyle='rgba(7,15,51,'+(.63*min(1,max(0,.35-elev)))+')'
+ ctx.fillRect(0,0,w,h)
 }
 
 function loop(now){
  requestAnimationFrame(loop)
- if(now-last<32||document.hidden)return
+ if(now-last<(settings.quality==='eco'?32:15)||document.hidden)return
  const dt=min(.08,(now-last)/1000);last=now
  if(!$('port').open&&!$('atlas').open){simulate(dt);paint()}
 }

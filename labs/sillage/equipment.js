@@ -36,9 +36,13 @@ export function inspection(T,body,canvas,request){
    group.add(pack)
   }
  }
+ let spread=0
  let kind,index=-1,blend=0,focus=new T.Vector3(),start
  function select(i){
+  if(i!==index)spread=0
   index=i
+  $('explode').textContent=['Vue éclatée','Extraire les modules','Remonter'][spread]
+  $('explode').setAttribute('aria-pressed',String(!!spread))
   $('tech').hidden=i<0
   $('dockTools').hidden=i>=0
   document.body.classList.toggle('technical',i>=0)
@@ -51,6 +55,7 @@ export function inspection(T,body,canvas,request){
   }
   request()
  }
+ $('explode').onclick=()=>{spread=(spread+1)%3;select(index)}
  $('inspectTech').onclick=()=>select(0)
  $('slot').onchange=e=>select(+e.target.value)
  $('exitTech').onclick=()=>select(-1)
@@ -88,6 +93,24 @@ export function inspection(T,body,canvas,request){
    piece(lid,4,0,-.176,0,.406,.35,.028)
    for(let j=-2;j<=2;j++)piece(lid,0,j*.053,-.145,.017,.024,.153,.01)
    piece(lid,2,0,-.305,.017,.327,.023,.009)
+   // Copper buses beneath the removable cartridges, with staggered contacts.
+   piece(group,0,0,0,.022,.34,.29,.007)
+   for(let j=-2;j<=2;j++){
+    const x=j*.068
+    piece(group,2,x,-.046,.028,.007,.16,.006)
+    piece(group,2,x*.5,.035+j*.011,.029,Math.abs(x)+.008,.005,.006)
+    piece(group,3,x,-.115,.033,.026,.018,.009)
+    piece(group,1,x,.101,.034,.04,.027,.014)
+   }
+   piece(group,4,0,.03,.037,.086,.073,.018)
+   // Recessed bolt heads, latch markings and a unique service number per lid.
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const x=.172*a,y=-.176+.139*b
+    piece(lid,0,x,y,.016,.027,.027,.009)
+    piece(lid,1,x,y,.023,.016,.016,.007)
+    piece(lid,4,x,y,.027,.014,.004,.002).rotation.z=a*b*.65
+   }
+   for(let j=0;j<=i;j++)piece(lid,1,-.114+j*.039,-.262,.017,.021,.042,.006)
    const arms=[]
    for(const side of [-1,1]){
     const x=side*.216
@@ -122,9 +145,18 @@ export function inspection(T,body,canvas,request){
   const f=reduced?1:1-Math.exp(-dt*7)
   const target=new T.Vector3()
   if(index>=0)parts[index].group.getWorldPosition(target)
+  if(spread){target.y+=spread===1?.18:.28;target.z+=spread===1?.06:.17}
   focus.lerp(target,f);blend+=((index>=0?1:0)-blend)*f
   let moving=Math.abs(blend-(index>=0?1:0))>.001||focus.distanceTo(target)>.002
-  parts.forEach(({lid,arms},i)=>{
+  parts.forEach(({lid,arms,cells},i)=>{
+   const stage=index===i?spread:0
+   cells.forEach((cell,j)=>{
+    const x=(j-2)*(stage?.101:.068),z=.061+(stage===1?.215:stage===2?.44:0)
+    const y=stage===2?-.4:0
+    const v=cell.position
+    if(Math.abs(x-v.x)+Math.abs(y-v.y)+Math.abs(z-v.z)>.002)moving=true
+    v.x+=(x-v.x)*f;v.y+=(y-v.y)*f;v.z+=(z-v.z)*f
+   })
    const a=index===i?-1.98:0
    lid.rotation.x+=(a-lid.rotation.x)*f
    if(Math.abs(lid.rotation.x-a)>.002)moving=true
@@ -139,7 +171,7 @@ export function inspection(T,body,canvas,request){
     caseTube.position.copy(base.position).addScaledVector(link,.0695)
    }
   })
-  const r=1.5*Math.max(1,.8/camera.aspect)
+  const r=(1.5+.18*spread)*Math.max(1,.8/camera.aspect)
   camera.position.lerp(new T.Vector3(-.25*r,r,.54*r).add(focus),blend)
   camera.lookAt(focus)
   return moving

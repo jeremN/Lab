@@ -41,15 +41,21 @@ export function sortie(s,zone,side,kind){
  const actor=(x,y,hp,a)=>({x,y,hp,a,vx:0,vy:0,cool:0,lost:0,leak:0,jam:0,guard:0})
  const p=actor(-9,0,h.hp+k.hp+Number(!!(q.built&1)),0)
  const enemy=actor(9,0,5+zone,Math.PI)
+ const dry=h.size**3,load=.05*s.cargo
+ Object.assign(p,{fuel:.24*dry,mass:1.24*dry+load,center:0,omega:0})
  const g={p,enemy,time:0,missiles:[],fx:[],salvos:0,decoy:0,charge:0,result:null,step,hit}
  function spark(x,y,type,a=0,extra={}){g.fx.push({x,y,type,a,born:g.time,...extra})}
  function hit(b,dx,dy){
   const axial=dx*Math.cos(b.a)+dy*Math.sin(b.a)
   const flank=dy*Math.cos(b.a)-dx*Math.sin(b.a)
   b.hp-=2
-  if(axial<-.36&&!(b.lost&(flank>0?1:2))){
+  const side=flank>0?1:-1
+  const detached={pilot:b===p,side,axial,angle:b.a,vx:b.vx,vy:b.vy}
+  const engine=axial<-.36&&!(b.lost&(side>0?1:2))
+  if(!engine)spark(b.x,b.y,'breach',b.a+Math.atan2(flank,axial),detached)
+  if(engine){
    b.lost|=flank>0?1:2
-   spark(b.x,b.y,'engine',b.a+Math.PI+(flank>0?-.5:.5),{pilot:b===p,mask:flank>0?1:2})
+   spark(b.x,b.y,'engine',b.a+Math.PI+(flank>0?-.5:.5),detached)
   }else if(axial>.45)b.jam=4
   else b.leak=5
   spark(b.x,b.y,'impact')
@@ -70,12 +76,25 @@ export function sortie(s,zone,side,kind){
   const dx=c.x||0,dy=c.y||0,len=Math.max(1,speed(dx,dy))
   const error=Math.atan2(enemy.y-p.y,enemy.x-p.x)-p.a
   p.turn=clamp(Math.atan2(Math.sin(error),Math.cos(error)),-1,1)
-  p.a+=dt*p.turn*3
+
   const brake=c.brake?1/Math.max(.25,speed(p.vx,p.vy)):0
   const ax=c.brake?-p.vx*brake:dx/len,ay=c.brake?-p.vy*brake:dy/len
   p.rcs=-ax*Math.sin(p.a)+ay*Math.cos(p.a)
   p.main=ax*Math.cos(p.a)+ay*Math.sin(p.a)
-  const thrust=7*h.drive*k.drive*(p.lost===3?.24:p.lost?.63:1)/(1+.05*s.cargo)
+  // Masses in hull-relative units. Cargo is amidships, propellant aft.
+  const surviving=2-Number(!!(p.lost&1))-Number(!!(p.lost&2))
+  const offset=p.lost===1?-h.span:p.lost===2?h.span:0
+  p.mass=dry*(1-.042*(2-surviving))+load+p.fuel
+  p.center=(load*.38-p.fuel*.75+.062*dry*(2-surviving))/p.mass
+  const burn=dt*dry*(.008*Math.abs(p.main)+.006*Math.abs(p.rcs)+.002*Math.abs(p.turn))
+  const supply=burn?Math.min(1,p.fuel/burn):1
+  p.fuel=Math.max(0,p.fuel-burn)
+  p.main*=supply;p.rcs*=supply
+  const thrust=7*h.drive*k.drive*1.24*dry/p.mass
+  const moment=-offset*p.main*thrust-.68*p.rcs*p.center*thrust
+  p.omega+=dt*((p.turn*9-p.omega*4)*supply+moment)/(1+p.center*p.center)
+  p.a+=dt*p.omega
+  p.main*=surviving===2?1:surviving===1?.54:.14
   p.vx+=dt*thrust*(p.main*Math.cos(p.a)-.68*p.rcs*Math.sin(p.a))
   p.vy+=dt*thrust*(p.main*Math.sin(p.a)+.68*p.rcs*Math.cos(p.a))
   if(zone===2&&Math.abs(p.x-4*Math.sin(t))<1.6){
@@ -111,7 +130,7 @@ export function sortie(s,zone,side,kind){
    m.x+=dt*m.v*Math.cos(m.a);m.y+=dt*m.v*Math.sin(m.a);m.ttl-=dt
   }
   g.missiles=g.missiles.filter(m=>m.ttl>0)
-  g.fx=g.fx.filter(f=>t-f.born<(f.type==='engine'?5:.64))
+  g.fx=g.fx.filter(f=>t-f.born<(['engine','breach'].includes(f.type)?6:.64))
   if(p.hp<=0||enemy.hp<=0||t>=90)g.result=p.hp>0&&enemy.hp<=0
  }
  return g

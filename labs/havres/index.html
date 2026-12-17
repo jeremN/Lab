@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 3.5 · Les grains du large</title><link rel="icon" href="../../lab.svg">
+<title>Havres 3.8 · Les feux du soir</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -73,6 +73,9 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <small id="effect"></small><button id="assemble">Construire</button>
 <small>Les pièces construites restent disponibles pour les trois gréements. Remplace-les librement hors combat.</small>
 <button id="tempest">Provoquer un grain · 45 s</button></details>
+<details><summary>Lumière et performances</summary>
+<label>Heure<select id="hour"><option value="auto">Cycle · 8 min</option><option value="6">Aube</option><option value="12">Midi</option><option value="17.8">Coucher du soleil</option><option value="23">Nuit</option></select></label>
+<label>Rendu<select id="quality"><option value="auto">Auto</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="film">Ultra</option></select></label></details>
 <label>Orientation automatique des voiles<input type="checkbox" id="autoTrim" checked></label>
 <small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
 <p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
@@ -81,4 +84,4 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Quand le rival est à mi-coque, approche à moins de 37 m et maintiens le contact deux secondes après avoir touché Aborder. Les épaves se récupèrent après trois secondes. Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
 <button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="back">Reprendre la mer</button></dialog>
-<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="tropical.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

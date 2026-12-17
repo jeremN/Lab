@@ -1171,6 +1171,17 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   const builders={shipWorks,battery,refinery,destroyer:generation,cruiser:generation,tender:generation,lab:generation,modulePod,shard,miner:()=>modular(true),supply:()=>modular(false),courier,salvager,survey,wreck,station,frigate,tanker,corvette,flagship,drone}
   const industrial=['fork','cistern','carrier'].includes(kind)
   if(!industrial)builders[kind]()
+  // Pressure cells and alternating service conduits behind the outer plating.
+  if(catalog[kind]&&kind!=='fork'){
+    for(const sign of [-1,1]){
+      for(let j=0;j<4;j++){
+        const x=-.68+.362*j
+        panel(x,sign*.109,0,.331,.074,.095,carbon)
+        panel(x,sign*.153,.062,.27,.016,.035,j===1?copper:steel)
+        panel(x-.094,sign*.158,.098,.048,.019,.016,warm)
+      }
+    }
+  }
   if(detail&&catalog[kind]){
     // Braced aerial and paired feeder lines, anchored above the aft spine.
     for(const side of [-1,1]){

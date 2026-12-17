@@ -59,3 +59,35 @@ test('Inspection · les trois unités ont des effets distincts par coque',()=>{
   assert.equal(sortie(restore(),0,0,'corvette').p.hp,4)
  }finally{if(saved===undefined)delete globalThis.localStorage;else globalThis.localStorage=saved}
 })
+
+import {fracture} from '../labs/sillage/fracture.js'
+import {ship} from '../labs/sillage/render.js'
+import {fleet} from '../labs/sillage/sim.js'
+test('La fracture sépare les deux tuyères sans perdre de triangles ni modifier le modèle',()=>{
+ for(const kind of Object.keys(fleet)){
+  const source=ship([120,180,255],false,false,kind)
+  let mesh=source
+  for(const side of [-1,1]){
+   const {body,debris}=fracture(mesh,{type:'engine',side})
+   assert.ok(debris?.faces.length,kind)
+   assert.equal(debris.faces.length+body.faces.length,mesh.faces.length)
+   assert.ok(debris.points.every(Number.isFinite))
+   mesh=body
+  }
+  assert.ok(mesh.faces.length<source.faces.length)
+ }
+})
+test('Le carburant déplace le centre de masse et la perte d’une tuyère crée un couple',()=>{
+ const g=sortie(restore(),0,0,'frigate'),p=g.p
+ g.step(.01,{x:1})
+ const {mass,center}=p
+ g.hit(p,-1,1)
+ g.step(.01,{x:1})
+ assert.ok(p.mass<mass&&p.center>center&&p.omega>0)
+ const engine=g.fx.find(f=>f.type==='engine')
+ assert.ok(engine.vx>0)
+ p.fuel=0
+ const vx=p.vx
+ g.step(.01,{x:1})
+ assert.equal(vx,p.vx)
+})

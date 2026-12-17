@@ -179,12 +179,18 @@ function createDock(T){
     vec3 mask=smoothstep(vec3(.472),vec3(.5),edge)*max(vec3(0.),1.-fwidth(p)*2.);
     float seam=max(mask.x,max(mask.y,mask.z));
     float scuff=sin(hullPos.y*1370.+sin(hullPos.x*23.))*sin(hullPos.z*831.+lot);
-    float wear=condition*(.24+.57*lot+.19*scuff);
+    vec2 mill=hullPos.yz*vec2(387.,419.);
+    float brush=sin(mill.x+sin(7.*mill.x)+.72*sin(hullPos.x*18.))*
+                cos(mill.y+.4*lot)*(1.-smoothstep(.65,3.,length(fwidth(mill))));
+    float weld=seam*(.48+.38*sin(dot(hullPos,vec3(276.,183.,196.))));
+    float abrasion=1.-smoothstep(.04,.31,length(hullPos-vec3(.39,.2,.29)));
+    float wear=condition*clamp(.19+.32*lot+.12*scuff+.58*abrasion+.37*seam,0.,1.);
+    diffuseColor.rgb*=1.+.085*brush+.18*weld;
     float scorch=condition*(1.-smoothstep(.0,.13+.52*condition,length(hullPos-vec3(-.92,-.31,.22))+.1*lot));
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
    `)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x+.08*scuff+.25*wear,.17,.98);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(finish.x+.07*brush-.11*weld+.32*wear,.17,.98);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=finish.y;')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
@@ -310,7 +316,9 @@ function createDock(T){
   if(!visible)return
   camera.aspect=innerWidth/innerHeight
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt((mobile?1450000:3200000)/(innerWidth*innerHeight))))
+  const budget=({eco:650000,balanced:1300000,high:2200000,film:3600000})[$('graphics').value]||
+    (renderer.capabilities.maxTextureSize<8192?850000:mobile?1450000:3200000)
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))))
   renderer.setSize(innerWidth,innerHeight,false);request()
  }
  const pointers=new Map()
