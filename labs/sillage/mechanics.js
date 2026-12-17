@@ -1,0 +1,100 @@
+// Port and starboard thermal cassettes. Local origin is the hinge line.
+const mount={
+ frigate:[-.88,.47,.316],flagship:[-.84,.79,.326],corvette:[-.9,.48,.225],
+ courier:[-1.04,.52,.148],salvager:[-.88,.58,.456],survey:[-1.06,.22,.286],
+ tanker:[-1.19,.54,.316],miner:[-1.08,.56,.49],supply:[-1.08,.56,.49]
+}
+function ease(t){
+ const x=Math.min(1,Math.max(0,t))
+ return x*x*(3-2*x)
+}
+export function cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail}){
+ if(!Object.hasOwn(mount,kind))return
+ const [x,y,z]=mount[kind],parts=[]
+ const at=()=>vertices.length
+ for(const s of [-1,1]){
+  const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
+  block(0,0,-.045,.69,.15,.082,coal)
+  for(const k of [-1,1])block(k*.32,0,.03,.03,.155,.029,steel)
+ }
+ const offset=at()
+ for(const s of [-1,1]){
+  function part(type,j,build){
+   const start=at()
+   build()
+   parts.push({type,j,s,start,end:at()})
+  }
+  const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
+  // Two covers lift before the carrier extends. Keep the centre seam visible.
+  for(const k of [-1,1])part('cover',k,()=>{
+   block(k*.151,0,.095,.284,.15,.028,shell)
+   block(k*.15,.12,.124,.22,.012,.005,paint)
+   if(detail)block(k*.23,.08,.126,.048,.009,.005,lamp)
+  })
+  for(let j=0;j<3;j++)part('fin',j,()=>{
+   const h=.046+j*.009
+   block(.03,0,h,.53,.112,.006,coal)
+   block(.03,.095,h+.006,.52,.008,.003,silver)
+   block(.03,-.095,h+.006,.52,.008,.003,paint)
+   if(detail)for(let k=0;k<8;k++)block(-.17+.058*k,0,h+.007,.018,.082,.002,[133,78,46])
+   block(.27,0,h+.007,.012,.093,.003,lamp)
+  })
+  part('rail',0,()=>block(-.23,0,.031,.062,.133,.012,steel))
+  part('hub',0,()=>block(-.23,0,.043,.081,.069,.032,silver))
+ }
+ return {offset,parts,x,y,z,version:0,pose:0}
+}
+
+// Work from the rest pose each time, so reversing mid-stroke never accumulates drift.
+export function articulate(data,amount){
+ const rig=data.rig
+ if(!rig)return
+ const t=Math.round(Math.max(0,Math.min(1,amount))*120)/120
+ if(t===rig.pose)return
+ const a=data.points,{x,y,z,offset}=rig
+ const rest=rig.rest??=a.slice(offset)
+ rig.pose=t;rig.version++
+ if(!t){a.set(rest,offset);return}
+ for(const {start,end,type,j,s} of rig.parts){
+  const lid=type==='cover',rail=type==='rail'||type==='hub'
+  const f=ease((t-.31)/.36)
+  const angle=lid?s*1.78*ease(t/.36):rail?0:s*(.62+j*.44)*ease((t-.52-j*.055)/.37)
+  const co=Math.cos(angle),si=Math.sin(angle)
+  const ox=x+(lid?0:-.23),oy=s*(y-(lid?.15:0)),oz=z+(lid?.095:.046)
+  const lift=lid?.044*ease(t/.13):.038*f
+  const slide=lid?0:s*(type==='rail'?.23:.46)*f
+  for(let i=start;i<end;i+=10){
+   const k=i-offset
+   const u=rest[k]-ox,v=rest[k+1]-oy,w=rest[k+2]-oz
+   const nx=rest[k+3],ny=rest[k+4],nz=rest[k+5]
+   if(lid){
+    a[i+1]=oy+v*co-w*si
+    a[i+2]=oz+lift+v*si+w*co
+    a[i+4]=ny*co-nz*si;a[i+5]=ny*si+nz*co
+   }else{
+    a[i]=ox+u*co-v*si
+    a[i+1]=oy+slide+u*si+v*co*(type==='rail'?1+f:1)
+    a[i+2]=oz+w+lift
+    a[i+3]=nx*co-ny*si;a[i+4]=nx*si+ny*co
+   }
+  }
+ }
+}
+
+// The hangar and orbital viewer use separate Three.js geometries for the same mesh.
+export function syncRig(data,geometry){
+ const rig=data.rig
+ if(!rig||geometry.userData.pose===rig.version)return
+ const {position,normal}=geometry.attributes,p=data.points
+ const first=rig.offset/10
+ for(let i=first;i<position.count;i++){
+  const k=10*i,len=Math.hypot(p[k+3],p[k+4],p[k+5])
+  position.setXYZ(i,p[k],p[k+1],p[k+2])
+  normal.setXYZ(i,p[k+3]/len,p[k+4]/len,p[k+5]/len)
+ }
+ for(const attr of [position,normal]){
+  attr.addUpdateRange?.(first*3,(attr.count-first)*3)
+  attr.needsUpdate=true
+ }
+ geometry.userData.pose=rig.version
+}

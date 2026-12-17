@@ -752,3 +752,35 @@ test('Flotte · la parade retourne une impulsion vers son émetteur',()=>{
  assert.equal(b.owner,p)
  assert.ok(b.vx*(owner.x-b.x)+b.vy*(owner.y-b.y)>0)
 })
+
+import {articulate,syncRig} from '../labs/sillage/mechanics.js'
+import {turbulence} from '../labs/sillage/front.js'
+test('Thermique · les neuf cassettes se replient sans dérive, même après inversion',()=>{
+ for(const kind of Object.keys(fleet)){
+  const data=ship([70,201,255],false,false,kind)
+  const {points,rig}=data,base=points.slice()
+  articulate(data,.25)
+  const partial=points.slice(rig.offset)
+  articulate(data,1)
+  assert.notDeepEqual(points.subarray(rig.offset),partial)
+  assert.deepEqual(points.subarray(0,rig.offset),base.subarray(0,rig.offset))
+  for(let i=rig.offset;i<points.length;i+=10){
+   const length=a=>Math.hypot(a[i+3],a[i+4],a[i+5])
+   assert.ok(Math.abs(length(points)-length(base))<1e-5)
+  }
+  let writes=0
+  const attr=()=>({count:points.length/10,setXYZ(i,x,y,z){assert.ok(Number.isFinite(x+y+z));writes++}})
+  const geo={attributes:{position:attr(),normal:attr()},userData:{}}
+  syncRig(data,geo);syncRig(data,geo)
+  assert.equal(writes,(points.length-rig.offset)/5)
+  articulate(data,.25)
+  assert.deepEqual(points.subarray(rig.offset),partial)
+  articulate(data,0)
+  assert.deepEqual(points,base)
+ }
+})
+test('Poussière · champ commun et reproductible sur les deux caméras',()=>{
+ const field=turbulence()
+ assert.deepEqual(field,turbulence())
+ assert.ok(field.some(x=>x>.3)&&field.some(x=>x<-.3))
+})

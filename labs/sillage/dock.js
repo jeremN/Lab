@@ -1,3 +1,4 @@
+import {articulate,syncRig} from './mechanics.js'
 import {flightCamera} from './cinema.js'
 import {orbitalWorks} from './orbital.js'
 import {catalog} from './architecture.js'
@@ -188,6 +189,7 @@ function createDock(T){
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
     totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),cabin);`)
  }
+ let strokeStart=0,strokeFrom=0
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
   const geo=new T.BufferGeometry(),n=data.points.length/10
@@ -254,7 +256,13 @@ function createDock(T){
   updateWorks(mode,elapsed.value,latch,length,camera.aspect)
   body.position.y=-.05*latch
   for(const lamp of engines)lamp.material.opacity=1-.93*latch
-  deploy+=Math.sign(desired-deploy)*Math.min(Math.abs(desired-deploy),dt*.84)
+  if(deploy!==desired){
+   const progress=Math.max(0,(time-strokeStart)/1750)
+   deploy=strokeFrom+Math.sign(desired-strokeFrom)*Math.min(Math.abs(desired-strokeFrom),progress)
+   if(progress>=Math.abs(desired-strokeFrom))deploy=desired
+  }
+  if(deploy===desired)$('deploy').dataset.position=desired?'open':'closed'
+  articulate(source,deploy);syncRig(source,mesh.geometry)
   const f=1-deploy*deploy*(3-2*deploy)
   wings.forEach(([a,b,c],i)=>{
    const s=i?1:-1
@@ -319,7 +327,7 @@ function createDock(T){
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
  $('lighting').onchange=e=>{environment(e.target.selectedIndex);request()}
- $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;desired=1-desired;if(matchMedia('(prefers-reduced-motion: reduce)').matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
+ $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;strokeStart=performance.now();strokeFrom=deploy;desired=1-desired;$('deploy').dataset.position='moving';if(reduced.matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
  $('wear').oninput=e=>{condition.value=e.target.value/100;request()}
  addEventListener('resize',resize)
  document.addEventListener('visibilitychange',request)

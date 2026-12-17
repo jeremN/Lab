@@ -1,3 +1,4 @@
+import {cassette} from './mechanics.js'
 import {atlasParts} from './orbital.js'
 import {architecture,catalog,yards} from './architecture.js'
 import {shipyard} from './shipyard.js'
@@ -223,6 +224,11 @@ export async function renderer(canvas, fallback, forceGL=false){
         for(const [mesh,g] of batches){
           if(!resources.has(mesh))resources.set(mesh,[upload(mesh.points,GPUBufferUsage.VERTEX),upload(mesh.faces,GPUBufferUsage.INDEX)])
           const [vertices,indices]=resources.get(mesh)
+          if(mesh.rig&&g.pose!==mesh.rig.version){
+            const k=mesh.rig.offset
+            device.queue.writeBuffer(vertices,4*k,mesh.points.subarray(k))
+            g.pose=mesh.rig.version
+          }
           pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
           pass.drawIndexed(mesh.faces.length,g.count,0,0,g.first)
           g.count=0
@@ -269,7 +275,8 @@ export async function renderer(canvas, fallback, forceGL=false){
   function upload(mesh){
     const vao=gl.createVertexArray()
     gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    const positions=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,positions)
     gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.STATIC_DRAW)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.faces,gl.STATIC_DRAW)
@@ -278,8 +285,8 @@ export async function renderer(canvas, fallback, forceGL=false){
       if(i<3)gl.vertexAttribPointer(i,i===2?4:3,gl.FLOAT,false,40,12*i)
       else gl.vertexAttribDivisor(i,1)
     }
-    resources.set(mesh,vao)
-    return vao
+    resources.set(mesh,{vao,positions})
+    return resources.get(mesh)
   }
   return function draw(light,quality){
     gl.viewport(0,0,canvas.width,canvas.height)
@@ -287,7 +294,14 @@ export async function renderer(canvas, fallback, forceGL=false){
     gl.bindBuffer(gl.ARRAY_BUFFER,stream)
     gl.bufferSubData(gl.ARRAY_BUFFER,0,instances,0,pack(light,quality))
     for(const [mesh,g] of batches){
-      gl.bindVertexArray(resources.get(mesh)||upload(mesh))
+      const {vao,positions}=resources.get(mesh)||upload(mesh)
+      gl.bindVertexArray(vao)
+      if(mesh.rig&&g.pose!==mesh.rig.version){
+        const k=mesh.rig.offset
+        gl.bindBuffer(gl.ARRAY_BUFFER,positions)
+        gl.bufferSubData(gl.ARRAY_BUFFER,k*4,mesh.points.subarray(k))
+        g.pose=mesh.rig.version
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER,stream)
       for(let i=0;i<4;i++)gl.vertexAttribPointer(i+3,4,gl.FLOAT,false,64,g.first*64+i*16)
       gl.drawElementsInstanced(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_INT,0,g.count)
@@ -1100,9 +1114,10 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }else if(cinema&&['flagship','corvette','tanker','frigate'].includes(kind))precision()
   shipyard(kind,detail,cinema,heavy,{face,skin,loft,panel})
   if(!heavy)architecture(kind,yard,detail,cinema,{panel,loft,face,plate})
+  const rig=!heavy&&cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail})
   const points=new Float32Array(vertices),faces=new Uint32Array(indices)
   occlusion(points,faces)
-  return {points,faces}
+  return {points,faces,rig}
 }
 
 // Bake ambient visibility from orthographic depth maps once per hull.

@@ -1,11 +1,17 @@
-# Sillage 7.0 · La ligne des Îles
+# Sillage 7.1 · La ligne des Îles
+
+Dans le [hangar 3D](./index.html#hangar), touche **Radiateurs** pour ouvrir les capots, sortir les rails puis déployer les ailettes. Une seconde pression inverse la course. La séquence s’adapte aux neuf coques. En vol, la poussée amorce l’ouverture et le refroidissement commande le déploiement complet.
+
+[Voir la frégate déployée](radiateurs.png) · [Voir la poussière en combat](poussiere.png)
+
+Dans la nébuleuse, la caméra 3D intègre la lumière à travers un volume de gaz en 8 à 32 étapes selon la qualité graphique. Le réglage système de réduction des animations fige la dérive et rend le déploiement instantané.
 
 [Ouvrir Flotte](./index.html#flotte) et choisir une coque. Le hangar permet de changer de constructeur et de livrée. **Écailles** ajoute des plaques en relief sur la frégate, la corvette et le vaisseau amiral. Déployer lance le secteur sélectionné.
 
 - **Chevron** place les ailiers en retrait. Touche le bouton pour passer à **Écran**, puis à **Dispersion** pour laisser chaque pilote poursuivre un adversaire. Une paire de renforts peut rejoindre la flotte par appel.
 - Les arcs indiquent les points de coque. Sur mobile, maintiens Pulse pour viser automatiquement le rival le plus proche. Une esquive au contact renvoie son impulsion. Les dégâts peuvent réduire la propulsion, le bouclier ou le refroidissement. **Réparer** consomme une réserve et rétablit le système et deux points de coque après trois secondes.
 - Opale, Givre, Braise, Aurore et Couronne proposent deux à quatre vagues. Givre ouvre une deuxième réparation et Aurore un deuxième appel. La progression et le grade sont conservés dans le navigateur à la victoire. Une sortie interrompue reprend au début du secteur. La campagne narrative garde sa propre sauvegarde.
-- Les éclats de coque dérivent et rebondissent sur les roches sans infliger de dégâts. La poussière éclairée utilise cinq couches à résolution réduite, désactivées en qualité basse. Les reflets des impacts sont estimés par objet.
+- Les éclats de coque dérivent et rebondissent sur les roches sans infliger de dégâts. En duel et en flotte, trois à huit couches de poussière reçoivent les ombres des roches et la lumière des impacts. Les impulsions et les moteurs éclairent aussi le nuage à partir de la qualité intermédiaire. Les reflets des impacts sont estimés par objet.
 
 Les commandes et le vol libre restent accessibles depuis l’accueil.
 

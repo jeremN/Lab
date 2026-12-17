@@ -1,3 +1,4 @@
+import {articulate} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
@@ -844,11 +845,6 @@ function drawSystems(p){
   const x=(u,v)=>X(p.x)+r*(u*c-v*s),y=(u,v)=>Y(p.y)+r*.84*(u*s+v*c)
   if(!photo&&p.shield>.01)ring(X(p.x),Y(p.y),r*2.23,-Math.PI/2,tau*p.shield/1.5-Math.PI/2,p.shield>=1?'#77ffc7':'#86bcff88',2)
   for(const sign of [-1,1]){
-    const d=sign*(p.span+.94*p.radiator)
-    if(p.radiator>.04)for(let i=0;i<5;i++){
-      const u=-.95+i*.138
-      line(x(u,sign*p.span),y(u,sign*p.span),x(u,d),y(u,d),i%2?'#ce562a':'#ffc174',r*.097)
-    }
     if(Math.abs(p.torque)>3){
       const v=-sign*Math.sign(p.torque)
       line(x(sign,.45*v),y(sign,.45*v),x(sign,.95*v),y(sign,.95*v),'#aeebff',r*.055)
@@ -1451,7 +1447,7 @@ function render(dt){
   let cameraHull
   scene.style.visibility=calls?'hidden':''
   if(calls)recordModels((m,x,y,a,r)=>calls.push([m,(x-X(p.x))/scale,(y-Y(p.y))/(scale*.84),a,r/scale]))
-  if(world.front&&quality>.75)(drawHaze??=haze())(ctx,world,X,Y,scale,reducedMotion.matches)
+  if(!trip&&mode==='run')(drawHaze??=haze())(ctx,world,X,Y,scale,reducedMotion.matches,quality,flashes)
   if(trip)atmosphere(ctx,world.route,world.time,X,Y,scale,quality,cinematic(),world.rocks)
   if(trip)flightDust(ctx,stars,w,h,reducedMotion.matches?0:cx+offsetX,reducedMotion.matches?0:cy+offsetY,burst,quality)
   if(world.moon){
@@ -1516,7 +1512,13 @@ function render(dt){
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if((trip||world.front)&&o===b)continue
     const hullMesh=o===p&&(calls||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
-    if(o===p)cameraHull=hullMesh
+    if(o===p){
+      cameraHull=hullMesh
+      const demand=Math.max(p.radiator,Math.min(.4,(p.thrust||0)*.4))
+      const prev=p.coolantPose||0
+      if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
+      articulate(hullMesh,p.coolantPose||0)
+    }
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
     if(!photo&&mode!=='review')hud(o,c)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')

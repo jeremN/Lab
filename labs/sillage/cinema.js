@@ -1,3 +1,5 @@
+import {turbulence} from './front.js'
+import {syncRig} from './mechanics.js'
 // Reconstruct the flight plane from the same model calls as the tactical view.
 export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.08,180)
@@ -10,12 +12,26 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  material.onBeforeCompile=hullMaterial.onBeforeCompile
  const lamps=[0,1].map(()=>{const s=new T.Sprite(flare.clone());scene.add(s);return s})
  // Integrate an animated field along each viewing ray on the far plane.
+ const still=matchMedia('(prefers-reduced-motion: reduce)')
+ function volume(){
+  const noise=turbulence(),bytes=new Uint8Array(64**3)
+  for(let z=0;z<64;z++)for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const a=noise[y*1024+x*4],b=noise[z*1024+y*4],c=noise[x*1024+z*4]
+   bytes[x+y*64+z*4096]=Math.max(0,Math.min(255,128+91*(a+b+c)))
+  }
+  const tex=new T.Data3DTexture(bytes,64,64,64)
+  tex.format=T.RedFormat;tex.minFilter=tex.magFilter=T.LinearFilter
+  tex.wrapR=tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.needsUpdate=true
+  return tex
+ }
  const cloud=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{basis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},lens:{value:new T.Vector2()},steps:{value:12},clock:{value:0}},
+  uniforms:{dust:{value:null},basis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},lens:{value:new T.Vector2()},steps:{value:12},clock:{value:0}},
   vertexShader:`varying vec2 screen;
   void main(){screen=position.xy;gl_Position=vec4(screen,.99999,1.);}`,
   fragmentShader:`uniform mat3 basis;
+  uniform highp sampler3D dust;
   uniform vec3 origin;
   uniform vec2 lens;
   uniform float clock;
@@ -24,14 +40,22 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   void main(){
    vec3 ray=basis*normalize(vec3(screen*lens,-1.));
    vec4 gas=vec4(0.);
-   float ds=24./float(steps);
-   for(int i=0;i<24;i++){
-    if(i>=steps)break;
-    vec3 p=(origin+ray*(3.+ds*(float(i)+.5)))*.21;
-    vec3 q=p+sin(p.yzx+clock*.06)*.81;
-    float f=dot(sin(q.xyz*1.6),cos(q.zxy*.97))+.31*dot(sin(q*4.),cos(q.yzx*3.1));
-    float a=smoothstep(.35,2.4,f)*ds*.098;
-    vec3 c=mix(vec3(.20,.42,.71),vec3(.86,.43,.58),.5+.5*sin(p.z+p.y));
+   float ds=26./float(steps);
+   vec3 sunDir=normalize(vec3(6.,5.,-4.));
+   float phase=.66+1.65*pow(max(dot(ray,sunDir),0.),6.);
+   for(int i=0;i<32;i++){
+    if(i>=steps||gas.a>.97)break;
+    vec3 p=(origin+ray*(3.+ds*(float(i)+.5)))*.023;
+    p+=vec3(.0015,0.,-.0012)*clock;
+    float base=texture(dust,p).r;
+    float detail=texture(dust,p.zxy*2.83+vec3(.3,clock*.002,.2)).r;
+    float rho=smoothstep(.33,.86,base*.76+.24*detail);
+    if(rho<.01)continue;
+    float cover=texture(dust,p+sunDir*.064).r;
+    float edge=clamp(.65+2.7*(base-cover),.08,1.35);
+    float a=1.-exp(-rho*ds*.112);
+    vec3 c=mix(vec3(.056,.16,.29),vec3(.35,.085,.16),detail);
+    c+=vec3(.31,.63,.79)*edge*phase;
     gas+=(1.-gas.a)*vec4(c*a,a);
    }
    gl_FragColor=vec4(gas.rgb/max(gas.a,.001),gas.a);
@@ -55,6 +79,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    if(!hero&&r<.18&&quality<.92)continue
    if(!geometries.has(data))geometries.set(data,geometry(data))
    const geo=geometries.get(data)
+   if(hero)syncRig(data,geo)
    let o=pool[count++]
    if(!o){o=new T.Mesh(geo,material);scene.add(o);pool.push(o)}
    o.geometry=geo
@@ -94,7 +119,8 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   if(cloud.visible){
    camera.updateMatrixWorld()
    const u=cloud.material.uniforms
-   u.clock.value=time;u.steps.value=quality<.76?8:quality>.94?24:14
+   u.dust.value??=volume()
+   u.clock.value=still.matches?0:time;u.steps.value=quality<.76?8:quality>.94?32:16
    u.origin.value.set(position.x,0,position.y).add(camera.position)
    u.basis.value.setFromMatrix4(camera.matrixWorld)
    u.lens.value.set(camera.aspect,1).multiplyScalar(Math.tan(Math.PI*camera.fov/360))

@@ -95,42 +95,96 @@ export function front(state,stage,event){
  return f
 }
 
-// Integrate light through five slices of dust. Static world samples are reused
-// between updates, independent of the canvas pixel ratio.
+// Tileable turbulence, sampled in world space so the haze stays put when zooming.
+export function turbulence(){
+ const map=new Float32Array(256*256)
+ let seed=31577
+ for(let size=8;size<=256;size*=2){
+  const grid=new Float32Array(size*size)
+  for(let i=0;i<grid.length;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   grid[i]=seed/4294967296-.5
+  }
+  const weight=(8/size)**.68
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+   const u=i*size/256,v=j*size/256,x=Math.floor(u),y=Math.floor(v)
+   const a=x,b=(x+1)%size,c=y*size,d=((y+1)%size)*size
+   const fx=(u-x)**2*(3-2*(u-x)),fy=(v-y)**2*(3-2*(v-y))
+   map[j*256+i]+=weight*((grid[c+a]*(1-fx)+grid[c+b]*fx)*(1-fy)+(grid[d+a]*(1-fx)+grid[d+b]*fx)*fy)
+  }
+ }
+ return map
+}
 export function haze(){
- const surface=document.createElement('canvas'),n=112
- surface.width=surface.height=n
- const ctx=surface.getContext('2d'),pixels=ctx.createImageData(n,n)
- let last=-1,previous
- return (target,state,X,Y,scale,still)=>{
-  if(previous!==state||state.time-last>.125){
-   previous=state;last=state.time
-   const t=still?0:last*.21
-   const shadow=new Float32Array(n*n)
+ const surface=document.createElement('canvas'),ctx=surface.getContext('2d')
+ const field=turbulence(),density=new Float32Array(field.length)
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  const i=y*256+x
+  density[i]=Math.max(0,.29+field[i]+.32*field[((2*y+52)&255)*256+((2*x+31)&255)])
+ }
+ function sample(x,y){
+  const u=x|0,v=y|0,a=u&255,b=(u+1)&255,c=(v&255)*256,d=((v+1)&255)*256
+  const fx=x-u,fy=y-v
+  return (density[c+a]*(1-fx)+density[c+b]*fx)*(1-fy)+(density[d+a]*(1-fx)+density[d+b]*fx)*fy
+ }
+ let stamp=-1,last=-1,n=0,pixels,shadow,warm,cold
+ function illuminate(array,o,r,energy){
+  const x=(o.x+32)*n/64,y=(o.y+32)*n/64,radius=r*n/64
+  for(let j=Math.max(0,Math.floor(y-radius));j<Math.min(n,y+radius);j++)
+   for(let i=Math.max(0,Math.floor(x-radius));i<Math.min(n,x+radius);i++){
+    const d=((i-x)**2+(j-y)**2)/(radius*radius)
+    if(d<1)array[j*n+i]+=energy*(1-d)**3
+   }
+ }
+ return (target,state,X,Y,scale,still,quality,flashes)=>{
+  const high=quality>.93,low=quality<.76
+  const side=low?88:high?224:144,layers=low?3:high?8:5
+  if(n!==side){
+   n=surface.width=surface.height=side
+   pixels=ctx.createImageData(n,n)
+   shadow=new Float32Array(n*n);warm=new Float32Array(n*n);cold=new Float32Array(n*n)
+   last=-1
+  }
+  const now=state.time
+  if(last<0||now<last||now-last>(low?.18:high?.065:.095)||(!low&&stamp!==flashes.length)){
+   stamp=flashes.length;last=now
+   const t=still?0:now*1.35
+   shadow.fill(0);warm.fill(0);cold.fill(0)
    for(const o of state.rocks){
-    if(o.r<.7)continue
+    if(o.r<.52)continue
     for(let i=0;i<n;i++){
      const d=o.x-(i*64/n-32)
-     if(d<0||d>19)continue
-     const cy=(32+o.y+d*.5)*n/64,r=(o.r+.08*d)*n/64
+     if(d<0||d>23)continue
+     const cy=(32+o.y+d*.5)*n/64,r=(o.r+.059*d)*n/64
      for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(n-1,cy+r);j++){
       const k=j*n+i
-      shadow[k]=Math.max(shadow[k],(1-d/19)*Math.max(0,1-((j-cy)/r)**2))
+      shadow[k]=Math.max(shadow[k],(1-d/23)*Math.min(1,2*(1-((j-cy)/r)**2)))
      }
     }
    }
+   for(const b of flashes)illuminate(warm,b,2*b.r,(1-b.age/.85)**2*2.7)
+   if(!low){
+    for(const b of state.pulses)illuminate(b.owner===state.player||b.owner.side===1?cold:warm,b,2.1,.5)
+    const p=state.player
+    if(p.thrust)illuminate(cold,{x:p.x-2*Math.cos(p.a),y:p.y-2*Math.sin(p.a)},3,p.thrust)
+   }
+   const red=state.front?.stage===4
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-    const k=j*n+i,s=shadow[k]
-    let light=0
-    for(let z=0;z<5;z++){
-     const cloud=Math.sin(.14*i+.08*j+t+.52*z)+Math.cos(.17*j-t+Math.sin(.19*i+.7*z))
-     light+=Math.max(0,cloud+.32)*(1-s*(1-z*.09))
+    const k=j*n+i,s=shadow[k],x=i*256/n,y=j*256/n
+    let beam=0,opacity=0
+    for(let z=0;z<layers;z++){
+     const h=z*7/layers
+     const mass=sample(x+t+h*2,y+t*.36+h*1.9)*1.12/layers
+     const scattered=mass*(1-opacity)
+     beam+=scattered*(1-s*(1-h*.047))
+     opacity+=scattered
     }
-    const a=light*6,b=s*104
-    pixels.data[4*k]=58*a/(1+a+b)
-    pixels.data[4*k+1]=149*a/(1+a+b)
-    pixels.data[4*k+2]=185*a/(1+a+b)
-    pixels.data[4*k+3]=a+b
+    const a=opacity*136+s*73,b=beam*136/(a+1)
+    const f=warm[k]*opacity,g=cold[k]*opacity
+    pixels.data[4*k]=(red?168:80)*b+270*f+61*g
+    pixels.data[4*k+1]=(red?97:172)*b+121*f+194*g
+    pixels.data[4*k+2]=(red?118:204)*b+40*f+261*g
+    pixels.data[4*k+3]=a+60*(f+g)
    }
    ctx.putImageData(pixels,0,0)
   }
