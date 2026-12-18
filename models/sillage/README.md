@@ -108,3 +108,21 @@ python models/sillage/bake.py basalte etau elingue
 node --test tests/flottille.test.mjs
 python tests/flottille.py
 ```
+
+### Soute, Nourrice et Noria · 13.5
+
+[Soute.blend](Soute.blend) · [Nourrice.blend](Nourrice.blend) · [Noria.blend](Noria.blend)
+
+Les collecteurs de Soute pivotent autour de Z en X = −0,461 et Y = ±0,694. Sur Nourrice, chaque bras combine trois groupes mobiles. Sur Noria, chaque conteneur et son cadre se déplacent ensemble. Les objets portant le même identifiant signé `armor` sont réunis dans la copie d’export et restent modifiables séparément dans la scène d’origine.
+
+Pour reconstruire les modèles et les textures à partir des profils paramétriques, en écrasant les retouches manuelles, lancer depuis la racine du dépôt
+
+```sh
+for name in Soute Nourrice Noria
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/flottille.py -- "$name"
+done
+python models/sillage/bake.py soute nourrice noria
+node --test tests/flottille.test.mjs
+python tests/flottille.py
+```

@@ -1,6 +1,9 @@
 // Pivots and travel limits correspond to models/sillage/flottille.py.
 // Local X points forward and the sign of Y selects the side.
 export const fittings={
+ cistern:{name:'soute',label:'Déployer les conduites',span:.57,radius:.24,pivot:[-.461,.694],sweep:.93},
+ tender:{name:'nourrice',label:'Sortir les bras',span:.56,radius:.214},
+ supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
  miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
  salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,pivot:[.764,.694],sweep:.61},
  fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198},
@@ -52,6 +55,14 @@ export function operate({points,rig},amount,time=0){
    for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]-.163*t
    continue
   }
+  if(fitting===fittings.tender||fitting===fittings.supply){
+   const n=Math.abs(id)-1
+   const travel=fitting===fittings.tender
+    ?(n%3===0?.2:.4)*Math.max(0,t)
+    :.2*Math.max(0,Math.min(1,1.6*t-.3*Math.floor(n/2)))
+   for(let i=start*10+1;i<end*10;i+=10)points[i]=base[i-offset]+side*travel
+   continue
+  }
   if(!fitting.pivot){
    // The end fitting, seal and collar remain locked to the final sleeve.
    const slide=side*Math.max(0,t)*[.09,.16,.205,.205,.205,.205][Math.abs(id)-1]
@@ -96,7 +107,7 @@ export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
  if(!target||kind==='tanker'&&!target.port||kind==='hauler'&&!target.port&&!target.freight)return 0
  const d=Math.hypot(p.x-target.x,p.y-target.y)
  const near=Math.max(0,Math.min(1,(6-d)/4))
- if(kind==='salvager'||kind==='fork'){
+ if(kind==='salvager'||kind==='fork'||kind==='cistern'||kind==='tender'||kind==='supply'){
   if(!target.port&&!target.freight)return 0
   return near*Math.max(0,Math.min(1,(4-(route.relative??4))/3))*
    (kind==='salvager'?Math.max(0,1-(route.hold||0)*2):1)

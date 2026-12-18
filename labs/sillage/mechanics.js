@@ -12,9 +12,9 @@ function ease(t){
  const x=Math.min(1,Math.max(0,t))
  return x*x*(3-2*x)
 }
-export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive}){
+export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive},anchor=mount[kind]){
  if(!Object.hasOwn(mount,kind))return
- const [x,y,z]=mount[kind],parts=[]
+ const [x,y,z]=anchor,parts=[]
  const at=()=>vertices.length
  for(const s of [-1,1]){
   const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)

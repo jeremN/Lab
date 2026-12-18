@@ -32,7 +32,11 @@ for(const [kind,fitting] of Object.entries(fittings)){
    if(kind==='flagship')assert.ok((points[k+2]-initial[k+2])*(id%2?1:-1)>.14)
    if(kind==='destroyer')assert.ok(Math.abs(points[k]-initial[k]+.163)<1e-6)
    if(kind==='fork')assert.ok(Math.abs(points[k]-initial[k]-(Math.abs(id)<=2?.165:.326))<1e-6)
-   if(kind==='corvette'||kind==='salvager'){
+   if(kind==='tender'||kind==='supply'){
+    const travel=kind==='supply'||(Math.abs(id)-1)%3===0?.2:.4
+    assert.ok(Math.abs((points[k+1]-initial[k+1])*side-travel)<1e-6)
+   }
+   if(kind==='corvette'||kind==='salvager'||kind==='cistern'){
     const [x,y]=fitting.pivot
     const radius=a=>Math.hypot(a[k]-x,a[k+1]-side*y)
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
@@ -42,6 +46,14 @@ for(const [kind,fitting] of Object.entries(fittings)){
   }
   articulate(mesh,.75);articulate(mesh,0)
   assert.deepEqual(points.slice(rig.offset,rig.cassetteOffset),moved)
+  if(kind==='supply'){
+   operate(mesh,.25)
+   for(const {start,id,side} of rig.sections){
+    const shift=[.08,.02,0][Math.floor((Math.abs(id)-1)/2)]
+    const k=start*10+1
+    assert.ok(Math.abs((points[k]-initial[k])*side-shift)<1e-6)
+   }
+  }
   if(kind==='miner'){
    assert.ok(operate(mesh,1,.25))
    for(const {start,side} of rig.sections){
@@ -107,7 +119,8 @@ test('Basalte · forage devant la proue, hors fragments et lune',()=>{
 })
 test('Remorquage · approche lente et fermeture des mors pendant la prise',()=>{
  const p={x:1,y:0},r={next:{x:0,y:0,freight:true},relative:.1}
- for(const kind of ['salvager','fork']){
+ for(const kind of ['salvager','fork','tender','supply','cistern']){
+  assert.equal(flightPose(kind,p,{...r,next:{x:0,y:0}},0),0)
   assert.equal(flightPose(kind,p,r,0),1)
   assert.equal(flightPose(kind,p,{...r,relative:5},0),0)
  }

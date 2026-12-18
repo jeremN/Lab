@@ -1,9 +1,12 @@
-# Sillage 13.4 · Basalte, Étau et Élingue
+# Sillage 13.5 · Soute, Nourrice et Noria
 
 Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
 
 | Coque | Commande | Triangles | En vol détaillé |
 | --- | --- | ---: | --- |
+| [Soute](index.html#soute) | Déployer les conduites | 16 304 | Les conduites latérales pivotent autour des collecteurs. |
+| [Nourrice](index.html#nourrice) | Sortir les bras | 18 880 | Quatre bras télescopiques présentent leurs raccords. |
+| [Noria](index.html#noria) | Présenter le fret | 21 358 | Six conteneurs coulissent par paires, de la poupe vers la proue. |
 | [Basalte](index.html#basalte) | Lancer les trépans | 19 640 | Les trépans tournent en sens opposés pendant l’extraction. En l’absence de filon, ils se déploient à l’approche d’un astéroïde devant la proue. |
 | [Étau](index.html#etau) | Ouvrir les mors | 17 470 | Les mâchoires s’ouvrent en approche lente du cargo ou du quai et se referment à la prise. |
 | [Élingue](index.html#elingue) | Sortir les fourches | 17 816 | Les fourches se déploient en deux sections en approche lente du cargo ou du quai. |
@@ -14,7 +17,9 @@ Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. 
 | [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
 
-Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des neuf mécanismes en vol.
+Sur Soute, Nourrice et Noria, les équipements se déploient à faible vitesse à proximité du cargo ou du quai. Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des douze mécanismes en vol.
+
+[Soute en jeu](soute-135.webp) · [Nourrice en jeu](nourrice-135.webp) · [Noria en jeu](noria-135.webp)
 
 [Basalte en jeu](basalte-134.webp) · [Étau en jeu](etau-134.webp) · [Élingue en jeu](elingue-134.webp)
 

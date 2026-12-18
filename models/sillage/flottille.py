@@ -1,10 +1,10 @@
-"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue."""
+"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue|Soute|Nourrice|Noria."""
 import sys,runpy
 from math import cos,sin,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 name=sys.argv[sys.argv.index('--')+1]
-span,radius={'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
+span,radius={'Soute':(.57,.306),'Nourrice':(.56,.26),'Noria':(.42,.219),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
 tools=runpy.run_path(str(base/'sections.py'))
 bpy,sweep,axial,Vector=(tools[k] for k in ('bpy','sweep','axial','Vector'))
 deck=[(-1,.46),(-.64,1),(.64,1),(1,.46),(1,-.46),(.64,-1),(-.64,-1),(-1,-.46)]
@@ -30,7 +30,88 @@ def engine():
         for x in [-1.22,-.91]:rod('Bride',x,x+.044,span+r*.92,k*r*.41,.026,1)
 
 s=1
-if name in ('Basalte','Etau','Elingue'):
+if name=='Soute':
+    # Insulated central vessel enclosed by two external thrust rails.
+    beam('Réservoir axial',[(x,0,0,r,r*.94) for x,r in [
+        (-1.36,.127),(-1.25,.289),(-1.09,.427),(-.86,.493),(-.707,.511),
+        (.799,.511),(1.01,.463),(1.175,.339),(1.283,.182)]],[0,1,7,3,2,3,7,1],circle(32))
+    beam('Bouclier avant',[(1.109,0,0,.225,.227),(1.266,0,0,.286,.28),
+         (1.411,0,0,.259,.246),(1.554,0,0,.165,.149)],[0,3,1],
+         slot=lambda j,i:(.032,6) if j==1 and i in (3,7) else None)
+    for x in [-.708,-.205,.298,.801]:
+        beam('Frette de contention',[(x+d,0,0,r,.94*r) for d,r in
+             [(-.053,.497),(-.039,.537),(.039,.537),(.053,.497)]],[1,4,0],circle(32))
+    beam('Passerelle dorsale',[(-1.23,0,.24,.122,.091),(-.891,0,.459,.187,.134),
+         (-.6,0,.508,.228,.146),(-.277,0,.498,.133,.071),(1.126,0,.319,.081,.059)],[0,3,1,7])
+    tools['bridge'](-.696,.632,.149)
+    for s in (-1,1):
+        engine()
+        beam('Longeron de poussée',[(-1.201,.494,0,.16,.188),(-.79,.526,0,.205,.251),
+             (-.54,.532,0,.121,.168),(.898,.497,0,.089,.143),(1.299,.204,0,.075,.092)],
+             [1,3,0,7],slot=lambda j,i:(.024,6) if j==1 and i in (1,5) else None)
+        for h in [-1,1]:
+            rod('Conduite isolée',-.924,.966,.388,h*.348,.029,5)
+            for x in [-.737,-.231,.269,.775]:rod('Bride',x,x+.059,.388,h*.348,.041,1)
+        transverse('Collecteur',[(.401,.136),(.631,.156),(.712,.115)],-.461,0,[0,4])
+        for h in [-1,1]:
+            sweep('Tourillon',[[Vector((-.461+u*.124,s*(.694+v*.124),h*z)) for u,v in circle(16)]
+                  for z in (.085,.134)],lambda j,i:7,bevel=.004)
+        beam('Coude tournant',[(-.538,.694,0,.087,.084),(-.363,.694,0,.089,.092),
+             (-.249,.694,0,.061,.071)],[1,4],id=1)
+        for k in [-1,1]:rod('Flexible blindé',-.299,.386,.694,k*.039,.035,5,2 if k<0 else 3)
+        for j,(a,d,r,c) in enumerate([(.329,.433,.092,0),(.419,.492,.113,4),(.486,.54,.081,7)]):
+            rod('Raccord de purge',a,d,.694,0,r,c,j+4)
+elif name=='Nourrice':
+    beam('Châssis de transfert',[(-1.382,0,0,.142,.133),(-1.139,0,0,.279,.236),
+         (-.74,0,0,.336,.261),(.521,0,0,.279,.233),(.908,0,0,.303,.321),
+         (1.274,0,0,.281,.26),(1.541,0,-.041,.133,.142)],[1,4,0,7,3,1],tools['profile'],
+         lambda j,i:(.023,6) if j==4 and i in (2,16) else None)
+    tools['bridge'](1.026,.298,.184)
+    for s in (-1,1):
+        engine()
+        beam('Épaulement',[(-1.214,.379,0,.121,.148),(-.893,.439,0,.235,.256),
+             (-.508,.407,0,.247,.247),(-.282,.318,0,.121,.176)],[1,3,0])
+        for h in [-1,1]:
+            rod('Distribution',-.917,.931,.191,h*.228,.041,5)
+            for x in [-.72,-.336,.193,.69]:rod('Fixation',x,x+.061,.191,h*.228,.054,7)
+        for j,x in enumerate([-.367,.546]):
+            beam('Traverse',[(x+d,y,0,w,h) for d,y,w,h in [(-.283,.262,.121,.122),
+                 (-.175,.431,.359,.166),(.132,.451,.373,.192),(.229,.353,.229,.124)]],
+                 [1,3,4],slot=lambda m,i:(.021,6) if m==1 and i in (1,5) else None)
+            for h in [-1,1]:
+                transverse('Tirant',[(.176,.038),(.318,.059),(.707,.038)],x+.103*h,.166,[1,7])
+            transverse('Embase',[(.597,.146),(.798,.178),(.85,.153)],x,0,[1,4])
+            for n,(a,d,r,c) in enumerate([(.459,.934,.126,7),(.636,1.012,.094,5),(.996,1.075,.132,0)]):
+                transverse('Manchon télescopique',[(a,r),(d,r)],x,0,[c],3*j+n+1)
+            for h in [-1,1]:
+                rod('Feu de contact',x-.065,x+.065,1.044,h*.13,.012,9,3*j+3)
+        beam('Réserve tampon',[(x,.328,.017,r,r) for x,r in [(-.199,.086),(-.117,.174),
+             (.244,.174),(.37,.076)]],[1,4,1],circle(16))
+elif name=='Noria':
+    beam('Poutre cargo',[(-1.332,0,0,.129,.143),(-1.12,0,0,.278,.219),
+         (-.628,0,0,.217,.254),(.927,0,0,.153,.197),(1.187,0,0,.321,.224),
+         (1.473,0,0,.296,.183),(1.573,0,-.029,.223,.118)],[0,4,1,0,2,7])
+    tools['bridge'](1.271,.199,.19)
+    for s in (-1,1):
+        engine()
+        beam('Pylône',[(-1.175,.254,0,.13,.159),(-.938,.34,0,.192,.204),
+             (-.654,.341,0,.197,.191),(-.507,.211,0,.139,.11)],[1,3,7])
+        rod('Collecteur dorsal',-.989,1.225,.097,.241,.029,5)
+        for j in range(3):
+            x=-.352+.528*j
+            body=2*j+1
+            for z in [-.134,.134]:
+                transverse('Rail fixe',[(.104,.058),(.394,.058)],x,z,[0])
+                transverse('Coulisse',[(.161,.041),(.494,.041)],x,z,[7],body)
+            beam('Conteneur',[(x+d,.514,0,w,h) for d,w,h in [(-.241,.196,.221),
+                 (-.189,.251,.281),(.189,.251,.281),(.241,.196,.221)]],[1,[3,4,2][j],7],
+                 slot=lambda m,i:(.027,6) if m==1 and i in (1,3,5) else None,id=body)
+            for h in [-1,1]:
+                u=x+h*.176
+                beam('Cadre de levage',[(u-.022,.514,0,.259,.294),(u+.022,.514,0,.259,.294)],0,id=body+1)
+                rod('Verrou',x-.148,x+.148,.768,h*.091,.018,7,body+1)
+            rod('Voyant',x-.066,x+.066,.766,0,.014,9,body+1)
+elif name in ('Basalte','Etau','Elingue'):
     mine=name=='Basalte'
     claw=name=='Etau'
     # A short armoured keel leaves clearance between the two working heads.

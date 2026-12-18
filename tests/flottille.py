@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     page.context.route(url+'**',serve)
     page.goto(url+'labs/sillage/index.html')
     page.tap('#gallery')
-    names=['Basalte','Étau','Élingue']
+    names=['Soute','Nourrice','Noria']
     options=page.locator('#previewKind optgroup:first-child option').all_text_contents()
     assert [s.split(' · ')[0] for s in options]==names,options
     for name in names+['Citadelle','Foudre','Épervier']:
@@ -36,6 +36,7 @@ with sync_playwright() as pw:
     assert page.inner_text('#callsign')=='Foudre'
     print('Galerie et changement de lien OK',flush=True)
     for name,label in [
+        ('soute','Déployer les conduites'),('nourrice','Sortir les bras'),('noria','Présenter le fret'),
         ('basalte','Lancer les trépans'),('etau','Ouvrir les mors'),('elingue','Sortir les fourches'),
         ('citadelle','Ouvrir les baies'),('foudre','Essai de recul'),('epervier','Déployer les ailes'),
         ('atlas','Sortir les raccords'),('cabestan','Manœuvrer les pinces'),('vigie','Balayage optique')]:

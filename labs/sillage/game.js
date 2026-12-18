@@ -599,7 +599,8 @@ function galleryGroup(label,ids){
  $('previewKind').append(group)
  return group
 }
-galleryGroup('Nouveautés 13.4',['miner','salvager','fork'])
+galleryGroup('Nouveautés 13.5',['cistern','tender','supply'])
+galleryGroup('Série 13.4',['miner','salvager','fork'])
 galleryGroup('Série 13.3',['flagship','destroyer','corvette'])
 const other=galleryGroup('Autres coques',[...remaining.keys()])
 other.append(new Option('Halo · Porte-habitat','halo'))
@@ -657,7 +658,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const galleryLinks={'#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)

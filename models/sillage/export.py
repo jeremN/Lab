@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 name=Path(bpy.data.filepath).stem.lower()
-assert name in ('rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue')
+assert name in ('rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue','soute','nourrice','noria')
 target=Path(__file__).resolve().parents[2]/'labs/sillage'/(name+'.bin')
 tmp=target.with_suffix('.tmp')
 plates=[]
@@ -39,6 +39,16 @@ for obj in objects:
     uvs.objects.link(part)
     part.select_set(True)
     bpy.context.view_layer.objects.active=part
+# Parts fixed to a common carriage share one motion in the runtime.
+# Join evaluated copies only, keeping the editable pieces separate.
+for plate in sorted({o['armor'] for o in uvs.objects if o['armor']}):
+    members=[o for o in uvs.objects if o['armor']==plate]
+    if len(members)<2:continue
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in members:o.select_set(True)
+    bpy.context.view_layer.objects.active=members[0]
+    bpy.ops.object.join()
+for part in uvs.objects:part.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(61),island_margin=.0012,area_weight=.35)
