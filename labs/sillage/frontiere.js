@@ -1,3 +1,4 @@
+import {decor} from './decors.js'
 import {operate,flightPose} from './flottille.js'
 import {aimBatteries} from './batteries.js'
 import {prepareCapital} from './capital.js'
@@ -315,7 +316,9 @@ function frame(now){
   const near=distance([orbit.x,orbit.y],singularity)<14
   $('signal').textContent=orbit.fall?'Dislocation · capsule éjectée':near?'Puits gravitationnel · éloigne-toi':orbit.log
   spinHabitat(halo,Math.floor(orbit.time*24)*.008)
-  orbitView({halo,ctx,model,station,traffic:civilians,shards,pirate:opponent,capital,hero,s:state,w,h,r,labels:sectors})
+  const unit=Math.max(r*.68,Math.min(w,h)/33)
+  const cargo=decor('convoi',unit*.53,profile.value)
+  orbitView({halo,ctx,model,station:decor('relais',unit*2.35,profile.value)||station,traffic:cargo?[cargo,...civilians.slice(1)]:civilians,shards,pirate:opponent,capital,hero,s:state,w,h,r,labels:sectors})
   if(now-savedAt>2000){save();savedAt=now}
  }else if(replay){
   replay.time+=dt*.5
@@ -336,7 +339,7 @@ function frame(now){
   }
  }else{
   const x=w*(portrait?.5:.27),y=h*(portrait?.19:.54),scale=r*(portrait?1.8:2.55),a=now*.000093
-  model(station,x,y,a,scale,w,h,.78)
+  model(decor('relais',scale,profile.value)||station,x,y,a,scale,w,h,.78)
   modules.forEach((_,i)=>{
    if(state.ports[zone].built&1<<i){
     const b=a+i*2.094
@@ -345,7 +348,7 @@ function frame(now){
   })
   for(let i=0;i<1+Math.floor(state.ports[zone].stock/5);i++){
    const b=i*1.254-now*.00023
-   model(traffic,x+Math.cos(b)*scale*2.9,y+Math.sin(b)*scale*1.58,b-1.57,scale*.26,w,h)
+   model(decor('convoi',scale*.26,profile.value)||traffic,x+Math.cos(b)*scale*2.9,y+Math.sin(b)*scale*1.58,b-1.57,scale*.26,w,h)
   }
  }
  draw([.84,.93,1],2);if(photoQueued){photoQueued=false;takePhoto()}

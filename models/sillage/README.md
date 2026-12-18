@@ -144,3 +144,21 @@ python models/sillage/bake.py spectre prisme fleche essaim
 node --test tests/flottille.test.mjs
 python tests/flottille.py
 ```
+
+### Décors orbitaux · 14.0
+
+Les dix fichiers Blender sont modifiables individuellement. Les modèles rigides utilisent le format S122 sans pièce articulée. Les modèles de la station [Atlas](Anneau.blend) et du [cargo](Convoi.blend) se placent dans le chantier à raison de 300 mètres par unité, après mise à l’échelle du cargo sur 400 mètres. Le [relais](Relais.blend) et l’[épave](Epave.blend) utilisent le même format de textures. Leurs cartes de couleur et de relief sont calculées en 1 024, 2 048 et 4 096 pixels. Les vues en vol 3D utilisent le premier niveau et la galerie choisit la résolution selon le profil.
+
+Les cratères de [Fer](Fer.blend), [Carbone](Carbone.blend) et [Silice](Silice.blend) sont sculptés dans des icosphères. Les indices de matériau codent les nuances de la roche. Le shader calcule les détails fins dans les coordonnées locales. [Tuyere](Tuyere.blend), [Panneau](Panneau.blend) et [Breche](Breche.blend) partagent la palette des structures.
+
+Pour exporter une modification manuelle, ouvrir le fichier avec Blender puis lancer `export.py` et recalculer les textures des structures concernées. Ces commandes régénèrent toutes les sources des décors et écrasent les retouches manuelles.
+
+```sh
+for name in Anneau Relais Convoi Epave Fer Carbone Silice Tuyere Panneau Breche
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/decors.py -- "$name"
+done
+python models/sillage/bake.py anneau relais convoi epave
+node --test tests/decors.test.mjs
+python tests/decors.py
+```

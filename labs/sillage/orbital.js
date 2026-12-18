@@ -1,3 +1,4 @@
+import {decor,decorGeometry} from './decors.js'
 const shadow=0x202c38,rib=0x586776,ceramic=0xbfc6bf,rust=0xb35127,warm=0xffd69a,ice=0x99deff
 // The hangar and flight renderers consume the same dimensions in metres.
 export const atlasParts={
@@ -130,6 +131,17 @@ export function orbitalWorks(T,world,cube,mobile){
   b(-.225,.25,0,1.3,.09,.125,rib)
   b(-.225,.26,s*.067,1.08,.021,.01,warm,0,true)
  }))
+ const finish=new T.MeshStandardMaterial({vertexColors:true,metalness:.46,roughness:.47})
+ function upgrade(node,key,scale){
+  const data=decor(key,100,document.getElementById('graphics')?.value==='eco'?0:1)
+  if(data&&!node.userData.detailed){
+   const mesh=new T.Mesh(decorGeometry(T,data),finish)
+   mesh.scale.setScalar(scale)
+   node.userData.detailed=mesh
+   node.add(mesh)
+  }
+  for(const child of node.children)child.visible=(child===node.userData.detailed)===!!data
+ }
  let wheel,freight,crane,slip
  function construct(){
   // Everything in the exterior set is measured in metres.
@@ -150,6 +162,8 @@ export function orbitalWorks(T,world,cube,mobile){
   }
   if(yard.visible){
    if(!wheel)construct()
+   upgrade(wheel,'anneau',300)
+   upgrade(freight,'convoi',400/3.256)
    yard.scale.setScalar(3.38/length)
    if(aspect<.85){
     wheel.position.set(-130,395,-3580)

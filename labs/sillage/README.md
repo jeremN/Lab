@@ -1,4 +1,19 @@
-# Sillage 13.7 · Essaim et les vaisseaux d’exploration
+# Sillage 14.0 · Atlas et les décors orbitaux
+
+[Décors 3D](decors.html) rassemble dix objets observables en vol. Glisse pour les faire pivoter et pince pour zoomer. Les flèches changent de modèle. Le bouton ↻ active ou suspend la rotation.
+
+| Secteur en vol libre | Décors à observer |
+| --- | --- |
+| [Chantier Atlas](index.html#escale) | [Station de 1,2 km](decors.html#anneau) et [cargo de 400 m](decors.html#convoi) |
+| Relais du Voile | [Relais solaire](decors.html#relais) |
+| Cimetière de Vesta | [Épave](decors.html#epave), [tuyère](decors.html#tuyere), [panneau solaire](decors.html#panneau) et [membrure](decors.html#breche) |
+| Couronne solaire | Astéroïdes [Fer](decors.html#fer), [Carbone](decors.html#carbone) et [Silice](decors.html#silice) |
+
+En vol, le moteur choisit le niveau de détail selon la taille de l’objet à l’écran et les performances de l’appareil. Les modèles légers restent visibles en mode Économie et pendant le chargement. La galerie des décors permet toujours de consulter chaque modèle en détail. Les dimensions du chantier, les trajectoires et les règles de collision restent inchangées.
+
+[Atlas en vol](atlas-vol-140.webp) · [Vesta en vol](vesta-vol-140.webp) · [Sources Blender](../../models/sillage/README.md#décors-orbitaux--140)
+
+## Galerie des vaisseaux
 
 Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
 

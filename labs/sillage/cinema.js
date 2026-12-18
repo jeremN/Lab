@@ -1,3 +1,4 @@
+import {mineralFinish,paintedFinish,plated} from './decors.js'
 import {turbulence} from './front.js'
 import {syncRig} from './mechanics.js'
 // Reconstruct the flight plane from the same model calls as the tactical view.
@@ -11,6 +12,13 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  const geometries=new Map(),pool=[],material=hullMaterial.clone()
  material.onBeforeCompile=hullMaterial.onBeforeCompile
  // Rivals and rocks share neither player damage nor its hull atlas.
+ const mineral=mineralFinish(T),finishes=new Map()
+ function surface(data){
+  if(data.mineral)return mineral
+  if(!plated.includes(data.decor))return intact
+  if(!finishes.has(data.decor))finishes.set(data.decor,paintedFinish(T,data.decor,1024))
+  return finishes.get(data.decor)
+ }
  const intact=material.clone()
  intact.onBeforeCompile=shader=>{
   hullMaterial.onBeforeCompile(shader)
@@ -89,7 +97,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    if(hero||data.rig?.habitat)syncRig(data,geo)
    let o=pool[count++]
    if(!o){o=new T.Mesh(geo,material);scene.add(o);pool.push(o)}
-   o.geometry=geo;o.material=hero?material:intact
+   o.geometry=geo;o.material=hero?material:surface(data)
    o.visible=true;o.scale.setScalar(r)
    o.position.set(x,data.layer?-2.6:0,z)
    o.rotation.set(-Math.PI/2,-a,0,'YXZ')

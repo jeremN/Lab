@@ -1,3 +1,4 @@
+import {decor,stones} from './decors.js'
 import {capitalReady} from './capital.js'
 import {slideBays} from './mechanics.js'
 import {spinHabitat} from './habitat.js'
@@ -237,6 +238,13 @@ export function theatre(canvas,small,quality){
    if(!models.has(q))models.set(q,mesh(q,i))
    const node=models.get(q),[x,y]=project(q)
    node.visible=q.hp>0&&(!v.preview||!!q.ark)
+   if(!small&&node.visible&&(q.stone||q.kind==='station')){
+    const hull=node.children[0]
+    const key=q.stone?stones[i%3]:'relais'
+    const data=decor(key,k*q.r,1)
+    if(data&&!assets.has(key))assets.set(key,geometry(data))
+    hull.geometry=assets.get(data?key:q.stone?'rock'+i%5:'station')||hull.geometry
+   }
    node.position.set((x-w/2)/k,(h/2-y)/k,0)
    const a=portrait?-PI/2:0
    if(q.ark){node.rotation.z=a;ark.update(t,q.parts)}

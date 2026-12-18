@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Décors 3D · Sillage 14.0</title>
+<link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030916;color:#edfaff;font:15px system-ui,sans-serif;color-scheme:dark;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+header{top:max(22px,env(safe-area-inset-top))}
+footer{bottom:max(24px,env(safe-area-inset-bottom))}
+nav{display:flex;gap:5px}
+button,select,a{pointer-events:auto;font:inherit;color:inherit;padding:0 15px;min-height:44px;background:#0b1e33eb;border:1px solid #587b9699;border-radius:13px;cursor:pointer}
+a{display:flex;align-items:center;color:#abecff;text-decoration:none;letter-spacing:2px;font-weight:650;font-size:13px}
+button{min-width:45px;padding:0 12px;font-size:19px}
+button:hover,a:hover,select:hover{background:#163450}
+button[aria-pressed=true]{color:#8df2ff;border-color:#76deed}
+h1{margin:3px 0;font-weight:550;font-size:clamp(23px,3vw,40px);letter-spacing:-.03em}
+small{font:12px ui-monospace,monospace;letter-spacing:.1em;color:#83dcf5}
+section{text-shadow:0 2px 6px black}
+#info{color:#c3d6e5;font-size:14px}
+@media(max-width:640px) and (orientation:portrait){footer{flex-direction:column;align-items:stretch}nav{justify-content:center}header,footer{left:16px;right:16px}select{max-width:52vw}button{flex:1}section{text-align:center}}
+@media(max-height:500px){header{top:9px}footer{bottom:9px}header,footer{left:12px;right:12px}small{display:none}h1{font-size:19px}#info{font-size:12px}}
+</style>
+<canvas aria-label="Objet 3D à faire pivoter en glissant"></canvas>
+<header><a href="index.html">← SILLAGE</a><select aria-label="Décor"></select></header>
+<footer>
+<section aria-live="polite"><small id="count"></small><h1>Décors 3D</h1><div id="info">Chargement…</div></section>
+<nav aria-label="Commandes de la vue">
+<button id="prev" aria-label="Précédent">←</button>
+<button id="less" aria-label="Zoom arrière">−</button>
+<button id="spin" aria-label="Rotation automatique">↻</button>
+<button id="more" aria-label="Zoom avant">+</button>
+<button id="next" aria-label="Suivant">→</button>
+</nav>
+</footer>
+<script src="../clairiere/three.min.js"></script>
+<script type="module" src="inspection-decors.js"></script>
+</html>

@@ -1,3 +1,4 @@
+import {decor,stones,scrap} from './decors.js'
 import {operate,flightPose} from './flottille.js'
 import {aimBatteries} from './batteries.js'
 import {spinHabitat} from './habitat.js'
@@ -1102,11 +1103,22 @@ function drawComets(route){
   }
   ctx.restore()
 }
+// The Atlas sector uses 300 m per model unit. Outside the yard the
+// civilian hull is drawn at the local traffic scale.
+let atlasFreight
+function drawDecor(key,base,x,y,a,r,w,h){
+ const cargo=key==='freight'
+ const size=cargo?r*400/(300*3.256):r
+ if(!viewMode&&(x< -3*r||y< -3*r||x>w+3*r||y>h+3*r))return
+ const data=decor(cargo?'convoi':key,size,quality)
+ if(cargo&&data)atlasFreight??={...data,layer:.76}
+ model(data?(cargo?atlasFreight:data):base,x,y,a,data?size:r,w,h)
+}
 function drawFrontier(r){
   const time=world.time
   if(r.cache){
     const x=X(r.cache.x),y=Y(r.cache.y)
-    model(wreckHull,x,y,time*.08,scale*.79,w,h)
+    drawDecor('epave',wreckHull,x,y,time*.08,scale*.79,w,h)
     if(!photo){
       ring(x,y,scale*1.9,0,tau,'#f3c991',1)
       ctx.save();ctx.fillStyle='#ffdf95';ctx.font='bold 12px monospace'
@@ -1139,10 +1151,10 @@ function drawFrontier(r){
   }
   if(r.sector==='wreck'){
     for(const o of r.objects){
-      model(wreckHull,X(o.x),Y(o.y),o.a,scale*o.r,w,h)
+      drawDecor('epave',wreckHull,X(o.x),Y(o.y),o.a,scale*o.r,w,h)
       if(quality>.75)for(let k=0;k<6;k++){
         const a=k*1.7+o.x
-        model(fragments[k],X(o.x+Math.cos(a)*3.1),Y(o.y+Math.sin(a)*1.6),a,scale*.14,w,h)
+        drawDecor(scrap[k%3],fragments[k],X(o.x+Math.cos(a)*3.1),Y(o.y+Math.sin(a)*1.6),a,scale*.14,w,h)
       }
     }
   }else if(r.sector==='comet'){
@@ -1151,7 +1163,7 @@ function drawFrontier(r){
     for(const o of r.objects){
       const x=X(o.x),c=o.active?'#ff785f':'#65ffbc'
       for(const y of [-3.6,8.5]){
-        model(station,x,Y(y),Math.PI*.5,scale*.58,w,h)
+        drawDecor('relais',station,x,Y(y),Math.PI*.5,scale*.58,w,h)
         glow(x,Y(y),scale,c)
       }
       if(o.active){
@@ -1191,8 +1203,8 @@ function drawAtlas(r){
   }
   // At this orbital depth one flight unit represents 50 metres.
   const x=X(q.x),y=Y(q.y-3.75)
-  model(habitat,X(r.port.x),Y(r.port.y-14.25),t*.013,scale*6,w,h,.57)
-  model(carrier,x,y,0,scale*6,w,h)
+  drawDecor('anneau',habitat,X(r.port.x),Y(r.port.y-14.25),t*.013,scale*6,w,h,.57)
+  drawDecor('freight',carrier,x,y,0,scale*6,w,h)
   glow(x-scale*4,y,scale*.56,'#86ddff')
   if(!photo){
     ctx.save()
@@ -1216,7 +1228,7 @@ function drawSociety(r,p){
  const hzn=trip.horizons,t=trip.elapsed,site=r.site
  civilian??=ship([243,162,73],false,false,'supply')
  for(const [i,s] of r.liners.entries()){
-  model(civilian,X(s.x),Y(s.y),0,.54*scale,w,h)
+  drawDecor('convoi',civilian,X(s.x),Y(s.y),0,.54*scale,w,h)
   const a=t*.46+i*2
   model(tug,X(s.x+1.6*Math.cos(a)),Y(s.y+1.24*Math.sin(a)),a+1.57,.22*scale,w,h)
  }
@@ -1230,10 +1242,10 @@ function drawSociety(r,p){
  }
  const dev=hzn.development[r.sector]
  for(let i=0;i<dev;i++){
-  model(station,X(r.port.x-4+i*1.6),Y(r.port.y-5),Math.PI/2,scale*.37,w,h)
+  drawDecor('relais',station,X(r.port.x-4+i*1.6),Y(r.port.y-5),Math.PI/2,scale*.37,w,h)
  }
  if(hzn.refuge){
-  model(structure('wheel'),X(0),Y(-4),t*.06,scale*4,w,h)
+  drawDecor('anneau',structure('wheel'),X(0),Y(-4),t*.06,scale*4,w,h)
   for(let j=0;j<4;j++){
    const a=t*.071+j*1.57
    model(structure('habitat'),X(7*Math.cos(a)),Y(-4+7*Math.sin(a)),a,scale*.89,w,h)
@@ -1247,19 +1259,19 @@ function drawSociety(r,p){
    model(tug,x-1.42*scale*Math.sin(t*.12),y+6.6*scale*Math.sin(t*.12),1.75,scale*.66,w,h)
    break
   case 'belt':
-   model(rocks[0],x,y,t*.028,2.4*scale,w,h)
-   model(station,x,y+1.7*scale,0,scale,w,h)
+   drawDecor('fer',rocks[0],x,y,t*.028,2.4*scale,w,h)
+   drawDecor('relais',station,x,y+1.7*scale,0,scale,w,h)
    break
   case 'giant':
    model(structure('habitat'),x,y,t*.05,scale*3,w,h,.98)
    break
   case 'ice':
-   model(structure('freight'),x,y,0,scale*13,w,h)
+   drawDecor('freight',structure('freight'),x,y,0,scale*13,w,h)
    break
   case 'yard':{
    const phase=dev/8+t%60/60
    model(structure('slip'),x,y,0,3*scale,w,h)
-   model(civilian,x,y,0,scale*(.44+Math.min(1,phase)*.7),w,h)
+   drawDecor('convoi',civilian,x,y,0,scale*(.44+Math.min(1,phase)*.7),w,h)
    model(structure('crane'),x+1.95*scale*Math.sin(t*.6),y,0,3*scale,w,h)
    break
   }
@@ -1295,7 +1307,7 @@ function drawRoute(r,p){
   }
   for(const s of r.merchants||[])if(s.sector===r.sector){
     if(quality>.75&&scale>19)civilian??=ship([243,162,73],false,false,'supply')
-    model(quality>.75&&scale>19?civilian:tug,X(s.x),Y(s.y),s.a,scale*.84,w,h)
+    drawDecor('convoi',quality>.75&&scale>19?civilian:tug,X(s.x),Y(s.y),s.a,scale*.84,w,h)
     glow(X(s.x-Math.cos(s.a)),Y(s.y),scale*.39,'#84ffe4')
   }
   if(r.density>.04&&!reducedMotion.matches){
@@ -1355,7 +1367,7 @@ function drawRoute(r,p){
   const t=r.next,port=r.port
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   if(r.freighter)drawAtlas(r)
-  else model(station,sx,sy,0,scale*1.6,w,h)
+  else drawDecor('relais',station,sx,sy,0,scale*1.6,w,h)
   const facility=trip?.facilities?.[r.sector]
   if(facility){
     for(const side of [-1,1]){
@@ -1373,19 +1385,19 @@ function drawRoute(r,p){
   if(lock>0){
     for(const side of [-1,1]){
       const x=sx+side*scale*(2.5-lock*.86)
-      model(station,x,Y(port.y),Math.PI/2,scale*(r.freighter?.49:.86),w,h)
+      drawDecor('relais',station,x,Y(port.y),Math.PI/2,scale*(r.freighter?.49:.86),w,h)
       for(let j=-3;j<=3;j++)glow(x,Y(port.y)+j*scale*.41,scale*.16,r.docked?'#87ffbf':'#f8b96a')
     }
   }
   if(trip?.industry)for(let i=0;i<trip.industry;i++){
     const a=world.time*.16+i*tau/trip.industry,x=sx+scale*2.85*Math.cos(a),y=sy+scale*1.44*Math.sin(a)
     line(sx,sy,x,y,'#b3cde9',2)
-    model(station,x,y,a,scale*.57,w,h)
+    drawDecor('relais',station,x,y,a,scale*.57,w,h)
     glow(x,y,scale*.29,'#80e5ff')
   }
   for(const side of [-1,1]){
     if(!r.freighter&&(r.sector==='yard'||r.chapter==='evac')){
-      model(station,sx+scale*side*2.9,sy,.5*Math.PI,scale*.93,w,h)
+      drawDecor('relais',station,sx+scale*side*2.9,sy,.5*Math.PI,scale*.93,w,h)
       line(sx,sy,sx+scale*side*2.9,sy,'#7896aa',3)
     }
     const x=sx+side*1.44*scale
@@ -1394,7 +1406,7 @@ function drawRoute(r,p){
   }
   if(r.depot){
     const x=X(r.depot.x),y=Y(r.depot.y)
-    model(station,x,y,Math.PI,scale*.95,w,h)
+    drawDecor('relais',station,x,y,Math.PI,scale*.95,w,h)
     glow(x+scale,y,scale*.26,'#67ffcd')
   }
   for(const s of r.ships){
@@ -1555,7 +1567,7 @@ function render(dt){
     }
   }
   if(trip)drawRoute(world.route,p)
-  if(p.panel)model(fragments[0],X(p.panel.x),Y(p.panel.y),p.panel.life*4,scale*.27,w,h)
+  if(p.panel)drawDecor('panneau',fragments[0],X(p.panel.x),Y(p.panel.y),p.panel.life*4,scale*.27,w,h)
   drawSystems(p)
   if(!photo&&world.inertial&&mode==='run')forecast(world.moon,p)
   if(!photo)ring(X(0),Y(0),26*scale,0,tau,'#b3edff66',2)
@@ -1578,7 +1590,9 @@ function render(dt){
     }
     const id=o.meshId
     const mesh=o.mesh||(o.fragment?fragments[id%12]:rocks[(quality<.8||r<30)&&id<4?id+4:id])
-    model(mesh,x,y,o.spin??(clock*.19+i*2.31),r,w,h,.57,trip?.sector==='ice')
+    const detailed=mode==='run'&&!o.mesh&&!o.fragment&&Number.isInteger(id)
+      ?decor(stones[id%3],r,quality):null
+    model(detailed||mesh,x,y,o.spin??(clock*.19+i*2.31),r,w,h,.57,trip?.sector==='ice')
     if(o.flash)glow(x,y,r*1.4,'#ffb36b')
     if(!o.mesh&&!o.fragment&&r>18){
       for(let j=0;j<(quality<.8?6:14);j++){
