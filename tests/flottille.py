@@ -22,6 +22,19 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
     page.context.route(url+'**',serve)
+    page.goto(url+'labs/sillage/index.html')
+    page.tap('#gallery')
+    names=['Citadelle','Foudre','Épervier']
+    options=page.locator('#previewKind optgroup:first-child option').all_text_contents()
+    assert [s.split(' · ')[0] for s in options]==names,options
+    for name in names:
+        assert page.locator('#hull option').filter(has_text=name).count()==1
+    page.select_option('#previewKind','flagship')
+    page.wait_for_selector('#dock[data-atlas="citadelle-1024"]')
+    page.evaluate("location.hash='foudre'")
+    page.wait_for_selector('#dock[data-atlas="foudre-1024"]')
+    assert page.inner_text('#callsign')=='Foudre'
+    print('Galerie et changement de lien OK',flush=True)
     for name,label in [
         ('citadelle','Ouvrir les baies'),('foudre','Essai de recul'),('epervier','Déployer les ailes'),
         ('atlas','Sortir les raccords'),('cabestan','Manœuvrer les pinces'),('vigie','Balayage optique')]:

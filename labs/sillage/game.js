@@ -588,9 +588,16 @@ $('setup').onclick=()=>{
   sizeScene()
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
-$('previewKind').innerHTML=hull.innerHTML
-$('previewKind').add(new Option('Halo · Porte-habitat','halo'))
-$('previewKind').add(new Option('Chrysalide · Vaisseau-ruche','hive'))
+const recent=document.createElement('optgroup')
+recent.label='Nouveautés 13.3'
+const other=document.createElement('optgroup')
+other.label='Autres coques'
+const featured=['flagship','destroyer','corvette']
+for(const id of featured)recent.append(hull.querySelector('option[value="'+id+'"]').cloneNode(true))
+for(const option of hull.options)if(!featured.includes(option.value))other.append(option.cloneNode(true))
+$('previewKind').append(recent,other)
+other.append(new Option('Halo · Porte-habitat','halo'))
+other.append(new Option('Chrysalide · Vaisseau-ruche','hive'))
 $('finish7').innerHTML=livery.innerHTML
 $('finish7').onchange=()=>{livery.value=$('finish7').value;paint()}
 const builder=$('yard')
@@ -644,7 +651,12 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'})[location.hash]
+const galleryLinks={'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+window.addEventListener('hashchange',()=>{
+  const id=galleryLinks[location.hash]
+  if(id&&mode==='intro')gallery(id)
+})
+const exhibit=galleryLinks[location.hash]
 if(exhibit)gallery(exhibit)
 else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
