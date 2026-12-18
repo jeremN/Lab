@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 name=Path(bpy.data.filepath).stem.lower()
-assert name in ('rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue','soute','nourrice','noria')
+assert name in ('rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue','soute','nourrice','noria','spectre','prisme','fleche','essaim','drone')
 target=Path(__file__).resolve().parents[2]/'labs/sillage'/(name+'.bin')
 tmp=target.with_suffix('.tmp')
 plates=[]
@@ -79,7 +79,7 @@ with tmp.open('wb') as out:
         out.write(struct.pack('<bHH',part['armor'],len(vertices),len(tris)))
         for v in vertices:out.write(struct.pack('<3h3b2H',*v))
         for tri in tris:out.write(struct.pack('<3HB',*tri))
-assert sorted(plates)==[i for i in range(-6,7) if i]
+assert sorted(plates)==([] if name=='drone' else [i for i in range(-6,7) if i])
 tmp.replace(target)
 bpy.ops.object.select_all(action='DESELECT')
 uvs.hide_viewport=uvs.hide_render=True

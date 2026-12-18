@@ -1,10 +1,10 @@
-"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue|Soute|Nourrice|Noria."""
+"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue|Soute|Nourrice|Noria|Spectre|Prisme|Fleche|Essaim|Drone."""
 import sys,runpy
 from math import cos,sin,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 name=sys.argv[sys.argv.index('--')+1]
-span,radius={'Soute':(.57,.306),'Nourrice':(.56,.26),'Noria':(.42,.219),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
+span,radius={'Spectre':(.36,.245),'Prisme':(.31,.206),'Fleche':(.31,.188),'Essaim':(.68,.291),'Drone':(0,0),'Soute':(.57,.306),'Nourrice':(.56,.26),'Noria':(.42,.219),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
 tools=runpy.run_path(str(base/'sections.py'))
 bpy,sweep,axial,Vector=(tools[k] for k in ('bpy','sweep','axial','Vector'))
 deck=[(-1,.46),(-.64,1),(.64,1),(1,.46),(1,-.46),(.64,-1),(-.64,-1),(-1,-.46)]
@@ -30,7 +30,113 @@ def engine():
         for x in [-1.22,-.91]:rod('Bride',x,x+.044,span+r*.92,k*r*.41,.026,1)
 
 s=1
-if name=='Soute':
+def arc(label,x,y,r,w,h,a,b,c,id,steps=6):
+    rings=[]
+    for j in range(steps+1):
+        angle=a+(b-a)*j/steps
+        rings.append([Vector((x+u*w,y+(r+v*h)*cos(angle),(r+v*h)*sin(angle))) for u,v in deck])
+    sweep(label,rings,lambda j,i:c,bevel=.002,plate=id)
+
+if name=='Drone':
+    beam('Éclaireur',[(-1.04,0,0,.16,.099),(-.49,0,0,.318,.24),(.22,0,0,.352,.211),
+         (.938,0,0,.093,.092)],[0,4,2],b=0)
+    beam('Œil',[(.051,0,.15,.189,.082),(.36,0,.16,.141,.094),(.51,0,.114,.091,.044)],[0,9],b=0)
+    for s in [-1,1]:
+        beam('Ailette',[(-.97,.64,0,.069,.087),(-.429,.416,0,.318,.134),
+             (.322,.212,0,.098,.064)],[3,7],b=0)
+        rod('Pousseur',-1.071,-.424,.585,0,.142,1)
+        rod('Plasma',-1.101,-1.066,.585,0,.106,9)
+elif name in ('Spectre','Prisme','Fleche','Essaim'):
+    ring=name=='Spectre'
+    scope=name=='Prisme'
+    fast=name=='Fleche'
+    w=.21 if fast else .31 if scope or ring else .39
+    beam('Tronc de service',[(-1.384,0,0,w*.51,w*.56),(-1.165,0,0,w,w*.91),
+         (-.699,0,0,w*1.21,w),(-.272,0,0,w,w*.79),(.258,0,0,w*.65,w*.61),
+         (.963,0,0,w*.74,w*.58),(1.24,0,0,w*.55,w*.53)],[0,3,7,1,0,4],
+         tools['profile'],lambda j,i:(.021,6) if j==2 and i in (2,16) else None)
+    if ring:
+        beam('Laboratoire pressurisé',[(x,0,0,r,r) for x,r in [(.641,.202),(.774,.276),
+             (1.13,.293),(1.227,.265),(1.415,.201),(1.503,.111)]],[1,2,4,3,1],circle(20),
+             lambda j,i:(.026,8) if j==1 and i%3==0 else None)
+        rod('Palier magnétique',.052,.421,0,0,.263,7)
+        for j in range(12):
+            a=pi*j/6
+            tag=j+1 if j<6 else 5-j
+            arc('Module annulaire',.235,0,.721,.18,.124,a-.254,a+.254,3 if j%3 else 4,tag)
+            arc('Voûte',.235,0,.843,.137,.016,a-.211,a+.211,2,tag)
+            arc('Bande vitrée',.235,0,.862,.035,.008,a-.167,a+.167,9,tag)
+            if j%2==0:
+                arc('Rayon',.235,0,.437,.079,.219,a-.072,a+.072,1,tag,2)
+    elif scope:
+        beam('Télescope axial',[(x,0,0,r,r) for x,r in [(-.29,.19),(-.053,.284),(.142,.337),
+             (.562,.354),(.646,.382),(.912,.381),(1.004,.356)]],[0,3,2,7,3,0],circle(24),
+             lambda j,i:(.018,6) if j==4 and i%3==0 else None)
+        for j in range(12):
+            a=j*pi/6
+            tag=j+1 if j<6 else 5-j
+            arc('Pare-lumière',1.117,0,.314,.345,.033,a-.261,a+.261,2 if j%3 else 4,tag)
+            arc('Couronne',1.448,0,.314,.03,.044,a-.261,a+.261,7,tag)
+        rod('Miroir',1.238,1.254,0,0,.286,9)
+        rod('Occulteur',1.252,1.302,0,0,.083,0)
+    elif fast:
+        beam('Carénage effilé',[(-.586,0,.103,.219,.143),(-.072,0,.082,.256,.181),
+             (.63,0,.038,.193,.163),(1.432,0,0,.084,.084),(1.672,0,0,.018,.021)],[4,2,3,7],
+             slot=lambda j,i:(.018,6) if j==1 and i in (3,7) else None)
+    else:
+        beam('Château de commandement',[(-1.141,0,.212,.211,.144),(-.819,0,.339,.339,.211),
+             (-.323,0,.359,.312,.192),(.409,0,.181,.178,.107)],[0,3,1],
+             slot=lambda j,i:(.031,8) if j==1 and i in (3,7) else None)
+        beam('Étrave',[(.663,0,0,.213,.186),(1.028,0,0,.432,.318),
+             (1.291,0,0,.408,.241),(1.556,0,0,.207,.139)],[0,3,2])
+    tools['bridge'](-.571 if not fast else -.149,.519 if name=='Essaim' else .232 if fast else .282,.121 if fast else .184)
+    for s in [-1,1]:
+        engine()
+        beam('Poutre de liaison',[(-1.21,span*.57,0,.134,.101),(-.947,span*.74,0,span*.59,radius*.98),
+             (-.48,span*.82,0,span*.59,radius*.93),(-.221,span*.57,0,.124,.092)],[1,3,7],
+             slot=lambda j,i:(.023,6) if j==1 and i in (1,5) else None)
+        if ring or scope:
+            for z in [-.151,.151]:
+                rod('Caloporteur',-.917,-.078,.237,z,.026,5)
+                for x in [-.771,-.43,-.151]:rod('Joint',x,x+.059,.237,z,.034,1)
+            if scope:
+                transverse('Mât',[(.24,.092),(.465,.091),(.881,.051)],-.243,0,[1,7])
+                for j in range(4):
+                    x=-.608+j*.204
+                    beam('Capteur solaire',[(x-.093,.764,0,.271,.029),(x+.093,.764,0,.271,.029)],
+                         1,slot=lambda k,i:(.012,10) if i in (1,5) else None)
+                rod('Ligne de champ',-.711,.119,1.012,0,.028,5)
+            else:
+                beam('Blindage du réacteur',[(-1.336,.538,0,.062,.088),(-.989,.526,0,.144,.171),
+                     (-.438,.427,0,.151,.22),(-.17,.304,0,.098,.126)],[1,2,4])
+        elif fast:
+            rod('Longeron',-.881,.956,.191,-.047,.042,5)
+            transverse('Pivot',[(.127,.112),(.331,.109),(.401,.087)],.481,0,[1,4])
+            for j in range(6):
+                x=.478-j*.162
+                y=.349+.033*j
+                beam('Lame thermique',[(x-.079,y+.016,0,.091,.049),(x+.083,y-.017,0,.091,.049)],
+                     3 if j<5 else 4,slot=lambda k,i:(.014,6) if i in (1,5) else None,id=j+1)
+                rod('Canal',x-.09,x+.092,y,.043,.012,5,j+1)
+        else:
+            y=.636
+            beam('Support des barillets',[(-.918,.424,0,.151,.153),(-.624,.401,0,.226,.23),
+                 (.947,.336,0,.196,.179),(1.251,.246,0,.128,.116)],[1,0,7])
+            rod('Arbre de distribution',-.881,1.071,y,0,.098,7)
+            for j in range(3):
+                x=-.37+j*.528
+                rod('Soute de lancement',x-.231,x+.231,y,0,.254,0)
+                for h in [-1,1]:
+                    u=x+h*.229
+                    rod('Bague de roulement',u-.029,u+.029,y,0,.341,7)
+                    a=(0 if s==1 else pi)+h*.775
+                    tag=s*(2*j+(1 if h>0 else 2))
+                    arc('Volet rotatif',x,s*y,.292,.191,.031,a-.755,a+.755,4 if j==1 else 3,tag)
+                    arc('Guide lumineux',x,s*y,.326,.124,.009,a-.041,a+.041,9,tag,2)
+                rod('Piste',x-.169,x+.169,y+.254,0,.017,9)
+            beam('Déflecteur',[(.925,y,0,.196,.19),(1.051,y,0,.318,.298),
+                 (1.409,.34,0,.135,.159)],[1,3])
+elif name=='Soute':
     # Insulated central vessel enclosed by two external thrust rails.
     beam('Réservoir axial',[(x,0,0,r,r*.94) for x,r in [
         (-1.36,.127),(-1.25,.289),(-1.09,.427),(-.86,.493),(-.707,.511),
@@ -408,16 +514,17 @@ else:
         for j,(lo,hi,r,c) in enumerate([(.69,.904,.102,1),(.82,.923,.087,7),(.857,.94,.068,5),
                   (.915,.961,.084,0),(.956,.99,.103,4),(.988,1.003,.074,9)]):
             transverse('Coupleur',[(lo,r),(hi,r)],.054,0,[c],j+1)
-# Dock radiator hinges lie at X=-.65, Y=±.083, Z=-.405.
-s=1
-beam('Caisson de dissipation',[(-1.052,0,-.196,.07,.057),(-.983,0,-.269,.125,.095),
-    (-.837,0,-.28,.157,.098),(-.402,0,-.239,.156,.123),(-.216,0,-.155,.076,.056)],
-    [1,4,0,1],slot=lambda j,i:(.023,6) if j==2 and i==5 else None)
-for s in [-1,1]:
-    for x in [-.929,-.43]:
-        beam('Chape ventrale',[(x-.051,.083,-.341,.055,.061),(x,.083,-.362,.057,.071),
-             (x+.051,.083,-.341,.055,.061)],[7,1])
-        rod('Axe de radiateur',x-.089,x+.089,.083,-.405,.026,5)
+if name!='Drone':
+    # Dock radiator hinges lie at X=-.65, Y=±.083, Z=-.405.
+    s=1
+    beam('Caisson de dissipation',[(-1.052,0,-.196,.07,.057),(-.983,0,-.269,.125,.095),
+        (-.837,0,-.28,.157,.098),(-.402,0,-.239,.156,.123),(-.216,0,-.155,.076,.056)],
+        [1,4,0,1],slot=lambda j,i:(.023,6) if j==2 and i==5 else None)
+    for s in [-1,1]:
+        for x in [-.929,-.43]:
+            beam('Chape ventrale',[(x-.051,.083,-.341,.055,.061),(x,.083,-.362,.057,.071),
+                 (x+.051,.083,-.341,.055,.061)],[7,1])
+            rod('Axe de radiateur',x-.089,x+.089,.083,-.405,.026,5)
 bpy.context.preferences.filepaths.save_version=0
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':

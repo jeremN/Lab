@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     page.context.route(url+'**',serve)
     page.goto(url+'labs/sillage/index.html')
     page.tap('#gallery')
-    names=['Soute','Nourrice','Noria']
+    names=['Essaim','Spectre','Prisme','Flèche']
     options=page.locator('#previewKind optgroup:first-child option').all_text_contents()
     assert [s.split(' · ')[0] for s in options]==names,options
     for name in names+['Citadelle','Foudre','Épervier']:
@@ -36,6 +36,8 @@ with sync_playwright() as pw:
     assert page.inner_text('#callsign')=='Foudre'
     print('Galerie et changement de lien OK',flush=True)
     for name,label in [
+        ('spectre','Faire tourner l’anneau'),('prisme','Déployer le télescope'),
+        ('fleche','Ouvrir les radiateurs'),('essaim','Lancer les drones'),
         ('soute','Déployer les conduites'),('nourrice','Sortir les bras'),('noria','Présenter le fret'),
         ('basalte','Lancer les trépans'),('etau','Ouvrir les mors'),('elingue','Sortir les fourches'),
         ('citadelle','Ouvrir les baies'),('foudre','Essai de recul'),('epervier','Déployer les ailes'),
@@ -45,15 +47,17 @@ with sync_playwright() as pw:
         page.goto(url+'labs/sillage/index.html#'+('tanker' if name=='atlas' else name))
         key=name+'-1024'
         page.wait_for_selector(f'#dock[data-atlas="{key}"][data-relief="{key}"]')
-        assert [p for p in files if p.endswith('.bin')]==[name+'.bin'],files
+        assert sorted(p for p in files if p.endswith('.bin'))==(['drone.bin','essaim.bin'] if name=='essaim' else [name+'.bin']),files
         assert not any(p.endswith(('-2048.webp','-4096.webp')) for p in files)
         page.tap('#toolsToggle')
         assert page.inner_text('#salute')==label
         page.tap('#salute')
         page.wait_for_selector('#dock[data-batteries=active]')
+        if name=='essaim':page.wait_for_selector('#dock[data-drones]:not([data-drones="0"])')
         page.tap('#deploy')
         page.wait_for_selector('#deploy[data-position=open]')
         page.wait_for_selector('#dock[data-batteries=rest]')
+        assert page.get_attribute('#dock','data-drones')=='0'
         assert not errors,errors
         print(name, 'OK',flush=True)
     page.goto('about:blank')

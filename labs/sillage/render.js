@@ -1239,6 +1239,9 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     }
     bridge(-.44,.36,.19)
   }
+  if(kind==='drone'&&detail&&capitalModel(kind,yard,{vertex,vertices,indices,uv:[],shell,paint})){
+    return {points:new Float32Array(vertices),faces:new Uint32Array(indices),authored:kind}
+  }
   const fitting=fittings[kind]
   if((kind==='hangarship'||fitting)&&detail&&!heavy){
     const api={vertex,vertices,indices,uv:[],shell,paint}

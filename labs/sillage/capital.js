@@ -1,22 +1,25 @@
 // Shared optional Blender geometry. Load only the requested hull.
 import {fittings} from './flottille.js'
 const models=new Map(),pending=new Map()
-const files={hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
+const files={drone:'drone.bin',hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
 for(const [kind,f] of Object.entries(fittings))files[kind]=f.name+'.bin'
 export const capitalReady=kind=>models.has(kind)
 export function prepareCapital(kind,quality,refresh){
  if(!Object.hasOwn(files,kind)||quality==='eco'||models.has(kind))return
  if(!pending.has(kind)){
+  const drone=kind==='carrier'?prepareCapital('drone',quality):null
   const request=fetch(new URL(files[kind],import.meta.url)).then(async response=>{
    if(!response.ok)throw Error(files[kind]+' '+response.status)
-   models.set(kind,decodeCapital(await response.arrayBuffer()))
+   const parts=decodeCapital(await response.arrayBuffer(),kind==='drone'?0:12)
+   if(drone)await drone
+   models.set(kind,parts)
    return true
   }).catch(error=>{console.warn(error);return false}).finally(()=>pending.delete(kind))
   pending.set(kind,request)
  }
  return pending.get(kind).then(ready=>{if(ready)refresh?.()})
 }
-export function decodeCapital(buffer){
+export function decodeCapital(buffer,movingParts=12){
  const view=new DataView(buffer),parts=[]
  if(view.getUint32(0)!==0x53313232)throw Error('Version de coque inconnue')
  let offset=4
@@ -38,7 +41,7 @@ export function decodeCapital(buffer){
   }
   parts.push({id,faces})
  }
- if(parts.filter(p=>p.id).length!==12)throw Error('Blindage incomplet')
+ if(parts.filter(p=>p.id).length!==movingParts)throw Error('Blindage incomplet')
  return parts
 }
 export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
@@ -66,7 +69,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   }
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
- if(kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor
+ if(kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor
  // Rings follow the actual cylinder axis so the clevis, ram and sleeve
  // always meet, including the inclined runs behind the saddle.
  function ram(a,b,r,profile,n=8){

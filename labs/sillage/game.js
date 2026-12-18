@@ -211,7 +211,10 @@ try{
 }catch{}
 function requestModel(kind){
   prepareCapital(kind,graphics.value,()=>{
-    if(kind===hull.value)displayHull=null
+    if(kind===hull.value){
+      displayHull=null
+      if(kind==='carrier')droneHull=ship(hue,false,graphics.value!=='eco','drone')
+    }
     if(viewer&&kind===$('previewKind').value)filmMesh=null
     redraw=true
   })
@@ -222,7 +225,7 @@ function paint(event){
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
   hero=ship(hue,false,false,hull.value,false,livery.value,finishes[hull.value])
-  droneHull=['flagship','carrier','hangarship'].includes(hull.value)?ship(hue,false,false,'drone'):null
+  droneHull=['flagship','carrier','hangarship'].includes(hull.value)?ship(hue,false,hull.value==='carrier'&&graphics.value!=='eco','drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
 paint(false);$('paint').onchange=livery.onchange=paint
@@ -599,7 +602,8 @@ function galleryGroup(label,ids){
  $('previewKind').append(group)
  return group
 }
-galleryGroup('Nouveautés 13.5',['cistern','tender','supply'])
+galleryGroup('Nouveautés 13.7 et 13.6',['carrier','lab','survey','courier'])
+galleryGroup('Série 13.5',['cistern','tender','supply'])
 galleryGroup('Série 13.4',['miner','salvager','fork'])
 galleryGroup('Série 13.3',['flagship','destroyer','corvette'])
 const other=galleryGroup('Autres coques',[...remaining.keys()])
@@ -658,7 +662,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const galleryLinks={'#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)

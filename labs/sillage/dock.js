@@ -45,7 +45,7 @@ function createDock(T){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let active=!reduced.matches,mode=0,lock=0,moored=false,length=80,timer
  const elapsed={value:0},hatch={value:0}
- let brood
+ let brood,swarm
  $('activity').setAttribute('aria-pressed',String(active))
  body.rotation.x=-Math.PI/2
  // A soft glow for the engine inserts. Depth testing hides the bloom
@@ -308,6 +308,8 @@ function createDock(T){
   $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
   $('salute').textContent=data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
+  if(swarm)swarm.visible=false
+  canvas.dataset.drones='0'
   brood?.(0,0);canvas.dataset.larvae='0'
   const organic=kind==='hive',special=organic||kind==='halo'
   $('heal').hidden=!organic;healing=-1
@@ -407,6 +409,31 @@ function createDock(T){
    hatch.value=opened
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
    if(brood)canvas.dataset.larvae=String(brood(cycle,opened))
+  }
+  if(source.authored==='carrier'){
+   if(opened&&!swarm){
+    const drone=geometry(ship([255,146,62],false,true,'drone'))
+    const finish=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.36})
+    swarm=new T.Group()
+    for(let i=0;i<8;i++)swarm.add(new T.Mesh(drone,finish))
+    body.add(swarm)
+   }
+   let count=0
+   if(swarm){
+    swarm.visible=opened>0
+    swarm.children.forEach((unit,i)=>{
+     const side=i%2?1:-1,pair=Math.floor(i/2)
+     const t=(cycle-.63-pair*.19)/1.52
+     unit.visible=opened>0&&t>0&&t<1
+     if(!unit.visible)return
+     count++
+     const arc=Math.sin(t*Math.PI)
+     unit.position.set(-.37+.528*(pair%3)+.36*arc,side*(.91+.51*arc),arc*(.24+.12*pair))
+     unit.rotation.set(side*t*.6,-.31*arc,side*Math.PI*(.5-t))
+     unit.scale.setScalar(.102)
+    })
+   }
+   canvas.dataset.drones=String(count)
   }
   const travel=source.authored==='destroyer'?Math.max(recoil(cycle-.35),recoil(cycle-1.42),recoil(cycle-2.49)):opened
   const moved=source.rig?.fitting?operate(source,travel,cycle):

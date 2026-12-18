@@ -1,6 +1,10 @@
 // Pivots and travel limits correspond to models/sillage/flottille.py.
 // Local X points forward and the sign of Y selects the side.
 export const fittings={
+ lab:{name:'spectre',label:'Faire tourner l’anneau',span:.36,radius:.2},
+ survey:{name:'prisme',label:'Déployer le télescope',span:.31,radius:.17,anchor:[-1.04,.31,.234]},
+ courier:{name:'fleche',label:'Ouvrir les radiateurs',span:.31,radius:.152,anchor:[-1.04,.31,.221],pivot:[.481,.349],sweep:-1.07},
+ carrier:{name:'essaim',label:'Lancer les drones',span:.68,radius:.232},
  cistern:{name:'soute',label:'Déployer les conduites',span:.57,radius:.24,pivot:[-.461,.694],sweep:.93},
  tender:{name:'nourrice',label:'Sortir les bras',span:.56,radius:.214},
  supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
@@ -18,12 +22,30 @@ export const fittings={
 export function operate({points,rig},amount,time=0){
  if(!rig?.fitting)return false
  const t=Math.round(120*Math.max(-1,Math.min(1,amount)))/120
- const spin=rig.fitting===fittings.miner&&t?Math.round(time*60)/60:0
+ const spin=(rig.fitting===fittings.miner||rig.fitting===fittings.lab)&&t?Math.round(time*60)/60:0
  if(t===(rig.travel||0)&&spin===(rig.spin||0))return false
  rig.spin=spin
  const {fitting,sections,offset}=rig
  const base=rig.rest??=points.slice(offset)
  for(const {start,end,side,id} of sections){
+  if(fitting===fittings.lab||fitting===fittings.carrier){
+   const lab=fitting===fittings.lab
+   const axis=lab?0:side*.636
+   const angle=lab?(spin||t)*Math.PI*2/3.4:t*(Math.abs(id)%2?1:-1)*1.45
+   const c=Math.cos(angle),s=Math.sin(angle)
+   for(let i=start*10;i<end*10;i+=10){
+    const j=i-offset,y=base[j+1]-axis,z=base[j+2]
+    points[i+1]=t?axis+c*y-s*z:base[j+1]
+    points[i+2]=s*y+c*z
+    points[i+4]=c*base[j+4]-s*base[j+5]
+    points[i+5]=s*base[j+4]+c*base[j+5]
+   }
+   continue
+  }
+  if(fitting===fittings.survey){
+   for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+.195*t
+   continue
+  }
   if(fitting===fittings.miner){
    const axis=side*fitting.span,c=Math.cos(spin*5),s=side*Math.sin(spin*5)
    for(let i=start*10;i<end*10;i+=10){
@@ -95,7 +117,10 @@ export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
   return rocks.some(o=>o!==moon&&!o.fragment&&(o.x-p.x)*x+(o.y-p.y)*y>0&&
    Math.hypot(o.x-p.x,o.y-p.y)<o.r+2.6)?1:0
  }
- if(kind==='flagship')return drones.some(d=>d.age<1.1||d.age>3.9)?1:0
+ if(kind==='lab')return 1
+ if(kind==='survey')return route?.scan||route?.hold?1:Math.max(0,1-Math.abs(p.thrust??p.main??0)*2)
+ if(kind==='courier')return Math.min(1,Math.max(p.radiator||0,Math.abs(p.thrust??p.main??0)))
+ if(kind==='flagship'||kind==='carrier')return drones.some(d=>d.age<1.1||d.age>3.9)?1:0
  if(kind==='destroyer')return recoil(time-(p.firedAt??-1))
  if(kind==='corvette')return Math.min(1,Math.abs(p.thrust??p.main??0))
  if(kind==='frigate'){

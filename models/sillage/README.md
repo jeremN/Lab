@@ -126,3 +126,21 @@ python models/sillage/bake.py soute nourrice noria
 node --test tests/flottille.test.mjs
 python tests/flottille.py
 ```
+
+### Exploration et porte-drones · 13.6 et 13.7
+
+[Spectre.blend](Spectre.blend) · [Prisme.blend](Prisme.blend) · [Fleche.blend](Fleche.blend) · [Essaim.blend](Essaim.blend) · [Drone.blend](Drone.blend)
+
+Spectre utilise les douze groupes mobiles pour les secteurs de son anneau. Prisme déploie les douze segments du pare-lumière le long de X. Les panneaux de Flèche pivotent autour de Z en X = 0,481 et Y = ±0,349. Les volets des six baies d’Essaim tournent par paires autour des axes longitudinaux à Y = ±0,636. Les huit drones partagent un maillage rigide sans groupe mobile. Les couleurs de matériau du drone sont intégrées à la géométrie pour éviter de charger une texture supplémentaire.
+
+Pour régénérer les sources Blender en écrasant les retouches manuelles, puis produire les fichiers du jeu, lancer depuis la racine du dépôt
+
+```sh
+for name in Spectre Prisme Fleche Essaim Drone
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/flottille.py -- "$name"
+done
+python models/sillage/bake.py spectre prisme fleche essaim
+node --test tests/flottille.test.mjs
+python tests/flottille.py
+```

@@ -1,9 +1,13 @@
-# Sillage 13.5 · Soute, Nourrice et Noria
+# Sillage 13.7 · Essaim et les vaisseaux d’exploration
 
 Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
 
 | Coque | Commande | Triangles | En vol détaillé |
 | --- | --- | ---: | --- |
+| [Essaim](index.html#essaim) | Lancer les drones | 17 828 | Six baies rotatives s’ouvrent au départ et au retour des huit drones. |
+| [Spectre](index.html#spectre) | Faire tourner l’anneau | 22 300 | Les douze modules du laboratoire tournent autour de la quille. |
+| [Prisme](index.html#prisme) | Déployer le télescope | 21 744 | Le pare-lumière avance pendant les relevés et à faible poussée. |
+| [Flèche](index.html#fleche) | Ouvrir les radiateurs | 21 539 | Les deux panneaux s’écartent avec la poussée et la demande de refroidissement. |
 | [Soute](index.html#soute) | Déployer les conduites | 16 304 | Les conduites latérales pivotent autour des collecteurs. |
 | [Nourrice](index.html#nourrice) | Sortir les bras | 18 880 | Quatre bras télescopiques présentent leurs raccords. |
 | [Noria](index.html#noria) | Présenter le fret | 21 358 | Six conteneurs coulissent par paires, de la poupe vers la proue. |
@@ -17,7 +21,11 @@ Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. 
 | [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
 
-Sur Soute, Nourrice et Noria, les équipements se déploient à faible vitesse à proximité du cargo ou du quai. Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des douze mécanismes en vol.
+Sur Soute, Nourrice et Noria, les équipements se déploient à faible vitesse à proximité du cargo ou du quai. Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des seize mécanismes en vol.
+
+Les 21 coques de la galerie ont un modèle Blender. Les modèles légers restent disponibles en mode Économie. Pour essayer Essaim en vol libre, choisis le porte-drones, lance les drones avec **E** ou **Drones**, puis utilise la même commande dès que **Rappel** apparaît.
+
+[Essaim en galerie](essaim-137.webp) · [Drones en vol](essaim-vol-137.webp) · [Spectre en jeu](spectre-137.webp) · [Prisme en jeu](prisme-137.webp) · [Flèche en jeu](fleche-137.webp)
 
 [Soute en jeu](soute-135.webp) · [Nourrice en jeu](nourrice-135.webp) · [Noria en jeu](noria-135.webp)
 

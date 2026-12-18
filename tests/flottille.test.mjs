@@ -7,13 +7,17 @@ import {ship} from '../labs/sillage/render.js'
 import {fittings,operate,flightPose} from '../labs/sillage/flottille.js'
 import {fracture} from '../labs/sillage/fracture.js'
 
-for(const [kind,fitting] of Object.entries(fittings)){
- test(fitting.name+' · géométrie, articulations et cartes de surface',async()=>{
+async function loadShip(kind){
   const fetch=globalThis.fetch
   try{
    globalThis.fetch=async url=>new Response(await readFile(url))
    await prepareCapital(kind,'high')
   }finally{globalThis.fetch=fetch}
+}
+
+for(const [kind,fitting] of Object.entries(fittings)){
+ test(fitting.name+' · géométrie, articulations et cartes de surface',async()=>{
+  await loadShip(kind)
   const mesh=ship([212,127,81],false,true,kind,true)
   const {rig,points,faces}=mesh,initial=points.slice()
   assert.equal(mesh.authored,kind)
@@ -36,7 +40,14 @@ for(const [kind,fitting] of Object.entries(fittings)){
     const travel=kind==='supply'||(Math.abs(id)-1)%3===0?.2:.4
     assert.ok(Math.abs((points[k+1]-initial[k+1])*side-travel)<1e-6)
    }
-   if(kind==='corvette'||kind==='salvager'||kind==='cistern'){
+   if(kind==='lab'||kind==='carrier'){
+    const axis=kind==='lab'?0:side*.636
+    const radius=a=>Math.hypot(a[k+1]-axis,a[k+2])
+    assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
+    assert.equal(points[k],initial[k])
+   }
+   if(kind==='survey')assert.ok(Math.abs(points[k]-initial[k]-.195)<1e-6)
+   if(kind==='corvette'||kind==='salvager'||kind==='cistern'||kind==='courier'){
     const [x,y]=fitting.pivot
     const radius=a=>Math.hypot(a[k]-x,a[k+1]-side*y)
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
@@ -138,4 +149,23 @@ test('Basalte · la progression du forage commande les trépans sur un filon',as
   assert.equal(flightPose('miner',p,route,0),expected)
  }
  assert.equal(plan.cargo,1)
+})
+
+test('Essaim · drone Blender partagé et fermeture après rappel',async()=>{
+ await loadShip('carrier')
+ const drone=ship([255,136,54],false,true,'drone')
+ assert.equal(drone.authored,'drone')
+ assert.ok(drone.faces.length>0&&drone.faces.length<3000)
+ assert.ok(drone.faces.every(i=>i<drone.points.length/10))
+ assert.ok(drone.points.every(Number.isFinite))
+ assert.equal(ship([255,136,54],false,false,'drone').authored,undefined)
+ for(const [age,open] of [[.1,1],[2,0],[4.2,1]]){
+  assert.equal(flightPose('carrier',{},null,0,[{age}]),open)
+ }
+})
+test('Observation et dissipation thermique',()=>{
+ assert.equal(flightPose('survey',{thrust:1},null,0),0)
+ assert.equal(flightPose('survey',{thrust:1},{scan:true},0),1)
+ assert.equal(flightPose('courier',{thrust:.1,radiator:.74},null,0),.74)
+ assert.equal(flightPose('lab',{},null,2),1)
 })
