@@ -1,3 +1,4 @@
+import {fittings} from './flottille.js'
 const names={hangarship:'alveole',halo:'halo',dread:'zenith',cruiser:'rempart',hive:'chrysalide'}
 export function atlasSize(kind,quality,mobile){
  if(quality==='film'&&!mobile&&kind!=='hive')return 4096
@@ -12,7 +13,7 @@ export function plating(T,uniform,relief,canvas,request){
  let selected,generation=0
  const loader=new T.TextureLoader()
  return (kind,size)=>{
-  const name=names[kind],key=name&&name+'-'+size
+  const name=fittings[kind]?.name||names[kind],key=name&&name+'-'+size
   if(key===selected)return
   selected=key
   const token=++generation

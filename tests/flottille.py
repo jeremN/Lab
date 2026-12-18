@@ -1,0 +1,49 @@
+"""Direct links, mobile texture budget and reversible gallery controls."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+url = 'http://localhost/'
+files = []
+errors = []
+def serve(route):
+    path = root / route.request.url.removeprefix(url).split('?')[0]
+    files.append(path.name)
+    if path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404)
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'),
+            args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
+    page.context.route(url+'**',serve)
+    for name,label in [('atlas','Sortir les raccords'),('cabestan','Manœuvrer les pinces'),('vigie','Balayage optique')]:
+        page.goto('about:blank')
+        files.clear()
+        page.goto(url+'labs/sillage/index.html#'+('tanker' if name=='atlas' else name))
+        key=name+'-1024'
+        page.wait_for_selector(f'#dock[data-atlas="{key}"][data-relief="{key}"]')
+        assert [p for p in files if p.endswith('.bin')]==[name+'.bin'],files
+        assert not any(p.endswith(('-2048.webp','-4096.webp')) for p in files)
+        page.tap('#toolsToggle')
+        assert page.inner_text('#salute')==label
+        page.tap('#salute')
+        page.wait_for_selector('#dock[data-batteries=active]')
+        page.tap('#deploy')
+        page.wait_for_selector('#deploy[data-position=open]')
+        page.wait_for_selector('#dock[data-batteries=rest]')
+        assert not errors,errors
+        print(name, 'OK',flush=True)
+    page.goto('about:blank')
+    page.add_init_script("localStorage.setItem('sillage-graphics','eco')")
+    files.clear()
+    page.goto(url+'labs/sillage/index.html#vigie')
+    page.wait_for_selector('#dock[data-model=procedural]')
+    assert 'vigie.bin' not in files
+    assert not errors,errors
+    browser.close()

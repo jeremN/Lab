@@ -1,3 +1,4 @@
+import {fittings} from './flottille.js'
 import {carrier} from './habitat.js'
 import {batteries} from './batteries.js'
 import {capitalModel} from './capital.js'
@@ -1238,13 +1239,17 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     }
     bridge(-.44,.36,.19)
   }
-  if(kind==='hangarship'&&detail){
+  const fitting=fittings[kind]
+  if((kind==='hangarship'||fitting)&&detail&&!heavy){
     const api={vertex,vertices,indices,uv:[],shell,paint}
-    const bays=capitalModel(kind,yard,api)
-    if(bays){
-      for(const s of [-1,1])drive(s*.76,.253)
+    const sections=capitalModel(kind,yard,api)
+    if(sections){
+      for(const s of [-1,1])drive(s*(fitting?.span??.76),fitting?.radius??.253)
       const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive})
-      rig.bays=bays;rig.offset=bays[0].start*10
+      rig.cassetteOffset=rig.offset
+      rig.offset=sections[0].start*10
+      if(fitting)Object.assign(rig,{fitting,sections})
+      else rig.bays=sections
       const points=new Float32Array(vertices),faces=new Uint32Array(indices)
       occlusion(points,faces)
       return {points,faces,authored:kind,rig,uv:new Float32Array(api.uv)}

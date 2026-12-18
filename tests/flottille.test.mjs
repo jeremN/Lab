@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {prepareCapital} from '../labs/sillage/capital.js'
+import {articulate} from '../labs/sillage/mechanics.js'
+import {ship} from '../labs/sillage/render.js'
+import {fittings,operate,flightPose} from '../labs/sillage/flottille.js'
+import {fracture} from '../labs/sillage/fracture.js'
+
+for(const [kind,fitting] of Object.entries(fittings)){
+ test(fitting.name+' · géométrie, articulations et cartes de surface',async()=>{
+  const fetch=globalThis.fetch
+  try{
+   globalThis.fetch=async url=>new Response(await readFile(url))
+   await prepareCapital(kind,'high')
+  }finally{globalThis.fetch=fetch}
+  const mesh=ship([212,127,81],false,true,kind,true)
+  const {rig,points,faces}=mesh,initial=points.slice()
+  assert.equal(mesh.authored,kind)
+  assert.equal(mesh.uv.length,rig.sections.at(-1).end*2)
+  assert.ok(mesh.uv.every(x=>x>=0&&x<=1))
+  assert.ok(faces.every(i=>i<points.length/10))
+  assert.equal(ship([212,127,81],false,false,kind).authored,undefined)
+  assert.deepEqual(new Set(rig.sections.map(q=>q.id)),new Set([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]))
+  assert.ok(operate(mesh,1))
+  assert.ok(points.every(Number.isFinite))
+  const moved=points.slice(rig.offset,rig.cassetteOffset)
+  assert.equal(operate(mesh,1),false)
+  for(const {start,side} of rig.sections){
+   const k=start*10
+   assert.ok(Math.hypot(points[k]-initial[k],points[k+1]-initial[k+1])>.01)
+   if(kind==='tanker')assert.ok((points[k+1]-initial[k+1])*side>0)
+   assert.ok(Math.abs(Math.hypot(...points.slice(k+3,k+6))-Math.hypot(...initial.slice(k+3,k+6)))<.00001)
+  }
+  articulate(mesh,.75);articulate(mesh,0)
+  assert.deepEqual(points.slice(rig.offset,rig.cassetteOffset),moved)
+  operate(mesh,.29);operate(mesh,0)
+  assert.deepEqual(points,initial)
+  for(const side of [-1,1])assert.ok(fracture(mesh,{type:'engine',side}).debris.faces.length)
+  for(const size of [1024,2048,4096])for(const map of ['','relief-']){
+   const file=new URL('../labs/sillage/'+fitting.name+'-'+map+size+'.webp',import.meta.url)
+   const data=await readFile(file)
+   assert.equal(data.toString('ascii',8,12),'WEBP')
+   assert.equal(data.readUInt16LE(26)&16383,size)
+   assert.equal(data.readUInt16LE(28)&16383,size)
+  }
+ })
+}
+test('Approche, prise de fret, vitesse de transfert et veille optique',()=>{
+ const p={x:0,y:0,a:0},r={next:{x:1,y:0,freight:true},hold:0,relative:0}
+ assert.equal(flightPose('hauler',p,r,0),1)
+ r.hold=.5
+ assert.equal(flightPose('hauler',p,r,0),0)
+ assert.equal(flightPose('tanker',p,r,0),0)
+ r.next.port=true
+ assert.equal(flightPose('tanker',p,r,0),1)
+ r.relative=6
+ assert.equal(flightPose('tanker',p,r,0),0)
+ assert.ok(flightPose('frigate',{...p,fireBearing:1},null,0)>.7)
+})

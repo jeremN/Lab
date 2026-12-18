@@ -1,3 +1,4 @@
+import {operate} from './flottille.js'
 import {ship} from './render.js'
 import {broodDisplay,openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
@@ -297,15 +298,15 @@ function createDock(T){
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
  }
- let openBay=location.hash==='#inspection'
+ let openBay=location.hash==='#inspection',shownKind
  const tech=inspection(T,body,canvas,request)
  canvas.addEventListener('pointerup',e=>{if(visible)tech.tap(e,camera,mesh)})
  function put(data,kind){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays
-  $('salute').textContent=data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries'
+  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
+  $('salute').textContent=data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
   brood?.(0,0);canvas.dataset.larvae='0'
   const organic=kind==='hive',special=organic||kind==='halo'
@@ -326,7 +327,11 @@ function createDock(T){
   wings=[]
   const geo=geometry(data)
   mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;body.add(mesh)
-  tech.close();tech.mount(mesh,kind)
+  const keepPanel=tech.open&&shownKind===kind
+  const slot=Number($('slot').value)
+  if(!keepPanel)tech.close()
+  tech.mount(mesh,kind);shownKind=kind
+  if(keepPanel)tech.select(slot)
   if(special)return
   if(openBay){tech.select(0);openBay=false}
   // Two articulated radiator leaves swing away from the ventral service spine.
@@ -403,7 +408,8 @@ function createDock(T){
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
    if(brood)canvas.dataset.larvae=String(brood(cycle,opened))
   }
-  const moved=source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
+  const moved=source.rig?.fitting?operate(source,opened):
+    source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
   })

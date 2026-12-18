@@ -1,4 +1,18 @@
-# Sillage 13.1 · Halo et Alvéole
+# Sillage 13.2 · Cabestan, Vigie et Atlas
+
+Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
+
+| Coque | Commande | Triangles | En vol détaillé |
+| --- | --- | ---: | --- |
+| [Cabestan](index.html#cabestan) | Manœuvrer les pinces | 19 580 | Les mors s’écartent à l’approche du cargo ou du quai et se referment pendant la prise. |
+| [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
+| [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
+
+Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des trois mécanismes en vol.
+
+[Cabestan en jeu](cabestan-132.webp) · [Vigie en jeu](vigie-132.webp) · [Atlas en jeu](atlas-132.webp) · [Sources Blender](../../models/sillage/README.md)
+
+## Halo
 
 [Observer Halo](index.html#halo) · [Rempart](index.html#rempart) · [Zénith](index.html#zenith) · [Chrysalide](index.html#ruche)
 

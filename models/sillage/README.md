@@ -54,3 +54,21 @@ python models/sillage/bake.py alveole
 ```
 
 Le générateur reconstruit Alveole.blend. Les douze pièces mobiles portent les indices signés 1 à 6 dans la propriété `armor`. Le moteur fait coulisser les obturateurs par paires dans le pont inférieur et ajoute séparément les moteurs et les radiateurs.
+
+### Cabestan, Vigie et Atlas · 13.2
+
+Ces commandes reconstruisent les trois fichiers Blender depuis les sections paramétriques et remplacent les retouches manuelles. Pour préserver ces retouches, ouvrir le fichier modifié et utiliser uniquement `export.py` puis `bake.py`.
+
+```sh
+for name in Cabestan Vigie Atlas
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/flottille.py -- "$name"
+done
+python models/sillage/bake.py cabestan vigie atlas
+node --test tests/flottille.test.mjs
+python tests/flottille.py
+```
+
+[Cabestan.blend](Cabestan.blend) · [Vigie.blend](Vigie.blend) · [Atlas.blend](Atlas.blend)
+
+La propriété signée `armor` numérote les six pièces de chaque côté. Cabestan fait pivoter ses mors autour des axes à X = 1,25. Vigie oriente les optiques autour de X = −0,44. Les trois derniers éléments de chaque raccord d’Atlas restent solidaires de la dernière douille. Les courses et les pivots correspondants sont définis dans `labs/sillage/flottille.js`. Les radiateurs et les tuyères sont ajoutés par le moteur.

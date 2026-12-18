@@ -1,3 +1,4 @@
+import {operate,flightPose} from './flottille.js'
 import {aimBatteries} from './batteries.js'
 import {spinHabitat} from './habitat.js'
 import {prepareCapital} from './capital.js'
@@ -209,10 +210,14 @@ try{
  if(style&&[...$('paint').options].some(o=>o.value===style.color))$('paint').value=style.color
 }catch{}
 function requestModel(kind){
-  prepareCapital(kind,graphics.value,()=>{filmMesh=displayHull=null;redraw=true})
+  prepareCapital(kind,graphics.value,()=>{
+    if(kind===hull.value)displayHull=null
+    if(viewer&&kind===$('previewKind').value)filmMesh=null
+    redraw=true
+  })
 }
-function paint(){
-  requestModel(viewer?$('previewKind').value:hull.value)
+function paint(event){
+  if(event!==false)requestModel(viewer?$('previewKind').value:hull.value)
   redraw=true;blue=$('paint').value
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
@@ -220,7 +225,7 @@ function paint(){
   droneHull=['flagship','carrier','hangarship'].includes(hull.value)?ship(hue,false,false,'drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
-paint();$('paint').onchange=livery.onchange=paint
+paint(false);$('paint').onchange=livery.onchange=paint
 $('swap').onclick=()=>{inspectRival=!inspectRival;redraw=true}
 $('magnify').onclick=()=>{zoom=zoom===1?1.42:1;redraw=true}
 function tone(freq,duration){
@@ -497,6 +502,7 @@ function clear(){
 function screen(next){
   mode=next;clear();redraw=true
   const run=mode==='run',paused=mode==='pause'
+  if(run)requestModel(hull.value)
   document.body.classList.toggle('travelling',!!trip)
   $('radio').hidden=true
   $('wingOrders').hidden=!run||!world.front
@@ -578,6 +584,7 @@ screen('intro')
 for(const button of $("expedition").children)button.disabled=false
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
+  if(!$('settings').hidden)requestModel(hull.value)
   sizeScene()
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
@@ -604,7 +611,7 @@ $('closeup').onclick=()=>{
   filmZoom=!filmZoom;redraw=true
   $('closeup').textContent=filmZoom?'Zoom −':'Zoom +'
 }
-function preview(show){
+function preview(show,id=hull.value){
   viewer=show;redraw=true;turn=null
   $('viewer').hidden=!show;$('panel').hidden=show
   $('pause').hidden=show||mode==='intro'||mode==='end'||hangar
@@ -612,7 +619,7 @@ function preview(show){
   $('tips').hidden=show||touch
   if(show){
     $('finish7').value=livery.value
-    $('previewKind').value=hull.value
+    $('previewKind').value=id
     $('previewKind').onchange()
   }else if(mode==='intro'&&catalog[$('previewKind').value]&&hull.value!==$('previewKind').value){
     hull.value=$('previewKind').value
@@ -632,14 +639,12 @@ function preview(show){
 $('cinema').onclick=()=>preview(true)
 $('back').onclick=()=>preview(false)
 function gallery(id){
-  if($('settings').hidden)$('setup').click()
-  preview(true)
-  $('previewKind').value=id
-  $('previewKind').onchange()
+  if($('settings').hidden){$('settings').hidden=false;$('setup').textContent='Fermer';sizeScene()}
+  preview(true,id)
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship'})[location.hash]
+const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'})[location.hash]
 if(exhibit)gallery(exhibit)
 else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
@@ -1579,6 +1584,12 @@ function render(dt){
       const prev=p.coolantPose||0
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
       articulate(hullMesh,p.coolantPose||0)
+      if(hullMesh.rig?.fitting){
+        const target=flightPose(hullMesh.authored,p,world.route,world.time)
+        const from=p.fittingPose||0
+        if(!photo&&mode==='run')p.fittingPose=reducedMotion.matches?0:from+Math.sign(target-from)*Math.min(dt*1.6,Math.abs(target-from))
+        operate(hullMesh,p.fittingPose||0)
+      }
       if(hullMesh.rig?.bays){
         const open=world.drones.some(d=>d.age<1.2||d.age>3.9)
         const from=p.bayPose||0
