@@ -72,3 +72,21 @@ python tests/flottille.py
 [Cabestan.blend](Cabestan.blend) · [Vigie.blend](Vigie.blend) · [Atlas.blend](Atlas.blend)
 
 La propriété signée `armor` numérote les six pièces de chaque côté. Cabestan fait pivoter ses mors autour des axes à X = 1,25. Vigie oriente les optiques autour de X = −0,44. Les trois derniers éléments de chaque raccord d’Atlas restent solidaires de la dernière douille. Les courses et les pivots correspondants sont définis dans `labs/sillage/flottille.js`. Les radiateurs et les tuyères sont ajoutés par le moteur.
+
+### Citadelle, Foudre et Épervier · 13.3
+
+[Citadelle.blend](Citadelle.blend) · [Foudre.blend](Foudre.blend) · [Epervier.blend](Epervier.blend)
+
+La propriété `armor` numérote les pièces par bord. Sur Citadelle, les numéros impairs identifient les portes hautes et les pairs les portes basses. Sur Foudre, les six pièces de chaque canon reculent ensemble le long de X. Les ailes d’Épervier pivotent autour de Z en X = −0,293 et Y = ±0,604.
+
+Pour régénérer les sources Blender et les ressources du jeu, en écrasant les retouches manuelles, lancer depuis la racine du dépôt
+
+```sh
+for name in Citadelle Foudre Epervier
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/flottille.py -- "$name"
+done
+python models/sillage/bake.py citadelle foudre epervier
+node --test tests/flottille.test.mjs
+python tests/flottille.py
+```

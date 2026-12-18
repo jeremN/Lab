@@ -26,9 +26,16 @@ for(const [kind,fitting] of Object.entries(fittings)){
   assert.ok(points.every(Number.isFinite))
   const moved=points.slice(rig.offset,rig.cassetteOffset)
   assert.equal(operate(mesh,1),false)
-  for(const {start,side} of rig.sections){
+  for(const {start,side,id} of rig.sections){
    const k=start*10
    assert.ok(Math.hypot(points[k]-initial[k],points[k+1]-initial[k+1])>.01)
+   if(kind==='flagship')assert.ok((points[k+2]-initial[k+2])*(id%2?1:-1)>.14)
+   if(kind==='destroyer')assert.ok(Math.abs(points[k]-initial[k]+.163)<1e-6)
+   if(kind==='corvette'){
+    const [x,y]=fitting.pivot
+    const radius=a=>Math.hypot(a[k]-x,a[k+1]-side*y)
+    assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
+   }
    if(kind==='tanker')assert.ok((points[k+1]-initial[k+1])*side>0)
    assert.ok(Math.abs(Math.hypot(...points.slice(k+3,k+6))-Math.hypot(...initial.slice(k+3,k+6)))<.00001)
   }
@@ -57,4 +64,24 @@ test('Approche, prise de fret, vitesse de transfert et veille optique',()=>{
  r.relative=6
  assert.equal(flightPose('tanker',p,r,0),0)
  assert.ok(flightPose('frigate',{...p,fireBearing:1},null,0)>.7)
+})
+
+test('Citadelle · les panneaux suivent le départ et le rappel des drones',()=>{
+ const pose=ages=>flightPose('flagship',{},null,0,ages.map(age=>({age})))
+ assert.equal(pose([]),0)
+ assert.equal(pose([0,-.3]),1)
+ assert.equal(pose([2,2.4]),0)
+ assert.equal(pose([3.8,4.2]),1)
+})
+test('Foudre · recul bref et retour sans dépassement',()=>{
+ const pose=time=>flightPose('destroyer',{firedAt:2},null,time)
+ assert.equal(pose(1.9),0)
+ assert.ok(pose(2.06)>.99)
+ assert.ok(pose(2.08)>pose(2.21))
+ assert.equal(pose(2.5),0)
+})
+test('Épervier · débattement borné au changement de poussée',()=>{
+ assert.equal(flightPose('corvette',{},null,0),0)
+ assert.equal(flightPose('corvette',{thrust:.5},null,0),.5)
+ assert.equal(flightPose('corvette',{main:-1.6},null,0),1)
 })

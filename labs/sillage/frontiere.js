@@ -1,3 +1,4 @@
+import {operate,flightPose} from './flottille.js'
 import {aimBatteries} from './batteries.js'
 import {prepareCapital} from './capital.js'
 import {spinHabitat} from './habitat.js'
@@ -30,6 +31,7 @@ const traffic=ship([241,178,65],false,false,'supply'),station=ship([120,216,255]
 const additions=['shipWorks','battery','refinery'].map(id=>ship([248,165,23],false,false,id))
 const opponent=ship([255,90,35],false,false,'corvette')
 let halo,civilians,shards,hero,rival,capital,tracking=false,replay=null,records=[],dock=-1
+const reduceFittings=matchMedia('(prefers-reduced-motion: reduce)')
 const orbit=state.orbit
 let savedAt=0
 function snapshot(){
@@ -214,6 +216,7 @@ function ring(x,y,radius,c){
 function flight(g,hero,rival){
  const {p,enemy:e,time:t}=g
  const bearing=Math.atan2(e.y-p.y,e.x-p.x)-p.a
+ if(hero.rig?.fitting&&!reduceFittings.matches)operate(hero,flightPose(hero.authored||kind,p,null,t))
  aimBatteries(hero,()=>({bearing:p.jam?0:bearing,age:t-(p.firedAt??-1)}))
  $('score').textContent='Coque '+p.hp+' · Rival '+e.hp+' · '+Math.ceil(90-t)+' s'
  $('signal').textContent=paused?'En pause':p.leak?'Décompression · correction de dérive':p.jam?'Armement endommagé':g.charge?'Arc électrique · défense coupée':p.lost?'Propulsion réduite':'Interception '+(p.guard?p.guard.toFixed(1)+' s':'prête')+' · Distance '+Math.round(Math.hypot(p.x-e.x,p.y-e.y))

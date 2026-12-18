@@ -1,4 +1,4 @@
-import {operate} from './flottille.js'
+import {operate,recoil} from './flottille.js'
 import {ship} from './render.js'
 import {broodDisplay,openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
@@ -408,7 +408,8 @@ function createDock(T){
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
    if(brood)canvas.dataset.larvae=String(brood(cycle,opened))
   }
-  const moved=source.rig?.fitting?operate(source,opened):
+  const travel=source.authored==='destroyer'?Math.max(recoil(cycle-.35),recoil(cycle-1.42),recoil(cycle-2.49)):opened
+  const moved=source.rig?.fitting?operate(source,travel):
     source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}

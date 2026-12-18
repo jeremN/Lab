@@ -644,7 +644,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'})[location.hash]
+const exhibit=({'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'})[location.hash]
 if(exhibit)gallery(exhibit)
 else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash)){
   $('setup').click()
@@ -1585,9 +1585,13 @@ function render(dt){
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
       articulate(hullMesh,p.coolantPose||0)
       if(hullMesh.rig?.fitting){
-        const target=flightPose(hullMesh.authored,p,world.route,world.time)
+        const target=flightPose(hullMesh.authored,p,world.route,world.time,world.drones)
         const from=p.fittingPose||0
-        if(!photo&&mode==='run')p.fittingPose=reducedMotion.matches?0:from+Math.sign(target-from)*Math.min(dt*1.6,Math.abs(target-from))
+        if(!photo&&mode==='run'){
+          const rate=hullMesh.authored==='flagship'?4:1.6
+          const pose=hullMesh.authored==='destroyer'?target:from+Math.sign(target-from)*Math.min(dt*rate,Math.abs(target-from))
+          p.fittingPose=reducedMotion.matches?0:pose
+        }
         operate(hullMesh,p.fittingPose||0)
       }
       if(hullMesh.rig?.bays){

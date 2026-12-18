@@ -1,14 +1,19 @@
-# Sillage 13.2 · Cabestan, Vigie et Atlas
+# Sillage 13.3 · Citadelle, Foudre et Épervier
 
 Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
 
 | Coque | Commande | Triangles | En vol détaillé |
 | --- | --- | ---: | --- |
+| [Citadelle](index.html#citadelle) | Ouvrir les baies | 26 286 | Les doubles portes des six baies s’ouvrent au départ et au retour des drones. |
+| [Foudre](index.html#foudre) | Essai de recul | 15 756 | Les canons reculent sur leurs rails à chaque tir. |
+| [Épervier](index.html#epervier) | Déployer les ailes | 14 468 | Les ailes pivotent avec la poussée. |
 | [Cabestan](index.html#cabestan) | Manœuvrer les pinces | 19 580 | Les mors s’écartent à l’approche du cargo ou du quai et se referment pendant la prise. |
 | [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
 
-Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des trois mécanismes en vol.
+Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des six mécanismes en vol.
+
+[Citadelle en jeu](citadelle-133.webp) · [Foudre en jeu](foudre-133.webp) · [Épervier en jeu](epervier-133.webp)
 
 [Cabestan en jeu](cabestan-132.webp) · [Vigie en jeu](vigie-132.webp) · [Atlas en jeu](atlas-132.webp) · [Sources Blender](../../models/sillage/README.md)
 

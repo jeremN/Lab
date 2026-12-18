@@ -17,7 +17,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   shader.uniforms.condition={value:0}
   shader.vertexShader=shader.vertexShader.replace('plateUV=uv;', 'plateUV=vec2(-1.);')
  }
- const lamps=[0,1].map(()=>{const s=new T.Sprite(flare.clone());scene.add(s);return s})
+ const lamps=[0,1,2,3].map(()=>{const s=new T.Sprite(flare.clone());scene.add(s);return s})
  // Integrate an animated field along each viewing ray on the far plane.
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  function volume(){
@@ -95,8 +95,9 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    o.rotation.set(-Math.PI/2,-a,0,'YXZ')
    if(hero){
     lamps.forEach((lamp,i)=>{
-     lamp.position.set(-1.69*r,(i?1:-1)*angle.span*r,0).applyQuaternion(o.quaternion)
-     lamp.scale.setScalar((.64+angle.thrust*.63)*r);lamp.material.opacity=1
+     lamp.visible=i<2||data.authored==='flagship'
+     lamp.position.set(-1.69*r,(i%2?1:-1)*(i<2?angle.span:.23)*r,0).applyQuaternion(o.quaternion)
+     lamp.scale.setScalar((.64+angle.thrust*.63)*r*(i<2?1:.66));lamp.material.opacity=1
     })
    }else if(r>.5&&Math.hypot(x,z)<best){
     best=Math.hypot(x,z);bounce.position.copy(o.position);bounce.position.y+=1
@@ -143,7 +144,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    const c=bg.getContext('2d')
    c.filter='blur('+depth+'px)';c.drawImage(canvas,0,0)
    for(let i=0;i<count;i++)pool[i].visible=true
-   far.forEach(o=>o.visible=false);lamps.forEach(o=>o.visible=true)
+   far.forEach(o=>o.visible=false);lamps.forEach((o,i)=>o.visible=i<2||player.authored==='flagship')
    renderer.render(scene,camera)
    c.filter='none';c.drawImage(canvas,0,0)
    return bg

@@ -77,7 +77,7 @@ def bake(name):
         sheet=Image.new('L',(2880,1440))
         pen=ImageDraw.Draw(sheet)
         for sign in (-1,1):
-            for text,px,py,scale in [({'zenith':'Z-486','halo':'H-812','alveole':'A-378','cabestan':'C-162','vigie':'V-080','atlas':'AT-146','rempart':'R-246'}[name],.528,.329 if name=='zenith' else .18,35),
+            for text,px,py,scale in [({'zenith':'Z-486','halo':'H-812','alveole':'A-378','cabestan':'C-162','vigie':'V-080','atlas':'AT-146','citadelle':'CT-218','foudre':'F-112','epervier':'E-052','rempart':'R-246'}[name],.528,.329 if name=='zenith' else .18,35),
                                     ('DANGER',-1.11,.616,17),('NO STEP',-.465,.167,14),('01',1.117,.174,19)]:
                 f=ImageFont.truetype('DejaVuSans-Bold.ttf',scale)
                 pen.text(((px+2)*720,(1+sign*py)*720),text,anchor='mm',font=f,fill=255)
@@ -104,4 +104,4 @@ def bake(name):
     for res in levels:
         image.resize((res,res),Image.Resampling.LANCZOS).save(root/f'{name}-{res}.webp',quality=89,method=3)
 
-for name in sys.argv[1:] or ['zenith','rempart','chrysalide','halo','alveole','cabestan','vigie','atlas']:bake(name)
+for name in sys.argv[1:] or ['zenith','rempart','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier']:bake(name)

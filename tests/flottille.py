@@ -22,7 +22,9 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
     page.context.route(url+'**',serve)
-    for name,label in [('atlas','Sortir les raccords'),('cabestan','Manœuvrer les pinces'),('vigie','Balayage optique')]:
+    for name,label in [
+        ('citadelle','Ouvrir les baies'),('foudre','Essai de recul'),('epervier','Déployer les ailes'),
+        ('atlas','Sortir les raccords'),('cabestan','Manœuvrer les pinces'),('vigie','Balayage optique')]:
         page.goto('about:blank')
         files.clear()
         page.goto(url+'labs/sillage/index.html#'+('tanker' if name=='atlas' else name))
