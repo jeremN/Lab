@@ -1,9 +1,12 @@
-# Sillage 13.3 · Citadelle, Foudre et Épervier
+# Sillage 13.4 · Basalte, Étau et Élingue
 
 Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. Les mécanismes peuvent fonctionner pendant le déploiement des radiateurs. Le tableau indique le nombre de triangles en Ultra, moteurs et radiateurs de coque compris.
 
 | Coque | Commande | Triangles | En vol détaillé |
 | --- | --- | ---: | --- |
+| [Basalte](index.html#basalte) | Lancer les trépans | 19 640 | Les trépans tournent en sens opposés pendant l’extraction. En l’absence de filon, ils se déploient à l’approche d’un astéroïde devant la proue. |
+| [Étau](index.html#etau) | Ouvrir les mors | 17 470 | Les mâchoires s’ouvrent en approche lente du cargo ou du quai et se referment à la prise. |
+| [Élingue](index.html#elingue) | Sortir les fourches | 17 816 | Les fourches se déploient en deux sections en approche lente du cargo ou du quai. |
 | [Citadelle](index.html#citadelle) | Ouvrir les baies | 26 286 | Les doubles portes des six baies s’ouvrent au départ et au retour des drones. |
 | [Foudre](index.html#foudre) | Essai de recul | 15 756 | Les canons reculent sur leurs rails à chaque tir. |
 | [Épervier](index.html#epervier) | Déployer les ailes | 14 468 | Les ailes pivotent avec la poussée. |
@@ -11,7 +14,9 @@ Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. 
 | [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
 
-Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des six mécanismes en vol.
+Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des neuf mécanismes en vol.
+
+[Basalte en jeu](basalte-134.webp) · [Étau en jeu](etau-134.webp) · [Élingue en jeu](elingue-134.webp)
 
 [Citadelle en jeu](citadelle-133.webp) · [Foudre en jeu](foudre-133.webp) · [Épervier en jeu](epervier-133.webp)
 

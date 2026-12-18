@@ -588,14 +588,20 @@ $('setup').onclick=()=>{
   sizeScene()
   $('setup').textContent=$('settings').hidden?'Réglages':'Fermer'
 }
-const recent=document.createElement('optgroup')
-recent.label='Nouveautés 13.3'
-const other=document.createElement('optgroup')
-other.label='Autres coques'
-const featured=['flagship','destroyer','corvette']
-for(const id of featured)recent.append(hull.querySelector('option[value="'+id+'"]').cloneNode(true))
-for(const option of hull.options)if(!featured.includes(option.value))other.append(option.cloneNode(true))
-$('previewKind').append(recent,other)
+const remaining=new Map([...hull.options].map(option=>[option.value,option]))
+function galleryGroup(label,ids){
+ const group=document.createElement('optgroup')
+ group.label=label
+ for(const id of ids){
+  group.append(remaining.get(id).cloneNode(true))
+  remaining.delete(id)
+ }
+ $('previewKind').append(group)
+ return group
+}
+galleryGroup('Nouveautés 13.4',['miner','salvager','fork'])
+galleryGroup('Série 13.3',['flagship','destroyer','corvette'])
+const other=galleryGroup('Autres coques',[...remaining.keys()])
 other.append(new Option('Halo · Porte-habitat','halo'))
 other.append(new Option('Chrysalide · Vaisseau-ruche','hive'))
 $('finish7').innerHTML=livery.innerHTML
@@ -651,7 +657,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>gallery('cruiser')
-const galleryLinks={'#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -913,7 +919,7 @@ function drawSystems(p){
     glow(x(u,v),y(u,v),r*.11,'#ff9761')
   }
 }
-function hud(p,c){
+function hud(p,c,span){
   const x=X(p.x),y=Y(p.y),r=scale*p.size,co=Math.cos(p.a),si=Math.sin(p.a)
   ctx.shadowColor=c;ctx.shadowBlur=quality>.75?9:0
   for(let i=0;i<p.maxHp;i++){
@@ -941,8 +947,8 @@ function hud(p,c){
       if(trail.length>17)trail.shift()
     }
     for(const side of [-1,1]){
-      const tx=o=>X(o.x)-r*(1.68*Math.cos(o.a)+side*p.span*Math.sin(o.a))
-      const ty=o=>Y(o.y)-.84*r*(1.68*Math.sin(o.a)-side*p.span*Math.cos(o.a))
+      const tx=o=>X(o.x)-r*(1.68*Math.cos(o.a)+side*span*Math.sin(o.a))
+      const ty=o=>Y(o.y)-.84*r*(1.68*Math.sin(o.a)-side*span*Math.cos(o.a))
       ctx.save();ctx.globalCompositeOperation='lighter'
       for(let i=1;i<trail.length;i++){
         const a=trail[i-1],b=trail[i]
@@ -954,7 +960,6 @@ function hud(p,c){
   }
   if(world.inertial&&mode==='run'&&!p.guard&&p.tx*co+p.ty*si<=.01)return
   for(const s of [-1,1]){
-    const span=p.span
     const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
     const power=Math.min(1.4,Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+(p.guard?.85:0))
     const len=r*(.24+1.54*power)*(1+.038*Math.sin(clock*31+s))
@@ -1597,14 +1602,14 @@ function render(dt){
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
       articulate(hullMesh,p.coolantPose||0)
       if(hullMesh.rig?.fitting){
-        const target=flightPose(hullMesh.authored,p,world.route,world.time,world.drones)
+        const target=flightPose(hullMesh.authored,p,world.route,world.time,world.drones,world.rocks,world.moon)
         const from=p.fittingPose||0
         if(!photo&&mode==='run'){
           const rate=hullMesh.authored==='flagship'?4:1.6
           const pose=hullMesh.authored==='destroyer'?target:from+Math.sign(target-from)*Math.min(dt*rate,Math.abs(target-from))
           p.fittingPose=reducedMotion.matches?0:pose
         }
-        operate(hullMesh,p.fittingPose||0)
+        operate(hullMesh,p.fittingPose||0,world.time)
       }
       if(hullMesh.rig?.bays){
         const open=world.drones.some(d=>d.age<1.2||d.age>3.9)
@@ -1615,7 +1620,7 @@ function render(dt){
       aimBatteries(hullMesh,()=>({bearing:(p.fireBearing??p.a)-p.a,age:world.time-(p.firedAt??-1)}))
     }
     model(hullMesh,X(o.x),Y(o.y),o.a,scale*o.size,w,h,.57,false,Math.max(0,1-o.hp/o.maxHp),o.fault)
-    if(!photo&&mode!=='review')hud(o,c)
+    if(!photo&&mode!=='review')hud(o,c,hullMesh.rig?.fitting?.span??o.span)
     if(trip&&Math.sin(world.time*5)>.35)glow(X(o.x),Y(o.y)-scale*.32,scale*.28,'#ff9b67')
   }
   if(calls){recordModels(null);cinemaFrame(calls,p,cameraHull,dock)}

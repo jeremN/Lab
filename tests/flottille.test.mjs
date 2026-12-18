@@ -31,7 +31,8 @@ for(const [kind,fitting] of Object.entries(fittings)){
    assert.ok(Math.hypot(points[k]-initial[k],points[k+1]-initial[k+1])>.01)
    if(kind==='flagship')assert.ok((points[k+2]-initial[k+2])*(id%2?1:-1)>.14)
    if(kind==='destroyer')assert.ok(Math.abs(points[k]-initial[k]+.163)<1e-6)
-   if(kind==='corvette'){
+   if(kind==='fork')assert.ok(Math.abs(points[k]-initial[k]-(Math.abs(id)<=2?.165:.326))<1e-6)
+   if(kind==='corvette'||kind==='salvager'){
     const [x,y]=fitting.pivot
     const radius=a=>Math.hypot(a[k]-x,a[k+1]-side*y)
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
@@ -41,6 +42,15 @@ for(const [kind,fitting] of Object.entries(fittings)){
   }
   articulate(mesh,.75);articulate(mesh,0)
   assert.deepEqual(points.slice(rig.offset,rig.cassetteOffset),moved)
+  if(kind==='miner'){
+   assert.ok(operate(mesh,1,.25))
+   for(const {start,side} of rig.sections){
+    const k=start*10
+    const radius=a=>Math.hypot(a[k+1]-side*fitting.span,a[k+2])
+    assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
+    assert.ok(Math.abs(points[k]-initial[k]-.193)<1e-6)
+   }
+  }
   operate(mesh,.29);operate(mesh,0)
   assert.deepEqual(points,initial)
   for(const side of [-1,1])assert.ok(fracture(mesh,{type:'engine',side}).debris.faces.length)
@@ -84,4 +94,35 @@ test('Épervier · débattement borné au changement de poussée',()=>{
  assert.equal(flightPose('corvette',{},null,0),0)
  assert.equal(flightPose('corvette',{thrust:.5},null,0),.5)
  assert.equal(flightPose('corvette',{main:-1.6},null,0),1)
+})
+
+test('Basalte · forage devant la proue, hors fragments et lune',()=>{
+ const p={x:0,y:0,a:0},rock={x:3,y:0,r:1}
+ const pose=(o,moon)=>flightPose('miner',p,null,0,[],[o],moon)
+ assert.equal(pose(rock),1)
+ assert.equal(pose(rock,rock),0)
+ assert.equal(pose({...rock,x:-2}),0)
+ assert.equal(pose({...rock,x:6}),0)
+ assert.equal(pose({...rock,fragment:true}),0)
+})
+test('Remorquage · approche lente et fermeture des mors pendant la prise',()=>{
+ const p={x:1,y:0},r={next:{x:0,y:0,freight:true},relative:.1}
+ for(const kind of ['salvager','fork']){
+  assert.equal(flightPose(kind,p,r,0),1)
+  assert.equal(flightPose(kind,p,{...r,relative:5},0),0)
+ }
+ r.hold=.6
+ assert.equal(flightPose('salvager',p,r,0),0)
+ assert.equal(flightPose('fork',p,r,0),1)
+})
+test('Basalte · la progression du forage commande les trépans sur un filon',async()=>{
+ const {mine}=await import('../labs/sillage/passage.js')
+ const plan={kind:'miner',mined:[],cargo:0},route={ore:{x:1,y:0,progress:0},sector:'ice'}
+ const p={x:1,y:0,vx:0,vy:0}
+ for(const [vx,dt,expected] of [[0,.5,1],[3,.25,0],[0,2,0]]){
+  p.vx=vx
+  mine(plan,route,p,dt)
+  assert.equal(flightPose('miner',p,route,0),expected)
+ }
+ assert.equal(plan.cargo,1)
 })

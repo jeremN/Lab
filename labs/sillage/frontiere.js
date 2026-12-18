@@ -255,7 +255,7 @@ function flight(g,hero,rival){
    for(const s of [-1,1]){
     const lateral=a.rcs+s*a.turn*.54
     ctx.fillRect(s*.87,-Math.sign(lateral)*.32,.085,-lateral*.84)
-    if(!(a.lost&(s>0?1:2)))ctx.fillRect(-1.59,s*fleet[kind].span,-Math.max(0,a.main),.11)
+    if(!(a.lost&(s>0?1:2)))ctx.fillRect(-1.59,s*(hero.rig?.fitting?.span??fleet[kind].span),-Math.max(0,a.main),.11)
    }
   }
   ctx.restore()

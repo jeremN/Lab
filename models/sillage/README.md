@@ -90,3 +90,21 @@ python models/sillage/bake.py citadelle foudre epervier
 node --test tests/flottille.test.mjs
 python tests/flottille.py
 ```
+
+### Basalte, Étau et Élingue · 13.4
+
+[Basalte.blend](Basalte.blend) · [Etau.blend](Etau.blend) · [Elingue.blend](Elingue.blend)
+
+Chaque outil utilise six groupes par bord, identifiés par la propriété signée `armor`. Les trépans de Basalte tournent autour des axes longitudinaux à Y = ±0,59. Les mors d’Étau pivotent autour de Z en X = 0,764 et Y = ±0,694. Sur Élingue, les pièces 1 et 2 avancent de 0,165 et les pièces 3 à 6 de 0,326.
+
+Ces commandes reconstruisent les sources Blender et remplacent les retouches manuelles. Pour conserver les retouches, utiliser uniquement les étapes d’export et de cuisson décrites plus haut.
+
+```sh
+for name in Basalte Etau Elingue
+do
+  blender -b --python-exit-code 1 -t 3 -P models/sillage/flottille.py -- "$name"
+done
+python models/sillage/bake.py basalte etau elingue
+node --test tests/flottille.test.mjs
+python tests/flottille.py
+```

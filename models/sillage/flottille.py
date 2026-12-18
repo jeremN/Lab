@@ -1,10 +1,10 @@
-"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier."""
+"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue."""
 import sys,runpy
 from math import cos,sin,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 name=sys.argv[sys.argv.index('--')+1]
-span,radius={'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
+span,radius={'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
 tools=runpy.run_path(str(base/'sections.py'))
 bpy,sweep,axial,Vector=(tools[k] for k in ('bpy','sweep','axial','Vector'))
 deck=[(-1,.46),(-.64,1),(.64,1),(1,.46),(1,-.46),(.64,-1),(-.64,-1),(-1,-.46)]
@@ -30,7 +30,91 @@ def engine():
         for x in [-1.22,-.91]:rod('Bride',x,x+.044,span+r*.92,k*r*.41,.026,1)
 
 s=1
-if name=='Citadelle':
+if name in ('Basalte','Etau','Elingue'):
+    mine=name=='Basalte'
+    claw=name=='Etau'
+    # A short armoured keel leaves clearance between the two working heads.
+    bow=.86 if mine else .49 if claw else .28
+    beam('Quille de travail',[(-1.41,0,0,.142,.156),(-1.21,0,0,.279,.24),
+         (-.702,0,0,.377,.315),(-.19,0,0,.346,.273),(bow-.126,0,-.041,.239,.21),
+         (bow,0,-.041,.159,.124)],[0,1,3,4 if mine else 2,7],tools['profile'],
+         lambda j,i:(.021,6) if j==2 and i in (2,16) else None)
+    if mine:
+        beam('Poste de forage',[(-.74,0,.238,.19,.093),(-.4,0,.334,.291,.156),
+             (.025,0,.344,.286,.147),(.319,0,.217,.151,.078)],[0,4,1],
+             slot=lambda j,i:(.025,8) if j==1 and i in (3,7) else None)
+        tools['bridge'](-.09,.472,.187)
+    else:
+        tools['bridge'](-.37 if claw else -.67,.297,.21)
+    for s in (-1,1):
+        engine()
+        beam('Couple de poussée',[(-1.19,.249,0,.148,.156),(-.865,span*.63,0,.23,.223),
+             (-.42,span*.69,0,.26,.192),(-.167,span*.73,0,.202,.147)],[0,3,1])
+        for h in [-1,1]:
+            z=h*.19
+            rod('Circuit hydraulique',-.924,.244,span*.65,z,.031,5)
+            for x in [-.82,-.42,-.14]:rod('Collier',x,x+.051,span*.65,z,.042,0)
+        if mine:
+            y=span
+            beam('Bloc réducteur',[(x,y,0,r,r) for x,r in [(-.81,.194),(-.649,.288),
+                 (-.412,.324),(.318,.326),(.56,.292),(.774,.232)]],[1,4,0,4,1],circle(12),
+                 lambda j,i:(.032,6) if j==2 and i%3==0 else None)
+            for j in range(3):
+                x=-.412+j*.241
+                beam('Blindage anti-éclats',[(x,y,.238,.185,.054),(x+.053,y,.286,.209,.081),
+                     (x+.207,y,.286,.209,.081),(x+.239,y,.238,.178,.043)],[1,4,7],
+                     slot=lambda k,i:(.023,6) if k==1 and i==1 else None)
+            for x in [-.36,.27]:
+                transverse('Accès de maintenance',[(.807,.137),(.926,.137),(.948,.115),(.966,.077)],x,0,[1,5,0])
+            rod('Palier',.612,.885,y,0,.214,0)
+            rod('Bague',.78,.899,y,0,.227,5)
+            rod('Broche',.551,1.203,y,0,.142,7,1)
+            beam('Trépan',[(x,y,0,r,r) for x,r in [(1.01,.176),(1.091,.232),(1.21,.208),
+                 (1.413,.134),(1.57,.026)]],[0,5,1,7],circle(20),id=2)
+            for j in range(4):
+                rings=[]
+                for k in range(17):
+                    t=k/16
+                    a=j*pi/2+t*3.85
+                    r=.235-.16*t*t
+                    rings.append([Vector((1.093+.416*t+dx,s*(y+(r+dr)*cos(a)),(r+dr)*sin(a)))
+                                  for dx,dr in [(-.023,-.053),(-.012,.035),(.021,.021),(.023,-.051)]])
+                sweep('Arête hélicoïdale',rings,lambda k,i:5 if i==1 else 7,bevel=.001,plate=s*(j+3))
+        elif claw:
+            beam('Bras de récupération',[(-.783,.462,0,.165,.161),(-.425,.51,0,.229,.264),
+                 (.161,.614,0,.191,.2),(.693,.71,0,.128,.139),(.841,.708,0,.106,.113)],
+                 [1,3,4,0],slot=lambda j,i:(.024,6) if j==1 and i in (1,3,5,7) else None)
+            for z in [-.132,.132]:
+                rod('Vérin',-.11,.439,.586,z,.064,0)
+                rod('Tige chromée',.396,.762,.586,z,.034,7)
+            def hub(z,r,c,id=0):
+                sweep('Pivot',[[Vector((.764+r*u,s*(.694+r*v),h)) for u,v in circle(20)]
+                     for h in (z-.032,z+.032)],lambda j,i:c,bevel=.003,plate=s*id)
+            for h in [-1,1]:
+                hub(h*.147,.19,1)
+                hub(h*.201,.108,5)
+            beam('Mors',[(.62,.692,0,.085,.108),(.783,.694,0,.145,.116),
+                 (1.227,.625,0,.128,.113),(1.436,.47,0,.112,.105),(1.526,.29,0,.069,.083)],
+                 [0,3,1,4],id=1,slot=lambda j,i:(.019,6) if j==1 and i in (1,5) else None)
+            for j in range(4):
+                x=.924+j*.097
+                y=.516-.018*j
+                beam('Dent',[(x,y,0,.073,.087),(x+.072,y-.028,0,.102,.071)],7,id=j+2)
+            beam('Patin',[(1.365,.394,0,.092,.102),(1.46,.26,0,.083,.131),
+                 (1.547,.222,0,.068,.093)],[0,5],id=6)
+        else:
+            y=span
+            beam('Longeron porteur',[(-.971,y,0,.168,.157),(-.603,y,0,.257,.244),
+                 (-.3,y,0,.226,.237),(.535,y,0,.173,.155),(.711,y,0,.142,.148)],
+                 [1,2,3,1],slot=lambda j,i:(.023,6) if j==2 and i in (1,3,5,7) else None)
+            for h in [-1,1]:
+                rod('Glissière',-.283,.637,y+.166,.092*h,.024,7)
+                for x in [-.26,.105,.452]:rod('Brides',x,x+.05,y+.166,.092*h,.036,4)
+            for j,(a,d,r,c) in enumerate([(.32,.969,.126,7),(.846,.986,.138,4),
+                    (.721,1.378,.095,1),(1.253,1.418,.111,2),(1.412,1.471,.118,0),(1.469,1.494,.083,9)]):
+                beam('Fourche télescopique',[(a,y,0,r,r),(d,y,0,r,r)],c,id=j+1)
+            rod('Balisage',-.21,.318,y,.226,.014,9)
+elif name=='Citadelle':
     beam('Citadelle • bastion',[(-1.39,0,0,.266,.241),(-1.19,0,0,.465,.354),
          (-.64,0,0,.556,.388),(-.21,0,0,.537,.367),(.398,0,0,.455,.293),
          (.977,0,0,.387,.272),(1.428,0,-.013,.32,.187),(1.62,0,-.018,.204,.132)],

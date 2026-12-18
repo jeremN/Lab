@@ -96,7 +96,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    if(hero){
     lamps.forEach((lamp,i)=>{
      lamp.visible=i<2||data.authored==='flagship'
-     lamp.position.set(-1.69*r,(i%2?1:-1)*(i<2?angle.span:.23)*r,0).applyQuaternion(o.quaternion)
+     lamp.position.set(-1.69*r,(i%2?1:-1)*(i<2?(data.rig?.fitting?.span??angle.span):.23)*r,0).applyQuaternion(o.quaternion)
      lamp.scale.setScalar((.64+angle.thrust*.63)*r*(i<2?1:.66));lamp.material.opacity=1
     })
    }else if(r>.5&&Math.hypot(x,z)<best){

@@ -129,11 +129,12 @@ export function nextHeading(plan){
  return (list.indexOf(dest)-list.indexOf(plan.sector)+list.length)%list.length<=list.length/2?1:-1
 }
 export function mine(plan,route,p,dt){
+ route.drilling=false
  if(!route.ore||route.ore.depleted)return false
  const o=route.ore
  if(Math.hypot(o.x-p.x,o.y-p.y)>2.6||Math.hypot(p.vx,p.vy)>1.65)return false
  o.progress+=dt*(plan.kind==='miner'?2:1)
- if(o.progress<4)return false
+ if(o.progress<4){route.drilling=true;return false}
  o.depleted=true
  plan.mined.push(route.sector)
  plan.cargo++

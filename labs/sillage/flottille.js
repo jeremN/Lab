@@ -1,6 +1,9 @@
 // Pivots and travel limits correspond to models/sillage/flottille.py.
 // Local X points forward and the sign of Y selects the side.
 export const fittings={
+ miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
+ salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,pivot:[.764,.694],sweep:.61},
+ fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198},
  flagship:{name:'citadelle',label:'Ouvrir les baies',span:.63,radius:.235},
  destroyer:{name:'foudre',label:'Essai de recul',span:.43,radius:.204},
  corvette:{name:'epervier',label:'Déployer les ailes',span:.48,radius:.16,pivot:[-.293,.604],sweep:-.79},
@@ -9,13 +12,32 @@ export const fittings={
  tanker:{name:'atlas',label:'Sortir les raccords',span:.54,radius:.23}
 }
 
-export function operate({points,rig},amount){
+export function operate({points,rig},amount,time=0){
  if(!rig?.fitting)return false
  const t=Math.round(120*Math.max(-1,Math.min(1,amount)))/120
- if(t===(rig.travel||0))return false
+ const spin=rig.fitting===fittings.miner&&t?Math.round(time*60)/60:0
+ if(t===(rig.travel||0)&&spin===(rig.spin||0))return false
+ rig.spin=spin
  const {fitting,sections,offset}=rig
  const base=rig.rest??=points.slice(offset)
  for(const {start,end,side,id} of sections){
+  if(fitting===fittings.miner){
+   const axis=side*fitting.span,c=Math.cos(spin*5),s=side*Math.sin(spin*5)
+   for(let i=start*10;i<end*10;i+=10){
+    const j=i-offset,y=base[j+1]-axis,z=base[j+2]
+    points[i]=base[j]+.193*t
+    points[i+1]=spin?axis+c*y-s*z:base[j+1]
+    points[i+2]=spin?s*y+c*z:z
+    points[i+4]=c*base[j+4]-s*base[j+5]
+    points[i+5]=s*base[j+4]+c*base[j+5]
+   }
+   continue
+  }
+  if(fitting===fittings.fork){
+   const travel=Math.abs(id)<=2?.165:.326
+   for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+travel*t
+   continue
+  }
   if(fitting===fittings.flagship){
    // Paired upper and lower doors retract into the armour, aft pair first.
    const n=Math.abs(id)-1,sign=n%2?-1:1
@@ -55,7 +77,13 @@ export function recoil(age){
  if(age<0||age>=.46)return 0
  return age<.06?Math.sin(age*Math.PI/.12):(1-(age-.06)/.4)**2
 }
-export function flightPose(kind,p,route,time,drones=[]){
+export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
+ if(kind==='miner'){
+  if(route?.ore)return route.drilling?1:0
+  const x=Math.cos(p.a),y=Math.sin(p.a)
+  return rocks.some(o=>o!==moon&&!o.fragment&&(o.x-p.x)*x+(o.y-p.y)*y>0&&
+   Math.hypot(o.x-p.x,o.y-p.y)<o.r+2.6)?1:0
+ }
  if(kind==='flagship')return drones.some(d=>d.age<1.1||d.age>3.9)?1:0
  if(kind==='destroyer')return recoil(time-(p.firedAt??-1))
  if(kind==='corvette')return Math.min(1,Math.abs(p.thrust??p.main??0))
@@ -68,5 +96,10 @@ export function flightPose(kind,p,route,time,drones=[]){
  if(!target||kind==='tanker'&&!target.port||kind==='hauler'&&!target.port&&!target.freight)return 0
  const d=Math.hypot(p.x-target.x,p.y-target.y)
  const near=Math.max(0,Math.min(1,(6-d)/4))
+ if(kind==='salvager'||kind==='fork'){
+  if(!target.port&&!target.freight)return 0
+  return near*Math.max(0,Math.min(1,(4-(route.relative??4))/3))*
+   (kind==='salvager'?Math.max(0,1-(route.hold||0)*2):1)
+ }
  return kind==='hauler'?near*Math.max(0,1-(route.hold||0)*2):near*Math.max(0,Math.min(1,(4-(route.relative??4))/3))
 }
