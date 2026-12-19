@@ -8,7 +8,7 @@ def serve(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
     if path.name=='tactique.js':
         route.fulfill(content_type='application/javascript',
-                      body=path.read_text()+'\nwindow.pilot=()=>g.p;')
+                      body=path.read_text()+'\nwindow.pilot=()=>g.p;window.volley=()=>g.shots.filter(m=>m.swarm).length;')
     elif path.is_file():
         route.fulfill(path=path)
     else:
@@ -24,17 +24,29 @@ with sync_playwright() as p:
     t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
     t.context.route(url+'**',serve)
     t.goto(url+'labs/sillage/index.html')
+    t.evaluate("""async()=>{
+      const {visit}=await import('./pont.js')
+      window.stationTest={sector:'yard',horizons:{stock:[1,1,1],cash:0,development:{yard:1}}}
+      visit(stationTest,{hp:1,maxHp:5,heat:.5,shield:.2},()=>{},()=>{})
+    }""")
+    t.tap('#deck div button:nth-child(3)')
+    t.tap('#orderDeck')
+    assert t.evaluate("stationTest.horizons.cash===32")
+    t.tap('#deck form button')
     t.get_by_role('button',name='Tactique',exact=True).tap()
     t.wait_for_url('**/tactique.html')
     t.wait_for_timeout(1100)
     assert t.is_enabled('#start'),errors
     assert t.evaluate("!!document.querySelector('#models').getContext('webgl2')")
     t.screenshot(path='/tmp/rem11.png')
+    t.select_option('#payload',index=1)
     t.tap('#start')
     # A tap in empty space should steer the flagship.
     t.touchscreen.tap(480,330)
     t.wait_for_function('pilot().x<70')
     t.tap('#fire')
+    t.wait_for_function('volley()>=15')
+    t.screenshot(path='/tmp/nuee.png')
     t.keyboard.down('ArrowLeft')
     t.wait_for_timeout(200)
     t.keyboard.up('ArrowLeft')

@@ -141,4 +141,5 @@ export function operations($,plan,r,save,changeHull,jump){
   if(h.logs.length>=3)button(h.refuge?'Quitter le Refuge':'Passage secret · Refuge',jump)
  }
  refresh()
+ return refresh
 }

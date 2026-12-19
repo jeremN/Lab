@@ -44,7 +44,7 @@ export function battle(mode='rempart',map=maps[mode]){
  }
  const ships=map.ships.map(([x,y],i)=>vessel(x,y,i)),p=ships[0],ark=escort?vessel(21,17,-1):null
  if(ark)ships.push(ark)
- const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0}
+ const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0,lock:null,fuel:100,spin:0}
  if(mode==='orbite')armada(g,vessel)
  const effect=(type,x,y,size,angle=0)=>g.events.push({type,x,y,size,angle,start:g.time})
  function hit(q,amount,from){
@@ -70,6 +70,10 @@ export function battle(mode='rempart',map=maps[mode]){
     const j=(4+Math.round(delta(a-q.a)/(PI/2)))%4
     const absorb=min(q.armor[j],d*.7)
     q.armor[j]-=absorb;d-=absorb
+    if(!q.armor[j]&&d>1){
+     q.breach=j;q.leak=5
+     effect('vent',q.x,q.y,q.r,a)
+    }
    }
   }
   if(q===g.wing?.hive){
@@ -90,7 +94,7 @@ export function battle(mode='rempart',map=maps[mode]){
   g.crew--;g.repair=5
   a.hp=min(a.max,a.hp+21)
   if(a.ark)a.parts=a.parts.map(n=>min(40,n+14))
-  else p.armor=p.armor.map((n,j)=>min([18,14,9,14][j],n+6))
+  else {p.leak=0;p.armor=p.armor.map((n,j)=>min([18,14,9,14][j],n+6))}
   effect('repair',a.x,a.y,a.r)
  }
  function fire(q,b,gun,missile=false){
@@ -99,7 +103,9 @@ export function battle(mode='rempart',map=maps[mode]){
   const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
   const vx=missile?q.vx+9*cos(a):0,vy=missile?q.vy+9*sin(a):0
   g.shots.push({x,y,a,vx,vy,trail:[],speed:missile?9:76,life:missile?5:1.45,owner:q,target:b,missile})
-  effect('flash',x,y,missile?.9:.5,a)
+  if(gun.swarm){
+   Object.assign(g.shots.at(-1),{swarm:true,delay:gun.delay,life:5.8})
+  }else effect('flash',x,y,missile?.9:.5,a)
  }
  function aim(q,b,dt){
   if(!b)return
@@ -126,7 +132,9 @@ export function battle(mode='rempart',map=maps[mode]){
   for(const m of g.shots){
    m.life-=dt
    if(m.missile){
-    if(m.target.hp){
+    if(m.swarm&&!m.target.hp)m.target=g.ships.find(o=>o.id>0&&o.hp)||m.target
+    const fan=m.swarm&&5.8-m.life<m.delay
+    if(!fan&&m.target.hp){
      const lead=min(.85,distance(m,m.target)/30)
      const heading=atan2(m.target.y+(m.target.vy||0)*lead-m.y,m.target.x+(m.target.vx||0)*lead-m.x)
      m.a+=clamp(delta(heading-m.a),-dt*3,dt*3)
@@ -137,7 +145,7 @@ export function battle(mode='rempart',map=maps[mode]){
     if(v>27){m.vx*=27/v;m.vy*=27/v}
     if(!m.trail.length||distance(m,m.trail.at(-1))>.6){
      m.trail.push({x:m.x,y:m.y})
-     if(m.trail.length>17)m.trail.shift()
+     if(m.trail.length>(m.swarm?35:17))m.trail.shift()
     }
     if((g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
      p.defense=g.power===2?1.4:4.7;m.life=0
@@ -149,8 +157,9 @@ export function battle(mode='rempart',map=maps[mode]){
    const q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
    if(q){
     m.life=0
-    hit(q,m.missile?13:m.owner===p?1.55:m.owner.id<0?1:m.owner.larva?.57:2.3,m)
-    if(m.missile)effect('pulse',m.x,m.y,5)
+    hit(q,m.swarm?1.2:m.missile?13:m.owner===p?1.55:m.owner.id<0?1:m.owner.larva?.57:2.3,m)
+    if(m.swarm)effect('ember',m.x,m.y,2.4)
+    else if(m.missile)effect('pulse',m.x,m.y,5)
    }
   }
   g.shots=g.shots.filter(m=>m.life>0)
@@ -177,7 +186,11 @@ export function battle(mode='rempart',map=maps[mode]){
   if(!g.wing&&c.reserve&&g.reserve&&g.time>=12){
    g.reserve=false;ships.push(vessel(clamp(p.x+5,4,96),clamp(p.y+8,4,56),-2))
   }
-  const accel=(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
+  if(!ark)g.heat=max(0,g.heat-dt*.077)
+  const burn=hypot(c.x||0,c.y||0)
+  g.fuel=clamp(g.fuel+dt*(burn?-burn*(g.power===3?2:1):g.power===3?2:.38),0,100)
+  const mass=.86+.14*g.fuel/100
+  const accel=(g.fuel>0?1:.27)/mass*(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
   p.vx+=(c.x||0)*accel*dt;p.vy+=(c.y||0)*accel*dt
   if(c.brake){p.vx*=Math.exp(-4*dt);p.vy*=Math.exp(-4*dt)}
   const hostiles=ships.filter(q=>q.id>0&&q.hp)
@@ -185,6 +198,13 @@ export function battle(mode='rempart',map=maps[mode]){
   g.target=target
   for(const q of ships){
    if(!q.hp||q.ark)continue
+   if(q.leak>0){
+    q.leak=max(0,q.leak-dt)
+    const jet=q.a+q.breach*PI/2
+    q.vx-=cos(jet)*dt*.48;q.vy-=sin(jet)*dt*.48
+    q.shield=max(0,q.shield-2*dt)
+    if(Math.floor(q.leak*2)!==Math.floor((q.leak+dt)*2))effect('vent',q.x,q.y,q.r,jet)
+   }
    const self=q===p,friendly=q.id<0
    const b=g.wing?g.wing.target(q,target):self||friendly?target:ark&&q.id!==2?ark:p
    const a=q.kind==='halo'?(hypot(q.vx,q.vy)>.2?atan2(q.vy,q.vx):q.a):b?bearing(q,b):q.a
@@ -206,7 +226,9 @@ export function battle(mode='rempart',map=maps[mode]){
    const turn=self?(c.turn||0):0
    if(turn)p.manual=true
    if(c.align)p.manual=false
-   q.a+=dt*(self&&p.manual?turn*1.52:clamp(delta(a-q.a)*2,-1.2,1.2))
+   const rate=self&&p.manual?turn*1.52:clamp(delta(a-q.a)*2,-1.2,1.2)
+   if(self)g.spin+=(rate-g.spin)*(1-Math.exp(-dt*8/mass))
+   q.a+=dt*(self?g.spin:rate)
    const speed=hypot(q.vx,q.vy),limit=self?16:q.fighter||q.larva?13:5
    if(speed>limit){q.vx*=limit/speed;q.vy*=limit/speed}
    q.x+=q.vx*dt;q.y+=q.vy*dt
@@ -225,17 +247,40 @@ export function battle(mode='rempart',map=maps[mode]){
    q.shield=min(q.capacity,q.shield+dt*(self?(g.power===2?2.45:.62):.28))
    aim(q,b,dt)
   }
-  if(c.salvo&&target&&!g.charge){
+  if(g.lock&&(g.power!==1||!g.lock.target.hp))g.lock=null
+  if(c.prime&&g.power===1&&target&&!g.charge&&!g.lock)g.lock={target,start:g.time}
+  const ready=g.lock&&g.time-g.lock.start>=1.25
+  if((ready||c.salvo)&&target&&!g.charge){
    if(g.power===1){
-    const impact=obstruction(p,target,rocks)||target
+    const aimed=g.lock?.target||target
+    g.lock=null;g.heat=min(1,g.heat+.31)
+    const impact=obstruction(p,aimed,rocks)||aimed
     effect('lance',p.x,p.y,distance(p,impact),bearing(p,impact))
     hit(impact,22,p);g.charge=10
    }else if(!g.wing||g.wing.ammo){
-    for(const s of [-1,0,1])fire(p,target,{a:bearing(p,target)+s*.64,side:s},true)
+    if(c.swarm){
+     g.salvo={start:g.time,wave:0}
+     g.heat=min(1,g.heat+.16)
+    }else for(const s of [-1,0,1])fire(p,target,{a:bearing(p,target)+s*.64,side:s},true)
     if(g.wing)g.wing.ammo--
-    g.charge=8
+    g.charge=c.swarm?11:8
    }
   }
+  if(g.salvo&&target&&p.hp){
+   const burst=g.salvo
+   // Stagger the pods. Launch geometry varies without consuming simulation RNG.
+   while(burst.wave<6&&g.time-burst.start>=burst.wave*.155){
+    const row=burst.wave++
+    for(let i=0;i<6;i++){
+     const n=i+row*6
+     const prey=g.focus?.hp?g.focus:hostiles[n%hostiles.length]
+     const angle=(i-2.5)*.49+.18*sin(n*14.23)
+     fire(p,prey,{a:bearing(p,prey)+angle,side:i<3?-1:1,swarm:true,delay:.18+.035*((n*7)%11)},true)
+    }
+    effect('flash',p.x,p.y,1.45,bearing(p,target))
+   }
+   if(burst.wave===6)g.salvo=null
+  }else g.salvo=null
   updateShots(dt)
   if(g.wing&&!g.wing.base.hp)g.result='Station perdue'
   else if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'

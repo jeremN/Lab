@@ -1,3 +1,11 @@
+# Sillage 15.2 · Nuée
+
+Dans [Tactique](tactique.html), choisis **Salve → Nuée** avant le départ ou pendant la pause. Sélectionne une cible pour concentrer le tir ou laisse les six vagues de six missiles se répartir entre les ennemis. Les rochers peuvent les intercepter. En mode Orbite, une nuée consomme une salve. Les torpilles restent le choix initial.
+
+La priorité **Armes** charge la lance pendant 1,25 seconde. Changer de priorité interrompt le tir. Une brèche entraîne une fuite temporaire que l’équipage peut colmater. L’arc vert indique la réserve de poussée, qui remonte au repos.
+
+En exploration, après amarrage, ouvre la carte stellaire puis **Visiter le pont de service**. Ce plan interactif propose trois compartiments. L’eau refroidit la coque et recharge le bouclier, le silicium répare trois points de coque et les fibres permettent de fabriquer des voiles contre 32 crédits. Le comptoir fournit les lots.
+
 # Sillage 15.1 · Épervier
 
 [Épervier](index.html#epervier) reçoit une verrière segmentée et des ailes articulées ajourées. Dans **Réglages**, lance **Déployer les ailes**. La corvette utilise les nouvelles cartes de matière et de relief de 1 024 à 4 096 pixels selon le profil. Le mode Éco conserve la géométrie légère.

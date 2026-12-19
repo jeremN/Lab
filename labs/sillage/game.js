@@ -1,3 +1,4 @@
+import {visit} from "./pont.js"
 import {decor,stones,scrap} from './decors.js'
 import {operate,flightPose} from './flottille.js'
 import {aimBatteries} from './batteries.js'
@@ -1765,7 +1766,7 @@ function openGalaxy(){
   screen('pause')
   const r=world.route,selector=$('atlasTarget')
   $('services').open=false
-  operations($,trip,r,storeSpace,id=>{
+  const refreshStation=operations($,trip,r,storeSpace,id=>{
     trip.kind=id;hull.value=id;paint()
     trip.entry={x:r.port.x,y:r.port.y,vx:0,vy:0}
     reset();$('galaxy').close()
@@ -1775,6 +1776,8 @@ function openGalaxy(){
     else trip.sector=trip.horizons.returnSector||'yard'
     trip.entry=null;reset();$('galaxy').close()
   })
+  $('visitDeck').hidden=!r.docked
+  $('visitDeck').onclick=()=>visit(trip,world.player,storeSpace,refreshStation)
   const inspect=$('inspectAtlas')
   inspect.hidden=!r.freighter
   if(r.freighter){

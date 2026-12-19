@@ -125,3 +125,46 @@ test('Orbite · inertie au départ, écho, livraison et interception',()=>{
  }
  assert.equal(f.shipment,null);assert.equal(f.ammo,0)
 })
+test('Lance · acquisition, interruption et impact différé',()=>{
+ const g=battle()
+ g.power=1;g.step(1/60,{prime:true})
+ run(g,.5);assert.ok(g.lock&&!g.charge)
+ g.power=0;run(g,.1);assert.equal(g.lock,null)
+ g.power=1;g.step(1/60,{prime:true});run(g,1.3)
+ assert.ok(!g.lock&&g.charge>9&&g.heat>.2)
+ assert.equal(g.events.filter(e=>e.type==='lance').length,1)
+})
+test('Brèche · la fuite cesse après réparation',()=>{
+ const g=battle(),p=g.p
+ p.shield=0
+ g.hit(p,22,{x:p.x+9,y:p.y})
+ assert.equal(p.breach,2)
+ run(g,.25)
+ assert.ok(p.vx<0&&p.leak>0)
+ g.patch()
+ assert.equal(p.leak,0)
+})
+test('Nuée · six départs décalés, répartition et guidage sur cible verrouillée',()=>{
+ for(const focus of [false,true]){
+  const g=battle('rempart',{ships:[[75,30],[20,12],[20,48]],rocks:[]})
+  if(focus)g.focus=g.ships[2]
+  g.step(1/60,{salvo:true,swarm:true})
+  assert.equal(g.shots.filter(m=>m.swarm).length,6)
+  run(g,.8)
+  const missiles=g.shots.filter(m=>m.swarm)
+  assert.equal(missiles.length,36)
+  assert.equal(new Set(missiles.map(m=>m.target)).size,focus?1:2)
+  assert.ok(missiles.every(m=>m.trail.length<=35))
+  run(g,6);assert.ok(!g.shots.some(m=>m.swarm))
+ }
+})
+import {refit} from '../labs/sillage/pont.js'
+test('Pont de service · stocks, plafond et paiement',()=>{
+ const h={stock:[1,1,2],cash:0,development:{yard:5}},plan={sector:'yard',horizons:h}
+ const player={hp:1,maxHp:3,heat:1,shield:0}
+ for(let i=0;i<3;i++)assert.equal(refit(plan,player,i),true)
+ assert.equal(player.hp,3)
+ assert.equal(player.shield,1)
+ assert.equal(refit(plan,player,2),false)
+ assert.deepEqual(h.stock,[0,0,1]);assert.equal(h.cash,32)
+})

@@ -68,7 +68,7 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.0'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.2'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
@@ -246,10 +246,13 @@ function advance(dt){
   controls.x=ax/gain;controls.y=ay/gain
   if(d<.3&&hypot(p.vx,p.vy)<.35){waypoint=null;p.vx=p.vy=0;controls.x=controls.y=0}
  }
+ controls.swarm=$('payload').selectedIndex===1
  controls.turn=Number(!!controls.right)-Number(!!controls.left)
  accumulator+=dt
  if(accumulator<1/60)return
  while(accumulator>=1/60){
+  controls.prime=g.power===1&&controls.salvo
+  if(controls.prime)controls.salvo=false
   g.step(1/60,controls);accumulator-=1/60
   if(dragging)stick.held+=1/60
   if(impulse)impulse.left-=1/60
@@ -267,7 +270,10 @@ const arc=(x,y,r,a,b,color,width)=>{
 function effects(e){
  const t=g.time-e.start+after,r=e.size
  c.save();c.translate(e.x,e.y);c.rotate(e.angle);c.globalCompositeOperation='lighter'
- if(e.type==='vent'){
+ if(e.type==='ember'){
+  halo(c,0,0,r*(1+4*t),'#ff681e',max(0,.82-2*t))
+  halo(c,0,0,r*.78,'#fff2bf',max(0,1-3*t))
+ }else if(e.type==='vent'){
   for(let i=0;i<16;i++){
    const f=t+i*.019
    halo(c,r+f*6,sin(i*47)*f*.83,f+1,'#a8cded',max(0,(1-f*.5)*.11))
@@ -320,6 +326,8 @@ function rings(q){
  c.shadowBlur=4;c.shadowColor=color
  arc(0,0,r,0,PI*2,color+'66',.09)
  arc(0,0,r,-PI*.5,PI*(2*q.hp/q.max-.5),color,.14)
+ if(q===g.lock?.target)arc(0,0,r+1.4,-PI*.5,PI*(2*(g.time-g.lock.start)/1.25-.5),'#ffdf84',.32)
+ if(q===g.p&&g.fuel<99)arc(0,0,r+1.15,PI,PI+PI*g.fuel/100,g.fuel<20?'#ff7851':'#83f0aa',.2)
  if(q.emitters)q.emitters.forEach((until,i)=>{
   if(g.time<until)arc(0,0,r+.82,q.a+i*PI/2-.68,q.a+i*PI/2+.68,'#ff9348',.22)
  })
@@ -443,6 +451,21 @@ function draw(){
   }
  }
  for(const m of g.shots){
+  if(m.swarm){
+   c.beginPath()
+   for(let i=0;i<m.trail.length;i+=small?3:1){
+    const o=m.trail[i]
+    c.lineTo(o.x,o.y)
+   }
+   c.lineTo(m.x,m.y)
+   c.strokeStyle='#271915b0';c.lineWidth=.39;c.stroke()
+   c.strokeStyle='#ed87395c';c.lineWidth=.13;c.stroke()
+   const back=m.trail.at(-3)||m
+   line(c,back.x,back.y,m.x,m.y,'#ffb25d',.19)
+   halo(c,m.x,m.y,small?1.8:2.55,'#ff7821',.84)
+   c.fillStyle='#ffefb8';c.beginPath();c.arc(m.x,m.y,.23,0,2*PI);c.fill()
+   continue
+  }
   if(m.missile&&m.trail.length){
    c.beginPath()
    for(const point of m.trail)c.lineTo(point.x,point.y)
@@ -486,8 +509,8 @@ function draw(){
  $('repair').disabled=!!g.repair||!available
  $('repair').textContent=g.repair?Math.ceil(g.repair)+' s':(ark&&distance(p,ark)<19&&ark.parts.some(x=>x<40)?'Arche':'Réparer')+' ×'+available
  const lance=g.power===1
- $('fire').disabled=!!g.charge||(!lance&&g.wing?.ammo===0)
- $('fire').textContent=g.charge?Math.ceil(g.charge)+' s':lance?'Lance':g.wing?'Salves ×'+g.wing.ammo:'Torpilles'
+ $('fire').disabled=!!g.lock||!!g.charge||(!lance&&g.wing?.ammo===0)
+ $('fire').textContent=g.lock?Math.floor((g.time-g.lock.start)*80)+' %':g.charge?Math.ceil(g.charge)+' s':lance?'Lance':controls.swarm?'Nuée'+(g.wing?' ×'+g.wing.ammo:''):g.wing?'Salves ×'+g.wing.ammo:'Torpilles'
  $('auto').setAttribute('aria-pressed',String(!p.manual))
 }
 function frame(now){
