@@ -1,3 +1,11 @@
+# Émergence 4.1 · Paysages et cités
+
+[Ouvrir l’observatoire](monde.html?continent&reprise&orbite). Dans **Détails**, choisis une cité pour visiter ses quartiers. La molette ou le pincement rapproche encore la vue, jusqu’à ×36. Reviens en orbite avec ◎.
+
+Les cités s’étendent autour d’une place ou d’un campus à coupole. Les quartiers suivent un plan quadrillé ou radial. Les serres remplacent les cultures découvertes quand il gèle. Le soleil déplace les ombres et les villes éclairées restent visibles de nuit. Les routes terrestres et les rivières sont des éléments visuels calculés à partir du relief. Les traits dorés de la couche **Peuples** indiquent les livraisons réelles.
+
+Le moteur échantillonne la densité des nuages sur le trajet du regard dans l’atmosphère. Il adapte le nombre d’échantillons, les arbres et la définition des ombres au profil graphique. Les nuages s’estompent à l’approche du sol et le rendu continu s’arrête en vue rapprochée. Les sauvegardes et les règles de simulation restent celles de la 4.0.
+
 # Émergence 4.0 · L’observatoire
 
 [Entrer en orbite](monde.html?continent&reprise&orbite) ou [ouvrir le Val](monde.html?continent&reprise). Les deux vues partagent la sauvegarde de Reconstruction 3.4. Le bouton 🌍 du Val rouvre le globe.

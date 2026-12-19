@@ -1,0 +1,55 @@
+// Populate nearby groves from a stable seed, reserving clearings for cities.
+export function forest(T,scene,vec,radius,random,groves,g,small,software){
+ const {PI,sin,cos,floor,max,min}=Math,tau=2*PI
+ const cap=software?9400:small?17500:43000
+ const material=new T.MeshLambertMaterial({flatShading:true})
+ function batch(shape){
+  const mesh=new T.InstancedMesh(shape,material,cap)
+  mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=true;scene.add(mesh)
+  return mesh
+ }
+ const broad=batch(new T.DodecahedronGeometry(1)),fir=batch(new T.ConeGeometry(1,2,6))
+ const obj=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0)
+ const foliage=[0x235444,0x337042,0x597336,0xd78e33,0x9a492d,0xc45e76]
+ for(const p of groves)p.n=vec(p.u*tau,(p.v-.5)*PI)
+ let previous,level=-1,townCount=-1
+ function draw(center,zoom,visible){
+  broad.visible=fir.visible=visible&&zoom>.85
+  if(!broad.visible)return false
+  const lod=zoom>9?3:zoom>4?2:zoom>2?1:0
+  if(level===lod&&townCount===g.cities.length&&previous.distanceToSquared(center)<[.35,.17,.055,.012][lod])return false
+  previous=center.clone();level=lod;townCount=g.cities.length
+  const cities=g.cities.map(c=>vec(c.k%96*PI/48,((floor(c.k/96)+.5)/48-.5)*PI))
+  broad.count=fir.count=0
+  const selected=groves.filter(p=>center.dot(p.n)>[-.25,.25,.69,.915][lod])
+  const density=min([42,73,170,380][lod],cap/max(1,selected.length))
+  for(const p of selected){
+   const {u,v,size,tint}=p
+   const rand=random(floor(u*1e8)),neighbors=cities.filter(c=>c.dot(p.n)>.99)
+   const variety=tint<.67?floor(tint*4.4):tint<.85?3:tint<.96?4:5
+   const total= Math.ceil(density*size/10)
+   for(let j=0;j<total&&broad.count+fir.count<cap;j++){
+    const a=tau*rand(),r=Math.sqrt(rand())*size*.0036
+    const x=u+cos(a)*r/tau,y=v+sin(a)*r/PI
+    const sz=(.00065+rand()*.00105)*[2.15,1.58,1.15,1][lod],shade=.64+rand()*.78
+    const z=radius(x,y)
+    if(z<1.0006||Math.abs(y-.5)>.32)continue
+    const n=vec(x*tau,(y-.5)*PI)
+    if(neighbors.some(c=>c.dot(n)>.99935))continue
+    const pine=variety===0||Math.abs(y-.5)>.24
+    const m=pine?fir:broad
+    obj.position.copy(n).multiplyScalar(z+sz*(pine?1.46:.75))
+    obj.quaternion.setFromUnitVectors(up,n)
+    obj.scale.set(sz,sz*(pine?1.96:1.26),sz);obj.updateMatrix()
+    color.setHex(foliage[pine?0:variety]).multiplyScalar(shade)
+    m.setColorAt(m.count,color);m.setMatrixAt(m.count++,obj.matrix)
+   }
+  }
+  for(const m of [broad,fir]){
+   m.instanceMatrix.needsUpdate=true
+   if(m.instanceColor)m.instanceColor.needsUpdate=true
+  }
+  return true
+ }
+ return {draw}
+}

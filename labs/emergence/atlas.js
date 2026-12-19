@@ -84,14 +84,16 @@ export function atlas(w,g,h,temp,save,step){
    if(!xy||!c.pop||s.layer!==3&&c.k!==chosen)continue
    const [x,y]=xy,active=c.k===chosen
    const color=c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
-   ctx.beginPath();ctx.arc(x,y,s.zoom>4?max(11,s.r*.022):active?10:2+Math.sqrt(c.pop)*.32,0,PI*2)
-   ctx.lineWidth=active?2:1.2;ctx.strokeStyle=s.zoom>4||active?color:'#142333'
-   if(s.zoom<=4&&!active){ctx.fillStyle=color;ctx.fill()}
-   ctx.stroke()
+   if(s.zoom<=4||c.name==='Val'||!engine.spatial){
+    ctx.beginPath();ctx.arc(x,y,active?9:2+Math.sqrt(c.pop)*.32,0,PI*2)
+    ctx.lineWidth=active?2:1.2;ctx.strokeStyle=active?color:'#142333'
+    if(!active){ctx.fillStyle=color;ctx.fill()}
+    ctx.stroke()
+   }
    if(active||s.zoom>3){
-    const py=y-max(17,s.r*.031)
+    const py=y-max(17,min(s.height*.42,s.r*.041))
     ctx.lineWidth=4;ctx.strokeStyle='#09101cca';ctx.strokeText(c.name,x,py)
-    ctx.fillStyle='#fff';ctx.fillText(c.name,x,py)
+    ctx.fillStyle=s.zoom>4?color:'#fff';ctx.fillText(c.name,x,py)
    }
   }
   const point=s.zoom>4&&g.cities.some(c=>c.k===chosen)?null:project(chosen)
@@ -100,7 +102,9 @@ export function atlas(w,g,h,temp,save,step){
  }
  function frame(now){
   if(!dialog.open)return
-  if(!document.hidden&&(dirty||!reduced&&!engine.software&&now-last>100)){
+  // Only the orbital cloud layer needs continuous refresh.
+  const animate=!reduced&&!engine.software&&s.zoom<6&&(s.layer===0||s.layer===3)
+  if(!document.hidden&&(dirty||animate&&now-last>100)){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(!reduced)s.time+=min(.2,(now-last)/1000)
    last=now;paint()
@@ -164,7 +168,7 @@ export function atlas(w,g,h,temp,save,step){
  function focus(k,zoom=s.zoom){
   chosen=k;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom;panel()
  }
- function zoom(f){s.zoom=clamp(s.zoom*f,.72,24);dirty=true}
+ function zoom(f){s.zoom=clamp(s.zoom*f,.72,36);dirty=true}
  const pointers=new Map()
  let tap=null
  const distance=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
@@ -204,7 +208,7 @@ export function atlas(w,g,h,temp,save,step){
   details(true);panel()
  }
  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))}
- canvas.ondblclick=()=>focus(chosen,s.zoom>6?1:12)
+ canvas.ondblclick=()=>focus(chosen,s.zoom>6?1:18)
  canvas.onkeydown=e=>{
   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.5:1/1.5)
   if(e.key.startsWith('Arrow')){
@@ -227,7 +231,7 @@ export function atlas(w,g,h,temp,save,step){
  $('closer').onclick=()=>zoom(1.7)
  $('farther').onclick=()=>zoom(1/1.7)
  $('homeView').onclick=()=>focus(chosen,1)
- city.onchange=()=>{if(city.value){focus(Number(city.value),12);page(0)}}
+ city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange
  trade.onchange=()=>{g.exchange=trade.checked;save()}
