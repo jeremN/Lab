@@ -42,11 +42,26 @@ export function restore(w,t,id,record){
   t.wood--;health[j]+=gain;g.repair=gain
   if(health[j]===100)record(w,t.name+' · '+services[j]+' en service')
  }
+ works(w,t,id,record)
  const generation=(6+6*rain)*health[1]/100
  g.energy=round(generation*(t.craft.includes(3)?1.2:1))
- const pump=min(g.energy,(4+12*cell.table)*health[0]/100)
+ const capacity=(4+12*cell.table)*health[0]/100
+ if(g.built.includes(1)){
+  const discharge=min(g.store,max(0,Math.ceil(capacity)-g.energy))
+  g.energy+=discharge;g.store-=discharge
+  const charge=min(16-g.store,max(0,g.energy-Math.ceil(capacity)-2))
+  g.store+=charge;g.energy-=charge
+ }
+ const pump=min(g.energy,capacity)
  g.water=round(pump*(t.craft.includes(2)?1.3:1))
- g.freight=max(0,Math.floor(health[2]/20))
+ g.freight=Math.floor(health[2]/20)+(g.built.includes(2)?2:0)
+ g.remaining=g.freight
+ cell.dirt=min(1,(cell.dirt||0)+t.people*.003+(cell.flood?.32:0))
+ g.pollution=round(cell.dirt*(g.built.includes(0)?15:100))
+ const prior=g.healthIndex
+ g.healthIndex=max(0,min(100,prior+4-Math.floor(g.pollution/6)-max(0,demand-g.water)))
+ if(prior>=50&&g.healthIndex<50)record(w,t.name+' · crise sanitaire')
+ if(g.healthIndex<50){t.food=max(0,t.food-2);g.remaining=max(0,g.remaining-1)}
  cell.table=max(0,cell.table-g.water*.006)
  const shortage=max(0,demand-g.water)
  g.shortage=shortage
@@ -79,4 +94,52 @@ export function restore(w,t,id,record){
  g.tests.unshift(trial);g.tests.length=min(g.tests.length,8)
  record(w,t.name+' · '+(trial.valid?'résultat confirmé':'effet insuffisant')+' · '+hypotheses[k])
  g.trial=null
+}
+
+// Pollution travels one cell per season. Read last season before applying
+// downstream fluxes so direction never depends on iteration order.
+export function runoff(w,width){
+ const cells=w.cells,next=new Float32Array(cells.length)
+ const wind=Math.sin(w.turn*.09+w.origin)
+ w.wind=wind
+ w.warming=Math.min(2.4,w.turn/400)
+ for(const [i,a] of cells.entries()){
+  let dest=i,best=a.h
+  for(const j of [i-width,i+width,i-1,i+1]){
+   const b=cells[j]
+   if(!b||Math.abs(i%width-j%width)>1)continue
+   if(b.h<best){best=b.h;dest=j}
+  }
+  const dirty=(a.dirt||0)*(a.tree?.62:.87)+(a.fire?.35:0)+(a.land==='field'?.06:0)
+  const flow=dirty*(a.flood?.8:a.wet*.45)
+  next[dest]+=flow;next[i]+=dirty-flow
+ }
+ for(let i=0;i<cells.length;i++)cells[i].dirt=min(1,next[i])
+}
+export const projects=['Filtration','Accumulateurs','Gare de fret']
+export function commission(t,i){
+ const g=t.grid
+ if(!t.people||g.site||!projects[i]||g.built?.includes(i))return false
+ g.site={i,stage:0}
+ return true
+}
+function works(w,t,id,record){
+ const g=t.grid
+ g.built??=[];g.parts??=0;g.spares??=9;g.store??=0;g.healthIndex??=100
+ if(id&&!g.site)commission(t,[0,1,2].find(i=>!g.built.includes(i)))
+ if(!g.site)return
+ if(g.spares&&g.freight){g.parts++;g.spares--}
+ else if(t.wood>=2&&g.energy>=4){t.wood-=2;g.parts++}
+ if(g.parts&&g.energy>=2){
+  g.parts--
+  if(++g.site.stage===4){
+   g.built.push(g.site.i)
+   record(w,t.name+' · mise en service · '+projects[g.site.i])
+   g.site=null
+  }
+ }
+}
+export function freight(a,b,width){
+ const distance=Math.hypot(a.home%width-b.home%width,Math.floor(a.home/width)-Math.floor(b.home/width))
+ return max(0,min(a.grid.remaining,b.grid.remaining)-Math.floor(distance/24))
 }

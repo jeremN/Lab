@@ -7,6 +7,7 @@ const paint=(a,layer,q)=>a.fire?0x48382a:a.flow||a.flood?0x42b6bb:layer===1?[0xd
  layer===2?a.id[2]>=0?0xc7653b:a.id[1]>=0?0xf9df94:a.id[0]>=0?0x5e9248:0xa69b75:
  a.land==='canal'?0x977150:a.land?0xe3bd81:q===3&&a.h>1.6?0xe3ede2:a.wet>.74?0x61a170:a.wet>.49?0x92b555:a.wet>.27?0xc0be62:0xd9b467
 function serviceColor(w,a,layer){
+ if(layer===7)return [0x44796c,0x88af79,0xdbbc65,0xcc7447,0xa23339][min(4,floor((a.dirt||0)*5))]
  if(layer===6)return [0xbc7843,0xe3c78d,0x6aacaa,0x28738e,0x253d6c][min(4,floor((a.rain??w.rain)*5))]
  if(a.border<0||a.border==null)return a.river?0x204356:0x435857
  const g=w.towns[a.border].grid

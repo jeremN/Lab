@@ -1,3 +1,9 @@
+# Émergence 3.2 · Bassins et grands travaux
+
+Dans [Reconstruction](monde.html?continent&reprise), ouvre **Peuples → Grands travaux**. Chaque chantier consomme quatre pièces. Après les neuf pièces récupérables, la fabrication coûte deux bois par pièce. Les autres villes choisissent leurs équipements automatiquement.
+
+La filtration protège la santé, les accumulateurs conservent jusqu’à 16 unités et la gare augmente le fret. Les routes longues ont un débit réduit et les échanges partagent une capacité par ville. Une crise sanitaire peut pousser des habitants à partir chez un voisin si la route est ouverte et qu’il reste des logements. Observe le ruissellement avec la couche **Pollution**. Le modèle de climat applique un réchauffement progressif plafonné à 2,4 °C. Dans **Histoire**, déplace le curseur pour retrouver une carte tous les cinq ans, sur les 250 dernières années. Les anciennes parties commencent à enregistrer les cartes au prochain relevé.
+
 # Émergence 3.1 · Reconstruction
 
 [Ouvrir Reconstruction](monde.html?continent&reprise) · [Retrouver les civilisations 3.0](monde.html?continent)

@@ -1,4 +1,4 @@
-import {initialize,ready,mobilize,services,hypotheses} from './recovery.js'
+import {initialize,commission,projects,ready,mobilize,services,hypotheses} from './recovery.js'
 import {crafts,jobs} from './nations.js'
 import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
 import {diorama} from './diorama.js'
@@ -38,12 +38,19 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 3.1 · Reconstruction'
+ document.title='Émergence 3.2 · Reconstruction'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
  $('priority').onchange=e=>{mobilize(w.towns[0],e.target.selectedIndex);save();panel()}
  $('layer').add(new Option('Desserte'))
  $('layer').add(new Option('Front de pluie'))
+ $('layer').add(new Option('Pollution · vert → rouge'))
+ for(const [i,name] of projects.entries()){
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>{if(commission(w.towns[0],i)){save();panel()}}
+  $('works').append(b)
+ }
  $('coverage').onclick=()=>{
   $('layer').selectedIndex=$('layer').selectedIndex===5?0:5
   render()
@@ -144,6 +151,17 @@ function history(){
  c.fillStyle='#b14822';c.fillRect(7+582*pos/Math.max(1,n),0,4,174)
  const h=data[pos]
  $('report').textContent='G'+h.turn+' · '+h.weather+' · '+h.people+' habitants · '+h.grain+' sacs récoltés · '+h.food+' en réserve · '+h.trees+' arbres · Débit '+percent(h.flow)+' · '+names.map((a,i)=>a+' '+h.count[i]).join(' · ')
+ const map=w.atlas?.findLast(frame=>frame.turn<=h.turn)
+ $('atlas').hidden=!map
+ if(map){
+  const ctx=$('raster').getContext('2d')
+  const palette=['#174b62','#4499ad','#acc475','#307653','#d39746','#fff4de','#675f62','#d8422e']
+  for(let i=0;i<N;i++){
+   ctx.fillStyle=palette[map.raster[i]]
+   ctx.fillRect(i%W,Math.floor(i/W),1,1)
+  }
+  $('atlasDate').textContent='Année '+Math.floor(map.turn/4)+' · '+w.towns.map((t,i)=>t.name+' '+map.pop[i]).join(' · ')
+ }
  list('events',w.events.filter(e=>e.turn<=h.turn).slice(0,30).map(e=>'G'+e.turn+' · '+e.text))
 }
 function lineage(){
@@ -166,7 +184,10 @@ function panel(){
   $('local').textContent=v.food+' sacs · '+v.wood+' bois · '+v.homes+' maisons · '+(v.catch||0)+' poissons · '+(v.craft.map(k=>crafts[k]).join(', ')||'Aucune technique')+(l?' · Confiance '+l.trust+' %':'')
   if(recovery){
    const g=v.grid
-   $('supply').textContent='Eau '+g.water+' / '+Math.ceil(v.people/3)+' · Énergie '+g.energy+' · Fret '+g.freight+' sacs par route'
+   $('supply').textContent='Eau '+g.water+' / '+Math.ceil(v.people/3)+' · Énergie '+g.energy+' · Fret '+g.freight+' sacs par saison'
+   $('sanitation').textContent='Santé '+(g.healthIndex??100)+' % · Eau contaminée à '+(g.pollution??0)+' % · Réserve '+(g.store||0)+' · Fret disponible '+(g.remaining??g.freight)+' · Climat +'+(w.warming||0).toFixed(2)+' °C'
+   for(const [i,b] of [...$('works').children].entries())b.disabled=!!id||!v.people||!!g.site||g.built?.includes(i)
+   $('buildings').textContent=(g.built?.map(i=>projects[i]).join(', ')||'Aucun équipement')+' · '+(g.spares??9)+' pièces dans les ruines'+(g.site?' · '+projects[g.site.i]+' '+g.site.stage+'/4':'')
    $('priority').disabled=!!id||!v.people
    $('priority').selectedIndex=g.priority
    $('repair').textContent=g.health.map((n,i)=>services[i]+' '+n+' %').join(' · ')+(id?' · Gestion autonome':g.health[g.priority]===100?' · Réseau restauré':v.wood?' · 1 bois par saison':' · Bois épuisé')
@@ -204,7 +225,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=recovery?'Reconstruction · 3.1':climates[w.climate]
+ $('biome').textContent=recovery?'Reconstruction · 3.2':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')

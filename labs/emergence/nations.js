@@ -1,4 +1,4 @@
-import {restore} from './recovery.js'
+import {restore,freight} from './recovery.js'
 const {abs,min,max,sin,cos,floor,round,hypot}=Math
 export const crafts=['Greniers','Filets','Aqueducs','Moulins']
 export const jobs=['Culture','Pêche','Construction','Commerce']
@@ -140,8 +140,17 @@ export function societies(w,W){
   l.trust=max(0,min(100,old+l.policy+(poor.food<5?-2:1)))
   if((old<55)!==(l.trust<55))record(w,a.name+' et '+b.name+(l.trust>=55?' ouvrent une route':' ferment leur frontière'))
   if(l.policy<0||l.trust<55||turn%4)continue
-  const capacity=w.recovery?min(a.grid.freight,b.grid.freight):Infinity
+  const capacity=w.recovery?freight(a,b,W):Infinity
   const n=min(capacity,3+min(4,rich.cargo),floor((rich.food-poor.food)/2))
+  if(w.recovery){
+   a.grid.remaining-=n;b.grid.remaining-=n
+   const [source,target]=a.grid.healthIndex<b.grid.healthIndex?[a,b]:[b,a]
+   if(source.grid.healthIndex<40&&target.grid.healthIndex>70&&source.people>2&&target.people<target.homes*3&&capacity>n){
+    source.people--;target.people++
+    source.grid.remaining--;target.grid.remaining--
+    record(w,'Exode sanitaire · '+source.name+' → '+target.name)
+   }
+  }
   rich.food-=n;poor.food+=n;rich.cargo=0;w.trades+=n
   if(capacity&&turn%12===0){
    const expert=a.craft.length>b.craft.length?a:b,pupil=expert===a?b:a
@@ -150,6 +159,7 @@ export function societies(w,W){
   }
  }
  const capital=towns[0]
+ if(w.recovery)w.people=capital.people
  w.food=capital.food;w.wood=capital.lastWood=max(0,capital.wood)
  borders(w,W)
 }

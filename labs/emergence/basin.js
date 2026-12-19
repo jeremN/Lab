@@ -1,3 +1,4 @@
+import {runoff} from './recovery.js'
 import "./harvest.js"
 import {settle,waters,societies} from './nations.js'
 export const large=new URLSearchParams(globalThis.location?.search||new URL(import.meta.url).search).has('continent')
@@ -92,7 +93,7 @@ function weather(w,q){
    const near=canals.has(i)||neighbours[i].some(j=>canals.has(j))
    const supply=near?flow*.6:flow*.51/(1+a.d*.46)
    // A travelling front redistributes rainfall across the recovery map.
-   if(w.recovery)a.rain=clip(w.rain+.25*sin(i%W*.17+y*.09-w.turn*.46+w.origin))
+   if(w.recovery)a.rain=clip(w.rain-w.warming*.045+.25*sin(i%W*.17+y*.09-w.turn*.46+w.origin+w.wind*2))
    a.wet=a.river||a.flood?1:clip(.48*a.wet+.52*((a.rain??w.rain)*.71+.13+supply+(a.tree?.095:0)-a.h*.065))
   }
  }
@@ -191,11 +192,20 @@ function census(w){
   }
  })
  w.count=count;w.trees=trees
+ if(w.recovery&&(w.turn%20===0||w.turn===1)){
+  // A palette index per cell keeps 250 years of atlas data under 140 KiB.
+  const raster=w.cells.map(a=>a.fire?'7':a.ocean?'0':a.flood||a.river?'1':a.ruin?'6':
+   a.land==='field'?'4':a.land?'5':a.tree?'3':'2').join('')
+  w.atlas??=[]
+  w.atlas.push({turn:w.turn,raster,pop:w.towns.map(t=>t.people)})
+  if(w.atlas.length>51)w.atlas.shift()
+ }
  w.history.push({turn:w.turn,count,people:w.people,food:w.food,trees,flow:w.flow,rain:w.rain,grain:w.grain,weather:w.weather,moves:w.moves})
  if(w.history.length>1001)w.history.shift()
 }
 export function advance(w){
  const q=w.turn++%4
+ if(w.recovery)runoff(w,W)
  weather(w,q)
  if(w.towns)waters(w,W,H)
  ecology(w);village(w,q)

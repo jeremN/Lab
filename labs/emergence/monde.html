@@ -26,6 +26,10 @@
  <p id="economy"></p><select id="town"></select><p id="local"></p>
  <div id="grid" hidden>
   <h3>Réseaux</h3><p id="supply"></p>
+  <p id="sanitation"></p>
+  <details><summary>Grands travaux</summary>
+  <p>Un chantier demande quatre pièces et du courant. Après récupération des neuf pièces des ruines, chaque pièce coûte deux bois.</p>
+  <div id="works"></div><p id="buildings"></p></details>
   <label for="priority">Priorité de reconstruction du Val</label>
   <select id="priority"><option>Pompes</option><option>Centrale</option><option>Routes</option></select>
   <small id="repair"></small>
@@ -65,7 +69,12 @@
   <select id="metric"><option value="people">Village</option><option value="food">Grain</option><option value="trees">Arbres</option><option value="flow">Débit en aval</option><option value="0">Brins</option><option value="1">Sauteurs</option><option value="2">Fauves</option></select>
   <canvas id="chart" width="600" height="174"></canvas>
   <input id="cursor" type="range" min="0" max="0" value="0" aria-label="Génération consultée">
-  <div id="report"></div><h3>Chronique</h3><ol id="events"></ol>
+  <div id="report"></div>
+  <figure id="atlas" hidden style="margin:12px 0">
+   <canvas id="raster" width="64" height="42" style="width:100%;image-rendering:pixelated" aria-label="Carte historique du continent"></canvas>
+   <figcaption id="atlasDate"></figcaption>
+   <small>Vert forêt · Ocre champs · Ivoire habitat · Gris ruines · Rouge incendies</small>
+  </figure><h3>Chronique</h3><ol id="events"></ol>
  </section>
  <section id="settings" hidden>
   <p>Une génération dure une saison. Le village consomme du grain, construit des maisons avec le bois disponible et grandit selon les réserves.</p>

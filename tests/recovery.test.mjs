@@ -25,3 +25,22 @@ test('La 3.0 reste indépendante, sans réseaux',()=>{
  const w=create();advance(w)
  assert.equal(w.towns[0].grid,undefined)
 })
+import {commission,freight,runoff} from '../labs/emergence/recovery.js'
+test('Les grands travaux mobilisent les ruines, la filtration réduit la contamination',()=>{
+ const w=initialize(create()),v=w.towns[0]
+ assert.ok(commission(v,0))
+ assert.ok(!commission(v,2))
+ for(let i=0;i<4;i++)advance(w)
+ assert.deepEqual(v.grid.built,[0])
+ assert.equal(v.grid.spares,5)
+ assert.ok(v.grid.pollution<=15)
+ const q=w.towns[1]
+ q.grid.remaining=1
+ assert.ok(freight(v,q,64)<=1)
+})
+test('La pollution descend la pente sans traverser deux cases en une saison',()=>{
+ const w={turn:3,origin:0,cells:[3,2,1].map(h=>({h,wet:1,dirt:h===3?1:0}))}
+ runoff(w,3)
+ assert.ok(w.cells[1].dirt>0)
+ assert.equal(w.cells[2].dirt,0)
+})
