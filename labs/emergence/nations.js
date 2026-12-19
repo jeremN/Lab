@@ -1,3 +1,4 @@
+import {restore} from './recovery.js'
 const {abs,min,max,sin,cos,floor,round,hypot}=Math
 export const crafts=['Greniers','Filets','Aqueducs','Moulins']
 export const jobs=['Culture','Pêche','Construction','Commerce']
@@ -111,6 +112,7 @@ export function societies(w,W){
    else if(v.food>35&&turn%4===0&&v.people<v.homes*3)v.people++
   }
   v.food=min(v.craft.includes(0)?160:120,v.food+catchToday+(v.craft.includes(2)?2:0))
+  if(w.recovery&&v.people)restore(w,v,id,record)
   if(!v.people){
    record(w,v.name+' abandonné · retour de la forêt')
    for(const a of cells)if(a.owner===id&&a.land){a.land='';a.ruin=true}
@@ -125,7 +127,7 @@ export function societies(w,W){
    site.stage=++v.project.stage
    if(site.stage===4){site.land='house';v.project=null;v.homes++;record(w,v.name+' · maison achevée')}
   }
-  if((turn+id*9)%44===12&&v.craft.length<4){
+  if(!w.recovery&&(turn+id*9)%44===12&&v.craft.length<4){
    const k=[0,1,2,3].map(x=>(x+id)%4).find(x=>!v.craft.includes(x))
    v.craft.push(k);record(w,v.name+' découvre '+crafts[k])
   }
@@ -138,9 +140,10 @@ export function societies(w,W){
   l.trust=max(0,min(100,old+l.policy+(poor.food<5?-2:1)))
   if((old<55)!==(l.trust<55))record(w,a.name+' et '+b.name+(l.trust>=55?' ouvrent une route':' ferment leur frontière'))
   if(l.policy<0||l.trust<55||turn%4)continue
-  const n=min(3+min(4,rich.cargo),floor((rich.food-poor.food)/2))
+  const capacity=w.recovery?min(a.grid.freight,b.grid.freight):Infinity
+  const n=min(capacity,3+min(4,rich.cargo),floor((rich.food-poor.food)/2))
   rich.food-=n;poor.food+=n;rich.cargo=0;w.trades+=n
-  if(turn%12===0){
+  if(capacity&&turn%12===0){
    const expert=a.craft.length>b.craft.length?a:b,pupil=expert===a?b:a
    const k=expert.craft.find(x=>!pupil.craft.includes(x))
    if(k!==undefined){pupil.craft.push(k);record(w,expert.name+' transmet '+crafts[k]+' à '+pupil.name)}

@@ -1,8 +1,14 @@
+import {initialize,ready,mobilize,services,hypotheses} from './recovery.js'
 import {crafts,jobs} from './nations.js'
 import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
 import {diorama} from './diorama.js'
 const $=id=>document.getElementById(id)
-const key=large?'emergence-continent-3':'emergence-monde-2',seasons=['Printemps','Été','Automne','Hiver']
+const recovery=large&&new URLSearchParams(location.search).has('reprise')
+const newWorld=(seed,climate)=>{
+ const world=create(seed,climate,garden())
+ return recovery?initialize(world):world
+}
+const key=recovery?'emergence-reprise-31':large?'emergence-continent-3':'emergence-monde-2',seasons=['Printemps','Été','Automne','Hiver']
 const percent=x=>Math.round(x*100)+' %'
 const label={civ:'Civilisations',map:'Observatoire',works:'Aménagement',academy:'Académie',life:'Lignées',past:'Histoire',settings:'Le monde du Val'}
 const land={site:'Chantier',house:'Maison',field:'Champ',school:'Académie',canal:'Canal'}
@@ -13,7 +19,7 @@ function load(){
  return LabSession.read(key,s=>s.version===2&&Number.isInteger(s.turn)&&Array.isArray(s.cells)&&s.cells.length===N&&
   s.history?.length&&s.lines?.length>=3&&Array.isArray(s.events)&&s.river?.length===N/W&&
   (!large||s.towns?.length===4&&s.towns.every(t=>Array.isArray(t.workers)&&Array.isArray(t.craft))&&s.links?.length===6&&Array.isArray(s.annals))&&
-  s.cells.every(a=>Number.isFinite(a.h)&&a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))||create(247,0,garden())
+  (!recovery||ready(s))&&s.cells.every(a=>Number.isFinite(a.h)&&a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))||newWorld(247,0)
 }
 let w=load(),active='',tool='',selected=-1,timer,remaining=0,continuous=false,branch=0,index=-1
 if(large){
@@ -30,6 +36,19 @@ if(large){
   save();panel()
  }
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
+}
+if(recovery){
+ document.title='Émergence 3.1 · Reconstruction'
+ $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
+ $('grid').hidden=false
+ $('priority').onchange=e=>{mobilize(w.towns[0],e.target.selectedIndex);save();panel()}
+ $('layer').add(new Option('Desserte'))
+ $('layer').add(new Option('Front de pluie'))
+ $('coverage').onclick=()=>{
+  $('layer').selectedIndex=$('layer').selectedIndex===5?0:5
+  render()
+ }
+ $('message').textContent='Peuples · Choisis le premier réseau à reconstruire'
 }
 const view=diorama($('world'),select)
 function message(text){$('message').textContent=text}
@@ -145,12 +164,29 @@ function panel(){
   $('pact').disabled=!l;$('pact').selectedIndex=l?[0,3,-4].indexOf(l.policy):0
   $('economy').textContent=w.towns.map(a=>a.name+' '+a.people).join(' · ')+' · '+w.trades+' sacs échangés · '+w.migrants+' migrations'
   $('local').textContent=v.food+' sacs · '+v.wood+' bois · '+v.homes+' maisons · '+(v.catch||0)+' poissons · '+(v.craft.map(k=>crafts[k]).join(', ')||'Aucune technique')+(l?' · Confiance '+l.trust+' %':'')
+  if(recovery){
+   const g=v.grid
+   $('supply').textContent='Eau '+g.water+' / '+Math.ceil(v.people/3)+' · Énergie '+g.energy+' · Fret '+g.freight+' sacs par route'
+   $('priority').disabled=!!id||!v.people
+   $('priority').selectedIndex=g.priority
+   $('repair').textContent=g.health.map((n,i)=>services[i]+' '+n+' %').join(' · ')+(id?' · Gestion autonome':g.health[g.priority]===100?' · Réseau restauré':v.wood?' · 1 bois par saison':' · Bois épuisé')
+   const a=g.trial
+   $('experiment').textContent=!v.people?'Université abandonnée':a?hypotheses[a.k]+' · '+a.n+'/4 saisons'+(g.energy<2?' · Alimentation insuffisante':''):'En attente d’une hypothèse'
+   $('findings').replaceChildren(...g.tests.slice(0,3).map(r=>{
+    const row=document.createElement('p')
+    row.textContent=crafts[r.k]+' · '+(r.valid?'Adopté':'Non concluant')+' · Témoin '+r.base.toFixed(1)+' / Essai '+r.treated.toFixed(1)
+    return row
+   }))
+   $('legend').hidden=$('layer').selectedIndex!==5
+  $('coverage').textContent=$('layer').selectedIndex===5?'Retour au relief':'Voir la desserte'
+  }
   list('news',w.annals.slice(0,20).map(e=>'G'+e.turn+' · '+e.text))
  }else if(active==='map'){
   const a=w.cells[selected]
   $('parcel').textContent=a?[(land[a.land]||(a.ocean?'Mer':a.lake?'Lac':a.ruin?'Ruines':a.river?'Rivière':a.tree?'Forêt':'Prairie')),a.fire?'Feu':a.flood?'Inondation':'','Humidité '+percent(a.wet),...a.id.map((id,k)=>id>=0?names[k]+' № '+(id+1):'')].filter(Boolean).join(' · '):'Choisis une parcelle.'
   if(large&&a){
    const roles=w.towns.flatMap(v=>v.workers.slice(0,v.people).filter(p=>p.i===selected).map(p=>jobs[p.job]))
+   if(recovery)$('parcel').textContent+=' · Pluie '+Math.round((a.rain??w.rain)*100)+' mm'
    $('parcel').textContent+=' · Nappe '+percent(a.table)+(a.border>=0?' · '+w.towns[a.border].name:'')+(a.fish?' · '+Math.floor(a.fish)+' poissons':'')+' '+roles.join(', ')
   }
   if(a)for(const id of a.id)if(id>=0){
@@ -168,7 +204,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=climates[w.climate]
+ $('biome').textContent=recovery?'Reconstruction · 3.1':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')
@@ -184,7 +220,7 @@ $('metric').onchange=history
 $('cursor').oninput=e=>{pause();index=+e.target.value;history()}
 $('generate').onclick=()=>{
  if(!$('seed').reportValidity()||!confirm('Remplacer le monde actuel et sa chronique ? Les jardins et la réserve seront conservés.'))return
- pause();w=create(+$('seed').value,$('climate').selectedIndex,garden())
+ pause();w=newWorld(+$('seed').value,$('climate').selectedIndex)
  selected=index=-1;branch=0;$('layer').selectedIndex=0
  view.move('fit');openPanel('');render();save();message('Nouveau monde · Graine '+w.origin)
 }

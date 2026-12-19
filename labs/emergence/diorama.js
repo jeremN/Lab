@@ -6,6 +6,12 @@ const position=i=>[i%W-W/2+.5,floor(i/W)-H/2+.5]
 const paint=(a,layer,q)=>a.fire?0x48382a:a.flow||a.flood?0x42b6bb:layer===1?[0xdca964,0xe1d388,0x88c490,0x428e99][min(3,floor(a.wet*4))]:
  layer===2?a.id[2]>=0?0xc7653b:a.id[1]>=0?0xf9df94:a.id[0]>=0?0x5e9248:0xa69b75:
  a.land==='canal'?0x977150:a.land?0xe3bd81:q===3&&a.h>1.6?0xe3ede2:a.wet>.74?0x61a170:a.wet>.49?0x92b555:a.wet>.27?0xc0be62:0xd9b467
+function serviceColor(w,a,layer){
+ if(layer===6)return [0xbc7843,0xe3c78d,0x6aacaa,0x28738e,0x253d6c][min(4,floor((a.rain??w.rain)*5))]
+ if(a.border<0||a.border==null)return a.river?0x204356:0x435857
+ const g=w.towns[a.border].grid
+ return g.shortage||!g.freight?0xc65d43:min(...g.health)<60?0xe9b35f:0x59bf99
+}
 export function diorama(canvas,choose){
  const T=window.THREE
  let renderer
@@ -80,7 +86,7 @@ export function diorama(canvas,choose){
   const season=w.turn?(w.turn+3)%4:0
   w.cells.forEach((a,i)=>{
    const [x,z]=position(i),j=noise(i+1),y=a.h
-   const c=layer===3&&a.border>=0?colors[a.border]:layer===4?new T.Color(0xe4c98e).lerp(new T.Color(0x278291),a.table):paint(a,layer,season)
+   const c=layer>=5?serviceColor(w,a,layer):layer===3&&a.border>=0?colors[a.border]:layer===4?new T.Color(0xe4c98e).lerp(new T.Color(0x278291),a.table):paint(a,layer,season)
    put(ground,0xa27b51,x,(y-1.42)/2,z,1.002,y+1.42,1.002,0,0,.8+.18*j)
    box(c,x,y+.055,z,1,.11,1,0,0,.89+.18*j)
    if(a.flow||a.flood){
@@ -131,6 +137,28 @@ export function diorama(canvas,choose){
     }
    }
   })
+  if(w.recovery&&layer===5){
+   for(const link of w.links){
+    const from=w.towns[link.a],to=w.towns[link.b]
+    if(!from.people||!to.people)continue
+    const [x,z]=position(from.home),[u,v]=position(to.home)
+    const open=link.trust>=55&&link.policy>=0&&min(from.grid.freight,to.grid.freight)>0
+    const count=Math.ceil(Math.hypot(u-x,v-z)*1.5)
+    for(let i=1;i<count;i++){
+     if(!open&&i%3)continue
+     const f=i/count
+     box(open?0xfef1bc:0xb39b90,x+(u-x)*f,4.35,z+(v-z)*f,.36,.15,.36)
+    }
+   }
+   for(const t of w.towns){
+    const [x,z]=position(t.home)
+    box(0x263531,x,4.4,z,3,.32,2.4)
+    t.grid.health.forEach((value,i)=>{
+     const h=.2+value*.028
+     box([0x66ccfa,0xffdb40,0xffffff][i],x+(i-1)*.86,4.55+h/2,z,.65,h,1)
+    })
+   }
+  }
   if(!layer&&w.towns)for(const v of w.towns)for(const p of v.workers.slice(0,v.people)){
    const [x,z]=position(p.i),y=w.cells[p.i].h+.26+(w.cells[p.i].flow?.28:0)
    const first=blocks.count
@@ -227,7 +255,7 @@ function flat(old,choose){
  return {move(){},update(w,layer,selected){
   draw=()=>w.cells.forEach((a,i)=>{
    const u=x+i%W*s,v=y+floor(i/W)*s
-   c.fillStyle='#'+paint(a,layer,w.turn?(w.turn+3)%4:0).toString(16).padStart(6,'0')
+   c.fillStyle='#'+(layer>=5?serviceColor(w,a,layer):paint(a,layer,w.turn?(w.turn+3)%4:0)).toString(16).padStart(6,'0')
    c.fillRect(u,v,s+1,s+1)
    c.fillStyle='#16392c';c.font=(s*.77)+'px serif'
    c.fillText(a.fire?'▲':a.land&&a.land!=='canal'?'⌂':a.tree?'♠':a.id[2]>=0?'◆':a.id[1]>=0?'●':'',u,v+s*.8)

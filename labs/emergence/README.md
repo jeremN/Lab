@@ -1,3 +1,13 @@
+# Émergence 3.1 · Reconstruction
+
+[Ouvrir Reconstruction](monde.html?continent&reprise) · [Retrouver les civilisations 3.0](monde.html?continent)
+
+Cette expérience repose sur le continent 3.0. Les sauvegardes sont indépendantes. La nouvelle partie utilise `emergence-reprise-31`.
+
+Dans **Peuples**, choisis la priorité du Val. Un chantier consomme un bois par saison tant que le réseau reste endommagé. Les autres villes réparent leur réseau le plus fragile. Les pompes dépendent de la nappe et de la centrale. Les pénuries coûtent des vivres et les routes limitent le fret. Observe les cartes **Desserte** et **Front de pluie** pour suivre les incidents.
+
+Chaque université choisit une hypothèse parmi quatre selon les conditions locales. Elle compare deux calculs saisonniers sur quatre saisons avec et sans intervention. Le gain doit dépasser 0,1 sur au moins deux saisons et 0,75 au total. Les essais non concluants sont archivés et peuvent être repris douze saisons plus tard. Il faut deux unités d’énergie pour travailler. Le panneau Académie conserve les essais agricoles du Val.
+
 # Émergence 3.0 · Les civilisations
 
 [Ouvrir le continent](monde.html?continent) · [Aperçu](continent.webp)

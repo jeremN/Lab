@@ -24,6 +24,15 @@
  <div class="head"><h2 id="heading"></h2><button id="close" aria-label="Fermer">×</button></div>
  <section id="civ" hidden>
  <p id="economy"></p><select id="town"></select><p id="local"></p>
+ <div id="grid" hidden>
+  <h3>Réseaux</h3><p id="supply"></p>
+  <label for="priority">Priorité de reconstruction du Val</label>
+  <select id="priority"><option>Pompes</option><option>Centrale</option><option>Routes</option></select>
+  <small id="repair"></small>
+  <h3>Université</h3><p id="experiment"></p><div id="findings"></div>
+  <button id="coverage">Voir la desserte</button>
+  <small id="legend" hidden>Rouge · pénurie ou isolement. Ocre · réseau fragile. Vert · desserte stable. Les barres indiquent les pompes, la centrale et les routes. Les liaisons interrompues sont en pointillés.</small>
+ </div>
  <label for="pact">Relations avec le Val</label>
  <select id="pact"><option>Autonomie</option><option>Alliance</option><option>Embargo</option></select>
  <p>Les routes ouvrent à 55 % de confiance. Les marchands augmentent les volumes échangés. Chaque peuple peut transmettre ses découvertes.</p>
@@ -64,7 +73,7 @@
   <label for="seed">Graine de la carte</label><input id="seed" type="number" min="0" max="999999" step="1" required>
   <button id="generate">Créer un monde</button>
   <p>Chaque nouveau monde reprend les pratiques déjà adoptées aux jardins. Les sauvegardes des différents modes restent indépendantes.</p>
-  <a id="other" href="monde.html?continent">Les civilisations ↗</a><a href="index.html">Les jardins de l’Académie ↗</a><a href="index.html#reserve">La réserve ↗</a>
+  <a id="recoveryLink" href="monde.html?continent&amp;reprise">La reconstruction ↗</a><a id="other" href="monde.html?continent">Les civilisations ↗</a><a href="index.html">Les jardins de l’Académie ↗</a><a href="index.html#reserve">La réserve ↗</a>
  </section>
 </aside>
 <footer>

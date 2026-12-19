@@ -91,7 +91,9 @@ function weather(w,q){
    a.flood=!a.river&&a.d<=(w.climate===1?3:2)&&flow>1.08
    const near=canals.has(i)||neighbours[i].some(j=>canals.has(j))
    const supply=near?flow*.6:flow*.51/(1+a.d*.46)
-   a.wet=a.river||a.flood?1:clip(.48*a.wet+.52*(w.rain*.71+.13+supply+(a.tree?.095:0)-a.h*.065))
+   // A travelling front redistributes rainfall across the recovery map.
+   if(w.recovery)a.rain=clip(w.rain+.25*sin(i%W*.17+y*.09-w.turn*.46+w.origin))
+   a.wet=a.river||a.flood?1:clip(.48*a.wet+.52*((a.rain??w.rain)*.71+.13+supply+(a.tree?.095:0)-a.h*.065))
   }
  }
  w.flow=flow

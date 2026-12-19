@@ -75,3 +75,7 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
  aside{overscroll-behavior:contain}
 }
 @media(max-width:370px){header h1{font-size:17px}#stock{gap:4px;padding-inline:5px}}
+#grid{padding:10px 12px;border-radius:14px;background:#dce7cf}
+#grid h3{margin:4px 0}
+#findings p{font-size:12px;border-top:1px solid #59683e3d;padding-top:5px}
+#coverage{background:#285746;color:#fff4d5}
