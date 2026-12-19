@@ -87,3 +87,41 @@ test('Équipage · le dernier groupe doit quitter son poste pour réparer',()=>{
  g.duty=0;g.patch()
  assert.equal(g.crew,0)
 })
+test('Lance · arrêt sur le premier obstacle et recharge',()=>{
+ const g=battle('rempart',{ships:[[75,30],[25,30],[10,30]],rocks:[[45,30,4]]})
+ g.power=1;g.step(1/60,{salvo:true})
+ assert.equal(g.rocks[0].hp,0)
+ assert.equal(g.ships[1].hp,55)
+ assert.equal(g.charge,10)
+ assert.equal(g.events.filter(e=>e.type==='lance').length,1)
+ g.step(1/60,{salvo:true})
+ assert.equal(g.events.filter(e=>e.type==='lance').length,1)
+})
+test('Émetteurs · deux impacts rapprochés sur une face saturent seulement cette face',()=>{
+ const g=battle(),p=g.p,front={x:0,y:p.y}
+ g.hit(p,5,front);g.hit(p,5,{x:90,y:p.y})
+ assert.equal(p.hp,72)
+ g.hit(p,5,front)
+ assert.ok(p.hp<72 && p.shield>0)
+})
+test('Orbite · inertie au départ, écho, livraison et interception',()=>{
+ const g=battle('orbite'),f=g.wing
+ g.p.vy=9;g.step(1/60,{salvo:true})
+ const salvo=g.shots.filter(m=>m.missile)
+ assert.equal(salvo.length,3)
+ assert.ok(salvo.every(m=>m.trail.length&&Number.isFinite(m.vy)))
+ assert.equal(f.ammo,2)
+ f.scan();const until=f.scanUntil;g.time+=1;f.scan()
+ assert.equal(f.scanUntil,until)
+ f.supply();f.supply()
+ assert.equal(f.scrap,4)
+ for(let i=0;i<100;i++)f.update()
+ assert.equal(f.ammo,3);assert.equal(f.shipment,null)
+ f.ammo=0;f.supply()
+ Object.assign(g.p,{x:4,y:4})
+ for(let i=0;i<200;i++){
+  Object.assign(g.ships[1],{x:f.shipment?.x,y:f.shipment?.y})
+  f.update()
+ }
+ assert.equal(f.shipment,null);assert.equal(f.ammo,0)
+})

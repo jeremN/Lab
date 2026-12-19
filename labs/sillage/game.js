@@ -1426,6 +1426,16 @@ function drawRoute(r,p){
   if(photo||r.docked)return
   const x=X(t.x),y=Y(t.y)
   if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.site?1.2:t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
+  if(r.freighter&&(t.port||t.freight)&&Math.hypot(p.x-t.x,p.y-t.y)<6){
+    const ok=r.relative<.95
+    const vx=(p.vx-t.vx),vy=(p.vy-t.vy)
+    ctx.save()
+    ctx.textAlign='center';ctx.font='bold 12px monospace'
+    ctx.fillStyle=ok?'#92ffd2':'#ffb37c'
+    ctx.fillText((ok?(r.hold?'CAPTURE':'APPROCHE'):'FREINER')+' · Δv '+Math.round(r.relative*50)+' m/s',w/2,top+58)
+    line(X(p.x),Y(p.y),X(p.x+vx*.65),Y(p.y+vy*.65),ctx.fillStyle,2)
+    ctx.restore()
+  }
   if(t.port&&Math.hypot(p.x-t.x,p.y-t.y)<1.55)return
   const tx=Math.max(26,Math.min(w-26,x)),ty=Math.max(h<550?82:130,Math.min(h-100,y))
   ctx.save()
@@ -1765,6 +1775,21 @@ function openGalaxy(){
     else trip.sector=trip.horizons.returnSector||'yard'
     trip.entry=null;reset();$('galaxy').close()
   })
+  const inspect=$('inspectAtlas')
+  inspect.hidden=!r.freighter
+  if(r.freighter){
+    const player=world.player
+    const cargo=Math.hypot(player.x-r.freighter.x,player.y-r.freighter.y)<4
+    inspect.disabled=!r.docked&&!cargo
+    inspect.textContent=r.docked?'Inspecter la station Atlas':cargo?'Inspecter le cargo':'Inspection · approche le cargo ou accoste'
+    inspect.onclick=()=>{
+      const frame=document.createElement('iframe')
+      frame.title=inspect.textContent
+      frame.src='decors.html?local#'+(r.docked?'anneau':'convoi')
+      $('closeView').append(frame)
+      $('closeView').showModal()
+    }
+  }
   selector.hidden=!r.freighter||!!trip.atlasStage
   selector.textContent=r.collect?'Viser directement le quai Atlas':'Récupérer le conteneur du cargo'
   selector.onclick=()=>{
@@ -1830,5 +1855,7 @@ function openGalaxy(){
 $('score').onclick=openGalaxy
 $('score').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();openGalaxy()}}
 $('cancelCourse').onclick=()=>{trip.course=null;storeSpace();$('galaxy').close()}
+$('leaveView').onclick=()=>$('closeView').close()
+$('closeView').onclose=()=>$('closeView').querySelector('iframe')?.remove()
 $('returnFlight').onclick=()=>$('galaxy').close()
 $('galaxy').onclose=()=>{if(mode==='pause'&&!document.hidden)screen('run')}

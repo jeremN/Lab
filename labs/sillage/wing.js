@@ -14,6 +14,19 @@ export function armada(g,vessel){
  halo.radius=14
  base.guns=[];base.modules=[];carrier.stock=4
  const wing=g.wing={base,carrier,halo,scrap:6,formation:0,recall:false,notice:'Sélectionne les coques bleues',next:14,waves:2,queue:null}
+ Object.assign(wing,{ammo:3,scanUntil:0,scanReady:0})
+ function scan(){
+  if(!halo.hp||g.time<wing.scanReady)return
+  wing.scanReady=g.time+18;wing.scanUntil=g.time+9
+  wing.notice='Échos de Halo · analyse des coques et des renforts'
+ }
+ function supply(){
+  if(!base.hp||wing.shipment||wing.ammo>=3)return
+  if(wing.scrap<2){wing.notice='Ravitaillement · 2 alliages requis';return}
+  wing.scrap-=2
+  wing.shipment={x:base.x,y:base.y,hp:3}
+  wing.notice='Navette en route · couvre son approche'
+ }
  const escorts=()=>g.ships.filter(q=>q.id<0&&q!==base&&q.hp&&!q.fighter)
  const chosen=()=>escorts().filter(q=>q.selected)
  for(const y of [20,39])add('corvette',68,y,2,43).selected=true
@@ -54,6 +67,17 @@ export function armada(g,vessel){
  function update(dt=1/60){
   for(let i=g.ships.length-1;i>=0;i--)if(g.ships[i].docked)g.ships.splice(i,1)
   if(wing.recall&&!g.ships.some(q=>q.fighter&&q.hp))wing.recall=false
+  const shuttle=wing.shipment
+  if(shuttle){
+   const d=dist(shuttle,g.p)
+   const f=min(1,dt*12/(d||1))
+   shuttle.x+=(g.p.x-shuttle.x)*f;shuttle.y+=(g.p.y-shuttle.y)*f
+   if(g.ships.some(q=>q.id>0&&q.hp&&dist(q,shuttle)<8))shuttle.hp-=dt
+   if(shuttle.hp<=0){wing.shipment=null;wing.notice='Navette interceptée'}
+   else if(d<5){
+    wing.ammo=3;wing.shipment=null;wing.notice='Soutes pleines · 3 salves'
+   }
+  }
   if(wing.waves&&g.time>=wing.next){
    wing.next+=15
    for(const y of [12,47]){
@@ -133,7 +157,7 @@ export function armada(g,vessel){
   q.vx+=((to.x-q.x)*f-q.vx)*dt*3
   q.vy+=((to.y-q.y)*f-q.vy)*dt*3
  }
- return Object.assign(wing,{group,command,chosen,build,launch,update,target,steer,
+ return Object.assign(wing,{scan,supply,group,command,chosen,build,launch,update,target,steer,
   all(){const all=escorts();const yes=all.some(q=>!q.selected);all.forEach(q=>q.selected=yes)},
   form(){wing.formation=(wing.formation+1)%3;chosen().forEach(q=>q.order='escort')}})
 }

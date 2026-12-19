@@ -43,8 +43,13 @@ function layout(){
  const w=round(innerWidth*d),h=round(innerHeight*d)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const portrait=h>w*1.05,preview=state==='brief'&&g.ark
- const k=scale*(preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,(h-190*d)/100):min(w/100,(h-min(h*.28,145*d))/60))
- const cx=preview?g.ark.x:panX,cy=preview?g.ark.y:panY,mx=w*.5,my=preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
+ // Fit the tactical map between both touch control groups.
+ const fleetView=portrait&&g.wing&&state==='play'&&innerWidth<=700
+ const upper=fleetView?$('fleet').getBoundingClientRect().bottom+4:0
+ const lower=fleetView?$('commands').getBoundingClientRect().top-4:innerHeight
+ const usable=fleetView?max(innerHeight*.4,lower-upper)*d:h-190*d
+ const k=scale*(preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,usable/100):min(w/100,(h-min(h*.28,145*d))/60))
+ const cx=preview?g.ark.x:panX,cy=preview?g.ark.y:panY,mx=w*.5,my=fleetView?(upper+lower)*.5*d:preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
  function project({x,y}){
   return portrait?[mx-(y-cy)*k,my+(x-cx)*k]:[mx+(x-cx)*k,my+(y-cy)*k]
  }
@@ -63,10 +68,10 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 12.0'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.0'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
- $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Les tourelles tirent seules.'
+ $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
  $('start').textContent=next==='pause'?'Reprendre':next==='end'?'Rejouer':'Engager'
  $('switch').textContent=g.ark?'Le rempart':'L’Exode'
  $('crew').hidden=next!=='pause'
@@ -85,7 +90,7 @@ function change(next){
   if(next==='brief'){
    $('tag').textContent='03   /   DÉFENSE DE STATION'
    $('title').textContent='Les veilleurs de Nacre'
-   $('desc').textContent='Défends la station contre trois vagues. Halo recharge les boucliers dans son cercle turquoise. Concentre le feu sur la ruche avant sa régénération. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
+   $('desc').textContent='Défends la station contre trois vagues. Opérations analyse les ennemis ou livre trois salves. Priorité Armes active la lance. Halo recharge les boucliers dans son cercle turquoise. Concentre le feu sur la ruche avant sa régénération. Touche les alliés pour les sélectionner, puis une destination, une épave ou une cible. Approche une frégate à moins de 35 % de coque pour la capturer. Glisse pour piloter. En caméra libre, touche une coque pour la suivre.'
   }
  }
  $('start').disabled=false
@@ -111,6 +116,12 @@ $('orbit12').onclick=()=>{mode=g.wing?'rempart':'orbite';history.replaceState(nu
 $('multi').onclick=()=>g.wing.all()
 $('form').onclick=()=>g.wing.form()
 $('launch12').onclick=()=>g.wing.launch()
+$('support15').onchange=e=>{
+ const order=e.target.value
+ if(order==='scan')g.wing.scan()
+ if(order==='supply')g.wing.supply()
+ e.target.selectedIndex=0
+}
 $('build12').onchange=e=>{if(e.target.value)g.wing.build(e.target.value);e.target.selectedIndex=0}
 $('free12').onclick=()=>{
  free=!free
@@ -288,7 +299,11 @@ function effects(e){
   }
  }else if(t<.39){
   c.globalAlpha=1-t/.39
-  if(e.type==='beam')line(c,0,0,r,0,'#83ecff',.17)
+  if(e.type==='lance'){
+   line(c,0,0,r,0,'#be4dff66',1.45)
+   line(c,0,0,r,0,'#efefff',.28)
+   halo(c,r,0,4,'#de8cff')
+  }else if(e.type==='beam')line(c,0,0,r,0,'#83ecff',.17)
   else if(e.type==='shield')arc(0,0,r*1.16,-.6,.6,'#73bcff',.24)
   else if(e.type==='repair')arc(0,0,r+t*12,0,PI*2,'#83ffc5',.29)
   else{
@@ -305,6 +320,9 @@ function rings(q){
  c.shadowBlur=4;c.shadowColor=color
  arc(0,0,r,0,PI*2,color+'66',.09)
  arc(0,0,r,-PI*.5,PI*(2*q.hp/q.max-.5),color,.14)
+ if(q.emitters)q.emitters.forEach((until,i)=>{
+  if(g.time<until)arc(0,0,r+.82,q.a+i*PI/2-.68,q.a+i*PI/2+.68,'#ff9348',.22)
+ })
  if(q.capacity)arc(0,0,r+.55,-PI*.5,PI*(2*q.shield/q.capacity-.5),'#d9edff',.09)
  for(let i=0;i<4;i++){
   const a=q.a+i*PI/2
@@ -407,8 +425,30 @@ function draw(){
    line(c,x-3,g.ark.y-6,x-3+g.ark.parts[j]*.15,g.ark.y-6,g.ark.parts[j]<16?'#ff714a':'#a3eeff',.35)
   }
  }
+ if(g.wing){
+  const f=g.wing,s=f.shipment
+  if(s){
+   line(c,s.x,s.y,g.p.x,g.p.y,'#8effbc77',.12)
+   halo(c,s.x,s.y,2,'#83ffa8')
+   arc(s.x,s.y,1.15,0,2*PI*s.hp/3,'#f7ffd1',.18)
+  }
+  if(f.scanUntil>g.time){
+   arc(f.halo.x,f.halo.y,(g.time+9-f.scanUntil)*13,0,2*PI,'#8effc488',.14)
+   for(const q of g.ships)if(q.hp&&q.id>0){
+    c.save();c.translate(q.x,q.y);if(portrait)c.rotate(-PI/2)
+    c.font='bold 1.55px monospace';c.textAlign='center';c.fillStyle='#ffdec1'
+    c.fillText('PV '+Math.ceil(q.hp)+' · ÉCR '+round(q.shield),0,q.r+3);c.restore()
+   }
+   if(f.waves)for(const y of [12,47])arc(6,y,3,0,2*PI,'#ffb05e',.25)
+  }
+ }
  for(const m of g.shots){
-  const length=m.missile?7:5.7,u=m.x-length*cos(m.a),b=m.y-length*sin(m.a)
+  if(m.missile&&m.trail.length){
+   c.beginPath()
+   for(const point of m.trail)c.lineTo(point.x,point.y)
+   c.lineTo(m.x,m.y);c.strokeStyle='#9ddaff8c';c.lineWidth=.11;c.stroke()
+  }
+  const length=m.missile?1.1:5.7,u=m.x-length*cos(m.a),b=m.y-length*sin(m.a)
   const color=m.missile?'#a1ebff':'#ffe393'
   const grad=c.createLinearGradient(u,b,m.x,m.y)
   grad.addColorStop(0,color+'00');grad.addColorStop(1,color)
@@ -430,6 +470,11 @@ function draw(){
   const f=g.wing
   $('status').textContent='Station '+Math.ceil(f.base.hp)+' · Coque '+Math.ceil(p.hp)+' · '+f.scrap+' alliages · Vague '+(3-f.waves)+'/3\n'+(f.queue?'Construction · '+Math.ceil(f.queue.end-g.time)+' s':f.notice)
   if(tracked?.hp)$('status').textContent='Inspection · '+(tracked===f.halo?'Halo':tracked.id>0?'Hostile':'Allié')+' · Coque '+Math.ceil(tracked.hp)+' / '+tracked.max+' · Bouclier '+Math.ceil(tracked.shield||0)
+  const ops=$('support15').options
+  ops[1].disabled=!f.halo.hp||f.scanReady>g.time
+  ops[1].textContent=!f.halo.hp?'Halo perdu':f.scanReady>g.time?'Écho · '+Math.ceil(f.scanReady-g.time)+' s':'Écho Halo'
+  ops[2].disabled=!!f.shipment||f.ammo>=3
+  if(f.scanUntil>g.time&&f.waves)$('status').textContent+=' · Renforts '+Math.ceil(f.next-g.time)+' s'
   $('multi').textContent='Groupe · '+f.chosen().length
   $('form').textContent=['Chevron','Ligne','Cercle'][f.formation]
   $('launch12').disabled=!f.carrier.hp||f.recall||(!f.carrier.stock&&!g.ships.some(q=>q.fighter&&q.hp))
@@ -440,7 +485,9 @@ function draw(){
  const available=g.crew-Number(!!g.duty)
  $('repair').disabled=!!g.repair||!available
  $('repair').textContent=g.repair?Math.ceil(g.repair)+' s':(ark&&distance(p,ark)<19&&ark.parts.some(x=>x<40)?'Arche':'Réparer')+' ×'+available
- $('fire').disabled=!!g.charge;$('fire').textContent=g.charge?Math.ceil(g.charge)+' s':'Torpilles'
+ const lance=g.power===1
+ $('fire').disabled=!!g.charge||(!lance&&g.wing?.ammo===0)
+ $('fire').textContent=g.charge?Math.ceil(g.charge)+' s':lance?'Lance':g.wing?'Salves ×'+g.wing.ammo:'Torpilles'
  $('auto').setAttribute('aria-pressed',String(!p.manual))
 }
 function frame(now){

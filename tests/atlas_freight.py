@@ -51,6 +51,13 @@ with sync_playwright() as p:
     t.tap('#score')
     assert 'Atlas livré' in t.locator('#manifest').text_content()
     assert t.locator('#atlasTarget').is_hidden()
+    t.tap("#inspectAtlas")
+    view=t.frame_locator("#closeView iframe")
+    view.locator("canvas[data-decor=anneau]").wait_for()
+    view.locator("#more").tap()
+    view.locator("#centre").tap()
+    t.tap("#leaveView")
+    t.locator("#closeView iframe").wait_for(state="detached")
     assert not errors,errors
     print('Atlas · cible, cargo, reprise et livraison OK')
     browser.close()

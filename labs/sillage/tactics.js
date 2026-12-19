@@ -52,7 +52,12 @@ export function battle(mode='rempart',map=maps[mode]){
   const a=bearing(q,from)
   let d=amount
   if(!q.stone){
-   const blocked=min(q.shield,d)
+   // A rapid second hit on the same local emitter bypasses part of the screen.
+   const sector=(4+Math.round(delta(a-q.a)/(PI/2)))%4
+   q.emitters??=[0,0,0,0]
+   const overload=!q.ark&&q.emitters[sector]>g.time
+   const blocked=min(q.shield,d*(overload?.45:1))
+   if(blocked>3&&!q.ark)q.emitters[sector]=g.time+2.6
    q.shield-=blocked;d-=blocked
    if(blocked&&amount>.2)effect('shield',q.x,q.y,q.r,a)
    if(!d)return
@@ -92,7 +97,8 @@ export function battle(mode='rempart',map=maps[mode]){
   gun.firedAt=g.time
   const a=gun.a,side=gun.side*q.r*.65
   const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
-  g.shots.push({x,y,a,speed:missile?21:76,life:missile?5:1.45,owner:q,target:b,missile})
+  const vx=missile?q.vx+9*cos(a):0,vy=missile?q.vy+9*sin(a):0
+  g.shots.push({x,y,a,vx,vy,trail:[],speed:missile?9:76,life:missile?5:1.45,owner:q,target:b,missile})
   effect('flash',x,y,missile?.9:.5,a)
  }
  function aim(q,b,dt){
@@ -120,13 +126,26 @@ export function battle(mode='rempart',map=maps[mode]){
   for(const m of g.shots){
    m.life-=dt
    if(m.missile){
-    m.a+=clamp(delta(bearing(m,m.target)-m.a),-dt*2,dt*2)
+    if(m.target.hp){
+     const lead=min(.85,distance(m,m.target)/30)
+     const heading=atan2(m.target.y+(m.target.vy||0)*lead-m.y,m.target.x+(m.target.vx||0)*lead-m.x)
+     m.a+=clamp(delta(heading-m.a),-dt*3,dt*3)
+    }
+    // Thrust steers velocity gradually. Preserve launch momentum.
+    m.vx+=dt*47*cos(m.a);m.vy+=dt*47*sin(m.a)
+    const v=hypot(m.vx,m.vy)
+    if(v>27){m.vx*=27/v;m.vy*=27/v}
+    if(!m.trail.length||distance(m,m.trail.at(-1))>.6){
+     m.trail.push({x:m.x,y:m.y})
+     if(m.trail.length>17)m.trail.shift()
+    }
     if((g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
      p.defense=g.power===2?1.4:4.7;m.life=0
      effect('beam',m.x,m.y,distance(m,p),bearing(m,p));effect('pulse',m.x,m.y,3);continue
     }
    }
-   m.x+=dt*m.speed*cos(m.a);m.y+=dt*m.speed*sin(m.a)
+   m.x+=dt*(m.missile?m.vx:m.speed*cos(m.a))
+   m.y+=dt*(m.missile?m.vy:m.speed*sin(m.a))
    const q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
    if(q){
     m.life=0
@@ -172,7 +191,15 @@ export function battle(mode='rempart',map=maps[mode]){
    if(friendly&&g.wing){g.wing.steer(q,b,dt);if(q.docked)continue}
    else if(!self&&b){
     const side=q.id%2?1:-1,d=distance(q,b)
-    const dir=a+side*clamp((46-d)*.09,.15,2.4)
+    let dir=a+side*clamp((46-d)*.09,.15,2.4)
+    if(!friendly&&!q.larva){
+     const missile=g.shots.find(m=>m.missile&&m.target===q&&distance(q,m)<15)
+     const wall=q.x<9||q.x>91||q.y<9||q.y>51
+     if(wall)dir=atan2(30-q.y,50-q.x)
+     else if(missile)dir=bearing(q,missile)+side*PI/2
+     else if(q.shield<1&&d<30)dir=a+PI
+     else if(obstruction(q,b,rocks))dir=a+side*PI/2
+    }
     const speed=q.larva?10:4
     q.vx+=(cos(dir)*speed-q.vx)*dt;q.vy+=(sin(dir)*speed-q.vy)*dt
    }
@@ -199,8 +226,15 @@ export function battle(mode='rempart',map=maps[mode]){
    aim(q,b,dt)
   }
   if(c.salvo&&target&&!g.charge){
-   for(const s of [-1,0,1])fire(p,target,{a:bearing(p,target)+s*.35,side:s},true)
-   g.charge=8
+   if(g.power===1){
+    const impact=obstruction(p,target,rocks)||target
+    effect('lance',p.x,p.y,distance(p,impact),bearing(p,impact))
+    hit(impact,22,p);g.charge=10
+   }else if(!g.wing||g.wing.ammo){
+    for(const s of [-1,0,1])fire(p,target,{a:bearing(p,target)+s*.64,side:s},true)
+    if(g.wing)g.wing.ammo--
+    g.charge=8
+   }
   }
   updateShots(dt)
   if(g.wing&&!g.wing.base.hp)g.result='Station perdue'

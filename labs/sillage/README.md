@@ -1,3 +1,17 @@
+# Sillage 15.0 · Les lignes de Nacre
+
+[Commander la flotte](tactique.html#orbite) · [Duel tactique](tactique.html) · [Approcher Atlas](index.html#escale)
+
+**15.0 · Reconnaissance et ravitaillement.** Dans Orbite, **Opérations → Écho Halo** révèle les points de coque et de bouclier des adversaires et les entrées de la prochaine vague pendant neuf secondes. Le relais doit être intact. Il recharge en 18 secondes. Tu disposes de trois salves de torpilles. Pour deux alliages, **Navette** expédie un ravitaillement depuis la station. Couvre le trajet jusqu’à ton cuirassé. Trois secondes cumulées à moins de huit unités d’un ennemi suffisent à perdre la livraison. Une épave récupérée rapporte quatre alliages.
+
+**14.5 · Inspection.** À moins de quatre unités du cargo ou après amarrage à Atlas, ouvre la carte stellaire puis **Inspecter**. Touche une partie du modèle pour centrer la rotation sur elle. Pince pour zoomer et utilise ◎ pour recadrer. La simulation reste en pause jusqu’au retour en vol. L’indicateur Δv montre la vitesse relative à l’approche.
+
+**14.3 et 14.4 · Combat tactique.** Les missiles héritent de la vitesse de lancement et accélèrent vers un point d’interception. Les frégates tentent de les éviter et cherchent à contourner les obstacles. Un impact absorbé de plus de trois points surcharge temporairement le secteur de bouclier touché. Pendant 2,6 secondes, il ne bloque plus que 45 % des dégâts suivants au maximum. Sur l’arche civile, le bouclier reste uniforme.
+
+En priorité **Armes**, le bouton des torpilles devient **Lance**. Le rayon frappe immédiatement pour 22 dégâts et recharge en dix secondes. Un rocher interposé absorbe le tir. Reviens à une autre priorité pour rétablir les torpilles. Les deux armes partagent leur délai de recharge.
+
+**14.2 · Flotte.** Sur les coques mécaniques détaillées, des trappes de maintenance suivent les facettes du blindage et ses articulations. Les matériaux du hangar accentuent les creux et le poli des bords. La ruche conserve son traitement organique.
+
 # Sillage 14.1 · Rempart Mk III
 
 Dans le [hangar](index.html#rempart), tourne la proue de profil pour voir les deux glacis, les brides et les collecteurs. Les six cartes de surface sont recalculées sur les nouvelles UV. Le profil Éco conserve la coque simplifiée.

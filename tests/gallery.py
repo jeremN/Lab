@@ -80,6 +80,14 @@ with sync_playwright() as pw:
     assert not errors,errors
     page.goto(url+'labs/sillage/tactique.html#orbite')
     page.tap('#start')
+    page.select_option('#support15','scan')
+    page.wait_for_function('fleetTest().wing.scanUntil>0')
+    page.tap('#fire')
+    page.wait_for_function('fleetTest().wing.ammo===2')
+    page.wait_for_function("!document.querySelector('#support15').options[2].disabled")
+    page.select_option('#support15','supply')
+    page.wait_for_function('fleetTest().wing.scrap===4')
+    page.screenshot(path='/tmp/nacre15.png')
     # Advance wave timers without waiting for the entire battle on SwiftShader.
     page.evaluate("""() => {
       const g=fleetTest()

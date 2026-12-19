@@ -247,6 +247,11 @@ function createDock(T){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.056,.067),stencil*intact);
     }
     diffuseColor.rgb*=1.+.89*etch+.085*brush+.18*weld+.21*grain+.54*chipped;
+    // Reduce grain on flat ceramic plates, darken recessed seams and
+    // catch the light on the shiny lip. Uses the existing packed map.
+    float lip=smoothstep(.04,.22,etch);
+    float cavity=smoothstep(.09,.32,-etch);
+    diffuseColor.rgb*=1.+.14*lip-.32*cavity-.11*grain;
     float scorch=scar;
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
@@ -260,7 +265,7 @@ function createDock(T){
     vec3 tx=sx*ux.x+sy*uy.x,ty=sx*ux.y+sy*uy.y;
     float inv=inversesqrt(max(1.e-18,max(dot(tx,tx),dot(ty,ty))));
     normal=normalize(normal+inv*1.6*((grooves.r-.5)*tx+(grooves.g-.5)*ty));`)
-   .replace('#include <roughnessmap_fragment>' ,'float roughnessFactor=clamp(finish.x+.73*(grooves.b-.5)+.28*scar-.28*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
+   .replace('#include <roughnessmap_fragment>' ,'float roughnessFactor=clamp(finish.x+.73*(grooves.b-.5)+.28*scar-.48*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);

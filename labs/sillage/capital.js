@@ -52,6 +52,34 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   [[48,43,57],[128,120,136],[219,217,205],[173,174,181],[83,78,96],[174,93,48],[23,19,32],[186,191,200],[255,144,45,1],[255,221,133,1]]:
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
  const centers=kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
+ // Riveted access covers sit in the tangent plane of the largest armor facet.
+ // Keep vertices in the plate range so hinges and ejection carry the fittings.
+ function hatch(faces){
+  let best,score=0
+  for(const {tri,material} of faces){
+   if(![1,2,3,7].includes(material))continue
+   const [a,b,c]=tri
+   const u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i])
+   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
+   const area=Math.hypot(...n)
+   if(area>score){score=area;best={a,b,c,n:n.map(x=>x/area)}}
+  }
+  if(score<.003)return
+  const {a,b,c,n}=best
+  const point=(u,v,h)=>a.map((x,i)=>x+(b[i]-x)*u+(c[i]-x)*v+n[i]*h)
+  function strip(u,v,w,h,z,color){
+   const start=vertices.length/10
+   for(const [x,y] of [[u,v],[u+w,v],[u+w,v+h],[u,v+h]]){
+    vertex(...point(x,y,z),...n,color)
+    for(let i=0;i<2;i++)uv.push(a.uv[i]*(1-x-y)+b.uv[i]*x+c.uv[i]*y)
+   }
+   indices.push(start,start+1,start+2,start,start+2,start+3)
+  }
+  strip(.14,.14,.4,.26,.001,dark)
+  strip(.16,.16,.36,.22,.002,rim)
+  for(let i=0;i<5;i++)strip(.22+i*.051,.2,.025,.14,.003,dark)
+  for(const x of [.175,.48])for(const y of [.18,.33])strip(x,y,.021,.025,.003,gold)
+ }
  const armor=[]
  const ordered=kind==='hangarship'||fittings[kind]?[...parts].sort((a,b)=>Math.abs(a.id)-Math.abs(b.id)):parts
  for(const {id,faces} of ordered){
@@ -67,6 +95,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
    }
    indices.push(colors.get(material))
   }
+  if(id&&kind!=='hive')hatch(faces)
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
  if(kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor

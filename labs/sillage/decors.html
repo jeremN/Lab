@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Décors 3D · Sillage 14.0</title>
+<title>Décors 3D · Sillage 15.0</title>
 <link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}
@@ -24,6 +24,11 @@ section{text-shadow:0 2px 6px black}
 #info{color:#c3d6e5;font-size:14px}
 @media(max-width:640px) and (orientation:portrait){footer{flex-direction:column;align-items:stretch}nav{justify-content:center}header,footer{left:16px;right:16px}select{max-width:52vw}button{flex:1}section{text-align:center}}
 @media(max-height:500px){header{top:9px}footer{bottom:9px}header,footer{left:12px;right:12px}small{display:none}h1{font-size:19px}#info{font-size:12px}}
+[hidden]{display:none!important}
+.local footer{flex-direction:column;align-items:center;text-align:center}
+.local nav{justify-content:center}
+.local #count{display:none}
+@media(max-width:410px){nav{gap:3px}nav button{min-width:36px;padding:0 7px}}
 </style>
 <canvas aria-label="Objet 3D à faire pivoter en glissant"></canvas>
 <header><a href="index.html">← SILLAGE</a><select aria-label="Décor"></select></header>
@@ -33,6 +38,7 @@ section{text-shadow:0 2px 6px black}
 <button id="prev" aria-label="Précédent">←</button>
 <button id="less" aria-label="Zoom arrière">−</button>
 <button id="spin" aria-label="Rotation automatique">↻</button>
+<button id="centre" aria-label="Recentrer">◎</button>
 <button id="more" aria-label="Zoom avant">+</button>
 <button id="next" aria-label="Suivant">→</button>
 </nav>

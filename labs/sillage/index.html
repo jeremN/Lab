@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 14.1 · Lab</title>
+<title>Sillage 15.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -45,9 +45,11 @@
 <div class="dispatch"><button id="fit">Hangar 3D</button><button id="sortie">Déployer</button><button id="standDown">Retour</button></div>
 </dialog>
 <div id="wingOrders" hidden><button id="formation"></button><button id="reinforce"></button><button id="mend"></button></div>
+<dialog id="closeView"><button id="leaveView">Retour à la carte</button></dialog>
 <dialog id="galaxy">
 <button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
 <label>Prochain amarrage <select id="facility"><option value="cool">Radiateurs</option><option value="shield">Relais de protection</option><option value="cargo">Terminal civil</option></select></label>
+<button id="inspectAtlas" hidden></button>
 <button id="atlasTarget" hidden></button>
 <details id="services"><summary>Journal · Comptoir · Ingénierie</summary><div id="operations"></div></details>
 <p id="installed"></p><p id="manifest"></p><svg id="orbitMap" viewBox="0 0 360 178" aria-label="Itinéraire et systèmes planétaires"></svg><div id="systemsMap"></div>
@@ -117,5 +119,5 @@
 <button id="swarm" hidden>Drones</button>
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=14.1"></script>
+<script type="module" src="game.js?v=15.0"></script>
 <script src="../album.js"></script></body></html>

@@ -28,9 +28,14 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 #fleet[hidden]{display:none}
 @media(max-width:700px),(max-height:520px){#fleet{left:2%;top:91px;width:96%;display:flex;flex-wrap:wrap;justify-content:center}#fleet button,#fleet select{width:auto;padding:6px;font-size:11px}}
 @media(pointer:coarse){#fleet button,#fleet select{min-height:36px}header a,header button{min-height:40px}}
+@media(max-width:700px) and (orientation:portrait){
+ #fleet{top:calc(113px + env(safe-area-inset-top))}
+ #fleet select{max-width:28vw}
+ #status{font-size:10px}
+}
 </style>
 <canvas id="sky"></canvas><canvas id="models"></canvas><canvas id="hud"></canvas>
-<header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 12.0</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
+<header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 15.0</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
 <div id="status" hidden></div>
 <section id="brief"><small id="tag"></small><h1 id="title">Préparation du secteur…</h1><p id="desc"></p>
 <label id="crew" hidden>Équipage <select id="duty"><option>Réparations</option><option>Artillerie</option><option>Défense</option></select></label>
@@ -38,6 +43,7 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 <div id="fleet" hidden>
 <button id="multi">Sélection</button><button id="form">Formation</button>
 <button id="launch12">Chasseurs</button><select aria-label="Chantier" id="build12"><option value="">Chantier · 3</option><option value="battery">Batterie</option><option value="shipWorks">Réparation</option><option value="corvette">Corvette</option></select>
+<select id="support15" aria-label="Opérations de flotte"><option value="">Opérations</option><option value="scan">Écho Halo</option><option value="supply">Navette · 2</option></select>
 <button id="free12">Caméra libre</button><button id="plus12">Zoom +</button><button id="minus12">Zoom −</button>
 </div><footer hidden id="commands">
 <div><button id="left">↶ Gauche</button><button id="auto">Auto</button><button id="right">Droite ↷</button><button id="stop">Frein</button>

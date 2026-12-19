@@ -24,12 +24,23 @@ scene.add(sun,rim,new T.HemisphereLight(0xc3e6ff,0x86736d,.93))
 const axis=new T.Group()
 scene.add(axis)
 let item,zoom=1,frame=0,last=0,token=0,spin=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const local=new URLSearchParams(location.search).has('local')
+if(local){
+ document.querySelector('header').hidden=true
+ for(const id of ['prev','next'])$(id).hidden=true
+ document.body.classList.add('local')
+}
+const ray=new T.Raycaster(),pivot=new T.Vector3()
+function centre(){pivot.set(0,0,0);zoom=1;request()}
+$('centre').onclick=centre
 function request(){if(!frame)frame=requestAnimationFrame(draw)}
 function draw(now){
  frame=0
  if(spin&&item)axis.rotation.z+=Math.min(.06,(now-last)/1000)*.15
  last=now
  camera.position.z=3.82/Math.min(1,camera.aspect)/zoom
+ // Keep the selected surface point under the camera while rotating.
+ axis.position.copy(pivot).applyQuaternion(axis.quaternion).negate()
  renderer.render(scene,camera)
  if(spin&&item)request()
 }
@@ -61,12 +72,12 @@ async function show(){
  item.scale.setScalar(1/geo.boundingSphere.radius)
  axis.add(item)
  axis.rotation.set(key==='anneau'?-.76:-.77,0,-.42,'XYZ')
- zoom=1
- $('info').textContent=scenery[key][1]
+ centre()
+ $('info').textContent=scenery[key][1]+' · Touche un détail pour le centrer'
  canvas.dataset.decor=key
  request()
 }
-function step(n){location.hash=keys[(select.selectedIndex+n+keys.length)%keys.length]}
+function step(n){if(local)return;location.hash=keys[(select.selectedIndex+n+keys.length)%keys.length]}
 function magnify(n){zoom=Math.min(3,Math.max(.65,n));request()}
 function rotate(on){spin=on;$('spin').setAttribute('aria-pressed',String(on));request()}
 select.onchange=()=>location.hash=select.value
@@ -76,11 +87,14 @@ $('more').onclick=()=>magnify(zoom*1.22)
 $('less').onclick=()=>magnify(zoom/1.22)
 $('spin').onclick=()=>rotate(!spin)
 const fingers=new Map()
+let tap
 function distance(){const [a,b]=fingers.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
 canvas.onpointerdown=e=>{
+ tap=fingers.size?null:e
  rotate(false);canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
 }
 canvas.onpointermove=e=>{
+ if(tap&&Math.hypot(e.x-tap.x,e.y-tap.y)>6)tap=null
  const before=fingers.get(e.pointerId)
  if(!before)return
  const d=fingers.size===2?distance():0
@@ -92,7 +106,17 @@ canvas.onpointermove=e=>{
   request()
  }
 }
-canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+canvas.onpointerup=e=>{
+ fingers.delete(e.pointerId)
+ if(!tap||tap.pointerId!==e.pointerId||!item)return
+ tap=null
+ ray.setFromCamera({x:e.x/innerWidth*2-1,y:1-e.y/innerHeight*2},camera)
+ const hit=ray.intersectObject(item)[0]
+ if(!hit){centre();return}
+ pivot.copy(axis.worldToLocal(hit.point))
+ magnify(Math.max(2.2,zoom))
+}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{tap=null;fingers.delete(e.pointerId)}
 canvas.onwheel=e=>{e.preventDefault();magnify(zoom*Math.exp(-e.deltaY*.001))}
 onkeydown=e=>{
  if(e.target===select)return
