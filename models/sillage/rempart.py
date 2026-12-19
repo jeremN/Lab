@@ -85,6 +85,29 @@ for side,tag in [(1,'Bâbord'),(-1,'Tribord')]:
         (1.49,.136,-.012,.067,.079),(1.68,.105,-.024,.049,.055),(1.73,.1,-.025,.045,.045)]]),
         lambda j,i: 0 if j in (1,4) else 3 if j==2 else 2,
         lambda j,i: (.015,0) if j==2 and i in (5,13) else None,bevel=.003)
+    # Two faceted cheeks frame a service trench. Stations follow the fork,
+    # leaving the centreline and the articulated batteries unobstructed.
+    stations=[(.83,.298,.067,.105),(.99,.31,.077,.131),
+              (1.33,.237,.047,.117),(1.60,.159,.006,.081),(1.715,.103,-.012,.051)]
+    for sign,label in [(1,'Glacis'),(-1,'Brise-lames')]:
+        profile=[(-.82,.12),(-.83,1.04),(-.36,1.29),(.43,1.08),
+                 (1,.62),(.94,.31),(.28,.29),(.21,.12)]
+        sweep(tag+' • '+label,[[Vector((x-.052*u,side*(y+h*u),z+sign*h*v))
+               for u,v in profile] for x,y,z,h in stations],
+               lambda j,i: 6 if i>=5 else 4 if j==3 else 7 if i==4 else 2,
+               lambda j,i: (.009,0) if j==1 and i==3 else None,bevel=.003)
+    from math import cos,sin,pi
+    for line in (-1,0,1):
+        rings=[]
+        for x,y,z,h in stations:
+            rings.append([Vector((x-.028,side*(y+h*(.62+.059*cos(i*pi/4))),
+                           z+h*(line*.159+.059*sin(i*pi/4)))) for i in range(8)])
+        sweep(tag+' • Collecteur '+str(line),rings,lambda j,i:5 if line==0 else 1,bevel=0)
+    for n,(a,b) in enumerate(zip(stations,stations[1:])):
+        for t in (.18,.78):
+            x,y,z,h=[p+t*(q-p) for p,q in zip(a,b)]
+            sweep(tag+' • Bride',axial([(x-.028+d,side*(y+.68*h),z,.105*h,.36*h)
+                  for d in (-.007,.007)]),lambda j,i:7,bevel=.001)
 sweep('Observatoire',axial([(-1.215,0,.227,.1,.092),(-.982,0,.258,.146,.119),
       (-.74,0,.273,.13,.109),(-.65,0,.263,.102,.09),(-.29,0,.24,.079,.08),(.106,0,.206,.05,.058)]),
       lambda j,i: 0 if i==0 else 7 if j==2 else 2,

@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../estran/three.min.js" fetchpriority="high">
-<title>Estran Next 5.0 · Atelier de sable</title>
+<title>Estran Next 5.1 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script src="../session.js"></script>
 <script>const nextLab=true</script><style>
@@ -15,11 +15,16 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 #nativeView nav{position:absolute;top:max(env(safe-area-inset-top),12px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:4px;padding:5px 10px}
 #gpuState{font-size:12px}
 #nativeView button{min-width:36px}
+#starts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+#starts button,#projection{font-size:13px;min-height:36px;padding:5px 8px}
+#editor .plan{align-content:center;gap:6px}
+#editor .plan.relief #plan{box-shadow:none;width:100%;max-height:unset}
+@media(max-width:680px){#editor .plan.relief #plan{width:min(230px,100%)}}
 </style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"></head><body class="beach">
 <div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
 <canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.0</small></h1><span>Atelier du littoral</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.1</small></h1><span>Atelier du littoral</span></div>
  <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
@@ -180,10 +185,22 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <h2>Mes plages</h2>
  <div class="tabs"><button id="gallery">Créations</button><button id="explore">Explorer</button><button id="custom">Sur mesure</button></div>
  <section id="editor" hidden>
-  <div class="plan"><img id="plan" alt="Aperçu de la carte vue du dessus"></div>
+  <div class="plan">
+   <img id="plan" alt="Maquette du terrain">
+   <button id="projection" type="button">Voir le plan</button>
+  </div>
   <div id="parameters">
+   <div id="starts" aria-label="Points de départ">
+    <button data-start="beach">Plage nue</button><button data-start="reef">Îles roses</button>
+    <button data-start="pool">Bassin côtier</button><button data-start="dry">Sable plein</button>
+    <button data-start="black">Côte noire</button><button data-start="bar">Banc blanc</button>
+   </div>
    <label>Paysage <select id="habitat"></select></label>
-   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="falls">Cascades et terrasses</option><option value="estuary">Estuaire à bras</option><option value="stack">Cap percé</option><option value="grotto">Grottes de marée</option><option value="image">Image de relief</option></select></label>
+   <label>Terrain <select id="shape"><option value="solid">Sable plein</option><option value="coast">Côte</option><option value="river">Rivière</option><option value="strip">Banc de sable</option><option value="lagoon">Atoll</option><option value="islands">Îlots</option><option value="sea">Mer ouverte</option><option value="chain">Archipel</option><option value="cliffs">Falaises</option><option value="cove">Crique</option><option value="mangrove">Mangrove</option><option value="volcano">Volcan</option><option value="falls">Cascades et terrasses</option><option value="estuary">Estuaire à bras</option><option value="stack">Cap percé</option><option value="grotto">Grottes de marée</option><option value="image">Image de relief</option><option value="pool">Bassin côtier</option><option value="strand">Plage latérale</option></select></label>
+   <div id="strandOptions" hidden>
+    <label>Part de sable <input id="landShare" type="range" min="5" max="95" value="65"></label>
+    <label>Courbes <input id="curves" type="range" min="0" max="100" value="30"></label>
+   </div>
    <div id="coastalOptions" hidden>
     <div id="fallsOptions" hidden><label>Débit de la source<input id="springRate" type="range" min="1" max="9" value="6"></label><label>Méandres<input id="bends" type="range" min="0" max="100" value="55"></label><small>Découpe règle le nombre de chutes. Relief surélève les falaises. La source reste modifiable dans Eau.</small></div>
     <label>Découpe <input id="cuts" type="range" min="1" max="5" value="3"></label>
@@ -262,4 +279,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../arrival.js"></script>
 <script defer src="../estran/three.min.js"></script><script defer src="../estran/hydro.js"></script><script defer src="../estran/ambiance.js"></script><script defer src="../estran/terrain.js"></script><script defer src="../estran/library.js"></script><script defer src="../estran/quality.js"></script><script defer src="../estran/biomes.js"></script><script defer src="../estran/workshop.js"></script><script defer src="../estran/currents.js"></script><script defer src="../estran/sculpture.js"></script><script defer src="../estran/river.js"></script><script defer src="../estran/wildlife.js"></script><script defer src="../estran/architecture.js"></script><script defer src="../estran/immersion.js"></script><script defer src="../estran/simulation.js"></script><script defer src="../estran/strokes.js"></script><script defer src="../estran/sketches.js"></script><script defer src="../estran/coastline.js"></script><script defer src="../estran/remparts.js"></script><script defer src="../estran/sable.js"></script><script defer src="../estran/estran.js"></script>
-<script defer src="littoral.js"></script><script defer src="ages.js"></script><script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>
+<script defer src="diorama.js"></script><script defer src="littoral.js"></script><script defer src="ages.js"></script><script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>

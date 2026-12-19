@@ -9,6 +9,34 @@ window.littoral=(()=>{
   $('#fallsOptions').hidden=!falls
   const enabled=['falls','estuary','stack','grotto'].includes(kind)
   $('#coastalOptions').hidden=!enabled
+  $('#strandOptions').hidden=kind!=='strand'
+  if(kind==='pool'){
+   const h=new Float32Array(N*N),half=8-margin*step
+   for(let j=margin;j<N-margin;j++)for(let i=0;i<N;i++){
+    const x=i*step-8,z=(j*step-8)/half
+    const bend=.12*sin(seed+x*.85)
+    const basin=hypot((x+1.6)/5,z)-(.33+.32*width)
+    const cut=x<0?1:Math.abs(z-bend)-.16*width
+    const bay=(5.4-x+.54*cos(6*z+seed))/6
+    const ridge=.65+.22*cos(8*z+seed)+.12*sin(2*x)
+    h[j*N+i]=clamp(Math.min(basin,cut,bay)*4,-.86,.28+relief*ridge)
+   }
+   return {h,vaults:[]}
+  }
+  if(kind==='strand'){
+   const h=new Float32Array(N*N),share=+$('#landShare').value/100
+   const amplitude=Math.min(share,1-share,.18)*$('#curves').value/100
+   for(let j=margin;j<N-margin;j++){
+    const z=j*step-8
+    const shore=share+amplitude*(.7*sin(z*.83+seed)+.3*cos(2*z+seed*.47))
+    for(let i=0;i<N;i++){
+     const x=i*step,d=16*shore-x
+     const dunes=.55+.23*sin(x*1.6+z+seed)+.19*cos(z*2.7-x)
+     h[j*N+i]=clamp(d/(.8+width*4),-.91,.32+relief*dunes)
+    }
+   }
+   return {h,vaults:[]}
+  }
   if(!enabled)return
   const h=new Float32Array(N*N),vaults=[],items=[],half=8-margin*step
   const count=+$('#cuts').value,shift=+$('#shoreShift').value*.085,phase=seed*.71

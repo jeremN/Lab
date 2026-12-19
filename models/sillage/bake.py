@@ -74,6 +74,17 @@ def bake(name):
             stripe=(x-start+.11*abs(y))
             paint[((abs(stripe)<.026)|(abs(stripe-.043)<.005))&(z>-.146)&(abs(y)>.1)]=225
         paint[(z>0)&(abs(y)>.64)&(abs(x+.96)<.094)&((u+v)%23<10)]=246
+        if name=='rempart':
+            # Broad ceramic faces, shadowed manifolds and worn inspection stripes.
+            flank=np.abs(y)
+            seam=np.abs(z-(.063-.105*(x-.91)))
+            nose=(x>.85)&(flank>.11)
+            armor=nose&(seam>.033)
+            value[armor]=128+.36*(value[armor]-128)
+            value[nose&(seam<.025)]-=26
+            stripe=x+.42*flank
+            paint[armor&((abs(stripe-1.42)<.033)|(abs(stripe-1.49)<.007))]=211
+            paint[(paint>0)&(mottled<-.15)]=74
         sheet=Image.new('L',(2880,1440))
         pen=ImageDraw.Draw(sheet)
         for sign in (-1,1):

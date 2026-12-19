@@ -75,6 +75,7 @@ function customEditor(load){
    if(landscape.channel)water.channel=landscape.channel
    Object.assign(water,{mode:'hold',waves:.07,direction:'east',erosion:false})
   }
+  if(window.diorama?.preview(state))return
   const map=document.createElement('canvas')
   map.width=N;map.height=N-2*margin
   const ctx=map.getContext('2d')

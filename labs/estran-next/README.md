@@ -1,3 +1,7 @@
+# Estran Next 5.1 · Dioramas
+
+Dans **Mes plages → Sur mesure**, choisis un départ et ajuste le terrain. Le bouton sous la maquette bascule en plan. Sur la plage latérale, la mer entre par la droite. Règle la part de sable, les courbes et le relief avant de créer ou partager.
+
 # Estran Next 5.0 · Atelier du littoral
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/estran-next/) · [Estran 2.16](../estran/) · [Lab](../../index.html)

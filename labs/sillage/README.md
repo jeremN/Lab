@@ -1,3 +1,7 @@
+# Sillage 14.1 · Rempart Mk III
+
+Dans le [hangar](index.html#rempart), tourne la proue de profil pour voir les deux glacis, les brides et les collecteurs. Les six cartes de surface sont recalculées sur les nouvelles UV. Le profil Éco conserve la coque simplifiée.
+
 # Sillage 14.0 · Atlas et les décors orbitaux
 
 [Décors 3D](decors.html) rassemble dix objets observables en vol. Glisse pour les faire pivoter et pince pour zoomer. Les flèches changent de modèle. Le bouton ↻ active ou suspend la rotation.
