@@ -41,11 +41,11 @@ with sync_playwright() as p:
     t.evaluate("""p.a=0;fleet.battle.update()
       $('ammo').value='chain';$('salvo').click()
       t+=2;fleet.battle.update();$('ammo').value='flame';$('salvo').click()
-      t+=2.2;fleet.battle.update()""")
+      t+=2.2;fleet.battle.update();t+=.8;fleet.battle.update()""")
     assert t.evaluate('fleet.battle.rigDamage>0&&fleet.battle.enemyFire>0&&fleet.battle.flood>0'),errors
     t.screenshot(path='/tmp/siege.png')
     t.evaluate("""$('pump').click();$('ammo').value='grape';$('salvo').click()
-      fleet.battle.update();$('board').click();t+=2.1;fleet.battle.update()""")
+      t+=.8;fleet.battle.update();$('board').click();t+=2.1;fleet.battle.update()""")
     assert t.evaluate('trip.log.owners[8]===0&&trip.log.captured.length===1'),errors
     t.reload()
     assert t.evaluate('trip.log.bowKit===2')

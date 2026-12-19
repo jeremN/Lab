@@ -557,9 +557,9 @@ function createArchipelago(canvas){
   const l=12*spec.length,r=5.5*spec.width
   const bow=seaY(x+l*dx,z+l*dz),aft=seaY(x-l*dx,z-l*dz)
   const port=seaY(x+r*dz,z-r*dx),starboard=seaY(x-r*dz,z+r*dx)
-  hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63-fleet.battle.flood*3,z)
+  hull.position.set(x,(bow+aft+port+starboard+base)*.2+.63-fleet.battle.flood*3-p.load*.085,z)
   hull.scale.set(spec.length,spec.width,spec.width)
-  hull.rotation.set(Math.atan2(port-starboard,2*r)+fleet.battle.flood*.38+.085*trim*(full?1:.36),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
+  hull.rotation.set(Math.atan2(port-starboard,2*r)+(p.heel||0),-p.a,Math.atan2(bow-aft,2*l),'YXZ')
   if(walker)walker.visible=!!ashore
   if(ashore){
    hull.position.set(ashore.x,seaY(ashore.x,ashore.y)+.63,ashore.y)

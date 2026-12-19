@@ -82,12 +82,13 @@ function wave(x,y){
  return max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
 }
 function clearance(x,y){
- let h=depth(x,y)
+ const l=8*rigs[rig].length
+ let h=min(depth(x,y),depth(x+l*cos(p.a),y+l*sin(p.a)),depth(x-l*cos(p.a),y-l*sin(p.a)))
  for(const side of [-1,1]){
   const w=side*4.8*rigs[rig].width
   h=min(h,depth(x-w*sin(p.a),y+w*cos(p.a)))
  }
- return h-draft()
+ return h-draft()-fleet.battle.flood*.07
 }
 const fleet=fleetAtSea(snapshot)
 const settings={hour:'auto',quality:'auto'}
@@ -220,7 +221,7 @@ function simulate(dt){
  if(ashore)return walk(dt,steering)
  if(steering){
   const turn=Math.atan2(steering[1],steering[0])-p.a
-  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn*(trip.log.crew&1?1.32:1))
+  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn/(1+p.load*.1+fleet.battle.flood*.48)*(trip.log.crew&1?1.32:1))
  }
  const crest=wave(p.x,p.y),d=depth(p.x,p.y)
  const storm=trip.storm()
@@ -249,6 +250,10 @@ function simulate(dt){
  const drive=!steering?0:helm||x||y?cruising:min(cruising,1.3*hypot(...steering))
  const mass=1+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
+ const pressure=force*sin(apparent)*(full?1:.36)
+ const equilibrium=.14*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
+ p.rollRate=((p.rollRate||0)+(equilibrium-(p.heel||0))*dt*12/mass)*Math.exp(-dt*4)
+ p.heel=(p.heel||0)+p.rollRate*dt
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
  const slip=.11*force*p.v*sin(apparent)*(full?1:.52)
  const warning=fleet.step(dt)

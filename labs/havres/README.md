@@ -1,3 +1,7 @@
+# Havres 5.3 · Gîte et bordées
+
+Dans **Le Grand Large**, la gîte évolue selon le vent apparent, la voilure, le chargement et l’eau embarquée. La proue et la poupe peuvent toucher les hauts-fonds. Le tir des deux adversaires prend de 0,15 à 0,75 seconde pour atteindre le point visé. On peut esquiver en quittant ce point. Les tirs de soutien restent immédiats.
+
 # Havres 5.2 · Équipements de proue
 
 Dans **Mon port → Chantier naval**, choisis une proue puis installe le plan. L’éperon ajoute un dégât au choc et réduit la vitesse de 6 %. Le treuil double rembobine la chaîne 50 % plus vite et réduit la vitesse de 3 %. Les équipements modifient l’inertie, apparaissent sur la coque 3D et sont conservés dans la sauvegarde. Les anciennes parties démarrent avec l’étrave légère.

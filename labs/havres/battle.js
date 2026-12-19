@@ -21,8 +21,9 @@ function seaBattle(ships,safe,log,escorts=[]){
  const distance=o=>hypot(p.x-o.x,p.y-o.y)
  const active=o=>o.base&&!(o.away>t)
  const broadside=()=>Math.abs(sin(Math.atan2(target.y-p.y,target.x-p.x)-p.a))
- function burst(a,b){
-  for(let i=-1;i<=1;i++)fx.push({x:a.x,y:a.y,from:[a.x,a.y],to:[b.x,b.y+i*4],start:t+.045*i})
+ let incoming=null,outgoing=null
+ function burst(a,b,duration=.4){
+  for(let i=-1;i<=1;i++)fx.push({x:a.x,y:a.y,from:[a.x,a.y],to:[b.x,b.y+i*4],duration,start:t+.045*i})
  }
  // A unilateral spring only resists separation. Keep the transverse velocity
  // after releasing the chain, then let water drag dissipate it.
@@ -76,6 +77,7 @@ function seaBattle(ships,safe,log,escorts=[]){
  function end(){
   release();dx=dy=0
   if(target?.fort)target.away=Infinity
+  incoming=outgoing=null
   flood=flames=rigDamage=enemyFire=0;target=null;boarding=null;box.hidden=true;$('board').hidden=true
  }
  function finish(won,captured=false){
@@ -113,13 +115,18 @@ function seaBattle(ships,safe,log,escorts=[]){
  act.onclick=()=>{
   if(!target||boarding!==null||t<ready||distance(target)>84||!visible(target))return
   const side=broadside()
-  burst(p,target)
-  if(ammo.value==='chain'){rigDamage=min(1,rigDamage+.6);rival--;report('Gréement sectionné')}
-  else if(ammo.value==='grape'){panic=min(3,panic+2);rival--;reply+=1.3}
-  else if(ammo.value==='flame'){enemyFire=.01;rival--}
-  else rival-=side>.72?2:1
+  const duration=.15+distance(target)/140
+  burst(p,target,duration)
+  outgoing={x:target.x,y:target.y,at:t+duration,ammo:ammo.value,side}
   ready=t+({sloop:1.55,brig:1.9,galleon:2.2})[rig]
-  if(rival<=0)finish(true)
+ }
+ function impact({x,y,ammo:type,side}){
+  if(hypot(target.x-x,target.y-y)>12){report('Bordée manquée');return}
+  if(type==='chain'){rigDamage=min(1,rigDamage+.6);rival--;report('Gréement sectionné')}
+  else if(type==='grape'){panic=min(3,panic+2);rival--;reply+=1.3}
+  else if(type==='flame'){enemyFire=.01;rival--}
+  else rival-=side>.72?2:1
+
  }
  dodge.onclick=()=>{
   if(!target||t<escape)return
@@ -134,8 +141,8 @@ function seaBattle(ships,safe,log,escorts=[]){
  })
  function update(){
   for(let i=fx.length-1;i>=0;i--){
-   const q=fx[i],f=min(1,max(0,(t-q.start)*2.5))
-   if(t-q.start>.77){fx.splice(i,1);continue}
+   const q=fx[i],f=min(1,max(0,(t-q.start)/q.duration))
+   if(t-q.start>q.duration+.32){fx.splice(i,1);continue}
    q.x=q.from[0]+(q.to[0]-q.from[0])*f;q.y=q.from[1]+(q.to[1]-q.from[1])*f
    q.h=6+12*sin(f*Math.PI);q.hit=f===1
   }
@@ -150,6 +157,14 @@ function seaBattle(ships,safe,log,escorts=[]){
   }
   const dt=min(.25,max(0,t-last));last=t
   const d=distance(target)
+  if(outgoing&&t>=outgoing.at){impact(outgoing);outgoing=null}
+  if(incoming&&t>=incoming.at){
+   if(t>=guard&&hypot(p.x-incoming.x,p.y-incoming.y)<13){
+    hp-=target.kind===2?2:1;flood=min(1,flood+.12)
+    if(hp<=strength()*.68)flames=max(flames,.18)
+   }else report('Esquive réussie')
+   incoming=null
+  }
   const allies=escorts.filter(a=>!a.hidden&&hypot(target.x-a.x,target.y-a.y)<88)
   if(allies.length&&t>=assist){
    const ally=allies[floor(t)%allies.length]
@@ -171,12 +186,9 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(boarding!==null&&t-boarding>=2){finish(true,true);return}
   if(t>=reply){
    if(d<80){
-    burst(target,p)
-    if(t>=guard){
-     hp-=target.kind===2?2:1;flood=min(1,flood+.12)
-     if(hp<=strength()*.68)flames=max(flames,.18)
-    }
-    else report('Esquive réussie')
+    const duration=.15+d/140
+    burst(target,p,duration)
+    incoming={x:p.x,y:p.y,at:t+duration}
    }
    reply=t+3.6+target.kind*.55
   }
