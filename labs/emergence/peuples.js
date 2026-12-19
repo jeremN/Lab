@@ -1,3 +1,4 @@
+import {affinity,infrastructure,politics,chronicle,nation} from './systems.js'
 import {observatory,harvest,study,transmit,census} from './science.js'
 // The Val is simulated in detail by nations.js. Other regions keep seasonal
 // totals. Route length is a great-circle angle in radians.
@@ -36,10 +37,11 @@ function network(cities){
 export function develop(w,h,temperature){
  const g=w.globe,cities=g.cities,links=network(cities)
  observatory(g)
+ infrastructure(w,links)
  g.routes=[];g.balance=0
  for(const c of cities){
   if(!c.pop)continue
-  const rain=g.rain[c.k],heat=temperature(w,c.k)
+  const rain=c.supply??g.rain[c.k],heat=temperature(w,c.k)
   c.water=round(min(100,max(0,c.water*.64+rain*.88-max(0,heat-16)*.62)))
   // Orbital forecasts allow a city to retain water ahead of dry weather.
   c.store=min(14,max(0,(c.store||0)*.7+max(0,rain-28)*.4+(c.scanned?6:0)))
@@ -52,7 +54,7 @@ export function develop(w,h,temperature){
  // First redistribute local surpluses. Only a real shipment can carry skills.
  for(const [i,c] of cities.entries()){
   if(!c.pop||c.grain>=2*c.pop)continue
-  const donor=links[i].find(q=>q.pop&&q.grain>q.pop*3)
+  const donor=links[i].filter(q=>q.pop&&q.grain>q.pop*3&&affinity(g,c,q)>-20).sort((a,b)=>affinity(g,c,b)-affinity(g,c,a))[0]
   if(!donor)continue
   const n=min(12,2*c.pop-c.grain,donor.grain-donor.pop*3)
   c.grain+=n;donor.grain-=n;g.traded+=n
@@ -90,7 +92,13 @@ export function develop(w,h,temperature){
    if(c.skill<5&&w.turn%16===0&&c.grain>c.pop*3){c.skill++;c.grain-=8}
   }
  }
+ politics(w,links)
+ colonize(w,h)
  census(g)
+ chronicle(w)
+}
+function colonize(w,h){
+ const g=w.globe,cities=g.cities
  // Seed a new district from one prosperous city per year.
  if(w.turn%4||cities.length>=120)return
  const origin=cities.find(c=>c.pop>=40&&c.grain>c.pop*3)
@@ -99,6 +107,6 @@ export function develop(w,h,temperature){
   const k=origin.k+d
   if(!(h[k]>0&&h[k]<.65)||distance(origin.k,k)>.38||cities.some(c=>distance(c.k,k)<.15)||k===g.site)continue
   origin.pop-=8;origin.grain-=24;g.migrants+=8
-  cities.push(settlement(k,cities.length,8));break
+  cities.push({...settlement(k,cities.length,8),nation:nation(origin)});break
  }
 }

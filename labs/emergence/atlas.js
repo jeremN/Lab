@@ -1,3 +1,6 @@
+import {drainage} from './watershed.js'
+import {rivers,frontier,territories,weatherOverlay,powerOverlay} from './overlays.js'
+import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {sphere,longitude,latitude} from './sphere.js'
 import {observatory,techniques,phenomena} from './science.js'
@@ -42,7 +45,8 @@ export function atlas(w,g,h,temp,save,step){
  let chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
  const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,sun:longitude(g.site)-.64,time:0}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let routes=[]
+ let routes=[],owners,launchAt=-Infinity,previousTurn=-1
+ s.reduced=reduced
  let engine
  dialog.showModal()
  function replace(){
@@ -76,13 +80,17 @@ export function atlas(w,g,h,temp,save,step){
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,s.w,s.height)
   if(!overlayOnly)engine.draw(s)
+  if(s.layer===4)rivers(ctx,g,drainage(h).down,coordinates,s)
+  if(s.layer===5)territories(ctx,owners,coordinates)
+  if(s.layer===6)powerOverlay(ctx,g,coordinates)
+  if([0,2,3,4].includes(s.layer))weatherOverlay(ctx,g,coordinates,s)
   if(s.layer===3)traffic(ctx,routes,coordinates,s.time,s.zoom)
   ctx.font='600 12px system-ui';ctx.textAlign='center'
   for(const c of [...g.cities,{k:g.site,name:'Val',pop:1,grain:2}]){
    const xy=project(c.k)
-   if(!xy||!c.pop||s.layer!==3&&c.k!==chosen)continue
+   if(!xy||!c.pop||![3,5].includes(s.layer)&&c.k!==chosen)continue
    const [x,y]=xy,active=c.k===chosen
-   const color=c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
+   const color=s.layer===5&&c.name!=='Val'?colors[nation(c)]:c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
    if(s.zoom<=4||c.name==='Val'||!engine.spatial){
     ctx.beginPath();ctx.arc(x,y,active?9:2+Math.sqrt(c.pop)*.32,0,PI*2)
     ctx.lineWidth=active?2:1.2;ctx.strokeStyle=active?color:'#142333'
@@ -102,8 +110,9 @@ export function atlas(w,g,h,temp,save,step){
  function frame(now){
   if(!dialog.open)return
   // Only the orbital cloud layer needs continuous refresh.
-  const animate=!reduced&&!engine.software&&s.zoom<6&&(s.layer===0||s.layer===3)
-  const moving=!reduced&&s.layer===3&&routes.length>0
+  s.launch=reduced?1:min(1,(now-launchAt)/4500)
+  const animate=s.zoom<6&&(engine.spatial&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  const moving=!reduced&&(s.layer===4&&g.waterways||s.layer===3&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&(dirty||(animate||moving)&&now-last>80)){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(!reduced)s.time+=min(.2,(now-last)/1000)
@@ -119,7 +128,39 @@ export function atlas(w,g,h,temp,save,step){
   $('production').textContent=c?c.pop+' habitants · '+c.harvest+' sacs récoltés · '+c.grain+' en réserve':'Val · Solde du fret '+(g.balance||0)+' sacs'
   dialog.querySelector('[data-apply]').disabled=chosen===g.site||h[chosen]<=0
   const t=c?.trial||c?.last
+  const basin=g.waterways
+  const p=c?.power
+  const owner=owners[chosen]
+  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre'][field.selectedIndex]
+  $('grids').textContent=[
+   c?peoples[nation(c)]+' · '+(c.port?'Port · ':'')+(c.dam?'Barrage':'Bassin naturel'):'',
+   p?'Énergie '+p.total+' / '+p.demand+' · Import '+p.imported+' · Solde '+p.balance:'',
+   p?'Solaire '+p.solar+' · Hydro '+p.hydro+' · Thermique '+p.fuel:'',
+   basin?'Débit '+basin.flow[chosen]+' · Retenue '+basin.lake[chosen]+' · Neige '+basin.snow[chosen]:'',
+   c?.flood?'Crue · récoltes menacées':c?.storm?'Orage en cours':'',
+   'Réchauffement industriel +'+((g.carbon||0)/1000).toFixed(2)+' °C'
+  ].filter(Boolean).join('\n')
+  $('strategy').hidden=!c?.pop
+  if(c){
+   const flags=['auto','water','clean']
+   for(const [i,b] of [...$('strategy').querySelectorAll('button')].entries()){
+    b.setAttribute('aria-pressed',policy(g,c)===flags[i])
+    b.onclick=()=>{g.directives??={};g.directives[c.k]=flags[i];save();panel()}
+   }
+  }
+  $('allies').textContent=c?peoples.map((name,i)=>{
+   const trust=affinity(g,c,{nation:i})
+   return i===nation(c)?'':trust>=12?'Alliance · '+name:trust<=-12?'Rivalité · '+name:''
+  }).filter(Boolean).join('\n'):'Choisis une cité pour gérer son réseau.'
+  const names=new Map(g.cities.map(q=>[q.k,q.name]))
+  $('cargo').textContent=routes.filter(r=>!c||[r.a,r.b].includes(c.k)).slice(0,6).map(r=>
+   (names.get(r.a)||'Val')+' → '+(names.get(r.b)||'Val')+' · '+r.n+' sacs · '+[...new Set(r.points.map(q=>modes[q.mode]))].join(' / ')
+  ).join('\n')||'Aucune livraison cette saison'
+  $('follow').hidden=o.launched==null||reduced||!engine.spatial
+  $('follow').onclick=()=>{launchAt=performance.now();focus(o.launched,2);details(false)}
+  timeline()
   $('research').textContent=!c?'Universités des cités':!c.pop?'Cité abandonnée':t?techniques[t.k]+' · '+(c.trial?t.test.length+'/4 saisons':t.success?'validé':'non concluant'):c.pop<16?'Campus à 16 habitants':'Université'
+  if(c?.pop>=16)$('research').textContent=(labs[t?.lab??c.lab]||'Campus')+' · '+$('research').textContent
   $('method').textContent=!c?'Choisis une cité pour suivre ses essais. Glisse pour tourner et pince pour zoomer.':t?'Récolte témoin en bleu et essai en or, en sacs.':'Les essais coûtent quatre sacs. Il faut deux saisons favorables et quatre sacs de gain.'
   $('bars').replaceChildren()
   if(t){
@@ -135,6 +176,7 @@ export function atlas(w,g,h,temp,save,step){
   }
   $('learning').textContent=c?[c.known?.length?'Acquis · '+c.known.map(k=>techniques[k]).join(', '):'',c.source?'Reçu de '+c.source:'',c.trial&&c.last?techniques[c.last.k]+' · '+(c.last.success?'validé':'non concluant'):''].filter(Boolean).join(' · '):'Les convois transmettent les découvertes.'
   $('sat').textContent='Aurore · '+o.passes+' observations. Les cités en bleu anticipent les besoins en eau (+5). Les réserves faibles apparaissent en orange.'
+  $('sat').textContent+=' '+(o.fleet?.length||0)+' engins lancés, dont '+(o.fleet?.filter(s=>s.station).length||0)+' stations.'
   const history=o.history
   $('trend').textContent=history.length?'Population des cités · '+history.at(-1)+' hab.':'Avance une saison pour suivre la population.'
   if(history.length>1){
@@ -145,7 +187,31 @@ export function atlas(w,g,h,temp,save,step){
   $('dispatch').replaceChildren(...o.news.map(n=>{const el=document.createElement('div');el.textContent=n;return el}))
   dirty=true
  }
+ function timeline(){
+  const data=g.archive||[],r=data[Number($('era').value)]
+  $('era').disabled=data.length<2
+  $('reading').textContent=r?[
+   'G'+r.turn+' · '+r.pop+' habitants · '+r.cities+' cités',
+   'Récoltes '+r.grain+' · Fret '+r.cargo+' sacs',
+   'Production '+r.energy+' · Demande '+r.demand,
+   'Crues '+r.flood+' · +'+(r.carbon/1000).toFixed(2)+' °C',
+   'Techniques acquises '+r.science+' · Lancements '+r.space
+  ].join('\n'):'Avance une saison pour commencer la chronique.'
+  $('peoples').replaceChildren(...(r?.nations||[]).map((count,i)=>{
+   const item=document.createElement('div')
+   item.textContent=peoples[i]+' · '+count
+   item.style.setProperty('--extent',100*count/max(1,...r.nations)+'%')
+   item.style.setProperty('--hue',colors[i])
+   return item
+  }))
+ }
+ $('era').oninput=()=>{stop();timeline()}
  function update(){
+  if(w.turn!==previousTurn&&o.launched!=null)launchAt=performance.now()
+  previousTurn=w.turn
+  owners=frontier(g,h)
+  $('era').max=max(0,(g.archive?.length||0)-1)
+  $('era').value=$('era').max
   routes=(g.routes||[]).map(r=>shipment(r,h))
   engine.update()
   if(engine.software)s.time=w.turn*2
@@ -153,7 +219,7 @@ export function atlas(w,g,h,temp,save,step){
   if(city.options.length!==g.cities.length+2)city.replaceChildren(new Option('Choisir une cité',''),new Option('Val',g.site),...g.cities.map(c=>new Option(c.name,c.k)))
   const total=g.cities.reduce((n,c)=>n+c.pop,0)+w.towns.reduce((n,c)=>n+c.people,0)
   $('worldCensus').textContent=total+' hab. · '+g.migrants+' migrants · '+g.traded+' sacs échangés'
-  $('phenomenon').textContent=phenomena[o.event]||'Climat stable'
+  $('phenomenon').textContent=[phenomena[o.event],...(g.waterways?.storms||[]).map(d=>d.cyclone?'Cyclone':'Orage')].filter(Boolean).join(' · ')||'Climat stable'
   dialog.querySelector('[data-next]').textContent='Saison suivante · G'+w.turn
   panel()
  }
@@ -161,7 +227,9 @@ export function atlas(w,g,h,temp,save,step){
   $('inspector').hidden=!show;$('info').setAttribute('aria-expanded',show);dirty=true
  }
  function page(i){
-  for(const [j,id] of ['labTab','orbitTab','valTab'].entries()){
+  $('inspector').dataset.page=i
+  $('inspector').scrollTop=0
+  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab'].entries()){
    $(id).hidden=i!==j
    $('pages').children[j].setAttribute('aria-pressed',j===i)
   }
@@ -195,7 +263,7 @@ export function atlas(w,g,h,temp,save,step){
   tap=null
   const box=canvas.getBoundingClientRect(),x=e.x-box.x,y=e.y-box.y
   let k=engine.pick(2*x/s.w-1,1-2*y/s.height),best=17
-  if(s.layer===3)for(const c of g.cities){
+  if([3,5,6].includes(s.layer))for(const c of g.cities){
    const p=project(c.k)
    if(!p||!c.pop)continue
    const d=hypot(x-p[0],y-p[1])
@@ -203,7 +271,8 @@ export function atlas(w,g,h,temp,save,step){
   }
   if(k<0)return
   chosen=k
-  if(g.cities.some(c=>c.k===k))page(0)
+  if(field.selectedIndex>=4)page(3)
+  else if(g.cities.some(c=>c.k===k))page(0)
   else page(2)
   if($('inspector').hidden||innerWidth<=850)focus(k)
   details(true);panel()
@@ -232,11 +301,14 @@ export function atlas(w,g,h,temp,save,step){
  $('closer').onclick=()=>zoom(1.7)
  $('farther').onclick=()=>zoom(1/1.7)
  $('homeView').onclick=()=>focus(chosen,1)
- city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(0)}}
+ city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(field.selectedIndex>=4?3:0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange
  trade.onchange=()=>{g.exchange=trade.checked;save()}
- field.selectedIndex=3;field.onchange=()=>dirty=true
+ field.selectedIndex=3;field.onchange=()=>{
+  if(field.selectedIndex>=4){page(3);details(true)}
+  panel()
+ }
  const resize=new ResizeObserver(()=>dirty=true)
  resize.observe(canvas)
  document.addEventListener('visibilitychange',hide)

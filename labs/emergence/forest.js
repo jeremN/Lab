@@ -27,7 +27,8 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software){
    const {u,v,size,tint}=p
    const rand=random(floor(u*1e8)),neighbors=cities.filter(c=>c.dot(p.n)>.99)
    const variety=tint<.67?floor(tint*4.4):tint<.85?3:tint<.96?4:5
-   const total= Math.ceil(density*size/10)
+   const cover=g.waterways?.cover[Math.floor(v*48)*96+Math.round(u*96)%96]??54
+   const total=Math.ceil(density*size/10*Math.min(1,cover/63))
    for(let j=0;j<total&&broad.count+fir.count<cap;j++){
     const a=tau*rand(),r=Math.sqrt(rand())*size*.0036
     const x=u+cos(a)*r/tau,y=v+sin(a)*r/PI
@@ -51,5 +52,5 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software){
   }
   return true
  }
- return {draw}
+ return {draw,refresh(){level=-1}}
 }

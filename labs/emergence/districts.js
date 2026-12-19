@@ -47,7 +47,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
    const n=vec(lon,lat)
    const r=radius(lon/(2*PI),lat/PI+.5)
-   if(r<1.0001&&m!==road)return
+   if(r<1.0001&&m!==road&&m!==landmarks.quay)return
    model.position.copy(n).multiplyScalar(r+base+height*.5)
    east.set(cos(lon),0,-sin(lon))
    south.crossVectors(east,n)
@@ -60,7 +60,10 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const angle=c.port.angle-axis,r=c.port.dist*PI/48
    add(landmarks.quay,r*cos(angle),r*sin(angle),-.001,.009,.009,.005,0xffffff,angle)
   }
-  if(c.dam)add(landmarks.dam,.012,-.032,-.001,.018,.004,.01,0xffffff)
+  if(c.dam){
+   const t=(c.spillway||0)-axis
+   add(landmarks.dam,.032*cos(t),.032*sin(t),-.001,.018,.004,.01,0xffffff,t+PI/2)
+  }
   if(c.pop>=22)add(landmarks.factory,-.025,.009,-.001,.009,.005,.006,0xffffff)
   if(c.power)add(landmarks.plant,-.025,-.009,-.001,.007,.007,.007,0xffffff)
   if(c.pop>=16)add(landmarks.lab,.014,.009,-.001,.006,.005,.006,0xffffff)
@@ -112,13 +115,16 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const x=grid?lots[j][0]:r*cos(t),y=grid?lots[j][1]:r*sin(t)
    const w=.00165+rand()*.0012,d=.002+rand()*.00075
    const h=(.0013+rand()*.0032)*(1.65-row*.26)*(1+c.skill*.075)
+   const tone=palette[Math.floor(rand()*5)]
    if(near&&j%5===1){
     add(landmarks.housing,x,y,-.001,w,h+.001,d,0xffffff,angle)
     continue
    }
-   add(block,x,y,-.001,w,h+.001,d,palette[Math.floor(rand()*5)],angle)
+   add(block,x,y,-.001,w,h+.001,d,tone,angle)
    add(block,x,y,h,w*.85,.00045,d*.85,j%3?0x576871:skin,angle)
-   if(j%2===0)add(glow,x,y,h*.66,w*1.03,.00023,d*1.03,0xffcb76,angle)
+   const bright=(c.power?.balance??0)>=0
+   if(bright||j%3===0)add(glow,x,y,h*.66,w*1.045,.00029,d*1.045,0xffcb76,angle)
+   if(bright&&j%3===0)add(glow,x,y,h*.35,w*1.04,.00025,d*1.04,0xffecb8,angle)
   }
   // Grain terminal and peripheral workshops.
   if(population>=22){

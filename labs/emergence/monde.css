@@ -131,3 +131,28 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #brand,#summary{filter:drop-shadow(0 1px 3px #010811) drop-shadow(0 1px 3px #010811)}
 #planet #auto{font-family:Arial,sans-serif}
 #planet{background-image:radial-gradient(1px 1px at 14% 64%,#9fb5cf80,transparent),radial-gradient(1px 1px at 51% 12%,#effaff65,transparent),radial-gradient(1.5px 1.5px at 35% 83%,#b5cff77a,transparent),radial-gradient(ellipse at 42% 42%,#11253a,#050a12 65%,#02040a);background-size:121px 143px,89px 113px,217px 181px,cover}
+#planet #pages{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#planet #pages button{grid-column:span 2;padding:6px 2px}
+#planet #pages button:nth-child(n+4){grid-column:span 3}
+#grids,#allies,#cargo,#reading{white-space:pre-line;line-height:1.75}
+#strategy{border:1px solid var(--line);border-radius:11px;padding:8px;margin:9px 0}
+#strategy legend,#keyWorld,#reading::first-line{color:var(--gold)}
+#planet #strategy button{padding:7px}
+#cargo,#allies:not(:empty){border-top:1px solid var(--line);margin-top:8px;padding-top:8px;color:#b8d0e3}
+#planet #era{width:100%;margin:12px 0;accent-color:var(--gold)}
+#peoples div{margin:5px 0;padding:4px 8px;background:linear-gradient(to right,color-mix(in srgb,var(--hue) 27%,transparent) var(--extent),#ffffff08 var(--extent));border-left:3px solid var(--hue)}
+#planet #follow{margin-top:8px;width:100%}
+@media(min-width:851px){#inspector{width:300px}#planet:has(#info[aria-expanded=true]) #sky{right:302px}}
+@media(max-width:850px){#inspector{max-height:42%}#planet .topline select{max-width:31vw}}
+@media(max-height:520px){#inspector{max-height:calc(100% - 76px)}}
+#inspector[data-page="4"] :is(#conditions,#production,#worldCity,label),
+#inspector[data-page="1"] :is(#conditions,#production,label){display:none}
+#inspector[data-page="4"] #pages{margin-top:0}
+#planet #pages{position:sticky;top:-12px;background:var(--glass);padding-block:5px;z-index:1}
+#planet #peoples{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#planet #peoples div{margin:0;font-size:12px}
+@media(max-width:850px) and (min-height:521px){
+ #planet #pages{top:-10px}
+ #planet #inspector[data-page="4"]{width:calc(100% - 68px);max-height:46%}
+ #planet #reading{font-size:12px;line-height:1.55}
+}

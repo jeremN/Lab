@@ -1,0 +1,49 @@
+// Fixed upper bound of eight launches. A station adds a rotating habitat.
+export function orbital(T,scene,vec,g){
+ const group=new T.Group()
+ scene.add(group)
+ const vessels=[]
+ function part(parent,geometry,color,x,y,z){
+  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.48,metalness:.22}))
+  parent.add(mesh);mesh.position.set(x,y,z)
+  return mesh
+ }
+ function craft(station){
+  const body=new T.Group()
+  group.add(body)
+  part(body,new T.CylinderGeometry(.008,.009,.038,10),0xd6e2eb,0,0,0)
+  part(body,new T.BoxGeometry(.091,.003,.003),0xedb76e,0,0,0)
+  for(const sign of [-1,1]){
+   part(body,new T.BoxGeometry(.031,.018,.002),0x4064ab,.029*sign,0,0)
+   if(station)part(body,new T.CylinderGeometry(.005,.005,.046,8),0xb6ccd4,.011*sign,0,0)
+  }
+  if(station)part(body,new T.TorusGeometry(.026,.0034,6,24),0xffcf84,0,0,0)
+  return body
+ }
+ const rocket=new T.Group()
+ group.add(rocket)
+ part(rocket,new T.CylinderGeometry(.004,.004,.03,10),0xe8edfa,0,0,0)
+ part(rocket,new T.ConeGeometry(.004,.01,10),0xffae51,0,.020,0)
+ const flame=part(rocket,new T.ConeGeometry(.003,.026,8),0xff9933,0,-.028,0)
+ flame.rotateZ(Math.PI);flame.material.emissive.setHex(0xff6a26)
+ const up=new T.Vector3(0,1,0)
+ return (s)=>{
+  const fleet=g.orbit.fleet||[]
+  group.visible=s.zoom<6
+  if(!group.visible)return
+  for(const [i,sat] of fleet.entries()){
+   const body=vessels[i]??=craft(sat.station)
+   const a=sat.phase*Math.PI/48
+   body.position.copy(vec(a,.58*Math.sin(a+sat.id))).multiplyScalar(sat.station?1.19:1.115)
+   body.lookAt(0,0,0);body.rotateZ(.75*sat.id+s.time*.035)
+  }
+  const k=g.orbit.launched
+  rocket.visible=k!=null&&s.launch<1
+  if(rocket.visible){
+   const n=vec((k%96+s.launch*s.launch*1.6)*Math.PI/48,((Math.floor(k/96)+.5)/48-.5)*Math.PI)
+   rocket.position.copy(n).multiplyScalar(1.03+.13*s.launch)
+   rocket.quaternion.setFromUnitVectors(up,n)
+   rocket.rotateZ(-.7*s.launch)
+  }
+ }
+}

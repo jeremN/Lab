@@ -1,3 +1,4 @@
+import {runoff} from './watershed.js'
 import {coast} from './freight.js'
 import {orbit} from './science.js'
 import {atlas} from './atlas.js'
@@ -29,7 +30,7 @@ export function planet(w){
 }
 function temperature(w,i){
  const lat=(floor(i/W)+.5)/H-.5
- return 30-58*Math.abs(sin(lat*PI))**2-16*max(0,relief(w)[i])+12*sin(lat*PI)*sin(w.turn*PI/2)+(w.warming||0)+([0,-6,0,6][w.globe?.orbit?.event]||0)
+ return 30-58*Math.abs(sin(lat*PI))**2-16*max(0,relief(w)[i])+12*sin(lat*PI)*sin(w.turn*PI/2)+(w.warming||0)+(w.globe?.carbon||0)*.001+([0,-6,0,6][w.globe?.orbit?.event]||0)
 }
 export function circulate(w){
  const h=relief(w),g=planet(w),next=Array(N)
@@ -49,6 +50,7 @@ export function circulate(w){
   }
  }
  g.vapor=next
+ runoff(w,h,i=>temperature(w,i))
  const k=g.site
  return (g.rain[k]-45)*.004+(14-temperature(w,k))*.003
 }

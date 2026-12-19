@@ -1,3 +1,21 @@
+# Émergence 5.0 · Les mondes reliés
+
+[Ouvrir le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+**Pour commencer**, lance quelques saisons avec ▶, puis ouvre **Détails** et choisis une cité. Dans **Réseaux**, privilégie la retenue d’eau ou la production solaire. Le choix s’applique à la prochaine saison. Examine le débit dans **Bassins**, la répartition des populations dans **Frontières** et le bilan de production dans **Énergie**. Touche ◎ pour retrouver la vue orbitale.
+
+- **4.2 · Architecture** — Six modèles originaux créés sous Blender complètent les quartiers. Le port se place du côté de la côte, le barrage du côté de l’exutoire. Les ateliers, logements en terrasses, centrales et laboratoires dépendent de la population et des équipements de la cité. Pour reconstruire les maillages depuis la racine du dépôt, lance `blender -b --factory-startup -P models/emergence/architecture.py`.
+- **4.3 · Fret** — Sur **Peuples**, les pictogrammes animés représentent les livraisons de la dernière saison. La distance, le volume et les traversées maritimes déterminent le mode de transport. Les véhicules illustrent les échanges déjà comptabilisés. L’animation en boucle ne livre aucun sac supplémentaire.
+- **4.4 · Bassins** — Les précipitations, la fonte des neiges et les retenues alimentent les cours d’eau sur la grille de 96 × 48 cellules. Les bassins fermés accumulent de l’eau. Les crues pénalisent les récoltes. Les forêts évoluent avec l’humidité. Les traits bleus suivent le débit simulé, les lits plus fins du décor restent indicatifs.
+- **4.5 · Météo** — Des dépressions mobiles intensifient localement la pluie et prennent une forme cyclonique en mer chaude. Les orages perturbent les récoltes. Les aurores apparaissent près des pôles sur la face nocturne.
+- **4.6 · Ressources** — Les centrales thermiques émettent du carbone qui réchauffe progressivement le climat. La priorité solaire coupe la production thermique locale. Les excédents électriques peuvent alimenter les voisins. Un déficit réduit le rendement agricole.
+- **4.7 · Science** — Les campus se spécialisent selon les besoins du moment. Le drainage et les capteurs solaires rejoignent les quatre techniques agricoles. Les essais comparent deux récoltes sur quatre saisons. Les convois transmettent les résultats acquis.
+- **4.8 · Civilisations** — Six peuples étendent leur influence autour des villes. Pénuries et crues fragilisent les relations des voisins. Les rivalités peuvent interrompre les échanges. Une ville en difficulté peut rejoindre une civilisation voisine plus prospère.
+- **4.9 · Orbite** — Tous les huit tours, une cité d’au moins 24 habitants disposant de savoirs, d’énergie et d’un surplus de vivres peut consacrer dix sacs à un lancement. Chaque quatrième engin est une station. Jusqu’à huit engins supplémentaires étendent la couverture d’Aurore. Le bouton **Voir le lancement** est disponible pendant la saison concernée en 3D avec les animations activées.
+- **5.0 · Observatoire** — **Histoire** compare les chiffres des 96 dernières saisons des cités mondiales. Déplacer le curseur suspend la lecture et conserve l’état courant de la carte. Le Val garde son historique séparé. Les parties 4.1 conservent leur clé de sauvegarde. Les nouveaux relevés commencent à la première saison simulée après mise à jour.
+
+Les calculs sont des modèles de jeu simplifiés. Le rendu mobile réduit les détails et les trajets sont dessinés sur une couche distincte. Sans WebGL, le globe 2D conserve la simulation et les outils d’analyse. La préférence système de réduction des animations coupe les déplacements continus et les éclairs.
+
 # Émergence 4.1 · Paysages et cités
 
 [Ouvrir l’observatoire](monde.html?continent&reprise&orbite). Dans **Détails**, choisis une cité pour visiter ses quartiers. La molette ou le pincement rapproche encore la vue, jusqu’à ×36. Reviens en orbite avec ◎.
