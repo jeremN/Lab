@@ -16,15 +16,15 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Émergence 3.1](labs/emergence/monde.html?continent&reprise) introduit les réseaux à reconstruire et les universités autonomes.
+[Émergence 3.2](labs/emergence/monde.html?continent&reprise) introduit les réseaux à reconstruire et les universités autonomes.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres](labs/havres/index.html#large) 5.2 · Harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres](labs/havres/index.html#large) 5.3 · Harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
-[Faubourgs](labs/faubourgs/index.html) 3.1 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
+[Faubourgs](labs/faubourgs/index.html) 3.2 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage 15.1](labs/sillage/index.html#epervier) présente la nouvelle voilure articulée d’Épervier.
+[Sillage 15.2](labs/sillage/tactique.html) ajoute la nuée de missiles et le pont de service en exploration.
 
 [Sillage 15.0](labs/sillage/tactique.html#orbite) ajoute la reconnaissance et le ravitaillement de la flotte, la lance énergétique et les inspections dans le [chantier Atlas](labs/sillage/index.html#escale).
 
@@ -36,9 +36,9 @@ Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de
 
 ## Versions expérimentales Next
 
-[Clairière Next 5.2](labs/clairiere-next/index.html) · [Estran Next 5.2](labs/estran-next/index.html)
+[Clairière Next 5.3](labs/clairiere-next/index.html) · [Estran Next 5.3](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 5.2](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 5.3](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
 
 Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
 
