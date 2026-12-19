@@ -1,3 +1,7 @@
+# Faubourgs 3.1 · Implantation
+
+La [pose précise](../clairiere-next/README.md) permet de positionner maisons et tours avec les flèches et de confirmer après avoir changé de point de vue. La barre du conseil se masque pendant cette opération. Dans **Ajuster**, chaque poignée affiche sa mesure pendant la manipulation.
+
 # Faubourgs 3.0 · Le conseil des rives
 
 [Ouvrir le bourg](./index.html). Touche la barre des ressources pour affecter les foyers à la culture, à la pêche, au commerce ou au bois. En mode automatique, la proximité d’un lieu de travail oriente leur choix. Les maisons, les chemins et les jardins se placent librement. Les grands travaux consomment du bois et des écus.

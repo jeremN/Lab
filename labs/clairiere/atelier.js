@@ -292,6 +292,7 @@ for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'
   pointers.set(e.pointerId,e)
   const o=state.items[selected],q=action.original
   const dx=e.clientX-action.x,dy=e.clientY-action.y,unit=2*camera.top/innerHeight
+  if(!action.changed&&e.pointerType==='touch'&&hypot(dx,dy)<5)return
   const delta=-dy*unit/max(.32,cos(pitch))
   if(field==='rotate'){
    if(!action.changed&&hypot(dx,dy)<5)return
@@ -309,6 +310,10 @@ for(const [field,title,symbol] of [['w','Largeur','↔'],['d','Profondeur','↗'
    if(o.kind==='Maison'){
     o.x=q.x+c*(o[field]-q[field])/2;o.z=q.z-s*(o[field]-q[field])/2
    }
+  }
+  if(window.precision){
+   const value=field==='rotate'?Math.round(o.a*180/PI)+'°':field==='slope'?Math.round(Math.atan(o.slope)*180/PI)+'°':o[field].toFixed(2)+' m'
+   $('#hint').textContent=title+' · '+value
   }
   action.changed=deferred=dirty=true;placeHandles()
  }

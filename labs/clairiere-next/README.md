@@ -1,3 +1,11 @@
+# Clairière Next 5.2 · Pose précise
+
+Choisis **Bâtir** et vise une maison ou une tour. Sur écran tactile, le gabarit est décalé de 52 pixels au-dessus du doigt. Les flèches corrigent la position par pas de 10 cm selon les axes de la vue. Le bouton ↻ tourne de 5°. Si l’aimant ramène au même endroit, désactive-le pour ajuster librement.
+
+**Poser** confirme la construction en une seule opération. **×** ou Échap efface le gabarit. Un geste à deux doigts permet de revoir le cadrage sans perdre le projet de pose. La molette garde le point survolé sous le curseur. Le gabarit indique le volume principal. La toiture et les extensions sont créées à la validation.
+
+Touche **Pose précise** pour retrouver la pose directe et l’étirement au sol. Le mode précis est activé initialement sur les appareils tactiles. Les tracés libres et l’empilement conservent leurs gestes dédiés.
+
 # Clairière Next 5.0 · Brumes et averses
 
 [Ouvrir le jeu](https://jeremn.github.io/Lab/labs/clairiere-next/) · [Clairière 4.0](../clairiere/) · [Lab](../../index.html)

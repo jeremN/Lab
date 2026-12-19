@@ -1,0 +1,17 @@
+#finePose{position:fixed;top:max(76px,calc(64px + env(safe-area-inset-top)));left:50%;transform:translateX(-50%);z-index:6;background:#203d39ed;color:#fff4d8;border:1px solid #fff4d859;padding:6px;border-radius:17px;text-align:center;box-shadow:0 5px 16px #13221d35;max-width:98vw}
+#finePose output{font:600 12px system-ui;display:block;margin:0 0 5px}
+#finePose div{display:flex;gap:3px}
+#finePose button{display:grid;place-items:center;min-height:42px;width:clamp(33px,11vw,45px);padding:0;font:600 20px system-ui;border:none;border-radius:11px;background:#ffffff1a;color:inherit;touch-action:manipulation}
+#finePose #confirmPose{width:auto;padding:0 9px;background:#b9e8bb;color:#18342d;font-size:13px}
+#finePose button:disabled{opacity:.5}
+#finePose button:active{background:#ffffff55}
+#fineToggle{white-space:nowrap}
+#fineToggle[aria-pressed=true]{background:#295a4c;color:#fff7e2}
+@media(max-height:500px){#finePose{top:8px;left:auto;right:5px;transform:none}#finePose button{min-height:34px}}
+body:has(#finePose:not([hidden])) #ledger{visibility:hidden}
+body:has(#finePose:not([hidden])) #settings{max-height:17dvh;overflow-y:auto;overscroll-behavior:contain}
+@media(pointer:coarse){#handles button{width:44px;height:44px}}
+@media(max-height:500px){
+ body:has(#finePose:not([hidden])) header{visibility:hidden}
+ #finePose{left:50%;transform:translateX(-50%);right:auto}
+}

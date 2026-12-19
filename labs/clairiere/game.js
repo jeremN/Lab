@@ -86,6 +86,7 @@ function load(){
  $('#cycle').checked=state.cycle;$('#time').value=state.time
 }
 function choose(name){
+ window.precision?.clear()
  navigation='';clearGroup();tool=name;selected=-1;kind=tools[name][1]||''
  for(const b of $('#tools').children)b.setAttribute('aria-pressed',String(b.title===name))
  settings()
@@ -161,6 +162,7 @@ function settings(){
  if(o?.kind==='Moulin à eau'&&millWall(o))hint.textContent='Roue fixée à la façade · Éloigne-la pour retrouver le moulin complet'
  else orientation(el,o)
  constructionOptions(el,o,list,slider)
+ window.precision?.options(el)
  const fold=$('#fold')
  fold.hidden=!el.childElementCount
  fold.onclick=()=>{el.hidden=!el.hidden;fold.setAttribute('aria-expanded',String(!el.hidden))}
@@ -219,27 +221,8 @@ function pick(){
  }
  return -1
 }
-function apply(p,ending=false){
- const a=action,x=p.x,z=p.z,dx=x-a.p.x,dz=z-a.p.z
- if(tool==='Relief'){
-  const last=a.last||p
-  const n=max(1,Math.ceil(hypot(x-last.x,z-last.z)/(.32*size)))
-  for(let i=1;i<=n;i++)brush(last.x+(x-last.x)*i/n,last.z+(z-last.z)*i/n,size*(kind==='Étang'?2.4:1.18),kind,kind==='Aplanir'?a.p.y:kind==='Monter'?.22:-.22)
-  a.last=p
-  terrain()
- }else if(tool==='Jardin'){
-  if(a.last&&hypot(x-a.last.x,z-a.last.z)<size*(kind==='Fleurs'?.64:1.45))return
-  if(extras.includes(kind)&&a.last)return
-  const bed=kind==='Fleurs'&&state.items.find(q=>q.kind===kind&&(q.petal||'Prairie')===petal&&hypot(q.x-x,q.z-z)<size*.42)
-  if(bed)bed.density=min(3,(bed.density||1)+1)
-  else state.items.push({x,z,kind,w:size,a:canOrient(kind)?bearing:0,...(kind==='Fleurs'?{petal}:{})})
-  a.last=p
- }else if(tool==='Bâtir'){
-  if(typeof parcel!=='undefined'&&parcel.is(kind)){parcel.trace(a,x,z,ending);return}
-  if(kind==='Tracé libre'){
-   traceHouses(a,x,z);return
-  }
-  if(kind!=='Maison')stack=false
+function designHouse(a,p){
+  const x=p.x,z=p.z,dx=x-a.p.x,dz=z-a.p.z
   const tower=kind.startsWith('Tour'),plan=tower?0:max(0,plans.indexOf(kind))
   const localX=dx*cos(bearing)-dz*sin(bearing),localZ=dx*sin(bearing)+dz*cos(bearing)
   const stretch=hypot(dx,dz)>.44,w=tower?clamp(hypot(dx,dz)*2,1.85*size,5):stretch?clamp(abs(localX),1.65,8):3.6*size
@@ -261,6 +244,30 @@ function apply(p,ending=false){
    }
   }
   if(!stack)snapTo(obj,a.index)
+  return obj
+}
+function apply(p,ending=false){
+ const a=action,x=p.x,z=p.z,dx=x-a.p.x,dz=z-a.p.z
+ if(tool==='Relief'){
+  const last=a.last||p
+  const n=max(1,Math.ceil(hypot(x-last.x,z-last.z)/(.32*size)))
+  for(let i=1;i<=n;i++)brush(last.x+(x-last.x)*i/n,last.z+(z-last.z)*i/n,size*(kind==='Étang'?2.4:1.18),kind,kind==='Aplanir'?a.p.y:kind==='Monter'?.22:-.22)
+  a.last=p
+  terrain()
+ }else if(tool==='Jardin'){
+  if(a.last&&hypot(x-a.last.x,z-a.last.z)<size*(kind==='Fleurs'?.64:1.45))return
+  if(extras.includes(kind)&&a.last)return
+  const bed=kind==='Fleurs'&&state.items.find(q=>q.kind===kind&&(q.petal||'Prairie')===petal&&hypot(q.x-x,q.z-z)<size*.42)
+  if(bed)bed.density=min(3,(bed.density||1)+1)
+  else state.items.push({x,z,kind,w:size,a:canOrient(kind)?bearing:0,...(kind==='Fleurs'?{petal}:{})})
+  a.last=p
+ }else if(tool==='Bâtir'){
+  if(typeof parcel!=='undefined'&&parcel.is(kind)){parcel.trace(a,x,z,ending);return}
+  if(kind==='Tracé libre'){
+   traceHouses(a,x,z);return
+  }
+  if(kind!=='Maison')stack=false
+  const obj=designHouse(a,p)
   state.items[a.index]=obj
  }else if(tool==='Mur'||tool==='Tracer'){
   const points=a.line,l=points.at(-1)
@@ -291,6 +298,7 @@ function apply(p,ending=false){
  a.changed=true
 }
 function cancel(){
+ if(action?.aim)window.precision.interrupt()
  if(action?.batch&&!action.was){selection.delete(action.target);mark()}
  if(action?.changed){state=JSON.parse(action.before);terrain();rebuild();mark();settings()}
  action=null
@@ -303,6 +311,9 @@ canvas.onpointerdown=e=>{
   cancel()
   cameraStart(pointers.size===1&&e.button===0&&!e.shiftKey&&(navigation==='orbit'||!navigation&&!finger))
   return
+ }
+ if(window.precision?.active()){
+  action={aim:true};window.precision.begin(e);return
  }
  if(finger){
   action={pending:e}
@@ -380,6 +391,7 @@ function beginEdit(e){
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)||!action)return
  pointers.set(e.pointerId,e)
+ if(action.aim){window.precision.aim(e);return}
  if(action.pending){
   const first=action.pending
   if(hypot(e.clientX-first.clientX,e.clientY-first.clientY)<8)return
@@ -424,6 +436,7 @@ function end(e){
  if(!pointers.delete(e.pointerId)||!action)return
  if(action.camera&&pointers.size){cameraStart();return}
  if(e.type!=='pointerup'){cancel();return}
+ if(action.aim){action=null;return}
  if(action.pending){
   beginEdit(action.pending)
   if(!action)return
@@ -453,7 +466,15 @@ function end(e){
  action=null
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end
-canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),5,39);view()}
+canvas.onwheel=e=>{
+ e.preventDefault()
+ if(action)return
+ const g={x:e.clientX,y:e.clientY},y=point(e)?.y??1.2
+ const before=groundOffset(g,y)
+ zoom=clamp(zoom*Math.exp(e.deltaY*.0012),5,42)
+ const after=groundOffset(g,y)
+ cx=clamp(cx+before.x-after.x,-18,18);cz=clamp(cz+before.z-after.z,-18,18);view()
+}
 canvas.ondblclick=e=>{if(tool==='Vue'){const p=point(e);if(p){cx=p.x;cz=p.z;view()}}}
 window.onresize=resize
 window.onpagehide=()=>{stopPanorama();cancel();save()}
