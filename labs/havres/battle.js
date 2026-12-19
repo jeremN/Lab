@@ -24,7 +24,57 @@ function seaBattle(ships,safe,log,escorts=[]){
  function burst(a,b){
   for(let i=-1;i<=1;i++)fx.push({x:a.x,y:a.y,from:[a.x,a.y],to:[b.x,b.y+i*4],start:t+.045*i})
  }
+ // A unilateral spring only resists separation. Keep the transverse velocity
+ // after releasing the chain, then let water drag dissipate it.
+ const hook=$('harpoon'),tow=$('tow')
+ let link=null,length=0,tension=0,dx=0,dy=0,ramAt=0
+ function release(){
+  link=null;tension=0;hook.textContent='Harpon';tow.hidden=true
+ }
+ function attach(o){
+  if(link){release();return}
+  if(!o||distance(o)>78||!visible(o))return
+  link=o;length=distance(o);goal=null
+  report('Chaîne fixée · Treuil actif')
+ }
+ hook.onclick=()=>attach(target)
+ function nearest(){
+  return log.wrecks.filter(o=>distance(o)<=78&&t-o.born>3&&visible(o))
+   .sort((a,b)=>distance(a)-distance(b))[0]
+ }
+ tow.onclick=()=>attach(nearest())
+ function haul(dt,drift){
+  if(link&&link!==target&&!log.wrecks.includes(link))release()
+  tow.hidden=!!target||(!link&&!nearest())
+  tow.textContent=link?'Larguer':'Remorquer'
+  if(target)hook.disabled=!link&&distance(target)>78
+  if(link){
+   const d=distance(link)||.001,ux=(link.x-p.x)/d,uy=(link.y-p.y)/d
+   const mass=({sloop:1,brig:1.6,galleon:2.7})[rig]+p.load*.15
+   const other=link===target?[1,1.65,2.7][link.kind]:.48
+   length=max(link===target?23:12,length-dt*13)
+   const stretch=max(0,d-length)
+   tension=min(1,stretch/21)
+   if(tension>=1||!visible(link)){release();report('Chaîne rompue')}
+   else{
+    const pull=min(86,stretch*8)*dt
+    dx+=ux*pull/mass;dy+=uy*pull/mass
+    const haul=min(stretch,dt*min(28,stretch*3/other))
+    drift(link,-ux*haul,-uy*haul)
+    hook.textContent='Larguer '+round(tension*100)+' %'
+    if(link===target&&d<25&&p.v*(cos(p.a)*ux+sin(p.a)*uy)>18&&t>=ramAt){
+     ramAt=t+3;p.v*=.27;rival-=mass>other?2:1
+     burst(p,target);report('Éperonnage')
+     if(rival<=0)finish(true)
+    }
+   }
+  }
+  const drag=Math.exp(-dt*2.35)
+  dx*=drag;dy*=drag
+  if(hypot(dx,dy)>.02)drift(p,dx*dt,dy*dt)
+ }
  function end(){
+  release();dx=dy=0
   if(target?.fort)target.away=Infinity
   flood=flames=rigDamage=enemyFire=0;target=null;boarding=null;box.hidden=true;$('board').hidden=true
  }
@@ -49,6 +99,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   log.truce=t+(won?10:32);end();save()
  }
  function engage(o){
+  release();ramAt=t
   panic=0;last=t;assist=t+3;supply=0;target=o;support=t+6;helper=t+3;ready=t;reply=t+4;guard=escape=0
   hp=strength()
   limit=rival=3+o.kind*2
@@ -161,5 +212,5 @@ function seaBattle(ships,safe,log,escorts=[]){
   dodge.disabled=escape>t
   dodge.textContent=escape>t?'Esquive · '+Math.ceil(escape-t)+' s':'Esquive'
  }
- return {assault:engage,get flood(){return flood},get flames(){return flames},get enemyFire(){return enemyFire},get rigDamage(){return rigDamage},get wear(){return target?1-hp/strength():0},get damage(){return target?1-rival/limit:0},get boarding(){return boarding!==null},get target(){return target},fx,update,end}
+ return {haul,get link(){return link},get tension(){return tension},assault:engage,get flood(){return flood},get flames(){return flames},get enemyFire(){return enemyFire},get rigDamage(){return rigDamage},get wear(){return target?1-hp/strength():0},get damage(){return target?1-rival/limit:0},get boarding(){return boarding!==null},get target(){return target},fx,update,end}
 }

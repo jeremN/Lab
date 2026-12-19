@@ -271,6 +271,7 @@ function simulate(dt){
   if(next>0||next>(o===p?clearance(o.x,o.y):depth(o.x,o.y)-.08)){o.x=a;o.y=b}
   else if(o===p&&drive){report('Haut-fond · Change de cap');p.v*=.62}
  }
+ fleet.battle.haul(dt,drift)
  const leeway=storm*(trip.log.crew&2?3:9)*(full?1:.4)
  drift(p,dt*(p.v*cos(p.a)+currentX-slip*sin(p.a)+crest*6+leeway*cos(wind)),dt*(p.v*sin(p.a)+currentY+slip*cos(p.a)+crest*2+leeway*sin(wind)))
  trip.step(dt)
@@ -343,6 +344,11 @@ function paint(){
   rect('#925534',x-6,y-38,12,39);rect('#fcd283',x-10,y-49,20,16);rect('#b14130',x-11,y-53,22,6)
  }
  for(const o of trip.log.wrecks)rect('#714929',o.x-9,o.y-3,18,6)
+ const end=fleet.battle.link
+ if(end){
+  ctx.strokeStyle=fleet.battle.tension>.7?'#ff7850':'#fff4be'
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(end.x,end.y);ctx.stroke()
+ }
  for(const q of fleet.battle.fx)rect('#fff4be',q.x-2,q.y-2,5,5)
  const [sx,sy]=trip.ports[1]
  rect('#a96138',sx-5,sy-31,10,32)

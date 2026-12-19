@@ -1,3 +1,13 @@
+# Havres 5.1 · Le harpon
+
+Dans [Le Grand Large](index.html#large), coche **Mon port → Équipages ennemis**. Pendant une rencontre, **Harpon** accroche le navire adverse à 78 m ou moins, avec une ligne de tir dégagée. Le treuil raccourcit la chaîne jusqu’à 23 m. La coque et la cargaison influencent la traction. Vire pendant la manœuvre puis **Larguer** pour conserver un instant ta dérive. La chaîne passe au rouge à 70 % et casse à 100 % ou si une terre coupe sa trajectoire.
+
+- **Éperonnage** · Approche de face à plus de 18 m/s à moins de 25 m avec le harpon engagé. Tu perds de la vitesse au choc. Une coque plus lourde inflige deux dégâts.
+- **Abordage** · Affaiblis le rival, puis garde-le à moins de 37 m pendant deux secondes après avoir touché **Aborder**.
+- **Remorquage** · Hors combat, attends trois secondes après un naufrage. **Remorquer** accroche l’épave accessible la plus proche. La récupération reste automatique à moins de 19 m.
+
+Les forces du treuil sont une approximation de jeu. La chaîne et la dérive sont temporaires. Le format des sauvegardes reste inchangé.
+
 # Havres 5.0 · Le Grand Large
 
 [Appareiller à Amarante](index.html#large) · [Aperçu](large.webp)

@@ -456,7 +456,22 @@ function createArchipelago(canvas){
   b(dark,0,7.2,0,2.6,1,2.6)
  })
  const seaY=seaSurface
+ const chain=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffdd94}))
+ const nodes=new T.BufferAttribute(new Float32Array(17*3),3)
+ chain.geometry.setAttribute('position',nodes)
+ chain.frustumCulled=false;scene.add(chain)
  function draw(dir){
+  const end=fleet.battle.link
+  chain.visible=!!end
+  if(end){
+   const strain=fleet.battle.tension
+   chain.material.color.setHex(strain>.7?0xff532a:0xffdd94)
+   for(let i=0;i<=16;i++){
+    const u=i/16,x=p.x+(end.x-p.x)*u,y=p.y+(end.y-p.y)*u
+    nodes.setXYZ(i,x,seaY(x,y)+5-3*(1-strain)*sin(u*Math.PI),y)
+   }
+   nodes.needsUpdate=true
+  }
   const now=performance.now(),dt=now-lastDraw;lastDraw=now
   if(settings.quality==='auto'&&!restingAtSea()&&dt>0&&dt<250){samples++;frameCost+=dt}
   if(samples>=48&&settings.quality==='auto'){

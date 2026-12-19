@@ -29,6 +29,10 @@ with sync_playwright() as p:
     t.tap('#admiralty summary')
     t.tap('#siege')
     assert t.evaluate("fleet.battle.target?.fort===8"),errors
+    t.tap("#harpoon")
+    assert t.evaluate("!!fleet.battle.link")
+    t.tap("#harpoon")
+    assert t.evaluate("!fleet.battle.link")
     t.evaluate("""p.a=0;fleet.battle.update()
       $('ammo').value='chain';$('salvo').click()
       t+=2;fleet.battle.update();$('ammo').value='flame';$('salvo').click()
