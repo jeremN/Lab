@@ -1,3 +1,4 @@
+import {coast} from './freight.js'
 import {orbit} from './science.js'
 import {atlas} from './atlas.js'
 import {populate,develop} from './peuples.js'
@@ -23,6 +24,7 @@ export function planet(w){
   w.globe={site:site<0?h.findIndex(v=>v>0):site,vapor:Array(N).fill(55),rain:Array.from(h,(v,i)=>round(43-21*v+14*sin(PI*floor(i/W)/H)*cos((i%W)*8*PI/W+sin(i/W*.54))))}
  }
  populate(w.globe,h)
+ for(const c of w.globe.cities)if(c.port===undefined)c.port=coast(c.k,h)
  return w.globe
 }
 function temperature(w,i){

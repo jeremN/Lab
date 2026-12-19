@@ -1,3 +1,4 @@
+import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
 export function districts(T,scene,vec,radius,random,small,temp){
@@ -16,6 +17,18 @@ export function districts(T,scene,vec,radius,random,small,temp){
  const round=batch(new T.CylinderGeometry(.5,.53,1,16),8)
  const dome=batch(new T.SphereGeometry(.5,14,7,0,2*PI,0,PI/2),2)
  const glow=batch(new T.BoxGeometry(),108,lights)
+ const landmarks={}
+ for(const [name,[vertices,faces,colors]] of Object.entries(architecture)){
+  const shape=new T.BufferGeometry(),pts=[],rgb=[]
+  for(const [i,v] of faces.entries()){
+   pts.push(vertices[v*3]*.001,vertices[v*3+1]*.001-.5,vertices[v*3+2]*.001)
+   rgb.push(...new T.Color(colors[Math.floor(i/3)]).toArray())
+  }
+  shape.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  shape.computeVertexNormals()
+  landmarks[name]=batch(shape,name==='housing'?16:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
+ }
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
  // Develop the parcels closest to the forum first, on both sides of each street.
@@ -43,6 +56,14 @@ export function districts(T,scene,vec,radius,random,small,temp){
    model.scale.set(w,height,d);model.updateMatrix()
    m.setMatrixAt(m.count,model.matrix);m.setColorAt(m.count++,color.setHex(tint))
   }
+  if(c.port){
+   const angle=c.port.angle-axis,r=c.port.dist*PI/48
+   add(landmarks.quay,r*cos(angle),r*sin(angle),-.001,.009,.009,.005,0xffffff,angle)
+  }
+  if(c.dam)add(landmarks.dam,.012,-.032,-.001,.018,.004,.01,0xffffff)
+  if(c.pop>=22)add(landmarks.factory,-.025,.009,-.001,.009,.005,.006,0xffffff)
+  if(c.power)add(landmarks.plant,-.025,-.009,-.001,.007,.007,.007,0xffffff)
+  if(c.pop>=16)add(landmarks.lab,.014,.009,-.001,.006,.005,.006,0xffffff)
   const population=min(88,c.pop),n=ceil(population*.86),frozen=temp(c.k)<0
   const grid=c.k%3===0
   const rings=grid?0:population>34?2:1
@@ -91,6 +112,10 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const x=grid?lots[j][0]:r*cos(t),y=grid?lots[j][1]:r*sin(t)
    const w=.00165+rand()*.0012,d=.002+rand()*.00075
    const h=(.0013+rand()*.0032)*(1.65-row*.26)*(1+c.skill*.075)
+   if(near&&j%5===1){
+    add(landmarks.housing,x,y,-.001,w,h+.001,d,0xffffff,angle)
+    continue
+   }
    add(block,x,y,-.001,w,h+.001,d,palette[Math.floor(rand()*5)],angle)
    add(block,x,y,h,w*.85,.00045,d*.85,j%3?0x576871:skin,angle)
    if(j%2===0)add(glow,x,y,h*.66,w*1.03,.00023,d*1.03,0xffcb76,angle)

@@ -1,3 +1,4 @@
+import {traffic,shipment,modes} from './freight.js'
 import {sphere,longitude,latitude} from './sphere.js'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
@@ -41,6 +42,7 @@ export function atlas(w,g,h,temp,save,step){
  let chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
  const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,sun:longitude(g.site)-.64,time:0}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let routes=[]
  let engine
  dialog.showModal()
  function replace(){
@@ -55,13 +57,16 @@ export function atlas(w,g,h,temp,save,step){
   if(dialog.open&&e.target===$('earth')){engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
  },{once:true})
  function project(k){
-  const a=longitude(k)-s.lon,b=latitude(k),z=cos(a)*cos(b)
+  return coordinates(longitude(k),latitude(k),0)
+ }
+ function coordinates(lon,b,lift){
+  const a=lon-s.lon,z=cos(a)*cos(b)
   const lat=s.lat+(s.tilt||0)
   if(z*cos(lat)+sin(b)*sin(lat)<0)return null
-  const r=s.r*engine.radius(longitude(k)/(2*PI),b/PI+.5)
+  const r=s.r*(engine.radius(lon/(2*PI),b/PI+.5)+lift)
   return [s.w/2+r*sin(a)*cos(b),s.height/2+r*(sin(b)*cos(lat)-z*sin(lat))+s.r*(s.shift||0)]
  }
- function paint(){
+ function paint(overlayOnly=false){
   s.w=canvas.clientWidth;s.height=canvas.clientHeight
   if(!s.w||!s.height)return
   s.r=min(s.w,s.height)*.427*s.zoom;s.layer=field.selectedIndex
@@ -70,14 +75,8 @@ export function atlas(w,g,h,temp,save,step){
    canvas.width=round(s.w*d);canvas.height=round(s.height*d)
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,s.w,s.height)
-  engine.draw(s)
-  if(s.layer===3){
-   ctx.strokeStyle='#ffde9ca6';ctx.lineWidth=1.5
-   for(const [a,b] of g.routes||[]){
-    const u=project(a),v=project(b)
-    if(u&&v){ctx.beginPath();ctx.moveTo(...u);ctx.lineTo(...v);ctx.stroke()}
-   }
-  }
+  if(!overlayOnly)engine.draw(s)
+  if(s.layer===3)traffic(ctx,routes,coordinates,s.time,s.zoom)
   ctx.font='600 12px system-ui';ctx.textAlign='center'
   for(const c of [...g.cities,{k:g.site,name:'Val',pop:1,grain:2}]){
    const xy=project(c.k)
@@ -104,10 +103,11 @@ export function atlas(w,g,h,temp,save,step){
   if(!dialog.open)return
   // Only the orbital cloud layer needs continuous refresh.
   const animate=!reduced&&!engine.software&&s.zoom<6&&(s.layer===0||s.layer===3)
-  if(!document.hidden&&(dirty||animate&&now-last>100)){
+  const moving=!reduced&&s.layer===3&&routes.length>0
+  if(!document.hidden&&(dirty||(animate||moving)&&now-last>80)){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(!reduced)s.time+=min(.2,(now-last)/1000)
-   last=now;paint()
+   last=now;paint(!dirty&&!animate)
   }
   raf=requestAnimationFrame(frame)
  }
@@ -146,6 +146,7 @@ export function atlas(w,g,h,temp,save,step){
   dirty=true
  }
  function update(){
+  routes=(g.routes||[]).map(r=>shipment(r,h))
   engine.update()
   if(engine.software)s.time=w.turn*2
   s.sun=longitude(g.site)-.64+w.turn*PI/6
