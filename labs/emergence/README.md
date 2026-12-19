@@ -1,3 +1,14 @@
+# Émergence 4.0 · L’observatoire
+
+[Entrer en orbite](monde.html?continent&reprise&orbite) ou [ouvrir le Val](monde.html?continent&reprise). Les deux vues partagent la sauvegarde de Reconstruction 3.4. Le bouton 🌍 du Val rouvre le globe.
+
+- **3.5 et 3.6** — Maillage sphérique, relief, neige, eau, végétation, éclairage et nuages procéduraux. Le soleil avance à chaque saison. La finesse du maillage et des forêts dépend du matériel. Sans WebGL, une carte sphérique 2D conserve les commandes et la simulation.
+- **3.7 et 3.8** — Fais glisser la planète, pince ou utilise la molette pour zoomer. Dans **Détails**, sélectionne une cité pour voir ses champs, ses maisons et son université. Le nombre de maisons suit la population. Un double appui rapproche ou éloigne la caméra. Le bouton ◎ recentre la sélection. Les flèches et les touches + et − fonctionnent quand le globe a le focus.
+- **3.9** — Les universités des cités d’au moins 16 habitants consacrent quatre sacs à un essai de quatre saisons. Deux calculs de récolte partagent la même météo et les mêmes ressources. Seule la récolte de référence alimente le stock pendant l’essai. Il faut gagner au moins quatre sacs au total et obtenir un gain sur deux saisons pour adopter la technique. Un échec entraîne douze saisons d’attente avant un nouvel essai de la même technique. Les convois transmettent les découvertes. Les études détaillées du Val gardent leurs propres règles.
+- **4.0** — L’onglet **Orbite** suit le satellite Aurore, la population et les derniers événements. Chaque saison, les cités survolées reçoivent une prévision qui améliore leur gestion de l’eau. Les événements climatiques durent trois saisons et affectent les récoltes. Les marqueurs bleus indiquent les observations, les orange une pénurie. **Val** permet de déplacer le bassin climatique sur une terre sélectionnée.
+
+La grille de simulation reste de 96 × 48 cellules. Les bâtiments des cités représentent des effectifs agrégés. Le Val reste la région où les parcelles et les habitants sont simulés individuellement. Les nuages sont rendus sur une couche sphérique avec plusieurs échantillons de densité. La trajectoire orbitale est simplifiée et progresse par saison.
+
 # Émergence 3.4 · Les peuples du globe
 
 Dans [Reconstruction](monde.html?continent&reprise), ouvre 🌍 et choisis **Peuples**. Touche une cité ou sélectionne son nom. Les réserves faibles apparaissent en orange et les routes montrent les livraisons de la dernière saison. Les totaux de fret et de migrations sont cumulés.

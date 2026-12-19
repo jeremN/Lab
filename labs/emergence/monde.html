@@ -16,13 +16,27 @@
  <button id="step">+1</button><button id="hundred">+100</button><button id="thousand">+1 000</button>
 </section>
 <section id="stock" aria-label="Ressources"></section>
-<dialog id="planet"><form method="dialog"><button>Retour au Val</button></form>
-<select aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option></select>
-<div id="worldCensus"></div><select id="worldCity" aria-label="Centrer sur une cité"></select>
-<canvas width="420" height="420" aria-label="Globe interactif"></canvas><p></p>
-<div id="production"></div><label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val avec la cité voisine</label>
-<small>En orange, les cités à court de réserves. Les traits suivent le fret de la saison. Glisse pour tourner le globe. Touche une terre pour utiliser son climat au Val dès la prochaine saison. Le relief et les villes sont conservés.</small>
-<button data-next></button><button data-apply>Appliquer au Val</button></dialog>
+<dialog id="planet" aria-label="Observatoire planétaire">
+ <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
+ <div class="topline">
+  <form method="dialog"><button autofocus>‹ Val</button></form>
+  <div id="brand">ÉMERGENCE <small>OBSERVATOIRE · 4.0</small></div>
+  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option></select>
+  <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
+ </div>
+ <div id="summary"><b id="worldCensus"></b><div id="phenomenon"></div></div>
+ <div id="inspector">
+  <select id="worldCity" aria-label="Centrer sur une cité"></select>
+  <p id="conditions"></p><div id="production"></div>
+  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button></div>
+  <div id="labTab"><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
+  <div id="orbitTab" hidden><div id="sat"></div><div id="trend"></div><div id="dispatch"></div></div>
+  <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
+   <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
+ </div>
+ <div id="lens"><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
+ <div id="timeline"><button id="auto" aria-label="Lecture automatique">&#9654;&#xfe0e;</button><button data-next></button><button id="speed">×1</button></div>
+</dialog>
 <div id="camera">
  <button id="globe" aria-label="Planète" hidden>🌍</button>
  <button id="zoomIn" aria-label="Zoom avant">+</button><button id="zoomOut" aria-label="Zoom arrière">−</button>

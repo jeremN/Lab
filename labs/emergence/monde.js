@@ -39,11 +39,15 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 3.4 · Reconstruction'
+ document.title='Émergence 4.0 · Reconstruction'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
  $('globe').hidden=false
- $('globe').onclick=()=>{pause();openPlanet(w,save,()=>start(1))}
+ $('globe').onclick=()=>{
+  pause()
+  openPlanet(w,save,()=>{advance(w);index=-1;save()})
+ }
+ $('planet').addEventListener('close',render)
  $('priority').onchange=e=>{mobilize(w.towns[0],e.target.selectedIndex);save();panel()}
  $('layer').add(new Option('Desserte'))
  $('layer').add(new Option('Front de pluie'))
@@ -228,7 +232,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=recovery?'Reconstruction · 3.4':climates[w.climate]
+ $('biome').textContent=recovery?'Reconstruction · 4.0':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')
@@ -249,3 +253,5 @@ $('generate').onclick=()=>{
  view.move('fit');openPanel('');render();save();message('Nouveau monde · Graine '+w.origin)
 }
 render();save()
+
+if(recovery&&new URLSearchParams(location.search).has('orbite'))$('globe').click()

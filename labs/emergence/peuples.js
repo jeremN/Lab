@@ -1,3 +1,4 @@
+import {observatory,harvest,study,transmit,census} from './science.js'
 // The Val is simulated in detail by nations.js. Other regions keep seasonal
 // totals. Route length is a great-circle angle in radians.
 const {sin,cos,PI,max,min,floor,round}=Math
@@ -34,14 +35,17 @@ function network(cities){
 }
 export function develop(w,h,temperature){
  const g=w.globe,cities=g.cities,links=network(cities)
+ observatory(g)
  g.routes=[];g.balance=0
  for(const c of cities){
   if(!c.pop)continue
   const rain=g.rain[c.k],heat=temperature(w,c.k)
   c.water=round(min(100,max(0,c.water*.64+rain*.88-max(0,heat-16)*.62)))
-  const season=max(.08,1-Math.abs(heat-18)/34)
-  const yieldRate=season*min(1,c.water/34)*(.85+c.soil/115+c.skill*.09)
-  c.harvest=round(min(58,c.pop+3)*yieldRate)
+  // Orbital forecasts allow a city to retain water ahead of dry weather.
+  c.store=min(14,max(0,(c.store||0)*.7+max(0,rain-28)*.4+(c.scanned?6:0)))
+  if(c.scanned)c.water=min(100,c.water+5)
+  c.harvest=round(harvest(c,heat))
+  study(w,c,heat)
   c.soil=min(100,max(25,c.soil+(rain>22?3:1)-floor(c.harvest/21)))
   c.grain=min(500,c.grain+c.harvest)
  }
@@ -53,6 +57,7 @@ export function develop(w,h,temperature){
   const n=min(12,2*c.pop-c.grain,donor.grain-donor.pop*3)
   c.grain+=n;donor.grain-=n;g.traded+=n
   g.routes.push([donor.k,c.k,n])
+  transmit(w,donor,c)
   if(c.skill<donor.skill&&w.turn%4===0)c.skill++
  }
  const val=w.towns[0]
@@ -85,6 +90,7 @@ export function develop(w,h,temperature){
    if(c.skill<5&&w.turn%16===0&&c.grain>c.pop*3){c.skill++;c.grain-=8}
   }
  }
+ census(g)
  // Seed a new district from one prosperous city per year.
  if(w.turn%4||cities.length>=120)return
  const origin=cities.find(c=>c.pop>=40&&c.grain>c.pop*3)
