@@ -1,3 +1,7 @@
+# Sillage 15.1 · Épervier
+
+[Épervier](index.html#epervier) reçoit une verrière segmentée et des ailes articulées ajourées. Dans **Réglages**, lance **Déployer les ailes**. La corvette utilise les nouvelles cartes de matière et de relief de 1 024 à 4 096 pixels selon le profil. Le mode Éco conserve la géométrie légère.
+
 # Sillage 15.0 · Les lignes de Nacre
 
 [Commander la flotte](tactique.html#orbite) · [Duel tactique](tactique.html) · [Approcher Atlas](index.html#escale)
@@ -49,7 +53,7 @@ Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. 
 | [Élingue](index.html#elingue) | Sortir les fourches | 17 816 | Les fourches se déploient en deux sections en approche lente du cargo ou du quai. |
 | [Citadelle](index.html#citadelle) | Ouvrir les baies | 26 286 | Les doubles portes des six baies s’ouvrent au départ et au retour des drones. |
 | [Foudre](index.html#foudre) | Essai de recul | 15 756 | Les canons reculent sur leurs rails à chaque tir. |
-| [Épervier](index.html#epervier) | Déployer les ailes | 14 468 | Les ailes pivotent avec la poussée. |
+| [Épervier](index.html#epervier) | Déployer les ailes | 13 456 | Les ailes pivotent avec la poussée. |
 | [Cabestan](index.html#cabestan) | Manœuvrer les pinces | 19 580 | Les mors s’écartent à l’approche du cargo ou du quai et se referment pendant la prise. |
 | [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
