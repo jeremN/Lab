@@ -1,3 +1,4 @@
+import {eject,steer,sweep,distance3,canIntercept} from './flight.js'
 import {engineSample} from './ordnance.js'
 import {rangeMap,rangeDirector} from './arsenal.js'
 import {armada,orbitalMap} from './wing.js'
@@ -58,7 +59,7 @@ export function battle(mode='rempart',map=maps[mode]){
   ships[i]=spawn(i)
   if(i===0){g.p=p=ships[i];g.spin=0}
  },(q,b,side)=>fire(q,b,{a:bearing(q,b)+side*.32,side},true))
- const effect=(type,x,y,size,angle=0)=>g.events.push({type,x,y,size,angle,start:g.time})
+ const effect=(type,x,y,size,angle=0,z=0)=>g.events.push({type,x,y,z,size,angle,start:g.time})
  function hit(q,amount,from){
   if(q.hp<=0)return
   const a=bearing(q,from)
@@ -71,7 +72,13 @@ export function battle(mode='rempart',map=maps[mode]){
    const blocked=min(q.shield,d*(overload?.45:1))
    if(blocked>3&&!q.ark)q.emitters[sector]=g.time+2.6
    q.shield-=blocked;d-=blocked
-   if(blocked&&amount>.2)effect('shield',q.x,q.y,q.r,a)
+   if(blocked&&amount>.2){
+    effect('shield',q.x,q.y,q.r,a)
+    if(g.demo){
+     const x=from.x-q.x,y=from.y-q.y
+     q.ripple={x:x*cos(q.a)+y*sin(q.a),y:y*cos(q.a)-x*sin(q.a),z:from.z||0,start:g.time}
+    }
+   }
    if(!d)return
    if(q.ark){
     const j=clamp(Math.round(1+(from.x-q.x)/7),0,2)
@@ -93,7 +100,8 @@ export function battle(mode='rempart',map=maps[mode]){
    q.scar=[.99*cos(a-q.a),-.56*sin(a-q.a)]
   }
   q.hp=max(0,q.hp-d)
-  if(!q.hp||amount>.2)effect(q.hp?'spark':'break',q.x+cos(a)*(q.hp?q.r:0),q.y+sin(a)*(q.hp?q.r:0),q.hp?1:q.r,a)
+  if(q.hp&&from.missile)effect('spark',from.x,from.y,1,a,from.z)
+  else if(!q.hp||amount>.2)effect(q.hp?'spark':'break',q.x+cos(a)*(q.hp?q.r:0),q.y+sin(a)*(q.hp?q.r:0),q.hp?1:q.r,a)
   if(!q.hp){
    q.death=g.time
    if(g.focus===q)g.focus=null
@@ -113,12 +121,11 @@ export function battle(mode='rempart',map=maps[mode]){
   gun.firedAt=g.time
   const a=gun.a,side=gun.side*q.r*.65
   const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
-  const vx=missile?q.vx+9*cos(a):0,vy=missile?q.vy+9*sin(a):0
-  g.shots.push({x,y,a,vx,vy,trail:[],speed:missile?9:76,life:missile?5:1.45,owner:q,target:b,missile})
-  if(missile)g.shots.at(-1).phase=gun.side*1.7+g.time*13+a*2
+  g.shots.push({x,y,a,trail:[],speed:missile?9:76,life:missile?5:1.45,owner:q,target:b,missile})
   if(gun.swarm){
    Object.assign(g.shots.at(-1),{swarm:true,delay:gun.delay,life:5.8})
   }else effect('flash',x,y,missile?.9:.5,a)
+  if(missile)eject(g.shots.at(-1),gun.side,gun.side*1.7+g.time*13+a*2)
  }
  function aim(q,b,dt){
   if(!b)return
@@ -150,35 +157,29 @@ export function battle(mode='rempart',map=maps[mode]){
    m.life-=dt
    if(m.missile){
     if(m.swarm&&!m.target.hp)m.target=g.ships.find(o=>o.id>0&&o.hp)||m.target
-    const fan=m.swarm&&5.8-m.life<m.delay
-    if(!fan&&m.target.hp){
-     const lead=min(.85,distance(m,m.target)/30)
-     const heading=atan2(m.target.y+(m.target.vy||0)*lead-m.y,m.target.x+(m.target.vx||0)*lead-m.x)
-     m.a+=clamp(delta(heading-m.a),-dt*3,dt*3)
-    }
-    // Thrust steers velocity gradually. Preserve launch momentum.
-    m.vx+=dt*47*cos(m.a);m.vy+=dt*47*sin(m.a)
-    const v=hypot(m.vx,m.vy)
-    if(v>27){m.vx*=27/v;m.vy*=27/v}
-    if(!m.trail.length||distance(m,m.trail.at(-1))>.6){
+    steer(m,dt)
+    if(!m.trail.length||distance3(m,m.trail.at(-1))>.6){
      m.alternate=!m.alternate
      g.wakes.push({...engineSample(m,g.time),skip:m.alternate})
-     m.trail.push({x:m.x,y:m.y})
+     m.trail.push({x:m.x,y:m.y,z:m.z})
      if(m.trail.length>(m.swarm?35:17))m.trail.shift()
     }
-    if(p.hp&&(g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
+    if(p.hp&&m.owner.id>0&&p.defense<=0&&canIntercept(p,m,rocks)){
      p.defense=g.power===2?1.4:4.7;m.life=0
-     effect('beam',m.x,m.y,distance(m,p),bearing(m,p));effect('pulse',m.x,m.y,3);continue
+     effect('beam',m.x,m.y,distance(m,p),bearing(m,p),m.z);effect('pulse',m.x,m.y,3,0,m.z);continue
     }
    }
-   m.x+=dt*(m.missile?m.vx:m.speed*cos(m.a))
-   m.y+=dt*(m.missile?m.vy:m.speed*sin(m.a))
-   const q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
+   let q
+   if(m.missile)q=sweep(m,dt,rocks,ships)
+   else{
+    m.x+=dt*m.speed*cos(m.a);m.y+=dt*m.speed*sin(m.a)
+    q=rocks.find(o=>o.hp&&distance(o,m)<o.r)||ships.find(o=>o.hp&&o!==m.owner&&(o.id>0)!==(m.owner.id>0)&&(o.ark?hypot((o.x-m.x)/3.3,o.y-m.y)<3:distance(o,m)<o.r))
+   }
    if(q){
     m.life=0
     hit(q,m.swarm?1.2:m.missile?13:m.owner===p?1.55:m.owner.id<0?1:m.owner.larva?.57:2.3,m)
-    if(m.swarm)effect('ember',m.x,m.y,2.4)
-    else if(m.missile)effect('pulse',m.x,m.y,5)
+    if(m.swarm)effect('ember',m.x,m.y,2.4,0,m.z)
+    else if(m.missile)effect('pulse',m.x,m.y,5,0,m.z)
    }
   }
   g.shots=g.shots.filter(m=>m.life>0)
@@ -187,6 +188,7 @@ export function battle(mode='rempart',map=maps[mode]){
   if(g.result)return
   g.time+=dt
   if(g.demo)c=g.demo.tick()
+  for(const q of ships){q.prevX=q.x;q.prevY=q.y}
   g.wing?.update(dt)
   g.events=g.events.filter(e=>g.time-e.start<(e.type==='break'?7:e.type==='vent'||e.type==='pulse'?2:.42))
   g.repair=max(0,g.repair-dt);g.charge=max(0,g.charge-dt*(g.duty===1?1.5:1))

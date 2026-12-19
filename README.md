@@ -24,7 +24,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Faubourgs](labs/faubourgs/index.html) 3.3 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage 15.6 · Démo Arsenal](labs/sillage/tactique.html#arsenal) fait combattre deux flottes en boucle. Choisis une arme, suis un missile ou observe un impact au ralenti. [Exploration de la station](labs/sillage/index.html#escale).
+[Sillage 15.7 · Démo Arsenal](labs/sillage/tactique.html#arsenal) fait combattre deux flottes en boucle. Choisis une arme, suis un missile ou observe un impact au ralenti. [Exploration de la station](labs/sillage/index.html#escale).
 
 [Sillage 15.0](labs/sillage/tactique.html#orbite) ajoute la reconnaissance et le ravitaillement de la flotte, la lance énergétique et les inspections dans le [chantier Atlas](labs/sillage/index.html#escale).
 

@@ -1,3 +1,11 @@
+# Sillage 15.7 · Vol en trois dimensions
+
+[Démo Arsenal](tactique.html#arsenal) · [Nuée en vol](nuee157.png) · [Approche des torpilles](torpilles157.png)
+
+Dans **Cinéma**, la caméra en perspective accompagne la montée, le virage puis la plongée. Sélectionne **Nuée** ou **Torpilles** et **×0,25** pour suivre un projectile. Les moteurs éclairent les coques proches et les impacts font onduler le bouclier. **Ensemble** permet de comparer les trajectoires.
+
+Dans Arsenal et les combats tactiques, les missiles et torpilles ont une position et une vitesse sur trois axes. Ils héritent de la vitesse du lanceur. Le jeu cherche le premier contact sur chaque segment parcouru, en tenant compte du déplacement des cibles. Les astéroïdes utilisent des sphères et les bâtiments des ellipsoïdes orientés. Un projectile peut survoler une coque, passer dessous ou rencontrer son bouclier. La défense antimissile vérifie la portée et les obstacles en trois dimensions. Les vaisseaux et l’artillerie classique restent sur le plan tactique.
+
 # Sillage 15.6 · Propulsion
 
 [Nuée sur mobile](nuee156.png) · [Torpilles en vol](torpilles156.png)

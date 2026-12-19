@@ -144,6 +144,7 @@ export function theatre(canvas,small,quality){
  renderer.shadowMap.enabled=shadows
  renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,500)
+ const lens=new T.PerspectiveCamera(42,1,.15,600)
  camera.position.z=200
  const sun=new T.DirectionalLight(0xffdece,3.6),rim=new T.DirectionalLight(0x6ab7ff,1.15)
  sun.castShadow=shadows
@@ -217,7 +218,7 @@ export function theatre(canvas,small,quality){
   return node
  }
  return function render(g,v,t){
-  const {w,h,k,project,portrait}=v
+  const {w,h,k,flat:project,portrait}=v
   sun.intensity=g.ark?3.65+g.flux*.85:3.65
   sun.color.set(g.ark?0xf9faff:0xffd0b4)
   const [sx,sy]=project(g.ark||g.p)
@@ -230,6 +231,14 @@ export function theatre(canvas,small,quality){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
   camera.updateProjectionMatrix()
+  camera.projectionMatrix.elements[9]=.42*2*k/h
+  if(v.cinema){
+   lens.aspect=w/h
+   lens.fov=360/PI*Math.atan(h/(2*v.focal))
+   lens.position.set(0,-v.range*sin(v.tilt),v.focusZ+v.range*cos(v.tilt))
+   lens.rotation.x=v.tilt
+   lens.updateProjectionMatrix()
+  }
   orbit(!!g.wing,t)
   const hive=g.wing?.hive
   wound.value=hive?1-hive.hp/hive.max:0
@@ -314,18 +323,28 @@ export function theatre(canvas,small,quality){
    }
   })
   const burst=g.events.filter(e=>g.time-e.start<.42&&['flash','break','pulse','spark'].includes(e.type)).slice(-lights.length)
+  // Spend unused flash lights on nearby engines, without adding shadow passes.
+  const hot=g.demo&&burst.length<lights.length?g.shots.filter(m=>m.missile):[]
   lights.forEach((l,i)=>{
    const e=burst[i]
-   if(!e){l.intensity=0;return}
+   if(!e){
+    const engine=hot[i-burst.length]
+    if(!engine){l.intensity=0;return}
+    const [x,y]=project(engine)
+    l.position.set((x-w/2)/k,(h/2-y)/k,engine.z)
+    l.color.set(engine.swarm?0xff651a:0x5dcfff)
+    l.intensity=engine.swarm?9:18
+    return
+   }
    const [x,y]=project(e)
-   l.position.set((x-w/2)/k,(h/2-y)/k,3)
+   l.position.set((x-w/2)/k,(h/2-y)/k,2+(e.z||0))
    l.color.set(e.type==='pulse'?0x409aff:0xff9a41)
    l.intensity=(1-(g.time-e.start)/.42)*e.size*46
   })
-  rounds(g,v)
+  rounds(g,v,models)
   fog(g,v,t,burst)
   renderer.autoClear=quality==='eco'||!renderer.capabilities.isWebGL2
-  renderer.render(scene,camera)
+  renderer.render(scene,v.cinema?lens:camera)
   renderer.autoClear=true
  }
 }

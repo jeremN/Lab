@@ -83,7 +83,7 @@ export function atmosphere(renderer,small,quality){
    const e=burst.reduce((best,a)=>!best||a.size>best.size?a:best,null)
    if(e){
     const [x,y]=v.project(e)
-    u.flare.value.set(x/v.w,y/v.h,Math.min(1.7,e.size*.6)*(1-(g.time-e.start)/.42),1/(.024+v.k*e.size*3/v.h)**2)
+    u.flare.value.set(x/v.w,y/v.h,Math.min(v.cinema?.55:1.7,e.size*.6)*(1-(g.time-e.start)/.42),1/(.024+v.k*e.size*(v.cinema?1.26:3)/v.h)**2)
     u.tint.value.set(e.type==='pulse'?0x429bff:0xff9c47)
    }else u.flare.value.z=0
    renderer.setRenderTarget(target);renderer.render(volume,camera);renderer.setRenderTarget(null)

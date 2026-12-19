@@ -1,15 +1,8 @@
-// The tactical simulation resolves collisions in the map plane. Altitude
-// separates launch lanes visually and converges on the target at impact.
 const {sin,cos,min,max,hypot,PI}=Math
-export function altitude(m){
- const age=(m.swarm?5.8:5)-m.life
- const approach=min(1,max(0,(hypot(m.x-m.target.x,m.y-m.target.y)-m.target.r)/12))
- return (1.3+1.1*sin(m.phase))*sin(min(1,age*1.6)*PI*.5)*approach
-}
 export const roundScale=m=>m.swarm?.84:1.19
 export function engineSample(m,time){
  const r=roundScale(m)
- return {x:m.x-r*cos(m.a),y:m.y-r*sin(m.a),z:altitude(m),time,phase:m.phase,angle:Math.atan2(m.vy,m.vx),hot:m.swarm}
+ return {x:m.x-r*cos(m.a)*cos(m.pitch),y:m.y-r*sin(m.a)*cos(m.pitch),z:m.z-r*sin(m.pitch),time,phase:m.phase,angle:Math.atan2(m.vy,m.vx),pitch:Math.atan2(m.vz,hypot(m.vx,m.vy)),hot:m.swarm}
 }
 
 // Revolved sections and swept stabilisers share one vertex-coloured mesh.
@@ -68,8 +61,14 @@ function cloud(T,light){
   vertexShader:`
    varying vec2 uv0;varying vec4 tint;
    void main(){
-    uv0=uv*2.-1.;tint=vec4(instanceColor,instanceMatrix[2].z);
-    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+    uv0=uv*2.-1.;tint=vec4(instanceColor,length(instanceMatrix[2].xyz));
+    vec4 pos=modelViewMatrix*instanceMatrix*vec4(position,1.);
+    float diameter=length(instanceMatrix[0].xyz);
+    if(abs(diameter-length(instanceMatrix[1].xyz))<.001){
+     pos=modelViewMatrix*instanceMatrix[3];
+     pos.xy+=position.xy*diameter;
+    }
+    gl_Position=projectionMatrix*pos;
    }`,
   fragmentShader:`
    varying vec2 uv0;varying vec4 tint;
@@ -102,64 +101,133 @@ export function ordnance(T,scene,small){
  const plane=new T.PlaneGeometry(1,1)
  const smoke=pool(plane,cloud(T,false),small?2100:3000),glow=pool(plane,cloud(T,true),780)
  smoke.renderOrder=3;glow.renderOrder=4
+ const shields=screens(T,scene,small)
  const batches=[darts,torpedoes,smoke,glow]
- function emit(mesh,x,y,z,a,w,h,opacity,tint){
+ function emit(mesh,x,y,z,a,w,h,opacity,tint,pitch=0){
   if(mesh.count>=mesh.instanceMatrix.count)return
-  transform.position.set(x,y,z);transform.rotation.set(0,0,a)
+  transform.position.set(x,y,z);transform.rotation.set(0,-pitch,a,'ZYX')
   transform.scale.set(w,h,opacity);transform.updateMatrix()
   mesh.setMatrixAt(mesh.count,transform.matrix)
   mesh.setColorAt(mesh.count++,color.set(tint))
  }
- return (g,{project,w,h,k,portrait})=>{
+ const nozzle=new T.Vector3()
+ return (g,{flat:project,w,h,k,portrait},models)=>{
   for(const batch of batches)batch.count=0
   const screen=o=>{
    const [u,v]=project(o)
    return [(u-w/2)/k,(h/2-v)/k]
   }
+  shields(g,screen,portrait)
+  // Place light at the actual engine bells so hulls can occlude their jets.
+  if(g.demo)for(const q of g.ships){
+   if(!q.hp)continue
+   const node=models.get(q),flagship=q===g.p
+   const span=flagship?.66:q.id>0?.38:.48
+   const size=q.r*1.23,heat=.91+.08*sin(g.time*34+q.id)
+   const tint=q.id>0?0xff6722:0x31caff
+   for(const side of flagship?[-1,0,1]:[-1,1]){
+    nozzle.set(flagship?-1.755:-1.71,span*side,0).multiplyScalar(size)
+    nozzle.applyQuaternion(node.quaternion).add(node.position)
+    const {x,y,z}=nozzle,a=-q.a-(portrait?PI/2:0)
+    emit(glow,x,y,z,a,size*1.5,size*1.5,heat,tint)
+    emit(glow,x,y,z,a,size*.54,size*.54,heat,0xdafbff)
+    const jet=size*(.16+.041*hypot(q.vx,q.vy))
+    emit(glow,x-jet*cos(a),y-jet*sin(a),z,a,jet*4,size*.42,heat,tint)
+   }
+  }
   for(const wake of g.wakes){
    const age=g.time-wake.time
    if(small&&wake.skip&&age>.85)continue
    const [u,v]=screen(wake),f=age/1.65,s=wake.phase+wake.time*12
-   const x=u+sin(s)*(.08+f*.42),y=v+wake.z*.53+cos(s)*(.08+f*.42)
+   const x=u+sin(s)*(.08+f*.42),y=v+cos(s)*(.08+f*.42)
    const size=(wake.hot?.84:1.16)+f*2.7
    const a=-wake.angle-(portrait?PI/2:0)+.16*sin(s)
-   emit(smoke,x,y,2+wake.z,a,size+1.65,size,(1-f)*.83,age<.13?(wake.hot?0x914625:0x406d8d):0x241d24)
-   if(age<.27)emit(glow,x,y,2.1+wake.z,a,3.8,1.4,.28*(1-age/.27),wake.hot?0xff731a:0x50caff)
+   emit(smoke,x,y,wake.z,a,size+1.92,size,(1-f)*.83,age<.13?(wake.hot?0x914625:0x406d8d):0x241d24,wake.pitch)
+   if(age<.27)emit(glow,x,y,0.1+wake.z,a,3.8,1.4,.28*(1-age/.27),wake.hot?0xff731a:0x50caff,wake.pitch)
   }
   // Embers light up the irregular knots of debris before they cool.
   for(const e of g.events){
    if(e.type!=='break'&&e.type!=='pulse'&&e.type!=='ember')continue
    const age=g.time-e.start
    if(age>1.6)continue
-   const [x,y]=screen(e),r=e.size,blue=e.type==='pulse'
+   const [x,y]=screen(e),blue=e.type==='pulse',r=e.size*(blue?.64:1)
    const n=e.type==='ember'?4:small?12:21
    for(let i=0;i<n;i++){
     const a=2.4*i+e.x,reach=r*(.4+2.7*age)*(1+.48*sin(41*i))
     const u=x+cos(a)*reach,v=y+sin(a)*reach*.8,d=r*(.7+age*1.7)
-    emit(smoke,u,v,3+sin(a),a+age,1.5*d,d,.82*(1-age/1.6),0x241e26)
-    if(age<.55)emit(glow,u,v,4,a,d*2,d,.88*(1-age/.55),blue?0x5daaff:0xff7c13)
+    emit(smoke,u,v,(e.z||0)+sin(a)*reach,a+age,1.5*d,d,.82*(1-age/1.6),0x241e26)
+    if(age<.55)emit(glow,u,v,(e.z||0)+sin(a)*reach+.15,a,d*2,d,.88*(1-age/.55),blue?0x5daaff:0xff7c13)
    }
   }
   for(const m of g.shots){
    if(!m.missile)continue
    const mesh=m.swarm?darts:torpedoes
    if(mesh.count>=mesh.instanceMatrix.count)continue
-   const [x,y0]=screen(m),lift=altitude(m),y=y0+lift*.53,z=2.3+lift
+   const [x,y]=screen(m),z=m.z
    const a=-m.a-(portrait?PI/2:0),r=roundScale(m)
    const flicker=.92+.08*sin(g.time*82+m.phase)
    transform.position.set(x,y,z)
-   transform.rotation.set(g.time*3+m.phase,-.16*sin(g.time*5+m.phase),a,'ZYX')
+   transform.rotation.set(g.time*3+m.phase,-m.pitch,a,'ZYX')
    transform.scale.setScalar(r);transform.updateMatrix()
    mesh.setMatrixAt(mesh.count++,transform.matrix)
-   const dx=r*cos(a),dy=r*sin(a),hot=m.swarm?0xff6a09:0x199dff
-   const length=flicker*min(1,hypot(m.vx,m.vy)/18)
-   emit(glow,x-dx,y-dy,z,a,4*r,3*r,.67,hot)
-   emit(glow,x-dx*(1+.58*length),y-dy*(1+.58*length),z,a,3.8*r*length,.72*r,.96,hot)
-   emit(glow,x-dx*1.26,y-dy*1.26,z+.03,a,1.82*r,.34*r,1.2,0xffffef)
+   const dx=r*cos(a)*cos(m.pitch),dy=r*sin(a)*cos(m.pitch),dz=r*sin(m.pitch),hot=m.swarm?0xff6a09:0x199dff
+   const length=flicker*min(1,hypot(m.vx,m.vy,m.vz)/18)
+   emit(glow,x-dx,y-dy,z-dz,a,4*r,3*r,.67,hot)
+   emit(glow,x-dx*(1+.58*length),y-dy*(1+.58*length),z-dz*(1+.58*length),a,3.8*r*length,.72*r,.96,hot,m.pitch)
+   emit(glow,x-dx*1.26,y-dy*1.26,z-dz*1.26+.03,a,1.82*r,.34*r,1.2,0xffffef,m.pitch)
   }
   for(const mesh of batches)if(mesh.count){
    mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }
+ }
+}
+
+// A travelling pressure front on the surface of each struck shield.
+// Allocate only on first impact and reuse meshes across respawns.
+function screens(T,scene,small){
+ const globe=new T.SphereGeometry(1,small?24:40,small?16:26),pool=[]
+ function ripple(){
+  const mat=new T.ShaderMaterial({
+   transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
+   uniforms:{pole:{value:new T.Vector3()},age:{value:0}},
+   vertexShader:`
+    uniform vec3 pole;
+    uniform float age;
+    varying float front,dist,rim;
+    void main(){
+     dist=length(position-pole);
+     front=exp(-85.*pow(abs(dist-age*1.78),2.));
+     vec3 shell=position*(1.+.055*front*(1.-age));
+     vec4 mv=modelViewMatrix*vec4(shell,1.);
+     rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));
+     gl_Position=projectionMatrix*mv;
+    }`,
+   fragmentShader:`
+    uniform float age;
+    varying float front,dist,rim;
+    void main(){
+     float shine=front*.73+exp(-dist*2.)*.38+pow(abs(rim),3.)*.52;
+     gl_FragColor=vec4(mix(vec3(.05,.4,1.),vec3(.39,.92,1.),front),shine*(1.-age));
+    }`
+  })
+  const mesh=new T.Mesh(globe,mat)
+  scene.add(mesh);pool.push(mesh)
+  return mesh
+ }
+ return (g,screen,portrait)=>{
+  let n=0
+  if(g.demo)for(const q of g.ships){
+   const f=q.ripple
+   if(!q.hp||!f||g.time-f.start>.68)continue
+   const mesh=pool[n]||ripple(),[x,y]=screen(q)
+   n++;mesh.visible=true
+   mesh.position.set(x,y,0)
+   mesh.rotation.z=-q.a-(portrait?PI/2:0)
+   mesh.scale.set(q.r*1.35,q.r*.94,q.r*.81)
+   mesh.material.uniforms.pole.value.set(f.x/1.35,-f.y/.94,f.z/.81).normalize()
+   mesh.material.uniforms.age.value=(g.time-f.start)/.68
+  }
+  for(;n<pool.length;n++)pool[n].visible=false
  }
 }

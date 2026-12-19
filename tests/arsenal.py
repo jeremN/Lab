@@ -8,7 +8,7 @@ def serve(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
     if path.name=='tactique.js':
         route.fulfill(content_type='application/javascript',
-                      body=path.read_text()+'\nwindow.rangeView=()=>({time:g.time,scale,panX,panY,free,mode,shot:!!shot});window.pilot=()=>g.p;window.volley=()=>g.shots.filter(m=>m.swarm).length;')
+                      body=path.read_text()+'\nwindow.rangeView=()=>({time:g.time,scale,panX,panY,free,mode,shot:!!shot,cinema:v.cinema,z:shot?.z,tilt:v.tilt});window.pilot=()=>g.p;window.volley=()=>g.shots.filter(m=>m.swarm).length;')
     elif path.is_file():
         route.fulfill(path=path)
     else:
@@ -31,6 +31,7 @@ with sync_playwright() as p:
     before=t.evaluate('rangeView()')
     t.wait_for_timeout(350)
     assert before==t.evaluate('rangeView()') and before['scale']>1
+    assert before['cinema'] and abs(before['z'])>0 and before['tilt']>.48
     t.screenshot(path='/tmp/arsenal-mobile.png')
     t.select_option('#rate','.1')
     t.select_option('#cameraMode','free')
@@ -55,6 +56,8 @@ with sync_playwright() as p:
     t.screenshot(path='/tmp/arsenal-wide.png')
     t.select_option('#cameraMode','cinema')
     t.select_option('#weapon','torpedo')
+    t.wait_for_function('rangeView().scale>3.7')
+    t.select_option('#rate','.1')
     t.wait_for_function('rangeView().scale>4.6')
     t.tap('#pause')
     t.screenshot(path='/tmp/torpedo.png')

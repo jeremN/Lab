@@ -17,6 +17,7 @@ if(!small&&['high','film'].includes(quality)){
 const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
 try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
+let focusZ=0,tilt=.48
 let tracked=null,free=false,scale=1,panX=50,panY=30
 let mode=location.hash==='#arsenal'?'arsenal':location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
 const controls={},keys=new Set()
@@ -51,15 +52,29 @@ function layout(){
  const lower=fleetView?$('commands').getBoundingClientRect().top-4:innerHeight
  const usable=fleetView?max(innerHeight*.4,lower-upper)*d:h-190*d
  const k=scale*(preview?(portrait?h/59:min(w/37,h/31)):portrait?min(w/61,usable/100):min(w/100,(h-min(h*.28,145*d))/60))
- const cx=preview?g.ark.x:panX,cy=preview?g.ark.y:panY,mx=w*.5,my=fleetView?(upper+lower)*.5*d:preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
- function project({x,y}){
+ const cinema=!!(g.demo&&renderer&&$('cameraMode').value==='cinema')
+ const cx=preview?g.ark.x:panX,cy=preview?g.ark.y:panY,mx=w*.5,my=cinema?h/2:fleetView?(upper+lower)*.5*d:preview?h*(portrait?.345:.445):h*.5-(h>500*d?14*d:0)
+ function flat({x,y}){
   return portrait?[mx-(y-cy)*k,my+(x-cx)*k]:[mx+(x-cx)*k,my+(y-cy)*k]
+ }
+ // Same camera basis as the WebGL perspective pass. Keep flares,
+ // beams and the background illumination registered with the 3D scene.
+ const focal=max(w,h)*1.06,range=focal/k,C=cos(tilt),S=sin(tilt)
+ function project(o){
+  const [x,y]=flat(o)
+  if(!cinema)return [x,y-(o.z||0)*k*.42,1]
+  const up=(my-y)/k,lift=(o.z||0)-focusZ
+  const depth=range+up*S-lift*C
+  const ratio=range/max(.1,depth)
+  return [mx+(x-mx)*ratio,my-(C*up+S*lift)*k*ratio,depth>.1?ratio:0]
  }
  function world(e){
   const u=(e.clientX*w/innerWidth-mx)/k,b=(e.clientY*h/innerHeight-my)/k
   return portrait?{x:cx+b,y:cy-u}:{x:cx+u,y:cy+b}
  }
- v={w,h,d,k,portrait,project,world,preview}
+ v={w,h,d,k,portrait,project,flat,world,preview,cinema,tilt,focusZ,focal,range}
+ $('sky').style.transform=cinema?'translate('+((50-panX)*.12)+'%, '+((panY-30)*.15)+'%) scale(1.18)':''
+
  const backdrop=g.ark?'quasar':'dust'
  if($('sky').width!==w||$('sky').height!==h||$('sky').dataset.mode!==backdrop){
   $('sky').width=w;$('sky').height=h;$('sky').dataset.mode=backdrop;cosmos($('sky'),!!g.ark)
@@ -80,7 +95,7 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.6'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.7'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
@@ -109,7 +124,7 @@ function change(next){
  layout()
 }
 function setup(next='brief'){
- tracked=null;free=false;scale=1;panX=50;panY=30
+ focusZ=0;tilt=.48;tracked=null;free=false;scale=1;panX=50;panY=30
  $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
  g=battle(mode,data)
@@ -366,9 +381,38 @@ function rings(q){
  if(q===g.focus)for(let i=0;i<4;i++)arc(0,0,r+.94,i*1.57,i*1.57+.65,'#fff4c2',.22)
  c.restore()
 }
+function rangeStatus(){
+  const label=weapons[g.demo.weapon]
+  const detail=state==='pause'?'Pause':g.lock?'Charge '+round((g.time-g.lock.start)*80)+' %':tracked?.hp?'Coque '+Math.ceil(tracked.hp)+' · Écran '+round(tracked.shield):''
+  const text=label+(detail?'  /  '+detail:'')
+  if($('status').textContent!==text)$('status').textContent=text
+}
+
+function cinemaEffects(){
+ const {project,k}=v
+ for(const m of g.shots)if(!m.missile){
+  const [x,y,f]=project(m),[u,b,r]=project({x:m.x-5.7*cos(m.a),y:m.y-5.7*sin(m.a)})
+  if(!f||!r)continue
+  line(c,u,b,x,y,'#ffd57d99',k*f*.105)
+  halo(c,x,y,k*f*.52,'#ffe393')
+ }
+ for(const e of g.events){
+  if(e.type==='shield')continue
+  const [x,y,f]=project(e)
+  if(!f||f>5)continue
+  const [u,b,r]=project({x:e.x+cos(e.angle)*e.size,y:e.y+sin(e.angle)*e.size})
+  if(!r)continue
+  c.save();c.translate(x,y);c.scale(f*k,f*k)
+  const ray=e.type==='beam'||e.type==='lance'
+  effects({...e,x:0,y:0,angle:Math.atan2(b-y,u-x),size:ray?hypot(u-x,b-y)/(f*k):e.size*(e.type==='pulse'?.54:1)})
+  c.restore()
+ }
+ rangeStatus()
+}
 function draw(){
  const {w,h,k,d,project,portrait}=v
  c.clearRect(0,0,w,h)
+ if(v.cinema)return cinemaEffects()
  if(g.ark)jets(c,w,h,clock,g.flux)
  const [x,y]=project({x:0,y:0})
  c.save();c.translate(x,y);if(portrait)c.rotate(PI/2);c.scale(k,k)
@@ -396,7 +440,7 @@ function draw(){
   const l=q.ark?14:q.r*1.5
   if(!renderer){c.fillStyle=q.id>0?'#c45342':'#77b1bc';c.fillRect(-l,-q.r*.65,2*l,q.r*1.3)}
   c.globalCompositeOperation='lighter'
-  if(!q.ark||q.parts[0]){
+  if(!(renderer&&g.demo)&&(!q.ark||q.parts[0])){
    for(const s of [-1,1]){
     const y=s*q.r*(q.ark?.22:.36),color=q.id>0?'#ff8b42':'#58baff'
     halo(c,-l,y,q.r*.66,color,.77+.22*sin(clock*34))
@@ -482,7 +526,13 @@ function draw(){
    if(renderer)continue
    const color=m.swarm?'#ff8b26':'#59caff',r=roundScale(m)
    c.beginPath()
-   for(const o of m.trail)c.lineTo(o.x,o.y)
+   const lift=z=>portrait?[-z*.42,0]:[0,-z*.42]
+   for(const o of m.trail){
+    const [dx,dy]=lift(o.z)
+    c.lineTo(o.x+dx,o.y+dy)
+   }
+   const [dx,dy]=lift(m.z)
+   c.save();c.translate(dx,dy)
    c.lineTo(m.x,m.y);c.strokeStyle=color+'63';c.lineWidth=.2;c.stroke()
    c.save();c.translate(m.x,m.y);c.rotate(m.a);c.scale(r,r)
    halo(c,-1,0,1.6,color,.9)
@@ -492,7 +542,7 @@ function draw(){
    line(c,-1,0,1,0,'#131726',.4)
    line(c,-.65,-.04,.6,-.04,'#e3e7ed',.24)
    line(c,.3,0,.49,0,color,.34)
-   c.restore()
+   c.restore();c.restore()
    continue
   }
   const u=m.x-5.7*cos(m.a),b=m.y-5.7*sin(m.a),color='#ffe393'
@@ -501,15 +551,15 @@ function draw(){
   line(c,u,b,m.x,m.y,grad,.12)
   halo(c,m.x,m.y,.52,color)
  }
- for(const e of g.events)effects(e)
- c.restore()
- if(g.demo){
-  const label=weapons[g.demo.weapon]
-  const detail=state==='pause'?'Pause':g.lock?'Charge '+round((g.time-g.lock.start)*80)+' %':tracked?.hp?'Coque '+Math.ceil(tracked.hp)+' · Écran '+round(tracked.shield):''
-  const text=label+(detail?'  /  '+detail:'')
-  if($('status').textContent!==text)$('status').textContent=text
-  return
+ for(const e of g.events){
+  if(g.demo&&renderer&&e.type==='shield')continue
+  if(!e.z){effects(e);continue}
+  const x=e.x-(portrait?e.z*.42:0),y=e.y-(portrait?0:e.z*.42)
+  const u=e.x+cos(e.angle)*e.size-x,b=e.y+sin(e.angle)*e.size-y
+  effects({...e,x,y,angle:Math.atan2(b,u),size:e.type==='beam'?hypot(u,b):e.size})
  }
+ c.restore()
+ if(g.demo)return rangeStatus()
  if(state!=='play')return
  if(stick){
   const x=stick.x*d,y=stick.y*d
@@ -565,7 +615,7 @@ $('weapon').onchange=e=>{g.demo.choose(e.target.value);shot=null;hold=0}
 $('cameraMode').onchange=e=>{
  free=e.target.value==='free'
  $('manualView').hidden=!free
- tracked=shot=null;hold=0
+ tracked=shot=null;hold=0;focusZ=0;tilt=.48
  if(e.target.value==='wide'){panX=50;panY=30;scale=1}
  layout()
 }
@@ -587,17 +637,19 @@ function directCamera(dt){
  if(shot){
   x=shot.x+shot.vx*.12;y=shot.y+shot.vy*.12
   if(shot.swarm&&shot.life>4.9){
-   const follow=max(0,(4.9+.9-shot.life)/.9)
+   const follow=max(0,(5.8-shot.life)/.9)**2
    x=g.p.x+(x-g.p.x)*follow;y=g.p.y+(y-g.p.y)*follow
   }
   const age=(shot.swarm?5.8:5)-shot.life
-  const close=min(1,max(0,(age-.48)*1.6))
-  z=shot.swarm?1.75+close*2.15:2.2+close*3.1
+  const close=min(1,max(0,(age-(shot.swarm?.76:.48))*1.6))
+  z=shot.swarm?1.52+close*2.38:2.2+close*3.1
  }else if(g.p.hp&&g.target?.hp){
   x=(g.p.x+g.target.x)/2;y=(g.p.y+g.target.y)/2
   z=min(1.7,72/max(1,distance(g.p,g.target)))
  }
  const blend=1-exp(-dt*(shot?9:2.5))
+ focusZ+=((shot?shot.z+shot.vz*.09:0)-focusZ)*blend
+ tilt+=((shot ? .94 : .48)-tilt)*(1-exp(-dt*2.8))
  panX+=(x-panX)*blend;panY+=(y-panY)*blend;scale+=(z-scale)*blend
  layout()
 }
