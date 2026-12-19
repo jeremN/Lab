@@ -1,3 +1,9 @@
+# Havres 5.4 · La ligne de bataille
+
+Dans **Mon port**, choisis [Bataille d’escadres](index.html#escadre). Le galion et cinq alliés affrontent six adversaires autonomes. Choisis le feu libre, le tir concentré ou la protection de l’amiral. **Cible ↻** change l’adversaire marqué en orange. Présente ton flanc pour doubler les dégâts des boulets. Les chaînes ralentissent, la mitraille retarde la riposte et les incendiaires brûlent la coque. **Pause** permet de reprendre, de rejouer ou de revenir au Grand Large.
+
+La partie est indépendante de la campagne et ne modifie aucune sauvegarde. La perte du galion ou la sortie de la zone de combat met fin à la rencontre.
+
 # Havres 5.3 · Gîte et bordées
 
 Dans **Le Grand Large**, la gîte évolue selon le vent apparent, la voilure, le chargement et l’eau embarquée. La proue et la poupe peuvent toucher les hauts-fonds. Le tir des deux adversaires prend de 0,15 à 0,75 seconde pour atteindre le point visé. On peut esquiver en quittant ce point. Les tirs de soutien restent immédiats.

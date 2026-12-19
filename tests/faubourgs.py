@@ -79,6 +79,14 @@ with sync_playwright() as p:
     t.screenshot(path='/tmp/market25.png',style='header,footer,#ledger,#arrival,#handles{visibility:hidden!important}')
     E("document.getElementById('undo').click()")
     assert E('state.items[4].stage===1')
+    E("""state.h.fill(.6);state.items=[{kind:'Entrepôt',stage:3,x:-9,z:0,w:1,stock:0},{kind:'Halle',x:9,z:0,w:1}]
+        state.borough={haulDays:true,day:1,food:12,heads:1,coins:0,wood:0,joy:65,deliveries:[]}
+        realm.advance(state.borough,[{kind:'Maison',x:0,z:2}],['Transport'])""")
+    assert E("state.items[0].inTransit.qty===3&&state.borough.food===9")
+    E("for(let i=0;i<2;i++)realm.advance(state.borough,[],[])")
+    assert E("state.items[0].stock===0")
+    E("realm.advance(state.borough,[],[])")
+    assert E("state.items[0].stock===3&&!state.items[0].inTransit")
     assert not errors,errors
     print('Faubourgs OK')
     browser.close()

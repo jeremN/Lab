@@ -33,6 +33,7 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
+  $('#haulDays').checked=!!v.haulDays
   $('#hazards').checked=!!v.hazards
   country.summary(v);realm.show(v)
   $('#supply').textContent=lands.summary()
@@ -57,6 +58,7 @@ const borough=(()=>{
    b.disabled=wood>v.wood||cost>v.coins
   }
  }
+ $('#haulDays').onchange=e=>{book().haulDays=e.target.checked;save();show()}
  $('#hazards').onchange=e=>{book().hazards=e.target.checked;save();show()}
  function crisis(v,occupied){
   if(!v.hazards||!occupied.length)return ''

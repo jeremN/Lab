@@ -156,9 +156,10 @@ function building(o,id,[plaster,timber,stone,trim]){
   const [sx,sz]=arcAt(o,u,v)
   smoke.push(new T.Vector3(sx,top+.43,sz).applyMatrix4(base))
  }
- if(!o.noIvy&&age>.3)for(const side of [-1,1])for(let i=0;i<38;i++){
+ const ivy=o.ivy??age
+ if(!o.noIvy&&ivy>.3)for(const side of [-1,1])for(let i=0;i<38;i++){
   const t=i/38,u=side*(w/2+.088),v=clamp(-d*.36+t*.54*d+sin(11*t)*.17,-d/2,d/2)
-  if(!overlap(o,u,v,h*t))ball(i%2?0x658449:0x91ad52,u,h*t*age,v,.09,.13,.115)
+  if(!overlap(o,u,v,h*t))ball(i%2?0x658449:0x91ad52,u,h*t*ivy,v,.09,.13,.115)
  }
  wallGarden(o)
 }

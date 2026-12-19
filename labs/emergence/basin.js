@@ -1,3 +1,4 @@
+import {circulate} from './planet.js'
 import {runoff} from './recovery.js'
 import "./harvest.js"
 import {settle,waters,societies} from './nations.js'
@@ -70,7 +71,7 @@ function weather(w,q){
  const prev=w.weather
  const dry=sin(w.turn*.083+w.origin)*.19
  const climate=[0,.16,-.15][w.climate]
- w.rain=clip([.67,.31,.52,.79][q]+climate+dry+roll(w)*.38-.19)
+ w.rain=clip((w.recovery?circulate(w):0)+[.67,.31,.52,.79][q]+climate+dry+roll(w)*.38-.19)
  w.weather=w.rain<.21?'Sécheresse':w.rain>.92?'Crue':q===3?'Gel':q===1?'Chaleur':'Temps doux'
  if(prev!==w.weather&&(w.rain<.21||w.rain>.92))log(w,w.weather+' · '+round(w.rain*100)+' mm')
  // Flood-fill canals from the river again after any diversion or closure.

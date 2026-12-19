@@ -62,5 +62,13 @@ with sync_playwright() as p:
       const pixel=a.point.clone().project(camera)
       return Math.hypot((pixel.x+1)*innerWidth/2-175,(1-pixel.y)*innerHeight/2-395)<1
     }""")
+    assert E("""()=>{
+      choose('rake');$('#rakeDepth').value=8
+      action={before:snapshot()}
+      const p={x:-3,z:0}
+      rakeSand(p,p)
+      action=null
+      return Math.max(...sea.ridges)>.07
+    }""")
     assert not errors,errors
     browser.close()

@@ -1,3 +1,7 @@
+# Clairière Next 5.4 · Au fil des saisons
+
+Dans **Ajuster → Façade**, touche **Tailler le lierre**. La plante repousse au changement de saison avec **Année en continu**. La pluie double la pousse et le gel hivernal la suspend. Le réglage de patine reste indépendant après la taille.
+
 # Clairière Next 5.3 · Façades et lisières
 
 Dans **Ajuster**, sélectionne une maison et passe de **Forme** à **Matières** ou **Façade**. Les couleurs du bois, du verre et du toit sont indépendantes. Le verre éclairé suit le cycle du jour. Les autres verres gardent leur teinte. Le soubassement ajoute deux rangs de pierres aux façades droites sans passage.

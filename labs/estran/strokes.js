@@ -147,6 +147,8 @@ function channel(line,length){
 function rakeSand(a,b){
  const width=.86*size,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz
  const stroke=action
+ const pitch=Number($('#rakePitch')?.value)||.36
+ const depth=(Number($('#rakeDepth')?.value)||5)*.0094
  if(!stroke.nearest){
   stroke.nearest=new Float32Array(N*N).fill(Infinity)
   stroke.circle=[]
@@ -168,7 +170,7 @@ function rakeSand(a,b){
    if(d>=radius||d>=stroke.nearest[i]||sea.depth[i]>.002||sea.blocked[i])continue
    if(l)stroke.nearest[i]=d
    else stroke.circle.push(i)
-   const offset=.047*cos(d*TAU/.36)*clamp((radius-d)/.22,0,1)
+   const offset=depth*cos(d*TAU/pitch)*clamp((radius-d)/.22,0,1)
    const base=stroke.before.h[i]-stroke.before.water.ridges[i]
    heights[i]=clamp(base+offset,-12,3)
    sea.ridges[i]=heights[i]-base

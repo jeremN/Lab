@@ -16,7 +16,13 @@
  <button id="step">+1</button><button id="hundred">+100</button><button id="thousand">+1 000</button>
 </section>
 <section id="stock" aria-label="Ressources"></section>
+<dialog id="planet"><form method="dialog"><button>Retour au Val</button></form>
+<select aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option></select>
+<canvas width="420" height="420" aria-label="Globe interactif"></canvas><p></p>
+<small>Glisse pour tourner le globe. Touche une terre pour utiliser son climat au Val dès la prochaine saison. Le relief et les villes sont conservés.</small>
+<button data-next></button><button data-apply>Appliquer au Val</button></dialog>
 <div id="camera">
+ <button id="globe" aria-label="Planète" hidden>🌍</button>
  <button id="zoomIn" aria-label="Zoom avant">+</button><button id="zoomOut" aria-label="Zoom arrière">−</button>
  <button id="spin" aria-label="Pivoter">↻</button><button id="fit" aria-label="Recentrer">⌂</button>
 </div>

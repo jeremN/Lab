@@ -44,3 +44,16 @@ test('La pollution descend la pente sans traverser deux cases en une saison',()=
  assert.ok(w.cells[1].dirt>0)
  assert.equal(w.cells[2].dirt,0)
 })
+import {planet,circulate} from '../labs/emergence/planet.js'
+test('Climat planétaire · la circulation conserve la plage de valeurs et dépend du bassin',()=>{
+ const w=initialize(create(321))
+ const g=planet(w)
+ assert.equal(g.rain.length,4608)
+ const other=structuredClone(w)
+ other.globe.site=g.site+1
+ const a=circulate(w),b=circulate(other)
+ assert.notEqual(a,b)
+ assert.ok(g.vapor.every(v=>Number.isFinite(v)&&v>=0&&v<=100))
+ assert.ok(g.rain.every(v=>v>=0&&v<=100))
+ assert.ok(new Set(g.rain).size>30)
+})

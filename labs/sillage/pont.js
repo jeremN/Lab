@@ -32,6 +32,8 @@ export function visit(plan,player,save,refresh){
   </g>`).join('')
  modal.innerHTML=`<form method="dialog"><button>Retour au quai</button></form>
   <h2>${plan.sector==='yard'?'Atlas':'Escale'} · Pont de service</h2>
+  <button id="tourDeck">Visite 3D</button>
+  <canvas id="insideDeck" hidden aria-label="Glisse pour regarder autour de toi"></canvas>
   <svg viewBox="0 0 360 290" aria-hidden="true">
    <defs><pattern id="gridDeck" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#789bbc29"/></pattern></defs>
    <rect width="360" height="290" fill="url(#gridDeck)"/>
@@ -40,6 +42,25 @@ export function visit(plan,player,save,refresh){
    ${drawing}<circle id="crewDeck" r="6" fill="#ffda87" stroke="#fffae5" stroke-width="2"/>
   </svg><div></div><p role="status"></p><button id="orderDeck"></button>`
  const dot=modal.querySelector('circle'),status=modal.querySelector('p'),order=modal.querySelector('#orderDeck')
+ const tour=modal.querySelector('#tourDeck'),canvas=modal.querySelector('canvas'),planView=modal.querySelector('svg')
+ let interiorView,motion
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ tour.onclick=async()=>{
+  if(!interiorView){
+   tour.disabled=true
+   try{
+    const module=await import('./interior.js')
+    interiorView=await module.interior(canvas,current)
+    if(!modal.open||!canvas.isConnected){interiorView.dispose();return}
+   }catch{tour.textContent='3D indisponible';return}
+   tour.disabled=false
+  }
+  canvas.hidden=!canvas.hidden;planView.hidden=!canvas.hidden
+  planView.style.display=canvas.hidden?'':'none'
+  if(!canvas.hidden)interiorView.move(current,true)
+  tour.textContent=canvas.hidden?'Visite 3D':'Plan du pont'
+ }
+ modal.onclose=()=>{motion?.cancel();interiorView?.dispose()}
  const buttons=rooms.map((name,i)=>{
   const b=document.createElement('button')
   b.textContent=name
@@ -64,10 +85,11 @@ export function visit(plan,player,save,refresh){
   dot.setAttribute('cx',u);dot.setAttribute('cy',v)
   buttons.forEach(b=>b.disabled=true);order.hidden=true
   status.textContent='En route vers '+rooms[i].toLowerCase()
-  const motion=dot.animate([[x-u,y-v],[180-u,y-v],[180-u,0],[0,0]].map(([a,b])=>({transform:'translate('+a+'px,'+b+'px)'})),
-   matchMedia('(prefers-reduced-motion: reduce)').matches?0:750)
+  if(!canvas.hidden)interiorView.move(i,reduced)
+  motion=dot.animate([[x-u,y-v],[180-u,y-v],[180-u,0],[0,0]].map(([a,b])=>({transform:'translate('+a+'px,'+b+'px)'})),
+   reduced?0:canvas.hidden?750:2100)
   motion.onfinish=present
-  modal.onclose=()=>motion.cancel()
+
  }
  order.onclick=()=>{if(refit(plan,player,current)){save();refresh();present()}}
  dot.setAttribute('cx',285);dot.setAttribute('cy',222)

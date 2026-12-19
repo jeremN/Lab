@@ -79,3 +79,9 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #grid h3{margin:4px 0}
 #findings p{font-size:12px;border-top:1px solid #59683e3d;padding-top:5px}
 #coverage{background:#285746;color:#fff4d5}
+#planet{color:#f7f6df;background:radial-gradient(circle at center,#164655,#0c212d);border:1px solid #679292;border-radius:22px;width:min(94vw,480px);max-height:93dvh;text-align:center;padding:15px}
+#planet::backdrop{background:#041824bd}
+#planet canvas{display:block;width:min(100%,52dvh);margin:auto;touch-action:none;cursor:grab}
+#planet form{display:inline}
+#planet button,#planet select{background:#f8efd3;color:#12383a;margin:5px}
+#planet small{color:#c5e1d6;margin:8px}

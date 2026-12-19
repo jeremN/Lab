@@ -26,6 +26,7 @@ const realm=(()=>{
   v.borough.league=src.borough.league===true
   const stores=src.borough.stores
   if(Array.isArray(stores)&&stores.length===3&&stores.every(row=>Array.isArray(row)&&row.length===3&&row.every(n=>Number.isInteger(n)&&n>=0&&n<=18)))v.borough.stores=stores
+  v.borough.haulDays=src.borough.haulDays===true
   v.borough.calendar=src.borough.calendar===true
   for(const key of ['claims','orders','outposts']){
    const n=src.borough[key]
@@ -34,6 +35,9 @@ const realm=(()=>{
   const stock=src.borough.neighbors
   if(Array.isArray(stock)&&stock.length===3&&stock.every(n=>Number.isInteger(n)&&n>=0&&n<=18))v.borough.neighbors=stock
   v.items.forEach((o,i)=>{
+   const load=src.items[i].inTransit
+   if(o.kind==='Entrepôt'&&Number.isInteger(load?.qty)&&load.qty!==0&&abs(load.qty)<=3&&Number.isFinite(load.left)&&load.left>=0&&load.left<=500)
+    o.inTransit={qty:load.qty,left:load.left}
    const f=src.items[i].family
    if(o.kind==='Maison'&&Array.isArray(f)&&[2,3].includes(f.length)&&f.every(n=>Number.isInteger(n)&&n>=0&&n<=100))o.family=f
    for(const [k,limit] of Object.entries({soil:100,stage:3,days:99,need:2,annex:2})){
@@ -93,22 +97,43 @@ const realm=(()=>{
   const routes=[]
   for(const store of stores){
    if(store.stage!==3)continue
+   let shortest
    for(const hall of halls){
     const path=lands.route(store,hall)
-    if(path){routes.push({store,path});break}
+    if(!path)continue
+    let distance=0
+    for(let i=1;i<path.length;i++)distance+=hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])
+    if(!shortest||distance<shortest.distance)shortest={store,path,distance}
    }
+   if(!shortest)continue
+   const load=store.inTransit
+   if(load){
+    const path=shortest.path
+    if(v.deliveries.length<8)v.deliveries.push({path:load.qty<0?path:path.slice().reverse(),flour:true})
+    load.left=max(0,load.left-8)
+    if(load.left>0)continue
+    if(load.qty<0)v.food-=load.qty
+    else store.stock=(store.stock||0)+load.qty
+    delete store.inTransit
+   }
+   routes.push(shortest)
   }
   for(const job of workers){
    if(job!=='Transport')continue
    const deficit=v.food<v.heads
-   const link=routes.find(({store})=>deficit?store.stock:(store.stock||0)<18)
+   const link=routes.find(({store})=>!store.inTransit&&(deficit?store.stock:(store.stock||0)<18))
    if(!link)continue
    const {store,path}=link
    store.stock??=0
    const amount=deficit?-min(3,store.stock,v.heads-v.food):min(3,18-store.stock,max(0,v.food-v.heads*2))
-   store.stock+=amount;v.food-=amount
+   if(v.haulDays&&amount){
+    store.inTransit={qty:amount,left:link.distance}
+    if(amount>0)v.food-=amount
+    else store.stock+=amount
+   }else{store.stock+=amount;v.food-=amount}
    if(amount&&v.deliveries.length<8)v.deliveries.push({path:amount<0?path:path.slice().reverse(),flour:true})
   }
+  for(let i=routes.length-1;i>=0;i--)if(routes[i].store.inTransit)routes.splice(i,1)
   // The neighbouring villages restock timber, food and coins independently.
   v.neighbors??=[9,10,12]
   if(v.league)barter(v)
@@ -165,6 +190,7 @@ const realm=(()=>{
   for(const o of state.items){
    if(!Object.hasOwn(prices,o.kind)&&!(o.kind==='Habitat'&&o.stage))continue
    const row=line(works,o.kind+' · '+(o.stage<3?'chantier '+o.stage+'/3':o.kind==='Entrepôt'?(o.stock||0)+'/18 vivres':benefits[o.kind]+' ×'+(1+(o.annex||0))))
+   if(o.inTransit)line(row,abs(o.inTransit.qty)+' vivres vers '+(o.inTransit.qty<0?'la halle':'le dépôt')+' · '+(sites('Halle').some(q=>lands.route(o,q))?Math.ceil(o.inTransit.left/8)+' j':'route coupée'))
    if(o.stage===3&&o.kind!=='Entrepôt'&&!(o.annex>=2))
     button(row,(o.annex?'Beffroi':'Aile')+' · 3 bois / 2 écus',v.wood<3||v.coins<2,()=>{v.wood-=3;v.coins-=2;o.annex=(o.annex||0)+1})
   }

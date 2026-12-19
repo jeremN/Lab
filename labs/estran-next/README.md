@@ -1,3 +1,7 @@
+# Estran Next 5.4 · Sillons
+
+Choisis **Sable → Râteau → Réglages** et règle l’écartement des dents et la profondeur des sillons. Touche le sable pour tracer des cercles ou glisse pour des courbes. L’eau efface le relief au passage des vagues.
+
 # Estran Next 5.3 · Dessiner sa plage
 
 Dans **Mes plages → Sur mesure**, choisis une rivière, une dune ou une plage plate sous la maquette. Glisse sur le relief ou le plan, puis utilise **Annuler** pour retirer le dernier trait. Le tracé se fait au niveau de la mer. Le plan donne la meilleure précision sur une pente. Crée la plage pour conserver ces modifications dans la partie. Le partage par graine est masqué après une retouche. Changer de départ, de format, de graine ou de forme réinitialise les traits.

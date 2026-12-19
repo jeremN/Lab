@@ -29,7 +29,11 @@ with sync_playwright() as p:
       window.stationTest={sector:'yard',horizons:{stock:[1,1,1],cash:0,development:{yard:1}}}
       visit(stationTest,{hp:1,maxHp:5,heat:.5,shield:.2},()=>{},()=>{})
     }""")
+    t.tap('#tourDeck')
+    t.wait_for_selector('#insideDeck:visible',timeout=8000)
     t.tap('#deck div button:nth-child(3)')
+    t.wait_for_selector('#orderDeck:visible')
+    t.screenshot(path='/tmp/deck3d.png')
     t.tap('#orderDeck')
     assert t.evaluate("stationTest.horizons.cash===32")
     t.tap('#deck form button')

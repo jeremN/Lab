@@ -57,6 +57,10 @@ with sync_playwright() as p:
         t.get_by_text('Soubassement',exact=True).tap()
         assert E('state.items[selected].glass===2&&state.items[selected].beams===2&&state.items[selected].masonry')
         if game=='clairiere-next':
+            t.get_by_text('Tailler le lierre',exact=True).tap()
+            assert E('state.items[selected].ivy===0')
+            E("state.season=0;$('#year').checked=true;valley.season(76)")
+            assert E('state.items[selected].ivy>0')
             E("$('#wild').click();tick(1800);tick(2100);tick(2400)")
             assert E("state.wildlife.length>0")
     assert not errors,errors

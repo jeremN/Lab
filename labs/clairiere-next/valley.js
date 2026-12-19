@@ -148,6 +148,9 @@ const valley=(()=>{
    age+=dt/75
    if(age>=1){
     state.season=lastSeason=(state.season+1)%4;age=0
+    if(state.season!==3)for(const o of state.items){
+     if(o.kind==='Maison'&&!o.noIvy)o.ivy=min(1,(o.ivy??o.age??.15)+(state.weather===2?.12:.06))
+    }
     $('#season').selectedIndex=state.season;terrain();rebuild();save();stage++
    }
   }

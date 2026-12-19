@@ -1,3 +1,7 @@
+# Faubourgs 3.3 · Les routes du marché
+
+Dans le conseil, active **Transport en plusieurs jours**. Le transporteur charge jusqu’à trois vivres entre une halle et un entrepôt. Un chariot couvre huit unités par jour. La cargaison est déduite du stock de départ et entre dans les réserves à l’arrivée. Si un pont ferme, le convoi attend une liaison praticable. Consulte les chantiers pour connaître la durée restante.
+
 # Faubourgs 3.2 · Le quartier du marché
 
 Sur les terres **Habitat**, les ouvriers privilégient les parcelles proches des foyers et des halles. Les maisons proches d’une halle accessible se tournent vers elle. Un trajet répété vers le marché fait apparaître un chemin. Les maisons disposent du même atelier de façade que Clairière.

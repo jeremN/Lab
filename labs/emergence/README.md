@@ -1,3 +1,9 @@
+# Émergence 3.3 · Le climat du Val
+
+Dans [Reconstruction](monde.html?continent&reprise), ouvre le globe 🌍. Glisse pour le tourner et touche une terre. Les trois couches affichent biomes, températures et précipitations. **Saison suivante** fait progresser le monde entier. **Appliquer au Val** change la région climatique de référence en conservant les villes, leur historique et le relief.
+
+La grille de 96 × 48 cellules simule les températures selon l’altitude et la latitude, le transfert d’humidité, l’évaporation et les précipitations sur les versants. La circulation zonale traverse le méridien de départ. Le Val reste la seule région simulée à l’échelle des habitants.
+
 # Émergence 3.2 · Bassins et grands travaux
 
 Dans [Reconstruction](monde.html?continent&reprise), ouvre **Peuples → Grands travaux**. Chaque chantier consomme quatre pièces. Après les neuf pièces récupérables, la fabrication coûte deux bois par pièce. Les autres villes choisissent leurs équipements automatiquement.

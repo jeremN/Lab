@@ -237,3 +237,4 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #deck h2{font-size:18px}
 #deck button{margin:3px;min-height:44px}
 #deck [aria-pressed=true]{background:#356784}
+#insideDeck{position:static;width:100%;height:auto;max-height:42dvh;aspect-ratio:740/480;border-radius:12px;touch-action:none;cursor:grab}

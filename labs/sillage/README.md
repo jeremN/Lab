@@ -1,3 +1,7 @@
+# Sillage 15.3 · À bord de la station
+
+Après amarrage, ouvre la carte stellaire puis **Visiter le pont de service → Visite 3D**. Choisis le sas, les radiateurs, l’atelier ou la cale sèche. La caméra suit la coursive entre les compartiments. Glisse pour regarder autour de toi. Les actions utilisent les mêmes stocks que le plan du pont. Le plan reste disponible si WebGL est indisponible. Le réglage système de réduction des animations rend les transitions instantanées.
+
 # Sillage 15.2 · Nuée
 
 Dans [Tactique](tactique.html), choisis **Salve → Nuée** avant le départ ou pendant la pause. Sélectionne une cible pour concentrer le tir ou laisse les six vagues de six missiles se répartir entre les ennemis. Les rochers peuvent les intercepter. En mode Orbite, une nuée consomme une salve. Les torpilles restent le choix initial.

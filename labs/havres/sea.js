@@ -1,6 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const ocean=window.location?.hash==='#large'
+const lineBattle=window.location?.hash==='#escadre',ocean=lineBattle||window.location?.hash==='#large'
 let ashore=null
 const {sin,cos,hypot,floor,max,min,round}=Math,W=ocean?3456:2160,H=ocean?1344:800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
@@ -22,6 +22,7 @@ try{
  if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){snapshot=s;coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
 function save(){
+ if(lineBattle)return
  const raw=JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log})
  if(window.LabSession)LabSession.write(saveKey,raw)
  else try{localStorage.setItem(saveKey,raw)}catch{}
@@ -37,6 +38,10 @@ if(ocean){
   coin=26
   snapshot={full:false,t:3,crew:3,captured:[0,1],p:{x:2400,y:232,a:1.55,load:0,v:0}}
  }
+}
+if(lineBattle){
+ snapshot={seed:8267,full:true,t:3,raids:true,p:{x:2828,y:180,a:.01,v:0,load:0}}
+ rig='galleon';level=1;coin=0
 }
 const trip=voyage(snapshot,isles)
 let filming=false,grounded=false,shoalPin=false
@@ -91,6 +96,13 @@ function clearance(x,y){
  return h-draft()-fleet.battle.flood*.07
 }
 const fleet=fleetAtSea(snapshot)
+if(lineBattle){
+ Object.assign(fleet,squadron())
+ $('quay').textContent='Pause'
+ $('chart').hidden=true
+}
+$('lineStart').onclick=()=>{save();location.hash='escadre';location.reload()}
+$('afterLine').oncancel=e=>e.preventDefault()
 const settings={hour:'auto',quality:'auto'}
 for(const id in settings){
  const input=$(id)
@@ -196,6 +208,7 @@ function balance(){
  $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Tirant '+round(draft()*100)+' cm · Capacité '+capacity()+' caisses'
 }
 $('quay').onclick=()=>{
+ if(lineBattle){$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
  for(const key of ['fabric','timber','plan','bowKit'])$(key).selectedIndex=trip.log[key]
  $('boat').disabled=!!fleet.battle.target
  quote()
@@ -303,7 +316,7 @@ function simulate(dt){
  }
  if(p.v>4&&(!trail.length||t-trail.at(-1).t>.06))for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t,v:p.v})
  trail=trail.filter(q=>t-q.t<6)
- $('stock').textContent=p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
+ $('stock').textContent=lineBattle?'Escadres':p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
  const inGate=Math.abs(p.x-1420)<68&&Math.abs(p.y-335)<115
  $('guide').textContent=grounded?'Échoué · Attends le flot ou dégage la coque':t<until?message:warning?warning:inGate?'Passe · '+(draft()>.303?'Contourne les îles':draft()>tide()+.143?'Attends la marée':'Chenal ouvert')+' · '+round(100*clearance(p.x,p.y))+' cm sous la quille':storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche pour viser · Maintiens pour barrer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }
@@ -434,7 +447,7 @@ function restingAtSea(){
 }
 function loop(now){
  requestAnimationFrame(loop)
- if($('port').open||$('atlas').open||document.hidden){last=now;return}
+ if($('afterLine').open||$('port').open||$('atlas').open||document.hidden){last=now;return}
  if(now-last<(settings.quality==='eco'||restingAtSea()?31:15))return
  const dt=min(.08,(now-last)/1000);last=now
  simulate(dt);paint()
@@ -448,7 +461,7 @@ $('large').onclick=()=>{save();location.hash=ocean?'':'large';location.reload()}
 // A shore visit is temporary. Save the moored ship so reloading is always safe.
 if(ocean){
  $('port').querySelector('h2').textContent='Grand Large'
- $('ashore').hidden=false
+ $('ashore').hidden=lineBattle
  $('ashore').onclick=()=>{
   if(fleet.battle.target||!$('cancelBuild').hidden)return report('Termine la manœuvre avant de débarquer')
   if(ashore){

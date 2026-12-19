@@ -1,3 +1,4 @@
+import {openPlanet} from './planet.js'
 import {initialize,commission,projects,ready,mobilize,services,hypotheses} from './recovery.js'
 import {crafts,jobs} from './nations.js'
 import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
@@ -38,9 +39,11 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 3.2 · Reconstruction'
+ document.title='Émergence 3.3 · Reconstruction'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
+ $('globe').hidden=false
+ $('globe').onclick=()=>{pause();openPlanet(w,save,()=>start(1))}
  $('priority').onchange=e=>{mobilize(w.towns[0],e.target.selectedIndex);save();panel()}
  $('layer').add(new Option('Desserte'))
  $('layer').add(new Option('Front de pluie'))
@@ -225,7 +228,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=recovery?'Reconstruction · 3.2':climates[w.climate]
+ $('biome').textContent=recovery?'Reconstruction · 3.3':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')

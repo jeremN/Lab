@@ -98,6 +98,10 @@ window.precision=(()=>{
   base.setAttribute('aria-pressed',String(!!o.masonry))
   base.onclick=()=>{set('masonry',!o.masonry);settings()}
   el.append(base)
+  const prune=document.createElement('button')
+  prune.textContent='Tailler le lierre';prune.disabled=!!o.noIvy
+  prune.onclick=()=>set('ivy',0)
+  el.append(prune)
   if(o!==focusItem){focusItem=o;tab=0}
   const strip=document.createElement('div')
   strip.className='workshop'

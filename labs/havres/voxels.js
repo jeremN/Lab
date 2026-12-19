@@ -382,7 +382,7 @@ function createArchipelago(canvas){
   if(settings.quality!=='auto')resolution=1
   const factor=min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
   renderer.setSize(round(innerWidth*factor*resolution),round(innerHeight*factor*resolution),false)
-  width=max(145,min(395,166*ratio))/zoom;span=width/ratio
+  width=(lineBattle?max(305,min(530,250*ratio)):max(145,min(395,166*ratio)))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})
   camera.updateProjectionMatrix()
   sea.scale.set(width*1.25+20,1,span*1.25/pitch+40)
@@ -400,6 +400,8 @@ function createArchipelago(canvas){
  canvas.onwheel=e=>{e.preventDefault();change(e.deltaY<0?.91**-1:.91)}
  const updateCoast=coast(T,scene,small)
  const vessels=[...fleet.ships,fleet.guard,...fleet.escorts]
+ const targetRing=lineBattle?new T.Mesh(new T.RingGeometry(14,15.2,32),new T.MeshBasicMaterial({color:0xff9a50,depthTest:false,transparent:true,opacity:.88})):null
+ if(targetRing){scene.add(targetRing);targetRing.rotation.x=-Math.PI/2;targetRing.renderOrder=10}
  const traffic=vessels.map(o=>build(scene,b=>{
   const n=o.ally?3:o.kind+1,r=3+n
   if(ocean)for(const side of [-1,1]){
@@ -526,13 +528,17 @@ function createArchipelago(canvas){
    }
    planks.instanceMatrix.needsUpdate=true
   }
+  if(targetRing){
+   const q=fleet.battle.target
+   targetRing.position.set(q.x,seaY(q.x,q.y)+1,q.y)
+  }
   traffic.forEach((g,i)=>{
    const o=vessels[i]
    g.visible=!o.hidden&&(!o.base||trip.log.raids&&!(o.away>t))
    if(Math.abs(o.x-p.x)>width*.71+32||Math.abs(o.y-p.y)>span/pitch*.71+50)g.visible=false
    if(!g.visible)return
-   const damage=o===fleet.battle.target?fleet.battle.damage:0
-   const rigLoss=o===fleet.battle.target?fleet.battle.rigDamage:0
+   const damage=o.maxHp?1-o.hp/o.maxHp:o===fleet.battle.target?fleet.battle.damage:0
+   const rigLoss=o.maxHp?Number(o.disabled>t):o===fleet.battle.target?fleet.battle.rigDamage:0
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
    const intact=o.ally?(ocean?54:50)+13*(1+o.kind):g.instanceMatrix.count
    g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
@@ -622,7 +628,7 @@ function createArchipelago(canvas){
    const age=t-q.start
    if(age<0)continue
    for(let j=0;j<7;j++){
-    const splash=q.hit&&j>1,f=splash?age-.4:age
+    const splash=q.hit&&j>1,f=splash?age-(q.duration||.4):age
     const [a,b]=splash?q.to:q.from
     const radius=1+f*(splash?18:10)
     matrix.position.set(a+cos(j*2.4)*radius+cos(wind)*f*10,
@@ -640,7 +646,7 @@ function createArchipelago(canvas){
   if(smoke.instanceColor)smoke.instanceColor.needsUpdate=true
   let count=0
   for(const o of fleet.ships){
-   if(o.base&&(!trip.log.raids||o.away>t)||hypot(p.x-o.x,p.y-o.y)>220)continue
+   if(o.hidden||o.base&&(!trip.log.raids||o.away>t)||hypot(p.x-o.x,p.y-o.y)>220)continue
    for(let j=0;j<16;j++){
     const reach=10+(j+t*14)%16,side=(j%2?1:-1)*reach*.33
     const u=o.x-reach*cos(o.a)-side*sin(o.a),v=o.y-reach*sin(o.a)+side*cos(o.a)

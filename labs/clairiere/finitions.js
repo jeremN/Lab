@@ -128,7 +128,7 @@ function balconySides(width,y,z){
 // Grow stems up the outside corners, branching around openings. Coordinates
 // are local so the growth stays attached when rotating the house.
 function wallGarden(o){
- const {w,d,h,age=.15}=o
+ const {w,d,h}=o,age=o.ivy??o.age??.15
  if(o.noIvy||age<.075)return
  const winter=state.season===3,fall=state.season===2
  for(const side of [-1,1]){
