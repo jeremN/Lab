@@ -22,9 +22,10 @@ try{
  const s=window.LabSession?LabSession.read(saveKey,q=>Number.isSafeInteger(q.coin)&&q.coin>=0&&Number.isInteger(q.level)&&q.level>=1&&q.level<=5&&Number.isFinite(q.p?.x)&&Number.isFinite(q.p?.y)):JSON.parse(localStorage.getItem(saveKey))
  if(s&&Number.isInteger(s.coin)&&s.coin>=0&&s.level>=1&&s.level<=5){snapshot=s;coin=s.coin;level=s.level;if(Object.hasOwn(rigs,s.rig))rig=s.rig}
 }catch{}
+function state(){return {coin,level,rig,p:{...(ashore||p)},crates,t,full,delivery,...trip.log}}
 function save(){
  if(lineBattle)return
- const raw=JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log})
+ const raw=JSON.stringify(state())
  if(window.LabSession)return LabSession.write(saveKey,raw)
  else try{localStorage.setItem(saveKey,raw);return true}catch{return false}
 }
@@ -40,15 +41,12 @@ if(ocean){
   snapshot={full:false,t:3,crew:3,captured:[0,1],p:{x:2400,y:232,a:1.55,load:0,v:0}}
  }
 }
-const campaign=ocean&&!lineBattle&&Number.isInteger(snapshot.sortie)&&snapshot.sortie>=3&&snapshot.sortie<13&&
+const pending=ocean&&!lineBattle&&Number.isInteger(snapshot.sortie)&&snapshot.sortie>=3&&snapshot.sortie<13&&
  snapshot.owners?.length===13&&snapshot.renown?.length===3&&snapshot.owners[snapshot.sortie]!==snapshot.banner?snapshot:null
-if(campaign)lineBattle=true
+let campaign=null
 if(lineBattle){
  snapshot={seed:8267,full:true,t:3,raids:true,p:{x:2828,y:180,a:.01,v:0,load:0}}
- if(campaign){
-  for(const key of ['seed','t','fabric','timber','plan','plans','bowKit','crew','owners','banner','docks'])snapshot[key]=campaign[key]
- }else rig='galleon'
- level=1;coin=0
+ rig='galleon';level=1;coin=0
 }
 const trip=voyage(snapshot,isles)
 let filming=false,grounded=false,shoalPin=false
@@ -102,14 +100,11 @@ function clearance(x,y){
  }
  return h-draft()-fleet.battle.flood*.07
 }
-const fleet=fleetAtSea(snapshot)
+const cruising=fleetAtSea(snapshot)
+let fleet=cruising
+trip.log.repairs=trip.ports.map((_,i)=>snapshot.repairs?.[i]||null)
 if(lineBattle){
- Object.assign(fleet,squadron(campaign))
- if(campaign){
-  $('replayLine').hidden=true
-  $('returnLine').textContent='Battre en retraite'
-  $('returnLine').onclick=()=>fleet.settle(false)
- }
+ fleet=squadron()
  $('quay').textContent='Pause'
  $('chart').hidden=true
 }
@@ -270,9 +265,9 @@ function simulate(dt){
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
- const cruising=rigs[rig].speed*efficiency*(full?1:.48)
+ const cruiseSpeed=rigs[rig].speed*efficiency*(full?1:.48)
  // Ease off on the final approach to a tap, especially with a fast following wind.
- const drive=!steering?0:helm||x||y?cruising:min(cruising,1.3*hypot(...steering))
+ const drive=!steering?0:helm||x||y?cruiseSpeed:min(cruiseSpeed,1.3*hypot(...steering))
  const mass=1+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const pressure=force*sin(apparent)*(full?1:.36)
@@ -282,7 +277,7 @@ function simulate(dt){
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
  const slip=.11*force*p.v*sin(apparent)*(full?1:.52)
  const warning=fleet.step(dt)
- for(let i=trip.log.wrecks.length-1;i>=0;i--){
+ for(let i=lineBattle?-1:trip.log.wrecks.length-1;i>=0;i--){
   const o=trip.log.wrecks[i],age=t-o.born
   if(age>90){trip.log.wrecks.splice(i,1);continue}
   const x=o.x+currentX*dt,y=o.y+currentY*dt
@@ -305,26 +300,29 @@ function simulate(dt){
  fleet.battle.haul(dt,drift)
  const leeway=storm*(trip.log.crew&2?3:9)*(full?1:.4)
  drift(p,dt*(p.v*cos(p.a)+currentX-slip*sin(p.a)+crest*6+leeway*cos(wind)),dt*(p.v*sin(p.a)+currentY+slip*cos(p.a)+crest*2+leeway*sin(wind)))
- trip.step(dt)
- for(const o of crates){
-  const k=wave(o.x,o.y)
-  drift(o,(currentX+k*9-1.6)*dt,(currentY+sin(t*.84+o.x)*2+k)*dt)
-  if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
-   p.load++;report('Caisse récupérée · Retour au quai')
-   if(ocean&&crates.indexOf(o)>=12){o.x=2500+Math.random()*580;o.y=255;continue}
-   const sector=crates.indexOf(o)<5?0:crates.indexOf(o)%3+1
-   for(let j=0;j<20;j++){
-    const u=sector?80+440*Math.random()+600*(sector%2):200+Math.random()*230
-    const v=sector?80+240*Math.random()+400*floor(sector/2):148+Math.random()*62
-    if(depth(u,v)>.4&&hypot(u-p.x,v-p.y)>42){o.x=u;o.y=v;break}
+ if(!lineBattle){
+  if(ocean)nearbyAssault()
+  trip.step(dt)
+  for(const o of crates){
+   const k=wave(o.x,o.y)
+   drift(o,(currentX+k*9-1.6)*dt,(currentY+sin(t*.84+o.x)*2+k)*dt)
+   if(!trip.log.cargo&&hypot(p.x-o.x,p.y-o.y)<15&&p.load<capacity()){
+    p.load++;report('Caisse récupérée · Retour au quai')
+    if(ocean&&crates.indexOf(o)>=12){o.x=2500+Math.random()*580;o.y=255;continue}
+    const sector=crates.indexOf(o)<5?0:crates.indexOf(o)%3+1
+    for(let j=0;j<20;j++){
+     const u=sector?80+440*Math.random()+600*(sector%2):200+Math.random()*230
+     const v=sector?80+240*Math.random()+400*floor(sector/2):148+Math.random()*62
+     if(depth(u,v)>.4&&hypot(u-p.x,v-p.y)>42){o.x=u;o.y=v;break}
+    }
    }
   }
- }
- if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
-  coin+=p.load*5;report('La Crique · +'+(p.load*5)+' écus');p.load=0;delivery=false;save()
- }
- if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
-  coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
+  if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
+   coin+=p.load*5;report('La Crique · +'+(p.load*5)+' écus');p.load=0;delivery=false;save()
+  }
+  if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
+   coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
+  }
  }
  if(p.v>4&&(!trail.length||t-trail.at(-1).t>.06))for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t,v:p.v})
  trail=trail.filter(q=>t-q.t<6)
@@ -367,19 +365,31 @@ function paint(){
    rect(j<3?'#a0bd43':j<5?'#4c9933':'#176344',x+j*cos(a),y-6+j*sin(a)*.67+(j-3)**2*.27,3,2)
   }
  }
- for(const o of [...fleet.ships,...fleet.escorts,fleet.guard])if(!o.hidden&&(!o.base||trip.log.raids&&!(o.away>t))){
+ for(const o of [...fleet.ships,...fleet.escorts,fleet.guard])if(!o.hidden&&(!o.base||lineBattle||trip.log.raids&&!(o.away>t))){
   rect('#5b3727',o.x-8,o.y-2,16,5);rect(o.base?'#d12c35':'#fff4bf',o.x-4,o.y-12,9,10)
  }
  for(const o of trip.log.docks)rect(['#9b5424','#d9974a','#fff2c6'][o.kind],o.x-5,o.y-6,10,12)
- for(const [x,y] of trip.ports.slice(3)){
-  rect('#925534',x-6,y-38,12,39);rect('#fcd283',x-10,y-49,20,16);rect('#b14130',x-11,y-53,22,6)
+ for(const [i,[x,y]] of trip.ports.slice(3).entries()){
+  if(Math.abs(x-p.x)>w+60||Math.abs(y-p.y)>h+60)continue
+  rect('#925534',x-6,y-38,12,39)
+  const port=i+3,active=campaign?.sortie===port
+  const sites=active?fleet.sites:[...garrison(port,trip.ports),...waterfront(port,trip.ports)]
+  sites.forEach((g,j)=>{
+   const hp=active?max(0,g.hp/g.maxHp):restoration(trip.log.repairs[port],j,t)
+   rect(hp<.1?'#655955':g.fort?'#ab4225':'#fcd283',g.x-6,g.y-6,12,12)
+   if(g.fort&&hp>.2)rect('#ffdb78',g.x-2,g.y-3,4,10)
+   if(g.smoke>t)for(let k=0;k<6;k++){
+    const u=(t+k*.31)%1
+    rect(g.burning>t&&k<3?'#ff8b24':'#625356',g.x+u*7,g.y-u*18,5,6)
+   }
+   if(g===opponent){ctx.beginPath();ctx.arc(g.x,g.y,12,0,Math.PI*2);ctx.strokeStyle='#ffae52';ctx.stroke()}
+  })
+ }
+ if(fleet.party)for(let i=0;i<6;i++){
+  const [x,y]=troopPosition(fleet.party,i)
+  rect('#29dfce',x-1,y-1,3,3)
  }
  for(const o of trip.log.wrecks)rect('#714929',o.x-9,o.y-3,18,6)
- for(const gun of fleet.guns||[]){
-  rect(gun.hp>0?'#ab4225':'#655955',gun.x-6,gun.y-6,12,12)
-  if(gun.hp>0)rect('#ffdb78',gun.x-2,gun.y-3,4,10)
-  if(gun===opponent){ctx.beginPath();ctx.arc(gun.x,gun.y,12,0,Math.PI*2);ctx.strokeStyle='#ffae52';ctx.stroke()}
- }
  const end=fleet.battle.link
  if(end){
   ctx.strokeStyle=fleet.battle.tension>.7?'#ff7850':'#fff4be'
@@ -494,6 +504,7 @@ if(ocean){
   }
   releaseHelm();goal=null;trail=[]
   $('ashore').textContent=ashore?'Remonter à bord':'Débarquer'
+  $('approach').hidden=true
   $('sail').hidden=!!ashore;$('free').hidden=!!ashore||!grounded
   $('quay').disabled=$('breeze').disabled=$('chart').disabled=!!ashore
   save()
@@ -544,3 +555,60 @@ function market(){
   save();balance();market()
  }
 }
+
+// Keep the world, renderer and ordinary encounter handlers alive during a sortie.
+function nearbyAssault(){
+ const button=$('approach'),log=trip.log
+ const port=ashore||fleet.battle.target||grounded||!$('cancelBuild').hidden?-1:
+  trip.ports.findIndex(([x,y],i)=>i>=3&&log.owners[i]!==log.banner&&hypot(p.x-x,p.y-y)<=190&&depth(p.x,p.y)>.36)
+ button.hidden=port<0
+ if(port<0||button.dataset.port===String(port))return
+ button.dataset.port=port
+ button.textContent='Assaut · '+trip.names[port]
+ button.onclick=()=>{
+  $('quay').click()
+  $('objective').value=port
+  $('objective').onchange()
+  $('campaignFleet').scrollIntoView({block:'center'})
+ }
+}
+let controlsBefore
+function enterSiege(s){
+ campaign=s
+ lineBattle=true
+ controlsBefore=['pump','salvo','evade','harpoon','board','tow','quay','chart','ashore','sail','lineOrder','ordnance','battle'].map(id=>{
+  const el=$(id),{hidden,onclick,disabled,textContent}=el
+  return ()=>{
+   Object.assign(el,{hidden,onclick,disabled})
+   if(el.tagName==='BUTTON')el.textContent=textContent
+  }
+ })
+ $('port').close()
+ $('approach').hidden=true
+ $('cancelBuild').click()
+ cruising.battle.end()
+ goal=helm=null;trail=[];full=false;p.v=0
+ $('sail').textContent='Hisser la voile'
+ fleet=squadron(s)
+ $('resumeLine').hidden=false
+ $('replayLine').hidden=$('ashore').hidden=$('chart').hidden=true
+ $('returnLine').textContent='Battre en retraite'
+ $('returnLine').onclick=()=>fleet.settle(false)
+ $('quay').textContent='Pause'
+ resize()
+}
+function leaveSiege(result){
+ const {owners,renown,wins,repairs,truce}=result
+ Object.assign(trip.log,{owners,renown,wins,repairs,truce,sortie:null})
+ for(const k of Object.keys(p))delete p[k]
+ Object.assign(p,result.p)
+ coin=result.coin;full=result.full
+ fleet=cruising;campaign=null;lineBattle=false
+ goal=helm=null;trail=[]
+ for(const restore of controlsBefore)restore()
+ $('landParty').hidden=true
+ $('afterLine').close()
+ $('sail').textContent=full?'Réduire la voile':'Hisser la voile'
+ resize()
+}
+if(pending)enterSiege(pending)

@@ -1,3 +1,13 @@
+# Havres 5.7 · À l’assaut du quai
+
+Dans [Le Grand Large](index.html#large), navigue à moins de 190 m d’un port rival, en eau assez profonde. **Assaut** ouvre la fiche du port. **Engager la flotte** conserve ta position et ton cap. Depuis **Mon port → Campagne**, une cible lointaine reste accessible par déploiement direct. L’entrée en bataille et la reprise de la navigation se font dans la même scène.
+
+Avec **Cible ↻**, vise les batteries ou les bâtiments du quai. Les incendiaires continuent de brûler après l’impact. La fumée dérive avec le vent. Épargner le dépôt, la capitainerie et l’arsenal réduit les travaux après la victoire.
+
+Une fois les six navires et les batteries neutralisés, approche à 85 m du quai et touche **Débarquer**. La chaloupe transporte six soldats. Ils progressent automatiquement jusqu’à la capitainerie en sept secondes, traversée comprise. La prise du port est alors enregistrée.
+
+Après la victoire, tu repars sur place avec ta cargaison. **Mon port → Campagne** indique l’avancement des réparations. Les chantiers démarrent les uns après les autres et progressent pendant la navigation. La retraite ramène au point de départ. Recharger la page pendant le combat relance l’engagement depuis le début.
+
 # Havres 5.6 · Sous le feu des ports
 
 Chaque bataille de campagne commence devant le quai choisi, sur la carte de ta partie et à la marée du départ. Le cap d’approche varie selon la rade. Les deux flottes cherchent des eaux assez profondes pour manœuvrer. Un îlot peut couper la ligne de tir dans les deux sens. Si **Salve** affiche **Masqué**, contourne l’obstacle.
@@ -10,7 +20,7 @@ Pour conquérir le port, coule les six navires et détruis toutes les batteries.
 
 Dans [Le Grand Large](index.html#large), ouvre **Mon port → Campagne · bataille d’escadres**, choisis un port rival, puis **Engager la flotte**. Le navire, les équipements, le pavillon et les prises en escorte viennent de ta partie. Les prises renforcent les navires alliés.
 
-La victoire donne le contrôle du port, cinq points de renom et la prime affichée. La défaite ou la retraite coûte au plus cinq écus. Tu retrouves ensuite ton navire à sa position de départ avec sa cargaison. Recharger en cours de bataille reprend l’engagement depuis son début. Le résultat est enregistré dès la fin du combat. [L’entraînement](index.html#escadre) reste indépendant.
+La victoire donne le contrôle du port, cinq points de renom et la prime affichée. La défaite ou la retraite coûte au plus cinq écus. Recharger en cours de bataille reprend l’engagement depuis son début. Le résultat est enregistré dès la fin du combat. [L’entraînement](index.html#escadre) reste indépendant.
 
 # Havres 5.4 · La ligne de bataille
 

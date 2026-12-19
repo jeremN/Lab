@@ -56,7 +56,9 @@ function deploy(port,ships,player){
   }
   throw Error('Aucun mouillage pour '+trip.names[port])
  }
- place(player,132,0,true)
+ // Keep the helm and heading when engaging directly from the approach.
+ if(hypot(player.x-x,player.y-y)<=190&&depth(player.x,player.y)>.36)used.push(player)
+ else place(player,132,0,true)
  let ally=0,enemy=0
  for(const o of ships){
   const i=o.ally?++ally:enemy++
@@ -69,7 +71,7 @@ function deploy(port,ships,player){
 // foundation but cannot fire through the headland behind it.
 function clearShot(a,b){
  const d=hypot(a.x-b.x,a.y-b.y)
- const start=a.fort?23:2,end=d-(b.fort?23:2)
+ const start=a.building?45:a.fort?23:2,end=d-(b.building?45:b.fort?23:2)
  if(end<=start)return true
  const steps=Math.ceil((end-start)/2)
  for(let i=0;i<=steps;i++){
@@ -77,4 +79,35 @@ function clearShot(a,b){
   if(depth(a.x+(b.x-a.x)*s/d,a.y+(b.y-a.y)*s/d)<-.04)return false
  }
  return true
+}
+
+// Structural damage is saved per site. Repairs advance on the voyage clock.
+function waterfront(port,ports){
+ const [x,y]=ports[port]
+ return [-1,0,1].map((j,i)=>({
+  x:x+j*19,y:y-48+Math.abs(j)*8,name:['Dépôt','Capitainerie','Arsenal'][i],
+  building:true,hp:6,maxHp:6,burning:0
+ }))
+}
+function repairRecord(sites,now){
+ return {since:now,damage:sites.map(o=>1-max(0,o.hp)/o.maxHp)}
+}
+function restoration(record,index,now){
+ if(!record||!Number.isFinite(record.since))return 1
+ const loss=record.damage?.[index]
+ if(!Number.isFinite(loss)||loss<=0)return 1
+ const elapsed=max(0,now-record.since-10-index*8)
+ return min(1,1-min(1,loss)+elapsed/60)
+}
+function landingParty(start,dock){
+ return {x:start.x,y:start.y,end:dock,progress:0}
+}
+function advanceLanding(party,dt){
+ party.progress=min(1,party.progress+dt/7)
+ return party.progress===1
+}
+function troopPosition(party,i){
+ const u=party.progress,boat=min(1,u/.62),walk=max(0,(u-.62)/.38)
+ return [party.x+(party.end.x-party.x)*boat+(i%2?2:-2),
+  party.y+(party.end.y-party.y)*boat+floor(i/2)*3-38*walk,walk]
 }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const script=name=>readFileSync(new URL('../labs/havres/'+name+'.js',import.meta.url),'utf8')
 const world=new Function('window','document','localStorage','addEventListener','LabSession',
- script('voyages')+script('rades')+script('escadre')+script('sea').split('const fleet=fleetAtSea')[0]+
- ';return {trip,campaign,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
+ script('voyages')+script('rades')+script('escadre')+script('sea').split('const cruising=fleetAtSea')[0]+
+ ';return {trip,campaign:pending,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
 for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur la carte '+seed,()=>{
  const s={coin:15,level:2,seed,t:25,p:{x:2400,y:232},rig:'galleon',captured:[],owners:Array(13).fill(1),banner:0,renown:[0,0,0],sortie:3}
  const ui={},doc={getElementById:id=>ui[id]??={append(){},showModal(){this.open=true}},createElement:()=>({}),querySelector(){},addEventListener(){}}
@@ -37,5 +37,37 @@ for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur l
   assert.ok(fleet.battle.fx.some(f=>f.coastal),name)
   w.time(33.2);fleet.step(.01)
   assert.equal(gun.hp,gun.maxHp-4,name)
+  const depot=fleet.buildings[0]
+  Object.assign(w.p,{x:depot.x,y:depot.y+80})
+  for(let i=0;i<12&&fleet.battle.target!==depot;i++)ui.harpoon.onclick()
+  assert.equal(fleet.battle.target,depot)
+  ui.ammo.value='flame'
+  w.time(34);ui.salvo.onclick()
+  w.time(35.2);fleet.step(.01)
+  assert.ok(depot.burning>35.2&&depot.smoke>depot.burning,name)
+  assert.ok(depot.hp<depot.maxHp,name)
  }
+})
+
+const functions=new Function('const {min,max,floor}=Math;'+script('rades')+
+ ';return {repairRecord,restoration,landingParty,advanceLanding,troopPosition}')()
+test('Reconstruction · les chantiers reprennent après sauvegarde et terminent dans l’ordre',()=>{
+ const {repairRecord,restoration}=functions
+ const record=JSON.parse(JSON.stringify(repairRecord([{hp:-1,maxHp:5},{hp:0,maxHp:6},{hp:6,maxHp:6}],100)))
+ assert.equal(restoration(record,0,105),0)
+ assert.equal(restoration(record,0,140),.5)
+ assert.ok(restoration(record,1,140)<.5)
+ assert.equal(restoration(record,2,100),1)
+ assert.equal(restoration(record,1,180),1)
+ assert.equal(restoration(null,0,100),1)
+})
+test('Débarquement · la chaloupe accoste avant la progression à pied',()=>{
+ const {landingParty,advanceLanding,troopPosition}=functions
+ const party=landingParty({x:60,y:70},{x:20,y:10})
+ assert.equal(advanceLanding(party,3),false)
+ assert.equal(troopPosition(party,0)[2],0)
+ assert.equal(advanceLanding(party,2),false)
+ assert.ok(troopPosition(party,0)[1]<10)
+ assert.equal(advanceLanding(party,2.1),true)
+ assert.deepEqual(troopPosition(party,0),[18,-28,1])
 })
