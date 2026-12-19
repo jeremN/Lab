@@ -65,6 +65,7 @@ function customEditor(load){
   const landscape=window.littoral?.design(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const h=landscape?landscape.h:kind==='image'?(image?reliefImage(image,margin,relief):new Float32Array(N*N)):makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const board={margin,tint:input('tint').value,background:input('backdrop').value}
+  window.diorama?.sculpt(h,margin,kind)
   const items=input('trees').checked?(landscape?.items??beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step)):[]
   if(landscape?.spring)items.push(landscape.spring)
   const water=terrainMatter(h,kind,input('soil').value,items,seed,margin)

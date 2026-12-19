@@ -14,9 +14,59 @@ window.diorama=(()=>{
  const plan=$('#plan'),canvas=document.createElement('canvas')
  canvas.width=600;canvas.height=390
  const ctx=canvas.getContext('2d')
- let relief=true
+ let relief=true,active=null,lastKey,scheduled=false,margin=0
+ const strokes=[],brush=$('#landBrush'),undo=$('#undoLand')
+ plan.draggable=false
+ function controls(){
+  plan.style.touchAction=brush.value?'none':'auto'
+  plan.style.cursor=brush.value?'crosshair':''
+  undo.disabled=!strokes.length
+ }
+ brush.onchange=controls
+ undo.onclick=()=>{strokes.pop();update()}
+ function sculpt(h,m,kind){
+  const key=[kind,m,$('#seed').value].join('/')
+  if(lastKey!==key){strokes.length=0;active=null}
+  lastKey=key;margin=m
+  controls()
+  if(strokes.length)$('#shareSeed').hidden=true
+  for(const {level,points} of strokes)for(const [x,z] of points){
+   const r=level<0?6:11
+   for(let j=Math.max(m,z-r);j<=Math.min(N-1-m,z+r);j++)
+    for(let i=Math.max(0,x-r);i<=Math.min(N-1,x+r);i++){
+     const k=j*N+i,f=clamp(1.5-Math.hypot(i-x,j-z)*1.5/r,0,1)
+     const goal=level<0?Math.min(h[k],level):level===.62?Math.max(h[k],level):level
+     h[k]+=(goal-h[k])*f*f*(3-2*f)
+    }
+  }
+ }
+ function paint(e){
+  if(!active||active.id!==e.pointerId)return
+  const b=plan.getBoundingClientRect(),u=(e.clientX-b.left)/b.width,v=(e.clientY-b.top)/b.height
+  const a=u*600-300,c=v*390-200,det=2.35*1.23+1.12*.54
+  const x=Math.round(relief?80+(1.23*a+1.12*c)/det:u*(N-1))
+  const z=Math.round(relief?80+(2.35*c-.54*a)/det:margin+v*(N-1-margin*2))
+  if(x<0||x>=N||z<margin||z>=N-margin)return
+  const points=active.points,[i,j]=points.at(-1)||[x,z]
+  const distance=Math.hypot(x-i,z-j)
+  if(points.length&&distance<2)return
+  if(!points.length){if(strokes.length>=64)return;strokes.push(active)}
+  const steps=Math.max(1,Math.ceil(distance/3))
+  for(let n=1;n<=steps&&points.length<512;n++)points.push([Math.round(i+(x-i)*n/steps),Math.round(j+(z-j)*n/steps)])
+  if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;update()})}
+ }
+ plan.onpointerdown=e=>{
+  if(!brush.value||active||e.button!==0)return
+  plan.setPointerCapture(e.pointerId)
+  active={id:e.pointerId,level:Number(brush.value),points:[]}
+  paint(e)
+ }
+ plan.onpointermove=paint
+ plan.onlostpointercapture=e=>{if(active?.id===e.pointerId)active=null}
+ $('#importRow').addEventListener('change',()=>{strokes.length=0})
  function update(){ $('#editor').dispatchEvent(new Event('input')) }
  for(const button of $('#starts').children)button.onclick=()=>{
+  strokes.length=0
   starts[button.dataset.start].forEach((value,i)=>{
    const el=$('#'+fields[i])
    if(el.type==='checkbox')el.checked=value
@@ -69,5 +119,5 @@ window.diorama=(()=>{
   plan.src=canvas.toDataURL()
   return true
  }
- return {preview}
+ return {preview,sculpt}
 })()

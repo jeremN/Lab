@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../estran/three.min.js" fetchpriority="high">
-<title>Estran Next 5.2 · Atelier de sable</title>
+<title>Estran Next 5.3 · Atelier de sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script src="../session.js"></script>
 <script>const nextLab=true</script><style>
@@ -15,7 +15,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 #nativeView nav{position:absolute;top:max(env(safe-area-inset-top),12px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:4px;padding:5px 10px}
 #gpuState{font-size:12px}
 #nativeView button{min-width:36px}
-#starts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+#landTools{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}#landTools>*{min-height:40px;font-size:13px}#starts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
 #starts button,#projection{font-size:13px;min-height:36px;padding:5px 8px}
 #editor .plan{align-content:center;gap:6px}
 #editor .plan.relief #plan{box-shadow:none;width:100%;max-height:unset}
@@ -24,7 +24,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
 <canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.2</small></h1><span>Atelier du littoral</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.3</small></h1><span>Atelier du littoral</span></div>
  <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
@@ -187,6 +187,10 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <section id="editor" hidden>
   <div class="plan">
    <img id="plan" alt="Maquette du terrain">
+   <div id="landTools"><select aria-label="Modeler la maquette" id="landBrush">
+   <option value="">Observer</option><option value="-0.34">Creuser une rivière</option>
+   <option value="0.62">Former une dune</option><option value="0.12">Plage plate</option></select>
+   <button type="button" id="undoLand" disabled>Annuler</button></div>
    <button id="projection" type="button">Voir le plan</button>
   </div>
   <div id="parameters">

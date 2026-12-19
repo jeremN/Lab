@@ -1,3 +1,7 @@
+# Estran Next 5.3 · Dessiner sa plage
+
+Dans **Mes plages → Sur mesure**, choisis une rivière, une dune ou une plage plate sous la maquette. Glisse sur le relief ou le plan, puis utilise **Annuler** pour retirer le dernier trait. Le tracé se fait au niveau de la mer. Le plan donne la meilleure précision sur une pente. Crée la plage pour conserver ces modifications dans la partie. Le partage par graine est masqué après une retouche. Changer de départ, de format, de graine ou de forme réinitialise les traits.
+
 # Estran Next 5.2 · Visée tactile
 
 Active **Viser au-dessus du doigt** à côté de la grille pour décaler de 54 pixels le point de contact des outils de sculpture, des murs, des tours, des rivières et des douves. Le zoom à deux doigts et la molette prennent appui sur le relief visé dans l’éditeur principal.
