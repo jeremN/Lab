@@ -32,6 +32,7 @@ function voyage(s,isles){
  const log={seed,found:1|count(s.found,(1<<ports.length)-1),built:count(s.built,7),crew:count(s.crew,3),stock:count(s.stock,8),cargo:count(s.cargo,2),pin:valid(s.pin,0,ports.length-1,-1)}
  log.visits=Array.isArray(s.visits)?s.visits.filter(Number.isInteger).slice(0,200):[]
  log.lot=Number.isInteger(s.lot)?valid(s.lot,0,ports.length-1,-1):-1
+ log.bowKit=count(s.bowKit,2)
  log.fabric=count(s.fabric,3);log.timber=count(s.timber,2)
  log.plans=count(s.plans,15)|1
  log.plan=log.plans&1<<count(s.plan,3)?count(s.plan,3):0

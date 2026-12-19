@@ -177,17 +177,17 @@ $('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
 const blueprints=['Gréement d’origine','+2 points de coque · tirant +3,4 cm','Vitesse +15 % · coque −1','+2 caisses · vitesse −9 %']
 function quote(){
  const id=$('plan').selectedIndex,cost=trip.log.plans&1<<id?0:6
- $('effect').textContent=blueprints[id]
+ $('effect').textContent=blueprints[id]+[' · Proue légère',' · Choc +1, vitesse −6 %',' · Treuil +50 %, vitesse −3 %'][$('bowKit').selectedIndex]
  $('assemble').textContent=fleet.battle.target?'Combat en cours':p.load>level+rigs[rig].capacity+(id===3?2:0)?'Livre le surplus':cost?'Construire · 6 écus':'Installer'
  $('assemble').disabled=!!fleet.battle.target||coin<cost||p.load>level+rigs[rig].capacity+(id===3?2:0)
  return cost
 }
-$('plan').onchange=quote
+$('bowKit').onchange=$('plan').onchange=quote
 $('assemble').onclick=()=>{
  const cost=quote()
  if($('assemble').disabled)return
  coin-=cost
- for(const key of ['fabric','timber','plan'])trip.log[key]=$(key).selectedIndex
+ for(const key of ['fabric','timber','plan','bowKit'])trip.log[key]=$(key).selectedIndex
  trip.log.plans|=1<<trip.log.plan
  save();balance();quote();$('port').close();report('Navire équipé · '+blueprints[trip.log.plan])
 }
@@ -195,7 +195,7 @@ function balance(){
  $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Tirant '+round(draft()*100)+' cm · Capacité '+capacity()+' caisses'
 }
 $('quay').onclick=()=>{
- for(const key of ['fabric','timber','plan'])$(key).selectedIndex=trip.log[key]
+ for(const key of ['fabric','timber','plan','bowKit'])$(key).selectedIndex=trip.log[key]
  $('boat').disabled=!!fleet.battle.target
  quote()
  fleet.admiralty()
@@ -240,13 +240,14 @@ function simulate(dt){
  // Automatic tacking keeps a reduced sail manoeuvrable against headwinds.
  if($('autoTrim').checked)efficiency=max(efficiency,.72*min(1,force+.23))
  efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)*(1-.42*fleet.battle.flood)
+ efficiency*=trip.log.bowKit===1?.94:trip.log.bowKit===2?.97:1
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
  const cruising=rigs[rig].speed*efficiency*(full?1:.48)
  // Ease off on the final approach to a tap, especially with a fast following wind.
  const drive=!steering?0:helm||x||y?cruising:min(cruising,1.3*hypot(...steering))
- const mass=1+p.load*.07+(rig==='galleon'?.28:0)
+ const mass=1+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
  const slip=.11*force*p.v*sin(apparent)*(full?1:.52)

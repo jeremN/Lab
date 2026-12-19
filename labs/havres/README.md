@@ -1,3 +1,7 @@
+# Havres 5.2 · Équipements de proue
+
+Dans **Mon port → Chantier naval**, choisis une proue puis installe le plan. L’éperon ajoute un dégât au choc et réduit la vitesse de 6 %. Le treuil double rembobine la chaîne 50 % plus vite et réduit la vitesse de 3 %. Les équipements modifient l’inertie, apparaissent sur la coque 3D et sont conservés dans la sauvegarde. Les anciennes parties démarrent avec l’étrave légère.
+
 # Havres 5.1 · Le harpon
 
 Dans [Le Grand Large](index.html#large), coche **Mon port → Équipages ennemis**. Pendant une rencontre, **Harpon** accroche le navire adverse à 78 m ou moins, avec une ligne de tir dégagée. Le treuil raccourcit la chaîne jusqu’à 23 m. La coque et la cargaison influencent la traction. Vire pendant la manœuvre puis **Larguer** pour conserver un instant ta dérive. La chaîne passe au rouge à 70 % et casse à 100 % ou si une terre coupe sa trajectoire.

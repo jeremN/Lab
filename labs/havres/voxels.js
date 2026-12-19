@@ -30,6 +30,18 @@ function createArchipelago(canvas){
  }
  const dark=0x472532,wood=0x975031,oak=0xd28844,brass=0xffb636,cream=0xffedb5,red=0xb92927
  const hull=new T.Group();scene.add(hull)
+ const ram=build(hull,b=>{
+  for(let i=0;i<6;i++)b(i%2?brass:0xbd7331,18+i,1.4,0,1.1,2.4-i*.32,3.8-i*.61)
+  for(const s of [-1,1])b(brass,16,2,s*2.15,5,.55,.49,0,s*.48)
+ })
+ const winch=build(hull,b=>{
+  b(dark,14,5,0,4,.9,5)
+  for(const s of [-1,1]){
+   b(brass,14,6.1,s*1.52,2.1,2.1,1.65)
+   for(let i=-1;i<=1;i++)b(wood,14,6.1,s*1.52+i*.48,2.3,2.3,.28)
+   b(dark,16.7,5.6,s*1.35,4,.37,.45)
+  }
+ })
  const planks=build(hull,b=>{
   for(let i=-16;i<=18;i++){
    const r=round(min(6,7.5-Math.abs(i)*.146,(20-i)*.54))
@@ -556,6 +568,7 @@ function createArchipelago(canvas){
    walker.position.set(x,riverBed(x,z,h*6.5+rise*(10+4*cos(x*.17)+3*sin(z*.13))),z)
    walker.rotation.y=-p.a
   }
+  ram.visible=trip.log.bowKit===1;winch.visible=trip.log.bowKit===2
   cabin.visible=rig==='galleon'
   masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'

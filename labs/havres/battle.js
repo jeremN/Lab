@@ -52,7 +52,7 @@ function seaBattle(ships,safe,log,escorts=[]){
    const d=distance(link)||.001,ux=(link.x-p.x)/d,uy=(link.y-p.y)/d
    const mass=({sloop:1,brig:1.6,galleon:2.7})[rig]+p.load*.15
    const other=link===target?[1,1.65,2.7][link.kind]:.48
-   length=max(link===target?23:12,length-dt*13)
+   length=max(link===target?23:12,length-dt*(log.bowKit===2?19.5:13))
    const stretch=max(0,d-length)
    tension=min(1,stretch/21)
    if(tension>=1||!visible(link)){release();report('Chaîne rompue')}
@@ -63,7 +63,7 @@ function seaBattle(ships,safe,log,escorts=[]){
     drift(link,-ux*haul,-uy*haul)
     hook.textContent='Larguer '+round(tension*100)+' %'
     if(link===target&&d<25&&p.v*(cos(p.a)*ux+sin(p.a)*uy)>18&&t>=ramAt){
-     ramAt=t+3;p.v*=.27;rival-=mass>other?2:1
+     ramAt=t+3;p.v*=.27;rival-=(mass>other?2:1)+(log.bowKit===1?1:0)
      burst(p,target);report('Éperonnage')
      if(rival<=0)finish(true)
     }
