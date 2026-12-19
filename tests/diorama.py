@@ -44,5 +44,12 @@ with sync_playwright() as p:
     t.click('#createBoard')
     assert E("board.diorama && board.margin===20 && sea.eastOnly")
     assert E("height(3,0)>0 && height(4,0)<0")
+    E("tick(1400);cameraView()")
+    assert E("""()=>{
+      const a=beachAnchor(175,395)
+      zoom(.82);anchorBeach(a,175,395)
+      const pixel=a.point.clone().project(camera)
+      return Math.hypot((pixel.x+1)*innerWidth/2-175,(1-pixel.y)*innerHeight/2-395)<1
+    }""")
     assert not errors,errors
     browser.close()

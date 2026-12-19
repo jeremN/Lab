@@ -1,3 +1,7 @@
+# Estran Next 5.2 · Visée tactile
+
+Active **Viser au-dessus du doigt** à côté de la grille pour décaler de 54 pixels le point de contact des outils de sculpture, des murs, des tours, des rivières et des douves. Le zoom à deux doigts et la molette prennent appui sur le relief visé dans l’éditeur principal.
+
 # Estran Next 5.1 · Dioramas
 
 Dans **Mes plages → Sur mesure**, choisis un départ et ajuste le terrain. Le bouton sous la maquette bascule en plan. Sur la plage latérale, la mer entre par la droite. Règle la part de sable, les courbes et le relief avant de créer ou partager.

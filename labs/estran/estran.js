@@ -1177,7 +1177,36 @@ function gesture(){
  return b?{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,twist:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX),d:Math.max(1,hypot(a.clientX-b.clientX,a.clientY-b.clientY))}:{x:a.clientX,y:a.clientY,d:0}
 }
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
+// Anchor the zoom to a horizontal plane through the terrain under the fingers.
+// Only raycast the terrain at the start of the pinch.
+function beachAnchor(x,y){
+ pointer.set(x/innerWidth*2-1,1-y/innerHeight*2)
+ ray.setFromCamera(pointer,camera)
+ const p=ray.intersectObject(ground)[0]?.point
+ if(!p)return
+ return {point:p,plane:new T.Plane(new T.Vector3(0,1,0),-p.y)}
+}
+function anchorBeach(anchor,x,y){
+ if(!anchor)return
+ pointer.set(x/innerWidth*2-1,1-y/innerHeight*2)
+ ray.setFromCamera(pointer,camera)
+ const p=ray.ray.intersectPlane(anchor.plane,new T.Vector3())
+ if(!p)return
+ const maxZ=board?8-board.margin*step:7
+ centerX=clamp(centerX+anchor.point.x-p.x,-8,8)
+ centerZ=clamp(centerZ+anchor.point.z-p.z,-maxZ,maxZ)
+ cameraView()
+}
+function aimBeach(e){
+ if(!action?.offset)return e
+ return {clientX:e.clientX,clientY:e.clientY-action.offset}
+}
+canvas.onwheel=e=>{
+ e.preventDefault()
+ if(action)return
+ const anchor=window.cameraNext&&!shoreView&&beachAnchor(e.clientX,e.clientY)
+ zoom(Math.exp(.001*e.deltaY));anchorBeach(anchor,e.clientX,e.clientY)
+}
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  document.body.classList.add("working")
@@ -1185,10 +1214,14 @@ canvas.onpointerdown=e=>{
  if(pointers.size>1||e.button!==0||e.shiftKey||tool==='orbit'){
   if(action?.changed)restore(action.before)
   const pan=!shoreView&&(window.cameraNext&&pointers.size===2||e.shiftKey||e.button===1||(tool==='orbit'&&$('#movement').value==='pan'))
-  action={camera:gesture(),pan};hidePreview();return
+  const g=gesture()
+  action={camera:g,pan,anchor:pan&&window.cameraNext&&beachAnchor(g.x,g.y)}
+  hidePreview();return
  }
- const p=hit(e)
- action={start:p,before:snapshot()}
+ const offset=e.pointerType==='touch'&&$('#offsetBrush')?.checked&&
+  ['dig','smooth','rake','tamp','terrace','add','wall','curve','ditch','river','tower'].includes(tool)?54:0
+ const p=hit(offset?{clientX:e.clientX,clientY:e.clientY-offset}:e)
+ action={start:p,before:snapshot(),offset}
  if(tool==='stairs'&&!freehand()&&['stairs','flight'].includes($('#pathStyle').value)){
   action.turn=startStairTurn(e)
   if(action.turn){hidePreview();return}
@@ -1210,6 +1243,11 @@ canvas.onpointermove=e=>{
    const angle=g.twist-a.twist
    if(Math.min(a.d,g.d)>28)yaw+=Math.atan2(sin(angle),cos(angle))
   }
+  if(action.anchor){
+   zoom(a.d&&g.d?a.d/g.d:1)
+   anchorBeach(action.anchor,g.x,g.y)
+   action.camera=g;return
+  }
   if(action.pan){
    const f=distance*Math.max(1,(board?.diorama?1.09:.98)/camera.aspect)*.65/innerHeight
    const dx=(g.x-a.x)*f,dz=(g.y-a.y)*f/sin(pitch),maxZ=board?8-board.margin*step:7
@@ -1222,7 +1260,7 @@ canvas.onpointermove=e=>{
   }
   zoom(a.d&&g.d?a.d/g.d:1);action.camera=g;return
  }
- const p=hit(e)
+ const p=hit(aimBeach(e))
  if(p&&action?.changed&&hypot(p.x-action.last.x,p.z-action.last.z)>.008)sculpt(p)
  preview(p)
 }
@@ -1231,7 +1269,12 @@ function end(e){
  if(!pointers.size)document.body.classList.remove("working")
  if(!action)return
  const a=action
- if(a.camera&&pointers.size){action.camera=gesture();return}
+ if(a.camera&&pointers.size){
+  const g=gesture()
+  action.camera=g
+  if(action.pan&&window.cameraNext)action.anchor=beachAnchor(g.x,g.y)
+  return
+ }
  if(a.turn){
   if(e.type==='pointercancel'){
    if(a.changed)restore(a.before)
@@ -1242,7 +1285,7 @@ function end(e){
   action=null;hidePreview();return
  }
  if(!a.camera){
-  const p=hit(e)
+  const p=hit(aimBeach(e))
   if(e.type==='pointercancel'){
    if(a.changed)restore(a.before)
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
