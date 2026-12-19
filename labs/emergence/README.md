@@ -1,3 +1,11 @@
+# Émergence 3.4 · Les peuples du globe
+
+Dans [Reconstruction](monde.html?continent&reprise), ouvre 🌍 et choisis **Peuples**. Touche une cité ou sélectionne son nom. Les réserves faibles apparaissent en orange et les routes montrent les livraisons de la dernière saison. Les totaux de fret et de migrations sont cumulés.
+
+À chaque saison, même globe fermé, les cités cultivent selon leur climat, leur eau et la fertilité du sol. Les récoltes, la consommation, les migrations et les échanges influencent leur croissance. Les cités prospères peuvent fonder des colonies, dans la limite de 120 implantations. Le Val et les trois villages voisins conservent leur simulation détaillée. Les autres cités sont simulées par population et stocks agrégés.
+
+**Échanger les surplus du Val** active une liaison avec la cité la plus proche à portée. Les livraisons utilisent le fret restant après les échanges locaux. **Appliquer au Val** change le climat de référence et le voisinage commercial.
+
 # Émergence 3.3 · Le climat du Val
 
 Dans [Reconstruction](monde.html?continent&reprise), ouvre le globe 🌍. Glisse pour le tourner et touche une terre. Les trois couches affichent biomes, températures et précipitations. **Saison suivante** fait progresser le monde entier. **Appliquer au Val** change la région climatique de référence en conservant les villes, leur historique et le relief.

@@ -35,3 +35,19 @@ test('Escadres · la bataille peut se terminer sans intervention sur les points 
  }
  assert.match(ui.resultLine.textContent,/Victoire/)
 })
+test('Campagne · la prise est unique et la retraite préserve les possessions',()=>{
+ const ctx={}
+ vm.runInNewContext(code,ctx)
+ const s={owners:[0,1,1,2],renown:[2,0,0],sortie:3,banner:0,coin:3,wins:4,p:{x:1,y:2}}
+ const victory=ctx.campaignResult(s,true)
+ assert.equal(victory.coin,21)
+ assert.equal(victory.owners[3],0)
+ assert.equal(victory.renown[0],7)
+ assert.equal(victory.wins,5)
+ assert.equal(ctx.campaignResult(victory,true),null)
+ const loss=ctx.campaignResult(s,false)
+ assert.equal(loss.coin,0)
+ assert.equal(loss.owners[3],2)
+ assert.deepEqual(loss.p,s.p)
+ assert.equal(loss.wins,4)
+})

@@ -1,4 +1,4 @@
-import {circulate} from './planet.js'
+import {circulate,globalSeason} from './planet.js'
 import {runoff} from './recovery.js'
 import "./harvest.js"
 import {settle,waters,societies} from './nations.js'
@@ -211,5 +211,6 @@ export function advance(w){
  if(w.towns)waters(w,W,H)
  ecology(w);village(w,q)
  if(w.towns)societies(w,W)
+ if(w.recovery)globalSeason(w)
  census(w)
 }

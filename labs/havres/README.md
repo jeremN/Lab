@@ -1,3 +1,9 @@
+# Havres 5.5 · La campagne des pavillons
+
+Dans [Le Grand Large](index.html#large), ouvre **Mon port → Campagne · bataille d’escadres**, choisis un port rival, puis **Engager la flotte**. Le navire, les équipements, le pavillon et les prises en escorte viennent de ta partie. Les prises renforcent les navires alliés. Le combat se déroule sur la même voie maritime pour chaque objectif.
+
+La victoire donne le contrôle du port, cinq points de renom et la prime affichée. La défaite ou la retraite coûte au plus cinq écus. Tu retrouves ensuite ton navire à sa position de départ avec sa cargaison. Recharger en cours de bataille reprend l’engagement depuis son début. Le résultat est enregistré dès la fin du combat. [L’entraînement](index.html#escadre) reste indépendant.
+
 # Havres 5.4 · La ligne de bataille
 
 Dans **Mon port**, choisis [Bataille d’escadres](index.html#escadre). Le galion et cinq alliés affrontent six adversaires autonomes. Choisis le feu libre, le tir concentré ou la protection de l’amiral. **Cible ↻** change l’adversaire marqué en orange. Présente ton flanc pour doubler les dégâts des boulets. Les chaînes ralentissent, la mitraille retarde la riposte et les incendiaires brûlent la coque. **Pause** permet de reprendre, de rejouer ou de revenir au Grand Large.

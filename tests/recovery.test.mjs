@@ -57,3 +57,28 @@ test('Climat planétaire · la circulation conserve la plage de valeurs et dépe
  assert.ok(g.rain.every(v=>v>=0&&v<=100))
  assert.ok(new Set(g.rain).size>30)
 })
+import {globalSeason} from '../labs/emergence/planet.js'
+test('Peuples · agriculture, migrations et échanges persistent après reprise',()=>{
+ const w=initialize(create())
+ for(let i=0;i<32;i++)advance(w)
+ const g=w.globe
+ assert.ok(g.cities.length>20&&g.traded>0&&g.migrants>0)
+ const resumed=JSON.parse(JSON.stringify(w))
+ for(let i=0;i<8;i++){advance(resumed);advance(w)}
+ assert.deepEqual(resumed.globe,w.globe)
+})
+test('Fret du Val · transfert limité par la route et activé sur demande',()=>{
+ const w=initialize(create())
+ advance(w)
+ const g=w.globe,v=w.towns[0]
+ g.site=g.cities[0].k
+ for(const c of g.cities)c.grain=300
+ v.food=w.food=0;v.grid.remaining=2
+ globalSeason(w)
+ assert.equal(v.food,0)
+ g.exchange=true
+ globalSeason(w)
+ assert.equal(v.food,2)
+ assert.equal(w.food,2)
+ assert.equal(v.grid.remaining,0)
+})

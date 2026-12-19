@@ -1,5 +1,6 @@
+import {pedestrian} from './marche.js'
 // One batched mesh for the station shell and one for the luminous strips.
-export async function interior(canvas,room){
+export async function interior(canvas,room,notify){
  if(!window.THREE)await new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.onload=resolve;script.onerror=reject;script.src='../clairiere/three.min.js'
@@ -100,7 +101,9 @@ export async function interior(canvas,room){
   scene.add(mesh);return mesh
  })
  let yaw=0,pitch=0,drag,frame,disposed=false
+ const locator=canvas.parentElement.querySelector('#locator path:last-child')
  function render(){
+  locator.setAttribute('transform','translate('+camera.position.x+' '+camera.position.z+') rotate('+(-yaw*180/Math.PI)+')')
   camera.rotation.set(pitch,yaw,0,'YXZ')
   lamp.position.copy(camera.position)
   renderer.render(scene,camera)
@@ -128,15 +131,17 @@ export async function interior(canvas,room){
   }
   glide(start)
  }
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]}
  canvas.onpointermove=e=>{
-  if(!drag)return
+  if(drag?.[4]!==e.pointerId)return
   yaw=drag[2]-(e.clientX-drag[0])*.009;pitch=Math.max(-1,Math.min(1,drag[3]-(e.clientY-drag[1])*.007))
   render()
  }
  canvas.onlostpointercapture=()=>drag=null
+ const walking=pedestrian(canvas,camera,delta=>yaw+=delta,render,notify)
  move(room,true)
- return {move,dispose(){
+ return {move,free(on){cancelAnimationFrame(frame);walking.set(on)},dispose(){
+  walking.dispose()
   disposed=true;cancelAnimationFrame(frame)
   batches.forEach(b=>b.dispose());materials.forEach(m=>m.dispose());geometry.dispose();renderer.dispose();renderer.forceContextLoss()
  }}

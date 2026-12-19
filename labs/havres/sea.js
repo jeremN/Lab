@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-const lineBattle=window.location?.hash==='#escadre',ocean=lineBattle||window.location?.hash==='#large'
+let lineBattle=window.location?.hash==='#escadre'
+const ocean=lineBattle||window.location?.hash==='#large'
 let ashore=null
 const {sin,cos,hypot,floor,max,min,round}=Math,W=ocean?3456:2160,H=ocean?1344:800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
 const p={x:164,y:213,a:.64,v:0,load:0},home=[111,202],crates=[[210,176],[342,185],[237,283],[387,280],[461,129],[654,271],[778,154],[953,330],[184,527],[550,608],[834,660],[1027,609]].map(([x,y])=>({x,y}))
@@ -24,8 +25,8 @@ try{
 function save(){
  if(lineBattle)return
  const raw=JSON.stringify({coin,level,rig,p:ashore||p,crates,t,full,delivery,...trip.log})
- if(window.LabSession)LabSession.write(saveKey,raw)
- else try{localStorage.setItem(saveKey,raw)}catch{}
+ if(window.LabSession)return LabSession.write(saveKey,raw)
+ else try{localStorage.setItem(saveKey,raw);return true}catch{return false}
 }
 const isles=[[46,188,47,80],[310,57,79,41],[501,338,95,52],[72,380,86,52],[570,36,49,74]]
 if(excursion&&!snapshot.p){
@@ -39,9 +40,15 @@ if(ocean){
   snapshot={full:false,t:3,crew:3,captured:[0,1],p:{x:2400,y:232,a:1.55,load:0,v:0}}
  }
 }
+const campaign=ocean&&!lineBattle&&Number.isInteger(snapshot.sortie)&&snapshot.sortie>=3&&snapshot.sortie<13&&
+ snapshot.owners?.length===13&&snapshot.renown?.length===3&&snapshot.owners[snapshot.sortie]!==snapshot.banner?snapshot:null
+if(campaign)lineBattle=true
 if(lineBattle){
  snapshot={seed:8267,full:true,t:3,raids:true,p:{x:2828,y:180,a:.01,v:0,load:0}}
- rig='galleon';level=1;coin=0
+ if(campaign){
+  for(const key of ['fabric','timber','plan','plans','bowKit','crew'])snapshot[key]=campaign[key]
+ }else rig='galleon'
+ level=1;coin=0
 }
 const trip=voyage(snapshot,isles)
 let filming=false,grounded=false,shoalPin=false
@@ -97,7 +104,12 @@ function clearance(x,y){
 }
 const fleet=fleetAtSea(snapshot)
 if(lineBattle){
- Object.assign(fleet,squadron())
+ Object.assign(fleet,squadron(campaign))
+ if(campaign){
+  $('replayLine').hidden=true
+  $('returnLine').textContent='Battre en retraite'
+  $('returnLine').onclick=()=>fleet.settle(false)
+ }
  $('quay').textContent='Pause'
  $('chart').hidden=true
 }
@@ -212,7 +224,7 @@ $('quay').onclick=()=>{
  for(const key of ['fabric','timber','plan','bowKit'])$(key).selectedIndex=trip.log[key]
  $('boat').disabled=!!fleet.battle.target
  quote()
- fleet.admiralty()
+ fleet.admiralty();campaignPanel()
  if(ocean)market()
  balance()
  $('build').textContent=level===5?'Port achevé':'Agrandir · '+level*4+' écus'
@@ -316,7 +328,7 @@ function simulate(dt){
  }
  if(p.v>4&&(!trail.length||t-trail.at(-1).t>.06))for(const s of [-1,1])trail.push({x:p.x-12*rigs[rig].length*cos(p.a),y:p.y-12*rigs[rig].length*sin(p.a),a:p.a+s*1.85,t,v:p.v})
  trail=trail.filter(q=>t-q.t<6)
- $('stock').textContent=lineBattle?'Escadres':p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
+ $('stock').textContent=lineBattle?(campaign?trip.names[campaign.sortie]:'Escadres'):p.load+'/'+capacity()+[' caisses',' sel',' salaisons'][trip.log.cargo]+' · '+coin+' écus'
  const inGate=Math.abs(p.x-1420)<68&&Math.abs(p.y-335)<115
  $('guide').textContent=grounded?'Échoué · Attends le flot ou dégage la coque':t<until?message:warning?warning:inGate?'Passe · '+(draft()>.303?'Contourne les îles':draft()>tide()+.143?'Attends la marée':'Chenal ouvert')+' · '+round(100*clearance(p.x,p.y))+' cm sous la quille':storm>.26?'Grain · Réduis la voile':trip.log.cargo===1?'Sel → Alizés':trip.log.cargo===2?'Salaisons → Crique':trip.log.pin>=0?'Cap sur '+trip.names[trip.log.pin]:!goal&&!x&&!y?'Touche pour viser · Maintiens pour barrer':(d<.22?'Petits fonds':cos(t*.19)>0?'Marée montante':'Marée descendante')+' · '+(p.load?delivery?'Rejoins la Crique':'Rejoins le quai':'Cherche une caisse dorée')
 }

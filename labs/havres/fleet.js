@@ -59,7 +59,7 @@ function fleetAtSea(s){
   $('siege').disabled=!log.raids||!!battle.target||i<0||log.owners[i]===log.banner
   $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':'Prendre '+trip.names[i]
  }
- $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();if(ocean)market();save()}
+ $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();campaignPanel();if(ocean)market();save()}
  $('orders').onchange=e=>{log.anchor=!!e.target.selectedIndex;save()}
  $('siege').onclick=()=>{
   const i=nearPort()

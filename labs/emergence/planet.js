@@ -1,3 +1,4 @@
+import {populate,develop} from './peuples.js'
 const {sin,cos,PI,round,floor,max,min}=Math
 const W=96,H=48,N=W*H
 const clip=x=>max(0,min(1,x))
@@ -19,6 +20,7 @@ export function planet(w){
   const site=h.findIndex((v,i)=>v>0&&v<.35&&floor(i/W)>11&&floor(i/W)<17)
   w.globe={site:site<0?h.findIndex(v=>v>0):site,vapor:Array(N).fill(55),rain:Array.from(h,(v,i)=>round(43-21*v+14*sin(PI*floor(i/W)/H)*cos((i%W)*8*PI/W+sin(i/W*.54))))}
  }
+ populate(w.globe,h)
  return w.globe
 }
 function temperature(w,i){
@@ -45,12 +47,27 @@ export function circulate(w){
  const k=g.site
  return (g.rain[k]-45)*.004+(14-temperature(w,k))*.003
 }
+export function globalSeason(w){develop(w,relief(w),temperature)}
 export function openPlanet(w,save,step){
  const g=planet(w),h=relief(w),dialog=document.querySelector('#planet')
  const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d')
  const field=dialog.querySelector('select'),apply=dialog.querySelector('[data-apply]')
  let chosen=g.site,lon=(chosen%W)*2*PI/W,lat=((floor(chosen/W)+.5)/H-.5)*PI
  const size=canvas.width,r=size/2-5,frame=ctx.createImageData(size,size),ids=new Int16Array(size*size)
+ const city=dialog.querySelector('#worldCity'),trade=dialog.querySelector('#worldTrade')
+ trade.checked=!!g.exchange
+ trade.onchange=()=>{g.exchange=trade.checked;save()}
+ function focus(k){
+  chosen=k;lon=(k%W)*2*PI/W;lat=((floor(k/W)+.5)/H-.5)*PI
+  draw()
+ }
+ city.onchange=()=>focus(Number(city.value))
+ function project(k){
+  const a=lonOf(k)-lon,b=((floor(k/W)+.5)/H-.5)*PI
+  if(cos(a)*cos(b)*cos(lat)+sin(b)*sin(lat)<0)return null
+  return [size/2+r*sin(a)*cos(b),size/2+r*(sin(b)*cos(lat)-cos(b)*cos(a)*sin(lat))]
+ }
+ function lonOf(k){return (k%W)*2*PI/W}
  const colors=[0x123c61,0x297596,0x5ca7ac,0xe3d39a,0x96b875,0x367758,0x867969,0xeaf6ee]
  function draw(){
   const data=frame.data
@@ -83,6 +100,20 @@ export function openPlanet(w,save,step){
    data[4*n+3]=255
   }
   ctx.putImageData(frame,0,0)
+  if(field.selectedIndex===3){
+   ctx.lineWidth=1.6;ctx.strokeStyle='#ffe2a3'
+   for(const [a,b] of g.routes||[]){
+    const u=project(a),v=project(b)
+    if(u&&v){ctx.beginPath();ctx.moveTo(...u);ctx.lineTo(...v);ctx.stroke()}
+   }
+   for(const c of g.cities){
+    const xy=project(c.k)
+    if(!xy)continue
+    ctx.beginPath();ctx.arc(...xy,3+Math.sqrt(c.pop)*.74,0,PI*2)
+    ctx.fillStyle=!c.pop?'#766957':c.grain<c.pop?'#ef7349':'#fff3c7';ctx.fill()
+    ctx.strokeStyle='#393022';ctx.stroke()
+   }
+  }
   for(const k of new Set([g.site,chosen])){
    const a=(k%W)*2*PI/W-lon,b=((floor(k/W)+.5)/H-.5)*PI
    if(cos(a)*cos(b)*cos(lat)+sin(b)*sin(lat)<0)continue
@@ -91,6 +122,14 @@ export function openPlanet(w,save,step){
   }
   dialog.querySelector('p').textContent=(chosen===g.site?'Bassin actif':h[chosen]>0?'Continent':'Océan')+' · '+round(temperature(w,chosen))+' °C · Pluie '+g.rain[chosen]+' mm · '+round(h[chosen]*3200)+' m'
   dialog.querySelector('[data-next]').textContent='Saison suivante · G'+w.turn
+  if(city.options.length!==g.cities.length+1){
+   city.replaceChildren(new Option('Bassin du Val',g.site),...g.cities.map(c=>new Option(c.name,c.k)))
+  }
+  const town=g.cities.find(c=>c.k===chosen)
+  city.value=town?chosen:chosen===g.site?g.site:''
+  const total=g.cities.reduce((n,c)=>n+c.pop,0)+w.towns.reduce((n,c)=>n+c.people,0)
+  dialog.querySelector('#worldCensus').textContent=total+' habitants · '+g.migrants+' migrants · '+g.traded+' sacs échangés'
+  dialog.querySelector('#production').textContent=town?town.name+' · '+town.pop+' habitants · '+town.harvest+' récoltés · '+town.grain+' en réserve · Technique '+town.skill+'/5':'Val · Solde du fret '+(g.balance||0)+' sacs'
   apply.disabled=chosen===g.site||h[chosen]<=0
  }
  let drag=null,scheduled=false
@@ -109,12 +148,26 @@ export function openPlanet(w,save,step){
   if(!drag)return
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
    const b=canvas.getBoundingClientRect(),k=ids[floor((e.clientX-b.x)*size/b.width)+size*floor((e.clientY-b.y)*size/b.height)]
-   if(k>=0)chosen=k
+   if(k>=0){
+    chosen=k
+    if(field.selectedIndex===3){
+     const x=(e.clientX-b.x)*size/b.width,y=(e.clientY-b.y)*size/b.height
+     let best=16
+     for(const c of g.cities){
+      const xy=project(c.k)
+      if(!xy)continue
+      const d=Math.hypot(x-xy[0],y-xy[1])
+      if(d<best){best=d;chosen=c.k}
+     }
+    }
+   }
   }
   drag=null;draw()
  }
  dialog.querySelector('[data-next]').onclick=()=>{step();draw()}
  field.onchange=draw
  apply.onclick=()=>{g.site=chosen;save();dialog.close()}
+ field.selectedIndex=3
+ city.replaceChildren()
  dialog.showModal();draw()
 }

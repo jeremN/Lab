@@ -1,3 +1,9 @@
+# Sillage 15.4 · Marche libre
+
+Dans [Exploration](index.html#escale), accoste à la station. Ouvre la carte stellaire puis **Visiter le pont de service → Visite 3D → Marche libre**. Avance avec le joystick et glisse sur la vue pour regarder autour de toi. Sur clavier, utilise ZQSD ou WASD et les flèches. Le triangle de la mini-carte indique ta position et ton orientation.
+
+Les portes latérales de la coursive relient le sas, l’atelier, les radiateurs et la cale sèche. Les services deviennent disponibles à l’entrée dans une salle. **Guidage** réactive les trajets automatiques. Si tu es dans la coursive, le guidage te ramène au sas.
+
 # Sillage 15.3 · À bord de la station
 
 Après amarrage, ouvre la carte stellaire puis **Visiter le pont de service → Visite 3D**. Choisis le sas, les radiateurs, l’atelier ou la cale sèche. La caméra suit la coursive entre les compartiments. Glisse pour regarder autour de toi. Les actions utilisent les mêmes stocks que le plan du pont. Le plan reste disponible si WebGL est indisponible. Le réglage système de réduction des animations rend les transitions instantanées.

@@ -17,9 +17,11 @@
 </section>
 <section id="stock" aria-label="Ressources"></section>
 <dialog id="planet"><form method="dialog"><button>Retour au Val</button></form>
-<select aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option></select>
+<select aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option></select>
+<div id="worldCensus"></div><select id="worldCity" aria-label="Centrer sur une cité"></select>
 <canvas width="420" height="420" aria-label="Globe interactif"></canvas><p></p>
-<small>Glisse pour tourner le globe. Touche une terre pour utiliser son climat au Val dès la prochaine saison. Le relief et les villes sont conservés.</small>
+<div id="production"></div><label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val avec la cité voisine</label>
+<small>En orange, les cités à court de réserves. Les traits suivent le fret de la saison. Glisse pour tourner le globe. Touche une terre pour utiliser son climat au Val dès la prochaine saison. Le relief et les villes sont conservés.</small>
 <button data-next></button><button data-apply>Appliquer au Val</button></dialog>
 <div id="camera">
  <button id="globe" aria-label="Planète" hidden>🌍</button>

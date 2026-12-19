@@ -168,3 +168,16 @@ test('Pont de service · stocks, plafond et paiement',()=>{
  assert.equal(refit(plan,player,2),false)
  assert.deepEqual(h.stock,[0,0,1]);assert.equal(h.cash,32)
 })
+import {walk,accessible} from '../labs/sillage/marche.js'
+test('Pont · les cloisons bloquent la marche, les sas restent franchissables',()=>{
+ const p={x:4,z:5}
+ const go=(x,z,n)=>{let room;while(n--)room=walk(p,0,x,z,1/60);return room}
+ assert.equal(go(0,1,150),3)
+ assert.ok(p.z>2)
+ go(0,-1,42)
+ assert.equal(go(-1,0,66),-1)
+ assert.equal(go(0,1,164),-1)
+ assert.equal(go(-1,0,66),0)
+ assert.ok(accessible(p.x,p.z))
+ assert.equal(go(1,0,130),1)
+})

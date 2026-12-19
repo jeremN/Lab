@@ -238,3 +238,9 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #deck button{margin:3px;min-height:44px}
 #deck [aria-pressed=true]{background:#356784}
 #insideDeck{position:static;width:100%;height:auto;max-height:42dvh;aspect-ratio:740/480;border-radius:12px;touch-action:none;cursor:grab}
+#walkView{position:relative;pointer-events:auto;inset:auto;width:100%;height:auto;margin:0;padding:0;background:none;border:0}
+#walkPad{position:absolute;bottom:6px;left:8px;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;touch-action:none;padding:0;background:#0b152a99;border:1px solid #91dcec88}
+#walkPad i{width:30px;height:30px;pointer-events:none;border-radius:100%;background:#c2f2ffe0;box-shadow:0 2px 6px #0008}
+#walkPad[hidden],#walkView[hidden]{display:none}
+
+#deck #locator{position:absolute;top:6px;right:6px;width:78px;height:78px;border:1px solid #8cc6da77;background:#061221c9;border-radius:12px;pointer-events:none}

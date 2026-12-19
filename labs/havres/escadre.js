@@ -1,15 +1,18 @@
 'use strict'
 // An isolated action on the northern trade lane. No campaign inventory.
-function squadron(){
+function squadron(campaign=null){
  const ships=[],fx=[],centre=2880
  const names=['Aube','Noroît','Alizé','Sterne','Orage','Mistral']
  for(const side of [-1,1])for(let i=side<0?1:0;i<6;i++){
-  const kind=[2,1,1,0,0,2][i]
-  ships.push({ally:side<0,kind,flag:side<0?0:2,base:side>0?[centre,180]:null,
+  const prize=campaign&&side<0&&!campaign.anchor?campaign.captured[i-1]:undefined
+  const kind=prize??[2,1,1,0,0,2][i]
+  const hp=5+kind*2+(prize!=null?3:0)
+  ships.push({ally:side<0,kind,flag:campaign?(side<0?campaign.banner:campaign.owners[campaign.sortie]):side<0?0:2,base:side>0?[centre,180]:null,
    x:centre+side*(52+12*(i%2)),y:180+[0,-28,28,-55,55,78][i],a:side>0?Math.PI:0,
-   name:names[i],hp:5+kind*2,maxHp:5+kind*2,reload:t+i*.57+2,disabled:0,burning:0})
+   name:names[i],hp,maxHp:hp,reload:t+i*.57+2,disabled:0,burning:0})
  }
- Object.assign(p,{ally:true,hp:14,maxHp:14,kind:2,disabled:0,burning:0,reload:0})
+ const hull=campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14
+ Object.assign(p,{ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
  const range=(a,b)=>hypot(a.x-b.x,a.y-b.y)
  const living=ally=>ships.filter(o=>o.ally===ally&&o.hp>0)
  const closest=(o,list)=>list.reduce((best,q)=>!best||range(o,q)<range(o,best)?q:best,null)
@@ -33,7 +36,21 @@ function squadron(){
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
- $('pump').onclick=()=>{if(t>=repair){p.hp=min(14,p.hp+3);repair=t+14}}
+ $('pump').onclick=()=>{if(t>=repair){p.hp=min(hull,p.hp+3);repair=t+14}}
+ function settle(won){
+  const result=campaignResult(campaign,won)
+  if(!result)return
+  if(!LabSession.write(saveKey,JSON.stringify(result))){
+   $('resultLine').textContent='Résultat non enregistré · vérifie la sauvegarde.'
+   $('returnLine').textContent='Réessayer'
+   $('returnLine').onclick=()=>settle(won)
+   return
+  }
+  $('returnLine').onclick=()=>location.reload()
+  $('returnLine').textContent='Retour au Grand Large'
+  if(!done)location.reload()
+  else $('resultLine').textContent+=' · '+trip.names[campaign.sortie]+(won?' conquis · +'+(result.coin-campaign.coin)+' écus':' · perte de '+(campaign.coin-result.coin)+' écus')
+ }
  function step(dt){
   if(done)return ''
   for(let i=fx.length-1;i>=0;i--){
@@ -60,6 +77,7 @@ function squadron(){
    done=true;$('resumeLine').hidden=true
    $('battle').hidden=true
    $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':foes.length?'Retraite':'Victoire')+' · '+(6-foes.length)+' navires coulés · '+allies.length+' alliés à flot'
+   if(campaign)settle(!foes.length&&p.hp>0)
    $('afterLine').showModal()
    return ''
   }
@@ -81,13 +99,47 @@ function squadron(){
    if(y>25&&y<H-25&&depth(x,y)>.1){o.x=x;o.y=y}
    launch(o,q)
   }
-  $('battleStatus').textContent='Coque '+p.hp+'/14 · '+(allies.length+1)+' contre '+foes.length+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
+  $('battleStatus').textContent='Coque '+p.hp+'/'+hull+' · '+(allies.length+1)+' contre '+foes.length+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    b.disabled=t<at||far;b.textContent=far?'Approche':t<at?Math.ceil(at-t)+' s':label
   }
   return 'Cible ↻ pour changer de navire · Présente ton flanc'
  }
- const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/14},flood:0,flames:0,fx,haul(){}}
- return {ships,battle,step,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
+ const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,flames:0,fx,haul(){}}
+ return {ships,battle,step,settle,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
+}
+
+// Resolve against the moored campaign snapshot, never the temporary arena.
+function campaignResult(s,won){
+ const port=s.sortie
+ if(!Number.isInteger(port)||port<3||port>=s.owners.length||s.owners[port]===s.banner)return null
+ const reward=won?15+port:-Math.min(5,s.coin)
+ const result={...s,coin:s.coin+reward,owners:s.owners.slice(),renown:s.renown.slice(),sortie:null}
+ if(won){
+  result.owners[port]=s.banner
+  result.renown[s.banner]=Math.min(99,s.renown[s.banner]+5)
+  result.wins++
+ }
+ return result
+}
+function campaignPanel(){
+ const panel=$('campaignFleet'),list=$('objective'),log=trip.log
+ panel.hidden=!ocean||lineBattle
+ if(panel.hidden)return
+ const selected=list.value
+ list.replaceChildren()
+ trip.names.forEach((name,i)=>{
+  if(i>=3&&log.owners[i]!==log.banner)list.add(new Option(name+' · '+(15+i)+' écus',i))
+ })
+ if([...list.options].some(o=>o.value===selected))list.value=selected
+ $('dispatch').disabled=!list.length||!!fleet.battle.target||ashore!==null
+ $('fleetInfo').textContent=!list.length?'Tous les ports sont alliés.':
+  'Tes prises en escorte renforcent la ligne. Victoire · port conquis et +5 de renom. Repli · jusqu’à 5 écus perdus.'
+ $('dispatch').onclick=()=>{
+  if(!list.value||fleet.battle.target||ashore)return
+  log.sortie=Number(list.value)
+  if(save())location.reload()
+  else delete log.sortie
+ }
 }

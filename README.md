@@ -16,15 +16,15 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Émergence 3.3](labs/emergence/monde.html?continent&reprise) introduit les réseaux à reconstruire et les universités autonomes.
+[Émergence 3.4](labs/emergence/monde.html?continent&reprise) simule les cités du globe, leurs récoltes et leurs échanges.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres](labs/havres/index.html#large) 5.4 · [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres](labs/havres/index.html#large) 5.5 · Conquiers les ports en campagne. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
 [Faubourgs](labs/faubourgs/index.html) 3.3 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
-[Sillage 15.3](labs/sillage/tactique.html) propose les salves en nuée et la visite 3D du pont de service en exploration.
+[Sillage 15.4](labs/sillage/index.html#escale) permet de parcourir librement le pont de service après amarrage.
 
 [Sillage 15.0](labs/sillage/tactique.html#orbite) ajoute la reconnaissance et le ravitaillement de la flotte, la lance énergétique et les inspections dans le [chantier Atlas](labs/sillage/index.html#escale).
 
