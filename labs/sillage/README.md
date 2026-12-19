@@ -1,3 +1,11 @@
+# Sillage 15.6 · Propulsion
+
+[Nuée sur mobile](nuee156.png) · [Torpilles en vol](torpilles156.png)
+
+Dans [Arsenal](tactique.html#arsenal), choisis **Torpilles** ou **Nuée** puis **Cinéma** et **×0,25** pour observer les corps segmentés, les ailettes et la sortie des gaz. Les moteurs des petits missiles brûlent en orange et ceux des torpilles en bleu. Le panache se disperse après l’impact.
+
+Les mêmes projectiles équipent les combats tactiques. Le relief des trajectoires est visuel. Le guidage, les interceptions et les collisions utilisent toujours le plan tactique. Le rendu de secours sans WebGL conserve des silhouettes en deux dimensions.
+
 # Sillage 15.5 · Arsenal
 
 [Voir la démo Arsenal](tactique.html#arsenal) lance un combat automatique entre deux flottes de trois vaisseaux. Les munitions sont illimitées et les vaisseaux détruits reviennent au bout de trois secondes. La démo utilise une carte séparée et ne sauvegarde aucune progression.

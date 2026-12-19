@@ -1,3 +1,4 @@
+import {ordnance} from './ordnance.js'
 import {decor,stones} from './decors.js'
 import {capitalReady} from './capital.js'
 import {slideBays} from './mechanics.js'
@@ -153,6 +154,7 @@ export function theatre(canvas,small,quality){
  sun.position.set(6,5,4);rim.position.set(-5,-2,1)
  scene.add(sun,rim,new T.HemisphereLight(0xc9d7ff,0xcb6847,.68))
  const lights=Array.from({length:small?2:4},()=>{const l=new T.PointLight(0xff9836,0,26,1);scene.add(l);return l})
+ const rounds=ordnance(T,scene,small)
  const orbit=nacre(T,scene)
  const models=new Map(),assets=new Map(),ark=arkModel(shadows)
  const skin=finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.54,side:T.DoubleSide}))
@@ -320,6 +322,7 @@ export function theatre(canvas,small,quality){
    l.color.set(e.type==='pulse'?0x409aff:0xff9a41)
    l.intensity=(1-(g.time-e.start)/.42)*e.size*46
   })
+  rounds(g,v)
   fog(g,v,t,burst)
   renderer.autoClear=quality==='eco'||!renderer.capabilities.isWebGL2
   renderer.render(scene,camera)

@@ -218,3 +218,22 @@ test('Arsenal · sélection manuelle, recharge illimitée et retour du cuirassé
  assert.equal(g.demo.weapon,'swarm')
  assert.ok(!battle().demo)
 })
+
+test('Propulsion · sillages distincts après impact puis dissipation en temps simulé',()=>{
+ const g=battle('arsenal')
+ g.demo.choose('swarm')
+ run(g,1.3)
+ assert.ok(g.wakes.length>100)
+ assert.ok(g.wakes.every(w=>[w.x,w.y,w.z,w.angle].every(Number.isFinite)))
+ assert.ok(g.wakes.some(w=>w.z>1))
+ assert.ok(g.wakes.every(w=>w.hot))
+ const count=g.wakes.length
+ g.demo.choose('torpedo')
+ assert.equal(g.shots.length,0)
+ assert.equal(g.wakes.length,count)
+ run(g,2)
+ assert.ok(g.wakes.length>0&&g.wakes.every(w=>!w.hot&&g.time-w.time<=1.65))
+ g.demo.choose('guns')
+ run(g,2)
+ assert.equal(g.wakes.length,0)
+})

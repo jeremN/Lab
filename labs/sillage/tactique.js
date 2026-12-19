@@ -1,3 +1,4 @@
+import {roundScale} from './ordnance.js'
 import {weapons} from './arsenal.js'
 import {prepareCapital} from './capital.js'
 import {battle,maps,readMap,distance,sectors,obstruction} from './tactics.js'
@@ -79,7 +80,7 @@ function change(next){
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.5'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.6'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
@@ -477,32 +478,28 @@ function draw(){
   }
  }
  for(const m of g.shots){
-  if(m.swarm){
+  if(m.missile){
+   if(renderer)continue
+   const color=m.swarm?'#ff8b26':'#59caff',r=roundScale(m)
    c.beginPath()
-   for(let i=0;i<m.trail.length;i+=small?3:1){
-    const o=m.trail[i]
-    c.lineTo(o.x,o.y)
-   }
-   c.lineTo(m.x,m.y)
-   c.strokeStyle='#271915b0';c.lineWidth=.39;c.stroke()
-   c.strokeStyle='#ed87395c';c.lineWidth=.13;c.stroke()
-   const back=m.trail.at(-3)||m
-   line(c,back.x,back.y,m.x,m.y,'#ffb25d',.19)
-   halo(c,m.x,m.y,small?1.8:2.55,'#ff7821',.84)
-   c.fillStyle='#ffefb8';c.beginPath();c.arc(m.x,m.y,.23,0,2*PI);c.fill()
+   for(const o of m.trail)c.lineTo(o.x,o.y)
+   c.lineTo(m.x,m.y);c.strokeStyle=color+'63';c.lineWidth=.2;c.stroke()
+   c.save();c.translate(m.x,m.y);c.rotate(m.a);c.scale(r,r)
+   halo(c,-1,0,1.6,color,.9)
+   line(c,-1,0,-1.7,0,'#fff6db',.16)
+   line(c,-.8,-.4,-.54,0,'#566078',.2)
+   line(c,-.8,.4,-.54,0,'#566078',.2)
+   line(c,-1,0,1,0,'#131726',.4)
+   line(c,-.65,-.04,.6,-.04,'#e3e7ed',.24)
+   line(c,.3,0,.49,0,color,.34)
+   c.restore()
    continue
   }
-  if(m.missile&&m.trail.length){
-   c.beginPath()
-   for(const point of m.trail)c.lineTo(point.x,point.y)
-   c.lineTo(m.x,m.y);c.strokeStyle='#9ddaff8c';c.lineWidth=.11;c.stroke()
-  }
-  const length=m.missile?1.1:5.7,u=m.x-length*cos(m.a),b=m.y-length*sin(m.a)
-  const color=m.missile?'#a1ebff':'#ffe393'
+  const u=m.x-5.7*cos(m.a),b=m.y-5.7*sin(m.a),color='#ffe393'
   const grad=c.createLinearGradient(u,b,m.x,m.y)
   grad.addColorStop(0,color+'00');grad.addColorStop(1,color)
-  line(c,u,b,m.x,m.y,grad,m.missile?.28:.12)
-  halo(c,m.x,m.y,m.missile?1.3:.52,color)
+  line(c,u,b,m.x,m.y,grad,.12)
+  halo(c,m.x,m.y,.52,color)
  }
  for(const e of g.events)effects(e)
  c.restore()
@@ -593,12 +590,14 @@ function directCamera(dt){
    const follow=max(0,(4.9+.9-shot.life)/.9)
    x=g.p.x+(x-g.p.x)*follow;y=g.p.y+(y-g.p.y)*follow
   }
-  z=shot.swarm?1.72:2.35
+  const age=(shot.swarm?5.8:5)-shot.life
+  const close=min(1,max(0,(age-.48)*1.6))
+  z=shot.swarm?1.75+close*2.15:2.2+close*3.1
  }else if(g.p.hp&&g.target?.hp){
   x=(g.p.x+g.target.x)/2;y=(g.p.y+g.target.y)/2
   z=min(1.7,72/max(1,distance(g.p,g.target)))
  }
- const blend=1-exp(-dt*(shot?6:2.5))
+ const blend=1-exp(-dt*(shot?9:2.5))
  panX+=(x-panX)*blend;panY+=(y-panY)*blend;scale+=(z-scale)*blend
  layout()
 }

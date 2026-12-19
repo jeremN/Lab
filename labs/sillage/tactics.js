@@ -1,3 +1,4 @@
+import {engineSample} from './ordnance.js'
 import {rangeMap,rangeDirector} from './arsenal.js'
 import {armada,orbitalMap} from './wing.js'
 const {cos,sin,hypot,atan2,PI,min,max,abs}=Math
@@ -51,7 +52,7 @@ export function battle(mode='rempart',map=maps[mode]){
  let p=ships[0]
  const ark=escort?vessel(21,17,-1):null
  if(ark)ships.push(ark)
- const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0,lock:null,fuel:100,spin:0}
+ const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],wakes:[],events:[],result:'',reserve:true,charge:0,lock:null,fuel:100,spin:0}
  if(mode==='orbite')armada(g,vessel)
  if(mode==='arsenal')g.demo=rangeDirector(g,i=>{
   ships[i]=spawn(i)
@@ -114,6 +115,7 @@ export function battle(mode='rempart',map=maps[mode]){
   const x=q.x-side*sin(q.a)+cos(a)*q.r*.56,y=q.y+side*cos(q.a)+sin(a)*q.r*.56
   const vx=missile?q.vx+9*cos(a):0,vy=missile?q.vy+9*sin(a):0
   g.shots.push({x,y,a,vx,vy,trail:[],speed:missile?9:76,life:missile?5:1.45,owner:q,target:b,missile})
+  if(missile)g.shots.at(-1).phase=gun.side*1.7+g.time*13+a*2
   if(gun.swarm){
    Object.assign(g.shots.at(-1),{swarm:true,delay:gun.delay,life:5.8})
   }else effect('flash',x,y,missile?.9:.5,a)
@@ -141,6 +143,9 @@ export function battle(mode='rempart',map=maps[mode]){
   }
  }
  function updateShots(dt){
+  let expired=0
+  while(expired<g.wakes.length&&g.time-g.wakes[expired].time>1.65)expired++
+  if(expired)g.wakes.splice(0,expired)
   for(const m of g.shots){
    m.life-=dt
    if(m.missile){
@@ -156,6 +161,8 @@ export function battle(mode='rempart',map=maps[mode]){
     const v=hypot(m.vx,m.vy)
     if(v>27){m.vx*=27/v;m.vy*=27/v}
     if(!m.trail.length||distance(m,m.trail.at(-1))>.6){
+     m.alternate=!m.alternate
+     g.wakes.push({...engineSample(m,g.time),skip:m.alternate})
      m.trail.push({x:m.x,y:m.y})
      if(m.trail.length>(m.swarm?35:17))m.trail.shift()
     }
