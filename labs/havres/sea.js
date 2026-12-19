@@ -46,7 +46,7 @@ if(campaign)lineBattle=true
 if(lineBattle){
  snapshot={seed:8267,full:true,t:3,raids:true,p:{x:2828,y:180,a:.01,v:0,load:0}}
  if(campaign){
-  for(const key of ['fabric','timber','plan','plans','bowKit','crew'])snapshot[key]=campaign[key]
+  for(const key of ['seed','t','fabric','timber','plan','plans','bowKit','crew','owners','banner','docks'])snapshot[key]=campaign[key]
  }else rig='galleon'
  level=1;coin=0
 }
@@ -375,6 +375,11 @@ function paint(){
   rect('#925534',x-6,y-38,12,39);rect('#fcd283',x-10,y-49,20,16);rect('#b14130',x-11,y-53,22,6)
  }
  for(const o of trip.log.wrecks)rect('#714929',o.x-9,o.y-3,18,6)
+ for(const gun of fleet.guns||[]){
+  rect(gun.hp>0?'#ab4225':'#655955',gun.x-6,gun.y-6,12,12)
+  if(gun.hp>0)rect('#ffdb78',gun.x-2,gun.y-3,4,10)
+  if(gun===opponent){ctx.beginPath();ctx.arc(gun.x,gun.y,12,0,Math.PI*2);ctx.strokeStyle='#ffae52';ctx.stroke()}
+ }
  const end=fleet.battle.link
  if(end){
   ctx.strokeStyle=fleet.battle.tension>.7?'#ff7850':'#fff4be'

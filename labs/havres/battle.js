@@ -1,7 +1,7 @@
 'use strict'
 // Arcade encounters run on simulation time. Only one crew can challenge the player.
 function seaBattle(ships,safe,log,escorts=[]){
- let tower=0,battery=0
+ let tower=0,battery=0,nextGun=0
  let flood=0,flames=0,rigDamage=0,panic=0,enemyFire=0,last=t,supply=0,assist=0
  const ammo=$('ammo'),pump=$('pump')
  pump.onclick=()=>{
@@ -199,11 +199,14 @@ function seaBattle(ships,safe,log,escorts=[]){
     if(--rival<=0){finish(true);return}
    }
    if(target.fort&&t>=tower){
-    const [x,y]=trip.ports[target.fort]
-    if(hypot(p.x-x,p.y-y)<96){
-     burst({x:x+25,y:y-29},p);tower=t+7
-     if(t>=guard)hp--
-     report('Tir de la garnison')
+    // In a duel, rotate through the port's available firing positions.
+    const guns=garrison(target.fort,trip.ports).filter(g=>distance(g)<=g.reach&&clearShot(g,p))
+    tower=t+.25
+    if(guns.length){
+     const gun=guns[nextGun++%guns.length]
+     burst(gun,p);tower=t+gun.delay
+     if(t>=guard)hp-=gun.damage
+     report('Tir de la garnison · '+gun.name)
     }
    }
   }

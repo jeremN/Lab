@@ -211,18 +211,35 @@ function createArchipelago(canvas){
   for(let j=0;j<23;j++)b(j%2?oak:wood,x,2.4,z-j*2,13,1,1.93)
   for(const s of [-1,1])for(let j=0;j<7;j++)b(dark,x+6*s,1,z-j*7,1.5,8,1.5)
   for(const j of [-1,0,1])lodge(b,x+j*19,z-48+Math.abs(j)*8,6,[0x417b83,0xd18c2d,0x714648,0x366273,0xb64c2e,0xd46642,0x317568,0xa04835,0x297780,0xe29d37][i])
-  if(i>=3)for(const side of [-1,1]){
-   const a=x+side*25
-   b(0xa1866c,a,6,z-29,12,16,12)
-   b(cream,a,14,z-29,14,2,14)
-   for(let j=-1;j<=1;j++)for(const d of [-6,6]){
-    b(cream,a+j*5,16,z-29+d,3,3,2)
-    b(cream,a+d,16,z-29+j*5,2,3,3)
-   }
-   b(dark,a,10,z-22,2,3,1)
-   b(wood,a,20,z-29,.7,12,.7);b(red,a+3,24,z-29,6,3,.6)
+  if(campaign?.sortie!==i+3)for(const g of garrison(i+3,trip.ports)){
+   fortification((color,u,h,v,...rest)=>b(color,g.x+u,h,g.y+v,...rest),g)
   }
   for(let j=0;j<=i+2;j++)palm(b,x-38+j*3,3,z-39-j*7,.86)
+ })
+ function fortification(b,g){
+  const w=g.type==='lourd'?16:g.type==='rapide'?10:13
+  b(0x756059,0,1,0,w+3,10,w+3)
+  b(0xa1866c,0,9,0,w,10,w)
+  b(cream,0,14,0,w+2,2,w+2)
+  for(const side of [-1,1])for(const j of [-1,0,1]){
+   b(cream,side*w/2,16,j*w*.4,2,3,3)
+   b(cream,j*w*.4,16,side*w/2,3,3,2)
+  }
+  b(wood,0,20,-w*.45,.8,13,.8)
+  b(red,3,25,-w*.45,6,3,.6)
+ }
+ const batteries=(fleet.guns||[]).map(g=>{
+  const tower=build(scene,b=>fortification(b,g))
+  const barrel=build(scene,b=>{
+   b(wood,0,17,0,6,4,5)
+   for(const i of g.type==='rapide'?[-1.4,1.4]:[0]){
+    const size=g.type==='lourd'?3.6:g.type==='rapide'?1.5:2.4
+    b(dark,4,19,i,14,size,size)
+    for(const x of [1,9])b(brass,x,19,i,1,size+.4,size+.4)
+   }
+  })
+  for(const mesh of [tower,barrel])mesh.position.set(g.x,0,g.y)
+  return {g,tower,barrel}
  })
  const houses=[]
  for(let i=0;i<5;i++)houses.push(build(scene,b=>lodge(b,70-i%2*20,182+floor(i/2)*21,6,i%2?0x358481:0xc54827)))
@@ -528,9 +545,14 @@ function createArchipelago(canvas){
    }
    planks.instanceMatrix.needsUpdate=true
   }
+  for(const {g,tower,barrel} of batteries){
+   tower.scale.y=g.hp>0?1:.22
+   barrel.visible=g.hp>0
+   barrel.rotation.y=-g.a
+  }
   if(targetRing){
    const q=fleet.battle.target
-   targetRing.position.set(q.x,seaY(q.x,q.y)+1,q.y)
+   targetRing.position.set(q.x,q.fort?16:seaY(q.x,q.y)+1,q.y)
   }
   traffic.forEach((g,i)=>{
    const o=vessels[i]
@@ -550,7 +572,9 @@ function createArchipelago(canvas){
   swell.value=(ocean?1.38:1)+1.26*storm;clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)
   const blend=1-Math.exp(-min(dt,90)*.003),lead=filming?min(p.v*.69,width*.18):0
-  leadX+=(lead*cos(p.a)-leadX)*blend;leadZ+=(lead*sin(p.a)-leadZ)*blend
+  const focus=campaign?min(.42,width*.19/max(1,Math.abs(fleet.objective.x-x)),span*.22/max(1,Math.abs(fleet.objective.y-z))):0
+  leadX+=((campaign?focus*(fleet.objective.x-x):lead*cos(p.a))-leadX)*blend
+  leadZ+=((campaign?focus*(fleet.objective.y-z):lead*sin(p.a))-leadZ)*blend
   camera.zoom+=((ashore?1.7:filming?.84:1)-camera.zoom)*blend
   camera.updateProjectionMatrix()
   camera.position.set(x+leadX,6+pitch*600,z+leadZ+cos(angle)*600)

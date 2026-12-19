@@ -1,5 +1,5 @@
 'use strict'
-// An isolated action on the northern trade lane. No campaign inventory.
+// Training uses the northern lane. A sortie uses the saved campaign coast.
 function squadron(campaign=null){
  const ships=[],fx=[],centre=2880
  const names=['Aube','Noroît','Alizé','Sterne','Orage','Mistral']
@@ -13,8 +13,12 @@ function squadron(campaign=null){
  }
  const hull=campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14
  Object.assign(p,{ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
+ const objective=campaign?deploy(campaign.sortie,ships,p):{x:centre,y:180}
+ const guns=campaign?garrison(campaign.sortie,trip.ports):[]
+ for(const gun of guns)gun.reload+=t
+ const units=[...ships,...guns]
  const range=(a,b)=>hypot(a.x-b.x,a.y-b.y)
- const living=ally=>ships.filter(o=>o.ally===ally&&o.hp>0)
+ const living=ally=>units.filter(o=>!!o.ally===ally&&o.hp>0)
  const closest=(o,list)=>list.reduce((best,q)=>!best||range(o,q)<range(o,best)?q:best,null)
  let target=closest(p,living(false)),dodge=0,repair=0,done=false
  const order=$('lineOrder')
@@ -26,13 +30,13 @@ function squadron(campaign=null){
   target=foes[(foes.indexOf(target)+1)%foes.length]
  }
  function launch(o,q){
-  if(done||!q||t<o.reload||range(o,q)>118)return
+  if(done||!q||t<o.reload||range(o,q)>(o.reach||118)||campaign&&!clearShot(o,q))return
   const d=range(o,q),duration=.3+d/110
   const flank=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
-  const damage=o===p?flank>.65?4:2:o.kind===2?2:1
+  const damage=o.fort?o.damage:o===p?flank>.65?4:2:o.kind===2?2:1
   const type=o===p?$('ammo').value:'ball'
-  fx.push({from:[o.x,o.y],to:[q.x,q.y],x:o.x,y:o.y,h:5,start:t,duration,damage,type,q})
-  o.reload=t+(o===p?1.9:4.7+o.kind*.8)
+  fx.push({from:[o.x,o.y],to:[q.x,q.y],x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
+  o.reload=t+(o.delay||(o===p?1.9:4.7+o.kind*.8))
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
@@ -55,7 +59,7 @@ function squadron(campaign=null){
   if(done)return ''
   for(let i=fx.length-1;i>=0;i--){
    const f=fx[i],u=min(1,(t-f.start)/f.duration)
-   f.x=f.from[0]+u*(f.to[0]-f.from[0]);f.y=f.from[1]+u*(f.to[1]-f.from[1]);f.h=5+16*u*(1-u)*4
+   f.x=f.from[0]+u*(f.to[0]-f.from[0]);f.y=f.from[1]+u*(f.to[1]-f.from[1]);f.h=5+(f.coastal?14*(1-u):0)+(f.q.fort?14*u:0)+16*u*(1-u)*4
    if(u===1&&!f.hit){
     f.hit=true
     const q=f.q
@@ -68,21 +72,28 @@ function squadron(campaign=null){
    }
    if(t-f.start>f.duration+.26)fx.splice(i,1)
   }
-  for(const o of ships){
+  for(const o of units){
    if(o.burning>t)o.hp-=dt*.58
    o.hidden=o.hp<=0
   }
   const foes=living(false),allies=living(true)
-  if(!foes.length||p.hp<=0||range(p,{x:centre,y:180})>290){
+  const towers=foes.filter(o=>o.fort).length,enemyShips=foes.length-towers
+  if(!foes.length||p.hp<=0||range(p,objective)>290){
    done=true;$('resumeLine').hidden=true
    $('battle').hidden=true
-   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':foes.length?'Retraite':'Victoire')+' · '+(6-foes.length)+' navires coulés · '+allies.length+' alliés à flot'
+   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':foes.length?'Retraite':'Victoire')+' · '+(6-enemyShips)+' navires coulés · '+allies.length+' alliés à flot'
    if(campaign)settle(!foes.length&&p.hp>0)
    $('afterLine').showModal()
    return ''
   }
   if(target.hp<=0)target=closest(p,foes)
   for(const o of [...foes,...allies]){
+   if(o.fort){
+    if(t<o.disabled)continue
+    const mark=closest(o,[p,...allies].filter(b=>range(o,b)<=o.reach&&clearShot(o,b)))
+    if(mark){o.a=Math.atan2(mark.y-o.y,mark.x-o.x);launch(o,mark)}
+    continue
+   }
    const q=o.ally?(order.selectedIndex===1?target:closest(o,foes)):closest(o,[p,...allies])
    const escort=o.ally&&order.selectedIndex===2&&range(o,p)>52
    const goal=escort?p:q,d=range(o,goal)
@@ -94,20 +105,27 @@ function squadron(campaign=null){
     if(gap<24){dx+=(o.x-b.x)*.13;dy+=(o.y-b.y)*.13}
    }
    a=Math.atan2(dy,dx)
+   if(campaign){
+    for(const turn of [0,.6,-.6,1.3,-1.3,2,-2,Math.PI]){
+     const heading=a+turn
+     if(depth(o.x+14*cos(heading),o.y+14*sin(heading))>.22){a=heading;break}
+    }
+   }
    o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2
    const speed=(o.disabled>t?2:13-o.kind*2)*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
-   if(y>25&&y<H-25&&depth(x,y)>.1){o.x=x;o.y=y}
+   if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
-  $('battleStatus').textContent='Coque '+p.hp+'/'+hull+' · '+(allies.length+1)+' contre '+foes.length+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
+  $('battleStatus').textContent='Coque '+p.hp+'/'+hull+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
-   b.disabled=t<at||far;b.textContent=far?'Approche':t<at?Math.ceil(at-t)+' s':label
+   const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
+   b.disabled=t<at||far||!!blocked;b.textContent=blocked?'Masqué':far?'Approche':t<at?Math.ceil(at-t)+' s':label
   }
   return 'Cible ↻ pour changer de navire · Présente ton flanc'
  }
  const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,flames:0,fx,haul(){}}
- return {ships,battle,step,settle,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
+ return {ships,guns,objective,battle,step,settle,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
 }
 
 // Resolve against the moored campaign snapshot, never the temporary arena.
@@ -134,8 +152,13 @@ function campaignPanel(){
  })
  if([...list.options].some(o=>o.value===selected))list.value=selected
  $('dispatch').disabled=!list.length||!!fleet.battle.target||ashore!==null
- $('fleetInfo').textContent=!list.length?'Tous les ports sont alliés.':
-  'Tes prises en escorte renforcent la ligne. Victoire · port conquis et +5 de renom. Repli · jusqu’à 5 écus perdus.'
+ list.onchange=()=>{
+  if(!list.length){$('fleetInfo').textContent='Tous les ports sont alliés.';return}
+  const [name,,guns]=harbours[list.value]
+  $('fleetInfo').textContent=name+' · '+guns.map(([,type])=>coastGuns[type].name+' '+coastGuns[type].reach+' m').join(' · ')+
+   '. Coule les 6 navires et détruis les batteries ⚑. Le relief bloque les tirs. +5 de renom en cas de victoire. Repli à 290 m du quai · perte de 5 écus maximum.'
+ }
+ list.onchange()
  $('dispatch').onclick=()=>{
   if(!list.value||fleet.battle.target||ashore)return
   log.sortie=Number(list.value)

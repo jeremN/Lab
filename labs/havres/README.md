@@ -1,6 +1,14 @@
+# Havres 5.6 · Sous le feu des ports
+
+Chaque bataille de campagne commence devant le quai choisi, sur la carte de ta partie et à la marée du départ. Le cap d’approche varie selon la rade. Les deux flottes cherchent des eaux assez profondes pour manœuvrer. Un îlot peut couper la ligne de tir dans les deux sens. Si **Salve** affiche **Masqué**, contourne l’obstacle.
+
+Avant le départ, consulte les défenses du port. Sirocco possède une couleuvrine rapide de 88 m, Bastion deux bombardes de 143 m et Caldeira trois batteries différentes. Utilise **Cible ↻** puis **Tir concentré** pour désigner une tour à tes alliés. Les chaînes suspendent son tir pendant dix secondes. Le compteur ⚑ indique les batteries encore debout.
+
+Pour conquérir le port, coule les six navires et détruis toutes les batteries. Au-delà de 290 m du quai, la flotte bat en retraite. Les duels du Grand Large utilisent aussi les positions et la portée des pièces de la garnison. L’entraînement conserve sa voie maritime.
+
 # Havres 5.5 · La campagne des pavillons
 
-Dans [Le Grand Large](index.html#large), ouvre **Mon port → Campagne · bataille d’escadres**, choisis un port rival, puis **Engager la flotte**. Le navire, les équipements, le pavillon et les prises en escorte viennent de ta partie. Les prises renforcent les navires alliés. Le combat se déroule sur la même voie maritime pour chaque objectif.
+Dans [Le Grand Large](index.html#large), ouvre **Mon port → Campagne · bataille d’escadres**, choisis un port rival, puis **Engager la flotte**. Le navire, les équipements, le pavillon et les prises en escorte viennent de ta partie. Les prises renforcent les navires alliés.
 
 La victoire donne le contrôle du port, cinq points de renom et la prime affichée. La défaite ou la retraite coûte au plus cinq écus. Tu retrouves ensuite ton navire à sa position de départ avec sa cargaison. Recharger en cours de bataille reprend l’engagement depuis son début. Le résultat est enregistré dès la fin du combat. [L’entraînement](index.html#escadre) reste indépendant.
 

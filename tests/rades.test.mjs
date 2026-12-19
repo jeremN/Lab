@@ -1,0 +1,41 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const script=name=>readFileSync(new URL('../labs/havres/'+name+'.js',import.meta.url),'utf8')
+const world=new Function('window','document','localStorage','addEventListener','LabSession',
+ script('voyages')+script('rades')+script('escadre')+script('sea').split('const fleet=fleetAtSea')[0]+
+ ';return {trip,campaign,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
+for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur la carte '+seed,()=>{
+ const s={coin:15,level:2,seed,t:25,p:{x:2400,y:232},rig:'galleon',captured:[],owners:Array(13).fill(1),banner:0,renown:[0,0,0],sortie:3}
+ const ui={},doc={getElementById:id=>ui[id]??={append(){},showModal(){this.open=true}},createElement:()=>({}),querySelector(){},addEventListener(){}}
+ const w=world({location:{hash:'#large'}},doc,{getItem:()=>JSON.stringify(s)},()=>{},{write:()=>true})
+ assert.equal(w.trip.log.seed,seed)
+ assert.equal(w.campaign.t,s.t)
+ for(let port=3;port<=12;port++){
+  const name=w.trip.names[port]
+  w.time(25)
+  const fleet=w.squadron({...w.campaign,sortie:port})
+  const boats=[w.p,...fleet.ships]
+  assert.deepEqual([fleet.objective.x,fleet.objective.y],w.trip.ports[port])
+  for(const a of boats){
+   assert.ok(w.harbourSpace(a.x,a.y,10),name)
+   for(const b of boats)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=25,name)
+  }
+  for(const gun of fleet.guns){
+   const firingPoint=[0,-20,20,-40,40].map(dx=>({x:gun.x+dx,y:gun.y+60})).find(pt=>
+    w.depth(pt.x,pt.y)>.36&&w.clearShot(gun,pt)&&w.clearShot(pt,gun))
+   assert.ok(firingPoint,name+' '+gun.name)
+   if(gun===fleet.guns[0])Object.assign(w.p,firingPoint)
+   assert.ok(!w.clearShot(gun,{x:fleet.objective.x,y:fleet.objective.y-135}),name)
+  }
+  const gun=fleet.guns[0]
+  for(let i=0;i<10&&fleet.battle.target!==gun;i++)ui.harpoon.onclick()
+  assert.equal(fleet.battle.target,gun)
+  ui.ammo={value:'ball'}
+  w.p.a=Math.atan2(gun.y-w.p.y,gun.x-w.p.x)+Math.PI/2
+  w.time(32);ui.salvo.onclick();fleet.step(.01)
+  assert.ok(fleet.battle.fx.some(f=>f.coastal),name)
+  w.time(33.2);fleet.step(.01)
+  assert.equal(gun.hp,gun.maxHp-4,name)
+ }
+})
