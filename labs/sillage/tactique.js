@@ -1,3 +1,4 @@
+import {weapons} from './arsenal.js'
 import {prepareCapital} from './capital.js'
 import {battle,maps,readMap,distance,sectors,obstruction} from './tactics.js'
 import {cosmos,halo,jets,line} from './cosmos.js'
@@ -16,7 +17,7 @@ const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
 try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
 let tracked=null,free=false,scale=1,panX=50,panY=30
-let mode=location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
+let mode=location.hash==='#arsenal'?'arsenal':location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
 const controls={},keys=new Set()
 let waypoint=null,impulse=null
 function beep(type){
@@ -65,10 +66,20 @@ function layout(){
 }
 function change(next){
  state=next;clear()
+ $('range').hidden=!g.demo
+ $('pause').textContent='Pause'
+ if(g.demo){
+  $('commands').hidden=$('tools').hidden=$('brief').hidden=$('fleet').hidden=true
+  $('status').hidden=$('pause').hidden=false
+  $('name').textContent='ARSENAL'
+  $('pause').textContent=next==='pause'?'Reprendre':'Pause'
+  layout()
+  return
+ }
  const playing=state==='play',editing=state==='edit'
  $('commands').hidden=!playing;$('tools').hidden=!editing;$('brief').hidden=editing||playing
  $('status').hidden=!playing;$('pause').hidden=!playing
- $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.4'
+ $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.5'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
  $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
@@ -101,6 +112,14 @@ function setup(next='brief'){
  $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
  g=battle(mode,data)
+ if(g.demo){
+  next='play'
+  $('weapon').value='auto'
+  $('rate').value='1'
+  $('cameraMode').value=matchMedia('(prefers-reduced-motion: reduce)').matches?'wide':'cinema'
+  $('manualView').hidden=true
+  shot=null;hold=0
+ }
  if(g.wing&&!small)for(const kind of ['halo','hangarship','hive'])prepareCapital(kind,quality)
  $('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
@@ -110,7 +129,13 @@ $('start').onclick=()=>{
  if(state==='end')setup('play')
  else change('play')
 }
-$('pause').onclick=()=>change('pause')
+$('pause').onclick=()=>change(state==='pause'?'play':'pause')
+addEventListener('hashchange',()=>{
+ if(location.hash==='#arsenal'||g.demo){
+  mode=['arsenal','exode','orbite'].includes(location.hash.slice(1))?location.hash.slice(1):'rempart'
+  setup()
+ }
+})
 $('switch').onclick=()=>{mode=g.ark?'rempart':'exode';history.replaceState(null,'','#'+mode);setup()}
 $('orbit12').onclick=()=>{mode=g.wing?'rempart':'orbite';history.replaceState(null,'','#'+mode);setup()}
 $('multi').onclick=()=>g.wing.all()
@@ -170,14 +195,14 @@ function place(at){
 }
 canvas.onpointerdown=e=>{
  if(state==='edit')return place(v.world(e))
- if(state!=='play'||stick)return
+ if((state!=='play'&&!(g.demo&&free))||stick||g.demo&&!free)return
  canvas.setPointerCapture(e.pointerId)
  stick={held:0,cx:panX,cy:panY,id:e.pointerId,x:e.clientX,y:e.clientY,u:0,b:0}
 }
 canvas.onpointermove=e=>{
  if(stick?.id!==e.pointerId)return
  stick.u=e.clientX-stick.x;stick.b=e.clientY-stick.y
- if(free&&g.wing){
+ if(free&&(g.wing||g.demo)){
   if(hypot(stick.u,stick.b)>6)tracked=null
   panX=min(100,max(0,stick.cx-(v.portrait?stick.b:stick.u)*v.d/v.k))
   panY=min(60,max(0,stick.cy-(v.portrait?-stick.u:stick.b)*v.d/v.k))
@@ -189,7 +214,7 @@ canvas.onpointerup=e=>{
  stick.u=e.clientX-stick.x;stick.b=e.clientY-stick.y
  if(hypot(stick.u,stick.b)<7){
   const a=v.world(e)
-  if(g.wing){
+  if(g.wing||g.demo){
    if(free){
     tracked=g.ships.find(q=>q.hp&&distance(q,a)<q.r+2)
     if(tracked)scale=max(2.4,scale)
@@ -213,8 +238,9 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null}
 addEventListener('keydown',e=>{
+ if(g.demo&&e.code==='Space'&&e.target===document.body&&!e.repeat)return $('pause').click()
  if(e.code==='Escape'&&!e.repeat&&['play','pause'].includes(state))return change(state==='pause'?'play':'pause')
- if(state!=='play'||e.target.tagName==='SELECT')return
+ if(g.demo||state!=='play'||e.target.tagName==='SELECT')return
  if(e.code==='Space'){e.preventDefault();controls.salvo=true}
  if(e.code==='KeyR'&&!e.repeat)g.patch()
  keys.add(e.code)
@@ -386,13 +412,13 @@ function draw(){
    }
   }
   c.restore()
-  if(!q.ark&&state!=='brief')rings(q)
-  if(q.hp<q.max*.3&&state==='play'){
+  if(!q.ark&&state!=='brief'&&(!g.demo||q===tracked||q===g.lock?.target))rings(q)
+  if(!g.demo&&q.hp<q.max*.3&&state==='play'){
    c.save();c.translate(q.x,q.y);if(portrait)c.rotate(-PI/2)
    c.font='bold '+max(1.05,10*d/k)+'px monospace';c.textAlign='center'
    c.fillStyle='#ffbb77';c.fillText('COQUE CRITIQUE',0,-q.r*2.48);c.restore()
   }
-  if(q===g.p&&state==='play'&&(q.manual||g.time<3)){
+  if(!g.demo&&q===g.p&&state==='play'&&(q.manual||g.time<3)){
    const a=q.a,r=q.r*3.3
    arc(q.x,q.y,r,a-2.78,a+2.78,'#9feaff52',.1)
    for(const s of [-1,1])line(c,q.x+r*.62*cos(a+s*2.78),q.y+r*.62*sin(a+s*2.78),q.x+r*cos(a+s*2.78),q.y+r*sin(a+s*2.78),'#ffa64c9c',.16)
@@ -480,6 +506,13 @@ function draw(){
  }
  for(const e of g.events)effects(e)
  c.restore()
+ if(g.demo){
+  const label=weapons[g.demo.weapon]
+  const detail=state==='pause'?'Pause':g.lock?'Charge '+round((g.time-g.lock.start)*80)+' %':tracked?.hp?'Coque '+Math.ceil(tracked.hp)+' · Écran '+round(tracked.shield):''
+  const text=label+(detail?'  /  '+detail:'')
+  if($('status').textContent!==text)$('status').textContent=text
+  return
+ }
  if(state!=='play')return
  if(stick){
   const x=stick.x*d,y=stick.y*d
@@ -518,14 +551,55 @@ function frame(now){
  requestAnimationFrame(frame)
  if(document.hidden||elapsed<1/(state==='play'&&quality!=='eco'?62:31))return
  last=now
- const dt=min(.12,elapsed)
+ const dt=min(.12,elapsed)*(g.demo?Number($('rate').value):1)
  if(state==='play'){
   if(profile.sample(elapsed))layout()
   advance(dt)
  }
  if(state==='end')after=min(8,after+dt)
  if(state==='play'||state==='brief')clock+=dt
+ if(g.demo&&state==='play'&&!free)directCamera(dt)
  if(free&&tracked?.hp){panX=tracked.x;panY=tracked.y;layout()}
  renderer?.(g,v,clock);draw()
+}
+let shot=null,hold=0
+for(const [key,name] of Object.entries(weapons))$('weapon').add(new Option(name,key))
+$('weapon').onchange=e=>{g.demo.choose(e.target.value);shot=null;hold=0}
+$('cameraMode').onchange=e=>{
+ free=e.target.value==='free'
+ $('manualView').hidden=!free
+ tracked=shot=null;hold=0
+ if(e.target.value==='wide'){panX=50;panY=30;scale=1}
+ layout()
+}
+for(const [id,factor] of [['in',1.35],['out',1/1.35]]){
+ $(id).onclick=()=>{scale=max(.85,min(5,scale*factor));layout()}
+}
+function directCamera(dt){
+ if($('cameraMode').value!=='cinema')return
+ // Keep the frame on the impact before pulling back for the next salvo.
+ if(shot&&shot.life<=0){hold=g.time+.82;shot=null}
+ if(shot&&(shot.x<0||shot.x>100||shot.y<0||shot.y>60))shot=null
+ if(g.time<hold)return
+ if(!shot){
+  const flight=g.shots.filter(m=>m.missile&&m.x>0&&m.x<100&&m.y>0&&m.y<60)
+  // Follow a central round so the entire fan is visible at launch.
+  shot=flight[0]?.swarm?flight[2]||flight[0]:flight[1]||flight[0]
+ }
+ let x=50,y=30,z=1.05
+ if(shot){
+  x=shot.x+shot.vx*.12;y=shot.y+shot.vy*.12
+  if(shot.swarm&&shot.life>4.9){
+   const follow=max(0,(4.9+.9-shot.life)/.9)
+   x=g.p.x+(x-g.p.x)*follow;y=g.p.y+(y-g.p.y)*follow
+  }
+  z=shot.swarm?1.72:2.35
+ }else if(g.p.hp&&g.target?.hp){
+  x=(g.p.x+g.target.x)/2;y=(g.p.y+g.target.y)/2
+  z=min(1.7,72/max(1,distance(g.p,g.target)))
+ }
+ const blend=1-exp(-dt*(shot?6:2.5))
+ panX+=(x-panX)*blend;panY+=(y-panY)*blend;scale+=(z-scale)*blend
+ layout()
 }
 setup();requestAnimationFrame(frame)

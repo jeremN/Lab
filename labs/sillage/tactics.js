@@ -1,3 +1,4 @@
+import {rangeMap,rangeDirector} from './arsenal.js'
 import {armada,orbitalMap} from './wing.js'
 const {cos,sin,hypot,atan2,PI,min,max,abs}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
@@ -7,7 +8,7 @@ const delta=a=>atan2(sin(a),cos(a))
 export const sectors=['Proue','Tribord','Poupe','Bâbord']
 export const modules=['Réacteur','Habitats','Radiateurs']
 export const maps={
- orbite:orbitalMap,
+ arsenal:rangeMap,orbite:orbitalMap,
  rempart:{ships:[[71,32],[17,17],[24,48]],rocks:[[11,35,3],[38,6,4],[49,22,3],[57,53,4],[88,13,5],[83,48,2],[6,9,2]]},
  exode:{ships:[[29,34],[91,35],[69,53]],rocks:[[11,51,4],[52,38,3],[84,47,3],[6,32,2],[94,5,3]]}
 }
@@ -42,10 +43,20 @@ export function battle(mode='rempart',map=maps[mode]){
    armor:player?[18,14,9,14]:[5,4,3,4],parts:[40,40,40],cool:2+id*.53,defense:0,
    guns:(ark?[]:player?[-1,1]:[0]).map(side=>({side,a:0,wait:player?0:1.6+id*.64,burst:0}))}
  }
- const ships=map.ships.map(([x,y],i)=>vessel(x,y,i)),p=ships[0],ark=escort?vessel(21,17,-1):null
+ function spawn(i){
+  const [x,y]=map.ships[i]
+  return vessel(x,y,mode==='arsenal'&&i>=4?2-i:i)
+ }
+ const ships=map.ships.map((_,i)=>spawn(i))
+ let p=ships[0]
+ const ark=escort?vessel(21,17,-1):null
  if(ark)ships.push(ark)
  const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],events:[],result:'',reserve:true,charge:0,lock:null,fuel:100,spin:0}
  if(mode==='orbite')armada(g,vessel)
+ if(mode==='arsenal')g.demo=rangeDirector(g,i=>{
+  ships[i]=spawn(i)
+  if(i===0){g.p=p=ships[i];g.spin=0}
+ },(q,b,side)=>fire(q,b,{a:bearing(q,b)+side*.32,side},true))
  const effect=(type,x,y,size,angle=0)=>g.events.push({type,x,y,size,angle,start:g.time})
  function hit(q,amount,from){
   if(q.hp<=0)return
@@ -120,12 +131,13 @@ export function battle(mode='rempart',map=maps[mode]){
    gun.a+=clamp(delta(a-gun.a),-dt*traverse,dt*traverse)
    gun.free=free
    if(!free||d>(self?g.flux>.6?46:84:64)||abs(delta(gun.a-a))>.16||obstruction(q,b,rocks))continue
+   if(g.demo&&!g.demo.automatic&&g.demo.weapon!=='guns')continue
    if(gun.wait<=0){
     fire(q,b,gun)
     gun.burst=(gun.burst+1)%3
     gun.wait=gun.burst?.115:self?(g.power===1?.74:1.25)*(q.armor[1+(gun.side<0?2:0)]?1:1.7):2.55
    }
-   if(!self&&!q.fighter&&q.cool<=0){fire(q,b,gun,true);q.cool=8}
+   if(!g.demo&&!self&&!q.fighter&&q.cool<=0){fire(q,b,gun,true);q.cool=8}
   }
  }
  function updateShots(dt){
@@ -147,7 +159,7 @@ export function battle(mode='rempart',map=maps[mode]){
      m.trail.push({x:m.x,y:m.y})
      if(m.trail.length>(m.swarm?35:17))m.trail.shift()
     }
-    if((g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
+    if(p.hp&&(g.wing?m.owner.id>0:m.owner!==p)&&distance(m,p)<12&&p.defense<=0&&!obstruction(p,m,rocks)){
      p.defense=g.power===2?1.4:4.7;m.life=0
      effect('beam',m.x,m.y,distance(m,p),bearing(m,p));effect('pulse',m.x,m.y,3);continue
     }
@@ -167,6 +179,7 @@ export function battle(mode='rempart',map=maps[mode]){
  function step(dt,c={}){
   if(g.result)return
   g.time+=dt
+  if(g.demo)c=g.demo.tick()
   g.wing?.update(dt)
   g.events=g.events.filter(e=>g.time-e.start<(e.type==='break'?7:e.type==='vent'||e.type==='pulse'?2:.42))
   g.repair=max(0,g.repair-dt);g.charge=max(0,g.charge-dt*(g.duty===1?1.5:1))
@@ -206,7 +219,7 @@ export function battle(mode='rempart',map=maps[mode]){
     if(Math.floor(q.leak*2)!==Math.floor((q.leak+dt)*2))effect('vent',q.x,q.y,q.r,jet)
    }
    const self=q===p,friendly=q.id<0
-   const b=g.wing?g.wing.target(q,target):self||friendly?target:ark&&q.id!==2?ark:p
+   const b=g.demo&&q.id>0&&!p.hp?ships.find(o=>o.id<0&&o.hp):g.wing?g.wing.target(q,target):self||friendly?target:ark&&q.id!==2?ark:p
    const a=q.kind==='halo'?(hypot(q.vx,q.vy)>.2?atan2(q.vy,q.vx):q.a):b?bearing(q,b):q.a
    if(friendly&&g.wing){g.wing.steer(q,b,dt);if(q.docked)continue}
    else if(!self&&b){
@@ -282,6 +295,7 @@ export function battle(mode='rempart',map=maps[mode]){
    if(burst.wave===6)g.salvo=null
   }else g.salvo=null
   updateShots(dt)
+  if(g.demo)return
   if(g.wing&&!g.wing.base.hp)g.result='Station perdue'
   else if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'
   else if(ark?ark.x>=79:!g.wing?.waves&&!ships.some(q=>q.id>0&&q.hp))g.result=ark?'Population évacuée':'Secteur sécurisé'

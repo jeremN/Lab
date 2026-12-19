@@ -181,3 +181,40 @@ test('Pont · les cloisons bloquent la marche, les sas restent franchissables',(
  assert.ok(accessible(p.x,p.z))
  assert.equal(go(1,0,130),1)
 })
+
+test('Arsenal · deux flottes autonomes, cinq démonstrations et remplacement des pertes',()=>{
+ const g=battle('arsenal'),seen=new Set(),effects=new Set(),start=[...g.ships]
+ assert.equal(start.filter(q=>q.id>0).length,3)
+ for(let i=0;i<60*150;i++){
+  g.step(1/60)
+  seen.add(g.demo.weapon)
+  for(const event of g.events)effects.add(event.type)
+  assert.ok(g.shots.length<150&&g.events.length<200)
+ }
+ assert.deepEqual([...seen],['swarm','torpedo','laser','defense','guns'])
+ for(const name of ['spark','ember','beam','pulse','lance','shield','break','vent'])assert.ok(effects.has(name),name)
+ assert.ok(start.some((q,i)=>q!==g.ships[i]))
+ assert.equal(g.result,'')
+ assert.equal(g.ships.length,6)
+ assert.equal(g.p,g.ships[0])
+})
+test('Arsenal · sélection manuelle, recharge illimitée et retour du cuirassé',()=>{
+ const g=battle('arsenal')
+ g.demo.choose('laser')
+ run(g,1.6)
+ assert.ok(g.events.some(e=>e.type==='lance'))
+ assert.equal(g.shots.length,0)
+ const p=g.p
+ g.hit(p,1000,g.ships[1])
+ run(g,3.2)
+ assert.notEqual(g.p,p)
+ assert.ok(g.p.hp>0)
+ g.demo.choose('swarm')
+ for(let i=0;i<3;i++){
+  run(g,1.2)
+  assert.ok(g.shots.some(m=>m.swarm))
+  run(g,3.8)
+ }
+ assert.equal(g.demo.weapon,'swarm')
+ assert.ok(!battle().demo)
+})

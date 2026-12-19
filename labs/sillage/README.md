@@ -1,3 +1,12 @@
+# Sillage 15.5 · Arsenal
+
+[Voir la démo Arsenal](tactique.html#arsenal) lance un combat automatique entre deux flottes de trois vaisseaux. Les munitions sont illimitées et les vaisseaux détruits reviennent au bout de trois secondes. La démo utilise une carte séparée et ne sauvegarde aucune progression.
+
+- **Armement** fait défiler la nuée de 36 missiles, les torpilles, la lance laser, la défense antimissile et l’artillerie. Sélectionne une arme pour répéter sa démonstration. La défense antimissile déclenche des tirs ennemis vers le cuirassé.
+- **Cinéma** suit les projectiles et s’attarde sur l’impact. **Ensemble** montre les deux flottes. Cette vue est sélectionnée au départ si la réduction des animations est activée sur l’appareil.
+- En caméra **Libre**, glisse pour cadrer, touche un vaisseau pour le suivre et utilise les boutons de zoom. Ces commandes restent disponibles en pause.
+- **Vitesse** propose ×1, ×0,5, ×0,25 et ×0,1. **Pause** fige la simulation.
+
 # Sillage 15.4 · Marche libre
 
 Dans [Exploration](index.html#escale), accoste à la station. Ouvre la carte stellaire puis **Visiter le pont de service → Visite 3D → Marche libre**. Avance avec le joystick et glisse sur la vue pour regarder autour de toi. Sur clavier, utilise ZQSD ou WASD et les flèches. Le triangle de la mini-carte indique ta position et ton orientation.
