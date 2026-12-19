@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../clairiere/three.min.js" fetchpriority="high">
-<title>Clairière Next 5.2 · Brumes et averses</title>
+<title>Clairière Next 5.3 · Brumes et averses</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
 <script src="../session.js"></script>
 <script>const nextLab=true</script><style>
@@ -18,7 +18,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"><link rel="stylesheet" href="../clairiere-next/precision.css"></head><body class="village">
 <div id="arrival" role="status"><b>Clairière</b><i></i><small>Préparation du paysage…</small></div>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 5.2</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Clairière <small class="badge">Next 5.3</small></i></a>
 <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
@@ -87,6 +87,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <label>Heure <output id="hour"></output><input type="range" min="0" max="23.75" step=".25" id="time"></label>
 <label>Cycle jour et nuit<input type="checkbox" id="cycle"></label>
 <label>Année en continu<input type="checkbox" id="year"></label>
+<label>Faune libre<input type="checkbox" id="wild"></label><small id="wildCount"></small>
 <label><input type="checkbox" id="weir"> Barrage à mi-parcours des ruisseaux</label>
 <label>Débit des ruisseaux<input type="range" min="0" max="3" value="1" step=".1" id="runoff"></label>
 <button id="patina">Vieillir les maisons</button><small>La patine ajoute lierre et mousse. Annuler restaure les façades.</small><label>Saison<select id="season"><option>Printemps</option><option>Été</option><option>Automne</option><option>Hiver</option></select></label>
@@ -110,4 +111,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="error" hidden>Active WebGL pour ouvrir la clairière.</div>
 <script src="../arrival.js"></script>
 <script src="../atmosphere-grid.js"></script><script defer src="../clairiere/three.min.js"></script><script defer src="../clairiere/icons.js"></script><script defer src="../clairiere/rendement.js"></script><script defer src="../clairiere/world.js"></script><script defer src="../clairiere/painting.js"></script><script defer src="../clairiere/finitions.js"></script><script defer src="../clairiere/noues.js"></script><script defer src="../clairiere/build.js"></script><script defer src="../clairiere/moulins.js"></script><script defer src="../clairiere/atelier.js"></script><script defer src="../clairiere/carnet.js"></script><script defer src="../clairiere/courbes.js"></script><script defer src="../clairiere/architecture.js"></script><script defer src="../clairiere/edition.js"></script><script defer src="../clairiere/voyages.js"></script><script defer src="../clairiere/saisons.js"></script><script defer src="../clairiere/rivieres.js"></script><script defer src="../clairiere/vallon.js"></script><script defer src="../clairiere/atlas.js"></script><script defer src="../clairiere/navigation.js"></script><script defer src="../clairiere/troupeau.js"></script><script defer src="charpente.js"></script><script defer src="parcel.js"></script><script defer src="../clairiere-next/precision.js"></script><script defer src="../clairiere/game.js"></script>
-<script defer src="prairie.js"></script><script defer src="village.js"></script><script defer src="lumiere.js"></script><script defer src="pigments.js"></script><script defer src="alley.js"></script><script defer src="valley.js"></script><script defer src="regions.js"></script><script defer src="domain.js"></script><script defer src="ramble.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>
+<script defer src="prairie.js"></script><script defer src="village.js"></script><script defer src="lumiere.js"></script><script defer src="pigments.js"></script><script defer src="alley.js"></script><script defer src="valley.js"></script><script defer src="regions.js"></script><script defer src="domain.js"></script><script defer src="ramble.js"></script><script defer src="lisiere.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>

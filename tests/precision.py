@@ -49,5 +49,15 @@ with sync_playwright() as p:
         assert E('Math.abs(state.items.at(-1).a+PI/36)<.0001')
         E("$('#undo').click()")
         assert E('state.items.length')==before
+        E("choose('Ajuster');selected=state.items.findIndex(o=>o.kind==='Maison');settings()")
+        t.tap('.workshop button:nth-child(2)')
+        t.tap('[aria-label="Bois · Sauge"]')
+        t.tap('[aria-label="Verre · Azur"]')
+        t.tap('.workshop button:nth-child(3)')
+        t.get_by_text('Soubassement',exact=True).tap()
+        assert E('state.items[selected].glass===2&&state.items[selected].beams===2&&state.items[selected].masonry')
+        if game=='clairiere-next':
+            E("$('#wild').click();tick(1800);tick(2100);tick(2400)")
+            assert E("state.wildlife.length>0")
     assert not errors,errors
     print('OK')

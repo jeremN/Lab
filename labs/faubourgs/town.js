@@ -11,8 +11,11 @@ const borough=(()=>{
   const v=read(data),s=data.village.borough
   if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
    v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
+   v.borough.hazards=s.hazards===true
    realm.restore(v,data.village)
    v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job
+    const days=data.village.items[i].ill
+    if(Number.isInteger(days)&&days>0&&days<=3)o.ill=days
     const n=data.village.items[i].stock
     if(Number.isInteger(n)&&n>=0&&n<=18)o.stock=n})
   }
@@ -30,6 +33,7 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
+  $('#hazards').checked=!!v.hazards
   country.summary(v);realm.show(v)
   $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
@@ -43,6 +47,7 @@ const borough=(()=>{
    for(const t of trades)select.add(new Option(t==='Libre'?'Auto · '+job({...o,trade:null},i):t,t))
    select.value=o.trade||'Libre'
    select.onchange=()=>{o.trade=select.value;rebuild();save()}
+   if(v.hazards&&o.ill)label.append(' · Convalescence '+o.ill+' j')
    if(i<v.heads)label.append(' · '+realm.status(o)+(country.jobs.has(o)?' · '+country.jobs.get(o):''))
    label.append(select);$('#households').append(label)
    if(i<v.heads)$('#households').append(realm.families(o,i))
@@ -52,14 +57,34 @@ const borough=(()=>{
    b.disabled=wood>v.wood||cost>v.coins
   }
  }
+ $('#hazards').onchange=e=>{book().hazards=e.target.checked;save();show()}
+ function crisis(v,occupied){
+  if(!v.hazards||!occupied.length)return ''
+  const care=state.items.some(o=>o.kind==='Monastère'&&o.stage>=3)
+  for(const o of occupied)if(o.ill)o.ill=max(0,o.ill-(care?2:1))
+  const o=occupied[(v.day*7+Math.floor(v.day/7))%occupied.length]
+  if(v.day%7===0&&state.season===1){
+   if(state.items.some(q=>['Puits','Aqueduc'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<9))
+    return ' Le point d’eau a permis de maîtriser un départ de feu.'
+   o.age=.81;v.wood=max(0,v.wood-3);v.joy=max(0,v.joy-6)
+   return ' Incendie en été. Une façade a brûlé et du bois a été perdu.'
+  }
+  if(v.day%5===0&&(state.season===3||v.food<v.heads*2)){
+   o.ill=care?1:3
+   return ' Maladie au bourg. Un foyer doit se reposer.'
+  }
+  return ''
+ }
  function advance(){
   if(action||filming)return
   const before=copy(),v=book(),list=houses(),port=has('Débarcadère'),market=has('Halle')
   v.day++;country.calendar(v);v.heads=min(list.length,v.heads)
   const harvest=has('Blé')||has('Verger')||has('Potager')
   let sold=0
+  const event=crisis(v,list.slice(0,v.heads))
   const workers=[]
   list.slice(0,v.heads).forEach((o,i)=>{
+   if(v.hazards&&o.ill){workers.push('Repos');return}
    const work=job(o,i);workers.push(work)
    if(work==='Culture'&&state.season!==3)v.food+=1+Number(harvest)+Number(has('Aqueduc'))+Number(state.season!==3)
    if(work==='Pêche')v.food+=port?4:2
@@ -82,6 +107,7 @@ const borough=(()=>{
   else if(v.heads<list.length&&(v.joy>55||!v.heads)){v.heads++;v.news+=' Un foyer s’installe.'}
   if(!v.heads&&list.length)v.heads=1
   if(report)v.news+=' '+report
+  v.news+=event
   terrain();light();rebuild();record(before);save();show()
  }
  const prior=garden,place=apply

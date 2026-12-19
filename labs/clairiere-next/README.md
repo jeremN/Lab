@@ -1,3 +1,9 @@
+# Clairière Next 5.3 · Façades et lisières
+
+Dans **Ajuster**, sélectionne une maison et passe de **Forme** à **Matières** ou **Façade**. Les couleurs du bois, du verre et du toit sont indépendantes. Le verre éclairé suit le cycle du jour. Les autres verres gardent leur teinte. Le soubassement ajoute deux rangs de pierres aux façades droites sans passage.
+
+Dans **Au fil des heures**, active **Faune libre**. Les lapins préfèrent les jardins, les chevreuils les bois et les renards suivent les lapins. Prévois des arbres, des fleurs et des berges accessibles. La pluie apaise la soif. Les jeunes naissent au printemps et les animaux peuvent disparaître par manque de nourriture ou d’eau. La simulation limite le groupe à 24 animaux. Les animaux posés à la main restent indépendants.
+
 # Clairière Next 5.2 · Pose précise
 
 Choisis **Bâtir** et vise une maison ou une tour. Sur écran tactile, le gabarit est décalé de 52 pixels au-dessus du doigt. Les flèches corrigent la position par pas de 10 cm selon les axes de la vue. Le bouton ↻ tourne de 5°. Si l’aimant ramène au même endroit, désactive-le pour ajuster librement.

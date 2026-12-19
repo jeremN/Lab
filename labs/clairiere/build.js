@@ -54,6 +54,14 @@ function building(o,id,[plaster,timber,stone,trim]){
   }
   return
  }
+ timber=[timber,0x583a29,0x52685c,0x38465d,0x923f38][o.beams]??timber
+ if(o.masonry&&!o.arch&&!o.curve){
+  for(const side of [-1,1])for(let row=0;row<2;row++){
+   const n=Math.ceil(w/.6)+row
+   for(let i=0;i<n;i++)block(i%3?stone:0xb8a991,(i+.5)*w/n-w/2,.095+row*.19,side*d/2,w/n-.018,.18,.09)
+   block(stone,side*w/2,.19,0,.085,.38,d)
+  }
+ }
  details(o)
  frontage(o,timber,roof)
  shell(o,plaster,timber,stone)
@@ -89,7 +97,7 @@ function building(o,id,[plaster,timber,stone,trim]){
      previous={index:i,x:xx,y:yy}
     }
     box(timber,xx,yy,front,.69,.94,.13)
-    box('lit',xx,yy,front+sign*.076,.48,.68,.054)
+    box(['lit',0x3a484f,0x78adb8,0xce894c][o.glass]??'lit',xx,yy,front+sign*.076,.48,.68,.054)
     box(timber,xx,yy,front+sign*.113,.046,.74,.05)
     box(timber,xx,yy+.07,front+sign*.113,.54,.054,.04)
     block(trim,xx,yy-.48,front,.83,.09,.38)

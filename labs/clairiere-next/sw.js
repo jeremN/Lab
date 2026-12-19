@@ -1,4 +1,4 @@
-const revision='71b31ca5966e439c'
+const revision='7f53c87310b1f83a'
 const assets=[
  "../../lab.svg",
  "../album.js",
@@ -48,6 +48,7 @@ const assets=[
  "charpente.js",
  "domain.js",
  "index.html",
+ "lisiere.js",
  "lumiere.js",
  "panorama.js",
  "parcel.js",

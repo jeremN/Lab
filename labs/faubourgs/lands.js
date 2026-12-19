@@ -66,6 +66,11 @@ const lands=(()=>{
    }
   }
  }
+ function nearestMarket(plot,markets){
+  return markets.filter(q=>hypot(q.x-plot.x,q.z-plot.z)<10)
+   .sort((a,b)=>hypot(a.x-plot.x,a.z-plot.z)-hypot(b.x-plot.x,b.z-plot.z))
+   .find(q=>route(plot,q))
+ }
  function advance(v,workers){
   v.deliveries=[]
   const sites=state.items,homes=sites.filter(o=>o.kind==='Maison')
@@ -83,6 +88,13 @@ const lands=(()=>{
   }
   const mills=sites.filter(o=>['Moulin à vent','Moulin à eau'].includes(o.kind))
   const ovens=sites.filter(o=>o.kind==='Fournil')
+  if(v.day%2===0){
+   const markets=sites.filter(o=>o.kind==='Halle'&&!(o.stage<3))
+   for(const home of homes.slice(0,v.heads)){
+    const market=nearestMarket(home,markets)
+    if(market)traffic(home,market)
+   }
+  }
   let bread=0
   for(const oven of ovens){
    if(!v.wood)break
@@ -116,10 +128,23 @@ const lands=(()=>{
     delete site.stage
    }
   }else if(v.heads>=homes.length&&v.joy>=55&&v.wood>=4&&v.food>=v.heads&&sites.length<1700){
-   const plot=sites.find(o=>o.kind==='Habitat'&&abs(o.x)<16&&abs(o.z)<16&&
+   // Rank vacant lots by access to occupied houses and the nearest market.
+   const markets=sites.filter(o=>o.kind==='Halle'&&!(o.stage<3))
+   const occupied=homes.slice(0,v.heads)
+   const distance=(o,q)=>hypot(o.x-q.x,o.z-q.z)
+   const score=o=>markets.reduce((d,q)=>min(d,distance(o,q)),24)+
+    occupied.reduce((d,q)=>min(d,distance(o,q)),12)*.5
+   const candidates=sites.filter(o=>o.kind==='Habitat'&&abs(o.x)<16&&abs(o.z)<16&&
     !sites.some(q=>['Maison','Tour','Fournil','Halle','Entrepôt','Monastère','Château','Hôtel de ville','Moulin à vent'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<1.65+max(q.w,q.d||0)*.5)&&
     [-1,1].every(s=>[-1,1].every(t=>height(o.x+s*1.32,o.z+t*1.1)>.05)))
-   if(plot&&country.crew(plot,homes,v)){
+   const plot=candidates.map(o=>({o,cost:score(o)})).sort((a,b)=>a.cost-b.cost)
+    .find(({o})=>country.crew(o,homes,v))?.o
+   if(plot){
+    const market=nearestMarket(plot,markets)
+    if(market){
+     plot.a=Math.atan2(market.x-plot.x,market.z-plot.z)
+     plot.masonry=true
+    }
     v.wood-=4
     plot.stage=1
    }

@@ -1,3 +1,9 @@
+# Faubourgs 3.2 · Le quartier du marché
+
+Sur les terres **Habitat**, les ouvriers privilégient les parcelles proches des foyers et des halles. Les maisons proches d’une halle accessible se tournent vers elle. Un trajet répété vers le marché fait apparaître un chemin. Les maisons disposent du même atelier de façade que Clairière.
+
+Active **Incendies et maladies** au conseil pour ajouter des risques saisonniers. En été, place un puits ou un aqueduc à moins de neuf unités des habitations pour éviter les dégâts. En hiver ou en période de pénurie, un monastère achevé réduit le repos des foyers malades de trois jours à un.
+
 # Faubourgs 3.1 · Implantation
 
 La [pose précise](../clairiere-next/README.md) permet de positionner maisons et tours avec les flèches et de confirmer après avoir changé de point de vue. La barre du conseil se masque pendant cette opération. Dans **Ajuster**, chaque poignée affiche sa mesure pendant la manipulation.

@@ -113,7 +113,7 @@ function moveGroup(dx,dz){
 }
 function sample(o){
  if(!o?.kind||o.roof==null){$('#hint').textContent='Choisis une maison ou une tour';return}
- const keys=['style','age','form','slope','eave','bow','wood','jetty','noIvy','roof','faces','frame']
+ const keys=['style','age','form','slope','eave','bow','wood','jetty','noIvy','beams','glass','masonry','roof','faces','frame']
  finish=Object.fromEntries(keys.filter(k=>o[k]!=null).map(k=>[k,o[k]]))
  roof=o.roof;profile=o.form||forms[0];selectedStyle=o.style||'Vallon';age=o.age??.12
  choose('Bâtir')

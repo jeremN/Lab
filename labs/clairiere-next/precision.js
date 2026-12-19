@@ -69,7 +69,58 @@ window.precision=(()=>{
   if(snap&&!bearing&&kind==='Maison')joinRooms(index)
   clear();record(before);rebuild();settings()
  }
+ let focusItem,tab=0
+ function workshop(el,o){
+  const picker=el.querySelector('[aria-label="Toiture"]')
+  if(!picker)return
+  function palette(label,colors,index,change){
+   const row=document.createElement('div')
+   row.className='pigments'
+   row.append(label)
+   colors.forEach(([name,color],i)=>{
+    const b=document.createElement('button')
+    b.style.setProperty('--swatch',color)
+    b.title=name;b.setAttribute('aria-label',label+' · '+name)
+    b.setAttribute('aria-pressed',String(index===i))
+    b.onclick=()=>{change(i);settings()}
+    row.append(b)
+   })
+   el.append(row)
+  }
+  palette('Toit',[['Tuile','#a54a35'],['Ardoise','#465f76'],['Chaume','#c18a39'],['Cuivre','#468478']],picker.selectedIndex,i=>{picker.selectedIndex=i;picker.onchange()})
+  picker.hidden=true
+  if(o?.kind!=='Maison')return
+  const set=(key,i)=>{const before=copy();o[key]=i;record(before);rebuild()}
+  palette('Bois',[['Régional','#93654d'],['Chêne','#583a29'],['Sauge','#52685c'],['Bleu nuit','#38465d'],['Basque','#923f38']],o.beams||0,i=>set('beams',i))
+  palette('Verre',[['Éclairé','#ffdb80'],['Fumé','#3a484f'],['Azur','#78adb8'],['Ambre','#ce894c']],o.glass||0,i=>set('glass',i))
+  const base=document.createElement('button')
+  base.textContent='Soubassement'
+  base.setAttribute('aria-pressed',String(!!o.masonry))
+  base.onclick=()=>{set('masonry',!o.masonry);settings()}
+  el.append(base)
+  if(o!==focusItem){focusItem=o;tab=0}
+  const strip=document.createElement('div')
+  strip.className='workshop'
+  const groups=[[],[],[]]
+  for(const node of [...el.children]){
+   if(node.hidden||node.getAttribute('aria-label')==='Outil')continue
+   const i=node.matches('.pigments,[aria-label="Région"]')?1:node.matches('button')&&!node.querySelector('svg')?2:0
+   groups[i].push(node)
+  }
+  function show(k){
+   tab=k
+   groups.forEach((g,i)=>{for(const n of g)n.hidden=i!==k
+    strip.children[i].setAttribute('aria-pressed',String(i===k))})
+   el.scrollTop=0
+  }
+  for(const [i,name] of ['Forme','Matières','Façade'].entries()){
+   const b=document.createElement('button')
+   b.textContent=name;b.onclick=()=>show(i);strip.append(b)
+  }
+  el.prepend(strip);show(tab)
+ }
  function options(el){
+  workshop(el,state.items[selected])
   if(!available()){clear();return}
   const toggle=document.createElement('button')
   toggle.id='fineToggle';toggle.textContent=enabled?'Pose précise':'Pose directe'
