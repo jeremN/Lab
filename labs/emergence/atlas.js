@@ -132,7 +132,7 @@ export function atlas(w,g,h,temp,save,step){
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
   const animate=s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
-  if(!document.hidden&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(s.rotating?32:80))){
+  if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(s.rotating?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
    if(!reduced)s.time+=min(.2,(now-last)/1000)

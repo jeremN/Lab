@@ -1,3 +1,4 @@
+import {inspectModels} from './showroom.js'
 // Camera presets leave the simulation clock, season and selection untouched.
 export function orbitStep(angle,seconds){
  return (angle+Math.min(.1,Math.max(0,seconds))*.105)%(Math.PI*2)
@@ -34,6 +35,8 @@ export function cameraMode(dialog,s,canvas,spatial,invalidate,stop){
   light.focus()
   invalidate()
  }
+ const models=find('models')
+ if(models)models.onclick=()=>{rotate(false);inspectModels()}
  spin.onclick=()=>rotate(!s.rotating)
  light.onchange=()=>{s.lighting=light.value;invalidate()}
  find('leaveFilm').onclick=exit

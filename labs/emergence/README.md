@@ -1,4 +1,4 @@
-# Émergence 8.0 · Lumières
+# Émergence 8.6 · Quartiers
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
 
@@ -169,3 +169,15 @@ L’Académie propose l’adoption après au moins trois saisons distinctes, un 
 [Ouvrir la réserve](index.html#reserve). Les brins, sauteurs et fauves se partagent 672 parcelles. Les couleurs de fond représentent l’humidité. Les taches violettes indiquent une fièvre fictive. Touche une case pour identifier les lignées présentes.
 
 Le climat, les ressources et les déplacements influencent les naissances et les extinctions. Les descendants peuvent hériter d’une préférence climatique ou d’une mobilité différente. Le registre conserve les liens de parenté, jusqu’à 400 lignées par réserve. Au-delà, les populations continuent d’évoluer sans créer de nouvelles branches. Les lots de 100 et 1 000 générations sont interrompus par Pause ou par la mise en arrière-plan. La sauvegarde reste distincte des jardins.
+
+## Atelier 3D
+
+Dans le mode cinéma, ouvre **Atelier**. Sélectionne un bâtiment, fais glisser pour examiner sa structure et ajuste la distance avec le curseur ou la molette. Fermer ramène au cadrage précédent.
+
+Les 20 entrées comprennent les tours, les résidences, le terminal avec sa grue, le cargo et les installations industrielles et scientifiques. La vue urbaine adapte la géométrie à la distance. Les installations dépendent des infrastructures et des techniques acquises. La cargaison et les véhicules sont des animations visuelles. Les matériaux emploient des motifs procéduraux de joints, d’usure et de signalisation avec variation de rugosité et de relief.
+
+Depuis la racine du dépôt, régénérer les trois catalogues et la scène éditable avec Blender 4.3.
+
+```sh
+blender -b --factory-startup -P models/emergence/atelier.py -- /tmp/emergence.blend
+```

@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>APERÇU · 8.1</small></div>
+  <div id="brand">ÉMERGENCE <small>8.6</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -53,9 +53,14 @@
  <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="cinematic" title="Mode cinéma" aria-label="Mode cinéma"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="3"/><path d="M16 8l6-3v10l-6-3"/></svg></button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <div id="filmBar" role="group" aria-label="Mode cinéma" hidden>
   <select id="lighting" aria-label="Éclairage"><option value="auto">Saison</option><option value="day">Jour</option><option value="dusk">Couchant</option><option value="night">Nuit</option></select>
-  <button id="spin" aria-pressed="false">Tourner</button><button id="filmAngle" aria-label="Inclinaison">◩</button><button id="leaveFilm">Sortir</button>
+  <button id="spin" aria-pressed="false">Tourner</button><button id="filmAngle" aria-label="Inclinaison">◩</button><button id="models">Atelier</button><button id="leaveFilm">Sortir</button>
  </div>
  <div id="timeline"><button id="auto" aria-label="Lecture automatique">&#9654;&#xfe0e;</button><button data-next></button><button id="speed">×1</button></div>
+</dialog>
+<dialog id="showroom" aria-label="Atelier des modèles">
+ <form method="dialog"><select aria-label="Modèle"></select><button>Fermer</button></form>
+ <section></section>
+ <footer>Glisse pour tourner <input type="range" min=".65" max="2.8" step=".05" aria-label="Zoom"></footer>
 </dialog>
 <dialog id="archiveDialog" class="window">
  <form method="dialog"><button>Fermer</button></form>

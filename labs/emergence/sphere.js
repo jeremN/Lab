@@ -202,7 +202,7 @@ export function sphere(canvas,h,g,temp,seed){
    vec3 halo=mix(vec3(.19,.50,1.)*rayleigh,vec3(1.,.44,.2),twilight);
    gl_FragColor=vec4(halo+min(.28,mie*.04),.62*pow(smoothstep(.0,.41,a),3.));
   }`}))
- const towns=districts(T,scene,vec,radius,random,small,temp)
+ const towns=districts(T,scene,vec,radius,random,small,temp,g)
  const network=structures(T,scene,g,vec,radius,small)
  const woods=forest(T,scene,vec,radius,random,forests,g,small,software)
  // Cache one local depth map while the close camera stays in its district.

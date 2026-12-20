@@ -5,7 +5,7 @@ import {facade,roof,crown,plate,curtain,foliage,asphalt,crops} from './materials
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
-export function districts(T,scene,vec,radius,random,small,temp){
+export function districts(T,scene,vec,radius,random,small,temp,world){
  const {sin,cos,PI,max,min}=Math
  const group=new T.Group()
  scene.add(group)
@@ -23,9 +23,9 @@ export function districts(T,scene,vec,radius,random,small,temp){
  for(const m of [cars,steam]){scene.add(m);m.count=0;m.frustumCulled=false}
  const animators=[]
  function animate(time){
-  cars.count=steam.count=0
+  for(const m of moving)m.count=0
   if(group.visible)for(const step of animators)step(time)
-  for(const m of [cars,steam]){
+  for(const m of moving){
    m.visible=m.count>0
    if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
   }
@@ -63,6 +63,9 @@ export function districts(T,scene,vec,radius,random,small,temp){
   landmarks[name]=batch(shape,name==='housing'?16:name==='villa'?24:name==='tower'?12:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
  }
  const towers3D=metropolis(T,batch)
+ const rig=batch(new T.BoxGeometry(),10)
+ const moving=[cars,steam,rig,towers3D.jib,towers3D.freighter]
+ for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
  const palette=[0xd6c6ab,0xe7dabc,0x9daeb4,0xe0ded6,0xb5b7a5,0xc6a385,0xd1cabb]
@@ -122,6 +125,17 @@ export function districts(T,scene,vec,radius,random,small,temp){
       const x=lo+(hi-lo)*(direction>0?t:1-t),y=side*.0044+direction*.00028
       const [a,b]=point(x,y),[f,g]=point(x+.0005,y)
       const yaw=Math.atan2(g-b,f-a)
+      if(i<2&&closeUp){
+       const length=i===0?.00156:.00096
+       add(rig,a,b,.00038,length,.00027,.00031,i===0?0x32a6b0:0xff9f2d,yaw)
+       add(rig,a,b,.00065,length*.92,.00015,.00032,0x263c48,yaw)
+       add(rig,a,b,.0008,length*.89,.000057,.00033,0xe6e1d3,yaw)
+       for(const end of [-1,1]){
+        const shift=end*length*.5
+        add(cars,a+shift*cos(yaw),b+shift*sin(yaw),.00047,.000065,.00011,.00028,end===direction?0xb7faff:0xff4626,yaw)
+       }
+       continue
+      }
       add(cars,a,b,.0004,.00056,.00021,.00023,i%3===0?0xff962d:0xf2eed7,yaw)
       add(cars,a-direction*.00027*cos(yaw),b-direction*.00027*sin(yaw),.00041,.00007,.00018,.00021,0xf5421f,yaw)
       add(cars,a+direction*.00027*cos(yaw),b+direction*.00027*sin(yaw),.00041,.00009,.00022,.00024,0xb7faff,yaw)
@@ -171,7 +185,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
      add(quay,shore+.0087,y,.00177,.0005,.00036,.0005,sign>0?0xc84329:0x148361)
     }
     // Supply launch moored between the central and outer jetty.
-    if(modern){
+    if(modern&&!closeUp){
      const x=shore+.0058,y=-.0025
      add(quay,x,y,-.00024,.0042,.00068,.00132,0x243849)
      add(quay,x,y,.00044,.0041,.00014,.00128,0xf5dfb6)
@@ -181,8 +195,23 @@ export function districts(T,scene,vec,radius,random,small,temp){
      for(let i=0;i<3;i++)add(quay,x-.00017+i*.00082,y,.00058,.00073,.00043,.001,i===1?0x35848b:0xc85329)
     }
    }
-   const dock=modern?towers3D['harbor'+(zoneId+c.k)%6]:landmarks.quay
+   const dock=closeUp&&modern?towers3D.terminalHD:modern?towers3D['harbor'+(zoneId+c.k)%6]:landmarks.quay
    dock.harbor=true
+   if(closeUp&&modern){
+    const px=shore-.001+.27*.007,py=.225*.005
+    animators.push(time=>{
+     const phase=time*.52+c.k
+     const angle=.29+.5*sin(phase)
+     const reach=.00415
+     const drop=.0014+.00135*cos(phase)**4
+     const top=.0006+.596*.0065
+     add(towers3D.jib,px,py,top,.007,.0065,.005,0xffffff,angle)
+     const ex=px+reach*cos(angle),ey=py+reach*sin(angle)
+     add(rig,ex,ey,top-drop,.000052,drop,.000052,0x30414d)
+     add(rig,ex,ey,top-drop-.00042,.00095,.00042,.0005,0xe28238,angle)
+     add(towers3D.freighter,shore+.0058,.00252,-.00039+.000064*sin(time*1.35),.00595,.005,.00269,0xffffff)
+    })
+   }
    add(dock,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
   }
   if(c.dam){
@@ -192,7 +221,11 @@ export function districts(T,scene,vec,radius,random,small,temp){
   // Civic square. Different towns have a covered market, clock tower or dome.
   add(round,0,0,-.001,.0087,.00145,.0071,0xc0ad8e)
   if(c.pop>=16){
-   if(modern)add(towers3D['institute'+zoneId],0,0,.00048,.007,.008,.006,finish)
+   if(closeUp&&world?.space?.elevator===c.k){
+    add(towers3D.anchor,0,0,.00048,.007,.009,.006,finish)
+    add(block,0,0,.0139,.00013,.19,.00013,0x94bbcf)
+    animators.push(time=>add(rig,0,0,.015+.073*(1-cos(time*.65)),.0016,.0023,.0016,0xffbb46))
+   }else if(modern)add(towers3D['institute'+zoneId],0,0,.00048,.007,.008,.006,finish)
    else if(theme===1)add(landmarks.tower,0,0,.00043,.0036,.009,.0032,0xffffff)
    else if(theme===2)add(landmarks.lab,0,0,.00043,.0055,.0048,.005,0xffffff)
    else{
@@ -232,6 +265,12 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const park=!type&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,[0xa19781,0xa9a08c,0x97907c,0xada694])
    add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
+   if(closeUp&&modern&&(type==='factory'||type==='lab'||type==='campus'&&skyline===0)){
+    const kind=type==='factory'?'works':type==='lab'?'research':'arcology'
+    if(type==='campus')skyline++
+    add(towers3D[kind],u,v,.00021,.0086,type==='campus'?.013:.007,.0072*spread,finish,angle)
+    continue
+   }
    if(modern&&type==='campus'&&key%3!==0){
     const variant=(skyline++ + zoneId)%6,height=.006+rand()*.006
     add(towers3D['spire'+variant],u,v,.0002,.008,height,.0068*spread,finish,angle)
@@ -245,7 +284,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
     }
    })
    if(modern&&type==='plant'){
-    add(towers3D['energy'+((c.power.fuel?3:0)+zoneId%3)],u,v,.0002,.008,.007,.0068*spread,finish,angle)
+    add(closeUp?towers3D[c.power.fuel?'thermal':'fusion']:towers3D['energy'+((c.power.fuel?3:0)+zoneId%3)],u,v,.0002,.008,.007,.0068*spread,finish,angle)
     continue
    }
    if(modern&&!type&&!park&&key%4!==0&&!(c.construction<2&&parcel===blocks.at(-1)&&outskirts)){

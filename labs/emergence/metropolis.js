@@ -1,3 +1,4 @@
+import {infrastructure} from './infrastructure.js'
 import {atelier} from './atelier.js'
 import {glazing} from './materials.js'
 import {catalog} from './horizons.js'
@@ -30,10 +31,35 @@ export function metropolis(T,batch){
    if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.036,.21,.33);
   `)
   glazing(s,'glassMask')
+  // Object-space panel joints and stains stay anchored to moving equipment.
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 sheet=vec2(dot(localPos.xz,vec2(12.,17.)),localPos.y*13.);
+   vec2 footprint=fwidth(sheet);
+   vec2 seam=smoothstep(vec2(.43)-min(footprint*.25,vec2(.3)),vec2(.5),abs(fract(sheet)-.5));
+   float opaque=1.-step(.1,min(min(abs(role-2.),abs(role-3.)),min(abs(role-4.),abs(role-10.))));
+   float metal=1.-step(.1,min(abs(role-6.),min(abs(role-7.),abs(role))));
+   float groove=max(seam.x,seam.y)*opaque*(1.-smoothstep(.42,.95,max(footprint.x,footprint.y)));
+   float wear=fract(sin(dot(floor(sheet),vec2(3.71,7.23)))*1578.);
+   diffuseColor.rgb*=1.-.26*groove-.13*opaque*wear;
+   float warning=(1.-step(.1,abs(role-5.)))*step(.5,fract(sheet.x*.73+sheet.y))*(1.-smoothstep(.2,.62,footprint.x));
+   diffuseColor.rgb*=1.-.75*warning;
+  `).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor=mix(.64,.27,metal)+.14*groove+.09*wear;
+  `).replace('#include <metalnessmap_fragment>',`
+   #include <metalnessmap_fragment>
+   metalnessFactor=.05+.37*metal;
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   vec3 tangentX=cross(dFdy(vViewPosition),normal),tangentY=cross(normal,dFdx(vViewPosition));
+   float area=abs(dot(dFdx(vViewPosition),tangentX));
+   normal=normalize(normal+.000008*(dFdx(groove)*tangentX+dFdy(groove)*tangentY)/max(area,1e-11));
+  `)
  }
  const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32,0x82969c,0xb9673c,0x214c71,0xd7c7aa,0x497638].map(h=>new T.Color(h))
  const models={}
- for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier})){
+ for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier,...infrastructure})){
   const shape=new T.BufferGeometry(),pos=[],rgb=[],slots=[]
   for(let i=0;i<tris.length;i+=4){
    const slot=tris[i+3]
