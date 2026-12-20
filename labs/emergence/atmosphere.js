@@ -50,6 +50,10 @@ export const vapour=`
   float ds=span/float(STEPS);
   float daylight=smoothstep(-.23,.54,dot(normalize(pos),lightDir));
   float storm=stormField(normalize(pos));
+  float solar=dot(normalize(pos),lightDir);
+  float dusk=exp(-8.*abs(solar));
+  float forwardScatter=pow(max(0.,dot(eye,lightDir)),6.);
+  float flash=storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.);
   float trans=1.;
   vec3 sum=vec3(0.);
   for(int i=0;i<STEPS;i++){
@@ -57,14 +61,23 @@ export const vapour=`
    float height=(length(p)-1.012)/.051;
    vec3 q=wind(p);
    float field=coverage(q)+storm*.31;
+   #if STEPS > 6
+    field+=.11*(volume(q*69.)-.5);
+   #endif
    if(field<.465)continue;
    float cap=smoothstep(.0,.27,height)*(1.-smoothstep(.48,1.,height));
    float density=smoothstep(.49,.74,field+.13*(volume(q*94.)-.5))*cap;
    float a=1.-exp(-density*ds*60.);
    float shade=smoothstep(.48,.78,coverage(q+lightDir*.029))*(1.-height);
    vec3 lit=mix(vec3(.43,.56,.73),vec3(1.,.99,.96),clamp(.65+.5*height-shade,0.,1.));
-   lit+=vec3(.39,.55,1.)*storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.);
-   sum+=trans*a*mix(vec3(.085,.14,.24),lit,daylight);
+   #if STEPS > 6
+    float veil=smoothstep(.46,.79,coverage(q+lightDir*.014));
+    lit*=1.-.29*veil*cap;
+   #endif
+   lit*=mix(vec3(1.),vec3(1.34,.68,.39),dusk);
+   lit+=vec3(1.,.88,.67)*(.21+.54*forwardScatter)*(1.-density)*height;
+   lit*=1.-.27*storm*(1.-height);
+   sum+=trans*a*mix(vec3(.085,.14,.24),lit,daylight)+trans*a*vec3(.44,.62,1.)*flash;
    trans*=1.-a;
    if(trans<.04)break;
   }

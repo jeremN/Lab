@@ -24,7 +24,7 @@ export function facade(T){
    diffuseColor.rgb*=1.-.24*step(.45,grid.y);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   totalEmissiveRadiance+=windows*step(.88,room)*vec3(.9,.48,.15)*(.23+.77*seed);
+   totalEmissiveRadiance+=windows*step(.88-.38*afterDark,room)*vec3(.9,.48,.15)*(.23+.77*seed);
   `)
   glazing(shader,'windows')
  }
@@ -96,7 +96,7 @@ export function curtain(T){
    diffuseColor.rgb+=vec3(.11,.21,.26)*heightUV*heightUV*pane;
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   totalEmissiveRadiance+=pane*step(.91,office)*vec3(.62,.42,.18);
+   totalEmissiveRadiance+=pane*step(.91-.39*afterDark,office)*vec3(.62,.42,.18);
   `)
   glazing(s,'pane')
  }
@@ -142,6 +142,10 @@ export function glazing(s,mask){
  `)
  .replace('#include <emissivemap_fragment>',`
   #include <emissivemap_fragment>
+  float afterDark=0.;
+  #if NUM_DIR_LIGHTS > 0
+   afterDark=1.-smoothstep(-.12,.25,dot(normalize(districtUp),directionalLights[0].direction));
+  #endif
   vec3 eyeDir=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
   vec3 ray=reflect(-eyeDir,normal);
   vec3 upDir=normalize(districtUp);
@@ -163,9 +167,10 @@ export function glazing(s,mask){
 export function asphalt(T){
  const mat=new T.MeshStandardMaterial({roughness:.89})
  mat.onBeforeCompile=s=>{
-  const vars='varying vec4 street;\n'
+  const vars='varying vec3 localUp; varying vec4 street;\n'
   s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
+   localUp=normalize(mat3(viewMatrix)*instanceMatrix[1].xyz);
    float width=length(instanceMatrix[2].xyz)*1000.;
    street=vec4(position.x*length(instanceMatrix[0].xyz)*1000.,position.z*width,width,normal.y);
   `)
@@ -181,6 +186,11 @@ export function asphalt(T){
    vec3 paving=mix(diffuseColor.rgb,vec3(.54,.51,.44)*(1.-.33*joint),curb);
    paving=mix(paving,vec3(.95,.83,.5),paint);
    diffuseColor.rgb=mix(diffuseColor.rgb,paving,max(street.w,0.));
+   #if NUM_DIR_LIGHTS > 0
+    float lamp=1.-smoothstep(-.12,.2,dot(normalize(localUp),directionalLights[0].direction));
+    float pool=exp(-1.6*street.x*street.x-4.*margin*margin);
+    totalEmissiveRadiance+=vec3(.48,.195,.037)*lamp*max(0.,street.w)*(.056+.36*pool+.57*paint);
+   #endif
   `)
  }
  return mat

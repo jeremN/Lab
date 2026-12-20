@@ -21,7 +21,7 @@ export function metropolis(T,batch){
    if(abs(role-2.)<.1)diffuseColor.rgb*=.32+glassMask*(.39+apartment*.63);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   totalEmissiveRadiance+=glassMask*step(.88,apartment)*vec3(.61,.35,.12);
+   totalEmissiveRadiance+=glassMask*step(.88-.4*afterDark,apartment)*vec3(.61,.35,.12);
    if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.036,.21,.33);
   `)
   glazing(s,'glassMask')

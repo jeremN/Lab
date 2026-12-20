@@ -1,3 +1,4 @@
+import {cameraMode,orbitStep} from './camera.js'
 import {winds} from './currents.js'
 import {spaceView} from './beyond.js'
 import {nature} from './overlays.js'
@@ -67,8 +68,9 @@ export function atlas(w,g,h,temp,save,step){
  catch{engine=flat(replace(),h,g,temp)}
  $('earth').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  if(dialog.open&&e.target===$('earth')){engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
+  if(dialog.open&&e.target===$('earth')){exitFilm();$('cinematic').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
  },{once:true})
+ const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
  function project(k){
   return coordinates(longitude(k),latitude(k),0)
  }
@@ -85,13 +87,14 @@ export function atlas(w,g,h,temp,save,step){
  function paint(overlayOnly=false){
   s.w=canvas.clientWidth;s.height=canvas.clientHeight
   if(!s.w||!s.height)return
-  s.r=min(s.w,s.height)*.427*s.zoom;s.layer=field.selectedIndex
+  s.r=min(s.w,s.height)*.427*s.zoom;s.layer=s.lighting?0:field.selectedIndex
   const d=min(devicePixelRatio,2)
   if(canvas.width!==round(s.w*d)||canvas.height!==round(s.height*d)){
    canvas.width=round(s.w*d);canvas.height=round(s.height*d)
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,s.w,s.height)
   if(!overlayOnly)engine.draw(s)
+  if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
   if(s.layer===12)traffic(ctx,migration,coordinates,s.time,s.zoom)
   if(s.layer===4)rivers(ctx,g,drainage(h).down,coordinates,s)
@@ -127,10 +130,11 @@ export function atlas(w,g,h,temp,save,step){
   if(!dialog.open)return
   // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
-  const animate=engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
-  const moving=!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
-  if(!document.hidden&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>80)){
+  const animate=s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
+  if(!document.hidden&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(s.rotating?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
+   if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
    if(!reduced)s.time+=min(.2,(now-last)/1000)
    last=now;paint(!dirty&&!animate)
   }
@@ -323,6 +327,7 @@ export function atlas(w,g,h,temp,save,step){
  canvas.onpointerup=e=>{
   if(!pointers.delete(e.pointerId)||!tap||hypot(e.x-tap.x,e.y-tap.y)>6)return
   tap=null
+  if(s.lighting)return
   const box=canvas.getBoundingClientRect(),x=e.x-box.x,y=e.y-box.y
   let k=engine.pick(2*x/s.w-1,1-2*y/s.height),best=17
   if([3,5,6,9].includes(s.layer))for(const c of g.cities){
@@ -340,7 +345,7 @@ export function atlas(w,g,h,temp,save,step){
   details(true);panel()
  }
  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))}
- canvas.ondblclick=()=>focus(chosen,s.zoom>6?1:18)
+ canvas.ondblclick=()=>!s.lighting&&focus(chosen,s.zoom>6?1:18)
  canvas.onkeydown=e=>{
   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.5:1/1.5)
   if(e.key.startsWith('Arrow')){
@@ -376,7 +381,7 @@ export function atlas(w,g,h,temp,save,step){
  resize.observe(canvas)
  document.addEventListener('visibilitychange',hide)
  dialog.onclose=()=>{
-  dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
+  exitFilm();dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
   document.removeEventListener('visibilitychange',hide)
  }
  city.replaceChildren();page(0);details(!location.search.includes('orbite')||innerWidth>850)

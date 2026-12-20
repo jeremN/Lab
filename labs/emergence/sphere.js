@@ -1,3 +1,4 @@
+import {ocean} from './sea.js'
 import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
@@ -85,8 +86,7 @@ const ground=common+`
   sea=mix(sea,vec3(.39,.54,.39),silt*.82);
   float foam=1.-smoothstep(.0,.006,abs(h+.009));
   sea+=foam*(.12+.14*grain);
-  float surf=sin(h*460.+detail*4.-time*1.38);
-  sea+=vec3(.39,.55,.49)*smoothstep(.76,1.,surf)*smoothstep(-.044,-.005,h)*grain;
+
   sea=mix(sea,vec3(.05,.46,.54),smoothstep(.25,.44,detail+.12*grain)*smoothstep(-.18,-.045,h)*.54);
   vec3 color=mix(sea,land,smoothstep(-.005,.005,h));
   float river=smoothstep(.28-.21*water.z,.75-.39*water.z,atlas.r);
@@ -106,15 +106,7 @@ const ground=common+`
   float daylight=smoothstep(-.2,.26,dot(radial,lightDir));
   color*=.205+daylight*.25+max(0.,sun)*.72;
   color+=vec3(.13,.075,.025)*exp(-9.*abs(sun))*daylight;
-  if(h<0.){
-   vec2 current=vec2(cos(st.y*19.+noiseAt(p*.09)*2.),sin(st.x*14.+st.y*7.));
-   vec2 drift=p*2.+time*.0012*current;
-   color+=vec3(.02,.05,.06)*smoothstep(.64,.95,noiseAt(drift*.47+current*.016));
-   float swell=noiseAt(drift)-.5;
-   vec3 rippled=normalize(radial+.047*vec3(swell,grain-.5,noiseAt(drift*4.)-.5));
-   color+=vec3(.9,.89,.73)*pow(max(0.,dot(rippled,normalize(lightDir+eye))),104.)*(.27+grain*.65);
-   color+=vec3(.04,.12,.17)*swell*daylight;
-  }
+  ${ocean}
   if(layer==1.)color=mix(vec3(.24,.65,.95),vec3(.97,.33,.13),smoothstep(-15.,34.,temp));
   if(layer==2.)color=mix(vec3(.84,.6,.28),vec3(.05,.35,.76),wet);
   if(layer==7.&&h>0.)color=mix(vec3(.78,.44,.17),vec3(.04,.53,.32),water.w);
@@ -165,7 +157,8 @@ export function sphere(canvas,h,g,temp,seed){
  const noise=texture(data,256,256),bytes=new Uint8Array(4608*4),climate=texture(bytes,96,48)
  noise.wrapT=T.RepeatWrapping;noise.generateMipmaps=true;noise.minFilter=T.LinearMipmapLinearFilter
  const sun=new T.DirectionalLight(0xffe6bc,2.8)
- scene.add(sun,new T.AmbientLight(0xafc9ed,.84))
+ const ambient=new T.AmbientLight(0xafc9ed,.84)
+ scene.add(sun,ambient)
  const wet=new Uint8Array(4608*4),waterTable=texture(wet,96,48)
  const air=new Uint8Array(4608*4),airMap=texture(air,96,48)
  const fronts=[new T.Vector4(),new T.Vector4()]
@@ -262,9 +255,22 @@ export function sphere(canvas,h,g,temp,seed){
   connect(g.cities)
   network.refresh();woods.refresh();towns.refresh();shadowCenter=null
  }
- let ratio=software ? 1 : small ? 1 : Math.min(devicePixelRatio,1.6)
+ const lastSun=new T.Vector3()
+ const sunset=new T.Color(0xff8645)
+ const ceiling=small?1:Math.min(devicePixelRatio,1.6)
+ let ratio=ceiling,slowFrames=0,fastFrames=0,previousFrame=0
+ function adapt(now){
+  const gap=now-previousFrame
+  previousFrame=now
+  if(software||gap>250||gap<=0)return
+  slowFrames=gap>64?slowFrames+1:0
+  fastFrames=gap<41?fastFrames+1:0
+  if(slowFrames>=9){ratio=max(.66,ratio*.84);slowFrames=0}
+  if(fastFrames>=60){ratio=min(ceiling,ratio+.08);fastFrames=0}
+ }
  function draw(s){
   const {w,height,r,lon,lat,zoom,layer,time}=s
+  if(s.rotating)adapt(performance.now())
   if(canvas.width!==floor(w*ratio)||canvas.height!==floor(height*ratio))renderer.setSize(floor(w*ratio),floor(height*ratio),false)
   s.tilt=s.pitch*max(0,min(1,(zoom-2)/8))
   s.shift=sin(s.tilt)*radius(lon/tau,lat/PI+.5)
@@ -278,6 +284,15 @@ export function sphere(canvas,h,g,temp,seed){
   camera.top+=s.shift;camera.bottom+=s.shift
   camera.updateProjectionMatrix()
   const light=uniforms.lightDir.value.copy(vec(s.sun,-.4))
+  if(s.lighting==='night')light.copy(center).negate()
+  if(s.lighting==='day'||s.lighting==='dusk'){
+   const altitude=s.lighting==='day'?.94:.117
+   light.set(cos(lon),0,-sin(lon)).multiplyScalar(-cos(altitude)).addScaledVector(center,sin(altitude))
+  }
+  if(light.distanceToSquared(lastSun)>.00001){shadowCenter=null;lastSun.copy(light)}
+  const day=max(0,min(1,(light.dot(center)+.15)*2.8))
+  ambient.intensity=zoom>6?.19+.65*day:.84
+  sun.color.setHex(0xffe6bc).lerp(sunset,zoom>6?min(1,max(0,1-2*light.dot(center))):0)
   uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7&&layer!==10&&layer!==11?0:layer
   clouds.visible=zoom<6&&(layer===0||layer===3)
   network.draw(center,zoom>4&&uniforms.layer.value===0)
@@ -301,7 +316,7 @@ export function sphere(canvas,h,g,temp,seed){
   towns.animate(time)
   const close=lens&&zoom>8&&uniforms.layer.value===0&&ratio>.72
   uniforms.cinema.value=close?1:0
-  if(close)lens.render(scene,camera,canvas.width,canvas.height,r*ratio,center.clone().multiplyScalar(radius(lon/tau,lat/PI+.5)))
+  if(close)lens.render(scene,camera,canvas.width,canvas.height,r*ratio,center.clone().multiplyScalar(radius(lon/tau,lat/PI+.5)),light.dot(center))
   else renderer.render(scene,camera)
  }
  return {spatial:true,software,draw,update,lower(){ratio=max(.66,ratio*.8)},radius,pick(x,y){

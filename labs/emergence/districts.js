@@ -18,7 +18,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
  }
  // Keep moving vehicles in a separate buffer. Street layout only changes
  // when the camera travels or the simulation advances.
- const cars=new T.InstancedMesh(new T.BoxGeometry(),lights,256)
+ const cars=new T.InstancedMesh(new T.BoxGeometry(),lights,320)
  const steam=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({transparent:true,opacity:.27,depthWrite:false}),80)
  for(const m of [cars,steam]){scene.add(m);m.count=0;m.frustumCulled=false}
  const animators=[]
@@ -123,6 +123,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
       const [a,b]=point(x,y),[f,g]=point(x+.0005,y)
       const yaw=Math.atan2(g-b,f-a)
       add(cars,a,b,.0004,.00056,.00021,.00023,i%3===0?0xff962d:0xf2eed7,yaw)
+      add(cars,a-direction*.00027*cos(yaw),b-direction*.00027*sin(yaw),.00041,.00007,.00018,.00021,0xf5421f,yaw)
       add(cars,a+direction*.00027*cos(yaw),b+direction*.00027*sin(yaw),.00041,.00009,.00022,.00024,0xb7faff,yaw)
      }
     })

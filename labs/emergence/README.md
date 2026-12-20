@@ -1,6 +1,14 @@
-# Émergence 7.0 · Horizons
+# Émergence 8.0 · Lumières
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Mode cinéma
+
+Dans l’observatoire 3D, cadre une cité puis touche la caméra à gauche. La lecture des saisons se met en pause et les cartes thématiques s’effacent. **Tourner** lance le mouvement autour du centre de la vue. Touche le paysage pour reprendre la main, pince pour zoomer ou utilise la molette. Le bouton ◩ change l’inclinaison à proximité du sol.
+
+**Saison** conserve le soleil de la simulation. **Jour**, **Couchant** et **Nuit** permettent de comparer le même paysage sans modifier le climat ni la sauvegarde. **Sortir** ou Échap rétablit le cadrage et la carte précédents. La lecture reste en pause.
+
+Le rendu utilise des reflets de ciel calculés sur les vitrages et la mer, des ombres de nuages et une brume dépendante de la lumière. La rotation ajuste la résolution selon le temps entre images. La carte 2D de secours reste disponible en cas de perte de WebGL.
 
 ## Observer la planète
 

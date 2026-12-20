@@ -3,14 +3,14 @@
 export function optics(T,renderer){
  const frame=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  const scene=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const uniforms={beauty:{value:frame.texture},depth:{value:frame.depthTexture},texel:{value:new T.Vector2()},scale:{value:1},focus:{value:0}}
+ const uniforms={sunHeight:{value:1},beauty:{value:frame.texture},depth:{value:frame.depthTexture},texel:{value:new T.Vector2()},scale:{value:1},focus:{value:0}}
  const pass=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
   vertexShader:`varying vec2 st;
    void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`varying vec2 st;
    uniform sampler2D beauty,depth;
    uniform vec2 texel;
-   uniform float scale,focus;
+   uniform float scale,focus,sunHeight;
    float sampleDepth(vec2 uv){return texture2D(depth,uv).r;}
    void main(){
     float d=sampleDepth(st);
@@ -30,7 +30,12 @@ export function optics(T,renderer){
     float haze=smoothstep(.002,.063,(d-focus)*7.99);
     float sun=smoothstep(.18,.95,max(c.r,max(c.b,c.g)));
     c*=mix(vec3(.81,.94,1.12),vec3(1.16,1.05,.90),sun);
-    c=mix(c,vec3(.50,.68,.83),.088*haze);
+    float daylight=smoothstep(-.21,.38,sunHeight);
+    float dusk=exp(-10.*abs(sunHeight-.085));
+    vec3 air=mix(vec3(.026,.054,.13),vec3(.50,.68,.83),daylight);
+    air=mix(air,vec3(.98,.41,.19),dusk);
+    c*=mix(vec3(1.),vec3(1.47,.85,.58),dusk);
+    c=mix(c,air,(.035+.053*daylight)*haze);
     c*=1.08-.26*dot(st-.5,st-.5);
     c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
     gl_FragColor=vec4(c,raw.a);
@@ -39,7 +44,8 @@ export function optics(T,renderer){
  const quad=new T.PlaneGeometry(2,2)
  scene.add(new T.Mesh(quad,pass))
  return {
-  render(world,camera,w,h,r,center){
+  render(world,camera,w,h,r,center,sunHeight){
+   uniforms.sunHeight.value=sunHeight
    frame.setSize(w,h)
    uniforms.texel.value.set(1/w,1/h)
    uniforms.scale.value=Math.max(2,Math.min(22,r*.001))
