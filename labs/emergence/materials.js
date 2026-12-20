@@ -1,0 +1,100 @@
+// Per-instance window spacing derives from the physical size of each facade.
+// The glazing catches skylight by day and individual apartments light at night.
+export function facade(T){
+ const mat=new T.MeshStandardMaterial({roughness:.72})
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 pane; varying vec2 repeatCount; varying float seed;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+   seed=fract(dot(instanceMatrix[3].xyz,vec3(772.4,319.7,576.2)));
+   pane=vec3(uv,abs(normal.y));
+   repeatCount=max(vec2(2.,1.),floor(vec2(abs(normal.x)>.5?size.z:size.x,size.y)*vec2(2150.,1340.)));
+  `)
+  shader.fragmentShader='varying vec3 pane; varying vec2 repeatCount; varying float seed;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 f=pane.xy*repeatCount;
+   vec2 grid=abs(fract(f)-.5);
+   vec2 aa=min(vec2(.26),fwidth(f)*.38);
+   vec2 mask=1.-smoothstep(vec2(.27,.29)-aa,vec2(.3,.31)+aa,grid);
+   float windows=mask.x*mask.y*(1.-pane.z);
+   float room=fract(sin(dot(floor(f),vec2(17.,111.))+seed*321.)*4678.);
+   vec3 glass=mix(vec3(.028,.065,.09),vec3(.18,.34,.42),room*pane.y);
+   diffuseColor.rgb*=smoothstep(-.26,.68,pane.y)*.55+.45;
+   diffuseColor.rgb=mix(diffuseColor.rgb,glass,windows);
+   diffuseColor.rgb*=1.-.24*step(.45,grid.y);
+  `).replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   totalEmissiveRadiance+=windows*step(.88,room)*vec3(.9,.48,.15)*(.23+.77*seed);
+  `)
+ }
+ return mat
+}
+// Merged hipped roof, with raised ridge and eaves. Local Y is up.
+export function roof(T){
+ const g=new T.BufferGeometry()
+ const points=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[-.24,.5,0],[.24,.5,0]]
+ g.setAttribute('position',new T.Float32BufferAttribute([0,4,5,0,5,1,1,5,2,2,5,4,2,4,3,3,4,0].flatMap(i=>points[i]),3))
+ g.computeVertexNormals()
+ return g
+}
+// Overlapping crowns, with a darker underside and an irregular silhouette.
+export function crown(T){
+ const geom=new T.IcosahedronGeometry(1,0),attr=geom.attributes.position
+ const vertices=[],colors=[]
+ for(const [x,y,z,r] of [[0,.41,0,.84],[-.49,-.13,.14,.67],[.29,-.18,.5,.61],[.37,-.13,-.42,.74]]){
+  for(let i=0;i<attr.count;i++){
+   const height=attr.getY(i)*r+y
+   vertices.push(attr.getX(i)*r+x,height,attr.getZ(i)*r+z)
+   const light=.67+.35*height
+   colors.push(light,light,light*.88)
+  }
+ }
+ const result=new T.BufferGeometry()
+ result.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ result.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ result.computeVertexNormals()
+ return result
+}
+
+// Chamfered floor plate. Continuous UVs around all eight sides keep the
+// horizontal bands aligned at the corners, independently of building height.
+export function plate(T){
+ const shape=new T.BufferGeometry(),p=[],uv=[]
+ const outline=[[-.34,-.5],[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]]
+ for(let i=0;i<8;i++){
+  const [x,z]=outline[i],[a,b]=outline[(i+1)%8]
+  const u=Math.floor(i/2)+(i%2?.74:0),v=Math.floor((i+1)/2)+((i+1)%2?.74:0)
+  p.push(x,-.5,z,x,.5,z,a,.5,b,x,-.5,z,a,.5,b,a,-.5,b,0,.5,0,a,.5,b,x,.5,z)
+  uv.push(u,0,u,1,v,1,u,0,v,1,v,0,0,0,0,0,0,0)
+ }
+ shape.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ shape.computeVertexNormals()
+ return shape
+}
+
+export function curtain(T){
+ const mat=new T.MeshStandardMaterial({roughness:.27,metalness:.18})
+ mat.onBeforeCompile=s=>{
+  const vars='varying vec2 gridUV; varying float heightUV;\n'
+  s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   heightUV=uv.y;
+   gridUV=uv*vec2(8.,max(2.,floor(length(instanceMatrix[1].xyz)*1950.)));
+  `)
+  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 edge=abs(fract(gridUV)-.5);
+   vec2 blur=min(vec2(.29),fwidth(gridUV)*.32);
+   vec2 frame=smoothstep(vec2(.453,.36)-blur,vec2(.48,.4)+blur,edge);
+   float pane=(1.-frame.x)*(1.-frame.y);
+   float office=fract(sin(dot(floor(gridUV),vec2(44.2,15.92)))*3231.);
+   diffuseColor.rgb*=mix(.27,1.35,heightUV)*(.69+office*.34)*(.34+.66*pane);
+   diffuseColor.rgb+=vec3(.11,.21,.26)*heightUV*heightUV*pane;
+  `).replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   totalEmissiveRadiance+=pane*step(.91,office)*vec3(.62,.42,.18);
+  `)
+ }
+ return mat
+}

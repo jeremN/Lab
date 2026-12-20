@@ -1,22 +1,37 @@
+import {plan} from './fabric.js'
+import {campus} from './skyline.js'
+import {facade,roof,crown,plate,curtain} from './materials.js'
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
 export function districts(T,scene,vec,radius,random,small,temp){
- const {sin,cos,PI,max,min,ceil}=Math
+ const {sin,cos,PI,max,min}=Math
  const group=new T.Group()
  scene.add(group)
  const material=new T.MeshStandardMaterial({roughness:.79})
  const lights=new T.MeshBasicMaterial()
- const limit=small?26:42
+ const limit=small?14:26
  function batch(shape,count,mat=material){
   const m=new T.InstancedMesh(shape,mat,count*limit)
-  m.count=0;m.castShadow=mat!==lights;m.frustumCulled=false;group.add(m);return m
+  m.count=0;m.receiveShadow=m.castShadow=mat!==lights;m.frustumCulled=false;group.add(m);return m
  }
- const block=batch(new T.BoxGeometry(),384)
- const road=batch(new T.BoxGeometry(),180)
+ const block=batch(new T.BoxGeometry(),1550)
+ const road=batch(new T.BoxGeometry(),620)
+ const pad=batch(new T.BoxGeometry(),64)
+ const mark=batch(new T.BoxGeometry(),180)
+ const walls=batch(new T.BoxGeometry(),600,facade(T))
+ const pier=batch(new T.BoxGeometry(),5)
+ const gables=batch(roof(T),300)
+ const canopy=batch(crown(T),1200,new T.MeshLambertMaterial({vertexColors:true}))
  const round=batch(new T.CylinderGeometry(.5,.53,1,16),8)
  const dome=batch(new T.SphereGeometry(.5,14,7,0,2*PI,0,PI/2),2)
- const glow=batch(new T.BoxGeometry(),108,lights)
+ const glow=batch(new T.BoxGeometry(),205,lights)
+ const floor=plate(T)
+ const glass=batch(floor,200,curtain(T)),trim=batch(floor,820)
+ const arch=new T.CylinderGeometry(.5,.5,1,12,1,false,PI/2,PI).rotateX(PI/2)
+ const ribs=batch(arch,155)
+ const vault=batch(arch,30,new T.MeshStandardMaterial({roughness:.24,metalness:.22}))
+ const parts={glass,trim,block,glow,canopy}
  const landmarks={}
  for(const [name,[vertices,faces,colors]] of Object.entries(architecture)){
   const shape=new T.BufferGeometry(),pts=[],rgb=[]
@@ -31,23 +46,18 @@ export function districts(T,scene,vec,radius,random,small,temp){
  }
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
- // Develop the parcels closest to the forum first, on both sides of each street.
- const lots=[]
- for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){
-  const x=(i+.5)*.0045,y=(j+.5)*.0045
-  if(x*x+y*y>.00004)lots.push([x,y])
- }
- lots.sort(([x,y],[u,v])=>x*x+y*y-u*u-v*v)
- const palette=[0xbab9af,0xe0d5bf,0x82969c,0xdddcca,0x949eaa]
- function city(c){
-  const rand=random(c.k+107),a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
-  const axis=rand()*PI,skin=[0x448aa4,0x4b8b83,0xc17b4b,0x797cad][c.k%4]
-  const x0=cos(axis),y0=sin(axis)
+ const palette=[0xd6c6ab,0xe7dabc,0x9daeb4,0xe0ded6,0xb5b7a5,0xc6a385,0xd1cabb]
+ function city(c,detail){
+  const {axis,blocks,roads,point,spread}=plan(c,random)
+  const a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
+  const x0=cos(axis),y0=sin(axis),winter=temp(c.k)<0
+  const theme=c.k%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
+  const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
+  const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
   function add(m,x,y,base,w,height,d,tint,angle=0){
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
-   const n=vec(lon,lat)
-   const r=radius(lon/(2*PI),lat/PI+.5)
-   if(r<1.0001&&m!==road&&m!==landmarks.quay)return
+   const n=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
+   if(r<1.00012&&m!==landmarks.quay&&m!==pier)return
    model.position.copy(n).multiplyScalar(r+base+height*.5)
    east.set(cos(lon),0,-sin(lon))
    south.crossVectors(east,n)
@@ -56,123 +66,200 @@ export function districts(T,scene,vec,radius,random,small,temp){
    model.scale.set(w,height,d);model.updateMatrix()
    m.setMatrixAt(m.count,model.matrix);m.setColorAt(m.count++,color.setHex(tint))
   }
+  function tree(x,y,r,shade){
+   add(canopy,x,y,r*.2,r,r*1.35,r,shade,x*147)
+   add(block,x,y,-.0004,r*.26,r*1.52,r*.26,0x503d2c)
+  }
+  const pick=(rand,items)=>items[Math.floor(rand()*items.length)]
+  // The paving extends beneath each block. Curbs, lane markings and lights
+  // are only submitted for towns close to the camera.
+  for(const {x,y,length,angle,avenue} of roads){
+   if(!detail&&!avenue)continue
+   const w=avenue?.00132:.00078
+   add(road,x,y,-.00065,length+.00047,.00097,w,avenue?0x55595c:0x716e65,angle)
+   if(detail&&avenue){
+    add(mark,x,y,.00033,length*.58,.00004,.00007,0xf2dda0,angle)
+    if((Math.floor((x+y)*1400)&3)===0)add(glow,x-sin(angle)*w*.45,y+cos(angle)*w*.45,.00053,.00016,.00012,.00016,0xffdd85)
+   }
+  }
+  const shore=c.port?.dist*PI/48
   if(c.port){
-   const angle=c.port.angle-axis,r=c.port.dist*PI/48
-   add(landmarks.quay,r*cos(angle),r*sin(angle),-.001,.009,.009,.005,0xffffff,angle)
+   add(pier,shore-.001,0,-.00075,.007,.0015,.013,0x8d8377)
+   for(let i=0;i<3;i++)add(pier,shore+.004,(i-1)*.005,-.00035,.010,.00096,.0016,0xb4a38c)
+   add(landmarks.quay,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
   }
   if(c.dam){
    const t=(c.spillway||0)-axis
-   add(landmarks.dam,.032*cos(t),.032*sin(t),-.001,.018,.004,.01,0xffffff,t+PI/2)
+   add(landmarks.dam,.037*cos(t),.037*sin(t),-.001,.014,.004,.009,0xffffff,t+PI/2)
   }
-  if(c.pop>=22)add(landmarks.factory,-.025,.009,-.001,.009,.005,.006,0xffffff)
-  if(c.power)add(landmarks.plant,-.025,-.009,-.001,.007,.007,.007,0xffffff)
-  if(c.pop>=16)add(landmarks.lab,.014,.009,-.001,.006,.005,.006,0xffffff)
-  const population=min(88,c.pop),n=ceil(population*.86),frozen=temp(c.k)<0
-  if(near&&c.depot?.blocks>=3)add(landmarks.terminal,-.019,.015,-.0005,.007,.004,.009,0xffffff,.52)
-  // New suburbs follow gently curving streets outside the original core.
-  const blocks=max(0,(c.depot?.blocks||0)-(c.depot?.damage||0))
-  for(let i=0;i<blocks;i++){
-   const t=i*2.39996+c.k*.28,r=.039+.0016*i
-   const x=r*cos(t),y=r*sin(t)
-   for(let j=0;j<5;j++){
-    const u=(j+.5)/5,a=t+.23*sin(u*PI)
-    add(road,r*u*cos(a),r*u*sin(a),-.0009,r*.245,.0012,.001,0xb7af97,a+.23*PI*u*cos(u*PI))
+  // Civic square. Different towns have a covered market, clock tower or dome.
+  add(round,0,0,-.001,.0087,.00145,.0071,0xc0ad8e)
+  if(c.pop>=16){
+   if(theme===1)add(landmarks.tower,0,0,.00043,.0036,.009,.0032,0xffffff)
+   else if(theme===2)add(landmarks.lab,0,0,.00043,.0055,.0048,.005,0xffffff)
+   else{
+    add(round,0,0,.00043,.0054,.002,.0054,0xe7d2ab)
+    add(round,0,0,.00243,.0057,.00033,.0057,0x3e585e)
+    add(dome,0,0,.00161,.0048,.0042,.0048,skin)
+    add(glow,0,0,.0057,.00013,.00145,.00013,0xffda73)
    }
-   for(let j=0;j<6;j++){
-    const a=t+j*1.0472,s=.0038+.0006*sin(c.k+j)
-    const ht=.0015+.0024*(1+sin(a*23+i))
-    if(near&&j%3===0){
-     add(landmarks.villa,x+s*cos(a),y+s*sin(a),-.0007,.003,ht*.77,.0026,0xffffff,a)
-     continue
-    }
-    add(block,x+s*cos(a),y+s*sin(a),-.001,.0027,ht+.001,.0022,0xd3c4a4,a)
-    if(near&&j%3===0){
-     add(landmarks.villa,x+s*cos(a),y+s*sin(a),-.0007,.003,ht*.77,.0026,0xffffff,a)
-     continue
-    }
-    add(block,x+s*cos(a),y+s*sin(a),ht,.0028,.00038,.0024,skin,a)
+  }else add(round,0,0,.0005,.0039,.00028,.0039,0x55a7aa)
+  for(const sign of [-1,1])for(let i=-2;i<=2;i++)tree(i*.0014,sign*.003,.00054,leaves[1])
+
+  const station=c.depot?.blocks>=3
+  const types=new Map()
+  function zone(type,score){
+   let best=null,high=-Infinity
+   for(const parcel of blocks){
+    if(types.has(parcel))continue
+    const n=score(parcel)
+    if(n>high){best=parcel;high=n}
    }
+   if(best)types.set(best,type)
   }
-  const grid=c.k%3===0
-  const rings=grid?0:population>34?2:1
-  if(grid){
-   const span=population>26?2:1
-   for(let i=-span;i<=span;i++)for(let j=-span;j<=span;j++){
-    add(road,i*.009,j*.009,-.001,.0091,.0013,.0009,0xa8a490)
-    add(road,i*.009,j*.009,-.001,.0009,.0013,.0091,0xa8a490)
-   }
-  }
-  for(let i=0;i<rings;i++){
-   const r=.009+i*.009
-   for(let j=0;j<20;j++){
-    const t=j*PI/10
-    add(road,r*cos(t),r*sin(t),-.00058,.323*r,.00087,.00125,0xa8a490,t+PI/2)
-   }
-  }
-  for(let j=0;!grid&&j<6;j++){
-   const t=j*PI/3
-   for(let i=0;i<5;i++){
-    const r=.003+i*.005
-    add(road,r*cos(t),r*sin(t),-.00085,.0052,.00115,.0011,0xb6b39e,t)
-   }
-  }
-  // An academic quarter with an auditorium, observatory and two wings.
-  add(round,0,0,-.0012,.012,.002,.012,0x687781)
-  if(population>=16){
-   add(round,0,0,.0008,.0085,.004,.0085,0xece6cf)
-   add(round,0,0,.0048,.009,.0008,.009,skin)
-   add(dome,0,0,.0036,.007,.004,.007,0x79c6d9)
-   for(const sign of [-1,1]){
-    add(block,.0045*sign,0,-.001,.002,.004,.006,0xd3dad6)
-    add(glow,.0045*sign,0,.003,.0015,.00025,.005,0xa5eafa)
-   }
-   if(c.trial)add(glow,0,0,.0078,.00054,.003,.00054,0xffcf6e)
-  }else{
-   add(round,0,0,.0008,.006,.001,.006,0xd7caa8)
-   add(round,0,0,.0018,.004,.0003,.004,0x4ca9af)
-  }
-  for(let j=0;j<n;j++){
-   const row=j<12?0:j<30?1:j<54?2:3
-   const count=2+row,sector=j%6
-   const t=(sector+(.5+Math.floor((j-[0,12,30,54][row])/6))/count)*PI/3
-   const r=[.0071,.0118,.0157,.0205][row]
-   const angle=grid?0:t
-   const x=grid?lots[j][0]:r*cos(t),y=grid?lots[j][1]:r*sin(t)
-   const w=.00165+rand()*.0012,d=.002+rand()*.00075
-   const h=(.0013+rand()*.0032)*(1.65-row*.26)*(1+c.skill*.075)
-   const tone=palette[Math.floor(rand()*5)]
-   if(near&&j%7===0&&population>38){
-    add(landmarks.tower,x,y,-.001,w,h*1.6+.001,d,0xffffff,angle)
+  if(c.pop>=22)zone('factory',p=>-p.i+.37*p.j)
+  if(c.power)zone('plant',p=>-p.i-.83*p.j)
+  if(station)zone('terminal',p=>p.i-1.42*p.j)
+  if(c.pop>=16&&theme!==2)zone('lab',p=>-p.score)
+  const future=c.skill>=3
+  const campuses=future?min(12,Math.floor(c.pop/6)):0
+  for(let i=0;i<campuses;i++)zone('campus',p=>-p.score+.009*Math.sin(p.key*19+c.k))
+  let towers=0,homes=0,villas=0
+  for(const parcel of blocks){
+   const {x,y,key,outskirts}=parcel
+   const rand=random(c.k*839+key*137)
+   const [u,v]=point(x,y),[ax,ay]=point(x+.002,y)
+   const angle=Math.atan2(ay-v,ax-u)
+   const type=types.get(parcel)
+   const park=!type&&rand()<(outskirts?.16:.085)
+   const base=park?0x76814b:pick(rand,[0xa19781,0xa9a08c,0x97907c,0xada694])
+   add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
+   if(type==='campus'){
+    campus(add,parts,u,v,angle,spread,(theme+key)%4,rand,skin,winter,detail)
     continue
    }
-   if(near&&j%5===1){
-    add(landmarks.housing,x,y,-.001,w,h+.001,d,0xffffff,angle)
+   if(type){
+    add(landmarks[type],u,v,.00016,.0073,type==='plant'?.0056:.0043,.0061*spread,0xffffff,angle)
     continue
    }
-   add(block,x,y,-.001,w,h+.001,d,tone,angle)
-   add(block,x,y,h,w*.85,.00045,d*.85,j%3?0x576871:skin,angle)
-   const bright=(c.power?.balance??0)>=0
-   if(bright||j%3===0)add(glow,x,y,h*.66,w*1.045,.00029,d*1.045,0xffcb76,angle)
-   if(bright&&j%3===0)add(glow,x,y,h*.35,w*1.04,.00025,d*1.04,0xffecb8,angle)
-  }
-  // Grain terminal and peripheral workshops.
-  if(population>=22){
-   for(let j=0;j<4;j++){
-    const y=(j-1.5)*.003
-    add(round,.026,y,-.0008,.0028,.004,.0028,0xb9c2bd)
-    add(block,-.026,y,-.001,.006,.003,.0026,0xc1b499)
-    add(block,-.026,y,.002,.006,.00035,.0026,skin)
+   if(!detail){
+    if(!park)add(block,u,v,-.00066,.0068,outskirts?.0024:.003+rand()*.003,.005*spread,0xb3bab1,angle)
+    continue
    }
-   for(const sign of [-1,1])add(road,sign*.026,0,-.0008,.008,.0011,.0011,0xa8a490)
-  }
-  for(let j=0;j<10;j++){
-   const x=(j%5-2)*.008,y=(j<5?-1:1)*(.026+rand()*.003)
-   const crop=c.water<25?0xb2915b:[0x929f47,0xd2ad53,0x728a47][(c.skill+j)%3]
-   for(let k=0;k<4;k++){
-    const dx=x+(k-1.5)*.00186
-    add(block,dx,y,-.00075,.00165,frozen ? .0022 : .001,.0068,frozen?0x83bac9:crop)
+   if(future&&!park&&outskirts&&rand()<.25){
+    add(trim,u,v,-.0005,.0086,.00087,.0067*spread,0x606a6e,angle)
+    for(const sign of [-1,1]){
+     const [a,b]=point(x,y+.00165*sign)
+     add(glass,a,b,.00037,.0072,.0014,.00245*spread,0x38848e,angle)
+     add(trim,a,b,.00177,.0075,.00023,.00272*spread,0xdde1d6,angle)
+     for(let k=-2;k<=2;k++)add(block,a+cos(angle)*k*.00132,b+sin(angle)*k*.00132,.002,.00121,.00014,.0019*spread,0x345577,angle)
+    }
+    continue
    }
-   if(frozen)for(const dy of [-.002,.002])add(block,x,y+dy,.00145,.0074,.0002,.00035,0xe6edf2)
+   if(park){
+    for(let i=0;i<12;i++){
+     const [px,py]=point(x+(rand()-.5)*.0076,y+(rand()-.5)*.0058)
+     tree(px,py,.00054+rand()*.00075,pick(rand,leaves))
+    }
+    continue
+   }
+   const columns=outskirts&&!future?3:rand()<.32?3:2
+   const garden=outskirts&&rand()<.45
+   const row=rand()<(future?.64:.32)
+   const side=rand()<.5?-1:1
+   for(let j=0;j<columns*2;j++){
+    const dx=((j%columns+.5)/columns-.5)*.0087
+    const dy=(j<columns?-1:1)*.00205
+    const [px,py]=point(x+dx,y+dy)
+    if(garden&&dy*side>0){
+     for(let q=-1;q<2;q++)tree(px+q*.00086,py,.00054+rand()*.00027,pick(rand,leaves))
+     continue
+    }
+    const [ex,ey]=point(x+dx+.001,y+dy)
+    const theta=Math.atan2(ey-py,ex-px)
+    const w=(.007+.0012*rand())/columns,d=(.00235+rand()*.00065)*spread
+    const h=(outskirts?.0011+rand()*.0012:.0018+rand()**2*.0052)*(1+.045*c.skill)
+    const paint=pick(rand,palette),tile=pick(rand,roofs)
+    const high=!outskirts&&c.pop>=34&&towers<9&&rand()<.16
+    if(future&&!row&&j%2===0){
+     add(glass,px,py,-.00039,w,h+.00039,d,0x598b98,theta)
+     for(let q=1;q<=3;q++)add(trim,px,py,h*q/3,w*1.04,.00017,d*1.06,0xd7d8c6,theta)
+     add(trim,px,py,h+.00017,w*.78,.00011,d*.69,skin,theta)
+    }else if(row&&(j!==0||future)){
+     const step=h*(.51+rand()*.31)
+     const dir=dy>0?1:-1
+     const offset=dir*d*.17
+     const ux=px-sin(theta)*offset,uy=py+cos(theta)*offset
+     add(walls,px,py,-.00042,w,step+.00042,d,paint,theta)
+     add(block,px,py,step,w*1.04,.00016,d*1.06,0xe6e1d6,theta)
+     add(walls,ux,uy,step+.00016,w*.88,h-step,d*.64,0x849ca4,theta)
+     add(block,ux,uy,h+.00016,w*.93,.00015,d*.69,winter?0xdeebed:0xd9d8ca,theta)
+     add(block,ux,uy,h+.00031,w*.68,.00008,d*.49,j%2?0x365873:0x709342,theta)
+     add(block,px+cos(theta)*w*.36,py+sin(theta)*w*.36,0,w*.13,h+.00048,d*.56,skin,theta)
+    }else if(high){
+     towers++
+     add(landmarks.tower,px,py,-.0005,w,.007+rand()*.0045,d,0xffffff,theta)
+    }else if(outskirts&&j%3===0&&villas<24){
+     villas++
+     add(landmarks.villa,px,py,-.00048,w,h+.00078,d,0xffffff,theta)
+    }else if(!outskirts&&j===0&&homes<16){
+     homes++
+     add(landmarks.housing,px,py,-.00034,w,h+.00066,d,0xffffff,theta)
+    }else{
+     add(walls,px,py,-.00065,w,h+.00065,d,paint,theta)
+     if(!future&&(outskirts||j%3===1)){
+      add(gables,px,py,h-.00002,w*1.1,.00085,d*1.1,winter?0xcbd6d6:tile,theta)
+      if(j%2===0)add(block,px+w*.22,py,h,.00033,.00095,.00033,0x744f3d)
+     }else{
+      add(block,px,py,h,w*1.035,.00019,d*1.035,winter?0xc4d2d7:0x637079,theta)
+      add(block,px,py,h+.00019,w*.45,.0004,d*.51,0xb7b5a6,theta)
+     }
+    }
+   }
+   for(let i=0;i<4;i++){
+    const [px,py]=point(x+(i-1.5)*.0021,y)
+    tree(px,py,.00042+rand()*.00035,pick(rand,leaves))
+   }
+  }
+  // Patchwork fields beyond the last occupied lots.
+  for(const side of [-1,1])for(let j=-2;j<=2;j++){
+   const pickers=random(c.k*37+209+j*13+side*7)
+   const x=j*.011
+   let y=.0088
+   for(const p of blocks)if(Math.abs(p.x-x)<.007)y=max(y,side*p.y+.010)
+   const [u,v]=point(x,side*y),[ex,ey]=point(x+.001,side*y)
+   const theta=Math.atan2(ey-v,ex-u)
+   const crop=winter?0x8caaad:c.water<25?0xac8450:pick(pickers,[0x889656,0xc39a52,0xa6a96a,0x758640])
+   const width=.008+pickers()*.002
+   if(detail){
+    const hedge=random(c.k*71+j*5+side)
+    for(let i=0;i<10;i++){
+     const [a,b]=point(x+(i-4.5)*.001,side*(y+.004+hedge()*.00075))
+     tree(a,b,.00045+hedge()*.00062,pick(hedge,leaves))
+    }
+   }
+   if(future&&pickers()<.48){
+    add(pad,u,v,-.0008,width,.00121,.0072,0x445861,theta)
+    for(let i=-1;i<=1;i++){
+     const a=u+cos(theta)*width*i*.31,b=v+sin(theta)*width*i*.31
+     add(vault,a,b,.0004,width*.28,.00195,.0066,0x399f90,theta)
+     if(detail)for(let k=-2;k<=2;k++){
+      add(ribs,a-sin(theta)*k*.00154,b+cos(theta)*k*.00154,.0004,width*.294,.00208,.00017,0xc3d1c9,theta)
+     }
+    }
+    continue
+   }
+   if(detail&&pickers()<.35){
+    for(let i=-2;i<=2;i++)for(let q=-2;q<=2;q++){
+     const [a,b]=point(x+i*.00172,side*y+q*.00136)
+     add(canopy,a,b,.0002,.00052,.00059,.00052,pick(pickers,leaves))
+    }
+    continue
+   }
+   for(let i=0;i<7;i++){
+    const shift=(i-3)*width/7
+    add(block,u+cos(theta)*shift,v+sin(theta)*shift,-.00086,width*.137,winter?.0018:.00112,.0071,crop,theta)
+   }
   }
  }
  let last=null,near=false
@@ -180,15 +267,20 @@ export function districts(T,scene,vec,radius,random,small,temp){
   group.visible=visible&&zoom>1.45
   if(!group.visible)return
   const close=zoom>6
-  if(last&&near===close&&last.distanceToSquared(center)<(close ? .025:.12))return
+  if(last&&near===close&&last.distanceToSquared(center)<(close ? .005:.12))return
   last=center.clone();near=close
   const list=cities.filter(c=>c.pop).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
   list.sort((a,b)=>b[1]-a[1])
   for(const m of group.children)m.count=0
-  for(const [c,d] of list.slice(0,limit))if(d>(close ? .78:0))city(c)
+  for(const [c,d] of list.slice(0,limit))if(d>(close ? .88:0))city(c,close&&d>.975)
   for(const m of group.children){
-   m.instanceMatrix.needsUpdate=true
-   if(m.instanceColor)m.instanceColor.needsUpdate=true
+   m.visible=m.count>0
+   if(!m.visible)continue
+   for(const attribute of [m.instanceMatrix,m.instanceColor]){
+    attribute.clearUpdateRanges()
+    attribute.addUpdateRange(0,m.count*attribute.itemSize)
+    attribute.needsUpdate=true
+   }
   }
  }
  return {draw,refresh(){last=null}}

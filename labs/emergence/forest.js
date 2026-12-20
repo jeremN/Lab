@@ -10,7 +10,7 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software){
  }
  const broad=batch(new T.DodecahedronGeometry(1)),fir=batch(new T.ConeGeometry(1,2,6))
  const obj=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0)
- const foliage=[0x235444,0x337042,0x597336,0xd78e33,0x9a492d,0xc45e76]
+ const foliage=[0x235444,0x337042,0x597336,0xd78e33,0x9a492d,0x81973e]
  for(const p of groves)p.n=vec(p.u*tau,(p.v-.5)*PI)
  let previous,level=-1,townCount=-1
  function draw(center,zoom,visible){
@@ -36,7 +36,7 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software){
     const z=radius(x,y)
     if(z<1.0006||Math.abs(y-.5)>.32)continue
     const n=vec(x*tau,(y-.5)*PI)
-    if(neighbors.some(c=>c.dot(n)>.99935))continue
+    if(neighbors.some(c=>c.dot(n)>.99888))continue
     const pine=variety===0||Math.abs(y-.5)>.24
     const m=pine?fir:broad
     obj.position.copy(n).multiplyScalar(z+sz*(pine?1.46:.75))

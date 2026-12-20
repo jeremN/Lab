@@ -73,13 +73,13 @@ const ground=common+`
   land=mix(land,vec3(.105,.26,.17),atlas.g*(.24+.74*water.w));
   land=mix(land,vec3(.39,.405,.42)*(1.2-ridges*.85),rock);
   land=mix(sand,land,smoothstep(.0,.055,h));
-  land*=.82+.31*grain+detail*.46;
+  land*=.88+.17*grain+detail*.39;
   vec3 sea=mix(vec3(.015,.095,.21),vec3(.025,.34,.52),smoothstep(-.85,-.10,h));
   sea=mix(sea,vec3(.11,.77,.78),smoothstep(-.16,.0,h));
   float silt=atlas.r*(1.-smoothstep(.0,.09,abs(h)));
   sea=mix(sea,vec3(.39,.54,.39),silt*.82);
   float foam=1.-smoothstep(.0,.006,abs(h+.009));
-  sea+=foam*(.18+.16*grain);
+  sea+=foam*(.12+.14*grain);
   vec3 color=mix(sea,land,smoothstep(-.005,.005,h));
   float river=smoothstep(.28-.21*water.z,.75-.39*water.z,atlas.r);
   float flooded=smoothstep(.47,.82,water.g+detail*.25);
@@ -193,6 +193,7 @@ export function sphere(canvas,h,g,temp,seed){
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  sun.shadow.autoUpdate=false
+ sun.shadow.normalBias=.000045;sun.shadow.bias=-.000035
  sun.shadow.mapSize.setScalar(small?512:1024)
  Object.assign(sun.shadow.camera,{left:-.18,right:.18,top:.18,bottom:-.18,near:.02,far:2.1})
  sun.shadow.camera.updateProjectionMatrix()

@@ -1,6 +1,12 @@
-# Émergence 6.0 · Territoires
+# Émergence 6.1 · Quartiers
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise) · [Plan de réalisation](PLAN-6.md)
+
+## Quartiers en 3D
+
+Dans la vue **Peuples**, sélectionne une cité dans **Détails**, puis rapproche la caméra. Le tracé des rues dépend du site et de la direction du port. Les nouvelles parcelles se développent autour du noyau existant.
+
+À partir du troisième niveau de savoir, les cités accueillent des ensembles vitrés, des immeubles en terrasses et des serres. La population détermine le nombre de grands ensembles. Les toits végétalisés, panneaux solaires et serres sont des détails visuels sans effet sur la production. À distance, les bâtiments secondaires sont regroupés par îlot.
 
 ## Découvrir la simulation
 
