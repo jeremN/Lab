@@ -1,3 +1,4 @@
+import {glazing} from './materials.js'
 import {catalog} from './horizons.js'
 // Six material slots per Blender mesh. Windows use local model space so the
 // pattern stays attached when rotating the globe or moving the camera.
@@ -11,22 +12,19 @@ export function metropolis(T,batch){
   `)
   s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   float lit=0.;
-   if(abs(role-2.)<.1){
-    vec2 grid=vec2(dot(localPos.xz,vec2(16.,21.)),localPos.y*25.);
-    float apartment=fract(sin(dot(floor(grid),vec2(4.31,7.92)))*5678.);
-    float band=smoothstep(.03,.16,fract(grid.y));
-    diffuseColor.rgb*=.46+band*(.36+apartment*.63);
-    lit=step(.84,apartment)*band;
-   }
+   vec2 grid=vec2(dot(localPos.xz,vec2(23.,31.)),localPos.y*25.);
+   vec2 edge=abs(fract(grid)-.5);
+   vec2 blur=min(vec2(.31),fwidth(grid)*.42);
+   vec2 panel=1.-smoothstep(vec2(.42,.34)-blur,vec2(.48,.43)+blur,edge);
+   float glassMask=(1.-step(.1,abs(role-2.)))*panel.x*panel.y;
+   float apartment=fract(sin(dot(floor(grid),vec2(4.31,7.92)))*5678.);
+   if(abs(role-2.)<.1)diffuseColor.rgb*=.32+glassMask*(.39+apartment*.63);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   if(abs(role-2.)<.1){
-    float sky=pow(1.-abs(normal.z),2.);
-    totalEmissiveRadiance+=vec3(.14,.30,.39)*sky*(.52+.65*smoothstep(-.4,.62,localPos.y))+lit*vec3(.61,.35,.12);
-   }
+   totalEmissiveRadiance+=glassMask*step(.88,apartment)*vec3(.61,.35,.12);
    if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.036,.21,.33);
   `)
+  glazing(s,'glassMask')
  }
  const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32].map(h=>new T.Color(h))
  const models={}

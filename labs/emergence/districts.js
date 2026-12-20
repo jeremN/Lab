@@ -31,6 +31,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
   }
  }
  const block=batch(new T.BoxGeometry(),2050)
+ const balconies=batch(new T.BoxGeometry(),900)
  const road=batch(new T.BoxGeometry(),620)
  const pad=batch(new T.BoxGeometry(),64)
  const mark=batch(new T.BoxGeometry(),180)
@@ -266,6 +267,16 @@ export function districts(T,scene,vec,radius,random,small,temp){
      const ux=px-sin(theta)*offset,uy=py+cos(theta)*offset
      add(walls,px,py,-.00042,w,step+.00042,d,paint,theta)
      add(block,px,py,step,w*1.04,.00016,d*1.06,0xe6e1d6,theta)
+     // Recessed side of the upper storeys faces the roof terrace.
+     const reach=dir*d*.19
+     const floors=min(small?2:4,Math.floor((h-step)/.00081))
+     for(let level=1;level<=floors;level++){
+      const z=step+.00018+(h-step)*level/(floors+1)
+      const bx=ux-sin(theta)*(-dir*d*.32-reach*.45)
+      const by=uy+cos(theta)*(-dir*d*.32-reach*.45)
+      add(balconies,bx,by,z,w*.76,.00009,d*.21,0xe9e5d6,theta)
+      add(balconies,bx+sin(theta)*reach*.46,by-cos(theta)*reach*.46,z+.00009,w*.76,.00011,.00008,j%2?0x487888:0x669442,theta)
+     }
      add(walls,ux,uy,step+.00016,w*.88,h-step,d*.64,0x849ca4,theta)
      add(block,ux,uy,h+.00016,w*.93,.00015,d*.69,winter?0xdeebed:0xd9d8ca,theta)
      add(block,ux,uy,h+.00031,w*.68,.00008,d*.49,j%2?0x365873:0x709342,theta)

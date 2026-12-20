@@ -7,12 +7,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 # taper, swept spires and twisted atria with a single contiguous outer wall.
 def loft(x,y,w,d,profile,material,n=8):
     start=len(verts)
-    for z,scale,angle,dx in profile:
+    for z,scale,angle,dx,*offset in profile:
+        dy=offset[0] if offset else 0
         for i in range(n):
             t=(2*i+1)*pi/n
             a=w*scale*cos(t)/2/cos(pi/n)
             b=d*scale*sin(t)/2/cos(pi/n)
-            verts.append((x+dx+a*cos(angle)-b*sin(angle),y+b*cos(angle)+a*sin(angle),z))
+            verts.append((x+dx+a*cos(angle)-b*sin(angle),y+dy+b*cos(angle)+a*sin(angle),z))
     for j in range(len(profile)-1):
         for i in range(n):
             a=start+j*n+i
@@ -42,24 +43,57 @@ for family in ('spire','garden','energy','harbor','institute'):
         deck(0,0,0,.98,.92,.09,0,8,.95)
         deck(0,0,.09,.93,.87,.024,1)
         if family=='spire':
-            # Variable number of towers around a shared atrium.
-            count=1+v%3
-            for j in range(count):
-                t=2*pi*j/count+.46
-                x,y=(0,0) if count==1 else (.235*cos(t),.215*sin(t))
-                width=[.57,.34,.28][count-1]
-                height=1.36-j*.25+.1*(v%2)
-                def ring(f):
-                    return (.11+height*f,1-.28*f+.11*sin(pi*f),(.09+.12*v)*f,.085*f*(1 if j==0 else -1))
-                loft(x,y,width,width,[ring(i/8) for i in range(9)],2,8)
-                for k in range(1,9):
-                    z,r,a,b=ring(k/8)
-                    deck(x+b,y,z-.018,width*r*1.1,width*r*1.1,.023,1 if k%4 else 3,8,1,a)
-                deck(x+b,y,z,width*.61,width*.61,.09,0,8,.78,a)
-                deck(x+b,y,z+.09,.018,.018,.15,3,6,.45)
-                for sign in (-1,1):
-                    loft(x+sign*width*.44,y,.035,.068,[(z,1,0,b+sign*width*.44*(r-1)) for z,r,a,b in map(ring,(0,.5,1))],1,4)
-            if count>1:deck(0,0,.67,.59,.13,.06,1,4,1,.46)
+            # Setback civic tower, twin gate, hanging gardens, sail,
+            # cantilevered twins and a stepped campus.
+            if v in (0,2,5):
+                plans={
+                    0:[(0,0,.62,.56,4)],
+                    2:[(-.16,.06,.42,.49,5),(.22,-.08,.29,.34,3)],
+                    5:[(-.25,0,.21,.54,2),(0,.08,.23,.49,4),(.25,-.08,.21,.52,3)]
+                }
+                n=12 if v==2 else 4
+                for x,y,w,d,floors in plans[v]:
+                    for k in range(floors):
+                        h=1.32/max(p[-1] for p in plans[v])
+                        z=.114+k*h
+                        r=1-.12*k if v==0 else .94
+                        deck(x,y,z,w*r,d*r,h-.024,2,n)
+                        deck(x,y,z+h-.024,w*r+.053,d*r+.053,.024,1,n)
+                        deck(x,y,z+h,w*r+.036,d*r+.036,.013,4 if v==2 else 0,n)
+                        if n==4:
+                            for sign in (-1,1):
+                                for side in (-1,1):
+                                    deck(x+sign*w*r*.46,y+side*d*r*.49,z,.029,.03,h,1 if v==0 else 5,4)
+                    deck(x,y,z+h+.013,w*.42,d*.42,.065,0,n)
+                    if floors==4:
+                        deck(x,y,z+h+.078,.028,.028,.16,3,4,.28)
+            elif v==3:
+                profile=[(.114,1,0,0),(.52,1.08,.19,.02),(1.05,.82,.41,.09),(1.56,.43,.64,.18)]
+                loft(0,0,.56,.52,profile,2)
+                for i in range(8):
+                    t=(2*i+1)*pi/8
+                    a,b=.28*cos(t)/cos(pi/8),.26*sin(t)/cos(pi/8)
+                    # Follow the swept corners with continuous structural fins.
+                    line=[(z,r,angle,dx+r*(a*cos(angle)-b*sin(angle)),r*(b*cos(angle)+a*sin(angle))) for z,r,angle,dx in profile]
+                    loft(0,0,.048,.045,line,1,4)
+                deck(.18,0,1.56,.29,.27,.055,1,8,.75,.64)
+                deck(.18,0,1.615,.18,.16,.017,3,8,1,.64)
+            else:
+                for s in (-1,1):
+                    h=1.42 if s==1 else (1.24 if v==1 else .91)
+                    drift=s*(-.075 if v==1 else .096)
+                    x=s*.224
+                    profile=[(.114,1,0,0),(h*.56,1,0,0),(h,.78,0,drift)]
+                    loft(x,0,.267,.49,profile,2,4)
+                    for side in (-1,1):
+                        for rib in (-1,0,1):
+                            loft(x,0,.043,.052,[(z,r,a,b+side*.13*r,rib*.231*r) for z,r,a,b in profile],1,4)
+                    deck(x+drift,0,h,.26,.44,.048,5,4)
+                    deck(x+drift,0,h+.048,.19,.32,.034,0,4)
+                for z in ([.49,1.05] if v==1 else [.76]):
+                    deck(0,0,z,.46,.185,.032,1,4)
+                    deck(0,0,z+.032,.46,.166,.064,2,4)
+                    deck(0,0,z+.096,.46,.185,.018,4,4)
         if family=='garden':
             for j in range(3+v%3):
                 t=(j/(3+v%3))*pi*1.65+v*.45

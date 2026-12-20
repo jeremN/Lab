@@ -26,6 +26,7 @@ export function facade(T){
    #include <emissivemap_fragment>
    totalEmissiveRadiance+=windows*step(.88,room)*vec3(.9,.48,.15)*(.23+.77*seed);
   `)
+  glazing(shader,'windows')
  }
  return mat
 }
@@ -97,6 +98,7 @@ export function curtain(T){
    #include <emissivemap_fragment>
    totalEmissiveRadiance+=pane*step(.91,office)*vec3(.62,.42,.18);
   `)
+  glazing(s,'pane')
  }
  return mat
 }
@@ -118,4 +120,40 @@ export function foliage(T){
   `)
  }
  return mat
+}
+
+// Analytic sky reflection in view space. Each district has its own vertical
+// on the globe. This avoids a cube camera and extra scene passes.
+export function glazing(s,mask){
+ const vars='varying vec3 districtUp;\n'
+ s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  districtUp=normalize(mat3(viewMatrix)*instanceMatrix[1].xyz);
+ `)
+ s.fragmentShader=vars+s.fragmentShader
+ .replace('#include <roughnessmap_fragment>',`
+  #include <roughnessmap_fragment>
+  float glazed=${mask};
+  roughnessFactor=mix(roughnessFactor,.18,glazed);
+ `)
+ .replace('#include <metalnessmap_fragment>',`
+  #include <metalnessmap_fragment>
+  metalnessFactor=mix(metalnessFactor,.32,glazed);
+ `)
+ .replace('#include <emissivemap_fragment>',`
+  #include <emissivemap_fragment>
+  vec3 eyeDir=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+  vec3 ray=reflect(-eyeDir,normal);
+  vec3 upDir=normalize(districtUp);
+  float elevation=dot(ray,upDir);
+  vec3 horizon=mix(vec3(.045,.087,.107),vec3(.62,.81,.89),smoothstep(-.65,.05,elevation));
+  horizon=mix(horizon,vec3(.08,.31,.54),smoothstep(.05,.95,elevation));
+  float fresnel=pow(1.-clamp(dot(normal,eyeDir),0.,1.),3.);
+  #if NUM_DIR_LIGHTS > 0
+   vec3 sunDir=directionalLights[0].direction;
+   horizon+=vec3(1.,.79,.49)*pow(max(0.,dot(ray,sunDir)),48.)*2.;
+   horizon*=.07+.93*smoothstep(-.2,.36,dot(upDir,sunDir));
+  #endif
+  totalEmissiveRadiance+=glazed*horizon*(.42+.58*fresnel);
+ `)
 }
