@@ -1,7 +1,7 @@
 import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
 import {campus} from './skyline.js'
-import {facade,roof,crown,plate,curtain,foliage} from './materials.js'
+import {facade,roof,crown,plate,curtain,foliage,asphalt,crops} from './materials.js'
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
@@ -32,9 +32,11 @@ export function districts(T,scene,vec,radius,random,small,temp){
  }
  const block=batch(new T.BoxGeometry(),2050)
  const balconies=batch(new T.BoxGeometry(),900)
- const road=batch(new T.BoxGeometry(),620)
+ const road=batch(new T.BoxGeometry(),660,asphalt(T))
  const pad=batch(new T.BoxGeometry(),64)
- const mark=batch(new T.BoxGeometry(),180)
+ const field=batch(new T.BoxGeometry(),10,crops(T))
+ const quay=batch(new T.BoxGeometry(),80)
+ quay.harbor=true
  const walls=batch(new T.BoxGeometry(),600,facade(T))
  const pier=batch(new T.BoxGeometry(),5)
  const gables=batch(roof(T),300)
@@ -74,6 +76,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
   const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
   const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
   function add(m,x,y,base,w,height,d,tint,angle=0){
+   if(m.count>=m.instanceMatrix.count)return
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
    const n=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
    if(r<1.00012&&m!==landmarks.quay&&m!==pier&&!m.harbor)return
@@ -86,7 +89,8 @@ export function districts(T,scene,vec,radius,random,small,temp){
    m.setMatrixAt(m.count,model.matrix);m.setColorAt(m.count++,color.setHex(tint))
   }
   function tree(x,y,r,shade){
-   add(canopy,x,y,r*.2,r,r*1.35,r,shade,x*147)
+   const twist=sin(x*9713+y*7211)
+   add(canopy,x,y,r*.29,r*(1+.18*twist),r*(1.16-.24*twist),r*.92,shade,twist*PI)
    add(block,x,y,-.0004,r*.26,r*1.52,r*.26,0x503d2c)
   }
   const pick=(rand,items)=>items[Math.floor(rand()*items.length)]
@@ -94,11 +98,14 @@ export function districts(T,scene,vec,radius,random,small,temp){
   // are only submitted for towns close to the camera.
   for(const {x,y,length,angle,avenue} of roads){
    if(!detail&&!avenue)continue
-   const w=avenue?.00132:.00078
-   add(road,x,y,-.00065,length+.00047,.00097,w,avenue?0x55595c:0x716e65,angle)
+   const w=avenue?.00148:.00091
+   add(road,x,y,-.00065,length+.00047,.00097,w,avenue?0x3c4650:0x53595b,angle)
    if(detail&&avenue){
-    add(mark,x,y,.00033,length*.58,.00004,.00007,0xf2dda0,angle)
-    if((Math.floor((x+y)*1400)&3)===0)add(glow,x-sin(angle)*w*.45,y+cos(angle)*w*.45,.00053,.00016,.00012,.00016,0xffdd85)
+    if((Math.floor((x+y)*1400)&3)===0){
+     const u=x-sin(angle)*w*.45,v=y+cos(angle)*w*.45
+     add(block,u,v,.0003,.00007,.00074,.00007,0x354652)
+     add(glow,u,v,.00104,.00018,.0001,.00014,0xffdd85,angle)
+    }
    }
   }
   if(motion){
@@ -132,6 +139,47 @@ export function districts(T,scene,vec,radius,random,small,temp){
   if(c.port){
    add(pier,shore-.001,0,-.00075,.007,.0015,.013,0x8d8377)
    for(let i=0;i<3;i++)add(pier,shore+.004,(i-1)*.005,-.00035,.010,.00096,.0016,0xb4a38c)
+   if(detail){
+    // Find the closest street endpoint and grade a service road to the apron.
+    let start=null,dist=Infinity
+    for(const segment of roads)for(const sign of [-1,1]){
+     const x=segment.x+sign*cos(segment.angle)*segment.length/2
+     const y=segment.y+sign*sin(segment.angle)*segment.length/2
+     const d=Math.hypot(shore-.004-x,y)
+     if(d<dist){dist=d;start=[x,y]}
+    }
+    if(start&&dist>.0005){
+     const [x,y]=start,dx=shore-.004-x,steps=Math.ceil(dist/.0025)
+     for(let i=0;i<steps;i++){
+      const t=(i+.5)/steps
+      add(road,x+dx*t,y*(1-t),-.0009,dist/steps+.00019,.00132,.00146,0x404c57,Math.atan2(-y,dx))
+     }
+    }
+    for(const sign of [-1,1]){
+     const y=sign*.005
+     for(let i=0;i<6;i++){
+      const x=shore-.003+i*.00138
+      const color=[0xb45536,0x2e747e,0xd3983b,0x536880][(c.k+i+(sign+1))%4]
+      add(quay,x,y,.00076,.00124,.00062,.00081,color)
+      if(i<3&&i%2===0)add(quay,x,y,.00138,.00124,.00061,.00081,0xd7d5bb)
+     }
+     // Piled jetties, mooring posts and a pair of navigation lights.
+     for(let i=0;i<4;i++)for(const edge of [-1,1])
+      add(quay,shore+.003+i*.0019,y+edge*.00073,-.00068,.0002,.00155,.00021,0x374b51)
+     add(quay,shore+.0087,y,.00061,.00046,.00116,.00046,0xf2eee1)
+     add(quay,shore+.0087,y,.00177,.0005,.00036,.0005,sign>0?0xc84329:0x148361)
+    }
+    // Supply launch moored between the central and outer jetty.
+    if(modern){
+     const x=shore+.0058,y=-.0025
+     add(quay,x,y,-.00024,.0042,.00068,.00132,0x243849)
+     add(quay,x,y,.00044,.0041,.00014,.00128,0xf5dfb6)
+     add(quay,x-.0012,y,.00058,.0011,.00052,.00103,0xfffcde)
+     add(quay,x-.0012,y,.0011,.00122,.00018,.00113,0x44616d)
+     add(quay,x-.0012,y,.00128,.000085,.00082,.000085,0x49535b)
+     for(let i=0;i<3;i++)add(quay,x-.00017+i*.00082,y,.00058,.00073,.00043,.001,i===1?0x35848b:0xc85329)
+    }
+   }
    const dock=modern?towers3D['harbor'+(zoneId+c.k)%6]:landmarks.quay
    dock.harbor=true
    add(dock,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
@@ -333,8 +381,8 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const width=.008+pickers()*.002
    if(detail){
     const hedge=random(c.k*71+j*5+side)
-    for(let i=0;i<10;i++){
-     const [a,b]=point(x+(i-4.5)*.001,side*(y+.004+hedge()*.00075))
+    for(let i=0;i<(small?12:17);i++){
+     const [a,b]=point(x+(hedge()-.5)*.0106,side*(y+.004+hedge()*.0017))
      tree(a,b,.00045+hedge()*.00062,pick(hedge,leaves))
     }
    }
@@ -356,10 +404,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
     }
     continue
    }
-   for(let i=0;i<7;i++){
-    const shift=(i-3)*width/7
-    add(block,u+cos(theta)*shift,v+sin(theta)*shift,-.00086,width*.137,winter?.0018:.00112,.0071,crop,theta)
-   }
+   add(field,u,v,-.00086,width,winter?.0018:.00112,.0071,crop,theta)
   }
  }
  let last=null,near=false

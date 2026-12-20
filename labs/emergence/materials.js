@@ -157,3 +157,55 @@ export function glazing(s,mask){
   totalEmissiveRadiance+=glazed*horizon*(.42+.58*fresnel);
  `)
 }
+
+// Physical distances in thousandths of globe radius keep paint and kerbs
+// the same width across the curved street segments and longer port roads.
+export function asphalt(T){
+ const mat=new T.MeshStandardMaterial({roughness:.89})
+ mat.onBeforeCompile=s=>{
+  const vars='varying vec4 street;\n'
+  s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float width=length(instanceMatrix[2].xyz)*1000.;
+   street=vec4(position.x*length(instanceMatrix[0].xyz)*1000.,position.z*width,width,normal.y);
+  `)
+  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float margin=street.z*.5-abs(street.y);
+   vec2 blur=max(fwidth(street.xy)*.5,vec2(.01));
+   float curb=1.-smoothstep(.108-blur.y,.12+blur.y,margin);
+   float stripe=1.-smoothstep(.033-blur.y,.04+blur.y,abs(street.y));
+   float dash=1.-smoothstep(.27-blur.x,.31+blur.x,abs(fract(street.x)-.5));
+   float paint=stripe*dash*step(1.,street.z)*(1.-smoothstep(.14,.46,blur.y));
+   float joint=smoothstep(.38,.49,abs(fract(street.x*1.6)-.5));
+   vec3 paving=mix(diffuseColor.rgb,vec3(.54,.51,.44)*(1.-.33*joint),curb);
+   paving=mix(paving,vec3(.95,.83,.5),paint);
+   diffuseColor.rgb=mix(diffuseColor.rgb,paving,max(street.w,0.));
+  `)
+ }
+ return mat
+}
+
+// One field per instance. Fade the furrows before they become subpixel.
+export function crops(T){
+ const mat=new T.MeshLambertMaterial()
+ mat.onBeforeCompile=s=>{
+  const vars='varying vec3 plot;\n'
+  s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   plot=vec3(position.xz,fract(dot(instanceMatrix[3].xyz,vec3(856.,192.,422.))));
+  `)
+  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 bed=mix(plot.xy,plot.yx,step(.52,plot.z));
+   float row=bed.x*(14.+floor(plot.z*7.))+.07*sin(bed.y*11.);
+   float scale=1.-smoothstep(.24,.83,fwidth(row));
+   float ridge=cos(row*6.283)*scale;
+   float border=smoothstep(.454,.484,max(abs(bed.x),abs(bed.y)));
+   float tracks=1.-smoothstep(.008,.025,abs(abs(bed.x)-.24));
+   diffuseColor.rgb*=1.+ridge*.26+.081*sin(bed.y*18.+plot.z*12.+bed.x*5.);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.126,.068),.63*max(border,tracks*.64));
+  `)
+ }
+ return mat
+}
