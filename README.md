@@ -16,7 +16,9 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Émergence 8.6](labs/emergence/monde.html?continent&reprise&orbite) · Inspecte les bâtiments dans l’Atelier, observe les ports au couchant, accompagne six civilisations de leurs premiers quartiers aux bases lunaires et observe les conséquences de leurs choix sur les écosystèmes.
+[Flottaison 1.0](labs/flottaison/index.html) · Agrandis ta cité flottante, affecte les équipages et manœuvre entre les épaves. [Bac à sable](labs/flottaison/index.html#libre) et [initiation en dix relèves](labs/flottaison/grain.html).
+
+[Émergence 9.0](labs/emergence/monde.html?continent&reprise&orbite) · Suis un train entre les villes ou observe les transbordements portuaires dans **Détails → Réseaux**. La prospérité des quartiers évolue avec les ressources et les dégâts. Le mode cinéma donne accès à l’Atelier des bâtiments.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
