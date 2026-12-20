@@ -1,3 +1,11 @@
+// Local radial distance to the deck edge, shared by boarding and the foam field.
+export function hullEdge(shape,x,z){
+ const u=Math.abs(x),v=Math.abs(z)
+ if(shape===1)return Math.min(2.06/(u||1e-8),1.69/(v||1e-8))
+ if(shape===2)return 2.04*Math.sqrt(.75)/Math.max(u,.5*u+Math.sqrt(.75)*v,1e-8)
+ return 1.91
+}
+
 // Merge rigid pieces per assembly to keep the number of draw calls low.
 export function shipyard(T){
  const V=T.Vector3,wood=0x9d5531,oak=0xd88a46,trim=0xffdb94,iron=0x243542,red=0xc84624,teal=0x287573,lamp=0xffeb93
@@ -67,7 +75,46 @@ export function shipyard(T){
   box(x+.216,y+.67,z,.43,.24,.036,red)
   box(x+.18,y+.67,z,.042,.24,.04,trim)
  }
- function dock(i){
+ function rim(shape,y,h,c,extra=0){
+  if(shape===1)box(0,y,0,4.12+2*extra,h,3.38+2*extra,c)
+  else tube(0,y,0,(shape===2?2.04:1.9)+extra,h,c,1,shape===2?6:12)
+ }
+ function band(shape=0){
+  rim(shape,0,.145,0xffac38,.078)
+  return finish()
+ }
+ function customHull(shape){
+  rim(shape,-.55,1.05,iron)
+  rim(shape,-.36,.097,trim,.022)
+  rim(shape,-.165,.18,wood,.048)
+  const n=shape===1?8:10
+  for(let j=-n;j<=n;j++){
+   const z=j*.196
+   const half=shape===1?2.06:Math.min(Math.sqrt(.75)*2.04,Math.sqrt(3)*(2.04-Math.abs(z)))
+   box(0,-.043,z,half*2,.1,.19,[oak,0xc58249,0xad6a3b][(j+n)%3])
+  }
+  // Mooring posts, rubber fenders and bronze cleats leave each face open.
+  for(const a of shape===1?[.47,.72,1.03,1.3]:[.34,.57,.91,1.24]){
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+    const u=sx*Math.cos(a),v=sz*Math.sin(a),r=hullEdge(shape,u,v)
+    const x=(r-.1)*u,z=(r-.1)*v
+    tube(x,.09,z,.056,.55,wood,1,7)
+    tube(x,.36,z,.072,.054,trim,1,7)
+    tube((r+.02)*u,-.36,(r+.02)*v,.117,.62,iron,1,8)
+    if(a>.64&&a<1.02){
+     tube(x,.46,z,.085,.155,lamp,1,8)
+     box(x,.55,z,.2,.043,.19,teal)
+    }
+   }
+  }
+  return finish()
+ }
+ function dock(i,shape=0){
+  if(i===null&&shape){
+   const deck=customHull(shape)
+   deck.userData.shape=shape
+   return deck
+  }
   tube(0,-.55,0,1.9,1.05,iron,1,12)
   tube(0,-.356,0,1.922,.097,trim,1,12)
   tube(0,-.165,0,1.97,.18,wood,1,12)
@@ -143,7 +190,36 @@ export function shipyard(T){
   tube(-.54,.688,0,.058,.33,iron)
   return finish()
  }
- function bridge(){
+ function bridge(flexible=false){
+  if(flexible){
+   // Shared relative morphs bend a span without changing the rigid tutorial
+   // bridge. Segmented rails and planks use the same arch as the walkers.
+   for(let j=0;j<20;j++){
+    const x=(j+.5)/20-.5
+    box(x,0,0,.048,.095,.56,j%2?oak:wood)
+    for(const side of [-1,1]){
+     box(x,.32,side*.24,.051,.041,.039,trim)
+     box(x,-.06,side*.24,.051,.06,.062,iron)
+     if(j%3===0)box(x,.16,side*.24,.013,.34,.044,iron)
+    }
+   }
+   const node=finish(),geo=node.geometry,{position,color}=geo.attributes
+   const bend=new Float32Array(position.count*3),warning=new Float32Array(bend.length)
+   const alert=new T.Color(0xff4430)
+   for(let i=0;i<position.count;i++){
+    const x=position.getX(i)
+    bend[i*3+1]=Math.min(0,4*x*x-1)
+    if(position.getY(i)<.27)continue
+    warning[i*3]=alert.r-color.getX(i)
+    warning[i*3+1]=alert.g-color.getY(i)
+    warning[i*3+2]=alert.b-color.getZ(i)
+   }
+   geo.morphTargetsRelative=true
+   geo.morphAttributes.position=[new T.BufferAttribute(bend,3),new T.BufferAttribute(new Float32Array(bend.length),3)]
+   geo.morphAttributes.color=[new T.BufferAttribute(new Float32Array(bend.length),3),new T.BufferAttribute(warning,3)]
+   node.updateMorphTargets()
+   return node
+  }
   for(let j=-4;j<=4;j++)box(j/9,0,0,.105,.1,.56,j%2?oak:wood)
   for(const s of [-1,1]){
    for(let j=-2;j<=2;j++)box(j*.23,.16,s*.24,.023,.34,.04,iron)
@@ -152,5 +228,29 @@ export function shipyard(T){
   }
   return finish()
  }
- return {dock,module,skiff,bridge}
+ const direction=new V(),span=new V(),pitchAxis=new V(0,0,1),inverse=new T.Quaternion(),flat=new T.Quaternion()
+ function hinge(out,deck,side){
+  inverse.copy(deck.quaternion).invert()
+  out.copy(direction).multiplyScalar(side).applyQuaternion(inverse)
+  out.y=0;out.normalize()
+  const radius=hullEdge(deck.userData.shape,out.x,out.z)
+  out.multiplyScalar(radius-.21);out.y=.035
+  out.applyMatrix4(deck.matrixWorld)
+ }
+ function placeBridge(node,a,b,start,end,tension=0,danger=false){
+  direction.subVectors(b.position,a.position);direction.y=0;direction.normalize()
+  hinge(start,a,1);hinge(end,b,-1)
+  node.position.lerpVectors(start,end,.5)
+  span.subVectors(end,start)
+  const length=node.scale.x=span.length()
+  // Separate pitch from yaw so a westbound link never flips upside down.
+  const horizontal=Math.hypot(span.x,span.z)
+  flat.setFromAxisAngle(up,-Math.atan2(span.z,span.x))
+  node.quaternion.setFromAxisAngle(pitchAxis,Math.atan2(span.y,horizontal)).premultiply(flat)
+  const sag=Math.min(.38,length*.076)*(1-.68*tension)
+  node.morphTargetInfluences[0]=sag
+  node.morphTargetInfluences[1]=danger||tension>.84?1:0
+  return sag*horizontal/Math.max(.001,length)
+ }
+ return {dock,band,module,skiff,bridge,placeBridge}
 }

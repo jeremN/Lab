@@ -1,3 +1,4 @@
+import {init,check,infrastructure,oceanTick} from './horizon.js'
 export const zones=[
  ['Cimetière des cargos','Métal dans les épaves',1,1],
  ['Parc des éoliennes','Bois et pièces de maintenance',0,-1],
@@ -12,6 +13,10 @@ export const plans={
  farm:['Serre',3,2,'Transforme 1 eau et 2 unités de courant en 3 vivres.'],
  fuel:['Raffinerie',4,2,'Transforme 1 bois et 2 unités de courant en 4 carburants.'],
  tower:['Résidence',5,3,'Vingt-quatre places sur trois étages.'],
+ breakwater:['Digue',2,1,'Protège les pontons proches pendant la tempête.'],
+ harbour:['Port militaire',4,3,'Permet la construction et le départ des escorteurs.'],
+ salvage:['Station de plongée',3,2,'Permet de construire un bathyscaphe pour explorer les épaves.'],
+ foundry:['Fonderie',3,2,'Avec une éolienne, convertit 2 bois en 1 métal par relève.'],
  beacon:['Phare',0,0,'Le cœur de la cité. Produit un point de savoir par relève.'],
  dock:['Quai',3,2,'Une navette de collecte autonome supplémentaire.'],
  home:['Maisons',3,1,'Douze places pour les naufragés.'],
@@ -51,7 +56,7 @@ export const zone=g=>sector(g).region
 export const progress=g=>(g.miles%12)/12
 export const free=g=>g.mode==='sandbox'
 export const load=p=>p.stock.reduce((s,n,i)=>s+n*kg[i],0)
-export const capacity=(g,p)=>15+(p.type==='store'?14:0)+(p.reinforced?6:0)+(g.tech.includes('shield')?4:0)-p.damage
+export const capacity=(g,p)=>15+3*(p.level||0)+(p.type==='store'?14:0)+(p.reinforced?6:0)+(g.tech.includes('shield')?4:0)-p.damage
 export function connected(g){
  const seen=new Set([1])
  for(const id of seen)for(const e of g.links)if(!e.broken&&(e.a===id||e.b===id))seen.add(e.a===id?e.b:e.a)
@@ -59,7 +64,7 @@ export function connected(g){
 }
 export const total=(g,k)=>connected(g).reduce((sum,p)=>sum+p.stock[k],0)
 export const has=(g,type)=>connected(g).some(p=>p.type===type)
-export const homes=g=>24+connected(g).reduce((n,p)=>n+(p.type==='home'?12:p.type==='tower'?24:0),0)
+export const homes=g=>berths(g).length
 export const sailors=g=>Math.max(0,Math.floor((g.people-g.sick)/6))
 export const fleet=g=>connected(g).filter(p=>p.type==='dock'&&p.task!==5).slice(0,g.jobs[0])
 export const need=g=>Math.max(1,Math.ceil(g.people/18)-Number(has(g,'kitchen'))-Number(g.policy===1))
@@ -73,14 +78,35 @@ export function stress(g,e){
  const a=pier(g,e.a),b=pier(g,e.b),w=weather(g)
  const mismatch=Math.abs(load(a)-load(b))
  const shock=Math.min(1,(w.swell/6)**2*(.18+.4*Math.abs(load(a)/capacity(g,a)-load(b)/capacity(g,b))+.06*(a.damage+b.damage))+(w.surge?.34:0))
- return Math.max(0,Math.round((shock*.4+w.swell+(w.surge?2:0)+mismatch*.36+(a.damage+b.damage)*.2)*10)/10)
+ return Math.max(0,Math.round((shock*.4+1.25*Math.max(0,span(a,b)-1)+w.swell+(w.surge?2:0)+mismatch*.36+(a.damage+b.damage)*.2)*10)/10)
 }
 export const strength=(g,e)=>8+Number(g.tech.includes('rope'))*2+(pier(g,e.a).reinforced?1:0)+(pier(g,e.b).reinforced?1:0)
+export const span=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+export function anchors(g,x,z){
+ if(![x,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=6)||g.docks.length>=81)return []
+ const pos={x,z},list=connected(g).filter(p=>!p.flood)
+ if(g.docks.some(p=>span(pos,p)<.9999))return []
+ const near=list.filter(p=>span(pos,p)<=2.45).sort((a,b)=>span(a,pos)-span(b,pos))
+ // Long bridges go to the nearest clear berth. Short side connections close loops.
+ return near.filter((p,i)=>{
+  if(i&&span(p,pos)>1.18)return false
+  const dx=p.x-x,dz=p.z-z
+  return !g.docks.some(q=>{
+   if(q===p)return false
+   const t=cap(((q.x-x)*dx+(q.z-z)*dz)/(dx*dx+dz*dz),0,1)
+   return Math.hypot(q.x-x-t*dx,q.z-z-t*dz)<.5
+  })
+ })
+}
+function join(g,p,neighbours){
+ for(const q of neighbours)g.links.push(bridge(p.id,q.id))
+}
 export function sites(g){
+ if(g.docks.length>=81)return []
  const cells=new Map()
  for(const p of connected(g))for(const [dx,dz] of offsets){
   const x=p.x+dx,z=p.z+dz
-  if(Math.abs(x)<=3&&Math.abs(z)<=3&&!at(g,x,z))cells.set(x+','+z,{x,z})
+  if(Math.abs(x)<=(g.openWater?6:3)&&Math.abs(z)<=(g.openWater?6:3)&&!g.docks.some(q=>span(q,{x,z})<.9999)&&!p.flood)cells.set(x+','+z,{x,z})
  }
  return [...cells.values()]
 }
@@ -104,16 +130,15 @@ export function deliver(g,k,n){
  }
  return stored
 }
-export function build(g,type,x,z){
- if(g.end||!Object.hasOwn(plans,type)||type==='beacon'||!sites(g).some(p=>p.x===x&&p.z===z))return false
+export function build(g,type,x,z,shape=0,open=g.openWater){
+ const neighbours=anchors(g,x,z)
+ if(g.end||!Object.hasOwn(plans,type)||type==='beacon'||![0,1,2].includes(shape)||!neighbours.length||(!open&&!sites(g).some(p=>p.x===x&&p.z===z)))return false
  if(type==='engine'&&!g.tech.includes('turbine'))return false
  const [,wood,metal]=plans[type]
  if(!pay(g,wood,metal))return false
  const p=pontoon(g.seq++,x,z,type)
- for(const [dx,dz] of offsets){
-  const other=at(g,x+dx,z+dz)
-  if(other&&!other.away)g.links.push(bridge(p.id,other.id))
- }
+ p.shape=shape
+ join(g,p,neighbours)
  g.docks.push(p)
  return p
 }
@@ -140,8 +165,8 @@ export function reinforce(g,p){
  p.reinforced=true;return true
 }
 export function repair(g,p){
- if(p.away)return false
- const broken=g.links.filter(e=>!pier(g,e.a).away&&!pier(g,e.b).away&&e.broken&&(e.a===p.id||e.b===p.id))
+ if(p.away||p.flood)return false
+ const broken=g.links.filter(e=>!pier(g,e.a).away&&!pier(g,e.b).away&&!pier(g,e.a).flood&&!pier(g,e.b).flood&&e.broken&&(e.a===p.id||e.b===p.id))
  if(!broken.length&&!p.damage)return false
  if(!pay(g,1,0)&&g.jobs[1]<1)return false
  p.damage=0
@@ -160,7 +185,7 @@ export function course(g){
 function record(g,text){g.logs=[text,...g.logs].slice(0,8)}
 function rescue(g,n){
  const saved=Math.min(n,Math.max(0,homes(g)-g.people))
- g.people+=saved;census(g);g.rescued+=saved;g.morale=Math.min(100,g.morale+saved)
+ g.people+=saved;census(g);init(g);g.rescued+=saved;g.morale=Math.min(100,g.morale+saved)
  return saved
 }
 export const events=[
@@ -207,6 +232,8 @@ export function advance(g){
   }
  }
  voyageTick(g,w,notes)
+ infrastructure(g,w,notes)
+ oceanTick(g,notes)
  if(!free(g)){
   const missing=take(g,2,need(g))
   quarters(g,missing,notes)
@@ -230,17 +257,20 @@ export function advance(g){
 }
 export function valid(g){
  const int=n=>Number.isSafeInteger(n)&&n>=0
- if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>49)return false
+ if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>81)return false
  if(![g.turn,g.seq,g.people,g.sick,g.morale,g.knowledge,g.miles,g.lane,g.rescued].every(int)||g.lane>2||g.sick>g.people||!g.people)return false
  if(!Array.isArray(g.jobs)||g.jobs.length!==4||!g.jobs.every(int)||!Array.isArray(g.logs)||!g.logs.every(v=>typeof v==='string'))return false
  if(!Array.isArray(g.tech)||!g.tech.every(k=>Object.hasOwn(techs,k))||![0,1,2].includes(g.policy)||![null,0,1,2].includes(g.event))return false
- if(!g.docks.every(p=>p&&int(p.id)&&p.id<g.seq&&Object.hasOwn(plans,p.type)&&[p.x,p.z].every(n=>Number.isInteger(n)&&Math.abs(n)<=3)&&Array.isArray(p.stock)&&p.stock.length===3&&p.stock.every(n=>int(n)&&n<=50)&&int(p.damage)&&p.damage<=10&&int(p.task)&&p.task<6))return false
+ if(!g.docks.every(p=>p&&int(p.id)&&p.id<g.seq&&Object.hasOwn(plans,p.type)&&[p.x,p.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=6)&&Array.isArray(p.stock)&&p.stock.length===3&&p.stock.every(n=>int(n)&&n<=50)&&int(p.damage)&&p.damage<=10&&int(p.task)&&p.task<6))return false
  if(pier(g,1)?.type!=='beacon'||new Set(g.docks.map(p=>p.id)).size!==g.docks.length||new Set(g.docks.map(p=>p.x+','+p.z)).size!==g.docks.length)return false
- if(g.people>1200||g.sea!==undefined&&!validVoyage(g,int))return false
- if(!Array.isArray(g.links)||g.links.length>84)return false
+ if(g.people>3000||g.sea!==undefined&&!validVoyage(g,int))return false
+ if(g.openWater!==undefined&&typeof g.openWater!=='boolean')return false
+ if(g.ocean!==undefined&&!check(g.ocean,int))return false
+ if(g.docks.some(p=>![0,1,2].includes(p.shape??0)||![0,1,2].includes(p.level??0)||!int(p.flood??0)||(p.flood||0)>4))return false
+ if(!Array.isArray(g.links)||g.links.length>486)return false
  return g.links.every(e=>{
   const a=e&&pier(g,e.a),b=e&&pier(g,e.b)
-  return a&&b&&Math.abs(a.x-b.x)+Math.abs(a.z-b.z)===1&&typeof e.broken==='boolean'&&Number.isFinite(e.stress)
+  return a&&b&&span(a,b)>=.9999&&span(a,b)<=2.45&&(e.broken||a.flood!==4&&b.flood!==4)&&typeof e.broken==='boolean'&&Number.isFinite(e.stress)
  })
 }
 
@@ -287,6 +317,7 @@ function enter(g,id,notes){
   if(has(g,'engine')&&s.fuel>=2)s.fuel-=2
   else{id=(s.id+1)%36;notes.push('Moteur hors réseau · dérive')}
  }
+ g.ocean.raid=0
  s.target=null;s.id=id
  if(!s.seen.includes(id))s.seen.push(id)
  s.contact=sector(g).contact
@@ -309,6 +340,7 @@ export function upgrade(g,seed){
   g.sea.contact=sector(g).contact
  }
  census(g)
+ init(g)
  return g
 }
 function census(g){
@@ -318,7 +350,7 @@ function census(g){
 export function berths(g){
  const rooms=[]
  for(const p of connected(g)){
-  const n=p.type==='beacon'||p.type==='tower'?24:p.type==='home'?12:0
+  const n=(p.type==='beacon'||p.type==='tower'?24:p.type==='home'?12:0)+(['home','tower'].includes(p.type)?6*(p.level||0):0)
   for(let i=0;i<n;i++)rooms.push(p)
  }
  return rooms
@@ -327,7 +359,7 @@ export function resident(g,r){
  let job=0,index=r.id-1
  while(job<4&&index>=6*g.jobs[job])index-=6*g.jobs[job++]
  const sleeping=(g.turn+Math.floor((r.id-1)/6)%3)%6>=4
- return {job,sleeping,ill:r.id<=g.sick}
+ return {job,sleeping,ill:!!r.wound||r.id<=g.sick}
 }
 function quarters(g,missing,notes){
  const s=g.sea,rooms=berths(g)
@@ -347,15 +379,15 @@ function quarters(g,missing,notes){
  if(exhausted)g.sick=Math.min(g.people,g.sick+Math.ceil(exhausted/18))
 }
 export function network(g){
- const s=g.sea,list=connected(g).filter(p=>!p.fire&&p.damage<8)
+ const s=g.sea,list=connected(g).filter(p=>!p.fire&&!p.flood&&p.damage<8)
  const count=k=>list.filter(p=>p.type===k).length
- const generation=2+count('power')*Math.min(6,2+weather(g).swell)
+ const generation=2+list.reduce((v,p)=>v+(p.type==='power'?p.level||0:0),0)+count('power')*Math.min(6,2+weather(g).swell)
  let energy=generation,water=s.water,fuel=s.fuel,wood=total(g,0),food=0
  const demand=2*(count('water')+count('fuel')+count('farm'))
  for(const kind of ['water','farm','fuel'])for(const p of list){
   if(p.type!==kind||energy<2)continue
-  if(kind==='water'&&water<60)water=Math.min(60,water+6)
-  else if(kind==='farm'&&water){water--;food+=3}
+  if(kind==='water'&&water<60)water=Math.min(60,water+6+(p.level||0))
+  else if(kind==='farm'&&water){water--;food+=3+(p.level||0)}
   else if(kind==='fuel'&&fuel<40&&(wood||free(g))){if(!free(g))wood--;fuel=Math.min(40,fuel+4)}
   else continue
   energy-=2
@@ -371,18 +403,18 @@ export function canRemove(g,p){
   connected({...rest,links:rest.links.map(e=>({...e,broken:false}))}).length===rest.docks.length
 }
 export function moveSites(g,p){
- if(g.sea.mission||!p||p.id===1||p.away||!connected(g).includes(p))return []
+ if(g.sea.mission||!p||p.id===1||p.away||p.flood||!connected(g).includes(p))return []
  if(!canRemove(g,p))return []
  return sites(without(g,p)).filter(q=>q.x!==p.x||q.z!==p.z)
 }
 export function relocate(g,p,x,z){
- if(!moveSites(g,p).some(q=>q.x===x&&q.z===z))return false
+ if(g.sea.mission||!p||p.id===1||p.away||p.flood||!canRemove(g,p))return false
+ if(!g.openWater&&!moveSites(g,p).some(q=>q.x===x&&q.z===z))return false
+ const neighbours=anchors(without(g,p),x,z)
+ if(!neighbours.length)return false
  g.links=g.links.filter(e=>e.a!==p.id&&e.b!==p.id)
  p.x=x;p.z=z
- for(const [dx,dz] of offsets){
-  const q=at(g,x+dx,z+dz)
-  if(q&&!q.away)g.links.push(bridge(p.id,q.id))
- }
+ join(g,p,neighbours)
  return true
 }
 export function island(g,p){
@@ -398,6 +430,7 @@ export function launch(g,p,kind){
  // A mission reserves its berths and moorings. Prevent a district left behind
  // from losing the only path home while the tug is out.
  if(connected(g).includes(p)&&!canRemove(g,p))return false
+ if(group.some(p=>p.flood))return false
  if(kind===1&&!group.some(q=>q.type==='farm'))return false
  const ids=group.map(q=>q.id)
  for(const e of g.links)if(ids.includes(e.a)!==ids.includes(e.b)){e.broken=true}
@@ -411,12 +444,15 @@ export function launch(g,p,kind){
 export function recall(g){
  const s=g.sea,m=s.mission
  if(!m)return false
+ for(const e of g.links)if(m.ids.includes(e.a)!==m.ids.includes(e.b)){
+  if(!pier(g,e.a).flood&&!pier(g,e.b).flood)e.broken=false
+ }
  for(const id of m.ids){
   const p=pier(g,id)
   delete p.away;delete p.offsetX;delete p.offsetZ
   for(const [dx,dz] of offsets){
    const q=at(g,p.x+dx,p.z+dz)
-   if(!q||m.ids.includes(q.id))continue
+   if(!q||q.flood||m.ids.includes(q.id))continue
    const e=g.links.find(e=>e.a===id&&e.b===q.id||e.a===q.id&&e.b===id)
    if(e)e.broken=false
    else g.links.push(bridge(id,q.id))
@@ -467,10 +503,14 @@ export function negotiate(g,choice){
    return p
   }
   const p=attach('tower',loc)
+  if(!p)return false
   const other=sites(g).find(q=>Math.abs(p.x-q.x)+Math.abs(p.z-q.z)===1)
   if(other)attach(k==='ally'?'farm':'dock',other)
   rescue(g,12);s.mergers++;text='Fusion des cités · 12 nouveaux habitants'
  }
+ const o=g.ocean,port=o.ports[s.id]
+ o.rep[port.owner]++
+ if(k==='pirate'){o.raid=0;port.safe=true;port.threat=0}
  s.contact=null;census(g);record(g,text);return true
 }
 function voyageTick(g,w,notes){
@@ -500,7 +540,7 @@ export const story=[
  ['Au-delà du récif','Une antenne répond au large. Envoie un ponton en expédition et attends son retour.',g=>g.sea.trips>0],
  ['Les feux du détroit','Deux fanaux dans la brume. Gagne 2 points de confiance auprès des autres flottilles.',g=>g.sea.trust>=2],
  ['Une seule cité','Les ponts sont abaissés. Assemble ta cité à la Vigie ou à l’Union des marées.',g=>g.sea.mergers>0],
- ['La relève','Les voix de deux cités partagent la même fréquence. Campagne accomplie. Tu peux continuer à naviguer.',()=>false]
+ ['La relève','Les voix de deux cités partagent la même fréquence. Ouvre le conseil maritime et décide de leur avenir.',()=>false]
 ]
 function chapter(g,notes){
  if(story[g.sea.chapter][2](g)){
@@ -512,9 +552,9 @@ function validVoyage(g,int){
  const s=g.sea,cell=n=>int(n)&&n<36
  if(!s||!cell(s.id)||!(s.target===null||cell(s.target))||!Array.isArray(s.seen)||s.seen.length>36||!s.seen.every(cell))return false
  if(![s.seed,s.water,s.fuel,s.trust,s.mergers,s.chapter,s.trips].every(int)||s.chapter>=story.length||s.contact!==null&&!Object.hasOwn(signals,s.contact))return false
- if(!Array.isArray(s.crew)||s.crew.length!==g.people||!s.crew.every((r,i)=>r&&r.id===i+1&&[r.thirst,r.hunger,r.fatigue].every(n=>int(n)&&n<=10)))return false
+ if(!Array.isArray(s.crew)||s.crew.length!==g.people||!s.crew.every((r,i)=>r&&r.id===i+1&&int(r.family??0)&&int(r.wound??0)&&[r.thirst,r.hunger,r.fatigue].every(n=>int(n)&&n<=10)))return false
  const m=s.mission
- if(m!==null&&(!m||!Array.isArray(m.ids)||!m.ids.length||m.ids.length>48||new Set(m.ids).size!==m.ids.length||!m.ids.every(id=>id!==1&&pier(g,id)?.away)||![1,2,3].includes(m.left)||![0,1,2].includes(m.kind)))return false
+ if(m!==null&&(!m||!Array.isArray(m.ids)||!m.ids.length||m.ids.length>80||new Set(m.ids).size!==m.ids.length||!m.ids.every(id=>id!==1&&pier(g,id)?.away)||![1,2,3].includes(m.left)||![0,1,2].includes(m.kind)))return false
  if(!m&&g.docks.some(p=>p.away))return false
  return g.docks.every(p=>(!p.away||m?.ids.includes(p.id)&&[p.offsetX,p.offsetZ].every(Number.isFinite))&&[p.fire??0,p.paint??0,p.orientation??0].every(n=>int(n)&&n<=5))
 }

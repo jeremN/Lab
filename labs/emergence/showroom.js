@@ -1,3 +1,4 @@
+import {districtsList,families} from './blueprints.js'
 import {monuments} from './regions.js'
 import {metropolis} from './metropolis.js'
 const exhibits=[
@@ -32,6 +33,7 @@ export function inspectModels(){
  const grid=new T.GridHelper(12,60,0x528696,0x284757)
  grid.position.y=-.51
  scene.add(grid)
+ let kit
  let yaw=.65,angle=.49,drag,frame,center,extent
  function render(){
   const width=holder.clientWidth,height=holder.clientHeight
@@ -45,8 +47,10 @@ export function inspectModels(){
  }
  function request(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
  function change(){
-  const [,main,addon]=exhibits[select.selectedIndex]
-  for(const m of Object.values(models))m.visible=false
+  if(kit){scene.remove(kit);kit.geometry.dispose();kit.dispose();kit=null}
+  const index=select.selectedIndex
+  const [,main,addon]=exhibits[index]||[]
+  for(const m of Object.values(models))if(m.isMesh)m.visible=false
   const bounds=new T.Box3()
   for(const name of [main,addon].filter(Boolean)){
    const m=models[name]
@@ -54,13 +58,27 @@ export function inspectModels(){
    if(name==='jib')m.position.set(.27,.596,.225)
    bounds.expandByObject(m)
   }
+  if(index>=exhibits.length){
+   const {family,i}=districtsList[index-exhibits.length]
+   kit=models.avenue(family,i);kit.visible=true;bounds.expandByObject(kit)
+  }
   center=bounds.getCenter(new T.Vector3())
   extent=bounds.getSize(new T.Vector3()).length()*.53
   zoom.value=1
   request()
  }
  select.replaceChildren(...exhibits.map(([label])=>new Option(label)))
+ for(const [index,name] of families.entries()){
+  const group=document.createElement('optgroup')
+  group.label=name
+  for(const row of districtsList)if(row.family===index)group.append(new Option(row.label))
+  select.append(group)
+ }
  select.onchange=change
+ for(const button of box.querySelectorAll('[data-step]'))button.onclick=()=>{
+  select.selectedIndex=(select.selectedIndex+Number(button.dataset.step)+select.length)%select.length
+  change()
+ }
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e}
  canvas.onpointermove=e=>{
   if(!drag||drag.pointerId!==e.pointerId)return
@@ -76,6 +94,7 @@ export function inspectModels(){
   resize.disconnect();cancelAnimationFrame(frame)
   scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
+  for(const b of box.querySelectorAll("[data-step]"))b.onclick=null
   box.onclose=select.onchange=zoom.oninput=null
  }
  box.showModal()

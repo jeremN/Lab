@@ -207,3 +207,14 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #investment{width:100%;margin-top:5px;font-size:16px}
 #planet #inspector[data-page="6"] :is(#conditions,#production){display:none}
 #planet #visits button:hover{color:#172130}
+#historyCity,#readYears{margin:8px 0;color:#ffda89;width:100%}
+#cityHistory{width:min(94vw,560px);font-size:13px;font-variant-numeric:tabular-nums}
+#cityHistory .historyLine{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#8cded0}
+#historicalCity{width:50%;border:1px solid #536a83;border-radius:8px;background:#1a304a;color:#fff;padding:8px}
+#historicalDate{flex:1;min-width:0;accent-color:#ffda89;height:36px}
+#playHistory{min-width:64px}
+#cityCurve{display:block;width:100%;margin:8px 0;border-radius:10px}
+#cityHistory [id^="epoch"]:not(:empty){white-space:pre-line;overflow-wrap:anywhere;border-top:1px solid #536a8370;margin-top:8px;padding-top:8px}
+#cityHistory #epochDate{border:0;margin:0;padding:0;color:#ffda89}
+#epochState,#epochNews{color:#a5c9e8}
+#archiveDialog .pairs+.pairs{margin-top:5px}

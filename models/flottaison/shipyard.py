@@ -336,7 +336,25 @@ finish()
 
 start('yard')
 deck(0,0,2.117,1.49)
-box(-.337,.054,.174,1.243,1.113,1.129,'slate',.035)
+# Hollow workshop with a slipway and an unfinished hull inside.
+for s in (-1,1):
+    box(-.337+.567*s,.054,.174,.109,1.113,1.129,'slate',.035)
+box(-.337,.572,.174,1.104,.075,1.129,'iron')
+box(-.337,-.449,.923,1.115,.11,.38,'slate')
+for i in range(5):
+    box(-.337,.51,.504+.114*i,.79,.06,.062,'bronze' if i%2 else 'oak')
+for side in (-1,1):
+    x=-.337+.397*side
+    box(x,.039,.174,.18,.881,.302,'bronze')
+    box(x,.039,.476,.201,.917,.032,'pine')
+    for j in range(4):pipe(x,-.265+j*.177,.51,.063,.151,'copper' if j%2 else 'teal',8)
+    box(x,.014,.813,.066,.857,.047,'warm')
+    box(-.337+.161*side,-.036,.173,.051,1.121,.122,'iron')
+for j in range(6):
+    y=-.532+.174*j
+    r=.12+.14*sin((j+1)*pi/7)
+    path([(-.337-r,y,.524),(-.337,y,.284),(-.337+r,y,.524)],.038,'pine',4)
+box(-.337,-.091,.262,.074,1.077,.058,'oak')
 # Three individual glazed sawteeth over the shipwright's hall.
 for j in range(3):
     x=-.757+j*.417
@@ -355,9 +373,9 @@ for side in (-1,1):
         box(-.337+.616*side,-.406+k*.18,.24,.047,.107,.812,'iron')
         box(-.337+.642*side,-.406+k*.18,.852,.026,.084,.173,'aqua')
 
-box(-.34,-.535,.179,.86,.075,.766,'iron')
-for k in range(7):
-    box(-.34,-.581,.202+k*.095,.77,.033,.077,'bronze' if k%2 else 'oak')
+for side in (-1,1):
+    box(-.34+.481*side,-.535,.179,.102,.075,.766,'iron')
+    for z in (.257,.745):box(-.34+.481*side,-.583,z,.118,.035,.073,'mustard')
 for j in range(3):window(-.69+.35*j,-.531,1.02,.216,.121)
 for j in range(4):box(-.64+.205*j,-.602,.893,.194,.082,.071,'mustard' if j%2 else 'iron')
 tank(.698,.243,.18,.285,1.127)
@@ -373,6 +391,12 @@ ladder(.779,-.066,.341,1.036,7)
 conduct([(.699,.263,1.342),(.691,.256,1.603),(.513,.256,1.694),(.212,.256,1.695)],.041)
 box(-.344,-.667,.96,.985,.319,.035,'slate')
 for s in (-1,1):beam((-.34+s*.377,-.58,.78),(-.34+s*.377,-.789,.942),.021,'iron')
+finish()
+
+part('shutter',(-.34,-.581,.881))
+for k in range(7):
+    box(-.34,-.581,.198+k*.099,.856,.033,.095,'bronze' if k%2 else 'oak')
+box(-.34,-.588,.182,.869,.046,.039,'mustard')
 finish()
 
 start('store')
@@ -597,6 +621,8 @@ finish()
 
 new=Path(__file__).with_name('districts.py')
 exec(compile(new.read_text(),str(new),'exec'))
+new=Path(__file__).with_name('offshore.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
 write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset)
 for name,parts in asset.items():
@@ -605,6 +631,6 @@ for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view=area.spaces.active
         view.shading.color_type='MATERIAL'
-        view.region_3d.view_location=(5,5,1.67)
-        view.region_3d.view_distance=16
+        view.region_3d.view_location=(5,10,1.67)
+        view.region_3d.view_distance=26
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)

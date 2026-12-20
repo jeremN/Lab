@@ -1,6 +1,20 @@
 // Pass the game's Three namespace to surface() so both games reuse their own runtime.
 const unit = value => Math.max(0, Math.min(1, value))
 
+const presets = {
+ auto: ['Auto'],
+ eco: ['Éco', 0, .8],
+ mobile: ['Mobile', 1, 1.25],
+ high: ['Élevé', 2, 1.75],
+ ultra: ['Ultra', 3, 2.25]
+}
+const profileKey = 'lab-quality-v2'
+function preference() {
+ const forced = new URLSearchParams(globalThis.location?.search).get('quality')
+ if (Object.hasOwn(presets, forced)) return forced
+ try { return globalThis.localStorage?.getItem(profileKey) } catch { return 'auto' }
+}
+
 export function hardwareProfile(renderer, options = {}) {
  const nav = globalThis.navigator || {}
  const gl = renderer.getContext()
@@ -17,9 +31,23 @@ export function hardwareProfile(renderer, options = {}) {
 // Use rendered frames, never a second animation loop. A zero target means
 // deliberately idle rendering. Require sustained headroom before recovery.
 export function adaptiveQuality(renderer, options = {}) {
- const profile = hardwareProfile(renderer, options)
- const {maxLevel, ceiling} = profile
- let level = maxLevel, previous, elapsed = 0, count = 0, headroom = 0
+ const hardware = hardwareProfile(renderer, options)
+ let mode, level, maxLevel, ceiling, controls, pending = false
+ let previous, elapsed = 0, count = 0, headroom = 0
+ function setMode(name, persist = true) {
+  mode = Object.hasOwn(presets, name) ? name : 'auto'
+  maxLevel = presets[mode][1] ?? hardware.maxLevel
+  ceiling = mode === 'auto' ? hardware.ceiling : Math.min(
+   presets[mode][2], mode === 'ultra' ? Math.max(1.25, globalThis.devicePixelRatio || 1) : globalThis.devicePixelRatio || 1)
+  level = maxLevel
+  reset()
+  if (controls) controls.querySelector('select').value = mode
+  if (persist) {
+   pending = true
+   try { globalThis.localStorage?.setItem(profileKey, mode) } catch {}
+  }
+ }
+ setMode(options.mode ?? preference(), false)
  let target = options.targetFPS ?? 24, overlay
  function toggle(enabled = !overlay) {
   if (!enabled) {
@@ -34,7 +62,33 @@ export function adaptiveQuality(renderer, options = {}) {
    host.append(overlay)
    overlay.textContent = 'Mesure en cours…'
   }
+  if (controls) controls.querySelector('input').checked = !!overlay
   return !!overlay
+ }
+ function mount(host) {
+  if (!host) return
+  controls?.remove()
+  controls = document.createElement('div')
+  controls.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin:10px 0'
+  const label = document.createElement('label')
+  label.textContent = 'Qualité '
+  const select = document.createElement('select')
+  select.setAttribute('aria-label','Qualité graphique')
+  select.style.cssText = 'width:auto;min-height:36px;border-radius:10px;background:#17323a;color:#ecfaf9;padding:5px;border:1px solid #6c8985;font:inherit'
+  for (const [value,[title]] of Object.entries(presets)) select.add(new Option(title,value))
+  select.value = mode
+  select.onchange = () => setMode(select.value)
+  label.append(select)
+  const perf = document.createElement('label')
+  perf.style.cssText = 'display:inline-flex;align-items:center;gap:4px;min-height:36px;cursor:pointer'
+  const check = document.createElement('input')
+  check.type = 'checkbox'
+  check.style.cssText = 'width:17px;height:17px'
+  check.checked = !!overlay
+  check.onchange = () => toggle(check.checked)
+  perf.append(check, ' FPS')
+  controls.append(label, perf)
+  host.append(controls)
  }
  if (new URLSearchParams(globalThis.location?.search).has('perf')) toggle(true)
  function reset() { elapsed = count = headroom = 0 }
@@ -45,6 +99,11 @@ export function adaptiveQuality(renderer, options = {}) {
   return true
  }
  function frame(now, fps = options.targetFPS ?? 24) {
+  if (pending) {
+   pending = false
+   previous = now
+   return true
+  }
   const gap = now - previous
   previous = now
   if (fps !== target || !(gap > 0) || gap > 500 || globalThis.document?.hidden) {
@@ -71,9 +130,12 @@ export function adaptiveQuality(renderer, options = {}) {
   level++
   return true
  }
- return {...profile, get level() { return level },
-  get ratio() { return ceiling * [1, .82, .67][maxLevel - level] },
-  frame, lower, toggle, dispose() { toggle(false) }}
+ return {software:hardware.software, get mode() {return mode},
+  get small() { return maxLevel <= 1 }, get maxLevel() {return maxLevel},
+  get ceiling() { return ceiling }, get level() { return level },
+  get ratio() { return ceiling * [1, .82, .67, .55][maxLevel - level] },
+  frame, lower, toggle, setMode, mount,
+  dispose() { toggle(false); controls?.remove(); controls = undefined }}
 }
 
 export function weatherLight({night = 0, storm = 0, fog = 0} = {}) {

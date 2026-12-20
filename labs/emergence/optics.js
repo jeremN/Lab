@@ -36,6 +36,15 @@ export function optics(T,renderer){
     air=mix(air,vec3(.98,.41,.19),dusk);
     c*=mix(vec3(1.),vec3(1.47,.85,.58),dusk);
     c=mix(c,air,(.035+.053*daylight)*haze);
+    if(daylight<.95){
+     vec3 bloom=vec3(0.);
+     for(int i=0;i<12;i++){
+      vec2 uv=st+dir*texel*(2.+float(i)*.67);
+      bloom+=max(texture2D(beauty,uv).rgb-.28,0.);
+      dir=mat2(-.737,.676,-.676,-.737)*dir;
+     }
+     c+=bloom*.071*(1.-daylight);
+    }
     c*=1.08-.26*dot(st-.5,st-.5);
     c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
     gl_FragColor=vec4(c,raw.a);

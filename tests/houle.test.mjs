@@ -86,3 +86,59 @@ test('Le champ suit un îlot éloigné et les rafales cycloniques cessent à la 
  frame(1)
  assert.equal(u.cyclone.value,0)
 })
+
+test('Voies d’eau progressives, assèchement et pontons toujours récupérables',()=>{
+ const {frame,u,g,deck}=setup()
+ u.swell.value=0
+ frame(0)
+ const p=g.docks[2],initial=deck(3).position.y
+ p.flood=4
+ frame(.1,.1)
+ const early=deck(3).position.y
+ assert.ok(early<initial&&early>initial-.1)
+ for(let i=2;i<=45;i++)frame(i*.1,.1)
+ assert.ok(deck(3).position.y<-1.5)
+ assert.ok(Math.abs(deck(3).rotation.z)>.1)
+ p.flood=0
+ for(let i=46;i<=90;i++)frame(i*.1,.1)
+ assert.ok(Math.abs(deck(3).position.y-initial)<.04)
+})
+
+test('Un lien diagonal de longueur libre reste détendu à sa longueur de construction',()=>{
+ const {frame,u,g,motion}=setup()
+ g.docks[1].x=-1.52;g.docks[1].z=.73
+ u.swell.value=0
+ frame(.01)
+ assert.ok(motion.tension(g.links[0])<.05)
+})
+
+test('Passerelles flexibles sur des coques différentes, sans altérer la géométrie partagée',async()=>{
+ const {shipyard,hullEdge}=await import('../labs/flottaison/models.js')
+ const kit=shipyard(T)
+ const left=kit.dock(null,1),right=kit.dock(null,2)
+ left.position.set(6,.2,-1)
+ right.position.set(-1,-.4,-1)
+ left.updateMatrixWorld();right.updateMatrixWorld()
+ const start=new T.Vector3(),end=new T.Vector3()
+ const bridge=kit.bridge(true),clone=bridge.clone()
+ const sag=kit.placeBridge(clone,left,right,start,end,.1,true)
+ assert.ok(sag>.15)
+ assert.ok(Math.abs(start.x-(6-hullEdge(1,1,0)+.21))<1e-6)
+ assert.ok(Math.abs(end.x-(-1+hullEdge(2,1,0)-.21))<1e-6)
+ assert.equal(bridge.morphTargetInfluences[0],0)
+ assert.equal(clone.morphTargetInfluences[1],1)
+ assert.equal(clone.geometry,bridge.geometry)
+ assert.ok(new T.Vector3(0,1,0).applyQuaternion(clone.quaternion).y>.9)
+ assert.ok(kit.placeBridge(clone,left,right,start,end,.93)<sag)
+ assert.equal(kit.bridge().morphTargetInfluences,undefined)
+})
+
+test('Les passes optiques sont désactivées en plongée et sur le profil économique',()=>{
+ const sea=ocean(T,true,true),u=sea.material.uniforms
+ assert.equal(sea.material.transparent,true)
+ sea.capture(null,null,null,0)
+ u.dive.value=1
+ sea.capture(null,null,null,2)
+ assert.equal(u.optics.value,0)
+ assert.equal(u.depthMap.value,null)
+})

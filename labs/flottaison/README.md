@@ -1,10 +1,27 @@
-# Flottaison 2.0 · Le dernier phare
+# Flottaison 3.0 · Les cités du large
 
 [Campagne](index.html#campagne) · [Survie](index.html#survie) · [Bac à sable](index.html#libre) · [Le premier grain](grain.html)
 
+## Une ville sur l’eau
+
+Dans **Bâtir**, choisis une coque ronde, rectangulaire ou hexagonale. Les cercles verts gardent la construction rapide. Avec **Pose libre**, touche directement l’eau pour poser un ponton ou déplacer un bâtiment depuis sa fiche. Il faut laisser au moins une largeur entre les centres et trouver un voisin relié au phare à 2,45 largeurs au plus. Une longue passerelle subit davantage de tension. La ville étendue tient dans une zone de 13 largeurs de côté et accepte 81 pontons.
+
+**Atelier → Surélever** ajoute une galerie puis un équipement supérieur. Chaque niveau offre trois tonnes supplémentaires. Les logements accueillent six personnes de plus par étage. Les serres, les éoliennes et le dessalement gagnent en production. La fonderie convertit deux bois en un métal avec une éolienne raccordée. Les canalisations suivent les passerelles, leur couleur indique la continuité du réseau. Les flux sont calculés par relève.
+
+La digue protège son voisinage des fortes vagues. À huit dégâts, une coque peut prendre l’eau. Pompe avant le quatrième stade, sinon les amarres cèdent et le stock est perdu. Le registre de bord reste accessible pour renflouer ou reconstruire sur l’épave, puis relier à nouveau les passerelles. Le sabordage volontaire permet d’isoler un incendie. Le phare ne coule pas.
+
+## Haute mer
+
+- Construis une station de plongée, ouvre **Haute mer** et lance un bathyscaphe. Dans ses ordres, sélectionne le secteur actuel. Les gisements épuisés le restent au retour. **Plongée** permet aussi de regarder le fond sans déclencher de mission.
+- Les remorqueurs relient deux secteurs déjà visités. Active la rotation pour répéter un voyage. Les escorteurs d’un port militaire patrouillent, sécurisent les eaux et protègent la cité des abordages lorsqu’ils sont en attente.
+- Les pactes réduisent les dépenses de carburant. Après la fusion, la campagne propose le droit d’asile, la garde maritime ou les archives ouvertes. La constitution choisie fixe la condition de victoire.
+- **Prévisions** simule jusqu’à douze relèves sur une copie de la partie. Le calcul s’arrête au premier choix du joueur. Sur le Lab, un Worker effectue ce calcul. La version autonome peut utiliser le même calcul dans la page.
+
+Dans **Cité → Habitants**, suis un membre du quart entre son logement et son travail. Sa famille, ses besoins et ses blessures figurent dans le registre. Les parcours 3D suivent les passerelles accessibles et contournent les bâtiments. Le menu propose un diorama, une vue nocturne et une plongée, ainsi que les profils graphiques, les FPS et une copie de sauvegarde compressée par mode. La profondeur de champ et le miroir dynamique nécessitent un niveau de détail élevé.
+
 ## Réunir les cités
 
-En campagne, touche le titre du chapitre pour lire l’objectif. La première relève peut alimenter le dessalement grâce au phare. Construis un quai supplémentaire pour alterner bois et métal pendant que le premier pêche. Chaque chapitre accompli donne trois points de savoir et huit de moral. Après la fusion, la partie continue.
+En campagne, touche le titre du chapitre pour lire l’objectif. La première relève peut alimenter le dessalement grâce au phare. Construis un quai supplémentaire pour alterner bois et métal pendant que le premier pêche. Chaque chapitre accompli donne trois points de savoir et huit de moral. Après la fusion, le Conseil maritime te propose trois constitutions et trois fins possibles. La partie continue après le dénouement.
 
 - **Cité → Réseaux** détaille la production. Après le dessalement, les serres prélèvent de l’eau et les raffineries consomment du bois. Seuls les pontons raccordés au phare, hors incendie et sous huit dégâts produisent. **Habitants** affiche la couchette, le métier, les besoins et le repos de chaque personne.
 - **Cap → Carte des courants** propose un parcours gratuit. Avec un propulseur, réserver un autre secteur adjacent coûte deux carburants à l’arrivée. En bac à sable, touche une case pour la rejoindre immédiatement. Le signal de rencontre reste disponible tant que tu es dans le secteur. Deux points de confiance et un emplacement libre permettent de fusionner avec la Vigie ou l’Union.
@@ -12,7 +29,7 @@ En campagne, touche le titre du chapitre pour lire l’objectif. La première re
 - **Expédition** détache un ponton pour trois relèves. Pour envoyer un quartier entier, détache d’abord les amarres vers le phare. Les emplacements restent réservés. Une seule expédition peut partir à la fois. Tu peux rappeler le groupe depuis **Flotte** avant son retour, sans récolte.
 - La glace aggrave les collisions. Les ouragans endommagent les coques et une raffinerie exposée peut prendre feu. Interviens depuis le registre avant que les flammes ne franchissent les passerelles.
 
-Les sauvegardes 1.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
+Les sauvegardes 1.0 et 2.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
 
 ## Tenir le cap
 
@@ -34,7 +51,7 @@ Servir la racine du Lab en HTTP. Le jeu utilise Three.js fourni dans le Lab. Pou
 
 ```sh
 blender -b --factory-startup -P models/flottaison/shipyard.py -- /tmp/Flottaison.blend
-node --test tests/flottaison.test.mjs tests/archipel.test.mjs tests/houle.test.mjs tests/shared.test.mjs labs/flottaison/flot.test.mjs
+node --test tests/large.test.mjs models/flottaison/shipyard.test.mjs tests/flottaison.test.mjs tests/archipel.test.mjs tests/houle.test.mjs tests/shared.test.mjs labs/flottaison/flot.test.mjs
 ```
 
 ## Initiation · Le premier grain

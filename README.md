@@ -16,9 +16,11 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Flottaison 2.0](labs/flottaison/index.html) · [Le dernier phare](labs/flottaison/index.html#campagne) propose cinq chapitres sur un archipel de 36 secteurs. Détache un quartier, ravitaille des naufragés et assemble deux cités. [Bac à sable](labs/flottaison/index.html#libre) et [initiation en dix relèves](labs/flottaison/grain.html).
+[Flottaison 3.0](labs/flottaison/index.html) · Dans **Bâtir**, active la pose libre. Explore les épaves en bathyscaphe, protège les routes commerciales et choisis le destin de ta cité dans la [campagne](labs/flottaison/index.html#campagne). [Bac à sable](labs/flottaison/index.html#libre) et [initiation](labs/flottaison/grain.html).
 
-[Émergence 10.0](labs/emergence/monde.html?continent&reprise&orbite) · Dans **Détails → Territoires**, suis les récoltes, les liaisons maritimes et aériennes et les colonies océaniques. Oriente la reconstruction et la dépollution de chaque cité.
+[Émergence 12.0](labs/emergence/monde.html?continent&reprise&orbite) · Suis une ville depuis la rue ou observe cinq siècles de son histoire. Le menu **⏩** permet de simuler un millénaire. L’atelier présente 212 variantes paramétriques supplémentaires.
+
+[Bibliothèque commune 2.0](labs/shared/README.md) · Profils graphiques, matériaux, niveaux de détail, sauvegardes compressées et export glTF depuis Blender.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 

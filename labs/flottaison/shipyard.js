@@ -2,7 +2,7 @@ import {assets,palette,paintStart} from './assets.js'
 
 // Paint uses a material shared by all clones with the same livery. Neither
 // the base vertices nor the windows of other instances are recoloured.
-const families=new WeakMap()
+const families=new WeakMap(), fittings=new WeakMap()
 function workshop(T){
  const variants=new Map()
  function materialFor(hex){
@@ -90,7 +90,37 @@ export function buildings(T){
    else elements[parent].add(mesh)
   }
  }
+ // The add-on templates stay outside the public model list.
+ for(const id of Object.keys(result)){
+  if(!id.startsWith('$'))continue
+  const extension=result[id].children[0]
+  extension.name=id
+  for(const name of id.slice(2).split('_')){
+   const shape=result[name].children[0].geometry
+   if(!fittings.has(shape))fittings.set(shape,[])
+   fittings.get(shape)[Number(id[1])-1]=extension
+  }
+  delete result[id]
+ }
  return result
+}
+
+// Level changes are reversible. Keep existing transforms and share immutable
+// buffers with the other buildings, including when paint was applied first.
+export function upgradeBuilding(T,building,level=0){
+ const root=building.children[0], options=fittings.get(root?.geometry)
+ if(!options)return building
+ for(let i=0;i<options.length;i++){
+  const template=options[i],mounted=root.getObjectByName(template.name)
+  if(level>=i+1){
+   if(mounted)continue
+   const part=new T.Mesh(template.geometry,root.material)
+   part.castShadow=part.receiveShadow=true
+   part.name=template.name
+   root.add(part)
+  }else if(mounted)root.remove(mounted)
+ }
+ return building
 }
 
 // The clone owns all transforms; the shared mesh buffers are immutable.
@@ -98,13 +128,24 @@ export function buildings(T){
 export function animateBuilding(object,time){
  const root=object.children[0]
  if(!root?.children.length)return
- const part=root.children[0]
- switch(part.name){
+ for(const part of root.children)switch(part.name){
   case 'boom':{
    part.rotation.y=Math.sin(time*.51)*.63-.23
    const drop=.67+.41*Math.cos(time*1.02)
    part.children[0].scale.y=drop
    part.children[1].position.y=-drop
+   break
+  }
+  case 'finPort':part.rotation.z=.35*Math.sin(time*4);break
+  case 'finStarboard':part.rotation.z=-.35*Math.sin(time*4);break
+  case 'shutter':part.scale.y=.1+.88*Math.max(0,Math.sin(time*.49))**4;break
+  case 'tether':part.scale.y=.67+.319*Math.cos(time*.91);break
+  case 'bell':part.position.y=2.011-(.67+.319*Math.cos(time*.91));break
+  case 'press':part.position.y=1.063-.122*Math.max(0,Math.cos(time*2.7))**8;break
+  case 'ingot':{
+   const phase=(time*2.7+Math.PI)%(Math.PI*2)/(Math.PI*2)
+   part.position.x=phase<.5?-1.039+2.386*phase:.154+1.764*(phase-.5)
+   part.scale.setScalar(Math.min(1,phase*9,(1-phase)*9))
    break
   }
   case 'rotor':part.rotation.z=time*1.63;break

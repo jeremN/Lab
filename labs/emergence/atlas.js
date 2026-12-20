@@ -1,3 +1,5 @@
+import {streetTour} from './streets.js'
+import {bindHistory} from './chronicle.js'
 import {portTraffic,prosperity,tier} from './links.js'
 import {cameraMode,orbitStep} from './camera.js'
 import {winds} from './currents.js'
@@ -61,6 +63,7 @@ export function atlas(w,g,h,temp,save,step){
  dialog.showModal()
  const states=council(g)
  spaceView(w,stop)
+ bindHistory(w,()=>chosen,stop)
  $('openArchive').addEventListener('click',stop,{signal:(dialog.controlsAbort=new AbortController()).signal})
  function replace(){
   const el=$('earth'),fresh=el.cloneNode()
@@ -73,9 +76,10 @@ export function atlas(w,g,h,temp,save,step){
   e.preventDefault()
   if(dialog.open&&e.target===$('earth')){release();exitFilm();$('cinematic').hidden=true;$('mobility').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
  },{once:true})
+ $('quality').onchange=()=>{dirty=true}
  const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
  function release(){
-  s.tracked=null;s.inPort=false;s.paused=false;$('rideStatus').hidden=true
+  s.tracked=null;s.inPort=false;s.street=null;s.ahead=null;dirty=true;s.paused=false;$('rideStatus').hidden=true
  }
  function transportControl(label){
   const status=$('rideStatus')
@@ -110,6 +114,17 @@ export function atlas(w,g,h,temp,save,step){
    transportControl(routes.selectedOptions[0].textContent)
   }
   const port=c?.port&&c.pop?c:g.cities.find(q=>q.port&&q.pop&&q.skill>=2)||g.cities.find(q=>q.port&&q.pop)
+  const destination=c?.pop?c:g.cities.find(q=>q.pop>=42)||g.cities.find(q=>q.pop)
+  const street=$('street')
+  street.disabled=!destination
+  street.textContent=destination?'Rue · '+destination.name:'Aucune rue'
+  street.onclick=()=>{
+   const tour=streetTour(destination,random,s.time)
+   if(!tour)return
+   $('cinematic').click()
+   s.street=tour;s.zoom=115;s.inPort=true
+   transportControl('Rue · '+destination.name)
+  }
   $('wharf').disabled=!port
   $('wharf').textContent=port?'Port · '+port.name:'Aucun port'
   $('wharf').onclick=()=>{
@@ -122,6 +137,7 @@ export function atlas(w,g,h,temp,save,step){
    s.inPort=true;transportControl('Port · '+port.name)
   }
  }
+ $('filmAngle').addEventListener('click',()=>{if(s.street)release()},{signal:dialog.controlsAbort.signal})
  $('spin').addEventListener('click',release,{signal:dialog.controlsAbort.signal})
  canvas.addEventListener('pointerdown',release,{signal:dialog.controlsAbort.signal})
  dialog.addEventListener('cancel',release,{signal:dialog.controlsAbort.signal})
@@ -153,6 +169,7 @@ export function atlas(w,g,h,temp,save,step){
    if(target)Object.assign(s,target)
    else release()
   }
+  if(s.street)Object.assign(s,s.street(s.time))
   if(!overlayOnly)engine.draw(s)
   if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
@@ -194,7 +211,7 @@ export function atlas(w,g,h,temp,save,step){
   const riding=touring&&!s.paused
   const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
-  if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
+  if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('cityHistory').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
    if((!reduced&&!touring)||riding)s.time+=min(.2,(now-last)/1000)
@@ -418,7 +435,7 @@ export function atlas(w,g,h,temp,save,step){
  function focus(k,zoom=s.zoom){
   chosen=k;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom;panel()
  }
- function zoom(f){s.zoom=clamp(s.zoom*f,.72,64);dirty=true}
+ function zoom(f){s.zoom=clamp(s.zoom*f,.72,168);dirty=true}
  const pointers=new Map()
  let tap=null
  const distance=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}

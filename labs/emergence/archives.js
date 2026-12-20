@@ -1,3 +1,20 @@
+import {saveStore} from '../shared/storage.js'
+import {products} from './millennia.js'
+function validEpoch(g,turn){
+ const e=g.epoch
+ if(e==null)return true
+ const natural=n=>Number.isInteger(n)&&n>=0
+ const climate=v=>v&&Number.isFinite(v.cool)&&Number.isFinite(v.sea)&&natural(v.refugees)&&
+  products.every(key=>Number.isFinite(v.prices?.[key])&&v.prices[key]>0)
+ const rows=(a,width,count)=>Array.isArray(a)&&a.length<=count&&a.every(r=>Array.isArray(r)&&r.length===width&&r.every(Number.isFinite))
+ return climate(e)&&e.blocs&&typeof e.blocs==='object'&&Object.values(e.blocs).every(v=>[-1,0,1].includes(v))&&
+  e.moon&&typeof e.moon==='object'&&Object.values(e.moon).every(m=>m&&[m.food,m.sent,m.crew].every(natural))&&
+  Array.isArray(e.news)&&e.news.length<=180&&e.news.every(r=>Array.isArray(r)&&natural(r[0])&&typeof r[1]==='string')&&
+  Array.isArray(e.history)&&e.history.length<=101&&e.history.every((f,i)=>climate(f)&&natural(f.turn)&&f.turn<=turn&&
+   (!i||f.turn>e.history[i-1].turn)&&rows(f.states,10,6)&&f.states.length===6&&rows(f.towns,14,120)&&
+   f.towns.every(r=>natural(r[3])&&r[3]<=12&&natural(r[6])&&r[6]<6))&&
+  g.cities.every(c=>!c.firm||natural(c.firm.fund)&&natural(c.firm.jobs))
+}
 const $=id=>document.getElementById(id)
 const limit=8*1024*1024
 export async function archive(w){
@@ -41,7 +58,7 @@ export async function readArchive(file,valid){
    !Number.isInteger(g.site)||g.site<0||g.site>=4608||
    (g.societies&&(!Array.isArray(g.societies)||g.societies.length!==6))||
    (g.orbit&&(!Array.isArray(g.orbit.history)||!g.orbit.history.every(Number.isFinite)))||
-   !validLogistics(g.logistics)||!g.cities.every(c=>c&&validRegion(c)&&Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
+   !validEpoch(g,state.turn)||!validLogistics(g.logistics)||!g.cities.every(c=>c&&validRegion(c)&&Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
    ![g.vapor,g.rain].every(a=>Array.isArray(a)&&a.length===4608&&a.every(Number.isFinite)))throw Error('Partie incompatible.')
  return state
 }
@@ -68,6 +85,34 @@ export function controls(getWorld,valid,replace,advance){
  $('openArchive').onclick=()=>{
   status.textContent='G'+getWorld().turn+' · La simulation est en pause.'
   modal.showModal()
+ }
+ const copies=saveStore('emergence')
+ $('saveEpoch').onclick=async()=>{
+  if(!confirm('Enregistrer une copie de la partie sur cet appareil et remplacer la copie précédente ?'))return
+  lock(true)
+  let aborted=false
+  cancel=()=>aborted=true
+  try{
+   const w=getWorld()
+   const size=await copies.put('chronologie',w)
+   if(!aborted)status.textContent='Copie locale · G'+w.turn+' · '+Math.ceil(size/1024)+' Ko'
+  }catch{if(!aborted)status.textContent='Copie indisponible. Tu peux toujours exporter un fichier.'}
+  finally{if(!aborted)lock(false)}
+ }
+ $('loadEpoch').onclick=async()=>{
+  lock(true)
+  let aborted=false
+  cancel=()=>aborted=true
+  try{
+   const saved=await copies.get('chronologie')
+   if(aborted)return
+   if(!saved){status.textContent='Aucune copie locale.';return}
+   const w=await readArchive(new Blob([JSON.stringify(saved)]),valid)
+   if(aborted)return
+   advance(structuredClone(w))
+   if(confirm('Revenir à la copie de la saison '+w.turn+' et remplacer la partie en cours ?'))finish(w)
+  }catch{if(!aborted)status.textContent='Copie indisponible ou incompatible. Partie conservée.'}
+  finally{if(!aborted)lock(false)}
  }
  $('downloadWorld').onclick=async()=>{
   const w=getWorld()

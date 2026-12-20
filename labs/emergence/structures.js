@@ -1,3 +1,4 @@
+import {grade} from './streets.js'
 import {linePath,shuttle} from './links.js'
 import {lineId} from './industry.js'
 
@@ -52,14 +53,17 @@ export function structures(T,scene,g,vec,radius,small,random){
    const path=linePath(l,towns,random,exits)
    if(!path.length)continue
    let length=0,previous
+   const heights=path.map(({lon,lat})=>radius(lon/(2*PI),lat/PI+.5))
+   const profile=grade(heights)
    const points=path.map(({lon,lat},i)=>{
-    const normal=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
+    const normal=vec(lon,lat),r=heights[i]
+    const {deck,tunnel,viaduct}=profile[i]
     const approach=min(i,path.length-1-i,3)/3
     const lift=.00024+approach*.00038
-    const p=normal.multiplyScalar(max(1+.0017*approach,r+lift))
+    const p=normal.multiplyScalar(max(1+.0017*approach,deck+lift))
     if(previous)length+=previous.distanceTo(p)
     previous=p
-    return {p,length,bridge:r<1.0017}
+    return {p,length,bridge:r<1.0017||viaduct,depth:deck-r,tunnel}
    })
    cache.set(id,{id,l,points,length,active:trips.has(id)})
   }
@@ -124,10 +128,29 @@ export function structures(T,scene,g,vec,radius,small,random){
   const {points,l}=line,rail=l.level===3
   const width=l.level===1?.00153:.00238
   for(let i=1;i<points.length;i++){
-   const {p,bridge,length:d}=points[i]
+   const {p,bridge,length:d,tunnel,depth}=points[i]
    const length=frame(points[i-1].p,p)+.00013
    box(length,.00066,width,-.00015,0,0x495862)
-   if(bridge)box(.00086,.003,.00165,-.00182,0,0xaab3b7)
+   if(bridge){
+    const support=max(.003,depth+.0015)
+    box(.00086,support,.00165,-support/2-.00028,0,0xaab3b7)
+    if(near){
+     box(.00134,.00042,width,-.00066,0,0xd1cdc0)
+     for(const side of [-1,1]){
+      box(length,.00011,.00009,.00054,side*width*.49,0xebb75f)
+      box(.00009,.00042,.00009,.00038,side*width*.49,0x45596b)
+     }
+    }
+   }
+   if(near&&points[i-1].tunnel!==tunnel){
+    const gate=tunnel?-.5:.5
+    for(const side of [-1,1]){
+     box(.00126,.00182,.00034,.00065,side*width*.56,0xafaca4,gate*length)
+     box(.00135,.00016,.00036,.0006,side*width*.56,0xee792e,gate*length)
+    }
+    box(.00136,.00038,width+.00065,.00153,0,0xc0c7ca,gate*length)
+    box(.00143,.00013,width*.87,.00129,0,0xffcb76,gate*length)
+   }
    if(near){
     box(length*.62,.000054,.000092,.000197,0,0xffdda1)
     for(const side of [-1,1])box(length,.00012,.00012,.00022,side*(width*.5-.00006),0xd2c7af)

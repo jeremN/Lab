@@ -1,3 +1,6 @@
+import {circuit} from './streets.js'
+import {instanceLOD} from '../shared/instances.js'
+import {lot} from './blueprints.js'
 import {nation} from './commonwealth.js'
 import {portTraffic,prosperity} from './links.js'
 import {metropolis,region} from './metropolis.js'
@@ -64,7 +67,21 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   shape.computeVertexNormals()
   landmarks[name]=batch(shape,name==='housing'?16:name==='villa'?24:name==='tower'?12:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
  }
- const towers3D=metropolis(T,batch)
+ // Allocate only the families visible on this camera pass. Every visible
+ // variant shares one geometry across the selected city and its neighbours.
+ const kits=new Map()
+ let lod=0
+ const towers3D=metropolis(T,batch,(key,build,mat)=>{
+  if(!kits.has(key)){
+   const kit=instanceLOD(T,[build(0),build(1),build(2)],mat,20)
+   const m=kit.mesh
+   m.count=0;m.receiveShadow=m.castShadow=true;m.frustumCulled=false
+   group.add(m);kits.set(key,kit)
+  }
+  const kit=kits.get(key)
+  kit.setLevel(lod)
+  return kit.mesh
+ })
  const parked=batch(towers3D.airliner.geometry,1,towers3D.airliner.material)
  parked.harbor=true
  const rig=batch(new T.BoxGeometry(),10)
@@ -105,6 +122,19 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    add(block,x,y,-.0004,r*.26,r*1.52,r*.26,0x503d2c)
   }
   const pick=(rand,items)=>items[Math.floor(rand()*items.length)]
+  if(!c.pop){
+   const rand=random(c.k*79)
+   for(let j=0;j<(detail?24:7);j++){
+    const [x,y]=point((rand()-.5)*.021,(rand()-.5)*.019)
+    const h=.0005+rand()**3*.004,angle=rand()*.28
+    add(block,x,y,-.00056,.0024,h,.0017,0x6a6858,angle)
+    if(detail){
+     add(block,x,y,h-.00061,.0027,.00023,.0018,0x969282,angle)
+     tree(x+.0017,y,.00074,leaves[0])
+    }
+   }
+   return
+  }
   // The paving extends beneath each block. Curbs, lane markings and lights
   // are only submitted for towns close to the camera.
   for(const {x,y,length,angle,avenue} of roads){
@@ -125,19 +155,17 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
   }
   if(motion){
-   // Continuous lanes along the central boulevards. Endpoints are occupied
-   // blocks, so a lane grows as new blocks are built.
    for(const side of [-1,1]){
-    const row=blocks.filter(p=>p.j===side)
-    if(!row.length)continue
-    const lo=min(...row.map(p=>p.x))-.0052,hi=max(...row.map(p=>p.x))+.0052
+    const loop=circuit({blocks,point},side)
+    if(!loop)continue
+    const count=Math.min(small?9:15,Math.floor(loop.length/.006))
     animators.push(time=>{
-     for(let i=0;i<8;i++){
+     for(let i=0;i<count;i++){
       const direction=i%2?1:-1
-      const t=(time*(.052+.005*(i%3))+i*.127)%1
-      const x=lo+(hi-lo)*(direction>0?t:1-t),y=side*.0044+direction*.00028
-      const [a,b]=point(x,y),[f,g]=point(x+.0005,y)
-      const yaw=Math.atan2(g-b,f-a)
+      const d=time*.0038*direction+loop.length*i/count
+      const p=loop.sample(d),next=loop.sample(d+.00022)
+      const yaw=Math.atan2(next.y-p.y,next.x-p.x)
+      const a=p.x-sin(yaw)*direction*.000183,b=p.y+cos(yaw)*direction*.000183
       if(i<2&&closeUp){
        const length=i===0?.00156:.00096
        add(rig,a,b,.00038,length,.00027,.00031,i===0?0x32a6b0:0xff9f2d,yaw)
@@ -352,6 +380,15 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
     const kind=type==='factory'?'works':type==='lab'?'research':'arcology'
     if(type==='campus')skyline++
     add(towers3D[kind],u,v,.00021,.0086,type==='campus'?.013:.007,.0072*spread,finish,angle)
+    continue
+   }
+   if(closeUp&&modern&&!park&&(
+    type==='campus'&&key%3!==0||!type&&key%4!==0&&wealth>=48&&
+    !(c.construction<2&&parcel===blocks.at(-1)&&outskirts))){
+    const [family,i]=lot(c,key,outskirts,type==='campus',wealth)
+    const tall=family===3||family===0
+    const scale=(outskirts?.006:tall?.011:.0087)*(.77+wealth*.0035)
+    add(towers3D.avenue(family,i),u,v,.0002,.0093,scale,.0078*spread,finish,angle+(key%2?PI:0))
     continue
    }
    if(modern&&type==='campus'&&key%3!==0){
@@ -583,18 +620,25 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   }
  }
  let last=null,near=false,nearModels=false
- function draw(cities,center,zoom,visible){
+ function draw(cities,center,zoom,visible,quality=2){
   group.visible=visible&&zoom>1.45
   if(!group.visible)return
   const close=zoom>6
   const highDetail=zoom>=(small?15:11)
+  const detail=zoom>48?min(2,quality+1):zoom>22?min(2,quality):0
+  if(detail!==lod){last=null;lod=detail}
   if(last&&nearModels===highDetail&&near===close&&last.distanceToSquared(center)<(highDetail?.00042:close?.005:.12))return
   last=center.clone();near=close;nearModels=highDetail
-  const list=cities.filter(c=>c.pop).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
+  const list=cities.filter(c=>c.pop||c.ruin&&close).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
   list.sort((a,b)=>b[1]-a[1])
   for(const m of group.children)m.count=0
   animators.length=0
   for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986,highDetail&&i<(small?1:3)&&d>.986)
+  for(const [key,kit] of kits){
+   if(kits.size<=(small?42:82))break
+   if(kit.mesh.count)continue
+   group.remove(kit.mesh);kit.dispose();kits.delete(key)
+  }
   for(const m of group.children){
    m.visible=m.count>0
    if(!m.visible)continue
@@ -605,5 +649,5 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
   }
  }
- return {draw,animate,refresh(){last=null}}
+ return {draw,animate,refresh(){last=null},dispose(){for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
 }

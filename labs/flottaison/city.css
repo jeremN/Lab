@@ -91,3 +91,11 @@ details{padding:10px 0}summary{cursor:pointer;color:var(--gold)}
 #feedback{cursor:pointer}
 @media(max-width:700px){#shortcuts{gap:3px;margin-top:5px}#shortcuts button{font-size:11px;padding:4px 8px}#shortcuts #water{display:none}#stock button{padding:4px 5px}#menu{font-size:0}#menu span{min-width:40px}}
 @media(max-height:520px){#shortcuts{margin-top:2px}#shortcuts button{min-height:30px;font-size:11px}#shortcuts #water{display:none}}
+#return{display:none;position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--glass);color:var(--gold);border:1px solid var(--line);border-radius:24px}
+.cinema #return{display:block}
+.cinema #camera #reset,.cinema header,.cinema #position,.cinema #panel{display:none}
+#archiveResult{color:var(--mint);margin-top:8px}
+#body .grid+button{width:100%}
+#body .grid+button.active{background:var(--mint)}
+#shortcuts #marine{background:#193f50ed;color:#f8eed3}
+@media(max-width:390px){#shortcuts button{padding:4px 6px;font-size:10px}#shortcuts{max-width:96vw}}

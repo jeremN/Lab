@@ -2,7 +2,7 @@
 // different speeds. Limit the fine ripples to views where they resolve.
 export const ocean=`
  if(h<0. && layer==0.){
-  float liquid=1.-max(snow,smoothstep(.07,.38,water.x+detail*.1));
+  float liquid=1.-snow;
   float local=smoothstep(2.,16.,zoom);
   float storm=stormField(radial);
   vec3 east=normalize(vec3(radial.z+.00001,0.,-radial.x));
@@ -27,6 +27,14 @@ export const ocean=`
   seaColor+=vec3(1.,.84,.61)*daylight*(.28*pow(sparkle,22.)+1.32*pow(sparkle,292.));
   float crest=sin(h*354.-time*2.35+swell.x*2.5);
   float wash=smoothstep(-.054,-.012,h)*smoothstep(.48,.98,crest)*(.43+.56*grain);
+  if(shoal>.0&&nearby>.0){
+   // Intersect two independently advected ripples on the shallow shelf.
+   vec2 waterline=texture2D(noiseMap,oceanUV*2.7+.011*swell+time*vec2(.0006,-.00092)).ba;
+   float lace=1.-smoothstep(.0,.086,abs(waterline.x-waterline.y));
+   float fringe=smoothstep(-.036,-.006,h+.012*swell.y)*(1.-smoothstep(-.007,.0,h));
+   wash=max(wash,fringe*(.29+.63*grain+.12*lace));
+   seaColor+=vec3(.17,.18,.11)*shoal*nearby*daylight*lace*lace;
+  }
   float spray=storm*smoothstep(.77,1.,sin(wave)*.63+sin(chop)*.37);
   seaColor=mix(seaColor,vec3(.87,.97,1.)*(.25+.75*daylight),max(wash,spray)*local);
   color=mix(color,seaColor,liquid);

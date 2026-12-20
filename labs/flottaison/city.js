@@ -1,17 +1,23 @@
+import {cascades} from '../shared/cascades.js'
+import {journeys,walk} from './commute.js'
+import {aperture} from './lens.js'
 import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
 import {createMotion} from './motion.js'
 import {iceberg} from './encounters.js'
-import {buildings,animateBuilding,paintBuilding} from './shipyard.js'
+import {instanceLOD} from '../shared/instances.js'
+import {shoal} from './shoal.js'
+import {buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
 import {scenery} from './regions.js'
-import {sector,resident,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
+import {sector,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
 
 export const paints=[0xc74a2e,0x218b88,0xe9a337,0x3973af,0xe8dec9,0x77476f]
 export function city(canvas,onPick,still){
  const T=window.THREE,V=T.Vector3,step=4.65
  let small=innerWidth<740||navigator.hardwareConcurrency<=4
  const renderer=new T.WebGLRenderer({canvas,antialias:!small,powerPreference:'high-performance'})
+ const expose=aperture(T,renderer)
  const quality=adaptiveQuality(renderer,{small,targetFPS:24,maxRatio:still?1.5:undefined})
  const cpu=quality.software
  small=quality.small
@@ -25,13 +31,19 @@ export function city(canvas,onPick,still){
  sun.castShadow=true;sun.shadow.mapSize.setScalar(small?512:1024)
  Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-14,top:14,near:1,far:49})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.023
+ const shadows=cascades(T,scene,sun)
  const sea=ocean(T,small,true),u=sea.material.uniforms
  scene.add(sea)
  const motion=createMotion(T,scene,small)
  const surroundings=scenery(T,scene,small)
- const kit=shipyard(T),models=buildings(T),base=kit.dock(null),bridge=kit.bridge()
+ const kit=shipyard(T),models=buildings(T),bases=[0,1,2].map(shape=>kit.dock(null,shape)),bridge=kit.bridge(true)
+ const dive=shoal(T,scene,models)
+ let mode='city',allowWater=false,follow=0,evening=false
+ const trail=new V()
+ const pipes=new T.InstancedMesh(new T.CylinderGeometry(.036,.036,1,6).rotateZ(Math.PI/2),new T.MeshStandardMaterial(),972)
+ pipes.frustumCulled=false;scene.add(pipes)
  const selection=new T.Mesh(new T.RingGeometry(2.08,2.18,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffe6a3,side:T.DoubleSide}))
- const gold=new T.Mesh(new T.CylinderGeometry(1.97,1.97,.145,12),new T.MeshStandardMaterial({color:0xffac38}))
+ const gold=[0,1,2].map(shape=>kit.band(shape))
  const option=new T.Mesh(new T.CircleGeometry(1.59,32).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x91ead2,transparent:true,opacity:.55,side:T.DoubleSide}))
  const plus=new T.Mesh(new T.BoxGeometry(1.14,.09,.19),new T.MeshBasicMaterial({color:0xfff9d1}))
  option.add(plus,plus.clone());option.children[1].rotation.y=Math.PI/2
@@ -42,8 +54,6 @@ export function city(canvas,onPick,still){
   fragmentShader:'varying float alpha;void main(){gl_FragColor=vec4(1.,.75,.28,.24*alpha*alpha);}'
  }))
  bulb.position.y=beam.position.y=4
- const ropes=new T.InstancedMesh(new T.BoxGeometry(1,.035,.035),new T.MeshBasicMaterial(),168)
- ropes.frustumCulled=false;scene.add(ropes)
  const tractor=models.tug.clone()
  scene.add(tractor)
  const fleetGroup=new T.Group(),town=new T.Group(),ghosts=new T.Group()
@@ -51,9 +61,10 @@ export function city(canvas,onPick,still){
  const objects=new Map(),connections=[],picks=[]
  const dummy=new T.Object3D(),color=new T.Color()
  const walkers=new T.InstancedMesh(new T.CylinderGeometry(.062,.084,.257,6),new T.MeshStandardMaterial(),300)
- const cargo=new T.InstancedMesh(new T.BoxGeometry(.265,.28,.265),surface(T,'wood',{color:0xffffff,seed:123}),540)
- const heads=new T.InstancedMesh(new T.SphereGeometry(.089,6,5),new T.MeshStandardMaterial(),300)
- const flames=new T.InstancedMesh(new T.ConeGeometry(.23,.88,6),new T.MeshBasicMaterial(),245)
+ const cargo=new T.InstancedMesh(new T.BoxGeometry(.265,.28,.265),surface(T,'wood',{color:0xffffff,seed:123}),810)
+ const citizens=instanceLOD(T,[5,7,10,14].map(n=>new T.SphereGeometry(.089,n,n-1)),new T.MeshStandardMaterial(),300)
+ const heads=citizens.mesh
+ const flames=new T.InstancedMesh(new T.ConeGeometry(.23,.88,6),new T.MeshBasicMaterial(),405)
  for(const m of [walkers,heads,flames,cargo]){m.frustumCulled=false;scene.add(m)}
  const obstacleMesh=new T.Mesh(new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x574445,flatShading:true}))
  const ice=new T.Mesh(iceberg(T),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5}))
@@ -95,18 +106,19 @@ export function city(canvas,onPick,still){
  let yaw=.29,pitch=.61,zoom=1,dirty=true,last=0,dist=0,tap,extent=7,selected=1
  let center=new V(),meta,commuters=[]
  function sync(g,id,construction){
-  dirty=true;selected=id
+  dirty=true;selected=id;allowWater=!!(construction&&g.openWater)
   town.clear();ghosts.clear();fleetGroup.clear();objects.clear();picks.length=connections.length=0
   const bounds=new T.Box3()
   for(const p of g.docks){
-   const deck=base.clone(),building=models[p.type].clone()
+   const deck=bases[p.shape||0].clone(),building=models[p.type].clone()
+   if(p.level)upgradeBuilding(T,building,p.level)
    deck.position.set(p.x*step+(p.offsetX||0),.53,p.z*step+(p.offsetZ||0))
    building.rotation.y+=(p.orientation||0)*Math.PI/2
    if(p.paint!=null)paintBuilding(building,paints[p.paint])
    bounds.expandByPoint(deck.position)
    deck.userData.id=p.id
    deck.add(building)
-   if(p.reinforced){const band=gold.clone();band.position.y=-.12;deck.add(band)}
+   if(p.reinforced){const band=gold[p.shape||0].clone();band.position.y=-.12;deck.add(band)}
    if(p.type==='beacon')deck.add(bulb,beam)
    if(p.id===id)deck.add(selection)
    objects.set(p.id,{deck,building})
@@ -122,13 +134,19 @@ export function city(canvas,onPick,still){
   extent=Math.max(7,Math.hypot(dim.x,dim.z)*.5+2.55)
   for(const link of g.links)if(!link.broken){
    const node=bridge.clone()
-   connections.push({link,node,danger:stress(g,link)>strength(g,link)});town.add(node)
+   connections.push({link,node,start:new V(),end:new V(),danger:stress(g,link)>strength(g,link)});town.add(node)
   }
   for(const p of fleet(g)){
    const boat=models.tug.clone()
    boat.userData.route=p;fleetGroup.add(boat)
   }
-  if(construction)zoom=1
+  for(const vessel of g.ocean.ships){
+   if(vessel.left&&vessel.dest!==g.sea.id)continue
+   const boat=models[['tug','escort','sub'][vessel.kind]].clone()
+   boat.userData.vessel=vessel;fleetGroup.add(boat)
+  }
+  shadows.prepare(town)
+  if(construction){mode='city';zoom=1;if(allowWater)pitch=Math.max(.8,pitch)}
   resize()
  }
  const fingers=new Map()
@@ -136,7 +154,7 @@ export function city(canvas,onPick,still){
   const {clientWidth:w,clientHeight:h}=canvas
   renderer.setSize(w,h,false)
   const aspect=w/h
-  const size=Math.max((extent+1.6)/aspect,extent*.94)/zoom
+  const size=mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
   camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
   camera.updateProjectionMatrix();dirty=true
  }
@@ -158,7 +176,7 @@ export function city(canvas,onPick,still){
    dist=next
   }else if(fingers.size===1){
    if(tap&&Math.hypot(tap.x-e.x,tap.y-e.y)<6)return
-   tap=null;yaw-=(e.x-old.x)*.009;pitch=Math.max(.31,Math.min(1.35,pitch+(e.y-old.y)*.008))
+   tap=null;yaw-=(e.x-old.x)*.009;pitch=Math.max(.09,Math.min(1.35,pitch+(e.y-old.y)*.008))
    dirty=true
   }
  }
@@ -169,22 +187,32 @@ export function city(canvas,onPick,still){
   tap=null
   const box=canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:2*(e.x-box.x)/box.width-1,y:1-2*(e.y-box.y)/box.height},camera)
+  if(mode==='dive')return
   const hit=ray.intersectObjects(picks,true)[0]
   if(hit){
    let node=hit.object
    while(node.parent&&node.parent!==town&&node.parent!==ghosts)node=node.parent
    onPick(node.userData.id,node.userData.loc)
+  }else if(allowWater){
+   const v=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),-.53),new V())
+   if(v)onPick(null,{x:Math.round(v.x/step*100)/100,z:Math.round(v.z/step*100)/100})
   }
  }
  canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))}
- document.querySelector('#reset').onclick=()=>{yaw=.21;pitch=.59;zoom=1;resize()}
+ function lens(next,id=0,night=false){
+  mode=next;follow=id;evening=night
+  yaw=mode==='dive'?-.24:.21;pitch=mode==='dive'?.96:mode==='walk'?.76:mode==='deck'?.15:.59
+  trail.copy(objects.get(selected).deck.position)
+  zoom=mode==='deck'?1.42:1;resize()
+ }
+ document.querySelector('#reset').onclick=()=>lens('city')
  const axis=new V(1,0,0),point=new V(),target=new V(),delta=new V()
  let active=[],w,boats=[],radius=7
  function refresh(g,id,construction){
   sync(g,id,construction)
   active=connected(g);w=weather(g)
   meta={seed:sector(g).seed,encounter:g.sea.contact,storm:w.hurricane,ice:zone(g)===3}
-  commuters=g.sea.crew.map(r=>resident(g,r)).filter(r=>!r.sleeping&&!r.ill)
+  commuters=journeys(g,connections)
   boats=fleetGroup.children
   tractor.visible=active.some(p=>p.type==='engine')
   radius=Math.max(7,...g.docks.map(p=>Math.hypot(p.x,p.z)*step+2.35))
@@ -198,23 +226,30 @@ export function city(canvas,onPick,still){
   const gap=now-last
   last=now;dirty=false
   const t=still?0:now/1000,storm=w.swell/6
+  citizens.setLevel(quality.level)
+  const depth=mode==='dive'
+  u.dive.value=depth?1:0
+  dive(g,t,radius,depth)
+  selection.visible=mode==='city'
   u.time.value=t;u.swell.value=.72+storm*1.14;u.storm.value=storm
-  u.surge.value=w.surge?.82:0;u.night.value=w.night?1:0;u.mist.value=w.fog?.91:.06
+  u.surge.value=w.surge?.82:0;u.night.value=depth?0:(evening||w.night)?1:0;u.mist.value=w.fog?.91:.06
   const light=weatherLight({night:u.night.value,storm,fog:u.mist.value})
   sun.intensity=3.1*light.sun
   sky.intensity=1.74*light.ambient
   rain.visible=storm>=.63&&!still;fog.visible=w.fog
   surroundings(zone(g),progress(g),t,radius,meta)
-  beam.rotation.y=t*.66;bulb.intensity=w.night?17:5
+  beam.rotation.y=t*.66;bulb.intensity=u.night.value?17:5
   const focus=objects.get(selected).deck
   point.copy(focus.position);point.y=selected===1?2:1.4
   point.lerp(center,1-Math.min(1,Math.max(0,(zoom-1)*1.25)))
+  if(depth)point.set(0,-2,radius+8)
+  if(mode==='walk')point.copy(trail)
   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
   camera.lookAt(point)
   u.skiff.value.set(200,200)
   for(const [i,boat] of boats.entries()){
    const p=boat.userData.route
-   const angle=t*.17+i*2.4
+   const angle=t*(boat.userData.vessel?.left?.31:.17)+i*2.4
    const x=(radius+.94)*Math.cos(angle),z=(radius+.94)*Math.sin(angle)
    const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value)
    boat.position.set(x,y,z);boat.rotation.set(rx,-angle-Math.PI/2,rz)
@@ -247,36 +282,39 @@ export function city(canvas,onPick,still){
     instance(cargo,point.x,point.y,point.z,[0xdb9239,0xa7c3c4,0xacc250][k])
    }
   }
-  ropes.count=0
-  for(const [i,{link,node,danger}] of connections.entries()){
+  pipes.count=0
+  for(const edge of connections){
+   const {link,node,danger}=edge
    const a=objects.get(link.a).deck,b=objects.get(link.b).deck
-   delta.subVectors(b.position,a.position).normalize()
-   point.copy(delta).multiplyScalar(1.59).applyMatrix4(a.matrixWorld)
-   target.copy(delta).multiplyScalar(-1.59).applyMatrix4(b.matrixWorld)
-   node.position.lerpVectors(point,target,.5)
-   node.scale.x=point.distanceTo(target)
-   node.quaternion.setFromUnitVectors(axis,delta.subVectors(target,point).normalize())
+   const sag=kit.placeBridge(node,a,b,point,target,motion.tension(link),danger)
+   edge.start.copy(point);edge.end.copy(target);edge.sag=sag
+   const flow=active.includes(pier(g,link.a))
    for(const side of [-1,1]){
-    dummy.position.copy(node.position)
-    dummy.position.y+=.336
-    dummy.position.x-=side*.26*delta.z
-    dummy.position.z+=side*.26*delta.x
-    dummy.quaternion.copy(node.quaternion)
-    dummy.scale.x=node.scale.x;dummy.updateMatrix()
-    ropes.setMatrixAt(ropes.count,dummy.matrix)
-    ropes.setColorAt(ropes.count++,color.setHex(danger||motion.tension(link)>.84?0xff4430:0xc79552))
+    dummy.position.set(0,-.12,side*.23).applyQuaternion(node.quaternion).add(node.position)
+    dummy.quaternion.copy(node.quaternion);dummy.scale.x=node.scale.x;dummy.updateMatrix()
+    pipes.setMatrixAt(pipes.count,dummy.matrix)
+    pipes.setColorAt(pipes.count++,color.setHex(!flow?0x764b3c:side<0?0xcfa03a:0x429da6))
    }
    dummy.scale.x=1;dummy.quaternion.identity()
-   const count=Math.min(quality.level===0&&!still?2:3,Math.max(0,Math.ceil((commuters.length-i)/connections.length)))
-   for(let j=0;j<count;j++){
-    const r=commuters[i+j*connections.length]
-    const v=.5+.47*Math.sin(t*.61+i*4+j*2)
-    const x=point.x+(target.x-point.x)*v,y=point.y+(target.y-point.y)*v+.02*Math.sin(t*8+i),z=point.z+(target.z-point.z)*v
-    instance(walkers,x,y+.193,z,[0x168997,0xffab3d,0xffffff,0x5589ac,0xad5947][r.job])
-    instance(heads,x,y+.363,z,0xffdb9c)
+   if(flow&&quality.level>0&&[link.a,link.b].some(id=>pier(g,id).type==='foundry')){
+    const v=(t*.22)%1
+    point.lerp(target,v);point.y+=.16-sag*4*v*(1-v)
+    if(cargo.count<810)instance(cargo,point.x,point.y,point.z,0x697d86)
    }
   }
-  for(const m of [cargo,walkers,heads,flames,ropes]){
+  for(const r of commuters){
+   walk(r,t,objects,point)
+   const {x,y,z}=point
+   const watched=mode==='walk'&&r.id===follow
+   if(watched)trail.set(x,y+.35,z)
+   instance(walkers,x,y+.193,z,watched?0xff4711:[0x168997,0xffab3d,0xffffff,0x5589ac,0xad5947][r.job])
+   instance(heads,x,y+.363,z,watched?0xffda28:0xffdb9c)
+  }
+  if(mode==='walk'){
+   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(trail)
+   camera.lookAt(trail)
+  }
+  for(const m of [cargo,walkers,heads,flames,pipes]){
    m.instanceMatrix.needsUpdate=true
    if(m.instanceColor)m.instanceColor.needsUpdate=true
   }
@@ -287,9 +325,13 @@ export function city(canvas,onPick,still){
   obstacleMesh.rotation.y=t*.08
   ice.visible=meta.ice&&obstacleMesh.visible
   if(ice.visible){obstacleMesh.visible=false;ice.position.copy(obstacleMesh.position);ice.rotation.y=t*.08}
-  renderer.render(scene,camera)
+  shadows.update(focus.position,center,extent,renderer.shadowMap.enabled&&quality.level>=2&&!depth)
+  sea.capture(renderer,scene,camera,quality.level)
+  expose(scene,camera,quality.level>=2&&(mode==='walk'||mode==='deck'))
+
+
   if(quality.frame(now,still?0:24)){renderer.setPixelRatio(quality.ratio);resize()}
  }
  resize()
- return {refresh,draw,magnify,pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>quality.dispose()}
+ return {refresh,draw,magnify,lens,controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>quality.dispose()}
 }

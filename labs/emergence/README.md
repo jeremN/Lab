@@ -1,8 +1,19 @@
-# Émergence 10.0 · Territoires
+# Émergence 12.0 · Millénaires
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
 
-## Piloter une région
+## Des siècles aux rues
+
+- **⏩ → Chronologie des cités** retrace les cinq derniers siècles disponibles. Le même panneau permet d’avancer de 500 ou 1 000 ans et de conserver une copie locale supplémentaire.
+- **Détails → Réseaux → Rue** embarque la caméra sur un circuit routier de la ville choisie. Le bouton du haut suspend le voyage. **Sortir** rétablit le cadrage précédent. En cas de préférence pour la réduction des mouvements, appuie sur la lecture pour démarrer. Les véhicules suivent les virages du même réseau.
+- Depuis le globe, la molette ou le pincement rapproche la vue jusqu’à ×168. Sur les grands axes, le profil du terrain détermine les tabliers sur piles et les entrées de tunnel. Les tronçons enterrés passent sous le maillage, sans intérieur visitable.
+- **Cinéma → Atelier** propose 243 entrées dont 212 variantes paramétriques regroupées en huit familles. Les flèches permettent de passer à la variante suivante ou précédente. Les familles combinent des étages vitrés, des coursives, des terrasses plantées, des coupoles et des équipements de toiture. Les immeubles les plus détaillés apparaissent dans les cités modernisées et prospères.
+- **Détails → Qualité** permet de choisir le profil graphique et d’afficher les performances. En mode automatique, les terrains, arbres et bâtiments adaptent leur détail à la distance et au matériel. Les variantes partagent les mêmes composants Blender et le moteur assemble uniquement les immeubles proches.
+- Les averses locales, la neige, la banquise et les arbres dépendent du climat. Le niveau marin déplace la ligne de côte sans déplacer les ports existants. La nuit, les façades alternent des pièces éclairées de teintes chaudes et froides. Un halo atténue les points lumineux dans les vues aériennes rapprochées.
+
+La simulation économique et la chronologie sont décrites dans [Observer cinq siècles](#émergence-120--observer-cinq-siècles).
+
+## 10.0 · Piloter une région
 
 Dans **Détails → Territoires**, choisis une cité. Pour une visite rapide, avance de **100 saisons** depuis les archives puis sélectionne **Aube 3** sur la graine 247. Les boutons **Aéroport**, **Colonie** et **Monument** cadrent les installations de la cité quand elles existent. Sinon, le globe rejoint une cité équipée dont le nom s’affiche en haut. Les trois visites nécessitent WebGL.
 
@@ -206,10 +217,24 @@ Le climat, les ressources et les déplacements influencent les naissances et les
 
 Dans le mode cinéma, ouvre **Atelier**. Sélectionne un bâtiment, fais glisser pour examiner sa structure et ajuste la distance avec le curseur ou la molette. Fermer ramène au cadrage précédent.
 
-Les 31 entrées comprennent les monuments des six civilisations, la colonie marine, la coopérative, la moissonneuse, l’aéroport, l’avion-cargo, les tours, les résidences, le terminal avec sa grue, le cargo et les installations industrielles et scientifiques. La vue urbaine adapte la géométrie à la distance. Les installations dépendent des infrastructures et des techniques acquises. La cargaison et les véhicules sont des animations visuelles. Les matériaux emploient des motifs procéduraux de joints, d’usure et de signalisation avec variation de rugosité et de relief.
+Les 31 modèles de départ comprennent les monuments des six civilisations, la colonie marine, la coopérative, la moissonneuse, l’aéroport, l’avion-cargo, les tours, les résidences, le terminal avec sa grue, le cargo et les installations industrielles et scientifiques. La vue urbaine adapte la géométrie à la distance. Les installations dépendent des infrastructures et des techniques acquises. La cargaison et les véhicules sont des animations visuelles. Les matériaux emploient des motifs procéduraux de joints, d’usure et de signalisation avec variation de rugosité et de relief.
 
-Depuis la racine du dépôt, régénérer les quatre catalogues et la scène éditable avec Blender 4.3.
+Depuis la racine du dépôt, régénérer les cinq catalogues et la scène éditable avec Blender 4.3.
 
 ```sh
 blender -b --factory-startup -P models/emergence/atelier.py -- /tmp/emergence.blend
 ```
+
+## Émergence 12.0 · Observer cinq siècles
+
+Dans la vue orbitale, ouvre **⏩** pour faire avancer le monde de 500 ou 1 000 ans. Une année compte quatre saisons. Chaque saison est simulée sur une copie de la partie. Le calcul peut durer plusieurs minutes selon l’appareil. Fermer la fenêtre avant la fin annule l’avance.
+
+**Chronologie des cités** est accessible depuis **⏩** et **Détails → Histoire**. Choisis une cité, déplace le curseur ou appuie sur **Lire**. La courbe suit la population et la silhouette schématise les quartiers et leurs dégâts. Les relevés réels, espacés de cinq ans, couvrent les 500 dernières années. La saison en cours complète la série. Une ancienne partie commence à enregistrer ses données à la reprise. La lecture ne modifie pas la simulation.
+
+- Les récoltes intensives appauvrissent les sols. Les compagnies locales paient leurs employés, règlent les livraisons, restaurent les terres, réparent des quartiers et peuvent ouvrir un dernier filon profond. Les stocks rapportés à la population font varier les cours du grain, du pétrole, du minerai et de l’acier.
+- Les scrutins ont lieu tous les quatre ans. Les agrariens accélèrent la régénération des sols, les industriels réduisent le coût des prospections et les solidaires accueillent davantage de réfugiés. Une révolution peut interrompre cette alternance. Les alliances facilitent les transports et l’asile. Les rivalités accompagnent les embargos.
+- Le cycle glaciaire accéléré et les émissions modulent la température et le niveau marin. La submersion réduit les récoltes. Les habitants déplacés peuvent rejoindre une cité de leur pays ou un allié. Les ruines se dégradent jusqu’à leur recolonisation. Le relief de référence reste fixe.
+- Les bases lunaires consomment les surplus agricoles terrestres et livrent du minerai aux villes déficitaires. Les ateliers et l’ascenseur modifient ces flux.
+- **Copie locale** conserve un point de reprise séparé de la sauvegarde automatique, dans IndexedDB, avec compression si le navigateur le permet. Pour transférer une partie ou la garder après un effacement du navigateur, utilise **Exporter**.
+
+Les cycles et les cours sont des mécanismes de jeu simplifiés. Le journal des événements conserve les 180 dernières entrées. Les relevés démographiques et économiques disposent de leur propre historique.

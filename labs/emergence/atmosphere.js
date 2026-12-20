@@ -31,7 +31,8 @@ export const weather=`
   return p+vec3(time*.00135,.018*sin(9.*p.x+5.*p.z+time*.018),time*.0004);
  }
  float coverage(vec3 p){
-  return volume(p*8.)*.61+volume(p*19.)*.28+volume(p*43.)*.11;
+  vec3 bend=vec3(.038,-.012,.045)*(volume(p*5.)-.5);
+  return volume((p+bend)*8.)*.58+volume((p-bend)*19.)*.29+volume(p*43.)*.13;
  }
  float cloudShadow(vec3 p){
   vec3 q=wind(p+lightDir*.043);
@@ -42,34 +43,47 @@ export const weather=`
 // Integrate extinction through the outer atmosphere. The clipped chord is
 // longer at grazing angles. A second sample towards the sun shades the bases.
 export const vapour=`
+ uniform sampler2D climate;
  void main(){
   vec3 start=normalize(pos)*1.063;
   float along=dot(start,eye);
   float nearSide=along*along-(1.063*1.063-1.012*1.012);
   float span=min(.33,along-sqrt(max(0.,nearSide)));
   float ds=span/float(STEPS);
+  float moisture=texture2D(climate,st+vec2(.5/96.,0.)).b;
+  float cell=.075*(moisture-.4);
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float daylight=smoothstep(-.23,.54,dot(normalize(pos),lightDir));
   float storm=stormField(normalize(pos));
   float solar=dot(normalize(pos),lightDir);
   float dusk=exp(-8.*abs(solar));
   float forwardScatter=pow(max(0.,dot(eye,lightDir)),6.);
-  float flash=storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.);
+  float flash=storm*storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.)*.55;
+  // Ice crystals at altitude form a thinner, faster layer of cirrus.
+  vec3 jet=wind(start+vec3(time*.0015,0.,0.));
+  float wisps=volume(jet*vec3(9.,123.,13.)+volume(jet*8.)*3.);
+  float cirrus=smoothstep(.59,.87,.61*wisps+.39*volume(jet*12.))*.28;
   float trans=1.;
   vec3 sum=vec3(0.);
   for(int i=0;i<STEPS;i++){
-   vec3 p=start-eye*((float(i)+.5)*ds);
+   vec3 p=start-eye*((float(i)+.43+.14*jitter)*ds);
    float height=(length(p)-1.012)/.051;
    vec3 q=wind(p);
-   float field=coverage(q)+storm*.31;
+   float field=coverage(q)+storm*.32+cell;
+   float tower=smoothstep(.54,.87,field);
+   float ceiling=.61+.34*tower+.05*storm;
    #if STEPS > 6
     field+=.11*(volume(q*69.)-.5);
    #endif
    if(field<.465)continue;
-   float cap=smoothstep(.0,.27,height)*(1.-smoothstep(.48,1.,height));
-   float density=smoothstep(.49,.74,field+.13*(volume(q*94.)-.5))*cap;
-   float a=1.-exp(-density*ds*60.);
+   float cap=smoothstep(.0,.23,height)*(1.-smoothstep(.37,ceiling,height));
+   float billow=volume(q*94.);
+   float density=smoothstep(.49,.74,field+.15*(billow-.5))*cap;
+   float a=1.-exp(-density*ds*74.);
    float shade=smoothstep(.48,.78,coverage(q+lightDir*.029))*(1.-height);
-   vec3 lit=mix(vec3(.43,.56,.73),vec3(1.,.99,.96),clamp(.65+.5*height-shade,0.,1.));
+   float sunward=exp(-2.2*shade);
+   vec3 lit=mix(vec3(.29,.40,.56),vec3(1.,.99,.96),clamp(.16+.48*height+.5*sunward,0.,1.));
+   lit+=vec3(.16,.18,.21)*sunward*billow;
    #if STEPS > 6
     float veil=smoothstep(.46,.79,coverage(q+lightDir*.014));
     lit*=1.-.29*veil*cap;
@@ -81,6 +95,73 @@ export const vapour=`
    trans*=1.-a;
    if(trans<.04)break;
   }
-  float alpha=1.-trans;
+  vec3 silk=mix(vec3(.081,.135,.22),vec3(.92,.93,.97),daylight);
+  silk=mix(silk,vec3(.95,.48,.28),dusk*.56);
+  sum=mix(sum,silk,cirrus);
+  float alpha=1.-trans*(1.-cirrus);
   gl_FragColor=vec4(sum/max(alpha,.001),alpha*(1.-smoothstep(1.3,6.,zoom))*.91);
  }`
+
+// A camera-sized volume of world-space particles. The weather is sampled
+// at each particle's location, so a rain front can cross part of a city.
+export function precipitation(T,scene,uniforms,random,small,software){
+ const count=software?1100:small?1850:4200
+ const seeds=Float32Array.from({length:count*3},random)
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.BufferAttribute(seeds,3))
+ const focus={value:new T.Vector3()},pixels={value:1}
+ const material=new T.ShaderMaterial({
+  uniforms:{...uniforms,focus,pixels},transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform sampler2D climate;
+   uniform vec3 lightDir,focus;
+   uniform float zoom,time,pixels;
+   varying float opacity,flake,day;
+   varying vec2 windAxis;
+   void main(){
+    float span=4.4/max(9.,zoom);
+    vec2 grid=focus.xy;
+    grid.x*=max(.15,cos(focus.y));
+    vec2 d=(fract(position.xy-grid/span)-.5)*span;
+    vec2 a=focus.xy+d/vec2(max(.15,cos(focus.y)),1.);
+    vec2 uv=vec2(a.x/6.2831853+.5/96.,a.y/3.14159265+.5);
+    vec3 sky=texture2D(climate,uv).rgb;
+    float rain=smoothstep(.28,.92,sky.b);
+    flake=1.-smoothstep(.48,.52,sky.g);
+    float phase=fract(position.z-time*mix(.83,.179,flake)*(.82+.38*position.x));
+    float gust=sin(time*1.3+position.y*135.);
+    a.x+=((1.-phase)*.007+flake*gust*.0014)/max(.15,cos(a.y));
+    vec3 up=vec3(sin(a.x)*cos(a.y),-sin(a.y),cos(a.x)*cos(a.y));
+    vec3 east=vec3(cos(a.x),0.,-sin(a.x));
+    vec3 fall=mat3(viewMatrix)*(.24*east-up);
+    windAxis=normalize(vec2(fall.x,-fall.y)+vec2(.0001));
+    float ground=mix(focus.z,1.+max(0.,sky.r-.5)*.084,.34);
+    vec3 p=up*(ground+.031*phase);
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    opacity=rain*smoothstep(5.,12.,zoom)*smoothstep(.0,.13,phase)*(1.-smoothstep(.84,1.,phase));
+    opacity*=1.-smoothstep(.34,.50,max(abs(d.x),abs(d.y))/span);
+    day=smoothstep(-.16,.33,dot(up,lightDir));
+    gl_PointSize=mix(4.5+8.*length(fall.xy),2.6+2.6*position.x,flake)*pixels;
+   }`,
+  fragmentShader:`
+   varying float opacity,flake,day;
+   varying vec2 windAxis;
+   void main(){
+    vec2 p=gl_PointCoord*2.-1.;
+    float width=abs(dot(vec2(-windAxis.y,windAxis.x),p));
+    float shaft=(1.-smoothstep(.015,.21,width))*(1.-smoothstep(.23,1.,length(p)));
+    float crystal=1.-smoothstep(.12,1.,length(p));
+    float alpha=mix(.48*shaft,.82*crystal,flake)*opacity;
+    gl_FragColor=vec4(mix(vec3(.48,.67,.91),vec3(.87,.94,1.),day),alpha);
+   }`
+ })
+ const drops=new T.Points(geometry,material)
+ drops.frustumCulled=false;drops.renderOrder=5;scene.add(drops)
+ return (lon,lat,radius,zoom,ratio,visible,quality=2)=>{
+  drops.visible=visible&&zoom>5
+  if(!drops.visible)return
+  geometry.setDrawRange(0,Math.floor(count*Math.min(1,.54+.23*quality)))
+  focus.value.set(lon,lat,radius)
+  pixels.value=Math.max(.72,Math.min(1.5,ratio))*(.64+.36*Math.min(1,zoom/24))
+ }
+}

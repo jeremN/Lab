@@ -1,3 +1,4 @@
+import {assemble} from './blueprints.js'
 import {urban} from './urban.js'
 import {infrastructure} from './infrastructure.js'
 import {atelier} from './atelier.js'
@@ -5,7 +6,7 @@ import {glazing} from './materials.js'
 import {catalog} from './horizons.js'
 // Blender material slots. Windows use local model space so the
 // pattern stays attached when rotating the globe or moving the camera.
-export function metropolis(T,batch){
+export function metropolis(T,batch,variants){
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.22,roughness:.36})
  material.onBeforeCompile=s=>{
   const vars='varying float role; varying vec3 localPos;\n'
@@ -28,7 +29,9 @@ export function metropolis(T,batch){
    if(abs(role-2.)<.1)diffuseColor.rgb*=.32+glassMask*(.39+apartment*.63);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   totalEmissiveRadiance+=glassMask*step(.88-.4*afterDark,apartment)*vec3(.61,.35,.12);
+   float floorTone=fract(sin(floor(grid.y)*17.11+floor(grid.x/4.))*157.21);
+   vec3 tint=mix(vec3(.91,.42,.12),vec3(.26,.65,.95),smoothstep(.46,.79,floorTone));
+   totalEmissiveRadiance+=glassMask*step(.91-.29*afterDark,apartment)*tint*(.27+.54*floorTone);
    if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.036,.21,.33);
   `)
   glazing(s,'glassMask')
@@ -60,7 +63,7 @@ export function metropolis(T,batch){
  }
  const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32,0x82969c,0xb9673c,0x214c71,0xd7c7aa,0x497638].map(h=>new T.Color(h))
  const models={}
- for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier,...infrastructure,...urban})){
+ function geometry([verts,tris]){
   const shape=new T.BufferGeometry(),pos=[],rgb=[],slots=[]
   for(let i=0;i<tris.length;i+=4){
    const slot=tris[i+3]
@@ -74,7 +77,14 @@ export function metropolis(T,batch){
   shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   shape.setAttribute('slot',new T.Float32BufferAttribute(slots,1))
   shape.computeVertexNormals()
-  models[name]=batch(shape,name.startsWith('garden')?24:12,material)
+  return shape
+ }
+ for(const [name,mesh] of Object.entries({...catalog,...atelier,...infrastructure,...urban})){
+  models[name]=batch(geometry(mesh),name.startsWith('garden')?24:12,material)
+ }
+ models.avenue=(family,i)=>{
+  const build=detail=>geometry(assemble(family,i,detail))
+  return variants?variants(family+'-'+i,build,material):batch(build(2),1,material)
  }
  return models
 }

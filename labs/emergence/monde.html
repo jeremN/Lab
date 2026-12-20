@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>10.0</small></div>
+  <div id="brand">ÉMERGENCE <small>12.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -42,12 +42,13 @@
    <div id="discover"></div><div id="treaties"></div>
   </div>
   <div id="gridTab" hidden>
-   <div id="mobility"><select id="railSelect" aria-label="Ligne ferroviaire"></select><button id="ride">Suivre un train</button><button id="wharf">Voir le port</button></div>
+   <div id="mobility"><select id="railSelect" aria-label="Ligne ferroviaire"></select><button id="ride">Suivre un train</button><button id="wharf">Voir le port</button><button id="street">Au niveau de la rue</button></div>
    <div id="regions"></div><div id="grids"></div><div id="materials"></div>
    <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Réserve</button><button>Solaire</button><button>Restaurer</button></fieldset>
    <div id="allies"></div><div id="cargo"></div>
   </div>
   <div id="timeTab" hidden>
+   <button id="historyCity">Chronologie des cités ↗</button>
    <div id="reading"></div>
    <input type="range" min="0" max="0" value="0" id="era" aria-label="Saison observée">
    <div id="peoples"></div>
@@ -56,6 +57,7 @@
   <div id="orbitTab" hidden><button id="deepSpace">Explorer le système ↗</button><div id="spaceLog"></div><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
   <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
    <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
+  <div id="quality"></div>
  </div>
  <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="cinematic" title="Mode cinéma" aria-label="Mode cinéma"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="3"/><path d="M16 8l6-3v10l-6-3"/></svg></button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <button id="rideStatus" hidden></button>
@@ -66,18 +68,31 @@
  <div id="timeline"><button id="auto" aria-label="Lecture automatique">&#9654;&#xfe0e;</button><button data-next></button><button id="speed">×1</button></div>
 </dialog>
 <dialog id="showroom" aria-label="Atelier des modèles">
- <form method="dialog"><select aria-label="Modèle"></select><button>Fermer</button></form>
+ <form method="dialog"><button type="button" aria-label="Modèle précédent" data-step="-1">‹</button><select aria-label="Modèle"></select><button type="button" aria-label="Modèle suivant" data-step="1">›</button><button>Fermer</button></form>
  <section></section>
  <footer>Glisse pour tourner <input type="range" min=".65" max="2.8" step=".05" aria-label="Zoom"></footer>
+</dialog>
+<dialog id="cityHistory" class="window" aria-label="Chronologie des cités">
+ <form method="dialog"><button>Fermer</button></form>
+ <h2>Chronologie des cités</h2>
+ <div class="historyLine"><select id="historicalCity" aria-label="Cité observée"></select><b id="epochDate"></b></div>
+ <canvas id="cityCurve" width="640" height="226" aria-label="Silhouette schématique et évolution de la population"></canvas>
+ <div class="historyLine"><button id="playHistory">Lire</button><input id="historicalDate" aria-label="Date observée" type="range" min="0" max="0"></div>
+ <div class="historyLine"><span id="firstYear"></span><span>Population</span><span id="lastYear"></span></div>
+ <div id="epochTown"></div><div id="epochState"></div><div id="epochPlanet"></div><div id="epochNews"></div>
+ <small>Relevés tous les cinq ans sur les 500 dernières années, plus la saison en cours. Utilise ⏩ pour avancer dans le temps.</small>
 </dialog>
 <dialog id="archiveDialog" class="window">
  <form method="dialog"><button>Fermer</button></form>
  <h2>Temps et sauvegardes</h2>
  <p>Avancer la simulation</p>
  <div class="pairs"><button data-action data-count="12">+12 saisons</button><button data-action data-count="100">+100 saisons</button></div>
- <small>Fermer pendant le calcul annule l’avance.</small>
+ <div class="pairs"><button data-action data-count="2000">+500 ans</button><button data-action data-count="4000">+1 000 ans</button></div>
+ <small>Fermer pendant le calcul annule l’avance. Les grandes périodes peuvent prendre plusieurs minutes.</small>
+ <button id="readYears" data-action>Chronologie des cités ↗</button>
  <p>Partie sur cet appareil</p>
  <div class="pairs"><button id="downloadWorld" data-action>Exporter</button><button id="chooseWorld" data-action>Importer</button></div>
+ <div class="pairs"><button id="saveEpoch" data-action>Copie locale</button><button id="loadEpoch" data-action>Restaurer la copie</button></div>
  <input id="fileWorld" type="file" accept=".gz,.json" hidden>
  <p id="archiveStatus" role="status"></p>
 </dialog>

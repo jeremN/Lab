@@ -1,3 +1,4 @@
+import {era} from './millennia.js'
 import {territoriesSeason} from './regions.js'
 import {climateMoves} from './currents.js'
 import {govern,council,knows} from './commonwealth.js'
@@ -53,7 +54,7 @@ export function develop(w,h,temperature){
   c.store=min(14,max(0,(c.store||0)*.7+max(0,rain-28)*.4+(c.scanned?6:0)))
   if(c.scanned)c.water=min(100,c.water+5)
   const state=g.societies[nation(c)]
-  c.harvest=round(harvest(c,heat)*(knows(g,c,0)?1.12:1)*(state.regime===1?1.03:1))
+  c.harvest=round(harvest(c,heat)*(c.highWater?.25:1)*(knows(g,c,0)?1.12:1)*(state.regime===1?1.03:1))
   study(w,c,heat)
   c.soil=min(100,max(25,c.soil+(rain>22?3:1)-floor(c.harvest/21)))
   c.grain=min(500,c.grain+c.harvest)
@@ -106,6 +107,7 @@ export function develop(w,h,temperature){
  politics(w,links)
  govern(w,links)
  colonize(w,h)
+ era(w)
  census(g)
  chronicle(w)
 }
@@ -115,7 +117,7 @@ function colonize(w,h){
  if(w.turn%4)return
  const origin=cities.find(c=>c.pop>=40&&c.grain>c.pop*3)
  if(!origin)return
- const ruins=cities.find(c=>!c.pop&&distance(origin.k,c.k)<.38&&g.rain[c.k]>18)
+ const ruins=cities.find(c=>!c.pop&&!c.highWater&&distance(origin.k,c.k)<(w.turn%40===0?Math.PI:.38)&&g.rain[c.k]>18)
  if(ruins){
   origin.pop-=8;origin.grain-=24;g.migrants+=8;g.displacements.push([origin.k,ruins.k,8])
   Object.assign(ruins,{pop:8,grain:24,water:45,nation:nation(origin),stress:0,restored:w.turn})

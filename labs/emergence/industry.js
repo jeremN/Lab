@@ -1,4 +1,4 @@
-import {affinity,nation,knows} from './commonwealth.js'
+import {affinity,nation,knows,pact} from './commonwealth.js'
 import {delta,index} from './freight.js'
 const {min,max,ceil,floor}=Math
 export const names={ore:'minerai',oil:'pétrole',steel:'acier'}
@@ -11,7 +11,7 @@ export function lineId(a,b){return min(a,b)*4608+max(a,b)}
 export function link(g,a,b){return g.roads?.[lineId(a,b)]}
 export function capacity(g,a,b){
  const l=link(g,a.k,b.k)
- return Number(g.societies?.[nation(a)]?.culture===2)*2+[8,12,17,24][l?.level||0]+(affinity(g,a,b)>=12?2:0)
+ return Number(g.societies?.[nation(a)]?.culture===2)*2+[8,12,17,24][l?.level||0]+(affinity(g,a,b)>=12?2:0)+(g.epoch?.blocs[pact(nation(a),nation(b))]===1?3:0)
 }
 export function crossing(a,b,h){
  const dx=delta(b%96,a%96),dy=floor(b/96)-floor(a/96)
@@ -43,7 +43,8 @@ export function extract(g,links){
    const other=links[i].find(q=>q.pop&&affinity(g,c,q)>-12&&q.depot[key]>=7)
    if(!other)continue
    const l=link(g,c.k,other.k)
-   const n=min(other.depot[key]-4,key==='oil'&&l?.pipe?6:l?.level?4:2)
+   const price=g.epoch?.prices[key]||1
+   const n=min(other.depot[key]-4,max(1,floor((80+(c.firm?.fund||0))/price)),key==='oil'&&l?.pipe?6:l?.level?4:2)
    d[key]+=n;other.depot[key]-=n
    g.freight.push([other.k,c.k,n,key])
   }

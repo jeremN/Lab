@@ -189,6 +189,8 @@ infra=Path(__file__).with_name('infrastructure.py')
 exec(compile(infra.read_text(),str(infra),'exec'))
 regions=Path(__file__).with_name("regions.py")
 exec(compile(regions.read_text(),str(regions),"exec"))
+boulevards=Path(__file__).with_name("boulevards.py")
+exec(compile(boulevards.read_text(),str(boulevards),"exec"))
 if '--' in sys.argv:
     palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32,0x82969c,0xb9673c,0x214c71,0xd7c7aa,0x497638]
     materials=[]
