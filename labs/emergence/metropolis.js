@@ -23,9 +23,9 @@ export function metropolis(T,batch){
    #include <emissivemap_fragment>
    if(abs(role-2.)<.1){
     float sky=pow(1.-abs(normal.z),2.);
-    totalEmissiveRadiance+=vec3(.11,.29,.41)*sky+lit*vec3(.61,.35,.12);
+    totalEmissiveRadiance+=vec3(.14,.30,.39)*sky*(.52+.65*smoothstep(-.4,.62,localPos.y))+lit*vec3(.61,.35,.12);
    }
-   if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.04,.31,.52);
+   if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.036,.21,.33);
   `)
  }
  const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32].map(h=>new T.Color(h))

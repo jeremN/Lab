@@ -1,3 +1,4 @@
+import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
@@ -38,7 +39,7 @@ const common=`
 `
 const ground=common+`
  uniform sampler2D climate,terrain,waterTable,airMap;
- uniform float layer,shadows;
+ uniform float layer,shadows,cinema;
  uniform sampler2D depthAtlas;
  uniform mat4 shadowProjection;
  float occlusion(){
@@ -141,6 +142,7 @@ const ground=common+`
   float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*.08));
   color+=vec3(.07,.69,.52)*polar*pow(max(0.,bands),3.)*.52;
   gl_FragColor=vec4(color+vec3(.18,.48,.89)*rim*(daylight+.22),1.);
+  if(cinema>.5)gl_FragColor.rgb=pow(max(vec3(.0),gl_FragColor.rgb),vec3(2.2));
  }`
 export function sphere(canvas,h,g,temp,seed){
  const T=window.THREE
@@ -162,12 +164,13 @@ export function sphere(canvas,h,g,temp,seed){
  const {map:terrain,forests,connect}=landscape(T,sample,h,random(seed+721),small)
  const noise=texture(data,256,256),bytes=new Uint8Array(4608*4),climate=texture(bytes,96,48)
  noise.wrapT=T.RepeatWrapping;noise.generateMipmaps=true;noise.minFilter=T.LinearMipmapLinearFilter
- const sun=new T.DirectionalLight(0xffefd4,2.1)
- scene.add(sun,new T.AmbientLight(0xb9c9ee,1.05))
+ const sun=new T.DirectionalLight(0xffe6bc,2.8)
+ scene.add(sun,new T.AmbientLight(0xafc9ed,.84))
  const wet=new Uint8Array(4608*4),waterTable=texture(wet,96,48)
  const air=new Uint8Array(4608*4),airMap=texture(air,96,48)
  const fronts=[new T.Vector4(),new T.Vector4()]
- const uniforms={fronts:{value:fronts},airMap:{value:airMap},waterTable:{value:waterTable},terrain:{value:terrain},noiseMap:{value:noise},climate:{value:climate},time:{value:0},zoom:{value:1},layer:{value:0},
+ const lens=renderer.capabilities.isWebGL2?optics(T,renderer):null
+ const uniforms={cinema:{value:0},fronts:{value:fronts},airMap:{value:airMap},waterTable:{value:waterTable},terrain:{value:terrain},noiseMap:{value:noise},climate:{value:climate},time:{value:0},zoom:{value:1},layer:{value:0},
   depthAtlas:{value:noise},shadows:{value:0},shadowProjection:{value:sun.shadow.matrix},lightDir:{value:new T.Vector3()},eye:{value:new T.Vector3()}}
  function mesh(geometry,material){
   const m=new T.Mesh(geometry,material);scene.add(m);return m
@@ -259,7 +262,7 @@ export function sphere(canvas,h,g,temp,seed){
   connect(g.cities)
   network.refresh();woods.refresh();towns.refresh();shadowCenter=null
  }
- let ratio=software ? .80 : small ? 1 : Math.min(devicePixelRatio,1.6)
+ let ratio=software ? 1 : small ? 1 : Math.min(devicePixelRatio,1.6)
  function draw(s){
   const {w,height,r,lon,lat,zoom,layer,time}=s
   if(canvas.width!==floor(w*ratio)||canvas.height!==floor(height*ratio))renderer.setSize(floor(w*ratio),floor(height*ratio),false)
@@ -296,7 +299,10 @@ export function sphere(canvas,h,g,temp,seed){
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
   fleet(s)
   towns.animate(time)
-  renderer.render(scene,camera)
+  const close=lens&&zoom>8&&uniforms.layer.value===0&&ratio>.72
+  uniforms.cinema.value=close?1:0
+  if(close)lens.render(scene,camera,canvas.width,canvas.height,r*ratio,center.clone().multiplyScalar(radius(lon/tau,lat/PI+.5)))
+  else renderer.render(scene,camera)
  }
  return {spatial:true,software,draw,update,lower(){ratio=max(.66,ratio*.8)},radius,pick(x,y){
   picker.setFromCamera({x,y},camera)
@@ -304,7 +310,7 @@ export function sphere(canvas,h,g,temp,seed){
   return hit?cell(hit.uv.x,1-hit.uv.y):-1
  },dispose(){
   scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
-  sun.shadow.dispose();airMap.dispose();waterTable.dispose();terrain.dispose();noise.dispose();climate.dispose();renderer.dispose()
+  lens?.dispose();sun.shadow.dispose();airMap.dispose();waterTable.dispose();terrain.dispose();noise.dispose();climate.dispose();renderer.dispose()
   if(!gl.isContextLost())renderer.forceContextLoss()
  }}
 }

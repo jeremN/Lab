@@ -1,7 +1,7 @@
 import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
 import {campus} from './skyline.js'
-import {facade,roof,crown,plate,curtain} from './materials.js'
+import {facade,roof,crown,plate,curtain,foliage} from './materials.js'
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
@@ -30,14 +30,14 @@ export function districts(T,scene,vec,radius,random,small,temp){
    if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
   }
  }
- const block=batch(new T.BoxGeometry(),1550)
+ const block=batch(new T.BoxGeometry(),2050)
  const road=batch(new T.BoxGeometry(),620)
  const pad=batch(new T.BoxGeometry(),64)
  const mark=batch(new T.BoxGeometry(),180)
  const walls=batch(new T.BoxGeometry(),600,facade(T))
  const pier=batch(new T.BoxGeometry(),5)
  const gables=batch(roof(T),300)
- const canopy=batch(crown(T),1200,new T.MeshLambertMaterial({vertexColors:true}))
+ const canopy=batch(crown(T),1680,foliage(T))
  const round=batch(new T.CylinderGeometry(.5,.53,1,16),8)
  const dome=batch(new T.SphereGeometry(.5,14,7,0,2*PI,0,PI/2),2)
  const glow=batch(new T.BoxGeometry(),205,lights)
@@ -293,6 +293,21 @@ export function districts(T,scene,vec,radius,random,small,temp){
    for(let i=0;i<4;i++){
     const [px,py]=point(x+(i-1.5)*.0021,y)
     tree(px,py,.00042+rand()*.00035,pick(rand,leaves))
+   }
+  }
+  if(motion){
+   // Clumps on the edge of town follow its outermost occupied parcels.
+   const grove=random(c.k+674)
+   for(let i=0;i<38;i++){
+    const side=i%2?1:-1
+    const y=(grove()-.5)*.084
+    let x=.008
+    for(const p of blocks)if(Math.abs(y-p.y)<.009)x=max(x,side*p.x+.009)
+    if(c.port&&side===1&&Math.abs(y)<.009)continue
+    for(let j=0;j<10;j++){
+     const [a,b]=point(side*(x+grove()*.009),y+.005*(grove()-.5))
+     tree(a,b,.00061+grove()**2*.00094,pick(grove,leaves.slice(0,4)))
+    }
    }
   }
   // Patchwork fields beyond the last occupied lots.

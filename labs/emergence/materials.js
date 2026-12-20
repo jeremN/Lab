@@ -40,19 +40,21 @@ export function roof(T){
 // Overlapping crowns, with a darker underside and an irregular silhouette.
 export function crown(T){
  const geom=new T.IcosahedronGeometry(1,0),attr=geom.attributes.position
- const vertices=[],colors=[]
+ const vertices=[],colors=[],normals=[]
  for(const [x,y,z,r] of [[0,.41,0,.84],[-.49,-.13,.14,.67],[.29,-.18,.5,.61],[.37,-.13,-.42,.74]]){
   for(let i=0;i<attr.count;i++){
    const height=attr.getY(i)*r+y
    vertices.push(attr.getX(i)*r+x,height,attr.getZ(i)*r+z)
-   const light=.67+.35*height
+   normals.push(attr.getX(i)+x*.45,attr.getY(i)+y*.5,attr.getZ(i)+z*.45)
+   const light=.71+.32*height
    colors.push(light,light,light*.88)
   }
  }
  const result=new T.BufferGeometry()
  result.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  result.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- result.computeVertexNormals()
+ result.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+ result.normalizeNormals()
  return result
 }
 
@@ -94,6 +96,25 @@ export function curtain(T){
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    totalEmissiveRadiance+=pane*step(.91,office)*vec3(.62,.42,.18);
+  `)
+ }
+ return mat
+}
+
+// Break up the canopy with small patches anchored to each tree.
+export function foliage(T){
+ const mat=new T.MeshLambertMaterial({vertexColors:true})
+ mat.onBeforeCompile=s=>{
+  const vars='varying vec3 twig;\n'
+  s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   twig=position+fract(instanceMatrix[3].xyz*840.);
+  `)
+  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 cell=floor(twig*8.);
+   float variation=fract(sin(dot(cell,vec3(19.73,44.1,97.37)))*15461.);
+   diffuseColor.rgb*=mix(vec3(.66,.75,.91),vec3(1.37,1.22,1.),variation);
   `)
  }
  return mat
