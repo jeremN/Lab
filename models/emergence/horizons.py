@@ -37,6 +37,12 @@ def save(name):
     catalog[name]=[xyz,tris]
     obj.location=(len(catalog)%6*1.35,len(catalog)//6*1.5,0)
 catalog={}
+plans={
+    0:[(0,0,.62,.56,4)],
+    2:[(-.16,.06,.42,.49,5),(.22,-.08,.29,.34,3)],
+    5:[(-.25,0,.21,.54,2),(0,.08,.23,.49,4),(.25,-.08,.21,.52,3)]
+}
+sail=[(.114,1,0,0),(.52,1.08,.19,.02),(1.05,.82,.41,.09),(1.56,.43,.64,.18)]
 for family in ('spire','garden','energy','harbor','institute'):
     for v in range(6):
         verts,faces,roles=[],[],[]
@@ -46,11 +52,6 @@ for family in ('spire','garden','energy','harbor','institute'):
             # Setback civic tower, twin gate, hanging gardens, sail,
             # cantilevered twins and a stepped campus.
             if v in (0,2,5):
-                plans={
-                    0:[(0,0,.62,.56,4)],
-                    2:[(-.16,.06,.42,.49,5),(.22,-.08,.29,.34,3)],
-                    5:[(-.25,0,.21,.54,2),(0,.08,.23,.49,4),(.25,-.08,.21,.52,3)]
-                }
                 n=12 if v==2 else 4
                 for x,y,w,d,floors in plans[v]:
                     for k in range(floors):
@@ -68,7 +69,7 @@ for family in ('spire','garden','energy','harbor','institute'):
                     if floors==4:
                         deck(x,y,z+h+.078,.028,.028,.16,3,4,.28)
             elif v==3:
-                profile=[(.114,1,0,0),(.52,1.08,.19,.02),(1.05,.82,.41,.09),(1.56,.43,.64,.18)]
+                profile=sail
                 loft(0,0,.56,.52,profile,2)
                 for i in range(8):
                     t=(2*i+1)*pi/8
@@ -94,6 +95,9 @@ for family in ('spire','garden','energy','harbor','institute'):
                     deck(0,0,z,.46,.185,.032,1,4)
                     deck(0,0,z+.032,.46,.166,.064,2,4)
                     deck(0,0,z+.096,.46,.185,.018,4,4)
+                if v==1:
+                    deck(.15,0,1.502,.119,.17,.104,0,4)
+                    deck(.15,0,1.606,.028,.028,.169,3,6,.25)
         if family=='garden':
             for j in range(3+v%3):
                 t=(j/(3+v%3))*pi*1.65+v*.45

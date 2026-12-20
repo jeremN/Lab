@@ -1,6 +1,7 @@
+import {atelier} from './atelier.js'
 import {glazing} from './materials.js'
 import {catalog} from './horizons.js'
-// Six material slots per Blender mesh. Windows use local model space so the
+// Blender material slots. Windows use local model space so the
 // pattern stays attached when rotating the globe or moving the camera.
 export function metropolis(T,batch){
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.22,roughness:.36})
@@ -18,6 +19,10 @@ export function metropolis(T,batch){
    vec2 panel=1.-smoothstep(vec2(.42,.34)-blur,vec2(.48,.43)+blur,edge);
    float glassMask=(1.-step(.1,abs(role-2.)))*panel.x*panel.y;
    float apartment=fract(sin(dot(floor(grid),vec2(4.31,7.92)))*5678.);
+   if(abs(role-8.)<.1){
+    vec2 cell=abs(fract(localPos.xz*58.)-.5);
+    diffuseColor.rgb+=vec3(.11,.18,.21)*smoothstep(.41,.5,max(cell.x,cell.y));
+   }
    if(abs(role-2.)<.1)diffuseColor.rgb*=.32+glassMask*(.39+apartment*.63);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
@@ -26,9 +31,9 @@ export function metropolis(T,batch){
   `)
   glazing(s,'glassMask')
  }
- const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32].map(h=>new T.Color(h))
+ const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32,0x82969c,0xb9673c,0x214c71,0xd7c7aa,0x497638].map(h=>new T.Color(h))
  const models={}
- for(const [name,[verts,tris]] of Object.entries(catalog)){
+ for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier})){
   const shape=new T.BufferGeometry(),pos=[],rgb=[],slots=[]
   for(let i=0;i<tris.length;i+=4){
    const slot=tris[i+3]

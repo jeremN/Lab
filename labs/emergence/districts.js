@@ -66,7 +66,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
  const palette=[0xd6c6ab,0xe7dabc,0x9daeb4,0xe0ded6,0xb5b7a5,0xc6a385,0xd1cabb]
- function city(c,detail,motion){
+ function city(c,detail,motion,closeUp){
   const {axis,blocks,roads,point,spread}=plan(c,random)
   const a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
   const x0=cos(axis),y0=sin(axis),winter=temp(c.k)<0
@@ -222,7 +222,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
   const future=c.skill>=3
   const campuses=future?min(12,Math.floor(c.pop/6)):0
   for(let i=0;i<campuses;i++)zone('campus',p=>-p.score+.009*Math.sin(p.key*19+c.k))
-  let skyline=0,towers=0,homes=0,villas=0
+  let skyline=0,residence=0,towers=0,homes=0,villas=0
   for(const parcel of blocks){
    const {x,y,key,outskirts}=parcel
    const rand=random(c.k*839+key*137)
@@ -233,7 +233,9 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const base=park?0x76814b:pick(rand,[0xa19781,0xa9a08c,0x97907c,0xada694])
    add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
    if(modern&&type==='campus'&&key%3!==0){
-    add(towers3D['spire'+(skyline++ + zoneId)%6],u,v,.0002,.008,.006+rand()*.006,.0068*spread,finish,angle)
+    const variant=(skyline++ + zoneId)%6,height=.006+rand()*.006
+    add(towers3D['spire'+variant],u,v,.0002,.008,height,.0068*spread,finish,angle)
+    if(closeUp)add(towers3D['crown'+variant],u,v,.0002,.008,height,.0068*spread,finish,angle)
     continue
    }
    if(motion&&type==='plant'&&c.power?.fuel)animators.push(time=>{
@@ -246,12 +248,17 @@ export function districts(T,scene,vec,radius,random,small,temp){
     add(towers3D['energy'+((c.power.fuel?3:0)+zoneId%3)],u,v,.0002,.008,.007,.0068*spread,finish,angle)
     continue
    }
+   if(modern&&!type&&!park&&key%4!==0&&!(c.construction<2&&parcel===blocks.at(-1)&&outskirts)){
+    const variant=(zoneId+residence++*5)%6
+    add(towers3D[(closeUp?'court':'district')+variant],u,v,.00021,.009,(outskirts?.0058:.0084)*(.85+.28*rand()),.0074*spread,finish,angle+(key%2?PI:0))
+    continue
+   }
    if(modern&&outskirts&&!type&&!park&&key%3===0){
     add(towers3D['garden'+(key+zoneId+parcel.i+6)%6],u,v,.0002,.008,.006,.0068*spread,finish,angle)
     continue
    }
    if(type==='campus'){
-    campus(add,parts,u,v,angle,spread,(theme+key)%4,rand,skin,winter,detail)
+    campus(add,parts,u,v,angle,spread,(theme+key)%4,rand,skin,winter,detail,closeUp)
     continue
    }
    if(type){
@@ -408,18 +415,19 @@ export function districts(T,scene,vec,radius,random,small,temp){
    add(field,u,v,-.00086,width,winter?.0018:.00112,.0071,crop,theta)
   }
  }
- let last=null,near=false
+ let last=null,near=false,nearModels=false
  function draw(cities,center,zoom,visible){
   group.visible=visible&&zoom>1.45
   if(!group.visible)return
   const close=zoom>6
-  if(last&&near===close&&last.distanceToSquared(center)<(close ? .005:.12))return
-  last=center.clone();near=close
+  const highDetail=zoom>=(small?15:11)
+  if(last&&nearModels===highDetail&&near===close&&last.distanceToSquared(center)<(highDetail?.00042:close?.005:.12))return
+  last=center.clone();near=close;nearModels=highDetail
   const list=cities.filter(c=>c.pop).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
   list.sort((a,b)=>b[1]-a[1])
   for(const m of group.children)m.count=0
   animators.length=0
-  for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986)
+  for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986,highDetail&&i<(small?1:3)&&d>.986)
   for(const m of group.children){
    m.visible=m.count>0
    if(!m.visible)continue

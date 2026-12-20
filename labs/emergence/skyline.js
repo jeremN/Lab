@@ -1,6 +1,6 @@
 // Each campus occupies a whole lot. Dimensions below are fractions of the
 // available footprint; all pieces follow the tangent of the same street.
-export function campus(add,meshes,x,y,angle,spread,style,rand,accent,winter,detail){
+export function campus(add,meshes,x,y,angle,spread,style,rand,accent,winter,detail,closeUp){
  const {glass,trim,block,glow,canopy}=meshes
  const shell=winter?0xe5f2f4:0xd9e1d9,steel=0x344555
  const tint=[0x287a89,0x286089,0x375369,0x49887d][Math.floor(rand()*4)]
@@ -18,6 +18,19 @@ export function campus(add,meshes,x,y,angle,spread,style,rand,accent,winter,deta
   part(trim,u,v,top,w*1.04,.00028,d*1.04,shell)
   if(!detail)return
   part(trim,u,v,top+.00028,w*.79,.00014,d*.79,steel)
+  if(closeUp){
+   // Window maintenance tracks flank the service core and roof access.
+   for(const sign of [-1,1]){
+    part(block,u+sign*w*.35,v,base,w*.042,h,d*1.01,steel)
+    part(block,u+sign*w*.35,v,base,w*.023,h,d*1.04,shell)
+   }
+   if(kind===2){
+    const roof=top+.0005+h*.25
+    part(trim,u+w*.09,v,roof,w*.58,.00013,d*.68,steel)
+    for(let i=-1;i<=1;i++)part(block,u+w*(.09+i*.15),v,roof+.00013,w*.124,.00009,d*.43,0x337990)
+    part(block,u+w*.29,v+d*.17,roof+.00013,.011,.00089,.012,light)
+   }
+  }
   if(kind===0){
    // Paired vertical fins and a recessed illuminated service spine.
    for(const side of [-1,1]){
