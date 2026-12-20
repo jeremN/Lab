@@ -1,21 +1,17 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Flottaison · Le premier grain</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#ffefd0;background:#0b2830;font:15px system-ui;min-height:100dvh;display:flex;flex-direction:column}header,footer{width:min(94%,880px);margin:auto}header{padding:18px 0 4px;display:flex;justify-content:space-between;align-items:center}h1,h2{font:italic 36px Georgia;margin:0}small{font:600 10px system-ui;letter-spacing:2px;text-transform:uppercase;color:#f8bc73}p{margin:6px 0}main{position:relative;flex:1;min-height:285px}canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:manipulation}button{cursor:pointer;color:inherit;background:#173c42;border:1px solid #61827b;border-radius:10px;font:inherit;min-height:43px;padding:8px}button:hover,button[aria-pressed=true]{color:#102d32;background:#ffda90}button:disabled{opacity:.5;cursor:default}#status{text-align:right}#supply,#piers,#commands,#transfer{display:flex;gap:7px}#piers>* ,#supply>*,#commands>*{flex:1}footer{padding:10px 0 max(16px,env(safe-area-inset-bottom))}#supply{margin:9px 0}#supply b{font-size:19px}#commands button:last-child{background:#ffbc64;color:#11292c;border:0;font-weight:700}#log{color:#d8dfce;font-size:14px;min-height:23px}#piers button{font-size:14px}#piers .bad{border:2px solid #fb704d}#transfer{align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}dialog{border:1px solid #71968c;background:#102f35;color:inherit;border-radius:20px;max-width:min(440px,93%);padding:24px;line-height:1.55}dialog::backdrop{background:#03171cb5}dialog button{margin-top:14px;width:100%}#cue{text-align:center;color:#ffda90;font-size:13px;padding:0 12px}#weather{letter-spacing:1px}#status button{padding:5px 12px}#status span{margin-right:12px}strong{color:#ffca81} @media(max-width:600px){body{font-size:13px}header{padding:10px 0}h1{font-size:28px}#piers button,#log{font-size:12px}button{padding:5px}#status span{margin-right:4px}small{letter-spacing:1px;font-size:9px}#log{min-height:34px}#commands{gap:4px}#supply b{font-size:16px}main{min-height:235px}}
-canvas{touch-action:none}#reset{position:absolute;bottom:6px;right:3%;background:#102e35c9;color:#ffe4a8}#choices{display:grid;gap:6px}#choices button{margin:0}#module:disabled{opacity:.68}
-@media(max-width:480px){#commands button{font-size:12px;min-width:0}#commands #build{flex:1.28}}
-</style>
-<header><div><small>0.2 &nbsp; / &nbsp; Le premier grain</small><h1>Flottaison</h1></div><div id="status"><span id="weather"></span><button id="help" aria-label="Règles">?</button></div></header>
-<p id="cue">36 habitants · Renforce les trois pontons avant la fin de la 10ᵉ relève.</p>
-<main><canvas aria-label="Trois pontons en mer"></canvas><button id="reset" aria-label="Recentrer la vue" title="Recentrer la vue">◎</button></main>
-<footer><div id="piers"></div><div id="supply"></div>
-<p id="log" role="status"></p>
-<div id="commands"><button id="send">Transférer</button><button id="build">Renforcer</button><button id="module">Équiper</button><button id="sail">Collecter</button></div></footer>
-<dialog id="moduleBox"><h2>Équiper le ponton</h2><p>Un équipement offert par renfort. Le choix reste en place jusqu’à la fin de la partie.</p><div id="choices"></div><button>Retour</button></dialog>
-<dialog id="guide"><h2>Tenir dix relèves</h2><p>Choisis un ponton de livraison et une ressource. Chaque collecte fait passer une relève et consomme un vivre pour les 36 habitants.</p>
-<p>Sur chaque ponton, la marge indique la charge encore disponible après la houle annoncée. Le métal pèse double. Une charge trop forte sur un côté incline la ville et réduit encore sa marge.</p>
-<p>La prévision sous les stocks tient compte du prochain trajet. Une marge négative après le déchargement entraîne le naufrage. Transfère du stock gratuitement pour rééquilibrer la ville.</p>
-<p>Chaque renfort apporte 4 points de flottabilité et coûte 2 bois et 1 métal pris dans les réserves communes. Renforce les trois avant la fin de la dixième relève.</p><p>Après le renfort, touche Équiper pour installer un module. En 3D, fais glisser la vue pour tourner, pince pour zoomer et touche ◎ pour recentrer.</p><button>À bord</button></dialog>
-<dialog id="transferBox"><h2>Transférer</h2><p id="manifest"></p><div id="transfer"></div><button>Retour</button></dialog>
-<dialog id="end"><h2></h2><p></p><button>Recommencer</button></dialog>
-<script src="../clairiere/three.min.js"></script><script type="module" src="game.js"></script></html>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flottaison · La cité à la dérive</title>
+<link rel="stylesheet" href="city.css"><link rel="icon" href="../../lab.svg"></head>
+<body>
+<canvas aria-label="Cité flottante en trois dimensions"></canvas>
+<div id="shade"></div>
+<header><button id="menu" aria-label="Menu de Flottaison"><span>☰</span> Flottaison</button><div id="stock"></div></header>
+<div id="position"><small id="date"></small><h1 id="place"></h1><p id="conditions"></p></div>
+<div id="camera"><button id="plus" aria-label="Zoom avant">+</button><button id="minus" aria-label="Zoom arrière">−</button><button id="reset" aria-label="Recentrer">◎</button></div>
+<div id="panel">
+ <button id="context"></button>
+ <div id="feedback" role="status"></div>
+ <nav><button data-tab="build">Bâtir</button><button data-tab="fleet">Flotte</button><button data-tab="people">Cité</button><button data-tab="course">Cap</button><button data-tab="science">Études</button><button id="next">Relève</button><button id="play" aria-label="Lecture automatique">▶︎</button></nav>
+</div>
+<dialog><div class="bar"><small>FLOTTAISON · 1.0</small><button id="close" aria-label="Fermer">×</button></div><div id="body"></div></dialog>
+<script src="../session.js"></script><script src="../clairiere/three.min.js"></script><script type="module" src="main.js"></script></body></html>

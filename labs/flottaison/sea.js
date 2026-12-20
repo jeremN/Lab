@@ -10,12 +10,20 @@ export function attitude(x,z,t,s,r){
  const back=level(x,z-r,t,s),front=level(x,z+r,t,s)
  return [(left+right+front+back)*.25,Math.atan2(back-front,2*r),Math.atan2(right-left,2*r)]
 }
-export function ocean(T,small){
- const geo=new T.PlaneGeometry(64,54,small?128:256,small?108:216)
+export function ocean(T,small,city=false){
+ const geo=new T.PlaneGeometry(city?120:64,city?120:54,small?128:256,small?108:216)
  geo.rotateX(-Math.PI/2)
  const uniforms={time:{value:0},swell:{value:1},storm:{value:0},skiff:{value:new T.Vector2()}}
- const material=new T.ShaderMaterial({uniforms,
+ if(city){
+  const grid=new T.DataTexture(new Uint8Array(49*4),7,7)
+  grid.needsUpdate=true
+  Object.assign(uniforms,{grid:{value:grid},night:{value:0},mist:{value:0},surge:{value:0}})
+ }
+ const material=new T.ShaderMaterial({uniforms,defines:city?{CITY:1}:{},
  vertexShader:`
+ #ifdef CITY
+ uniform float surge;
+ #endif
  uniform float time,swell;
  varying vec3 p;
  varying vec2 slope;
@@ -27,11 +35,20 @@ export function ocean(T,small){
    phase=dot(vec2(${a},${b}),p.xz)-time*${f};
    p.y+=swell*${h}*sin(phase);
    slope+=vec2(${a},${b})*swell*${h}*cos(phase);`).join('')}
+  #ifdef CITY
+  float d=p.z-mod(time*3.,40.)+20.;
+  p.y+=surge*exp(-d*d*.33);
+  slope.y-=.66*surge*d*exp(-d*d*.33);
+  #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,
  fragmentShader:`
  uniform float time,swell,storm;
  uniform vec2 skiff;
+ #ifdef CITY
+ uniform sampler2D grid;
+ uniform float night,mist;
+ #endif
  varying vec3 p;
  varying vec2 slope;
  float hash(vec2 v){return fract(sin(dot(mod(v,200.),vec2(13.45,47.8)))*4375.32);}
@@ -52,14 +69,27 @@ export function ocean(T,small){
   water=mix(water,vec3(.118,.23,.294),storm*.58);
   water+=vec3(.4,.55,.61)*fres;
   water+=vec3(1.,.72,.38)*(pow(shine,20.)*.23+pow(shine,168.)*.79)*(1.-storm*.64);
+  #ifdef CITY
+  vec2 nearest=floor(q/4.65+.5);
+  float dist=length(q-nearest*4.65);
+  if(max(abs(nearest.x),abs(nearest.y))>3.||texture2D(grid,(nearest+3.5)/7.).r<.5)dist=99.;
+  #else
   float dist=min(length(q-vec2(0.,-.75)),length(vec2(abs(q.x)-4.5,q.y-.55)));
+  #endif
   float band=abs(dist-1.91+.13*(detail-.5)+.09*sin(time*2.+q.x*5.));
   float foam=(1.-smoothstep(.0,.32,band))*smoothstep(.26,.65,ripples);
   foam+=smoothstep(.17,.29,p.y/swell)*smoothstep(.45,.84,detail)*swell*.45;
   foam+=.65*(1.-smoothstep(.08,.27,abs(length((q-skiff)*vec2(.55,1.))-.37)))*ripples;
   water*=.34+.66*smoothstep(1.56,2.47,dist);
   water=mix(water,vec3(.84,.96,.89),clamp(foam,0.,1.));
+  #ifdef CITY
+  water=mix(water,vec3(.047,.16,.22),smoothstep(11.,40.,length(q)));
+  water*=mix(vec3(1.),vec3(.27,.37,.56),night);
+  water+=vec3(.95,.48,.12)*exp(-.65*dist)*(ripples+.2)*night;
+  water=mix(water,vec3(.52,.67,.68),mist*smoothstep(3.,25.,length(q))*.47);
+  #else
   water=mix(water,vec3(.042,.157,.186),smoothstep(8.,23.,length(q)));
+  #endif
   gl_FragColor=vec4(water,1.);
  }`})
  return new T.Mesh(geo,material)

@@ -85,6 +85,7 @@ export function shipyard(T){
    const b=a+Math.PI/10
    if(Math.abs(Math.sin(b))<.85)beam([x,.26,z],[1.84*Math.sin(b),.26,1.84*Math.cos(b)],.033,iron)
   }
+  if(i===null)return finish()
   if(i===1){
    for(let k=0;k<5;k++)tube(0,.35+.7*k,0,.7-k*.061,.7,k%2?red:trim,1-.061/(.7-k*.061))
    for(let k=0;k<4;k++)box(0,.64+k*.71,.65-k*.061,.136,.3,.059,iron)
