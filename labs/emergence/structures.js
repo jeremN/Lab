@@ -65,7 +65,8 @@ export function structures(T,scene,g,vec,radius,small,random){
     previous=p
     return {p,length,bridge:r<1.0017||viaduct,depth:deck-r,tunnel}
    })
-   cache.set(id,{id,l,points,length,active:trips.has(id)})
+   const congestion=max(towns.get(l.a)?.urban?.congestion||0,towns.get(l.b)?.urban?.congestion||0)
+   cache.set(id,{id,l,points,length,active:trips.has(id),congestion})
   }
   lines=Array.from(cache.values())
  }
@@ -211,10 +212,10 @@ export function structures(T,scene,g,vec,radius,small,random){
      }
     }
    }
-   const n=min(active?9:5,Math.ceil(length/.019))
+   const n=min((active?9:5)+Math.floor(line.congestion/20),Math.ceil(length/.012))
    for(let i=0;i<n;i++){
     const sign=i%2?-1:1
-    const u=((time*(.008+i*.00042)/length+id*.135+i*.618)%1)
+    const u=((time*(.008+sign*.00042)*(1-line.congestion*.007)/length+id*.135+i*.618)%1)
     locate(line,length*(sign>0?u:1-u))
     const lane=i%3===2&&l.level===2?.00227:.00019
     const side=sign*(l.level>1?.00058:.00034)

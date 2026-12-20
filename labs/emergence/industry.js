@@ -11,7 +11,8 @@ export function lineId(a,b){return min(a,b)*4608+max(a,b)}
 export function link(g,a,b){return g.roads?.[lineId(a,b)]}
 export function capacity(g,a,b){
  const l=link(g,a.k,b.k)
- return Number(g.societies?.[nation(a)]?.culture===2)*2+[8,12,17,24][l?.level||0]+(affinity(g,a,b)>=12?2:0)+(g.epoch?.blocs[pact(nation(a),nation(b))]===1?3:0)
+ const delay=max(a.urban?.delay||0,b.urban?.delay||0)
+ return -delay+Number(g.societies?.[nation(a)]?.culture===2)*2+[8,12,17,24][l?.level||0]+(affinity(g,a,b)>=12?2:0)+(g.epoch?.blocs[pact(nation(a),nation(b))]===1?3:0)
 }
 export function crossing(a,b,h){
  const dx=delta(b%96,a%96),dy=floor(b/96)-floor(a/96)

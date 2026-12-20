@@ -16,7 +16,9 @@ export function metropolis(T,batch,variants){
   `)
   s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   vec2 grid=vec2(dot(localPos.xz,vec2(23.,31.)),localPos.y*25.);
+   vec2 grid=vec2(dot(localPos.xz,vec2(42.,43.)),(localPos.y+.433)/.041);
+   // Curtain-wall spandrels are level with the exported floor slabs.
+   float roomDepth=smoothstep(.03,.46,abs(fract(grid.y)-.5));
    vec2 edge=abs(fract(grid)-.5);
    vec2 blur=min(vec2(.31),fwidth(grid)*.42);
    vec2 panel=1.-smoothstep(vec2(.42,.34)-blur,vec2(.48,.43)+blur,edge);
@@ -26,7 +28,7 @@ export function metropolis(T,batch,variants){
     vec2 cell=abs(fract(localPos.xz*58.)-.5);
     diffuseColor.rgb+=vec3(.11,.18,.21)*smoothstep(.41,.5,max(cell.x,cell.y));
    }
-   if(abs(role-2.)<.1)diffuseColor.rgb*=.32+glassMask*(.39+apartment*.63);
+   if(abs(role-2.)<.1)diffuseColor.rgb*=.22+glassMask*(.45+apartment*.55)*(1.-.33*roomDepth);
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    float floorTone=fract(sin(floor(grid.y)*17.11+floor(grid.x/4.))*157.21);
@@ -45,12 +47,21 @@ export function metropolis(T,batch,variants){
    float metal=1.-step(.1,min(abs(role-6.),min(abs(role-7.),abs(role))));
    float groove=max(seam.x,seam.y)*opaque*(1.-smoothstep(.42,.95,max(footprint.x,footprint.y)));
    float wear=fract(sin(dot(floor(sheet),vec2(3.71,7.23)))*1578.);
+   float stone=1.-step(.1,abs(role-9.));
+   vec2 masonry=vec2(dot(localPos.xz,vec2(58.,62.)),localPos.y*137.);
+   masonry.x+=.5*mod(floor(masonry.y),2.);
+   vec2 joint=smoothstep(vec2(.395,.375),vec2(.5),abs(fract(masonry)-.5));
+   float mortar=stone*max(joint.x,joint.y)*(1.-smoothstep(.2,.8,length(fwidth(masonry))));
+   groove+=mortar*.47;
+   float damp=1.-smoothstep(.005,.072,localPos.y+.5);
+   diffuseColor.rgb*=1.-.16*damp-.08*stone*wear;
    diffuseColor.rgb*=1.-.26*groove-.13*opaque*wear;
    float warning=(1.-step(.1,abs(role-5.)))*step(.5,fract(sheet.x*.73+sheet.y))*(1.-smoothstep(.2,.62,footprint.x));
    diffuseColor.rgb*=1.-.75*warning;
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    roughnessFactor=mix(.64,.27,metal)+.14*groove+.09*wear;
+   if(abs(role-2.)<.1)roughnessFactor=.14+.095*roomDepth+.058*wear;
   `).replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
    metalnessFactor=.05+.37*metal;

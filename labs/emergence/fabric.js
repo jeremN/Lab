@@ -1,13 +1,20 @@
+import {targetLots} from './urbanism.js'
 // Plan streets in a tangent plane. A smooth warp shared by roads and parcels
 // gives each settlement a repeatable street pattern as its population grows.
 export function plan(c,random){
  const rand=random(c.k+107),{sin,cos,PI}=Math
- const axis=c.port?.angle??rand()*PI
+ const urban=c.urban
+ const axis=c.port?.angle??urban?.axis??rand()*PI
+ const along=(urban?.gx||0)*cos(axis)+(urban?.gy||0)*sin(axis)
+ const across=(urban?.gy||0)*cos(axis)-(urban?.gx||0)*sin(axis)
+ const heading=(urban?.route??axis)-axis
+ const warp=Math.min(1,Math.hypot(along,across)*3)
  const bend=(rand()-.5)*.49,phase=rand()*6.28,skew=(rand()-.5)*.44
  const spread=.78+rand()*.32
  function point(x,y){
-  return [x+.0028*(sin(y*96+phase)-sin(phase))+y*skew,
-   (y+.0031*(cos(114*x+phase)-cos(phase))+bend*x)*spread]
+  const curve=.00185*warp*(sin(86*(x*along+y*across)+phase)-sin(phase))
+  return [x+curve*across+.0028*(sin(y*96+phase)-sin(phase))+y*skew,
+   (y-curve*along+.0031*(cos(114*x+phase)-cos(phase))+bend*x)*spread]
  }
  const blocks=[],roads=[],seen=new Set()
  function street(x,y,dx,dy){
@@ -24,19 +31,45 @@ export function plan(c,random){
   const x=i*.0104,y=j*.0088,[u,v]=point(x,y)
   const coast=c.port&&u>c.port.dist*PI/48-.005
   if(coast||(!i&&!j))continue
-  const bias=1+.39*rand()
-  blocks.push({x,y,i,j,score:Math.hypot(x,y*1.14)*bias+.28*Math.abs(y-x*skew),key:(i+5)*11+j+5})
+  const slope=Math.abs(u*along+v*across)
+  const detour=Math.abs(v*cos(heading)-u*sin(heading))
+  const bias=.78+.57*rand()
+  blocks.push({x,y,i,j,score:Math.hypot(x,y*1.14)*bias+.6*detour+2.6*slope,key:(i+5)*11+j+5})
  }
  blocks.sort((a,b)=>a.score-b.score)
- const core=Math.max(3,Math.ceil(c.pop*.31)),outskirts=Math.max(0,(c.depot?.blocks||0)-(c.depot?.damage||0))
- blocks.length=Math.min(50,blocks.length,core+outskirts*2)
- for(const b of blocks){
+ // Extend from the common square along affordable contours and outward
+ // routes. Growth never reorders existing parcels or creates isolated pads.
+ const count=urban?urban.size+Number(urban.job?.kind==='build'):targetLots(c)
+ const left=blocks.splice(0),reached=new Uint8Array(121)
+ const expose=key=>{
+  if(key%11)reached[key-1]=1
+  if(key%11<10)reached[key+1]=1
+  if(key>=11)reached[key-11]=1
+  if(key<110)reached[key+11]=1
+ }
+ expose(60)
+ while(blocks.length<count){
+  const next=left.findIndex(b=>reached[b.key])
+  if(next<0)break
+  const b=left.splice(next,1)[0]
+  expose(b.key)
+  blocks.push(b)
+ }
+ const core=Math.max(3,Math.ceil(c.pop*.31))
+ const living=34+Math.min(24,(c.grain||0)*8/Math.max(1,c.pop))+Math.min(22,(c.firm?.fund||0)/35)
+ for(const [index,b] of blocks.entries()){
   const {x,y}=b
   for(const s of [-1,1]){
    street(x-.0052,y+s*.0044,.0104,0)
    street(x+s*.0052,y-.0044,0,.0088)
   }
-  b.outskirts=blocks.indexOf(b)>=core
+  b.outskirts=index>=core
+  b.heritage=index<3
+  b.commerce=urban?.retail.includes(index)??false
+  b.phase=urban?.job?.index===index?urban.job.kind:null
+  b.stage=b.phase?(urban.job.step+1)/4:0
+  b.wealth=Math.round(Math.min(100,Math.max(0,living+19*sin(b.key*15+c.k)+
+   (b.heritage?9:b.outskirts?-12:0)+(urban?.renewed.includes(index)?17:0)-(c.depot?.damage||0)*4)))
  }
  // Reserve a strip on the inland edge, clear of the warped city grid.
  const runway=Math.min(...blocks.map(p=>point(p.x,p.y)[0]))-.012

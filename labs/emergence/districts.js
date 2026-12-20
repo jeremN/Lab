@@ -1,4 +1,7 @@
-import {circuit} from './streets.js'
+import {modelStream} from '../shared/stream.js'
+import {horizonVisible} from '../shared/light.js'
+import {streetTrees} from './street-trees.js'
+import {circuit,trafficDistance} from './streets.js'
 import {instanceLOD} from '../shared/instances.js'
 import {lot} from './blueprints.js'
 import {nation} from './commonwealth.js'
@@ -6,11 +9,11 @@ import {portTraffic,prosperity} from './links.js'
 import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
 import {campus} from './skyline.js'
-import {facade,roof,crown,plate,curtain,foliage,asphalt,crops} from './materials.js'
+import {facade,roof,plate,curtain,pavement,asphalt,crops} from './materials.js'
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
-export function districts(T,scene,vec,radius,random,small,temp,world){
+export function districts(T,scene,vec,radius,random,small,temp,world,invalidate){
  const {sin,cos,PI,max,min}=Math
  const group=new T.Group()
  scene.add(group)
@@ -28,6 +31,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
  for(const m of [cars,steam]){scene.add(m);m.count=0;m.frustumCulled=false}
  const animators=[]
  function animate(time){
+  trees.animate(time)
   for(const m of moving)m.count=0
   if(group.visible)for(const step of animators)step(time)
   for(const m of moving){
@@ -38,14 +42,14 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
  const block=batch(new T.BoxGeometry(),2050)
  const balconies=batch(new T.BoxGeometry(),900)
  const road=batch(new T.BoxGeometry(),660,asphalt(T))
- const pad=batch(new T.BoxGeometry(),64)
+ const pad=batch(new T.BoxGeometry(),64,pavement(T))
  const field=batch(new T.BoxGeometry(),10,crops(T))
  const quay=batch(new T.BoxGeometry(),80)
  quay.harbor=true
  const walls=batch(new T.BoxGeometry(),600,facade(T))
  const pier=batch(new T.BoxGeometry(),5)
  const gables=batch(roof(T),300)
- const canopy=batch(crown(T),1680,foliage(T))
+ const trees=streetTrees(T,batch,small),canopy=trees.shrub
  const round=batch(new T.CylinderGeometry(.5,.53,1,16),8)
  const dome=batch(new T.SphereGeometry(.5,14,7,0,2*PI,0,PI/2),2)
  const glow=batch(new T.BoxGeometry(),205,lights)
@@ -73,18 +77,36 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
  let lod=0
  const towers3D=metropolis(T,batch,(key,build,mat)=>{
   if(!kits.has(key)){
-   const kit=instanceLOD(T,[build(0),build(1),build(2)],mat,20)
+   const levels=[build(0)]
+   const kit=instanceLOD(T,levels,mat,20)
+   kit.levels=levels
    const m=kit.mesh
    m.count=0;m.receiveShadow=m.castShadow=true;m.frustumCulled=false
    group.add(m);kits.set(key,kit)
   }
   const kit=kits.get(key)
+  while(kit.levels.length<=lod)kit.levels.push(build(kit.levels.length))
   kit.setLevel(lod)
   return kit.mesh
  })
  const parked=batch(towers3D.airliner.geometry,1,towers3D.airliner.material)
  parked.harbor=true
- const rig=batch(new T.BoxGeometry(),10)
+ const stream=modelStream(T,{budgetMB:small?10:20,invalidate,
+  enabled:typeof document!=='undefined'&&!globalThis.__EMERGENCE_STANDALONE__})
+ const position=new T.Vector3(),viewer=new T.Vector3()
+ function streamNearby(center,zoom,visible){
+  viewer.copy(center).multiplyScalar(3)
+  for(const name of ['works','thermal','fusion','research','arcology']){
+   const mesh=towers3D[name]
+   let near=false
+   if(visible&&zoom>9)for(let i=0;i<mesh.count;i++){
+    position.fromArray(mesh.instanceMatrix.array,16*i+12)
+    if(position.distanceToSquared(center)<.032&&horizonVisible(position,viewer,1)){near=true;break}
+   }
+   stream.update(name,mesh,1/zoom,{near:1/18,far:1/10,visible:near})
+  }
+ }
+ const rig=batch(new T.BoxGeometry(),18)
  const moving=[cars,steam,rig,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
  for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
  towers3D.oceanLab.harbor=towers3D.airport.harbor=true
@@ -102,7 +124,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   const theme=zoneId%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
   const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
   const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
-  function add(m,x,y,base,w,height,d,tint,angle=0){
+  function add(m,x,y,base,w,height,d,tint,angle=0,slope=0){
    if(m.count>=m.instanceMatrix.count)return
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
    const n=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
@@ -112,14 +134,13 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    south.crossVectors(east,n)
    model.quaternion.setFromRotationMatrix(basis.makeBasis(east,n,south))
    model.rotateY(-axis-angle)
+   if(slope)model.rotateZ(slope)
    model.scale.set(w,height,d);model.updateMatrix()
    m.setMatrixAt(m.count,model.matrix);m.setColorAt(m.count++,color.setHex(tint))
   }
   function tree(x,y,r,shade){
    if(c.region?.air&&x>runway-.004&&x<runway+.008&&Math.abs(y)<.016)return
-   const twist=sin(x*9713+y*7211)
-   add(canopy,x,y,r*.29,r*(1+.18*twist),r*(1.16-.24*twist),r*.92,shade,twist*PI)
-   add(block,x,y,-.0004,r*.26,r*1.52,r*.26,0x503d2c)
+   trees.tree(add,x,y,r,shade,closeUp?2:detail?1:0,winter)
   }
   const pick=(rand,items)=>items[Math.floor(rand()*items.length)]
   if(!c.pop){
@@ -137,10 +158,23 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   }
   // The paving extends beneath each block. Curbs, lane markings and lights
   // are only submitted for towns close to the camera.
+  function elevation(x,y){
+   return radius((a+(x*x0-y*y0)/cos(b))/(2*PI),(b+x*y0+y*x0)/PI+.5)
+  }
+  const urban=c.urban,congestion=urban?.congestion||0
   for(const {x,y,length,angle,avenue} of roads){
    if(!detail&&!avenue)continue
    const w=avenue?.00148:.00091
-   add(road,x,y,-.00065,length+.00047,.00097,w,avenue?0x3c4650:0x53595b,angle)
+   const dx=.5*length*cos(angle),dy=.5*length*sin(angle)
+   const start=detail?elevation(x-dx,y-dy):0,end=detail?elevation(x+dx,y+dy):0
+   const slope=Math.atan2(end-start,length)
+   const lift=detail?(start+end)*.5-elevation(x,y):0
+   const span=Math.hypot(length,end-start)
+   add(road,x,y,lift-.00065,span+.00032,.00097,w,avenue?0x3c4650:0x53595b,angle,slope)
+   if(avenue&&closeUp){
+    add(block,x,y,lift+.000329,span*.53,.000024,.000044,0xf5ddb3,angle,slope)
+    for(const dir of [-1,1])add(block,x+dir*sin(angle)*w*.45,y-dir*cos(angle)*w*.45,lift+.000335,span,.000022,.000039,0xb7bdc2,angle,slope)
+   }
    if(detail&&avenue){
     if(wealth>=73&&motion&&Math.sin(1273*x+791*y)>.27){
      const u=x+sin(angle)*w*.73,v=y-cos(angle)*w*.73
@@ -158,17 +192,35 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    for(const side of [-1,1]){
     const loop=circuit({blocks,point},side)
     if(!loop)continue
-    const count=Math.min(small?9:15,Math.floor(loop.length/.006))
+    const transit=!!urban?.riders
+    const tram=urban?.mode==='Tramway'
+    const count=Math.min(small?10:17,Math.floor(loop.length/.004),urban?2+Math.ceil(urban.vehicles/6):12)
+    if(closeUp&&transit){
+     for(const stop of [0,.5]){
+      const p=loop.sample(stop*loop.length+.0019),q=loop.sample(stop*loop.length+.0022)
+      const yaw=Math.atan2(q.y-p.y,q.x-p.x)
+      const x=p.x+sin(yaw)*.00072,y=p.y-cos(yaw)*.00072
+      add(block,x,y,.00028,.00191,.00014,.00064,0xd1cbba,yaw)
+      add(block,x,y,.00042,.00134,.00053,.00009,0x446a72,yaw)
+      add(block,x,y,.00095,.00163,.00008,.00052,tram?0xeb7146:0x149e91,yaw)
+      add(glow,x,y,.00071,.00061,.00008,.00013,0xffcf78,yaw)
+     }
+     if(tram)for(let i=1;i<loop.points.length;i++){
+      const p=loop.points[i-1],q=loop.points[i]
+      const yaw=Math.atan2(q.y-p.y,q.x-p.x)
+      for(const rail of [.00012,.00027])add(block,(p.x+q.x)/2+sin(yaw)*rail,(p.y+q.y)/2-cos(yaw)*rail,.00035,Math.hypot(p.x-q.x,p.y-q.y)+.00003,.000021,.000034,0xb8c3cc,yaw)
+     }
+    }
     animators.push(time=>{
      for(let i=0;i<count;i++){
       const direction=i%2?1:-1
-      const d=time*.0038*direction+loop.length*i/count
+      const d=trafficDistance(time,loop.length,i/count,direction,congestion,transit)
       const p=loop.sample(d),next=loop.sample(d+.00022)
       const yaw=Math.atan2(next.y-p.y,next.x-p.x)
       const a=p.x-sin(yaw)*direction*.000183,b=p.y+cos(yaw)*direction*.000183
-      if(i<2&&closeUp){
-       const length=i===0?.00156:.00096
-       add(rig,a,b,.00038,length,.00027,.00031,i===0?0x32a6b0:0xff9f2d,yaw)
+      if(i<2&&closeUp&&(i===1||transit)){
+       const length=i===0?(tram?.00246:.00156):.00096
+       add(rig,a,b,.00038,length,.00027,.00031,i===0?(tram?0xeb7146:0x32a6b0):0xff9f2d,yaw)
        add(rig,a,b,.00065,length*.92,.00015,.00032,0x263c48,yaw)
        add(rig,a,b,.0008,length*.89,.000057,.00033,0xe6e1d3,yaw)
        for(const end of [-1,1]){
@@ -203,8 +255,18 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    add(towers3D.airport,runway+.004,0,.00042,.009,.006,.007,0xffffff,PI/2)
    add(quay,runway+.004,.007,-.001,.005,.0015,.005,0x899190)
    add(parked,runway+.004,.007,.00052,.0035,.0035,.0035,0xffffff,PI/2)
+   if(closeUp){
+    // Gated cargo apron, a baggage tractor and a lit runway threshold.
+    for(let i=0;i<6;i++)add(quay,runway+.0031+i*.00049,-.0046,.00042,.00043,.00051,.00069,i%2?0x378191:0xdf9560)
+    for(const dir of [-1,1])for(let i=-3;i<=3;i++)
+     add(quay,runway+i*.00038,dir*.012,.00048,.00019,.000052,.00076,0xeedfbf)
+    animators.push(time=>{
+     const y=.0047*sin(time*.8)
+     for(let i=0;i<3;i++)add(rig,runway+.0021,y+.00086*i,.00045,.00047,i?.0003:.00051,.00077,i?0x416682:0xf4af44)
+    })
+   }
    if(motion)animators.push(time=>{
-    const f=(time*((r.sent||r.received) ? .076 : .043)+c.k*.31)%1
+    const f=(time*(urban?.flights ? .076 : .043)+c.k*.31)%1
     const y=.082*f-.041
     const h=max(0,Math.abs(y)-.009)
     add(towers3D.airliner,runway,y,.00051+h*h*14,.005,.0046,.005,0xffffff,PI/2)
@@ -332,14 +394,14 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   function zone(type,score){
    let best=null,high=-Infinity
    for(const parcel of blocks){
-    if(types.has(parcel))continue
+    if(types.has(parcel)||parcel.phase||parcel.heritage||parcel.commerce)continue
     const n=score(parcel)
     if(n>high){best=parcel;high=n}
    }
    if(best)types.set(best,type)
   }
   if(detail&&c.pop>=24)zone('monument',p=>-p.score)
-  if(detail&&(r.damage||r.works||r.fire))zone('rebuild',p=>p.score)
+  if(detail&&(r.fire||!urban?.job&&(r.damage||r.works)))zone('rebuild',p=>p.score)
   if(c.pop>=22)zone('factory',p=>-p.i+.37*p.j)
   if(c.power)zone('plant',p=>-p.i-.83*p.j)
   if(station)zone('terminal',p=>p.i-1.42*p.j)
@@ -353,20 +415,47 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    const rand=random(c.k*839+key*137)
    const [u,v]=point(x,y),[ax,ay]=point(x+.002,y)
    const angle=Math.atan2(ay-v,ax-u)
-   const type=types.get(parcel)
-   const park=!type&&rand()<(outskirts?.16:.085)
+   const type=parcel.phase?'rebuild':types.get(parcel)
+   const park=!type&&!parcel.heritage&&!parcel.commerce&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,wealth>=73?[0xc8beac,0xd3c6b5,0xa1b9b8,0xc5cbbc]:wealth<48?[0x766350,0x80634e,0x727069,0x736359]:[0xa19781,0xa9a08c,0x97907c,0xada694])
-   add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
+   // Ground the plot on a solid footing instead of stacking a block on a
+   // raised plinth. The edge remains below the adjoining carriageway.
+   const depth=.0073*spread
+   add(pad,u,v,-.0028,.0092,.00301,depth,base,angle)
    if(type==='monument'){
     add(towers3D['civic'+culture],u,v,.00022,.0085,r.metro?.014:.009,.0077*spread,0xffffff,angle)
     continue
    }
    if(type==='rebuild'){
     for(let i=0;i<18;i++)add(block,u+rand()*.007-.0035,v+rand()*.005-.0025,.00023,.0012,rand()*.0016,.0012,rand()<.5?0x433d37:0x796351,rand()*3)
-    if(r.works&&!r.fire){
-     add(block,u,v,.00032,.00043,.0055,.00043,0xe29b38)
-     add(block,u,v,.0056,.007,.00037,.00038,0xe29b38,angle)
-     for(let i=0;i<4;i++)add(block,u+.002,v,.00061+i*.00075,.003,.00027,.005,0xd4c9ad)
+    if((parcel.phase||r.works)&&!r.fire){
+     const dismantle=parcel.phase==='demolish'
+     const progress=parcel.phase?(dismantle?1-parcel.stage:parcel.stage):.5
+     const floors=Math.floor(progress*7)
+     const shade=parcel.phase==='convert'?0x3ca69e:parcel.phase==='renew'?0x7094a1:0xaca295
+     for(let i=0;i<floors;i++){
+      const z=.00026+i*.00078
+      add(block,u,v,z,.00485,.00016,.0046,0xcac6b9,angle)
+      for(const x of [-1,1])for(const y of [-1,1]){
+       add(block,u+.00194*(x*cos(angle)-y*sin(angle)),v+.00194*(y*cos(angle)+x*sin(angle)),z+.00016,.00019,.00062,.00019,shade,angle)
+      }
+      if(!dismantle&&i+2<floors)add(block,u,v,z+.00015,.00449,.00064,.00429,shade,angle)
+     }
+     const x=u-.0033*cos(angle),y=v-.0033*sin(angle),steel=0xf6b53a
+     add(block,x,y,.0003,.00038,.007,.00038,steel,angle)
+     for(let i=0;i<8;i++)add(block,x,y,.001+i*.00079,.00047,.000083,.00047,0x936a30,angle)
+     add(block,x,y,.00664,.00069,.00061,.00067,0x374855,angle)
+     const jib=time=>{
+      const yaw=angle+sin(time*.53+key)*.64,dx=cos(yaw),dy=sin(yaw)
+      const reach=.0033+.0017*cos(time*.97),drop=.0011+.003*(1-progress)*(.5+.5*cos(time*1.94))
+      const m=motion?rig:block
+      add(m,x+.002*dx,y+.002*dy,.0073,.008,.00023,.00027,steel,yaw)
+      add(m,x-.00156*dx,y-.00156*dy,.00684,.00085,.00047,.00063,0x53626b,yaw)
+      add(m,x+reach*dx,y+reach*dy,.0073-drop,.000051,drop,.000051,0x272d33)
+      add(m,x+reach*dx,y+reach*dy,.007-drop,.00105,.00032,.00053,0xdf7448,yaw)
+     }
+     if(motion)animators.push(jib)
+     else jib(0)
     }else if(motion&&r.fire)animators.push(time=>{
      for(let i=0;i<7;i++){
       const t=(time*.57+i/7)%1,z=.001+t*.006
@@ -376,19 +465,32 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
     })
     continue
    }
-   if(closeUp&&modern&&(type==='factory'||type==='lab'||type==='campus'&&skyline===0)){
+   if(closeUp&&modern&&(type==='factory'||type==='lab'||type==='campus'&&skyline===0&&!parcel.heritage&&!parcel.commerce)){
     const kind=type==='factory'?'works':type==='lab'?'research':'arcology'
     if(type==='campus')skyline++
-    add(towers3D[kind],u,v,.00021,.0086,type==='campus'?.013:.007,.0072*spread,finish,angle)
+    add(towers3D[kind],u,v,.00021,.0086,type==='campus'?.008:.0056,depth*.94,finish,angle)
     continue
    }
-   if(closeUp&&modern&&!park&&(
-    type==='campus'&&key%3!==0||!type&&key%4!==0&&wealth>=48&&
-    !(c.construction<2&&parcel===blocks.at(-1)&&outskirts))){
-    const [family,i]=lot(c,key,outskirts,type==='campus',wealth)
-    const tall=family===3||family===0
-    const scale=(outskirts?.006:tall?.011:.0087)*(.77+wealth*.0035)
-    add(towers3D.avenue(family,i),u,v,.0002,.0093,scale,.0078*spread,finish,angle+(key%2?PI:0))
+   if(closeUp&&!park&&(!type||type==='campus')){
+    const value=parcel.wealth??wealth
+    let [family,i]=lot(c,key,outskirts,type==='campus',value)
+    if(parcel.heritage||!modern)family=4
+    else if(parcel.commerce)family=key%2?7:1
+    else if(outskirts&&key%3===0)family=4
+    else if(!type&&value<40)family=key%3?4:6
+    // Floor heights vary between 3.2 and 3.7 metres irrespective of lot use.
+    const scale=.0079+value*.000009
+    const paint=value<40?0xb2a693:parcel.heritage?0xffe6c6:
+      [0xf3e7d3,0xe9f0f3,0xe3d2c3,0xe1e7eb,0xb9cacf,0xf5ebdd][(culture+key)%6]
+    add(towers3D.avenue(family,i%(family<4?27:26)),u,v,.00018,.0086,scale,depth*.92,paint,angle+(key%2?PI:0))
+    // The trees are rooted in the margin between pavement and front door.
+    for(const sign of [-1,1])for(const offset of [-1,1]){
+     const px=sign*.0025,py=depth*.415*offset
+     const tx=u+px*cos(angle)-py*sin(angle),ty=v+px*sin(angle)+py*cos(angle)
+     if(Math.abs(elevation(tx,ty)-elevation(u,v))>.00044)continue
+     add(block,tx,ty,.00015,.00074,.00013,.00048,0x597044,angle)
+     tree(tx,ty,.00057+rand()*.00021,leaves[key%leaves.length])
+    }
     continue
    }
    if(modern&&type==='campus'&&key%3!==0){
@@ -460,6 +562,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
     continue
    }
    if(park){
+    if(closeUp)for(let i=0;i<5;i++)trees.rock(add,u+rand()*.004-.002,v+rand()*.003-.0015,.00034+rand()*.0005)
     for(let i=0;i<12;i++){
      const [px,py]=point(x+(rand()-.5)*.0076,y+(rand()-.5)*.0058)
      tree(px,py,.00054+rand()*.00075,pick(rand,leaves))
@@ -563,8 +666,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
     add(road,x+.0014*dx,y+.0014*dy,-.00055,.0031,.00085,.00059,0x73746e,yaw)
     x+=.0028*dx;y+=.0028*dy
     const sign=i%2?1:-1,u=x+dy*.0016*sign,v=y-dx*.0016*sign
-    const h=.00092+rand()*.00072
-    add(walls,u,v,0,.00188,h,.00143,pick(rand,palette),yaw)
+    const h=.00061+rand()*.00027
+    add(walls,u,v,-.00039,.00188,h+.00039,.00143,pick(rand,palette),yaw)
     add(gables,u,v,h,.00206,.00071,.0016,roofs[culture],yaw)
     tree(x-dy*.00135*sign,y+dx*.00135*sign,.00093,leaves[1])
    }
@@ -620,12 +723,12 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   }
  }
  let last=null,near=false,nearModels=false
- function draw(cities,center,zoom,visible,quality=2){
+ function layout(cities,center,zoom,visible,quality){
   group.visible=visible&&zoom>1.45
   if(!group.visible)return
   const close=zoom>6
-  const highDetail=zoom>=(small?15:11)
-  const detail=zoom>48?min(2,quality+1):zoom>22?min(2,quality):0
+  const highDetail=zoom>=(small?10:8)
+  const detail=zoom>48?min(2,quality+1):zoom>22?min(1,quality):0
   if(detail!==lod){last=null;lod=detail}
   if(last&&nearModels===highDetail&&near===close&&last.distanceToSquared(center)<(highDetail?.00042:close?.005:.12))return
   last=center.clone();near=close;nearModels=highDetail
@@ -649,5 +752,9 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
   }
  }
- return {draw,animate,refresh(){last=null},dispose(){for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
+ function draw(cities,center,zoom,visible,quality=2){
+  layout(cities,center,zoom,visible,quality)
+  streamNearby(center,zoom,visible)
+ }
+ return {draw,animate,refresh(){last=null},dispose(){stream.dispose();trees.dispose();for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
 }

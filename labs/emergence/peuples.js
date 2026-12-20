@@ -107,7 +107,7 @@ export function develop(w,h,temperature){
  politics(w,links)
  govern(w,links)
  colonize(w,h)
- era(w)
+ era(w,h,links)
  census(g)
  chronicle(w)
 }

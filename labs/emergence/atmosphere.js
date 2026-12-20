@@ -165,3 +165,50 @@ export function precipitation(T,scene,uniforms,random,small,software){
   pixels.value=Math.max(.72,Math.min(1.5,ratio))*(.64+.36*Math.min(1,zoom/24))
  }
 }
+
+// In street view the camera sits below the cloud layer. Integrate its
+// underside instead of reusing the orbital sphere from outside the planet.
+export const streetSky=`
+ varying vec3 ray;
+ uniform vec3 up,horizon,lightDir;
+ uniform sampler2D noiseMap;
+ uniform float time;
+ ${weather}
+ void main(){
+  vec3 n=normalize(ray);
+  float altitude=dot(n,up);
+  float elevation=smoothstep(.0,.82,altitude);
+  float mu=max(0.,dot(n,lightDir));
+  float solar=dot(up,lightDir);
+  float day=smoothstep(-.19,.47,solar);
+  float red=exp(-10.*abs(solar-.066));
+  vec3 sky=mix(horizon,horizon*vec3(.078,.32,.72),elevation);
+  float sun=pow(mu,54.)*.24+pow(mu,317.)*.53+smoothstep(.99944,.99986,mu)*1.6;
+  sky+=vec3(1.,.79,.51)*sun;
+  if(altitude>.0){
+   float night=1.-smoothstep(-.36,-.03,solar);
+   vec2 stars=(n.xz+vec2(.55,-.19)*n.y)*2.1;
+   sky+=vec3(.71,.81,1.)*pow(texture2D(noiseMap,stars).a,101.)*night*elevation;
+   float storm=stormField(up);
+   vec3 base=wind(up);
+   vec3 pathRay=n/max(.17,altitude);
+   float through=1.;
+   vec3 light=vec3(0.);
+   for(int i=0;i<4;i++){
+    vec3 q=base+pathRay*(.074+.014*float(i));
+    float field=.84*coverage(q)+.16*volume(pathRay*6.+base*19.)+.23*storm+.09*(volume(q*94.)-.5);
+    float density=smoothstep(.427,.76,field)*.63;
+    float rim=1.-smoothstep(.46,.76,volume(q*8.+lightDir*.19));
+    vec3 shade=mix(vec3(.025,.037,.066),vec3(.54,.65,.76),day);
+    shade=mix(shade,vec3(.99,.53,.27),red*.66);
+    shade+=(.14+.66*pow(mu,15.))*rim*day;
+    light+=density*through*shade*(1.-.33*storm);
+    through*=1.-density;
+   }
+   float cirrus=smoothstep(.58,.93,volume(pathRay*vec3(3.,16.,6.)+base*32.));
+   sky=mix(sky,vec3(.69,.78,.85),cirrus*day*.21*elevation);
+   sky=mix(sky,light+sky*through,smoothstep(.03,.24,altitude));
+  }
+  gl_FragColor=vec4(sky,1.);
+  #include <colorspace_fragment>
+ }`

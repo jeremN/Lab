@@ -290,8 +290,8 @@ finish()
 # These prefabs occupy their own row in the Blender file and are snapped to
 # the identical deck datum in Three.js. One draw call per installed module.
 domestic='home_tower_clinic_kitchen_farm_lab'
-industrial='yard_store_engine_water_power_fuel_foundry'
-coastal='beacon_dock_crane_breakwater_salvage_harbour'
+industrial='yard_store_engine_water_power_fuel_foundry_boiler'
+coastal='beacon_dock_crane_breakwater_salvage_harbour_battery'
 
 def platform(y):
     box(0,y,.028,1.492,.441,.098,'iron',.067)

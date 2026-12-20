@@ -136,6 +136,14 @@ def awning(x,y,z,w):
         beam((x+side*w*.426,y+.035,z-.225),(x+side*w*.426,y-.136,z),.026,'bronze')
     box(x,y,z,w,.314,.048,'paint_teal')
     box(x,y-.161,z,.984*w,.034,.036,'pine')
+def panel(x,y,z,w,h,color='slate',face=-1):
+    # Recessed plate seams, rust patches and square-head fasteners.
+    box(x,y,z,w,.024,h,color,.019)
+    for k in (-1,1):
+        for j in (.18,.82):
+            beam((x+k*w*.408,y,z+h*j),(x+k*w*.408,y+face*.029,z+h*j),min(.022,h*.127),'pine',4)
+    box(x-w*.239,y+face*.014,z+.009,w*.228,.007,h*.143,'bronze')
+
 def deck(x,y,w,d,z=.0):
     prism(x,y,w,d,[(z,.97),(z+.083,1),(z+.126,1)],'iron',.105)
     box(x,y,z+.126,w-.08,d-.08,.048,'oak',.11)
@@ -145,8 +153,15 @@ def deck(x,y,w,d,z=.0):
             px,py=x+side*(w*.5-.115),y+aft*(d*.5-.074)
             pipe(px,py,z+.157,.052,.093,'iron',6)
             pipe(px,py,z+.25,.065,.028,'mustard',6)
-    for j in range(6):
-        box(x+(j-2.5)*w/6,y-d*.5-.007,z+.04,.089,.021,.058,'mustard')
+    for s in (-1,1):
+        for j in range(4):
+            panel(x+(j-1.5)*w*.222,y+s*d*.5,z+.019,w*.214,.101,
+                  'slate' if j%2 else 'bronze',s)
+        for j in range(3):
+            u=x+s*w*.497
+            box(u,y+(j-1)*.39,z+.019,.037,.359,.099,'iron')
+            for k in (-1,1):
+                box(u+s*.017,y+(j-1)*.39+k*.114,z+.037,.026,.067,.056,'mustard')
 def window(x,y,z,w=.23,h=.28,c='warm'):
     box(x,y,z,w+.07,.05,h+.07,'iron')
     box(x,y-.028,z+.035,w,.025,h,c)
@@ -451,6 +466,9 @@ for x in (-.58,.58):
     for j in range(3):box(x+(j-1)*.09,-.313,.989,.054,.021,.063,'aqua')
 finish()
 part('turbine',(0,-.766,.622))
+for j in range(16):
+    a=j*pi/8;b=(j+1)*pi/8
+    beam((.272*cos(a),-.766,.622+.272*sin(a)),(.272*cos(b),-.766,.622+.272*sin(b)),.024,'copper')
 for j in range(6):
     a=j*pi/3
     beam((0,-.766,.622),(.268*cos(a),-.766,.622+.268*sin(a)),.067,'teal')
@@ -623,14 +641,16 @@ new=Path(__file__).with_name('districts.py')
 exec(compile(new.read_text(),str(new),'exec'))
 new=Path(__file__).with_name('offshore.py')
 exec(compile(new.read_text(),str(new),'exec'))
+new=Path(__file__).with_name('diesel.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
-write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset)
+write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset,crew=crew)
 for name,parts in asset.items():
     print(name,sum(len(item[3])//4 for item in parts.values()),'triangles')
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view=area.spaces.active
         view.shading.color_type='MATERIAL'
-        view.region_3d.view_location=(5,10,1.67)
-        view.region_3d.view_distance=26
+        view.region_3d.view_location=(5,13,1.67)
+        view.region_3d.view_distance=33
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)

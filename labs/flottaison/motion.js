@@ -1,3 +1,4 @@
+import {edgeBit} from './archipelago.js'
 import {hullEdge} from './models.js'
 import {attitude,level} from './sea.js'
 import {capacity,load,connected,weather} from './drift.js'
@@ -5,6 +6,42 @@ import {weatherLight} from '../shared/lab.js'
 
 const step=4.65
 const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x))
+
+// A welded island uses a single rigid transform, even for chains and loops.
+// Retain each local buoyancy sample to share the load and wave response.
+function root(b){
+ while(b.parent!==b)b=b.parent
+ return b
+}
+function join(a,b){
+ const ra=root(a),rb=root(b)
+ if(ra!==rb)rb.parent=ra
+ a.weldMask|=edgeBit(a.p,b.p);b.weldMask|=edgeBit(b.p,a.p)
+}
+function project(group,rotation,offset){
+ let mass=0,x=0,y=0,z=0,cx=0,cz=0,spread=0
+ let pitch=0,yaw=0,roll=0,vx=0,vy=0,vz=0,pitchRate=0,rollRate=0,spin=0
+ for(const b of group){
+  const m=1/b.inv
+  mass+=m;x+=m*b.x;y+=m*b.y;z+=m*b.z
+  cx+=m*b.anchorX;cz+=m*b.anchorZ
+  pitch+=m*b.pitch;yaw+=m*b.yaw;roll+=m*b.roll
+  vx+=m*b.vx;vy+=m*b.vy;vz+=m*b.vz
+  pitchRate+=m*b.pitchRate;rollRate+=m*b.rollRate;spin+=m*b.spin
+ }
+ cx/=mass;cz/=mass
+ for(const b of group)spread=Math.max(spread,Math.hypot(b.anchorX-cx,b.anchorZ-cz))
+ const limit=.52/Math.max(1,spread)
+ rotation.set(clamp(pitch/mass,limit),clamp(yaw/mass,limit),clamp(roll/mass,limit))
+ for(const b of group){
+  offset.set(b.anchorX-cx,0,b.anchorZ-cz).applyEuler(rotation)
+  b.x=x/mass+offset.x;b.y=y/mass+offset.y;b.z=z/mass+offset.z
+  b.pitch=rotation.x;b.yaw=rotation.y;b.roll=rotation.z
+  b.co=Math.cos(b.yaw);b.si=Math.sin(b.yaw)
+  b.vx=vx/mass;b.vy=vy/mass;b.vz=vz/mass
+  b.pitchRate=pitchRate/mass;b.rollRate=rollRate/mass;b.spin=spin/mass
+ }
+}
 
 // Semi-implicit integration, split even on a slow renderer. Deck motion is purely
 // cosmetic. Link failure is resolved in drift.js on a watch, never per frame.
@@ -38,7 +75,7 @@ function integrate(bodies,lines,h){
  // dissipate the incoming normal component without cancelling lateral drift.
  for(let i=1;i<bodies.length;i++)for(let j=0;j<i;j++){
   const a=bodies[i],b=bodies[j],dx=b.x-a.x,dz=b.z-a.z
-  if(dx*dx+dz*dz>=5.6**2||Math.abs(a.y-b.y)>1.42)continue
+  if(a.parent===b.parent||dx*dx+dz*dz>=6.8**2||Math.abs(a.y-b.y)>1.42)continue
   const d=Math.hypot(dx,dz),nx=d?dx/d:1,nz=d?dz/d:0
   const contact=edge(a,nx,nz)+edge(b,nx,nz)+.14
   if(d>=contact)continue
@@ -54,9 +91,9 @@ function integrate(bodies,lines,h){
 }
 
 function edge(b,x,z){
- if(!b.shape)return 1.91
+ if(!b.shape&&!b.weldMask)return 1.91
  const co=b.co,si=b.si
- return hullEdge(b.shape,co*x-si*z,si*x+co*z)
+ return hullEdge(b.shape,co*x-si*z,si*x+co*z,b.weldMask)
 }
 
 // One bounded field for all decks and boats. Red is hull proximity, green
@@ -100,7 +137,7 @@ function spray(T,scene,small){
  geo.setAttribute('position',positions)
  const cloud=new T.Points(geo,new T.PointsMaterial({color:0xe1faf7,size:small?1.65:2.2,sizeAttenuation:false,transparent:true,opacity:.68,depthWrite:false}))
  cloud.frustumCulled=false;scene.add(cloud)
- return (bodies,t,storm,still)=>{
+ return (bodies,t,storm,still,wind)=>{
   let n=0
   if(!still)for(const b of bodies){
    const force=Math.min(1,b.splash+.65*storm**2+Math.abs(b.vy)*.38)
@@ -109,7 +146,7 @@ function spray(T,scene,small){
     const age=(t*1.72+j*.618+b.id*.37)%1
     const a=3.54+j*2.39+Math.floor(t*1.72+j*.618+b.id*.37)*.68
     const r=edge(b,Math.sin(a),Math.cos(a))+.02+age*(.46+.47*force)
-    positions.setXYZ(n++,b.x+r*Math.sin(a)+storm*age*.33,b.surface+.08+age*(1-age)*force*(2.2+j%3),b.z+r*Math.cos(a))
+    positions.setXYZ(n++,b.x+r*Math.sin(a)+Math.cos(wind)*storm*age*.58,b.surface+.08+age*(1-age)*force*(2.2+j%3),b.z+r*Math.cos(a)+Math.sin(wind)*storm*age*.58)
     if(n===limit)break
    }
    if(n===limit)break
@@ -120,6 +157,7 @@ function spray(T,scene,small){
 }
 
 export function createMotion(T,scene,small){
+ const rotation=new T.Euler(),offset=new T.Vector3()
  const particles=spray(T,scene,small),states=new Map(),lines=new Map()
  function update(g,objects,boats,u,t,dt,still){
   const storm=u.storm.value,swell=u.swell.value,surge=u.surge.value
@@ -127,6 +165,7 @@ export function createMotion(T,scene,small){
   const active=new Set(connected(g)),bodies=[]
   const tilt=clamp(g.docks.reduce((n,p)=>n+(active.has(p)?p.x*load(p):0),0)/(active.size*85),.14)
   const cyclone=u.cyclone.value=Number(weather(g).hurricane)
+  const wind=u.wind.value,ice=u.ice.value,dx=Math.cos(wind),dz=Math.sin(wind)
   const gust=still?0:cyclone*(.26+.2*Math.sin(t*1.72))
   let reach=11
   for(const id of states.keys())if(!objects.has(id))states.delete(id)
@@ -137,20 +176,21 @@ export function createMotion(T,scene,small){
    let b=states.get(p.id)
    const reset=!b||still||dt>1||Math.hypot(x-b.x,z-b.z)>step*1.5
    if(reset)b={id:p.id,x,z,vx:0,vy:0,vz:0,pitchRate:0,rollRate:0,spin:0,splash:0}
+   b.p=p;b.parent=b;b.weldMask=0
    b.anchorX=p.x*step;b.anchorZ=p.z*step;b.shape=p.shape||0
    // Water entering or leaving a compartment takes time even if a watch
    // resolved several damage events together.
    const flood=Math.min(4,Math.max(0,p.flood||0))
    b.flood=reset?flood:b.flood+clamp(flood-b.flood,Math.min(dt,.2)*1.6)
    const submerged=b.flood/4
-   const [heave,rx,rz]=attitude(b.x,b.z,t,swell,1.28,surge)
-   const sway=still?0:(loose?.48:.12)*(.44+storm)
-   b.tx=x+gust+sway*(Math.sin(.86*t+p.id)+rz)
-   b.tz=z+gust*.35+sway*(Math.cos(.71*t+p.id*2)-rx)
-   b.surface=level(b.x,b.z,t,swell,surge)
+   const [heave,rx,rz]=attitude(b.x,b.z,t,swell,1.28,surge,wind)
+   const sway=still?0:(loose?.48:.12)*(.44+storm)*(1-.62*ice)
+   b.tx=x+gust*dx+sway*(Math.sin(.86*t+p.id)+rz)
+   b.tz=z+gust*dz+sway*(Math.cos(.71*t+p.id*2)-rx)
+   b.surface=level(b.x,b.z,t,swell,surge,wind)
    b.ty=heave+.74-.42*Math.min(1.6,draft)-.024*p.damage-.7*submerged-2.02*submerged**3
-   b.rx=clamp(rx+submerged*.21*Math.sin(p.id),.41)
-   b.rz=clamp(rz-(loose?0:tilt)-gust*.16+submerged*.27*(p.id%2?1:-1),.46)
+   b.rx=clamp(rx+gust*dz*.16+submerged*.21*Math.sin(p.id),.41)
+   b.rz=clamp(rz-(loose?0:tilt)-gust*dx*.16+submerged*.27*(p.id%2?1:-1),.46)
    b.ry=sway*.34*Math.sin(t*.72+p.id)
    b.inv=1/(1+.58*draft+.73*submerged+Number(p.reinforced)*.16)
    b.splash=Math.max(0,b.splash-dt*1.8,b.surface-heave-.13)
@@ -161,10 +201,20 @@ export function createMotion(T,scene,small){
   for(const link of g.links)if(!link.broken){
    const a=states.get(link.a),b=states.get(link.b)
    const rest=Math.hypot(a.anchorX-b.anchorX,a.anchorZ-b.anchorZ)
-   lines.set(link,{a,b,rest,tension:0})
+   if(link.welded&&edgeBit(a.p,b.p))join(a,b)
+   else lines.set(link,{a,b,rest,tension:0})
+  }
+  const islands=new Map()
+  for(const b of bodies)if(b.weldMask){
+   const key=b.parent=root(b)
+   if(!islands.has(key))islands.set(key,[])
+   islands.get(key).push(b)
   }
   const elapsed=still?0:Math.min(.2,dt),steps=Math.ceil(elapsed*60)
-  for(let i=0;i<steps;i++)integrate(bodies,lines.values(),elapsed/steps)
+  for(let i=0;i<Math.max(1,steps);i++){
+   if(steps)integrate(bodies,lines.values(),elapsed/steps)
+   for(const group of islands.values())project(group,rotation,offset)
+  }
   // Keep the harbour crisp when zoomed in but include distant expeditions.
   for(const b of bodies)reach=Math.max(reach,Math.abs(b.x),Math.abs(b.z))
   for(const boat of boats)if(boat.visible)reach=Math.max(reach,Math.abs(boat.position.x),Math.abs(boat.position.z))
@@ -177,13 +227,16 @@ export function createMotion(T,scene,small){
    deck.rotation.set(b.pitch,b.yaw,b.roll)
    deck.updateWorldMatrix(false,false)
    const contact=Math.max(0,Math.min(1,1.3+b.y-b.surface))
-   if(contact)stamp(field.image,span,b.x,b.z,b.shape?4.22:3.4,0,contact,b.shape?b:null)
+   if(contact)stamp(field.image,span,b.x,b.z,b.weldMask?4.82:b.shape?4.22:3.4,0,contact,b.shape||b.weldMask?b:null)
    if(b.id===1)stamp(field.image,span,b.x,b.z,2.4,2,1.34)
-   if(contact&&b.splash>.06)stamp(field.image,span,b.x,b.z-1.94,1.35,3,b.splash)
+   if(contact&&b.splash>.06){
+    const r=edge(b,dx,dz)
+    stamp(field.image,span,b.x-r*dx,b.z-r*dz,1.35,3,b.splash)
+   }
   }
   for(const boat of boats)if(boat.visible)wake(field.image,span,boat)
   field.needsUpdate=true
-  particles(bodies,t,storm,still)
+  particles(bodies,t,storm*(1-.65*ice),still,wind)
  }
  return {update,tension:link=>lines.get(link)?.tension||0}
 }

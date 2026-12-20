@@ -63,7 +63,8 @@ export function territoriesSeason(w,g){
   r.sent=0;r.received=0
  }
  const deliver=(a,b,capacity,log)=>{
-  const n=min(capacity,a.region.silo,max(0,b.pop*2-b.grain))
+  const delay=max(a.urban?.delay||0,b.urban?.delay||0)
+  const n=min(max(1,capacity-delay),a.region.silo,max(0,b.pop*2-b.grain))
   if(!n)return
   a.region.silo-=n;a.region.sent+=n;b.grain+=n;b.region.received+=n
   total.aid+=n;g.traded=(g.traded||0)+n;log.push([a.k,b.k,n])

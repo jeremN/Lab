@@ -99,3 +99,13 @@ details{padding:10px 0}summary{cursor:pointer;color:var(--gold)}
 #body .grid+button.active{background:var(--mint)}
 #shortcuts #marine{background:#193f50ed;color:#f8eed3}
 @media(max-width:390px){#shortcuts button{padding:4px 6px;font-size:10px}#shortcuts{max-width:96vw}}
+.placing{display:flex;align-items:center;gap:6px}
+#rotate{background:var(--glass);color:var(--gold);font-size:22px;line-height:1}
+#pilot{display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:max-content;max-width:96vw;padding:9px 14px;background:var(--glass);border-radius:16px;text-align:center}
+.diving #pilot{display:block}
+#depth{display:block;font-size:13px;color:var(--mint);margin-bottom:3px}
+#pilot button{font-size:13px;padding:6px 9px}
+#extract{background:var(--gold);color:var(--ink)}
+.basins{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:8px;font-size:13px}
+.seaTabs{margin-top:10px}
+#body .grid button{padding-inline:6px;overflow-wrap:anywhere}

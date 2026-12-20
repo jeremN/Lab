@@ -162,11 +162,72 @@ export function glazing(s,mask){
  `)
 }
 
+// One tileable aggregate sample per fragment. Adjacent grains have a
+// common tonal bias so the asphalt keeps larger worn patches at distance.
+function aggregate(T,mat){
+ const data=new Uint8Array(256*256*4)
+ let seed=217
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  const i=4*(x+y*256),u=x*Math.PI/128,v=y*Math.PI/128
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  data[i]=Math.round(128+118*(rand()-.5)+34*Math.sin(6*u+2*Math.cos(v*9))*Math.cos(v*7+Math.sin(u*3)))
+  data[i+1]=Math.round(255*rand())
+  data[i+2]=Math.round(255*rand())
+  data[i+3]=255
+ }
+ const tex=new T.DataTexture(data,256,256)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true
+ tex.needsUpdate=true
+ mat.addEventListener('dispose',()=>tex.dispose())
+ return tex
+}
+
+export function pavement(T){
+ const mat=new T.MeshStandardMaterial({roughness:.82})
+ const grit=aggregate(T,mat)
+ mat.onBeforeCompile=s=>{
+  s.uniforms.gritTile={value:grit}
+  const vars='varying vec3 yard;\n'
+  s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec2 dims=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
+   yard=vec3(position.xz*dims*1000.,max(normal.y,0.));
+  `)
+  s.fragmentShader=vars+'uniform sampler2D gritTile;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 grains=texture2D(gritTile,yard.xy*.93).rgb-.5;
+   vec2 tile=yard.xy*vec2(4.,6.);
+   tile.x+=mod(floor(tile.y),2.)*.5;
+   vec2 cell=floor(tile);
+   float variation=fract(sin(dot(cell,vec2(178.26,9.813)))*1321.);
+   vec2 bevel=min(fract(tile),1.-fract(tile));
+   vec2 viewWidth=fwidth(yard.xy)*vec2(4.,6.);
+   vec2 rim=vec2(1.)-smoothstep(vec2(.005),.033+viewWidth,bevel);
+   float mortar=max(rim.x,rim.y);
+   float cut=dot((fract(tile)-.5)*rim,vec2(.48,.62));
+   float nearSlab=1.-smoothstep(.16,.76,max(viewWidth.x,viewWidth.y));
+   float hardscape=1.-smoothstep(.01,.08,diffuseColor.g-diffuseColor.r);
+   float paved=hardscape*nearSlab*yard.z;
+   diffuseColor.rgb*=1.+grains.r*.23+paved*(.13*(variation-.5)-.33*mortar+cut);
+  `).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor=clamp(roughnessFactor+paved*(.17*mortar-.12)+grains.b*.2,.36,.97);
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   normal=normalize(normal+vec3(grains.gb*.09,0.)+vec3(cut*.34*paved,0.,0.));
+  `)
+ }
+ return mat
+}
+
 // Physical distances in thousandths of globe radius keep paint and kerbs
 // the same width across the curved street segments and longer port roads.
 export function asphalt(T){
  const mat=new T.MeshStandardMaterial({roughness:.89})
+ const grit=aggregate(T,mat)
  mat.onBeforeCompile=s=>{
+  s.uniforms.gritTile={value:grit}
   const vars='varying vec3 localUp; varying vec4 street;\n'
   s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -174,23 +235,36 @@ export function asphalt(T){
    float width=length(instanceMatrix[2].xyz)*1000.;
    street=vec4(position.x*length(instanceMatrix[0].xyz)*1000.,position.z*width,width,normal.y);
   `)
-  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+  s.fragmentShader=vars+'uniform sampler2D gritTile;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    float margin=street.z*.5-abs(street.y);
    vec2 blur=max(fwidth(street.xy)*.5,vec2(.01));
    float curb=1.-smoothstep(.108-blur.y,.12+blur.y,margin);
    float stripe=1.-smoothstep(.033-blur.y,.04+blur.y,abs(street.y));
    float dash=1.-smoothstep(.27-blur.x,.31+blur.x,abs(fract(street.x)-.5));
-   float paint=stripe*dash*step(1.,street.z)*(1.-smoothstep(.14,.46,blur.y));
+   float paint=isOrthographic?stripe*dash*step(1.,street.z)*(1.-smoothstep(.14,.46,blur.y)):0.;
    float joint=smoothstep(.38,.49,abs(fract(street.x*1.6)-.5));
-   vec3 paving=mix(diffuseColor.rgb,vec3(.54,.51,.44)*(1.-.33*joint),curb);
-   paving=mix(paving,vec3(.95,.83,.5),paint);
+   vec3 grit=texture2D(gritTile,street.xy*1.12).rgb-.5;
+   float wheel=abs(abs(street.y)-street.z*.229);
+   float tracks=(1.-smoothstep(.018,.083,abs(wheel-street.z*.088)))*(1.-smoothstep(.016,.099,blur.y));
+   vec3 tar=diffuseColor.rgb*(1.+grit.r*.79+grit.g*.16-.21*tracks);
+   float drain=step(.51,abs(street.y))*smoothstep(.097,.107,margin)*(1.-smoothstep(.113,.145,margin));
+   tar+=vec3(.013,.014,.015)*(1.+grit.b);
+   vec3 paving=mix(tar,vec3(.45,.44,.39)*(1.-.33*joint+grit.r*.21),curb);
+   paving*=1.-.58*drain;
+   paving=mix(paving,vec3(.93,.81,.51)*(.92+grit.g*.27),paint);
    diffuseColor.rgb=mix(diffuseColor.rgb,paving,max(street.w,0.));
    #if NUM_DIR_LIGHTS > 0
     float lamp=1.-smoothstep(-.12,.2,dot(normalize(localUp),directionalLights[0].direction));
     float pool=exp(-1.6*street.x*street.x-4.*margin*margin);
     totalEmissiveRadiance+=vec3(.48,.195,.037)*lamp*max(0.,street.w)*(.056+.36*pool+.57*paint);
    #endif
+  `).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor=clamp(roughnessFactor-.28*tracks-.24*paint+.25*grit.b,.39,.99);
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   normal=normalize(normal+vec3(grit.bg*(.14-.09*paint),0.));
   `)
  }
  return mat

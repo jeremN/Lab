@@ -142,3 +142,58 @@ test('Les passes optiques sont désactivées en plongée et sur le profil écono
  assert.equal(u.optics.value,0)
  assert.equal(u.depthMap.value,null)
 })
+
+test('Le vent tourne les trains de vagues et la glace amortit la houle',()=>{
+ const t=3.7
+ for(const [x,z] of [[2,-1],[-3,8],[6,4]]){
+  const south=level(x,z,t,1.52,.62,Math.PI/2)
+  const east=level(z,-x,t,1.52,.62,0)
+  assert.ok(Math.abs(south-east)<1e-8)
+ }
+ const sea=ocean(T,true,true),u=sea.material.uniforms
+ u.surge.value=1
+ sea.climate({wind:Math.PI-.03,ice:1},.033,false)
+ assert.ok(u.swell.value<.4&&u.surge.value<.6)
+ const previous=u.wind.value
+ sea.climate({wind:-Math.PI+.03,ice:0},.1,false)
+ assert.ok(u.wind.value>previous&&u.wind.value-previous<.06)
+ assert.ok(u.ice.value>0&&u.ice.value<1)
+})
+
+test('Un tablier soudé reste fermé aux deux extrémités de chaque joint sous une vague',()=>{
+ const {g,u,frame,deck}=setup()
+ for(const e of g.links)e.welded=true
+ Object.assign(g.docks[1],{x:0,z:-1,shape:2})
+ Object.assign(g.docks[2],{shape:1,stock:[15,0,0]})
+ u.surge.value=.82;u.storm.value=1;u.swell.value=1.86
+ const seam=(id,x,z)=>new T.Vector3(x,0,z).applyMatrix4(deck(id).matrixWorld)
+ for(let i=0;i<80;i++){
+  frame(4+i*.06,.06,i===0)
+  for(const d of [-2.325,2.325]){
+   assert.ok(seam(1,d,-2.325).distanceTo(seam(2,d,2.325))<1e-7)
+   assert.ok(seam(1,2.325,d).distanceTo(seam(3,-2.325,d))<1e-7)
+  }
+ }
+ g.links[0].broken=true
+ frame(9,.2)
+ assert.ok(seam(1,0,-2.325).distanceTo(seam(2,0,2.325))>.01)
+ assert.ok(seam(1,2.325,0).distanceTo(seam(3,-2.325,0))<1e-7)
+})
+
+test('Les rues soudées conservent les trajets à pied et partagent leurs géométries',async()=>{
+ const {shipyard}=await import('../labs/flottaison/models.js')
+ const kit=shipyard(T)
+ const left=kit.dock(null,0,1),right=kit.dock(null,2,4)
+ assert.equal(left.geometry,kit.dock(null,0,1).geometry)
+ assert.notEqual(left.geometry,kit.dock(null,0,2).geometry)
+ assert.equal(left.userData.weldMask,1)
+ right.position.x=4.65
+ right.updateMatrixWorld()
+ const start=new T.Vector3(),end=new T.Vector3()
+ assert.equal(kit.placeBridge(null,left,right,start,end),0)
+ assert.ok(start.x<2.325&&end.x>2.325)
+ const position=left.geometry.attributes.position
+ for(let i=0;i<position.count;i++)if(position.getX(i)>2.24){
+  assert.ok(position.getY(i)<.09)
+ }
+})

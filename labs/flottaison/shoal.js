@@ -94,14 +94,15 @@ export function shoal(T,scene,models){
   group.position.set(0,0,r+8)
   shimmer.material.uniforms.phase.value=t*.54
   cargo.visible=p.wreck>0
-  sub.visible=g.ocean.ships.some(v=>v.kind===2)
-  sub.position.set(-2.6+Math.sin(t*.51),-1.42+.18*Math.sin(t),2)
-  diver.position.set(.9*Math.cos(t*.6),-1.69+.22*Math.sin(t),1.12)
+  const dSub=g.world.dive
+  sub.visible=g.ocean.ships.some(v=>v.kind===2&&!v.left)
+  sub.position.set(dSub.x,dSub.y+.035*Math.sin(t),dSub.z)
+  diver.position.set(dSub.x+.82,dSub.y+.12*Math.sin(t),dSub.z+.32)
   diver.rotation.y=.5*Math.sin(t)
   light.position.copy(diver.position)
   d.scale.setScalar(1)
   for(let i=0;i<36;i++){
-   d.position.set(diver.position.x+.22*Math.cos(i*3+t),diver.position.y+((i*.31+t*.57)%1.9),1+.2*Math.cos(i))
+   d.position.set(diver.position.x+.22*Math.cos(i*3+t),diver.position.y+((i*.31+t*.57)%1.9),diver.position.z+.2*Math.cos(i))
    d.updateMatrix();bubbles.setMatrixAt(i,d.matrix)
   }
   bubbles.instanceMatrix.needsUpdate=true

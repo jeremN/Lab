@@ -218,3 +218,14 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #cityHistory #epochDate{border:0;margin:0;padding:0;color:#ffda89}
 #epochState,#epochNews{color:#a5c9e8}
 #archiveDialog .pairs+.pairs{margin-top:5px}
+#townPlan{margin-block:10px;padding-block:9px;border-block:1px solid #99b4c937;white-space:pre-line;font-size:13px;line-height:1.55}
+#townPlan label{margin-top:8px;color:#ffda89}
+#transitPolicy,#trafficLoad{width:100%;margin-top:4px}
+#transitHint{margin:4px 0 7px;color:#b1c8da;letter-spacing:normal}
+#neighbourhoods{color:#92ddcb}
+
+#planet #switchWalk{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));padding:8px 13px}
+#planet #walkPad:not([hidden]){position:absolute;display:grid;grid-template-columns:repeat(3,44px);gap:4px;left:13px;bottom:calc(74px + var(--low));touch-action:none}
+#planet #walkPad button{background:#142538dc;color:#f5e8c5;padding:0;font:22px system-ui;user-select:none;touch-action:none}
+#planet #walkPad button:active{background:#e8bc5c;color:#152132}
+@media(max-width:480px){#planet #rideStatus:has(+ #switchWalk:not([hidden])){max-width:calc(100vw - 120px);left:13px;transform:none}}

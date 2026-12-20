@@ -25,6 +25,10 @@ with sync_playwright() as pw:
         t.select_option('#worldCity', label='Aube 3')
         click('#pages button:nth-child(7)')
         assert 'Forum solaire' in t.inner_text('#localReport')
+        assert 'historiques' in t.inner_text('#neighbourhoods')
+        assert 'congestion' in t.inner_text('#commute')
+        t.select_option('#transitPolicy', value='2')
+        assert 'tronçon' in t.inner_text('#transitHint')
         t.select_option('#investment', value='2')
         assert 'pollution' in t.inner_text('#cost')
         assert t.locator('#inspector').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
@@ -38,6 +42,7 @@ with sync_playwright() as pw:
             assert t.is_visible('#runway')
         click('[data-next]')
         assert t.input_value('#investment') == '2'
+        assert t.input_value('#transitPolicy') == '2'
         t.close()
         assert not errors, errors
     browser.close()

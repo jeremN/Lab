@@ -5,7 +5,7 @@ import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
-import {packSlices,weather,vapour,precipitation} from './atmosphere.js'
+import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js'
 import {landscape} from './landscape.js'
 import {districts} from './districts.js'
 const {sin,cos,PI,min,max,floor,round}=Math
@@ -45,6 +45,19 @@ const ground=common+`
  uniform float layer,shadows,cinema,tide;
  uniform sampler2D depthAtlas;
  uniform mat4 shadowProjection;
+ // GGX normal distribution, Schlick Fresnel, Smith geometry term.
+ float dielectric(vec3 n,vec3 v,vec3 l,float roughness){
+  vec3 halfVector=normalize(v+l+.00001*n);
+  float nv=max(.02,dot(n,v)),nl=max(.0,dot(n,l));
+  float nh=max(.0,dot(n,halfVector));
+  float fresnel=.035+.965*pow(1.-clamp(dot(v,halfVector),.0,1.),5.);
+  float a=roughness*roughness;
+  float term=nh*nh*(a*a-1.)+1.;
+  float distribution=a*a/(3.14159265*term*term);
+  float k=(roughness+1.)*(roughness+1.)*.125;
+  float visibility=.25/max(.001,mix(nv,1.,k)*mix(nl,1.,k));
+  return min(1.3,distribution*visibility*fresnel*nl);
+ }
  float occlusion(){
   vec3 coord=(shadowProjection*vec4(pos,1.)).xyz;
   if(any(lessThan(coord,vec3(0.)))||any(greaterThan(coord,vec3(1.))))return 0.;
@@ -59,6 +72,7 @@ const ground=common+`
  }
  void main(){
   vec3 radial=normalize(pos);
+  vec3 sight=isOrthographic?eye:normalize(cameraPosition-pos);
   vec2 p=st*vec2(2.,1.);
   float grain=noiseAt(p*58.);
   float detail=.48*noiseAt(p*3.)+.31*noiseAt(p*9.)+.21*grain-.5;
@@ -153,9 +167,20 @@ const ground=common+`
   color+=vec3(.13,.075,.025)*exp(-9.*abs(sun))*daylight;
   if(layer==0.&&nearby>0.&&h>0.){
    float wetSurface=max(dryBank,smoothstep(.49,.91,wet))*(1.-snow);
-   float glint=pow(max(0.,dot(reflect(-eye,n),lightDir)),13.);
+   vec3 east=normalize(vec3(radial.z+.00001,0.,-radial.x));
+   vec3 south=cross(east,radial);
+   vec3 pores=texture2D(noiseMap,bedrock*174.).rba-.5;
+   vec2 slopeNoise=.19*(grit.xy-.5)+.32*pores.xy;
+   float roughness=mix(.88,.63,talus)-wetSurface*.27+pores.z*.10;
+   roughness=mix(roughness,.25,river);
+   float relief=mix(.84,1.43,talus)*(1.-.78*river);
+   vec3 normalDetail=normalize(n+relief*(east*slopeNoise.x+south*slopeNoise.y));
+   float glint=dielectric(normalDetail,sight,lightDir,roughness);
    color*=1.-wetSurface*nearby*.115;
-   color+=vec3(.62,.79,.93)*daylight*nearby*glint*(.27*wetSurface+.36*snow)*(.15+.85*grit.y);
+   color*=1.+daylight*nearby*(.61*(dot(normalDetail,lightDir)-sun)+.12*pores.z);
+   color+=vec3(.87,.94,1.)*daylight*nearby*glint;
+   float mossPatch=smoothstep(.46,.76,grain+grit.z*.24);
+   color+=vec3(.043,.047,.021)*daylight*heath*nearby*mossPatch*(1.-snow)*(1.-river);
   }
   ${ocean}
   if(layer==1.)color=mix(vec3(.24,.65,.95),vec3(.97,.33,.13),smoothstep(-15.,34.,temp));
@@ -187,14 +212,14 @@ const ground=common+`
     color+=vec3(1.,.34,.04)*smoothstep(.1,.48,blaze+detail*.41);
    }
   }
-  float rim=pow(1.-clamp(dot(radial,eye),0.,1.),3.);
+  float rim=isOrthographic?pow(1.-clamp(dot(radial,sight),0.,1.),3.):0.;
   float polar=smoothstep(.73,.93,abs(radial.y))*(1.-daylight);
   float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*.08));
   color+=vec3(.07,.69,.52)*polar*pow(max(0.,bands),3.)*.52;
   gl_FragColor=vec4(color+vec3(.18,.48,.89)*rim*(daylight+.22),1.);
   if(cinema>.5)gl_FragColor.rgb=pow(max(vec3(.0),gl_FragColor.rgb),vec3(2.2));
  }`
-export function sphere(canvas,h,g,temp,seed){
+export function sphere(canvas,h,g,temp,seed,invalidate){
  const T=window.THREE
  let small=innerWidth<720||navigator.hardwareConcurrency<=4
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!small})
@@ -264,7 +289,7 @@ export function sphere(canvas,h,g,temp,seed){
    vec3 halo=mix(vec3(.19,.50,1.)*rayleigh,vec3(1.,.44,.2),twilight);
    gl_FragColor=vec4(halo+min(.28,mie*.04),.62*pow(smoothstep(.0,.41,a),3.));
   }`}))
- const towns=districts(T,scene,vec,radius,random,small,temp,g)
+ const towns=districts(T,scene,vec,radius,random,small,temp,g,invalidate)
  const network=structures(T,scene,g,vec,radius,small,random)
  const woods=forest(T,scene,vec,radius,random,forests,g,small,software,valley,temp)
  // Cache one local depth map while the close camera stays in its district.
@@ -330,19 +355,11 @@ export function sphere(canvas,h,g,temp,seed){
  // The orbital shell intersects a low, wide-angle lens. Use a sky centred on
  // the observer instead, matching the fog colour at the visible horizon.
  const sky=mesh(new T.SphereGeometry(.064,32,18),new T.ShaderMaterial({
-  uniforms:{horizon:{value:mist.color},up:{value:new T.Vector3()},lightDir:uniforms.lightDir},
+  uniforms:{horizon:{value:mist.color},up:{value:new T.Vector3()},lightDir:uniforms.lightDir,noiseMap:uniforms.noiseMap,time:uniforms.time,fronts:uniforms.fronts},
   side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 ray;
-   uniform vec3 up,horizon,lightDir;
-   void main(){
-    vec3 n=normalize(ray);
-    float elevation=smoothstep(.03,.93,dot(n,up));
-    float glow=pow(max(0.,dot(n,lightDir)),32.);
-    gl_FragColor=vec4(mix(horizon,horizon*vec3(.11,.35,.72),elevation)+vec3(1.,.72,.46)*glow,1.);
-    #include <colorspace_fragment>
-   }`
+  fragmentShader:streetSky
  }))
  sky.visible=false
  const skyDay=new T.Color(0x98cceb),skyNight=new T.Color(0x0c1731),skySunset=new T.Color(0xe79e67)
@@ -381,8 +398,13 @@ export function sphere(canvas,h,g,temp,seed){
   const changed=woods.draw(center,zoom,uniforms.layer.value===0,time,quality.level)
   towns.draw(g.cities,center,zoom,uniforms.layer.value===0,quality.level)
   sun.castShadow=zoom>7&&uniforms.layer.value===0&&light.dot(center)>.12
+  const shadowSpan=s.street?.021:zoom>=30?.073:.18
+  if(sun.shadow.camera.right!==shadowSpan){
+   Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan})
+   sun.shadow.camera.updateProjectionMatrix();shadowCenter=null
+  }
   if(sun.castShadow){
-   if(changed||!shadowCenter||shadowCenter.distanceToSquared(center)>.0016){
+   if(changed||!shadowCenter||shadowCenter.distanceToSquared(center)>shadowSpan*shadowSpan*.10){
     shadowCenter=center.clone()
     sun.shadow.needsUpdate=true
    }
@@ -399,10 +421,11 @@ export function sphere(canvas,h,g,temp,seed){
   if(s.street&&s.ahead){
    const to=s.ahead
    walker.aspect=w/height;walker.fov=w<height?84:66
-   walker.position.copy(center).multiplyScalar(radius(lon/tau,lat/PI+.5)+.00127)
+   const floorRadius=radius(lon/tau,lat/PI+.5)
+   walker.position.copy(center).multiplyScalar(floorRadius+(s.free?s.eyeHeight:.00083))
    walker.up.copy(center)
    const front=vec(to.lon,to.lat)
-   front.multiplyScalar(radius(to.lon/tau,to.lat/PI+.5)+.0019)
+   front.multiplyScalar(s.free?floorRadius+s.eyeHeight+s.eyeSlope:radius(to.lon/tau,to.lat/PI+.5)+.00129)
    walker.lookAt(front);walker.updateProjectionMatrix()
    mist.color.copy(skyNight).lerp(skyDay,day).lerp(skySunset,Math.exp(-12*Math.abs(light.dot(center)-.09)))
    sky.position.copy(walker.position);sky.material.uniforms.up.value.copy(center)

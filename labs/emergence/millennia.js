@@ -1,3 +1,4 @@
+import {urbanSeason} from './urbanism.js'
 // One season per tick. The five-year census is stored on the world, so worker
 // acceleration, normal play and restored games all share the same history.
 import {nation,pact,peoples,regimes} from './commonwealth.js'
@@ -165,7 +166,7 @@ function lunar(w,groups){
   buyer.depot.ore+=ore;m.sent+=ore
  }
 }
-export function era(w){
+export function era(w,h,links){
  const g=w.globe,e=g.epoch
  const groups=g.societies.map(()=>[])
  for(const c of g.cities)if(c.pop){depot(c);groups[nation(c)].push(c)}
@@ -174,6 +175,7 @@ export function era(w){
  asylum(w,groups)
  lunar(w,groups)
  businesses(w)
+ if(h&&links)urbanSeason(w,h,links)
  if(w.turn%20===0){
   e.history.push(snapshot(w))
   while(e.history.length>101)e.history.shift()

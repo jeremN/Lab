@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as three from '../../labs/clairiere/three.min.js'
 import {buildings,animateBuilding,paintBuilding,upgradeBuilding} from '../../labs/flottaison/shipyard.js'
-import {assets,palette} from '../../labs/flottaison/assets.js'
+import {createCitizens} from '../../labs/flottaison/citizens.js'
+import {assets,palette,crew} from '../../labs/flottaison/assets.js'
 
 const T=three.default||globalThis.THREE, models=buildings(T)
-const vehicles=['sub','escort','tug','diver']
+const vehicles=['sub','escort','tug','diver','ark','raider']
 
 test('Les triangles survivent à la quantification et leurs matériaux existent',()=>{
  const a=new T.Vector3(),b=a.clone(),c=a.clone()
- for(const [id,parts] of Object.entries(assets)){
+ for(const [id,parts] of Object.entries({...assets,crew})){
   for(const [key,[,,points,faces]] of Object.entries(parts)){
    for(let i=0;i<faces.length;i+=4){
     a.fromArray(points,faces[i]*3)
@@ -23,7 +24,7 @@ test('Les triangles survivent à la quantification et leurs matériaux existent'
 })
 
 test('Les modules suivent les niveaux et la peinture de leur clone',()=>{
- assert.equal(Object.keys(models).length,23)
+ assert.equal(Object.keys(models).length,27)
  for(const original of Object.values(models)){
   const clone=original.clone(),root=clone.children[0]
   const count=root.children.length
@@ -57,4 +58,36 @@ test('Les mécanismes restent dans leur emprise sur un cycle complet',()=>{
    })
   }
  }
+})
+
+test('Les équipes réutilisent leurs six lots de géométrie et changent d’outil',()=>{
+ const scene=new T.Scene(),citizens=createCitizens(T,scene)
+ const part=name=>scene.getObjectByName('crew.'+name)
+ function sample(t,n,working){
+  citizens.begin()
+  for(let id=0;id<n;id++)citizens.add({id,job:id%5,working},t*.71,0,id*.1,t,id===0)
+  citizens.end()
+  assert.equal(scene.children.length,6)
+  assert.equal(part('root').count,Math.min(300,n))
+  assert.equal(part('leg').count,Math.min(300,n)*2)
+  for(const mesh of scene.children)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+ }
+ sample(0,5,false)
+ const geometry=part('root').geometry
+ const before=part('leg').instanceMatrix.array.slice()
+ sample(.1,5,false)
+ assert.notDeepEqual(before,part('leg').instanceMatrix.array)
+ assert.equal(part('scope').count,0)
+ sample(.3,5,true)
+ for(const tool of ['hammer','case','scope'])assert.equal(part(tool).count,1)
+ citizens.setLevel(0)
+ sample(.5,301,true)
+ assert.equal(part('hammer').count,0)
+ assert.ok(part('root').geometry.attributes.position.count<geometry.attributes.position.count)
+ citizens.setLevel(3)
+ assert.equal(part('root').geometry,geometry)
+ sample(.7,0,false)
+ assert.ok(scene.children.every(mesh=>!mesh.visible))
+ citizens.dispose()
+ assert.equal(scene.children.length,0)
 })

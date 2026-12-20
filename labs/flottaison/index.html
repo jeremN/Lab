@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Flottaison · Les cités du large</title>
+<title>Flottaison · Archipels</title>
 <link rel="stylesheet" href="city.css"><link rel="icon" href="../../lab.svg"></head>
 <body>
 <canvas aria-label="Cité flottante en trois dimensions"></canvas>
@@ -9,9 +9,9 @@
 <div id="position"><small id="date"></small><h1 id="place"></h1><p id="conditions"></p><div id="shortcuts"><button id="logbook"></button><button id="radio"></button><button id="marine">Haute mer</button><button id="water"></button></div></div>
 <div id="camera"><button id="plus" aria-label="Zoom avant">+</button><button id="minus" aria-label="Zoom arrière">−</button><button id="reset" aria-label="Recentrer">◎</button></div>
 <div id="panel">
- <button id="context"></button>
+ <div class="placing"><button hidden id="rotate" aria-label="Tourner le bâtiment">↻</button><button id="context"></button></div>
  <div id="feedback" role="status"></div>
  <nav><button data-tab="build">Bâtir</button><button data-tab="fleet">Flotte</button><button data-tab="people">Cité</button><button data-tab="course">Cap</button><button data-tab="science">Études</button><button id="next">Relève</button><button id="play" aria-label="Lecture automatique">▶︎</button></nav>
 </div>
-<button id="return"><span id="caption"></span> · Retour ×</button><dialog><div class="bar"><small>FLOTTAISON · 3.0</small><button id="close" aria-label="Fermer">×</button></div><div id="body"></div></dialog>
+<section id="pilot"><span id="depth"></span><div><button id="sink">↓ Descendre</button><button id="extract">Extraire</button><button id="rise">↑ Monter</button></div></section><button id="return"><span id="caption"></span> · Retour ×</button><dialog><div class="bar"><small>FLOTTAISON · 4.0</small><button id="close" aria-label="Fermer">×</button></div><div id="body"></div></dialog>
 <script src="../session.js"></script><script src="../clairiere/three.min.js"></script><script type="module" src="main.js"></script></body></html>

@@ -1,13 +1,20 @@
-"""Blender module recipes for 212 neighbourhoods. Run through atelier.py.
-
-Store the mesh of each component once, plus its quantised placements. Assemble
-the same parts here for the editable file and in the browser for visible lots.
+"""Generate assembled lots from storey-scale modules, loaded by atelier.py.
+One model unit equals about 85 metres. Street floor at z=0. All the upper
+levels use common datum planes. Ground and roof details have seat surfaces.
 """
 from random import Random
 from math import radians
 components={}
 families=['Belvédères','Passerelles','Jardins','Flèches','Maisons','Observatoires','Halles','Marinas']
 recipes=[]
+open_loft=loft
+def loft(x,y,w,d,profile,material,n=8):
+    # The soffits of canopies and projecting eaves are visible from the street.
+    start=len(verts)
+    open_loft(x,y,w,d,profile,material,n)
+    faces.append(tuple(reversed(range(start,start+n))))
+    roles.append(material)
+
 def component(name):
     global verts,faces,roles
     mesh=bpy.data.meshes.new(name)
@@ -23,87 +30,146 @@ for i in range(11):
     box(0,0,0,1,1,1,i)
     component('slab'+str(i))
 
-# Families of glazed curtain walls with alternating ribs and an overhanging
-# sunshade. Each section is one storey high, not a texture stamped on a box.
-for name,n in [('round',12),('pane',4),('bevel',8)]:
-    deck(0,0,0,.91,.91,.85,2,n)
-    deck(0,0,.83,1,1,.11,1,n,.98)
-    deck(0,0,.94,.98,.98,.06,0,n)
-    if n==4:
-        for i in range(4):
-            for side in (-1,1):
-                box((i-1.5)*.216,.46*side,0,.012,.014,.85,6)
-    else:
-        for i in range(n):
-            t=i*2*pi/n
-            box(.456*cos(t),.456*sin(t),0,.017,.017,.85,6)
-    component(name)
+# One enclosed lobby floor. Each bay has a plinth, dark metal mullions, a
+# glazed double door or shop window, a lintel, and an overhead fascia.
+box(0,0,0,.98,.926,1,9)
+for sign in (-1,1):
+    for i in range(7):
+        x=(i-3)*.138
+        door=i==3
+        box(x,sign*.466,0 if door else .093,.12,.021,.73 if door else .637,2)
+        box(x,sign*.478,0,.004,.014,.74,0)
+        box(x,sign*.471,.73,.121,.023,.079,6)
+        if door:
+            for d in (-1,1):box(x+d*.009,sign*.485,.24,.004,.012,.14,7)
+        else:
+            box(x,sign*.479,.058,.13,.025,.048,1)
+    for i in range(8):
+        box((i-3.5)*.138,sign*.467,0,.014,.042,.92,9)
+    for i in range(5):
+        box(sign*.491,(i-2)*.171,.115,.016,.143,.61,2)
+    box(0,sign*.464,.804,.956,.068,.074,0)
+    box(0,sign*.501,.83,.37,.012,.04,3)
+box(0,0,.912,1,1,.088,1)
+component('lobby')
 
-# Ground-floor arcade with shop fronts, columns and fascia lighting.
-box(0,0,0,.937,.77,.91,2)
-box(0,0,.91,1,1,.09,9)
-for i in range(7):
+# Slender curtain walls and masonry infill share the same 3.45 m floor
+# height. The glass, slabs and the load-bearing core touch every storey.
+for style in ['glass','stone','bronze','facet']:
+    frame={'glass':6,'stone':9,'bronze':7,'facet':1}[style]
+    # Align each outer corner to the cap instead of leaving rectangular
+    # floor plates projecting beyond the diagonal walls.
+    box(0,0,0,.985,.985,1,2)
+    box(0,0,0,1,1,.096,frame)
+    box(0,0,.866,1,1,.134,frame)
     for sign in (-1,1):
-        box((i-3)*.153,sign*.459,0,.029,.045,.91,9)
-        box((i-3)*.153,sign*.484,.67,.142,.024,.064,3 if i%2 else 7)
-component('arcade')
-box(0,0,0,.93,.93,.66,9)
-for s in (-1,1):
-    for j in range(3):box(.29*(j-1),s*.465,.18,.17,.029,.31,2)
-loft(0,0,1,1,[(.66,1,0,0),(.71,1,0,0),(.99,.1,0,0)],7,4)
-box(.28,0,.74,.12,.12,.23,1)
-component('house')
-for i in range(6):
-    t=i*pi/3
-    x,y=.36*cos(t),.36*sin(t)
-    deck(x,y,0,.19,.19,.35,1,6)
-    deck(x,y,.345,.19,.19,.05,8,6)
-loft(0,0,.8,.8,[(0,1,0,0),(.53,1,0,0),(.75,.85,0,0),(.94,.44,0,0)],2,12)
-deck(0,0,.94,.35,.35,.06,3,12)
-component('dome')
-deck(0,0,0,.91,.91,.91,2,8,.95)
-for i in range(8):
-    t=i*pi/4
-    x,y=.475*cos(t),.475*sin(t)
-    beam((x,y,0),(.94*x,.94*y,.91),.018,1,4)
-deck(0,0,.91,1,1,.09,6,8,.96)
-component('mast')
-loft(0,0,1,1,[(0,1,0,0),(.4,.83,.07,0),(.93,.44,.17,0)],1,8)
-deck(0,0,.93,.36,.36,.07,3,8)
-component('spire')
-box(0,0,0,1,1,.11,7)
-box(0,0,.11,.93,.93,.08,4)
-for i in range(3):
-    plant((i-1)*.29,0,.19,.32+.1*(i%2))
-component('garden')
-box(0,0,0,1,1,.19,0)
-for i in range(4):
-    box(0,(i-1.5)*.23,.19,.93,.201,.17,8)
-for x in (-.35,.35):
-    deck(x,0,.36,.21,.76,.49,6)
-    deck(x,0,.85,.16,.68,.14,0)
-component('service')
-for j in range(3):
-    x=(j-1)*.325
-    box(x,0,0,.316,.98,.61,2)
-    loft(x,0,.329,.995,[(.61,1,0,0),(.86,.85,0,0),(.99,.38,0,0)],1 if j==1 else 8,6)
-    for k in range(5):box(x,(k-2)*.193,0,.33,.027,.68,6)
-component('hall')
+        for j in range(7):
+            x=(j-3)*.164
+            thick=.044 if style=='stone' else .011
+            if style=='facet':thick=.03 if not j%2 else .009
+            box(x,sign*.493,.069,thick,.016,.839,frame)
+            box(sign*.493,x,.069,.016,thick,.839,frame)
+        if style=='stone':
+            box(0,sign*.495,.091,1,.021,.15,9)
+            box(sign*.495,0,.091,.021,1,.15,9)
+    component(style)
 
+# A complete house with gabled roof, layered masonry reveals and entry.
+box(0,0,0,.88,.86,.716,9)
+for sign in (-1,1):
+    for level in range(2):
+        for i in range(3):
+            door=not level and i==1
+            x=(i-1)*.273
+            z=level*.339+(.01 if door else .095)
+            box(x,.438*sign,z,.142,.024,.249 if door else .164,7 if door else 2)
+            box(x,.452*sign,z-.01,.178,.044,.024,1)
+            box(x,.455*sign,z,.013,.012,.163,1 if not door else 0)
+        for t in (-1,1):box(.44*sign,t*.22,level*.339+.094,.015,.181,.17,2)
+    box(0,.464*sign,.282,.242,.11,.029,6)
+    box(0,.437*sign,.355,.88,.022,.028,1)
+    box(0,.449*sign,.682,.94,.06,.036,0)
+# Extruded ridge along X, with a proper underside and two gable ends.
+start=len(verts)
+for side in (-.492,.492):
+    verts.extend([(side,-.482,.711),(side,.482,.711),(side,0,.986)])
+for face in [(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]:
+    faces.append(tuple(start+k for k in face))
+    roles.append(7 if len(face)==4 else 9)
+box(.286,.13,.791,.094,.084,.209,7)
+box(.286,.13,.973,.112,.105,.032,0)
+component('house')
+
+deck(0,0,0,.99,.99,.129,6,16)
+loft(0,0,.954,.954,[(.12,1,0,0),(.38,.986,0,0),(.67,.793,0,0),(.865,.46,0,0),(.965,.198,0,0)],2,16)
+for j in range(12):
+    a=j*pi/6
+    def q(r,z):return r*cos(a),r*sin(a),z
+    for (r,z),(s,t) in zip([(.482,.11),(.474,.38),(.39,.67),(.229,.865)],[(.474,.38),(.39,.67),(.229,.865),(.097,.965)]):
+        beam(q(r,z),q(s,t),.008,1,4)
+deck(0,0,.96,.20,.20,.04,3,12)
+component('dome')
+box(0,0,0,1,1,.226,9)
+box(0,0,.225,.967,.92,.19,4)
+for i in range(7):
+    deck((i-3)*.13,0,.39,.148,.85,.39+.094*(i%3),10 if i%2 else 4,6,.47)
+component('garden')
+box(0,0,0,1,1,.14,0)
+for i in range(6):box(-.165,(i-2.5)*.157,.14,.622,.139,.081,8)
+for j in range(3):
+    y=(j-1)*.31
+    box(.32,y,.14,.284,.278,.65,6)
+    deck(.32,y,.79,.219,.209,.169,0,10)
+    deck(.32,y,.959,.131,.131,.041,6,10)
+component('service')
+
+# Prefabricated industrial hall, loading doors and north-light roof bays.
+box(0,0,0,.984,.976,.739,6)
+for s in (-1,1):
+    for j in range(8):
+        x=(j-3.5)*.119
+        box(x,.49*s,.434,.108,.015,.208,2)
+        box(.493*s,x,.434,.014,.106,.208,2)
+    for i in range(4):
+        x=(i-1.5)*.223
+        box(x,s*.494,0,.155,.016,.361,0)
+        for j in range(4):box(x,s*.503,.067*j+.065,.139,.007,.044,6)
+        box(x,s*.51,.353,.176,.048,.045,5)
+for j in range(4):
+    x=(j-1.5)*.247
+    loft(x,0,.246,.991,[(.737,1,0,0),(.974,.55,0,.053)],1,4)
+    box(x+.053,0,.966,.137,.541,.034,8)
+    box(x+.123,0,.805,.009,.737,.152,2)
+component('hall')
 pieces=list(components.values())
 def put(name,x,y,z,w,d,h,angle=0,lod=0):
     if isinstance(name,int):name='slab'+str(name)
     recipe.append([list(components).index(name),*(round(v*1000) for v in (x,y,z,w,d,h)),angle,lod])
 
-def floors(x,y,z,w,d,h,n,shape,accent):
-    # The low LOD spans the same height as the upper LOD's glazing.
-    put(2,x,y,z,w*.9,d*.9,h*n,lod=-1)
+
+def floors(x,y,z,w,d,n,style):
+    # Solid proxy for the distant LOD. One explicit slab per occupied level.
+    put(2,x,y,z,w*.985,d*.985,.041*n,lod=-1)
     for j in range(n):
-        put(shape,x,y,z+j*h,w,d,h,lod=1)
-    top=z+h*n
-    put(accent,x,y,top,w*1.03,d*1.03,.024)
-    put('service',x,y,top+.024,w*.6,d*.48,.069,lod=2)
-    return top
+        put(style,x,y,z+j*.041,w,d,.041,lod=1)
+    return z+.041*n
+
+def tower(x,y,w,d,n,style,bare=False):
+    put('lobby',x,y,.003,w,d,.058,lod=1)
+    put(9,x,y,.003,w,d,.058,lod=-1)
+    put(0,x,y,.061,w,d,.006)
+    z=floors(x,y,.067,w*.989,d*.989,n,style)
+    if n>=8:
+        put(1,x,y,z,w,d,.008)
+        z=floors(x,y,z+.008,w*.813,d*.813,2,style)
+        w*=.822
+        d*=.822
+    put(1,x,y,z,w,d,.008)
+    z+=.008
+    if not bare:
+        put('service',x,y,z,w*.62,d*.56,.041,lod=2)
+        put(0,x,y,z,w*.49,d*.42,.019,lod=-1)
+    return z
 
 def assemble(name,x,y):
     if '--' not in sys.argv:return
@@ -134,72 +200,80 @@ for family,label in enumerate(families):
     for i in range(27 if family<4 else 26):
         recipe=[]
         rng=Random(32*i+family)
-        n=4+i%5
-        a=[1,7,9,6][(i+family)%4]
-        w=.323+.024*(i//5)
-        put(0,0,0,0,.97,.94,.045)
-        put('arcade',0,0,.045,.94,.854,.11,lod=1)
-        put(9,0,0,.045,.91,.84,.11,lod=-1)
+        n=6+i%6
+        style=['glass','stone','bronze','facet'][(i+family)%4]
+        w=.338+.016*(i//5)
+        # Recessed footings never double as an extra storey.
+        put(0,0,0,-.071,.98,.96,.074)
         if family==0:
-            # Twin outlooks offset in plan, capped with a suspended terrace.
-            top=floors(-.21,.074,.155,w,.59,.133,n,'bevel',a)
-            floors(.235,-.08,.155,.338,.49,.11,n-1,'pane',a)
-            put(a,-.21,.074,top+.024,w*.83,.067,.096)
-            put('garden',.197,.319,.155,.40,.183,.16)
-            for s in (-1,1):put(1,-.21+s*w*.455,.074,.155,.024,.19,top-.155,lod=2)
+            # Residential pair with setback penthouses.
+            for j,(x,y) in enumerate([(-.207,.035),(.224,-.075)]):
+                height=n+(4 if j==0 else 0)
+                tower(x,y,w,.498-.07*j,height,style if not j else 'glass')
+            put('garden',.188,.31,.003,.43,.128,.045,lod=2)
         elif family==1:
-            for sign in (-1,1):
-                floors(sign*.285,0,.155,.31,.41+.04*(i//5),.109,n+(sign+1)//2,'pane',a)
-            for j in range(1+i%3):
-                z=.26+j*(n-1)*.039
-                put('pane',0,.1*(-1)**j,z,.31,.207,.092)
-                put(3,0,.1*(-1)**j-.11,z+.06,.31,.015,.013,lod=2)
-            put('garden',0,-.294,.155,.234,.21,.16)
-        elif family==2:
-            for j in range(n):
-                sign=1 if (i+j)%2 else -1
-                offset=(.025+.012*(i//5))*sign
-                put('pane',offset,0,.155+.106*j,.71-j*.036,.57,.105,(j-2)*(i%5-2)*3)
-                put('garden',offset,.324*sign,.165+.106*j,.59-j*.032,.104,.09,lod=2)
-            put('service',offset,0,.155+.106*n,w,.35,.078)
-        elif family==3:
-            h=.156
-            top=floors(-.08,0,.155,w+.14,.52,h,n,'round',a)
-            put('spire',-.08,0,top+.024,w+.12,.51,.23+.08*(i%3))
+            # A single covered bridge between two aligned office buildings.
             for s in (-1,1):
-                put('mast',.272,s*.165,.155,.25,.25,.376+.16*rng.random())
-            for j in range(5):
-                t=pi*2*j/5
-                put(a,-.08+(w+.142)*.5*cos(t),.263*sin(t),.155,.026,.026,top-.155,lod=2)
+                tower(s*.257,0,w,.57,n+4+(s+1),style)
+            z=.061+(n-2)*.041
+            span=.514-w+.018
+            put('glass',0,0,z,span,.17,.061)
+            put(0,0,0,z-.009,span,.177,.011)
+            put(1,0,0,z+.061,span,.177,.009)
+            put('garden',0,-.267,.003,.104,.119,.052)
+        elif family==2:
+            # Terraces retreat on a single side. Every footprint is a subset
+            # of its predecessor, with the planter resting on the exposed slab.
+            put('lobby',0,0,.003,.78,.74,.058,lod=1)
+            put(9,0,0,.003,.78,.74,.058,lod=-1)
+            z=.061
+            for j in range(3):
+                depth=.697-j*.135
+                width=.704-j*.052-.013*(i//5)
+                y=.0675*j
+                levels=2+(n+j)%3+(i%2 if j==0 else 0)
+                z=floors(0,y,z,width,depth,levels,'stone' if j==1 else style)
+                put(1,0,y,z,width,depth,.009)
+                z+=.009
+                put('garden',0,y-depth*.5+.054,z,width*.81,.071,.036,lod=2)
+            put('service',0,.19,z,.38,.174,.034,lod=2)
+        elif family==3:
+            # Stepped office tower. The central structural core terminates
+            # in an enclosed mechanical crown with a short beacon.
+            width=.402+.022*(i//5)
+            top=tower(-.091,.052,width,.46,n+10,style,True)
+            put(0,-.091,.052,top,width*.30,.128,.063)
+            put(6,-.091,.052,top+.063,.009,.009,.086)
+            put(3,-.091,.052,top+.149,.011,.011,.009)
+            tower(.281,-.059,.208,.36,4+i%3,'glass')
         elif family==4:
             for s in (-1,1):
-                for j in range(3):
-                    put('house',.29*(j-1),s*.21,.155,.27,.35,.23+.27*rng.random(),(i%3-1)*3)
-            put('garden',0,0,.155,.78,.062,.105,lod=2)
+                for j in range(4):
+                    x=(j-1.5)*.222
+                    h=.118+rng.random()*.025
+                    put('house',x,s*.223,.003,.201,.244,h)
+                    put('garden',x,s*.387,.003,.175,.038,.033,lod=2)
+            put(6,0,0,.003,.651,.105,.002,lod=2)
         elif family==5:
-            top=floors(-.123,0,.155,w+.16,.56,.091,n-2,'round',a)
-            put('dome',-.123,0,top+.024,.65,.65,.36+.026*(i%4))
-            for j in range(3):put('mast',.308,.225*(j-1),.155,.175,.174,.26+.19*rng.random())
+            top=tower(-.13,0,.514,.543,n-2,'facet',True)
+            radius=.297+.017*(i//5)
+            put('dome',-.13,0,top,radius,radius,.185)
+            tower(.284,0,.215,.483,3+(i%3),'stone')
         elif family==6:
-            put('hall',0,-.11,.155,.87,.56,.21+.04*(i%4),180*(i%2))
-            put('pane',0,.289,.155,.844,.21,.21)
+            put('hall',0,-.11,.003,.848,.562,.15+.009*n)
+            tower(-.058,.253,.674,.143,1+(i%2),'glass')
             for j in range(2+i%3):
-                put('service',-.316+.21*j,.289,.365,.161,.185,.045+.09*rng.random(),lod=2)
-            put(a,-.395,.308,.155,.047,.046,.38+.035*n)
+                put(6,-.321+.173*j,.391,.003,.12,.085,.08+rng.random()*.054)
         else:
+            # Narrow attached marina frontage, alternating stone and bronze.
             for j in range(3):
-                x=(j-1)*.294
-                floors(x,.112,.155,.26,.39+.022*(i//5),.095,2+(j+i)%4,'bevel',a)
-                put('garden',x,-.267,.155,.254,.245,.149)
-                put(a,x,-.411,.155,.277,.025,.077,lod=2)
-            put('mast',.38,0,.155,.06,.073,.45+.048*n)
-        # Recessed entrance, bollards, signs and walkable front edge.
-        put(a,0,-.413,.156,.34,.081,.013,lod=2)
-        for j in range(4):
-            put(6,(j-1.5)*.195,-.427,.045,.022,.023,.079,lod=2)
-        put(3,0,-.452,.155,.325,.013,.012,lod=2)
+                x=(j-1)*.283
+                tower(x,.026,.26,.411+.028*(i//5),3+(i+j)%5,'stone' if j%2 else 'bronze')
+                put('garden',x,-.367,.003,.196,.059,.047,lod=2)
+            put(6,0,-.29,.003,.873,.042,.003,lod=2)
         group.append(recipe)
         assemble(label+' '+str(i+1),(i%9)*1.32,18+(family*3+i//9)*1.43)
     recipes.append(group)
+loft=open_loft
 write_catalog('labs/emergence/boulevards.js','models/emergence/boulevards.py',
               families=families,pieces=pieces,recipes=recipes)

@@ -1,3 +1,5 @@
+import {walker} from './walk.js'
+import {works as cityWorks,mobility} from './urbanism.js'
 import {streetTour} from './streets.js'
 import {bindHistory} from './chronicle.js'
 import {portTraffic,prosperity,tier} from './links.js'
@@ -70,7 +72,7 @@ export function atlas(w,g,h,temp,save,step){
   el.replaceWith(fresh)
   return fresh
  }
- try{engine=sphere(replace(),h,g,temp,w.origin)}
+ try{engine=sphere(replace(),h,g,temp,w.origin,()=>dirty=true)}
  catch{engine=flat(replace(),h,g,temp)}
  $('earth').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
@@ -78,7 +80,32 @@ export function atlas(w,g,h,temp,save,step){
  },{once:true})
  $('quality').onchange=()=>{dirty=true}
  const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
+ let walking=null,streetCity=null,stepControl=null
+ const switchWalk=$('switchWalk'),pad=$('walkPad')
+ function free(active){
+  if(active&&!walking&&s.street)walking=walker(streetCity,random,s.street(s.time))
+  if(!active){walking=null;stepControl=null}
+  switchWalk.textContent=walking?'Circuit':'Libre'
+  switchWalk.setAttribute('aria-pressed',String(!!walking))
+  pad.hidden=!walking
+  dirty=true
+ }
+ switchWalk.onclick=()=>free(!walking)
+ for(const button of pad.querySelectorAll('button')){
+  button.onpointerdown=e=>{
+   e.preventDefault();button.setPointerCapture(e.pointerId)
+   stepControl=button.dataset.step;if(walking)move(stepControl,.043);dirty=true
+  }
+  button.onlostpointercapture=button.onpointercancel=()=>{stepControl=null}
+  button.onclick=e=>{if(!e.detail&&walking){move(button.dataset.step,.13);dirty=true}}
+ }
+ function move(key,dt){
+  const distance=dt*.0045
+  if(key==='rise'||key==='sink')walking.rise(distance*(key==='rise'?1:-1)*1.6)
+  else walking.move(distance*((key==='ahead')-(key==='back')),distance*((key==='right')-(key==='left')))
+ }
  function release(){
+  free(false);switchWalk.hidden=true;streetCity=null
   s.tracked=null;s.inPort=false;s.street=null;s.ahead=null;dirty=true;s.paused=false;$('rideStatus').hidden=true
  }
  function transportControl(label){
@@ -122,6 +149,7 @@ export function atlas(w,g,h,temp,save,step){
    const tour=streetTour(destination,random,s.time)
    if(!tour)return
    $('cinematic').click()
+   streetCity=destination;switchWalk.hidden=false
    s.street=tour;s.zoom=115;s.inPort=true
    transportControl('Rue · '+destination.name)
   }
@@ -139,7 +167,7 @@ export function atlas(w,g,h,temp,save,step){
  }
  $('filmAngle').addEventListener('click',()=>{if(s.street)release()},{signal:dialog.controlsAbort.signal})
  $('spin').addEventListener('click',release,{signal:dialog.controlsAbort.signal})
- canvas.addEventListener('pointerdown',release,{signal:dialog.controlsAbort.signal})
+ canvas.addEventListener('pointerdown',()=>{if(!s.street)release()},{signal:dialog.controlsAbort.signal})
  dialog.addEventListener('cancel',release,{signal:dialog.controlsAbort.signal})
  $('leaveFilm').addEventListener('click',release,{signal:dialog.controlsAbort.signal})
  function project(k){
@@ -169,7 +197,8 @@ export function atlas(w,g,h,temp,save,step){
    if(target)Object.assign(s,target)
    else release()
   }
-  if(s.street)Object.assign(s,s.street(s.time))
+  s.free=!!walking
+  if(s.street)Object.assign(s,walking?walking.view():s.street(s.time))
   if(!overlayOnly)engine.draw(s)
   if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
@@ -208,6 +237,10 @@ export function atlas(w,g,h,temp,save,step){
   // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
   const touring=s.tracked!=null||s.inPort
+  if(walking&&stepControl&&!document.hidden&&!$('showroom').open){
+   move(stepControl,min(.105,(now-last)/1000))
+   dirty=true
+  }
   const riding=touring&&!s.paused
   const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
@@ -235,6 +268,8 @@ export function atlas(w,g,h,temp,save,step){
  }
  $('stateList').replaceChildren(...peoples.map(name=>new Option(name)))
  $('stateList').onchange=society
+ const transit=$('transitPolicy')
+ transit.replaceChildren(...mobility.map((text,i)=>new Option(text,i)))
  const investment=$('investment')
  investment.replaceChildren(...policies.map((text,i)=>new Option(text,i)))
  const costs=['Développement automatique des grands ports.',
@@ -244,6 +279,25 @@ export function atlas(w,g,h,temp,save,step){
   '2 aciers par quartier supplémentaire réparé hors catastrophe.']
  function regionReport(c){
   const r=c?.region,t=g.logistics
+  const u=c?.urban
+  $('townPlan').hidden=!c?.pop||!u
+  if(u&&c.pop){
+   const job=u.job
+   $('neighbourhoods').textContent=[
+    u.size+' îlots · 3 historiques · '+u.retail.length+' commerciaux',
+    job?cityWorks[job.kind]+' · îlot '+(job.index+1)+' · '+(job.step+1)+'/4':'Aucun chantier en cours'
+   ].join('\n')
+   transit.value=String(u.policy)
+   transit.onchange=()=>{u.policy=transit.selectedIndex;save();regionReport(c)}
+   $('transitHint').textContent=[
+    'Bus dès 18 habitants, métro dans les mégapoles.',
+    '1 acier par saison dès 12 habitants.',
+    u.tracks===4?'Ligne achevée · une alimentation électrique stable est nécessaire.':'Dès 32 habitants · 2 aciers par tronçon · '+(u.tracks||0)+'/4 construits.',
+    'Les livraisons restent prioritaires en cas de bouchons.'
+   ][u.policy]
+   $('commute').textContent=u.mode+' · '+u.riders+' trajets collectifs · '+u.congestion+' % de congestion'
+   $('trafficLoad').value=u.congestion
+  }
   investment.disabled=!c?.pop
   investment.value=String(r?.policy||0)
   investment.onchange=()=>{priority(c,investment.selectedIndex);save();regionReport(c)}
@@ -260,6 +314,7 @@ export function atlas(w,g,h,temp,save,step){
   ].filter(Boolean).join('\n'):'Choisis une cité ou visite un site.'
   $('globalReport').textContent=t?[
    'Monde · G'+w.turn+' · '+t.airports+' aéroports actifs',
+   (t.riders||0)+' trajets collectifs · '+(t.queues||0)+' villes saturées',
    t.rigs+' machines · '+t.offshore+' modules en mer',
    t.flights.length+' vols et '+t.ships.length+' convois · '+t.aid+' sacs livrés',
    'Production bonus +'+t.harvest+' · pertes '+t.losses
@@ -450,6 +505,17 @@ export function atlas(w,g,h,temp,save,step){
   const oldAngle=pointers.size===2?angle():0
   const n=pointers.size,before=n===2?distance():0
   pointers.set(e.pointerId,e)
+  if(s.street){
+   tap=null
+   free(true)
+   const dx=(e.x-prev.x)/min(s.w,s.height),dy=(e.y-prev.y)/min(s.w,s.height)
+   if(n===2&&before>1){
+    walking.move(-dy*.009,-dx*.009)
+    walking.rise((distance()-before)*.000013)
+   }else walking.look(-dx*3.1,dy*2.7)
+   dirty=true
+   return
+  }
   if(n===2&&before>1){
    zoom(distance()/before)
    if(engine.spatial&&s.zoom>3)s.bearing+=angle()-oldAngle
@@ -483,9 +549,18 @@ export function atlas(w,g,h,temp,save,step){
   if($('inspector').hidden||innerWidth<=850)focus(k)
   details(true);panel()
  }
- canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))}
+ canvas.onwheel=e=>{
+  e.preventDefault()
+  if(s.street){free(true);walking.rise(-e.deltaY*.000008);dirty=true}
+  else zoom(Math.exp(-e.deltaY*.0016))
+ }
  canvas.ondblclick=()=>!s.lighting&&focus(chosen,s.zoom>6?1:18)
  canvas.onkeydown=e=>{
+  if(s.street){
+   const key={ArrowUp:'ahead',ArrowDown:'back',ArrowRight:'right',ArrowLeft:'left','+':'rise','-':'sink'}[e.key]
+   if(key){e.preventDefault();free(true);move(key,.077);dirty=true}
+   return
+  }
   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.5:1/1.5)
   if(e.key.startsWith('Arrow')){
    e.preventDefault()

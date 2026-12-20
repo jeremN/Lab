@@ -1,6 +1,28 @@
-# Émergence 12.0 · Millénaires
+# Émergence 14.0 · Promenades
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Voir la ville depuis la rue
+
+Sur la graine 247, avance de **100 saisons**, sélectionne **Aube 3** puis ouvre **Détails → Réseaux → Rue**. L’entrée en mode cinéma suspend la simulation. La commande en haut de l’écran permet de relancer ou de mettre en pause le circuit. **Sortir** rétablit le cadrage d’origine.
+
+| Geste en vue rue | Résultat |
+| --- | --- |
+| Glisser d’un doigt ou cliquer sur **Libre** | Quitter le circuit et orienter la caméra |
+| Glisser à deux doigts | Avancer, reculer ou se décaler |
+| Pincer ou utiliser la molette | Monter ou descendre |
+| Maintenir une flèche du pavé | Se déplacer dans la direction choisie |
+| Toucher **Circuit** | Reprendre la promenade guidée |
+
+Avec le clavier, sélectionne la carte pour utiliser les flèches et les touches + et −. En bas, le sélecteur d’éclairage et l’Atelier restent disponibles. La caméra libre reste autour de la cité. Près du sol, elle évite le cœur des îlots via des emprises approximatives. Il est possible de traverser du petit mobilier et des arbres. Les bâtiments ne possèdent pas d’intérieurs visitables.
+
+### Architecture et rendu
+
+Les 212 variantes des huit familles ont été reconstruites avec des niveaux de 3 à 4 m environ. Les volumes comportent des halls vitrés, des entrées en retrait, des linteaux, des trumeaux, des terrasses soutenues et des locaux techniques. Les maisons ont deux étages habitables et une toiture à deux pans. Les emprises historiques et les commerces suivent le plan urbain. Les variantes sont assemblées à la demande à partir de composants Blender, avec trois niveaux de détail.
+
+Les arbres des rues utilisent des branchages, des feuilles découpées et un mouvement de vent. Les textures du sol, les vitrages, les joints de pierre et les marquages réagissent à l’éclairage. Les ombres sont recentrées à l’échelle de la rue. Cinq installations peuvent charger des surfaces plus détaillées au format GLB et KTX2 dans le Lab. L’autonome conserve les géométries et matériaux embarqués et fonctionne sans téléchargement.
+
+Pour valider la fermeture des composants et les jonctions de structure, lancer `node --test tests/boulevards.test.mjs tests/promenade.test.mjs tests/arbres-rue.test.mjs` à la racine du dépôt. Les règles de transport et de croissance sont détaillées dans la section **Voir grandir une cité**.
 
 ## Des siècles aux rues
 
@@ -238,3 +260,16 @@ Dans la vue orbitale, ouvre **⏩** pour faire avancer le monde de 500 ou 1 000 
 - **Copie locale** conserve un point de reprise séparé de la sauvegarde automatique, dans IndexedDB, avec compression si le navigateur le permet. Pour transférer une partie ou la garder après un effacement du navigateur, utilise **Exporter**.
 
 Les cycles et les cours sont des mécanismes de jeu simplifiés. Le journal des événements conserve les 180 dernières entrées. Les relevés démographiques et économiques disposent de leur propre historique.
+
+## Émergence 14.0 · Voir grandir une cité
+
+Après la première saison, choisis une cité puis ouvre **Détails → Territoires → Mobilité locale**. Le rapport donne le nombre d’îlots, la progression du chantier sur quatre saisons, les trajets collectifs et la congestion. Les décisions prennent effet à la saison suivante.
+
+- **Équilibre** maintient une desserte en bus dès 18 habitants et ajoute le métro dans les mégapoles.
+- **Bus renforcés** augmente la capacité dès 12 habitants pour 1 acier par saison.
+- **Tramway** construit quatre tronçons de 2 aciers à partir de 32 habitants. Une fois la voie terminée, les rames circulent si le bilan électrique reste positif ou nul.
+- **Fret prioritaire** réserve les quais de livraison. Les encombrements locaux réduisent autrement la capacité des convois de vivres et de l’aide maritime et aérienne.
+
+L’orientation initiale dépend du relief, de la direction des liaisons et du littoral. La cité étend sa trame courbe par parcelles adjacentes, conserve les trois îlots historiques et adapte ses périphéries à la population et aux logements disponibles. Les chantiers d’extension, de démolition, de rénovation et de reconversion commerciale se succèdent. La prospérité varie entre les parcelles. Les commerces alimentent les finances locales en fonction de l’accessibilité.
+
+Les volumes de circulation sont calculés par cité et par saison. Les véhicules visibles suivent des circuits représentatifs du trafic, avec ralentissement et arrêts. Le métro est comptabilisé sans modélisation souterraine.

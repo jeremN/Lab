@@ -65,7 +65,7 @@ export function streetTour(c,random,time){
   return {lon:lon+(x*u-y*v)/cos(lat),lat:lat+x*v+y*u}
  }
  return t=>{
-  const d=.002+(t-time)*.00265
+  const d=.0035+(t-time)*.00265
   return {...position(d),ahead:position(d+.0028)}
  }
 }
@@ -83,4 +83,16 @@ export function grade(heights){
   }
   return {deck,tunnel:h-deck>.00118,viaduct:deck-h>.00097}
  })
+}
+
+// Two stops per lap. Compress the same arc-length parameter for every
+// participant so following traffic queues behind a stopped bus.
+export function trafficDistance(time,length,offset,direction,congestion=0,transit=false){
+ const speed=.0042*(1-congestion*.007)
+ const turns=(time*speed*direction/length+offset)*2
+ const lap=Math.floor(turns),phase=turns-lap
+ const dwell=transit?.075:0
+ const t=Math.max(0,(phase-dwell)/(1-dwell))
+ const braking=transit?1:.18+.007*congestion
+ return (lap+t-braking*sin(2*PI*t)/(2*PI))*length*.5
 }

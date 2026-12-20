@@ -1,3 +1,4 @@
+import {cells,prepareAttack,receive} from './archipelago.js'
 import {free,pay,plans,connected,total,has,deliver,sector,capacity,load,coord} from './drift.js'
 
 export const factions=['Guilde du sel','Gardiens du Nord','Flotte des brisants']
@@ -14,10 +15,14 @@ export const laws=[
  ['Archives ouvertes','Explore trois épaves différentes. Chaque plongée rapporte 3 savoirs supplémentaires.']
 ]
 export function init(g){
- g.ocean??={law:null,ending:null,rep:[0,0,0],treaty:[false,false,false],ports:Array.from({length:36},(_,id)=>{
+ g.ocean??={law:null,ending:null,rep:[0,0,0],treaty:[false,false,false],ports:Array.from({length:cells},(_,id)=>{
   const seed=sector(g,id).seed
   return {owner:seed%3,threat:1+seed%3,wreck:1+seed%2,visits:0,safe:false}
  }),ships:[],next:1,trade:0,depths:0,raid:0,refugees:0}
+ if(g.ocean.ports.length===36)for(let id=36;id<cells;id++){
+  const seed=sector(g,id).seed
+  g.ocean.ports.push({owner:seed%3,threat:1+seed%3,wreck:1+seed%2,visits:0,safe:false})
+ }
  for(const r of g.sea.crew){
   r.family??=Math.floor((r.id-1)/4)+1
   r.wound??=0
@@ -27,8 +32,8 @@ export function check(o,int){
  const three=n=>int(n)&&n<3
  return o&&[o.law,o.ending].every(n=>n===null||three(n))&&[o.next,o.trade,o.depths,o.raid,o.refugees].every(int)&&
  [o.rep,o.treaty].every(a=>Array.isArray(a)&&a.length===3)&&o.rep.every(int)&&o.treaty.every(x=>typeof x==='boolean')&&
- Array.isArray(o.ports)&&o.ports.length===36&&o.ports.every(p=>p&&three(p.owner)&&[p.threat,p.wreck,p.visits].every(int)&&typeof p.safe==='boolean')&&
- Array.isArray(o.ships)&&o.ships.length<=8&&o.ships.every(v=>v&&three(v.kind)&&int(v.id)&&int(v.left)&&v.left<=8&&int(v.dest)&&v.dest<36&&typeof v.repeat==='boolean')
+ Array.isArray(o.ports)&&[36,cells].includes(o.ports.length)&&o.ports.every(p=>p&&three(p.owner)&&[p.threat,p.wreck,p.visits].every(int)&&typeof p.safe==='boolean')&&
+ Array.isArray(o.ships)&&o.ships.length<=8&&o.ships.every(v=>v&&three(v.kind)&&int(v.id)&&int(v.left)&&v.left<=16&&(v.duration===undefined||int(v.duration)&&v.duration>=v.left&&v.duration<=16)&&int(v.dest)&&v.dest<o.ports.length&&typeof v.repeat==='boolean')
 }
 export const yard=(g,i)=>has(g,['dock','harbour','salvage'][i])
 export function order(g,kind){
@@ -45,7 +50,8 @@ export function dispatch(g,v,id){
  if(!free(g)&&g.sea.fuel<cost+(g.sea.target===null?0:2))return false
  const a=coord(g.sea.id),b=coord(id)
  if(!free(g))g.sea.fuel-=cost
- v.dest=id;v.left=2+Math.floor((Math.abs(a.charCodeAt(0)-b.charCodeAt(0))+Math.abs(+a[1]-b[1]))/2)
+ v.dest=id;v.left=2+Math.floor((Math.abs(a.charCodeAt(0)-b.charCodeAt(0))+Math.abs(Number(a.slice(1))-Number(b.slice(1))))/2)
+ v.duration=v.left
  return true
 }
 export function pact(g,i){
@@ -134,7 +140,9 @@ export function oceanTick(g,notes){
   }else if(v.kind===0){
    const convoy=o.ships.some(q=>q.kind===1&&(q.left?q.dest===v.dest:true))
    const safe=convoy||p.safe||o.treaty[p.owner]
-   const n=deliver(g,p.owner, safe?6:Math.max(1,4-p.threat))
+   const colony=g.world.colonies.find(c=>c.id===v.dest)
+   const capacity=safe?6:Math.max(1,4-p.threat)
+   const n=colony?receive(g,colony,capacity):deliver(g,p.owner,capacity)
    o.trade+=n;notes.push('Convoi '+coord(v.dest)+' · +'+n+' en cale')
   }
   o.rep[p.owner]++
@@ -145,12 +153,11 @@ export function oceanTick(g,notes){
   if(guard||here.safe||o.treaty[here.owner]){
    notes.push('Abordage repoussé');here.safe=true;here.threat=0
   }else{
-   const q=connected(g).at(-1)
-   q.fire=1;q.damage=Math.min(10,q.damage+3)
-   notes.push('Abordage sur le ponton nº '+q.id)
+   prepareAttack(g)
+   notes.push('Les vedettes attaquent · ouvrir Haute mer')
   }
  }
- if(s.contact==='pirate'&&!o.raid&&g.miles%12===2&&!here.safe){o.raid=2;notes.push('Abordage dans deux relèves')}
+ if(s.contact==='pirate'&&!o.raid&&g.miles%12>=2&&g.miles%12<=4&&!here.safe){o.raid=2;notes.push('Abordage dans deux relèves')}
  if(o.law===0&&g.people>o.refugees)g.morale=Math.min(100,g.morale+3)
  o.refugees=g.people
  if(!g.end&&o.ending===null&&[g.people>=60&&o.treaty.filter(Boolean).length>=2,o.ports.filter(p=>p.safe).length>=3,o.depths>=3][o.law]){

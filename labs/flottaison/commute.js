@@ -44,8 +44,9 @@ export function journeys(g,connections){
 // skirt the building along the outer rim, rather than passing through it.
 export function walk(r,time,objects,point){
  const n=r.route.length,cycle=n*2-1
- const phase=(time*.28+r.id*.723)%(2*cycle)
- const step=Math.min(cycle-1e-6,phase>cycle?2*cycle-phase:phase)
+ const phase=(time*.28+r.id*.723)%(2*cycle+.65)
+ const step=Math.min(cycle-1e-6,phase>cycle+.65?2*cycle+.65-phase:phase)
+ r.working=phase>=cycle&&phase<=cycle+.65
  const k=Math.floor(step),v=step-k,i=k>>1
  const {e,back,to}=r.route[i]
  if(k%2===0){

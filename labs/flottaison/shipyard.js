@@ -17,13 +17,41 @@ function workshop(T){
   const coat=hex===null?new T.Color(-1,-1,-1):new T.Color(hex)
   material.onBeforeCompile=shader=>{
    shader.uniforms.coat={value:coat}
-   shader.vertexShader='attribute float role; uniform vec3 coat; varying float lit; varying float steel;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+   shader.vertexShader='attribute float role; uniform vec3 coat; varying float lit; varying float steel; varying vec3 panelPosition; varying vec3 panelNormal; varying float enamel;\n'+shader.vertexShader.replace('#include <color_vertex>',`
     #include <color_vertex>
+    panelPosition=position;
+    panelNormal=abs(normal);
+    enamel=step(${paintStart}.0,role);
     lit=step(11.5,role)*(1.-step(14.5,role));
     steel=1.-step(1.5,role)+1.-step(.25,abs(role-16.));
     if(role>=${paintStart}.0 && coat.r>=0.)vColor.rgb=coat;
    `)
-   shader.fragmentShader='varying float lit; varying float steel;\n'+shader.fragmentShader
+   shader.fragmentShader=`
+    varying float lit,steel,enamel;
+    varying vec3 panelPosition,panelNormal;
+    float grit(vec2 p){
+     vec3 k=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+     k+=dot(k,k.yzx+33.33);
+     return fract((k.x+k.y)*k.z);
+    }
+    `+shader.fragmentShader
+    .replace('#include <color_fragment>',`
+     #include <color_fragment>
+     // Local plate coordinates stay locked to the moving rig. Filter out
+     // small corrosion marks at distance to keep the horizon stable.
+     vec2 uv=panelNormal.y>.65?panelPosition.xz:
+             (panelNormal.x>.65?panelPosition.zy:panelPosition.xy);
+     vec2 panel=uv*vec2(2.4,3.8);
+     vec2 cell=floor(panel);
+     float mask=max(steel,enamel);
+     float nearDetail=1.-smoothstep(.04,.21,length(fwidth(panel)));
+     float seam=1.-smoothstep(.01,.038,abs(fract(panel.y)-.5));
+     float spot=grit(floor(uv*vec2(44.,24.)));
+     float decay=grit(cell)*.08+.31*seam;
+     float rust=smoothstep(.72,.96,decay+.58*spot+.33*grit(floor(uv*8.)));
+     diffuseColor.rgb*=1.-mask*(.112*grit(cell)+nearDetail*decay);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.076,.027),rust*nearDetail*mask*.73);
+    `)
     .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor-=steel*.26;
@@ -53,6 +81,28 @@ export function paintBuilding(object,hex){
  return object
 }
 
+export function geometryFromCatalog(T,points,faces,colors){
+ const position=new Float32Array(faces.length/4*9),color=new Float32Array(position.length)
+ const role=new Uint8Array(position.length/3)
+ let cursor=0
+ for(let i=0;i<faces.length;i+=4){
+  const slot=faces[i+3]
+  for(let j=0;j<3;j++){
+   const v=faces[i+j]*3
+   for(let k=0;k<3;k++)position[cursor+k]=points[v+k]/1000
+   colors[slot].toArray(color,cursor)
+   role[cursor/3]=slot
+   cursor+=3
+  }
+ }
+ const shape=new T.BufferGeometry()
+ shape.setAttribute('position',new T.BufferAttribute(position,3))
+ shape.setAttribute('color',new T.BufferAttribute(color,3))
+ shape.setAttribute('role',new T.BufferAttribute(role,1))
+ shape.computeVertexNormals()
+ return shape
+}
+
 // One vertex-coloured mesh per rigid assembly. Lamp glass stays luminous at night
 // without spawning a point light for each porthole.
 export function buildings(T){
@@ -64,24 +114,7 @@ export function buildings(T){
   group.name=id
   const elements={}
   for(const [key,[parent,pivot,points,faces]] of Object.entries(parts)){
-   const position=new Float32Array(faces.length/4*9),color=new Float32Array(position.length)
-   const role=new Uint8Array(position.length/3)
-   let cursor=0
-   for(let i=0;i<faces.length;i+=4){
-    const slot=faces[i+3]
-    for(let j=0;j<3;j++){
-     const v=faces[i+j]*3
-     for(let k=0;k<3;k++)position[cursor+k]=points[v+k]/1000
-     colors[slot].toArray(color,cursor)
-     role[cursor/3]=slot
-     cursor+=3
-    }
-   }
-   const shape=new T.BufferGeometry()
-   shape.setAttribute('position',new T.BufferAttribute(position,3))
-   shape.setAttribute('color',new T.BufferAttribute(color,3))
-   shape.setAttribute('role',new T.BufferAttribute(role,1))
-   shape.computeVertexNormals()
+   const shape=geometryFromCatalog(T,points,faces,colors)
    const mesh=elements[key]=new T.Mesh(shape,material)
    mesh.position.fromArray(pivot).multiplyScalar(.001)
    mesh.name=key
@@ -148,6 +181,11 @@ export function animateBuilding(object,time){
    part.scale.setScalar(Math.min(1,phase*9,(1-phase)*9))
    break
   }
+  case 'flywheel':part.rotation.z=time*3.94;break
+  case 'turret':
+   part.rotation.y=Math.sin(time*.49)*1.13-.67
+   part.children[0].rotation.z=.11+.092*Math.cos(time*.73)
+   break
   case 'rotor':part.rotation.z=time*1.63;break
   case 'intake':part.rotation.z=-time*2.7;break
   case 'turbine':part.rotation.z=time*3;break

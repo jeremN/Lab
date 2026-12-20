@@ -1,3 +1,4 @@
+import {cells,prepare,validWorld,archipelagoTick,edgeBit,climate} from './archipelago.js'
 import {init,check,infrastructure,oceanTick} from './horizon.js'
 export const zones=[
  ['Cimetière des cargos','Métal dans les épaves',1,1],
@@ -17,6 +18,8 @@ export const plans={
  harbour:['Port militaire',4,3,'Permet la construction et le départ des escorteurs.'],
  salvage:['Station de plongée',3,2,'Permet de construire un bathyscaphe pour explorer les épaves.'],
  foundry:['Fonderie',3,2,'Avec une éolienne, convertit 2 bois en 1 métal par relève.'],
+ boiler:['Chaufferie',3,2,'Diffuse la chaleur le long des canalisations. Consomme 1 carburant par relève froide.'],
+ battery:['Batterie côtière',4,3,'Ajoute un tir par relève en bataille. Surélevée, double ses dégâts.'],
  beacon:['Phare',0,0,'Le cœur de la cité. Produit un point de savoir par relève.'],
  dock:['Quai',3,2,'Une navette de collecte autonome supplémentaire.'],
  home:['Maisons',3,1,'Douze places pour les naufragés.'],
@@ -69,10 +72,11 @@ export const sailors=g=>Math.max(0,Math.floor((g.people-g.sick)/6))
 export const fleet=g=>connected(g).filter(p=>p.type==='dock'&&p.task!==5).slice(0,g.jobs[0])
 export const need=g=>Math.max(1,Math.ceil(g.people/18)-Number(has(g,'kitchen'))-Number(g.policy===1))
 export function weather(g){
- const hurricane=sector(g).cyclone&&g.miles%12>=4&&g.miles%12<9
+ const front=climate(g)
+ const hurricane=(sector(g).cyclone||front.front===2&&g.sea.id>=72&&g.sea.id<108)&&g.miles%12>=4&&g.miles%12<9
  const surge=hurricane||g.turn%11===9||zone(g)===4&&g.turn%3===1
  const swell=hurricane?6:Math.min(6,[1,2,1,3,2,4,1,2,3,5,2][g.turn%11]+Number(zone(g)===4))
- return {hurricane,surge,swell,fog:zone(g)===3||g.turn%7===4,night:g.turn%6>=4}
+ return {...front,hurricane,surge,swell,fog:front.front===3||zone(g)===3||g.turn%7===4,night:g.turn%6>=4}
 }
 export function stress(g,e){
  const a=pier(g,e.a),b=pier(g,e.b),w=weather(g)
@@ -80,7 +84,7 @@ export function stress(g,e){
  const shock=Math.min(1,(w.swell/6)**2*(.18+.4*Math.abs(load(a)/capacity(g,a)-load(b)/capacity(g,b))+.06*(a.damage+b.damage))+(w.surge?.34:0))
  return Math.max(0,Math.round((shock*.4+1.25*Math.max(0,span(a,b)-1)+w.swell+(w.surge?2:0)+mismatch*.36+(a.damage+b.damage)*.2)*10)/10)
 }
-export const strength=(g,e)=>8+Number(g.tech.includes('rope'))*2+(pier(g,e.a).reinforced?1:0)+(pier(g,e.b).reinforced?1:0)
+export const strength=(g,e)=>8+(e.welded?5:0)+Number(g.tech.includes('rope'))*2+(pier(g,e.a).reinforced?1:0)+(pier(g,e.b).reinforced?1:0)
 export const span=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function anchors(g,x,z){
  if(![x,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=6)||g.docks.length>=81)return []
@@ -143,6 +147,7 @@ export function build(g,type,x,z,shape=0,open=g.openWater){
  return p
 }
 export function demolish(g,p){
+ if(g.links.some(e=>e.welded&&!e.broken&&(e.a===p?.id||e.b===p?.id)))return false
  if(g.sea.mission||!p||p.away||p.id===1||!g.docks.includes(p))return false
  const docks=g.docks.filter(d=>d!==p),links=g.links.filter(e=>e.a!==p.id&&e.b!==p.id)
  const keep=connected({...g,docks,links:links.map(e=>({...e,broken:false}))})
@@ -176,10 +181,10 @@ export function repair(g,p){
 export const obstacle=g=>(Math.floor(g.miles/12)*5+1)%3
 export function course(g){
  const engine=canSteer(g)
- const step=engine?cap(g.speed,1,3):2
+ const step=g.world?.anchored||g.world?.skirmish?0:engine?cap(g.speed,1,3):2
  const region=zone(g),current=zones[region][3]
- const lane=cap(g.lane+(engine&&g.steer?g.steer:(g.miles%12===0?current:0)),0,2)
- const hit=g.miles%12<8&&impact(g,lane,step)?.id||0
+ const lane=!step?g.lane:cap(g.lane+(engine&&g.steer?g.steer:(g.miles%12===0?current:0)),0,2)
+ const hit=step&&g.miles%12<8&&impact(g,lane,step)?.id||0
  return {step,lane,hit}
 }
 function record(g,text){g.logs=[text,...g.logs].slice(0,8)}
@@ -233,7 +238,9 @@ export function advance(g){
  }
  voyageTick(g,w,notes)
  infrastructure(g,w,notes)
+ const engaged=!!g.world.skirmish
  oceanTick(g,notes)
+ archipelagoTick(g,w,notes,engaged)
  if(!free(g)){
   const missing=take(g,2,need(g))
   quarters(g,missing,notes)
@@ -265,12 +272,13 @@ export function valid(g){
  if(pier(g,1)?.type!=='beacon'||new Set(g.docks.map(p=>p.id)).size!==g.docks.length||new Set(g.docks.map(p=>p.x+','+p.z)).size!==g.docks.length)return false
  if(g.people>3000||g.sea!==undefined&&!validVoyage(g,int))return false
  if(g.openWater!==undefined&&typeof g.openWater!=='boolean')return false
+ if(!validWorld(g,int))return false
  if(g.ocean!==undefined&&!check(g.ocean,int))return false
  if(g.docks.some(p=>![0,1,2].includes(p.shape??0)||![0,1,2].includes(p.level??0)||!int(p.flood??0)||(p.flood||0)>4))return false
  if(!Array.isArray(g.links)||g.links.length>486)return false
  return g.links.every(e=>{
   const a=e&&pier(g,e.a),b=e&&pier(g,e.b)
-  return a&&b&&span(a,b)>=.9999&&span(a,b)<=2.45&&(e.broken||a.flood!==4&&b.flood!==4)&&typeof e.broken==='boolean'&&Number.isFinite(e.stress)
+  return a&&b&&(e.welded===undefined||typeof e.welded==='boolean'&&(!e.welded||edgeBit(a,b)))&&span(a,b)>=.9999&&span(a,b)<=2.45&&(e.broken||a.flood!==4&&b.flood!==4)&&typeof e.broken==='boolean'&&Number.isFinite(e.stress)
  })
 }
 
@@ -299,15 +307,15 @@ export function sector(g,id=g.sea?.id??Math.floor(g.miles/12)%36){
  const contact=['trade','rescue','city','pirate','ally','trade'][(id+(band?seed%5:0))%6]
  return {region,seed:(seed^Math.imul(19371,id))>>>0,contact,cyclone:region===4||band>0&&(seed+id)%11===0}
 }
-export const destination=g=>g.sea.target??(g.sea.id+1)%36
+export const destination=g=>g.sea.target??(g.sea.id+1)%cells
 export const canSteer=g=>has(g,'engine')&&(free(g)||g.sea.fuel>(g.sea.target===null?0:2))
 export function plot(g,id){
  const s=g.sea
- if(!Number.isInteger(id)||id<0||id>=36||id===s.id)return false
+ if(!Number.isInteger(id)||id<0||id>=cells||id===s.id||g.world.skirmish)return false
  if(free(g)){g.miles=id*12;enter(g,id,[]);return true}
  const from=coord(s.id),to=coord(id)
- if(id===(s.id+1)%36){s.target=null;return true}
- if(!has(g,'engine')||s.fuel<2||Math.abs(from.charCodeAt(0)-to.charCodeAt(0))+Math.abs(+from[1]-to[1])!==1)return false
+ if(id===(s.id+1)%cells){s.target=null;return true}
+ if(!has(g,'engine')||s.fuel<2||Math.abs(from.charCodeAt(0)-to.charCodeAt(0))+Math.abs(+from.slice(1)-Number(to.slice(1)))!==1)return false
  s.target=id
  return true
 }
@@ -315,7 +323,7 @@ function enter(g,id,notes){
  const s=g.sea
  if(s.target!==null&&!free(g)){
   if(has(g,'engine')&&s.fuel>=2)s.fuel-=2
-  else{id=(s.id+1)%36;notes.push('Moteur hors réseau · dérive')}
+  else{id=(s.id+1)%cells;notes.push('Moteur hors réseau · dérive')}
  }
  g.ocean.raid=0
  s.target=null;s.id=id
@@ -341,6 +349,7 @@ export function upgrade(g,seed){
  }
  census(g)
  init(g)
+ prepare(g)
  return g
 }
 function census(g){
@@ -398,6 +407,7 @@ function without(g,p){
  return {...g,docks:g.docks.filter(q=>q!==p),links:g.links.filter(e=>e.a!==p.id&&e.b!==p.id)}
 }
 export function canRemove(g,p){
+ if(g.links.some(e=>e.welded&&!e.broken&&(e.a===p.id||e.b===p.id)))return false
  const rest=without(g,p)
  return connected(rest).length===connected(g).length-1&&
   connected({...rest,links:rest.links.map(e=>({...e,broken:false}))}).length===rest.docks.length
@@ -515,7 +525,7 @@ export function negotiate(g,choice){
 }
 function voyageTick(g,w,notes){
  const s=g.sea,n=network(g)
- if(canSteer(g)&&(g.speed!==2||g.steer)&&!free(g)&&s.fuel>(s.target===null?0:2))n.fuel--
+ if(!g.world.anchored&&!g.world.skirmish&&canSteer(g)&&(g.speed!==2||g.steer)&&!free(g)&&s.fuel>(s.target===null?0:2))n.fuel--
  take(g,0,total(g,0)-n.wood);s.fuel=n.fuel;s.water=n.water
  if(n.food)notes.push('Serres +'+deliver(g,2,n.food))
  if(s.mission&&!--s.mission.left){recall(g);notes.push('Expédition de retour')}
@@ -549,8 +559,8 @@ function chapter(g,notes){
  }
 }
 function validVoyage(g,int){
- const s=g.sea,cell=n=>int(n)&&n<36
- if(!s||!cell(s.id)||!(s.target===null||cell(s.target))||!Array.isArray(s.seen)||s.seen.length>36||!s.seen.every(cell))return false
+ const s=g.sea,cell=n=>int(n)&&n<cells
+ if(!s||!cell(s.id)||!(s.target===null||cell(s.target))||!Array.isArray(s.seen)||s.seen.length>cells||!s.seen.every(cell))return false
  if(![s.seed,s.water,s.fuel,s.trust,s.mergers,s.chapter,s.trips].every(int)||s.chapter>=story.length||s.contact!==null&&!Object.hasOwn(signals,s.contact))return false
  if(!Array.isArray(s.crew)||s.crew.length!==g.people||!s.crew.every((r,i)=>r&&r.id===i+1&&int(r.family??0)&&int(r.wound??0)&&[r.thirst,r.hunger,r.fatigue].every(n=>int(n)&&n<=10)))return false
  const m=s.mission

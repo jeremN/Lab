@@ -17,8 +17,8 @@ export const ocean=`
    slope+=ripple*.29*local;
   }
   vec3 surface=normalize(radial+(east*slope.x+north*slope.y)*(1.+storm));
-  float fresnel=labFresnel(surface,eye);
-  vec3 ray=reflect(-eye,surface);
+  float fresnel=labFresnel(surface,sight);
+  vec3 ray=reflect(-sight,surface);
   float sparkle=max(0.,dot(ray,lightDir));
   vec3 sky=mix(vec3(.86,.64,.41),vec3(.24,.56,.82),smoothstep(.0,.44,sun));
   float shoal=smoothstep(-.19,-.01,h);

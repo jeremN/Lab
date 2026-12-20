@@ -1,6 +1,7 @@
 // Local radial distance to the deck edge, shared by boarding and the foam field.
-export function hullEdge(shape,x,z){
+export function hullEdge(shape,x,z,weldMask=0){
  const u=Math.abs(x),v=Math.abs(z)
+ if(weldMask)return 2.325/Math.max(u,v,1e-8)
  if(shape===1)return Math.min(2.06/(u||1e-8),1.69/(v||1e-8))
  if(shape===2)return 2.04*Math.sqrt(.75)/Math.max(u,.5*u+Math.sqrt(.75)*v,1e-8)
  return 1.91
@@ -79,8 +80,61 @@ export function shipyard(T){
   if(shape===1)box(0,y,0,4.12+2*extra,h,3.38+2*extra,c)
   else tube(0,y,0,(shape===2?2.04:1.9)+extra,h,c,1,shape===2?6:12)
  }
- function band(shape=0){
-  rim(shape,0,.145,0xffac38,.078)
+ const bands=new Map(),docks=new Map()
+ // Side-local coordinates. Depth goes from the building to the seam,
+ // across always follows the kerb.
+ function strip(k,depth,across,y,len,width,height,c){
+  const sign=k<2?1:-1
+  if(k%2)box(-sign*across,y,sign*depth,width,height,len,c)
+  else box(sign*depth,y,sign*across,len,height,width,c)
+ }
+ function band(shape=0,weldMask=0){
+  const key=shape*16+weldMask
+  if(!bands.has(key)){
+   if(!weldMask)rim(shape,0,.145,0xffac38,.078)
+   else for(let k=0;k<4;k++)if(!(weldMask&(1<<k)))strip(k,2.32,0,0,.045,4.62,.145,0xffac38)
+   bands.set(key,finish())
+  }
+  return bands.get(key).clone()
+ }
+ function weldedHull(shape,weldMask){
+  const paint=[teal,0x96402c,0x37729c][shape]
+  // All married caissons have a 4.65 square apron. No raised rim or
+  // railing on a shared edge. The deck underneath fills the plank seams.
+  box(0,-.55,0,4.65,1.05,4.65,iron)
+  box(0,-.122,0,4.65,.17,4.65,wood)
+  for(let j=0;j<20;j++){
+   const h=(j-9.5)*.2325,c=[oak,0xc58249,0xad6a3b][(j+shape)%3]
+   if(shape===1)box(h,-.038,0,.226,.09,4.65,c)
+   else box(0,-.038,h,4.65,.09,.226,c)
+  }
+  // A low promenade joins the streets around the occupied building plot.
+  tube(0,.014,0,1.66,.018,trim,1,24)
+  tube(0,.021,0,1.61,.025,0x596568,1,24)
+  tube(0,.026,0,1.21,.03,paint,1,24)
+  tube(0,.035,0,1.15,.027,wood,1,24)
+  for(let k=0;k<4;k++){
+   if(weldMask&(1<<k)){
+    // Twin flush kerbs and dashed centre line meet the opposite half.
+    strip(k,1.8125,0,.018,1.025,1.15,.044,0x47545a)
+    for(const side of [-1,1]){
+     strip(k,1.8125,.582*side,.033,1.025,.084,.058,trim)
+     strip(k,1.8125,.71*side,.014,1.025,.157,.029,paint)
+    }
+    for(let i=0;i<3;i++)strip(k,1.465+i*.34,0,.045,.176,.047,.012,0xf6c868)
+    continue
+   }
+   strip(k,2.32,0,-.28,.04,4.61,.12,paint)
+   strip(k,2.32,0,-.41,.039,4.61,.042,trim)
+   for(const side of [-1,1]){
+    strip(k,2.28,1.36*side,.225,.043,1.36,.046,iron)
+    for(const d of [.68,1.36,2.04]){
+     strip(k,2.28,d*side,.047,.068,.07,.45,wood)
+     strip(k,2.28,d*side,.29,.09,.09,.06,d===2.04?lamp:trim)
+     strip(k,2.33,d*side,-.41,.13,.177,.65,iron)
+    }
+   }
+  }
   return finish()
  }
  function customHull(shape){
@@ -109,7 +163,17 @@ export function shipyard(T){
   }
   return finish()
  }
- function dock(i,shape=0){
+ function dock(i,shape=0,weldMask=0){
+  if(i!==null)return singleDock(i,shape)
+  const key=shape*16+weldMask
+  if(!docks.has(key)){
+   const deck=weldMask?weldedHull(shape,weldMask):singleDock(null,shape)
+   Object.assign(deck.userData,{shape,weldMask})
+   docks.set(key,deck)
+  }
+  return docks.get(key).clone()
+ }
+ function singleDock(i,shape){
   if(i===null&&shape){
    const deck=customHull(shape)
    deck.userData.shape=shape
@@ -229,17 +293,18 @@ export function shipyard(T){
   return finish()
  }
  const direction=new V(),span=new V(),pitchAxis=new V(0,0,1),inverse=new T.Quaternion(),flat=new T.Quaternion()
- function hinge(out,deck,side){
+ function hinge(out,deck,side,street){
   inverse.copy(deck.quaternion).invert()
   out.copy(direction).multiplyScalar(side).applyQuaternion(inverse)
   out.y=0;out.normalize()
-  const radius=hullEdge(deck.userData.shape,out.x,out.z)
+  const radius=street?1.64:hullEdge(deck.userData.shape,out.x,out.z,deck.userData.weldMask)
   out.multiplyScalar(radius-.21);out.y=.035
   out.applyMatrix4(deck.matrixWorld)
  }
  function placeBridge(node,a,b,start,end,tension=0,danger=false){
   direction.subVectors(b.position,a.position);direction.y=0;direction.normalize()
-  hinge(start,a,1);hinge(end,b,-1)
+  hinge(start,a,1,!node);hinge(end,b,-1,!node)
+  if(!node)return 0
   node.position.lerpVectors(start,end,.5)
   span.subVectors(end,start)
   const length=node.scale.x=span.length()

@@ -1,4 +1,4 @@
-# Bibliothèque commune du Lab · 2.0
+# Bibliothèque commune du Lab · 3.0
 
 Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instance de Three.js ne sont nécessaires.
 
@@ -43,7 +43,41 @@ Pour exporter une scène Blender de ces deux jeux, lancer la commande suivante a
 blender -b ville.blend --python-exit-code 1 -P models/shared/export_glb.py -- /tmp/catalogues
 ```
 
-Le script écrit `ville-high.glb.gz` et `ville-low.glb.gz`. Décompresser avec gzip avant de charger le fichier GLB. Les deux versions gardent les pivots et la hiérarchie. La version allégée simplifie les maillages à partir de 96 faces avec un ratio cible de 45 %. Cet export de maquettes statiques est destiné aux scènes à palette. Il remplace les UV et les matériaux en mémoire par des projections par face et un atlas de couleur, rugosité et métal. Les graphes complexes, l’émission des fenêtres et les animations du jeu ne sont pas inclus. Le fichier Blender source reste intact. Les jeux chargent directement leurs catalogues JS, indépendamment de cet export.
+Le script écrit `ville-high.glb.gz` et `ville-low.glb.gz`. Décompresser avec gzip avant de charger le fichier GLB. Les deux versions gardent les pivots et la hiérarchie. La version allégée simplifie les maillages à partir de 96 faces avec un ratio cible de 45 %. Cet export de maquettes statiques est destiné aux scènes à palette. Il remplace les UV et les matériaux en mémoire par des projections par face et un atlas de couleur, rugosité et métal. Les graphes complexes, l’émission des fenêtres et les animations du jeu ne sont pas inclus. Le fichier Blender source reste intact. Les catalogues JS restent les modèles de base. Les pièces détaillées utilisent l’export individuel décrit ci-dessous.
+
+## Chargement des maillages à proximité
+
+`stream.js` remplace à la demande la géométrie et le matériau d’un mesh ou d’un lot instancié, sans toucher à ses pivots et transformations. Les fichiers se trouvent dans `labs/shared/assets`. Les distances peuvent être calculées à partir de la taille du champ pour une caméra orthographique.
+
+```js
+const stream = modelStream(THREE, {budgetMB: 8, invalidate: () => { dirty = true }})
+stream.update('engine.turbine', mesh, distance, {near: 8, far: 16, visible: true})
+// Lors du retrait de la pièce
+stream.release(mesh)
+// Avant de détruire la scène
+stream.dispose()
+```
+
+Sous le seuil proche, une seule requête est lancée par identifiant. Au-delà du seuil lointain, ou quand `visible` devient faux, le modèle de base reprend sa place. Les téléchargements inutiles sont annulés. Les pièces inutilisées les plus anciennes sont évincées en priorité. Une pièce active reste en mémoire. Si le budget ne suffit pas, la scène conserve sa version de base. `stream.bytes` estime les copies CPU et GPU des tableaux et textures résidents, niveaux de mipmap compris. Les tampons temporaires de décodage et la mémoire interne du pilote ne sont pas inclus. Les versions autonomes peuvent passer `enabled: false`. Le protocole `file:` utilise le catalogue de base par défaut.
+
+Les GLB gzip contiennent les PNG standard pour les visionneuses glTF et deux textures KTX2 dans des vues binaires référencées par `texture.extras.labKTX2`. La variante prise en charge est RGBA8 avec supercompression ZLIB. Le navigateur décompresse l’albédo sRGB et la rugosité/métal linéaire avant envoi au GPU. La mémoire vidéo reste celle de textures RGBA8. `decodePart` se limite aux maillages rigides de ce générateur, avec une seule primitive par fichier. Le décalage d’origine local se trouve dans `mesh.extras.labOffsetY`.
+
+Pour régénérer les pièces depuis les ateliers avec Blender 4.3 et Pillow, lancer les commandes suivantes à la racine du Lab.
+
+```sh
+blender -b Flottaison-4.0.blend --python-exit-code 1 -P models/shared/stream_glb.py -- labs/shared/assets 0 engine.turbine boiler.flywheel battery.barrels sub.propeller
+blender -b Emergence-12.0.blend --python-exit-code 1 -P models/shared/stream_glb.py -- labs/shared/assets -.5 works thermal fusion research arcology
+```
+
+## Visibilité, lumière et contrôles Blender
+
+Dans `light.js`, `horizonVisible(position, camera, radius)` teste l’occultation du segment caméra–cible par le noyau opaque d’une planète, en coordonnées relatives à son centre. `atmosphere(THREE, scene)` installe une brume linéaire et une lumière hémisphérique. Appeler `update({night, storm, fog, distance})` avec trois fractions entre 0 et 1 et la distance caméra–cible. Appeler `dispose()` à la fermeture de la vue. La patine des métaux se calcule dans le repère local pour rester attachée aux pièces mobiles.
+
+```sh
+blender -b ville.blend --python-exit-code 1 -P models/shared/audit_mesh.py -- /tmp/audit.json
+```
+
+L’audit sépare les îlots par connexions de sommets, élimine les paires éloignées par leurs boîtes englobantes puis recherche les intersections de triangles. La liste `contacts` signale les croisements possibles au-delà d’un millimètre. La liste `floating` signale les îlots sans chaîne de contact avec le point bas de l’assemblage parent. L’option `--scene` en fin de commande regroupe toute la scène et prend Z = 0 comme sol. Les pièces mécaniques, les ornements et les volumes entièrement emboîtés nécessitent une vérification manuelle. L’audit ne modifie aucun modèle.
 
 ## Copies locales et calcul en arrière-plan
 
@@ -66,14 +100,19 @@ predictor.dispose()
 
 ## Tests
 
-Depuis la racine du Lab, les deux derniers contrôles nécessitent respectivement Blender et Playwright avec Chromium.
+Les contrôles Blender utilisent le binaire `blender`. Les deux derniers nécessitent Playwright avec Chromium et le comparateur utilise aussi Pillow.
 
 ```sh
 node tests/shared.test.mjs
+node tests/shared_stream.test.mjs
 python3 -B tests/shared_mesh.py
 python3 -B tests/shared_glb.py
+python3 -B tests/shared_audit.py
 python3 -B tests/shared_runtime.py
+python3 -B tests/shared_visual.py
 ```
+
+Le comparateur rend les neuf pièces sur une grille fixe et contrôle chaque case séparément. Une différence RGB absolue moyenne supérieure à 3 sur 255 ou une case vide fait échouer le test. La capture actuelle est écrite dans `/tmp/lab-parts.png`. Après validation visuelle d’une évolution voulue, `--record` remplace la référence `tests/shared_parts.png`.
 
 Les parcours Playwright dans `tests/archipel.py` et `tests/territoires.py` couvrent l’intégration des deux jeux dans Chromium.
 

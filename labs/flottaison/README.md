@@ -1,6 +1,17 @@
-# Flottaison 3.0 · Les cités du large
+# Flottaison 4.0 · Archipels
 
 [Campagne](index.html#campagne) · [Survie](index.html#survie) · [Bac à sable](index.html#libre) · [Le premier grain](grain.html)
+
+## Réunir les pontons
+
+Sélectionne le phare, puis **Souder** face au ponton voisin. Deux pontons raccordés, secs et alignés à une largeur de distance partagent alors un tablier et suivent ensemble la houle. La soudure coûte un métal hors bac à sable. Utilise **Dessouder** pour retrouver la passerelle avant de déplacer le ponton. Les liaisons obliques restent souples.
+
+## Haute mer
+
+- **Archipel** permet de fonder jusqu’à douze colonies sur les 144 secteurs des quatre bassins. Les anciens ports conservent leurs coordonnées. Choisis une production, puis envoie un remorqueur récupérer la cargaison. Les trajets se calculent en relèves et les bateaux visibles près de la ville illustrent les départs et les retours.
+- **Santé** indique le froid dans les logements et la contamination. Le chauffage consomme du carburant. Répare les fuites et raccorde le dessalement.
+- **Défense** permet de viser un groupe de vedettes et de changer de tactique avant la relève. La ville cesse de dériver pendant le combat. Les batteries augmentent la puissance de feu.
+- **Plongée** permet de piloter au toucher au-dessus de l’épave. Descends près de la caisse avec un bathyscaphe disponible pour la récupérer.
 
 ## Une ville sur l’eau
 
@@ -29,7 +40,7 @@ En campagne, touche le titre du chapitre pour lire l’objectif. La première re
 - **Expédition** détache un ponton pour trois relèves. Pour envoyer un quartier entier, détache d’abord les amarres vers le phare. Les emplacements restent réservés. Une seule expédition peut partir à la fois. Tu peux rappeler le groupe depuis **Flotte** avant son retour, sans récolte.
 - La glace aggrave les collisions. Les ouragans endommagent les coques et une raffinerie exposée peut prendre feu. Interviens depuis le registre avant que les flammes ne franchissent les passerelles.
 
-Les sauvegardes 1.0 et 2.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
+Les sauvegardes 1.0, 2.0 et 3.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
 
 ## Tenir le cap
 
