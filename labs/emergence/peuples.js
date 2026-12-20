@@ -1,3 +1,4 @@
+import {territoriesSeason} from './regions.js'
 import {climateMoves} from './currents.js'
 import {govern,council,knows} from './commonwealth.js'
 import {capacity,extract,build} from './industry.js'
@@ -85,6 +86,7 @@ export function develop(w,h,temperature){
   }
  }
  build(w,h)
+ territoriesSeason(w,g)
  for(const c of cities)if(c.depot)c.construction=w.turn-(c.depot.started??-10)
  for(const [i,c] of cities.entries()){
   if(!c.pop)continue

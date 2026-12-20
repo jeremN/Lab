@@ -2,10 +2,13 @@
 Coordinates use Blender Z up, with south (-Y) facing the player. One mesh per
 rigid assembly. Runtime positions are in metres, quantized to millimetres.
 """
-import bpy,json,sys
+import bpy,sys
 from math import sin,cos,pi,hypot,atan2
 from mathutils import Vector
 from pathlib import Path
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'shared'))
+from mesh_export import quantize,vertices_xyz,triangles,write_catalog
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 palette={
@@ -17,6 +20,10 @@ palette={
 }
 def linear(code):
     return [((code>>s&255)/255)**2.2 for s in (16,8,0)]+[1]
+# Separate paintable surfaces even when they have the same default colour.
+paint_start=len(palette)
+for coat in ('rust','teal','slate','verm','ivory','mustard','bronze','jade','copper'):
+    palette['paint_'+coat]=palette[coat]
 materials=[]
 for k,c in palette.items():
     material=bpy.data.materials.new(k)
@@ -59,10 +66,7 @@ def finish():
         obj.parent=objs[base]
         if base!='root':offset-=objs[base].location
         obj.location=offset
-    mesh.calc_loop_triangles()
-    xyz=[round(v*1000) for point in mesh.vertices for v in (point.co.x,point.co.z,-point.co.y)]
-    indices=[i for tri in mesh.loop_triangles for i in (*tri.vertices,tri.material_index)]
-    models[joint]=[base,[round(z*1000) for z in (offset.x,offset.z,-offset.y)],xyz,indices]
+    models[joint]=[base,quantize(offset),vertices_xyz(mesh.vertices),triangles(mesh)]
 def sweep(rings,color):
     n=len(rings[0]);i=len(verts)
     for ring in rings:verts.extend(ring)
@@ -98,9 +102,49 @@ def collar(x,y,z,r,c,n=16):
 def rail(x,y,z,w):
     for a in range(5):box(x+w*(a/4-.5),y,z,.025,.025,.25,'iron')
     for h in (.12,.24):box(x,y,z+h,w+.05,.028,.022,'pine')
+def wire(start,end,sag=.17,r=.011,bulbs=0):
+    # Parabolic span under its own weight with optional pendant lamps.
+    def pos(t):
+        p=Vector(start).lerp(Vector(end),t)
+        p.z-=4*sag*t*(1-t)
+        return p
+    path([pos(i/8) for i in range(9)],r,'rubber',4)
+    for t in (j/(bulbs+1) for j in range(1,bulbs+1)):
+        x,y,z=pos(t)
+        pipe(x,y,z-.069,.026,.069,'bronze',5)
+        pipe(x,y,z-.119,.045,.054,'warm',6)
+def conduct(points,r=.032,c='copper'):
+    path(points,r,c,6)
+    for a,b in zip(points,points[1:]):
+        p,q=Vector(a),Vector(b)
+        collar=(q-p).normalized()*r*.62
+        beam(p-collar,p+collar,r*1.35,'iron',8)
+def steps(x,y,z,width=.37,count=3):
+    for k in range(count):
+        box(x,y-.092*(count-k),z*k/count,width,.109,z/count,'oak')
+def ladder(x,y,z,h,n):
+    for s in (-1,1):
+        box(x+s*.087,y,z,.027,.039,h,'iron')
+    for k in range(n):
+        box(x,y-.016,z+(.5+k)*h/n,.197,.026,.022,'mustard')
+def roof_vent(x,y,z,w=.31,d=.24):
+    box(x,y,z,w,d,.104,'iron',.026)
+    for j in range(5):box(x+w*(j-2)*.18,y,z+.101,.024,.83*d,.032,'slate')
+def awning(x,y,z,w):
+    for side in (-1,1):
+        box(x+side*w*.427,y-.096,z-.37,.036,.042,.37,'iron')
+        beam((x+side*w*.426,y+.035,z-.225),(x+side*w*.426,y-.136,z),.026,'bronze')
+    box(x,y,z,w,.314,.048,'paint_teal')
+    box(x,y-.161,z,.984*w,.034,.036,'pine')
 def deck(x,y,w,d,z=.0):
     prism(x,y,w,d,[(z,.97),(z+.083,1),(z+.126,1)],'iron',.105)
     box(x,y,z+.126,w-.08,d-.08,.048,'oak',.11)
+    for side in (-1,1):
+        # Paired bollards on the deck edge for mooring ropes.
+        for aft in (-1,1):
+            px,py=x+side*(w*.5-.115),y+aft*(d*.5-.074)
+            pipe(px,py,z+.157,.052,.093,'iron',6)
+            pipe(px,py,z+.25,.065,.028,'mustard',6)
     for j in range(6):
         box(x+(j-2.5)*w/6,y-d*.5-.007,z+.04,.089,.021,.058,'mustard')
 def window(x,y,z,w=.23,h=.28,c='warm'):
@@ -133,7 +177,7 @@ def shed(x,y,z,w,d,h,shell='teal',roof='rust'):
         for i in range(5):
             box(x,y+s*(d/2-.016),e+i*rise/5,w*(1-i*.20),.052,rise/5,'oak')
         a=x+s*(w*.5+.09);b=e-.028
-        sweep([[(x,yf,ridge),(a,yf,b),(a,yf,b+.085),(x,yf,ridge+.085)][::(-s)] for yf in (y-d/2-.128,y+d/2+.128)],roof)
+        sweep([[(x,yf,ridge),(a,yf,b),(a,yf,b+.085),(x,yf,ridge+.085)][::(-s)] for yf in (y-d/2-.128,y+d/2+.128)],'paint_'+roof)
         for k in range(8):
             yf=y+(k/7-.5)*(d+.24)
             beam((a,yf,b+.087),(x,yf,ridge+.087),.019,'copper')
@@ -191,11 +235,21 @@ for i in range(12):
 for z in [3.777,3.94]:collar(0,0,z,.805,'mustard',20)
 pipe(0,0,3.65,.477,.68,'warm',24)
 for z in [3.71,4.256,4.333]:pipe(0,0,z,.54,.041,'bronze',24)
-lathe(0,0,[(4.358,.697),(4.415,.692),(4.611,.531),(4.802,.112)],'rust',24)
+lathe(0,0,[(4.358,.697),(4.415,.692),(4.611,.531),(4.802,.112)],'paint_rust',24)
 for i in range(8):
     a=i*pi/4
     path([(.693*cos(a),.693*sin(a),4.426),(.542*cos(a),.542*sin(a),4.624),(.108*cos(a),.108*sin(a),4.81)],.018,'copper',4)
 flag(0,0,4.76,.81)
+# Lower observation catwalk and electrical trunking.
+lathe(0,0,[(1.36,.703),(1.48,.852),(1.517,.853)],'iron',20)
+for j in range(14):
+    a=j*pi/7
+    beam((.81*cos(a),.81*sin(a),1.515),(.81*cos(a),.81*sin(a),1.764),.022,'copper')
+collar(0,0,1.758,.814,'pine',14)
+for side in (-1,1):
+    conduct([(.11*side,.842,.347),(.11*side,.854,1.457),(.11*side,.703,1.596),(.11*side,.538,3.376)],.034)
+    wire((side*.772,.0,1.72),(side*.431,.0,3.354),.147,.013)
+
 finish()
 
 start('home')
@@ -211,7 +265,15 @@ shed(.665,-.116,.174,.716,.818,.806,'ivory','slate')
 window(.682,-.54,.455)
 chimney(-.613,.415,1.899,.539)
 flag(.014,.04,1.983,.85)
-for i in range(3):box(-.22,-.843+i*.082,.055*i,.443,.16,.058,'oak')
+steps(-.22,-.577,.174,.443)
+wire((-.896,-.53,1.739),(.429,-.538,1.739),.113,.011,4)
+for x in (-.717,.27):
+    box(x,-.771,1.117,.277,.121,.133,'bronze')
+    for i in range(3):pipe(x+(i-1)*.075,-.767,1.231,.054,.091+.032*(i%2),'moss',5)
+for y in (-.485,.637):
+    conduct([(-.946,y,.193),(-.946,y,1.545),(-.877,y,1.638)],.024)
+box(.269,.707,.178,.254,.16,.492,'iron')
+
 finish()
 
 start('kitchen')
@@ -227,6 +289,14 @@ tank(.721,.078,.176,.303,1.223)
 path([(.721,.078,1.444),(.721,.078,1.621),(.631,.078,1.71),(.113,.078,1.71),(.07,.078,1.404)],.055,'copper')
 chimney(-.652,.377,1.256,.873,.13)
 barrel(.794,-.554,.174,.172,'rust')
+wire((-.794,-.815,1.085),(.359,-.815,1.085),.132,.013,4)
+conduct([(.727,.401,.193),(.727,.401,.88),(.488,.579,1.004),(.315,.579,1.012)],.039)
+for sign in (-1,1):
+    beam((-.21+sign*.602,-.234,.819),(-.21+sign*.602,-.747,.954),.036,'iron')
+for x in (-.68,-.236,.193):
+    pipe(x,-.866,.0,.108,.179,'bronze',8)
+    pipe(x,-.866,.179,.124,.031,'mustard',8)
+
 finish()
 
 start('clinic')
@@ -239,13 +309,13 @@ for side in (-1,1):
         box(side*.893,(k-1.5)*.212,.431,.058,.176,.35,'teal')
         box(side*.923,(k-1.5)*.212,.486,.034,.139,.25,'aqua')
     box(side*.291,-.709,.177,.052,.054,.715,'rust')
-prism(0,.026,1.97,1.334,[(.921,1),(1.016,1),(1.056,.931)],'teal',.171)
+prism(0,.026,1.97,1.334,[(.921,1),(1.016,1),(1.056,.931)],'paint_teal',.171)
 box(0,-.746,.922,.795,.352,.057,'teal')
 box(0,.082,1.044,1.062,.902,.537,'ivory',.099)
 for y in (-.379,.543):
     box(0,y,1.254,.4,.042,.113,'verm')
     box(0,y,1.108,.115,.044,.404,'verm')
-box(0,.08,1.58,1.177,.99,.094,'teal',.119)
+box(0,.08,1.58,1.177,.99,.094,'paint_teal',.119)
 for w,d in ((.602,.161),(.161,.602)):box(0,.08,1.675,w,d,.031,'verm')
 pipe(-.681,.262,1,.024,1.045,'iron')
 pipe(-.681,.262,2.017,.06,.098,'red')
@@ -257,7 +327,11 @@ for side in (-1,1):
     for j in range(4):
         box(.669*side+(j-1.5)*.064,-.417,1.197,.038,.16,.026,'slate')
     rail(.716*side,-.584,1.046,.347)
-for j in range(3):box(0,-.985+.101*j,.055*j,.46,.126,.055,'oak')
+steps(0,-.704,.174,.46)
+wire((-.681,.262,1.955),(.735,.214,1.519),.188)
+conduct([(-.465,.644,.196),(-.465,.644,1.093),(-.221,.637,1.274),(-.221,.496,1.274)],.039)
+ladder(.43,.673,.163,.978,6)
+
 finish()
 
 start('yard')
@@ -270,7 +344,7 @@ for j in range(3):
     sweep([[(x-.208,y,1.416),(x-.208,y,1.456),(x+.208,y,1.702),(x+.208,y,1.416)] for y in (-.504,.611)],'oak')
     for y in (-.554,.644):
         beam((x-.222,y,1.449),(x+.218,y,1.707),.043,'mustard')
-    sweep([[(x-.231,y,1.441),(x-.231,y,1.491),(x+.214,y,1.753),(x+.214,y,1.703)] for y in (-.567,.668)],'rust')
+    sweep([[(x-.231,y,1.441),(x-.231,y,1.491),(x+.214,y,1.753),(x+.214,y,1.703)] for y in (-.567,.668)],'paint_rust')
     for k in range(5):
         y=-.388+k*.218
         box(x+.21,y,1.458,.038,.173,.172,'aqua')
@@ -293,6 +367,12 @@ path([(.746,-.462,.197),(.746,-.462,.943),(.669,-.462,1.07),(.193,-.462,1.07)],.
 for j in range(3):
     beam((.283,-.456,.293+j*.176),(.963,-.456,.293+j*.176),.095,'slate',10)
     for x in (.304,.93):beam((x-.023,-.456,.293+j*.176),(x+.023,-.456,.293+j*.176),.112,'iron',10)
+wire((-.79,.473,2.332),(-.414,.455,2.048),.06)
+wire((-.415,.451,2.044),(.698,.241,1.386),.163)
+ladder(.779,-.066,.341,1.036,7)
+conduct([(.699,.263,1.342),(.691,.256,1.603),(.513,.256,1.694),(.212,.256,1.695)],.041)
+box(-.344,-.667,.96,.985,.319,.035,'slate')
+for s in (-1,1):beam((-.34+s*.377,-.58,.78),(-.34+s*.377,-.789,.942),.021,'iron')
 finish()
 
 start('store')
@@ -314,6 +394,14 @@ for s in (-1,1):
     for j in range(3):
         box(-.25+.702*s,.179,.257+j*.24,.086,.854,.072,'iron')
 flag(-.25,.442,1.611,.855)
+pipe(.866,.514,.165,.035,1.34,'iron')
+wire((-.25,.442,2.088),(.866,.514,1.498),.195,.012,3)
+for i in range(3):
+    beam((-.843,.195,.935+i*.195),(.406,.195,.935+i*.195),.022,'bronze')
+box(-.237,-.457,.81,1.463,.577,.069,'paint_teal')
+for x in (-.868,.402):
+    beam((x,-.177,.4),(x,-.681,.801),.034,'iron')
+
 finish()
 
 start('engine')
@@ -331,6 +419,12 @@ box(0,.086,.18,.731,1.21,.831,'iron',.118)
 for j in range(7):box(0,.114+(j-3)*.127,.998,.658,.067,.067,'slate')
 for y,r,c in [(-.421,.419,'copper'),(-.582,.372,'iron'),(-.635,.315,'aqua')]:
     beam((0,y,.622),(0,y-.123,.622),r,c,16)
+box(0,.034,1.083,.836,.858,.045,'paint_teal',.063)
+wire((-.58,.167,2.12),(.58,.167,1.821),.109,.011,3)
+for x in (-.58,.58):
+    pipe(x,.166,1.21,.271,.069,'paint_mustard',14)
+    box(x,-.219,.944,.319,.181,.166,'iron')
+    for j in range(3):box(x+(j-1)*.09,-.313,.989,.054,.021,.063,'aqua')
 finish()
 part('turbine',(0,-.766,.622))
 for j in range(6):
@@ -347,7 +441,7 @@ for j in range(16):
     x=.731*cos(j*pi/8);y=.731*sin(j*pi/8)
     pipe(x,y,.64,.047,.49,'pine',6)
     pipe(x,y,.75,.054,.227,'aqua',6)
-lathe(0,0,[(1.127,.833),(1.174,.841),(1.214,.689),(1.432,.636),(1.639,.484),(1.76,.268)],'ivory',20)
+lathe(0,0,[(1.127,.833),(1.174,.841),(1.214,.689),(1.432,.636),(1.639,.484),(1.76,.268)],'paint_ivory',20)
 pipe(0,0,1.731,.308,.187,'iron')
 for j in range(10):
     a=pi*j/5
@@ -356,6 +450,15 @@ for j in range(10):
 for x in (-.805,.805):
     pipe(x,.09,.13,.025,1.707,'slate',6)
     pipe(x,.09,1.835,.05,.083,'red')
+for s in (-1,1):
+    wire((s*.805,.09,1.796),(s*.338,.049,1.723),.091)
+    conduct([(s*.871,-.049,.116),(s*.871,-.049,.559),(s*.731,-.049,.658)],.043)
+    box(s*.629,-.565,.163,.307,.277,.206,'iron')
+    roof_vent(s*.63,-.565,.378,.308,.21)
+box(0,-.817,.174,.488,.193,.441,'teal')
+window(0,-.917,.228,.225,.241,'aqua')
+steps(0,-.848,.174,.48)
+
 finish()
 part('radar',(0,0,1.906))
 pipe(0,0,1.897,.067,.186,'oak')
@@ -376,7 +479,7 @@ start('dock')
 deck(0,0,2.029,1.568)
 shed(-.239,.199,.174,1.376,.842,.821,'teal','slate')
 for x in (-.688,-.23,.222):window(x,-.233,.436,.222,.267)
-box(-.248,-.355,.89,1.523,.433,.061,'verm')
+box(-.248,-.355,.89,1.523,.433,.061,'paint_verm')
 for s in (-1,1):
     x=-.244+s*.674
     box(x,-.489,.174,.057,.058,.778,'pine')
@@ -392,12 +495,17 @@ for i in range(5):
     box(x,y,1.473,.012,.014,.091,'iron')
 box(-.409,.086,1.2,.56,.451,.259,'teal')
 window(-.409,-.149,1.271,.416,.119,'aqua')
-box(-.409,.086,1.46,.651,.538,.065,'pine')
+box(-.409,.086,1.46,.651,.538,.065,'paint_ivory')
 for x in (-.638,-.153):pipe(x,.303,1.118,.029,.447,'iron')
 
 for i in range(3):
     box(.697,-.227,.174+.147*i,.421,.252,.139,['slate','bronze','mustard'][i])
 rail(-.211,-.737,.17,.881)
+wire((-.706,.257,1.593),(.731,.235,2.38),.254,.011,3)
+for s in (-1,1):
+    path([(.714,-.203,.612),(.701+s*.183,-.31,.631),(.701+s*.183,-.37,.139)],.016,'iron',4)
+steps(-.209,-.718,.174,.47)
+
 finish()
 
 start('crane')
@@ -411,24 +519,32 @@ for s in (-1,1):
     barrel(s*.694,.014,.171,.145,'teal')
 pipe(0,0,1.235,.523,.188,'iron',16)
 pipe(0,0,1.374,.536,.063,'verm',16)
+ladder(-.611,-.499,.32,1.045,7)
+for x in (-.618,.618):beam((x,-.478,.313),(x,-.478,1.344),.033,'slate')
+box(0,-.478,1.288,1.377,.229,.077,'paint_mustard')
+rail(0,-.576,1.361,1.22)
+
 finish()
 part('boom',(0,0,1.438))
-box(-.04,0,1.438,1.475,.472,.119,'mustard')
+box(-.04,0,1.438,1.475,.472,.119,'paint_mustard')
 box(-.472,0,1.519,.466,.611,.505,'teal',.061)
 for i in range(3):box(-.472,0,1.561+i*.139,.493,.65,.053,'iron')
 box(.204,-.227,1.558,.423,.423,.395,'iron')
 window(.204,-.449,1.6,.295,.206,'aqua')
-box(.204,-.225,1.954,.488,.503,.072,'mustard')
+box(.204,-.225,1.954,.488,.503,.072,'paint_mustard')
 for s in (-1,1):
     y=.174*s
     path([(-.531,y,1.964),(-.172,y,2.703),(.331,y,1.515)],.055,'mustard')
     path([(-.541,y,1.889),(-.166,y,2.708),(1.275,y,2.202)],.022,'iron')
-    for h in (0,.149):beam((.141,y,1.575+h),(1.284,y,2.047+h),.047,'mustard')
+    for h in (0,.149):beam((.141,y,1.575+h),(1.284,y,2.047+h),.047,'paint_mustard')
     for j in range(8):
         def diag(k):return .141+.143*k,y,1.575+.059*k+.149*(k%2)
         beam(diag(j),diag(j+1),.033,'pine')
 beam((1.242,-.222,2.1),(1.242,.222,2.1),.119,'slate',10)
 pipe(-.163,0,2.622,.076,.183,'red',8)
+wire((-.509,.157,1.96),(.769,.162,1.87),.177,.012)
+box(-.493,0,2.027,.426,.634,.044,'paint_mustard')
+
 finish()
 part('cable',(1.236,0,2.098),'boom')
 for s in (-1,1):box(1.236,s*.101,1.098,.023,.023,1.,'iron')
@@ -443,7 +559,7 @@ start('tug')
 def hull(z,r):
     return [(x*r,y*r,z) for x,y in [(-.912,-.218),(-.817,-.302),(.454,-.302),(.772,-.188),(.934,0),(.772,.188),(.454,.302),(-.817,.302),(-.912,.218)]]
 sweep([hull(-.169,.772),hull(.038,.94),hull(.111,1)],'iron')
-sweep([hull(.111,1),hull(.205,1)],'verm')
+sweep([hull(.111,1),hull(.205,1)],'paint_verm')
 sweep([hull(.205,.974),hull(.224,.974)],'oak')
 for s in (-1,1):
     for k in range(6):
@@ -457,7 +573,7 @@ box(-.213,0,.217,.479,.401,.222,'ivory',.058)
 box(-.196,0,.441,.467,.362,.137,'teal',.044)
 for j in range(3):
     for s in (-1,1):box(-.342+.136*j,.184*s,.457,.097,.016,.093,'warm')
-box(-.102,0,.579,.548,.426,.041,'verm')
+box(-.102,0,.579,.548,.426,.041,'paint_verm')
 for s in (-1,1):
     box(.046,.08*s,.453,.022,.13,.092,'warm')
     beam((-.772,s*.196,.224),(-.772,s*.196,.339),.031,'iron',6)
@@ -467,6 +583,11 @@ pipe(-.14,0,.62,.021,.263,'iron',6)
 box(-.14,0,.79,.023,.24,.018,'iron')
 pipe(-.14,0,.885,.027,.032,'red',6)
 for s in (-1,1):pipe(.669,s*.099,.223,.04,.073,'iron',8)
+for side in (-1,1):
+    wire((-.614,side*.074,.474),(-.139,0,.835),.077,.009)
+    beam((.588,.235*side,.231),(.804,.081*side,.248),.016,'pine')
+    box(-.047,side*.229,.591,.085,.043,.039,'red' if side<0 else 'jade')
+
 finish()
 part('propeller',(-.837,0,-.071))
 for i in range(4):
@@ -474,14 +595,16 @@ for i in range(4):
     beam((-.837,0,-.071),(-.837,.115*sin(a),-.071+.115*cos(a)),.029,'mustard')
 finish()
 
+new=Path(__file__).with_name('districts.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
-path.write_text('// Generated by models/flottaison/shipyard.py\nexport const palette='+json.dumps(list(palette.values()))+'\nexport const assets='+json.dumps(asset,separators=(',',':'))+'\n')
+write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset)
 for name,parts in asset.items():
     print(name,sum(len(item[3])//4 for item in parts.values()),'triangles')
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view=area.spaces.active
         view.shading.color_type='MATERIAL'
-        view.region_3d.view_location=(4.8,3.8,1.61)
-        view.region_3d.view_distance=14
+        view.region_3d.view_location=(5,5,1.67)
+        view.region_3d.view_distance=16
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)

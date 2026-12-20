@@ -1,10 +1,14 @@
+import {monuments} from './regions.js'
 import {metropolis} from './metropolis.js'
 const exhibits=[
  ['Complexe sidérurgique','works'],['Centrale thermique','thermal'],['Réacteurs à fusion','fusion'],
  ['Terminal portuaire','terminalHD','jib'],['Cargo côtier','freighter'],['Arcologie','arcology'],
  ['Institut scientifique','research'],['Ascenseur orbital · ancrage','anchor'],
  ...Array.from({length:6},(_,i)=>['Tour '+(i+1),'spire'+i,'crown'+i]),
- ...Array.from({length:6},(_,i)=>['Résidence '+(i+1),'court'+i])
+ ...Array.from({length:6},(_,i)=>['Résidence '+(i+1),'court'+i]),
+ ...monuments.map((name,i)=>[name,'civic'+i]),
+ ['Aéroport','airport'],['Avion-cargo','airliner'],['Moissonneuse','harvester'],
+ ['Coopérative agricole','elevatorFarm'],['Colonie océanique','oceanLab']
 ]
 export function inspectModels(){
  const T=window.THREE,box=document.querySelector('#showroom'),holder=box.querySelector('section')

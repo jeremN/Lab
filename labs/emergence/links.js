@@ -74,7 +74,7 @@ export function shuttle(length,id,time,active){
 
 export function portTraffic(g,k){
  const summary={inbound:0,outbound:0}
- for(const rows of [g.routes||[],g.freight||[]])for(const [a,b,n] of rows){
+ for(const rows of [g.routes||[],g.freight||[],g.logistics?.ships||[]])for(const [a,b,n] of rows){
   if(a===k)summary.outbound+=n
   if(b===k)summary.inbound+=n
  }

@@ -131,9 +131,9 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #brand,#summary{filter:drop-shadow(0 1px 3px #010811) drop-shadow(0 1px 3px #010811)}
 #planet #auto{font-family:Arial,sans-serif}
 #planet{background-image:radial-gradient(1px 1px at 14% 64%,#9fb5cf80,transparent),radial-gradient(1px 1px at 51% 12%,#effaff65,transparent),radial-gradient(1.5px 1.5px at 35% 83%,#b5cff77a,transparent),radial-gradient(ellipse at 42% 42%,#11253a,#050a12 65%,#02040a);background-size:121px 143px,89px 113px,217px 181px,cover}
-#planet #pages{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-#planet #pages button{grid-column:span 2;padding:6px 2px}
-#planet #pages button:nth-child(n+4){grid-column:span 3}
+#planet #pages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+#planet #pages button{grid-column:span 3;min-width:0;font-size:clamp(10px,3vw,12px);padding:6px 2px}
+#planet #pages button:nth-child(n+5){grid-column:span 4}
 #grids,#allies,#cargo,#reading{white-space:pre-line;line-height:1.75}
 #strategy{border:1px solid var(--line);border-radius:11px;padding:8px;margin:9px 0}
 #strategy legend,#keyWorld,#reading::first-line{color:var(--gold)}
@@ -157,7 +157,6 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
  #planet #reading{font-size:12px;line-height:1.55}
 }
 /* Observatoire 6.0 */
-#planet #pages button:nth-child(n+4){grid-column:span 2}
 #planet #strategy,#planet #course{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
 #planet #course{grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:11px;padding:7px;margin:9px 0}
 #planet #stateList,#planet #deepSpace{width:100%;margin-bottom:8px}
@@ -199,3 +198,12 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 /* The details drawer remains open behind cinema, but must not crop the globe. */
 #planet.filming:has(#info[aria-expanded=true]) #sky{inset:0}
 #planet #railSelect{width:100%;font-size:16px}
+
+#planet #visits:not([hidden]){display:flex;gap:4px}
+#planet #visits button{padding:5px 1px;flex:auto;color:#ffda89;font-size:12px}
+#planet #visits button:disabled{opacity:.55}
+#localReport,#globalReport,#cost{margin:8px 0;white-space:pre-line;font-size:13px;line-height:1.55}
+#cost{color:#f9d588}
+#planet #investment{width:100%;margin-top:5px;font-size:16px}
+#planet #inspector[data-page="6"] :is(#conditions,#production){display:none}
+#planet #visits button:hover{color:#172130}

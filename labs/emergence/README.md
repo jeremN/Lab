@@ -1,8 +1,30 @@
-# Émergence 9.0 · Liaisons
+# Émergence 10.0 · Territoires
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
 
-## Traverser les régions
+## Piloter une région
+
+Dans **Détails → Territoires**, choisis une cité. Pour une visite rapide, avance de **100 saisons** depuis les archives puis sélectionne **Aube 3** sur la graine 247. Les boutons **Aéroport**, **Colonie** et **Monument** cadrent les installations de la cité quand elles existent. Sinon, le globe rejoint une cité équipée dont le nom s’affiche en haut. Les trois visites nécessitent WebGL.
+
+Le programme régional est enregistré avec la partie. Les anciennes archives démarrent en **Équilibre**. Les premiers bilans apparaissent après une saison.
+
+| Programme | Effet par saison |
+| --- | --- |
+| Équilibre | Les mégapoles portuaires peuvent financer automatiquement leurs extensions marines. |
+| Mécaniser | Jusqu’à quatre moissonneuses quand l’énergie le permet. Au-delà de deux, elles consomment une unité d’acier supplémentaire. |
+| Dépolluer | Une unité d’acier réduit la pollution locale de 14 points et augmente le couvert végétal de 6. |
+| Bâtir au large | Cinq aciers financent un module, jusqu’à trois. Il faut un port de niveau scientifique 3, cinq quartiers utilisables et une mer calme. |
+| Reconstruire | Hors catastrophe, deux aciers réparent un quartier supplémentaire. |
+
+Chaque engin ajoute jusqu’à deux sacs à la récolte et augmente la pollution. Les modules marins fournissent chacun deux sacs par temps calme. Les coopératives transforment le surplus en rations stockées dans un silo de 24 sacs. Avant la consommation, les cités puisent dans leur silo puis les navires et les avions redistribuent les excédents. Les embargos et les tempêtes interrompent les liaisons. **Industrie** permet de voir les trajets. Les animations locales illustrent les échanges calculés à chaque saison.
+
+À partir de 24 habitants, une cité bâtit le monument de sa civilisation. Les faubourgs s’étendent à mesure que la population grandit. Un aéroport demande 30 habitants, quatre quartiers fonctionnels et le niveau scientifique 2. Les mégapoles réunissent au moins 75 habitants et neuf quartiers fonctionnels au niveau 3. En orbite, les bras de l’ascenseur apparaissent à mesure que les civilisations établissent des bases lunaires.
+
+Les incendies, crues, submersions et séismes réduisent les stocks et peuvent endommager les quartiers. Le couvert forestier, les brûlis et la pollution modifient le paysage. Les vallées, affluents, deltas, retenues et rapides suivent la grille de drainage. Les cascades et déversoirs sont animés par le shader.
+
+La qualité adaptative et l’export des géométries utilisent la bibliothèque commune du Lab. Ajoute `&perf` au lien du globe pour afficher les mesures de rendu.
+
+## 9.0 · Traverser les régions
 
 Ouvre **Détails → Réseaux**. Les lignes qui desservent la cité choisie arrivent en tête du sélecteur. Quand une voie ferrée relie deux villes, sélectionne la liaison puis **Suivre un train**. La caméra suit la rame entre les deux gares, y compris au passage du méridien. Les corridors routiers s’accrochent aux rues des deux villes. Des bretelles et des viaducs desservent les grands axes à proximité de la caméra.
 
@@ -184,9 +206,9 @@ Le climat, les ressources et les déplacements influencent les naissances et les
 
 Dans le mode cinéma, ouvre **Atelier**. Sélectionne un bâtiment, fais glisser pour examiner sa structure et ajuste la distance avec le curseur ou la molette. Fermer ramène au cadrage précédent.
 
-Les 20 entrées comprennent les tours, les résidences, le terminal avec sa grue, le cargo et les installations industrielles et scientifiques. La vue urbaine adapte la géométrie à la distance. Les installations dépendent des infrastructures et des techniques acquises. La cargaison et les véhicules sont des animations visuelles. Les matériaux emploient des motifs procéduraux de joints, d’usure et de signalisation avec variation de rugosité et de relief.
+Les 31 entrées comprennent les monuments des six civilisations, la colonie marine, la coopérative, la moissonneuse, l’aéroport, l’avion-cargo, les tours, les résidences, le terminal avec sa grue, le cargo et les installations industrielles et scientifiques. La vue urbaine adapte la géométrie à la distance. Les installations dépendent des infrastructures et des techniques acquises. La cargaison et les véhicules sont des animations visuelles. Les matériaux emploient des motifs procéduraux de joints, d’usure et de signalisation avec variation de rugosité et de relief.
 
-Depuis la racine du dépôt, régénérer les trois catalogues et la scène éditable avec Blender 4.3.
+Depuis la racine du dépôt, régénérer les quatre catalogues et la scène éditable avec Blender 4.3.
 
 ```sh
 blender -b --factory-startup -P models/emergence/atelier.py -- /tmp/emergence.blend

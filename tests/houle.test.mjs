@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import T from '../labs/clairiere/three.min.js'
+import {create} from '../labs/flottaison/drift.js'
+import {level,attitude,ocean} from '../labs/flottaison/sea.js'
+import {createMotion} from '../labs/flottaison/motion.js'
+
+function setup(){
+ const g=create(),scene=new T.Scene(),u=ocean(T,true,true).material.uniforms
+ const objects=new Map(g.docks.map(p=>[p.id,{deck:new T.Group()}]))
+ const motion=createMotion(T,scene,true)
+ const frame=(time,dt=1/60,still=false,boats=[])=>motion.update(g,objects,boats,u,time,dt,still)
+ return {g,u,motion,frame,scene,deck:id=>objects.get(id).deck}
+}
+
+test('La crête soulève les coques à son passage, sans modifier la mer du tutoriel',()=>{
+ const t=20/3
+ assert.ok(Math.abs(level(0,0,t,1,.82)-level(0,0,t,1)-.82)<1e-8)
+ assert.ok(attitude(0,1,t,1,.5,.82)[1]>attitude(0,1,t,1,.5)[1])
+ assert.equal(ocean(T,true).material.uniforms.field,undefined)
+})
+
+test('Un chargement fait enfoncer le ponton progressivement sans toucher à la sauvegarde',()=>{
+ const {g,deck,frame,u}=setup()
+ u.swell.value=0
+ frame(0)
+ const y=deck(1).position.y
+ g.docks[0].stock=[15,0,0]
+ const before=JSON.stringify(g)
+ frame(1/60)
+ assert.ok(deck(1).position.y<y&&deck(1).position.y>y-.01)
+ for(let i=2;i<=120;i++)frame(i/60)
+ assert.ok(Math.abs(deck(1).position.y-.32)<.001)
+ assert.equal(JSON.stringify(g),before)
+})
+
+test('Une amarre tire le ponton déplacé, la rupture le libère et les défenses empêchent la superposition',()=>{
+ const {g,frame,deck,motion}=setup()
+ const link=g.links[0],p=g.docks[1]
+ p.offsetX=-.65
+ frame(0)
+ assert.ok(motion.tension(link)>.5)
+ for(let i=1;i<90;i++)frame(i/60)
+ assert.ok(deck(2).position.x>-5.25)
+ link.broken=true
+ p.away=true;p.offsetX=-6
+ frame(2,2)
+ assert.equal(motion.tension(link),0)
+ assert.ok(deck(2).position.x<-9)
+ p.offsetX=3.5
+ frame(4,2)
+ assert.ok(deck(1).position.x-deck(2).position.x>=3.95)
+})
+
+test('Écume, sillages et embruns restent bornés, mouvements réduits stables',()=>{
+ const {frame,u,scene,deck}=setup()
+ u.storm.value=1;u.surge.value=.82;u.swell.value=1.86
+ const boat=new T.Group()
+ boat.position.set(6,0,8)
+ frame(1,.1,false,[boat])
+ const field=u.field.value.image.data
+ assert.ok(field.some((v,i)=>i%4===1&&v>0))
+ const cloud=scene.children[0]
+ assert.ok(cloud.visible&&cloud.geometry.drawRange.count<=96)
+ for(let i=1;i<=240;i++)frame(i/5,.2)
+ assert.ok(deck(3).matrixWorld.elements.every(Number.isFinite))
+ frame(0,0,true)
+ assert.equal(deck(3).position.x,4.65)
+ assert.equal(cloud.visible,false)
+ assert.ok(!field.some((v,i)=>i%4===1&&v>0))
+})
+
+test('Le champ suit un îlot éloigné et les rafales cycloniques cessent à la sortie du secteur',()=>{
+ const {frame,u,g,deck}=setup()
+ const p=g.docks[2]
+ g.links[1].broken=true
+ Object.assign(p,{away:true,offsetX:36})
+ g.sea.id=4;g.miles=52
+ frame(0)
+ assert.equal(u.cyclone.value,1)
+ const {data,width}=u.field.value.image
+ const x=Math.floor(width*(.5+deck(3).position.x/u.span.value))
+ assert.ok(x<width-1)
+ assert.ok(data[4*(width*width/2+x)]>200)
+ g.miles=58
+ frame(1)
+ assert.equal(u.cyclone.value,0)
+})

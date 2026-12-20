@@ -1,3 +1,4 @@
+import {urban} from './urban.js'
 import {infrastructure} from './infrastructure.js'
 import {atelier} from './atelier.js'
 import {glazing} from './materials.js'
@@ -59,7 +60,7 @@ export function metropolis(T,batch){
  }
  const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32,0x82969c,0xb9673c,0x214c71,0xd7c7aa,0x497638].map(h=>new T.Color(h))
  const models={}
- for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier,...infrastructure})){
+ for(const [name,[verts,tris]] of Object.entries({...catalog,...atelier,...infrastructure,...urban})){
   const shape=new T.BufferGeometry(),pos=[],rgb=[],slots=[]
   for(let i=0;i<tris.length;i+=4){
    const slot=tris[i+3]

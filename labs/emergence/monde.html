@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>9.0</small></div>
+  <div id="brand">ÉMERGENCE <small>10.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -28,7 +28,13 @@
  <div id="inspector">
   <select id="worldCity" aria-label="Centrer sur une cité"></select>
   <p id="conditions"></p><div id="production"></div>
-  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button><button>Peuples</button></div>
+  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button><button>Peuples</button><button>Territoires</button></div>
+  <div id="territoryTab" hidden>
+   <div id="visits"><button id="runway">Aéroport</button><button id="offshore">Colonie</button><button id="capital">Monument</button></div>
+   <div id="localReport"></div>
+   <label for="investment">Programme régional</label><select id="investment"></select>
+   <div id="cost"></div><div id="globalReport"></div>
+  </div>
   <div id="stateTab" hidden>
    <select id="stateList" aria-label="Civilisation"></select>
    <div id="stateReport"></div>

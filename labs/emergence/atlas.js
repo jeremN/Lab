@@ -10,7 +10,9 @@ import {drainage} from './watershed.js'
 import {rivers,frontier,territories,weatherOverlay,powerOverlay} from './overlays.js'
 import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
-import {sphere,longitude,latitude} from './sphere.js'
+import {monuments,policies,priority} from './regions.js'
+import {plan} from './fabric.js'
+import {sphere,longitude,latitude,random} from './sphere.js'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))
@@ -216,9 +218,62 @@ export function atlas(w,g,h,temp,save,step){
  }
  $('stateList').replaceChildren(...peoples.map(name=>new Option(name)))
  $('stateList').onchange=society
+ const investment=$('investment')
+ investment.replaceChildren(...policies.map((text,i)=>new Option(text,i)))
+ const costs=['Développement automatique des grands ports.',
+  'Jusqu’à 4 machines · 1 acier au-delà de 2. Les engins polluent.',
+  '1 acier par saison · pollution −14 et forêt +6, dans la limite de 100.',
+  '5 aciers par module · port, niveau 3, 5 quartiers actifs et mer calme requis.',
+  '2 aciers par quartier supplémentaire réparé hors catastrophe.']
+ function regionReport(c){
+  const r=c?.region,t=g.logistics
+  investment.disabled=!c?.pop
+  investment.value=String(r?.policy||0)
+  investment.onchange=()=>{priority(c,investment.selectedIndex);save();regionReport(c)}
+  $('cost').textContent=c?.pop?costs[investment.selectedIndex]:'Choisis une cité habitée.'
+  $('localReport').textContent=c?.pop?[
+   peoples[nation(c)]+' · '+(r?.metro?'Mégapole':c.name)+' · acier '+(c.depot?.steel||0),
+   c.pop>=24?monuments[nation(c)]:'',
+   r?.event?r.event+' G'+r.since+' · '+(r.fire?'feu actif':r.damage?r.damage+' quartiers touchés':r.works?'reconstruction':'rétabli'):'',
+   (r?.machines||0)+' machines · '+(r?.sea||0)+' modules marins',
+   'Récolte bonus +'+(r?.yield||0)+' · silo '+(r?.silo||0)+'/24',
+   'Transformés '+(r?.milled||0)+' · consommés '+(r?.local||0),
+   'Aide reçue '+(r?.received||0)+' · envoyée '+(r?.sent||0),
+   'Pollution '+(g.currents?.haze[c.k]||0)+' · forêt '+(g.waterways?.cover[c.k]||0)+' %'
+  ].filter(Boolean).join('\n'):'Choisis une cité ou visite un site.'
+  $('globalReport').textContent=t?[
+   'Monde · G'+w.turn+' · '+t.airports+' aéroports actifs',
+   t.rigs+' machines · '+t.offshore+' modules en mer',
+   t.flights.length+' vols et '+t.ships.length+' convois · '+t.aid+' sacs livrés',
+   'Production bonus +'+t.harvest+' · pertes '+t.losses
+  ].join('\n'):'Lance une saison pour démarrer la logistique.'
+  $('visits').hidden=!engine.spatial
+  for(const [id,title,match] of [
+   ['runway','Aéroport',q=>q.region?.air],
+   ['offshore','Colonie',q=>q.port&&q.region?.sea],
+   ['capital','Monument',q=>q.pop>=24]]){
+   const q=c?.pop&&match(c)?c:g.cities.find(p=>p.pop&&match(p))
+   const b=$(id)
+   b.disabled=!q
+   b.title=q?title+' · '+q.name:'Encore indisponible'
+   b.onclick=()=>{
+    if(!q||!engine.spatial)return
+    const {axis,runway,point,blocks}=plan(q,random)
+    const [u,v]=point(blocks[0].x,blocks[0].y)
+    const x=id==='runway'?runway:id==='offshore'?q.port.dist*PI/48+.012:u
+    const y=id==='offshore'?-.009:v
+    $('cinematic').click()
+    s.lat=latitude(q.k)+x*sin(axis)+y*cos(axis)
+    s.lon=longitude(q.k)+(x*cos(axis)-y*sin(axis))/cos(latitude(q.k))
+    s.zoom=64;s.pitch=id==='capital'?.56:.9;s.bearing=-axis+(id==='runway'?1.06:.25)
+    s.inPort=true;transportControl((id==='capital'?monuments[nation(q)]:title)+' · '+q.name)
+   }
+  }
+ }
  function panel(){
   const c=g.cities.find(q=>q.k===chosen)
   tours(c)
+  regionReport(c)
   city.value=String(chosen)
   if(city.selectedIndex<0)city.value=''
   $('conditions').textContent=(chosen===g.site?'Bassin du Val':h[chosen]>0?'Terre':'Océan')+' · '+round(temp(chosen))+' °C · '+g.rain[chosen]+' mm · '+round(h[chosen]*3200)+' m'
@@ -331,6 +386,9 @@ export function atlas(w,g,h,temp,save,step){
   $('era').value=$('era').max
   migration=(g.displacements||[]).map(r=>shipment(r,h))
   routes=[...(g.routes||[]),...(g.freight||[])].map(r=>shipment(r,h,link(g,r[0],r[1])))
+  for(const [key,mode] of [['ships','mer'],['flights','air']]){
+   for(const row of g.logistics?.[key]||[])routes.push(shipment([...row,'vivres-'+mode],h))
+  }
   engine.update()
   if(engine.software)s.time=w.turn*2
   s.sun=longitude(g.site)-.64+w.turn*PI/6
@@ -352,7 +410,7 @@ export function atlas(w,g,h,temp,save,step){
   }
   $('inspector').dataset.page=i
   $('inspector').scrollTop=0
-  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab','stateTab'].entries()){
+  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab','stateTab','territoryTab'].entries()){
    $(id).hidden=i!==j
    $('pages').children[j].setAttribute('aria-pressed',j===i)
   }
@@ -433,7 +491,7 @@ export function atlas(w,g,h,temp,save,step){
  $('farther').onclick=()=>zoom(1/1.7)
  $('pitch').onclick=()=>{s.pitch=s.pitch===.76?1.06:s.pitch===1.06?0:.76;s.zoom=max(s.zoom,12);dirty=true}
  $('homeView').onclick=()=>{s.bearing=0;s.pitch=.76;focus(chosen,1)}
- city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(field.selectedIndex>=4?3:0)}}
+ city.onchange=()=>{if(city.value){focus(Number(city.value),18);page($('inspector').dataset.page==='6'?6:field.selectedIndex>=4?3:0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange
  trade.onchange=()=>{g.exchange=trade.checked;save()}

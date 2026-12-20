@@ -9,15 +9,15 @@ export const ocean=`
   vec3 north=cross(radial,east);
   vec2 oceanUV=radial.xz+radial.y*vec2(.51,-.71);
   vec2 swell=texture2D(noiseMap,oceanUV*.29+time*vec2(.0009,.0004)).rg-.5;
-  float wave=dot(radial,vec3(186.,-251.,317.))+swell.x*2.-time*1.35;
-  float chop=dot(radial,vec3(765.,431.,-615.))+swell.y*3.+time*2.15;
-  vec2 slope=vec2(cos(wave),sin(chop))*.045+swell*.16;
+  float wave=dot(radial,vec3(186.,-251.,317.))+swell.x*4.+sin(dot(radial,vec3(89.,-44.,71.)))*1.61-time*1.35;
+  float chop=dot(radial,vec3(765.,431.,-615.))+swell.y*5.+sin(wave*.89)*2.+time*2.15;
+  vec2 slope=vec2(cos(wave),sin(chop))*(.024+.021*local)+swell*.16;
   if(local>.0){
    vec2 ripple=texture2D(noiseMap,oceanUV*4.7+swell*.013-time*vec2(.003,.001)).rg-.5;
    slope+=ripple*.29*local;
   }
   vec3 surface=normalize(radial+(east*slope.x+north*slope.y)*(1.+storm));
-  float fresnel=pow(1.-clamp(dot(surface,eye),0.,1.),4.);
+  float fresnel=labFresnel(surface,eye);
   vec3 ray=reflect(-eye,surface);
   float sparkle=max(0.,dot(ray,lightDir));
   vec3 sky=mix(vec3(.86,.64,.41),vec3(.24,.56,.82),smoothstep(.0,.44,sun));
@@ -32,3 +32,64 @@ export const ocean=`
   color=mix(color,seaColor,liquid);
  }
 `
+
+// A narrow moving sheet over each working spillway. Positions share the
+// tangent frame and distance used to place the physical dam in districts.
+export function spillways(T,scene,vec,radius,uniforms){
+ const {PI,sin,cos,floor,min,max}=Math
+ const material=new T.ShaderMaterial({
+  uniforms,side:T.DoubleSide,
+  vertexShader:`
+   varying vec2 sheet;
+   varying float day;
+   uniform vec3 lightDir;
+   void main(){
+    sheet=uv;
+    day=.24+.76*smoothstep(-.2,.35,dot(normalize(position),lightDir));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   uniform float time;
+   uniform sampler2D noiseMap;
+   varying vec2 sheet;
+   varying float day;
+   void main(){
+    float foam=texture2D(noiseMap,vec2(sheet.x*.045,sheet.y*.017-time*.029)).r;
+    float base=smoothstep(.71,.96,sheet.y);
+    vec3 col=mix(vec3(.09,.55,.69),vec3(.88,1.,1.),min(1.,foam*foam+.65*base));
+    gl_FragColor=vec4(col*day,1.);
+   }`
+ })
+ const mesh=new T.Mesh(new T.BufferGeometry(),material)
+ scene.add(mesh)
+ function refresh(cities){
+  const pos=[],uv=[],indices=[]
+  for(const c of cities){
+   if(!c.pop||!c.dam||!c.runoff)continue
+   const lon=c.k%96*PI/48,lat=(floor(c.k/96)-23.5)*PI/48
+   const a=c.spillway||0,dx=cos(a),dy=sin(a)
+   const level=radius((lon+.037*dx/cos(lat))/(PI*2),(lat+.037*dy)/PI+.5)
+   if(level<1.00012)continue
+   const volume=min(1,c.runoff/90)
+   for(let j=0;j<=8;j++){
+    const t=j/8,x=.037+.0057*t
+    for(const sign of [-1,1]){
+     const y=sign*(.00085+.0012*volume)*(.86+.6*t*t)
+     const u=lon+(dx*x-dy*y)/cos(lat),v=lat+dy*x+dx*y
+     const floor=radius(u/(PI*2),v/PI+.5)
+     const height=max(floor+.00023,level+.00304-.0036*t*t)
+     const p=vec(u,v).multiplyScalar(height)
+     const i=pos.length/3
+     if(j&&sign<0)indices.push(i-2,i-1,i,i,i-1,i+1)
+     pos.push(p.x,p.y,p.z);uv.push(sign,t)
+    }
+   }
+  }
+  mesh.geometry.dispose()
+  const geo=mesh.geometry=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setIndex(indices)
+ }
+ return {refresh,draw(zoom,visible){mesh.visible=visible&&zoom>3&&mesh.geometry.index?.count>0}}
+}

@@ -1,5 +1,5 @@
-// Trace tributaries down a refined copy of the simulation relief. The atlas
-// is static for a seed. Red stores water, green stores canopy coverage, blue stores overland roads.
+import {channels,carve} from './relief.js'
+// Keep canopy, river and road layers in separate channels of the same texture.
 export function landscape(T,sample,h,rng,small){
  const c=document.createElement('canvas'),w=c.width=small?1536:3072,d=c.height=w/2
  const ctx=c.getContext('2d')
@@ -25,46 +25,41 @@ export function landscape(T,sample,h,rng,small){
   }
  }
  ctx.lineCap=ctx.lineJoin='round'
- const used=new Set()
- const key=(x,y)=>Math.round(y*384)*768+(Math.round(x*768)%768+768)%768
- for(let i=0;i<950;i++){
-  let u=rng(),v=.14+.72*rng(),z=sample(h,u,v)
-  if(z<.42||z>.92)continue
-  const line=[[u,v]]
-  for(let step=0;step<110&&z>0;step++){
-   let x=u,y=v,best=z
-   for(let j=0;j<12;j++){
-    const a=j*Math.PI/6,tx=u+Math.cos(a)/512,ty=v+Math.sin(a)/256
-    if(ty<.02||ty>.98)continue
-    const t=sample(h,tx,ty)+.012*rng()
-    if(t<best){best=t;x=tx;y=ty}
-   }
-   if(x===u&&y===v)break
-   u=x;v=y;z=sample(h,u,v)
-   line.push([u,v])
-   if(used.has(key(u,v)))break
-  }
-  if(line.length<6||z>0&&!used.has(key(u,v)))continue
-  ctx.strokeStyle='#ff0000'
-  for(let j=1;j<line.length;j++){
-   const [x,y]=line[j],[px,py]=line[j-1]
-   used.add(key(x,y))
-   ctx.lineWidth=scale*(.78+Math.min(1.7,j*.055))
-   const bend=(rng()-.5)*.003
-   for(const shift of [0,x<.5?1:-1]){
-    if(shift&&x>.01&&x<.99)continue
-    ctx.beginPath();ctx.moveTo((px+shift)*w,py*d)
-    ctx.quadraticCurveTo(((x+px)*.5+shift+bend)*w,((y+py)*.5-bend)*d,(x+shift)*w,y*d)
+ let valley,hydrology=''
+ function rivers(cities,revision){
+  const id=[revision,...cities.filter(c=>c.pop&&c.dam).map(c=>c.k)].join(',')
+  if(id===hydrology)return false
+  hydrology=id
+  const streams=channels(h,cities)
+  valley=carve(streams)
+  ctx.globalCompositeOperation='multiply'
+  ctx.fillStyle='#00ffff';ctx.fillRect(0,0,w,d)
+  ctx.globalCompositeOperation='lighter'
+  function path(points,width,color){
+   ctx.strokeStyle=color;ctx.lineWidth=width*scale
+   const x0=points[0][0]
+   for(const shift of x0<2?[0,96]:x0>94?[0,-96]:[0]){
+    ctx.beginPath()
+    for(const [x,y] of points)ctx.lineTo((x+shift)*w/96,y*d/48)
     ctx.stroke()
    }
   }
+  for(const {course,source,width,arms,pool} of streams){
+   path(course,width+2.6,'#220000')
+   path(course,width,'#ff0000')
+   if(source.length)for(let i=0;i<9;i+=3)path(source.slice(i,i+4),width*(.81-i*.084),'#dd0000')
+   for(const arm of arms)path(arm,width*.61,'#f30000')
+   if(pool)path(pool,3,'#ff0000')
+  }
+  return true
  }
  const map=new T.CanvasTexture(c)
  map.flipY=false;map.wrapS=T.RepeatWrapping
  // Try nearby settlements in order. Never paint a road across an inlet.
  let count=-1
- function connect(cities){
-  if(count===cities.length)return
+ function connect(cities,revision){
+  const changed=rivers(cities,revision)
+  if(count===cities.length&&!changed)return false
   if(count>=0){
    ctx.globalCompositeOperation='multiply'
    ctx.fillStyle='#ffff00';ctx.fillRect(0,0,w,d)
@@ -103,6 +98,7 @@ export function landscape(T,sample,h,rng,small){
    }
   }
   map.needsUpdate=true
+  return changed
  }
- return {map,forests,connect}
+ return {map,forests,connect,valley:(x,y)=>valley(x,y)}
 }

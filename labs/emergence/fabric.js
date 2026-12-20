@@ -38,5 +38,7 @@ export function plan(c,random){
   }
   b.outskirts=blocks.indexOf(b)>=core
  }
- return {axis,blocks,roads,point,spread}
+ // Reserve a strip on the inland edge, clear of the warped city grid.
+ const runway=Math.min(...blocks.map(p=>point(p.x,p.y)[0]))-.012
+ return {axis,blocks,roads,point,spread,runway}
 }

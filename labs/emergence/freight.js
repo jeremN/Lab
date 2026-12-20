@@ -18,7 +18,7 @@ export function coast(k,h){
 // The globe wraps east to west. A mixed route uses road legs on land.
 export function shipment([a,b,n,resource],h,road){
  const x=a%96,y=floor(a/96),dx=delta(b%96,x),dy=floor(b/96)-y
- const flight=!road?.level&&(Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4)
+ const flight=resource==='vivres-air'||resource!=='vivres-mer'&&!road?.level&&(Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4)
  const points=[]
  for(let j=0;j<=32;j++){
   const t=j/32,u=x+dx*t,v=y+dy*t

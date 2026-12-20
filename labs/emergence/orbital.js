@@ -25,6 +25,17 @@ export function orbital(T,scene,vec,g){
  part(lift,new T.CylinderGeometry(.001,.001,.20,6),0xafd9ec,0,.1,0)
  part(lift,new T.TorusGeometry(.026,.004,6,24),0x6acded,0,.2,0).rotateX(Math.PI/2)
  const cabin=part(lift,new T.BoxGeometry(.012,.018,.012),0xefaf44,0,0,0)
+ // The orbital transfer ring adds a berth for each lunar outpost.
+ const dock=new T.Group()
+ dock.position.y=.2;lift.add(dock)
+ const berths=Array.from({length:6},(_,i)=>{
+  const arm=new T.Group()
+  dock.add(arm);arm.rotation.y=i*Math.PI/3
+  part(arm,new T.BoxGeometry(.032,.004,.004),0xbdc8d8,.038,0,0)
+  part(arm,new T.BoxGeometry(.015,.014,.026),0x4666a1,.053,0,0)
+  const pod=part(arm,new T.CylinderGeometry(.006,.006,.02,8),0xf3b068,.053,0,0)
+  return {arm,pod}
+ })
  const rocket=new T.Group()
  group.add(rocket)
  part(rocket,new T.CylinderGeometry(.004,.004,.03,10),0xe8edfa,0,0,0)
@@ -45,6 +56,11 @@ export function orbital(T,scene,vec,g){
   const hub=g.space?.elevator
   lift.visible=hub!=null
   if(lift.visible){
+   dock.rotation.y=s.time*.14
+   for(const [i,{arm,pod}] of berths.entries()){
+    arm.visible=g.space.bases.includes(i)
+    pod.scale.y=1+.64*(g.space.workshops?.[i]||0)
+   }
    const axis=vec(hub%96*Math.PI/48,((Math.floor(hub/96)+.5)/48-.5)*Math.PI)
    lift.position.copy(axis);lift.quaternion.setFromUnitVectors(up,axis)
    cabin.position.y=.107-.091*Math.cos(s.time*.65)

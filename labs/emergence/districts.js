@@ -1,3 +1,4 @@
+import {nation} from './commonwealth.js'
 import {portTraffic,prosperity} from './links.js'
 import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
@@ -64,16 +65,20 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   landmarks[name]=batch(shape,name==='housing'?16:name==='villa'?24:name==='tower'?12:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
  }
  const towers3D=metropolis(T,batch)
+ const parked=batch(towers3D.airliner.geometry,1,towers3D.airliner.material)
+ parked.harbor=true
  const rig=batch(new T.BoxGeometry(),10)
- const moving=[cars,steam,rig,towers3D.jib,towers3D.freighter]
+ const moving=[cars,steam,rig,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
  for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
+ towers3D.oceanLab.harbor=towers3D.airport.harbor=true
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
  const palette=[0xd6c6ab,0xe7dabc,0x9daeb4,0xe0ded6,0xb5b7a5,0xc6a385,0xd1cabb]
  function city(c,detail,motion,closeUp){
-  const {axis,blocks,roads,point,spread}=plan(c,random)
+  const {axis,blocks,roads,point,spread,runway}=plan(c,random)
   const a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
   const x0=cos(axis),y0=sin(axis),winter=temp(c.k)<0
+  const r=c.region||{},culture=nation(c)
   const zoneId=region(c),modern=c.skill>=2&&detail
   const wealth=prosperity(c)
   const finish=wealth<48?0xc6b7a5:[0xe4f6ff,0xffdbac,0xb4e9ec,0xffede2,0xecdeff,0xd7ffc4][zoneId]
@@ -94,6 +99,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    m.setMatrixAt(m.count,model.matrix);m.setColorAt(m.count++,color.setHex(tint))
   }
   function tree(x,y,r,shade){
+   if(c.region?.air&&x>runway-.004&&x<runway+.008&&Math.abs(y)<.016)return
    const twist=sin(x*9713+y*7211)
    add(canopy,x,y,r*.29,r*(1+.18*twist),r*(1.16-.24*twist),r*.92,shade,twist*PI)
    add(block,x,y,-.0004,r*.26,r*1.52,r*.26,0x503d2c)
@@ -149,7 +155,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
      }
     })
    }
-   if(c.skill>=3)animators.push(time=>{
+   if(!r.air&&c.skill>=3)animators.push(time=>{
     const t=time*.43+c.k
     const x=.033*cos(t),y=.028*sin(t)
     const z=.012+.003*sin(t*3)
@@ -157,8 +163,35 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
     add(cars,x,y,z,.00051,.00025,.00151,0x68c5e1,t+PI/2)
    })
   }
+  if(detail&&r.air){
+   // Section the runway so each slab follows the local terrain.
+   for(let i=-6;i<=6;i++){
+    const y=i*.0021
+    add(quay,runway,y,-.00082,.0035,.00128,.00224,0x444c53)
+    add(quay,runway,y,.00047,.00014,.00008,.0012,0xf6ebbe)
+    for(const sign of [-1,1])add(glow,runway+.00162*sign,y,.00046,.00011,.00012,.00014,Math.abs(i)===6?0xff653b:0xb6fcff)
+   }
+   add(quay,runway+.004,0,-.00097,.005,.00138,.012,0x899190)
+   add(towers3D.airport,runway+.004,0,.00042,.009,.006,.007,0xffffff,PI/2)
+   add(quay,runway+.004,.007,-.001,.005,.0015,.005,0x899190)
+   add(parked,runway+.004,.007,.00052,.0035,.0035,.0035,0xffffff,PI/2)
+   if(motion)animators.push(time=>{
+    const f=(time*((r.sent||r.received) ? .076 : .043)+c.k*.31)%1
+    const y=.082*f-.041
+    const h=max(0,Math.abs(y)-.009)
+    add(towers3D.airliner,runway,y,.00051+h*h*14,.005,.0046,.005,0xffffff,PI/2)
+   })
+  }
   const shore=c.port?.dist*PI/48
   if(c.port){
+   if(detail&&r.sea){
+    for(let i=0;i<min(3,r.sea);i++){
+     const x=shore+.011+i*.007
+     add(quay,x-.0035,-.009,.0001,.007,.00039,.00082,0xb7d2d7)
+     add(towers3D.oceanLab,x,-.009,0,.0063,.005,.0063,0xffffff,i*.48)
+    }
+    add(quay,shore+.008,-.007,.00013,.001,.00039,.0045,0x7d8c96)
+   }
    const {inbound,outbound}=portTraffic(world||{},c.k)
    const handling=inbound+outbound
    add(pier,shore-.001,0,-.00075,.007,.0015,.013,0x8d8377)
@@ -277,6 +310,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
    if(best)types.set(best,type)
   }
+  if(detail&&c.pop>=24)zone('monument',p=>-p.score)
+  if(detail&&(r.damage||r.works||r.fire))zone('rebuild',p=>p.score)
   if(c.pop>=22)zone('factory',p=>-p.i+.37*p.j)
   if(c.power)zone('plant',p=>-p.i-.83*p.j)
   if(station)zone('terminal',p=>p.i-1.42*p.j)
@@ -294,6 +329,25 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    const park=!type&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,wealth>=73?[0xc8beac,0xd3c6b5,0xa1b9b8,0xc5cbbc]:wealth<48?[0x766350,0x80634e,0x727069,0x736359]:[0xa19781,0xa9a08c,0x97907c,0xada694])
    add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
+   if(type==='monument'){
+    add(towers3D['civic'+culture],u,v,.00022,.0085,r.metro?.014:.009,.0077*spread,0xffffff,angle)
+    continue
+   }
+   if(type==='rebuild'){
+    for(let i=0;i<18;i++)add(block,u+rand()*.007-.0035,v+rand()*.005-.0025,.00023,.0012,rand()*.0016,.0012,rand()<.5?0x433d37:0x796351,rand()*3)
+    if(r.works&&!r.fire){
+     add(block,u,v,.00032,.00043,.0055,.00043,0xe29b38)
+     add(block,u,v,.0056,.007,.00037,.00038,0xe29b38,angle)
+     for(let i=0;i<4;i++)add(block,u+.002,v,.00061+i*.00075,.003,.00027,.005,0xd4c9ad)
+    }else if(motion&&r.fire)animators.push(time=>{
+     for(let i=0;i<7;i++){
+      const t=(time*.57+i/7)%1,z=.001+t*.006
+      add(steam,u+t*.003,v,z,.0012,.0014,.0012,0x332a28)
+      add(cars,u+sin(i)*.002,v+cos(i)*.002,.00065,.0006,.002*(1-t),.00062,0xff6822)
+     }
+    })
+    continue
+   }
    if(closeUp&&modern&&(type==='factory'||type==='lab'||type==='campus'&&skyline===0)){
     const kind=type==='factory'?'works':type==='lab'?'research':'arcology'
     if(type==='campus')skyline++
@@ -459,6 +513,25 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
   }
   // Patchwork fields beyond the last occupied lots.
+  // Curving cul-de-sacs grow from the last built street in each quadrant.
+  if(detail&&c.pop>=26)for(const side of [-1,1])for(const dir of [-1,1]){
+   const rand=random(c.k+side*47+dir*173)
+   const tip=blocks.reduce((a,b)=>a.x*dir+a.y*side>b.x*dir+b.y*side?a:b)
+   let [x,y]=point(tip.x+.0052*dir,tip.y+.0044*side)
+   let yaw=Math.atan2(side,dir)
+   for(let i=0;i<min(9,Math.floor(c.pop/9));i++){
+    yaw+=rand()*.84-.42
+    const dx=cos(yaw),dy=sin(yaw)
+    if(c.port&&x>shore-.007||r.air&&x<runway+.009&&Math.abs(y)<.016)break
+    add(road,x+.0014*dx,y+.0014*dy,-.00055,.0031,.00085,.00059,0x73746e,yaw)
+    x+=.0028*dx;y+=.0028*dy
+    const sign=i%2?1:-1,u=x+dy*.0016*sign,v=y-dx*.0016*sign
+    const h=.00092+rand()*.00072
+    add(walls,u,v,0,.00188,h,.00143,pick(rand,palette),yaw)
+    add(gables,u,v,h,.00206,.00071,.0016,roofs[culture],yaw)
+    tree(x-dy*.00135*sign,y+dx*.00135*sign,.00093,leaves[1])
+   }
+  }
   for(const side of [-1,1])for(let j=-2;j<=2;j++){
    const pickers=random(c.k*37+209+j*13+side*7)
    const x=j*.011
@@ -474,6 +547,19 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
      const [a,b]=point(x+(hedge()-.5)*.0106,side*(y+.004+hedge()*.0017))
      tree(a,b,.00045+hedge()*.00062,pick(hedge,leaves))
     }
+   }
+   if(detail&&r.machines&&j===0&&side===1){
+    add(towers3D.elevatorFarm,u,v,0,.008,.006,.008,0xffffff,theta)
+    continue
+   }
+   if(motion&&j>=-2&&j<-2+r.machines&&side===-1){
+    add(field,u,v,-.0008,width,.00115,.0071,crop,theta)
+    animators.push(time=>{
+     const phase=(time*.15+j+2+j*.21+1)%2
+     const offset=(1-Math.abs(phase-1)-.5)*.0067
+     add(towers3D.harvester,u+offset*cos(theta),v+offset*sin(theta),.00036,.0019,.0019,.0019,0xffffff,theta+(phase>1?PI:0))
+    })
+    continue
    }
    if(future&&pickers()<.48){
     add(pad,u,v,-.0008,width,.00121,.0072,0x445861,theta)

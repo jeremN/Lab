@@ -1,20 +1,63 @@
-import {assets,palette} from './assets.js'
+import {assets,palette,paintStart} from './assets.js'
+
+// Paint uses a material shared by all clones with the same livery. Neither
+// the base vertices nor the windows of other instances are recoloured.
+const families=new WeakMap()
+function workshop(T){
+ const variants=new Map()
+ function materialFor(hex){
+  if(variants.has(hex))return variants.get(hex)
+  // Six in-game paints, original colours, plus room for custom schemes.
+  if(variants.size===16){
+   const oldest=variants.keys().next().value
+   variants.get(oldest).dispose()
+   variants.delete(oldest)
+  }
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.08})
+  const coat=hex===null?new T.Color(-1,-1,-1):new T.Color(hex)
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.coat={value:coat}
+   shader.vertexShader='attribute float role; uniform vec3 coat; varying float lit; varying float steel;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+    #include <color_vertex>
+    lit=step(11.5,role)*(1.-step(14.5,role));
+    steel=1.-step(1.5,role)+1.-step(.25,abs(role-16.));
+    if(role>=${paintStart}.0 && coat.r>=0.)vColor.rgb=coat;
+   `)
+   shader.fragmentShader='varying float lit; varying float steel;\n'+shader.fragmentShader
+    .replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor-=steel*.26;
+    `)
+    .replace('#include <metalnessmap_fragment>',`
+     #include <metalnessmap_fragment>
+     metalnessFactor+=steel*.29;
+    `)
+    .replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     totalEmissiveRadiance+=lit*diffuseColor.rgb;
+    `)
+  }
+  variants.set(hex,material)
+  families.set(material,materialFor)
+  return material
+ }
+ return materialFor(null)
+}
+
+export function paintBuilding(object,hex){
+ const color=Number.isInteger(hex)&&hex>=0&&hex<=0xffffff?hex:null
+ object.traverse(part=>{
+  const get=part.isMesh&&families.get(part.material)
+  if(get)part.material=get(color)
+ })
+ return object
+}
 
 // One vertex-coloured mesh per rigid assembly. Lamp glass stays luminous at night
 // without spawning a point light for each porthole.
 export function buildings(T){
  const colors=palette.map(code=>new T.Color(code))
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.08})
- material.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float lightMask; varying float lit;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   lit=lightMask;
-  `)
-  shader.fragmentShader='varying float lit;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-   #include <emissivemap_fragment>
-   totalEmissiveRadiance+=lit*diffuseColor.rgb;
-  `)
- }
+ const material=workshop(T)
  const result={}
  for(const [id,parts] of Object.entries(assets)){
   const group=result[id]=new T.Group()
@@ -22,7 +65,7 @@ export function buildings(T){
   const elements={}
   for(const [key,[parent,pivot,points,faces]] of Object.entries(parts)){
    const position=new Float32Array(faces.length/4*9),color=new Float32Array(position.length)
-   const mask=new Float32Array(position.length/3)
+   const role=new Uint8Array(position.length/3)
    let cursor=0
    for(let i=0;i<faces.length;i+=4){
     const slot=faces[i+3]
@@ -30,14 +73,14 @@ export function buildings(T){
      const v=faces[i+j]*3
      for(let k=0;k<3;k++)position[cursor+k]=points[v+k]/1000
      colors[slot].toArray(color,cursor)
-     mask[cursor/3]=slot>=12&&slot<=14?1:0
+     role[cursor/3]=slot
      cursor+=3
     }
    }
    const shape=new T.BufferGeometry()
    shape.setAttribute('position',new T.BufferAttribute(position,3))
    shape.setAttribute('color',new T.BufferAttribute(color,3))
-   shape.setAttribute('lightMask',new T.BufferAttribute(mask,1))
+   shape.setAttribute('role',new T.BufferAttribute(role,1))
    shape.computeVertexNormals()
    const mesh=elements[key]=new T.Mesh(shape,material)
    mesh.position.fromArray(pivot).multiplyScalar(.001)
@@ -64,6 +107,8 @@ export function animateBuilding(object,time){
    part.children[1].position.y=-drop
    break
   }
+  case 'rotor':part.rotation.z=time*1.63;break
+  case 'intake':part.rotation.z=-time*2.7;break
   case 'turbine':part.rotation.z=time*3;break
   case 'propeller':part.rotation.x=time*8;break
   case 'radar':part.rotation.y=time*.61;break

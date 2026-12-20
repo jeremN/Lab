@@ -5,6 +5,19 @@ export async function archive(w){
  if(!globalThis.CompressionStream)return raw
  return new Response(raw.stream().pipeThrough(new CompressionStream('gzip')),{headers:{'Content-Type':'application/gzip'}}).blob()
 }
+function validRegion(c){
+ const r=c.region
+ if(r==null)return true
+ if(typeof r!=='object'||Array.isArray(r))return false
+ return [['sea',3],['policy',4],['machines',4],['silo',24],['fire',3],['works',3]]
+  .every(([key,max])=>r[key]==null||Number.isInteger(r[key])&&r[key]>=0&&r[key]<=max)
+}
+function validLogistics(log){
+ if(log==null)return true
+ return [log.flights,log.ships].every(list=>Array.isArray(list)&&list.length<=2880&&
+  list.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isInteger)&&
+   row[0]>=0&&row[0]<4608&&row[1]>=0&&row[1]<4608&&row[2]>0&&row[2]<=6))
+}
 export async function readArchive(file,valid){
  if(!file||file.size>limit)throw Error('Fichier absent ou trop volumineux.')
  const header=new Uint8Array(await file.slice(0,2).arrayBuffer())
@@ -28,7 +41,7 @@ export async function readArchive(file,valid){
    !Number.isInteger(g.site)||g.site<0||g.site>=4608||
    (g.societies&&(!Array.isArray(g.societies)||g.societies.length!==6))||
    (g.orbit&&(!Array.isArray(g.orbit.history)||!g.orbit.history.every(Number.isFinite)))||
-   !g.cities.every(c=>Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
+   !validLogistics(g.logistics)||!g.cities.every(c=>c&&validRegion(c)&&Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
    ![g.vapor,g.rain].every(a=>Array.isArray(a)&&a.length===4608&&a.every(Number.isFinite)))throw Error('Partie incompatible.')
  return state
 }
