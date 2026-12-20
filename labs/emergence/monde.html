@@ -20,8 +20,8 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>OBSERVATOIRE · 6.1</small></div>
-  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option></select>
+  <div id="brand">ÉMERGENCE <small>OBSERVATOIRE · 7.0</small></div>
+  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
  <div id="summary"><b id="worldCensus"></b><div id="phenomenon"></div><div id="keyWorld"></div></div>
@@ -37,7 +37,7 @@
   </div>
   <div id="gridTab" hidden>
    <div id="regions"></div><div id="grids"></div><div id="materials"></div>
-   <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Réserve</button><button>Solaire</button></fieldset>
+   <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Réserve</button><button>Solaire</button><button>Restaurer</button></fieldset>
    <div id="allies"></div><div id="cargo"></div>
   </div>
   <div id="timeTab" hidden>
@@ -50,7 +50,7 @@
   <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
    <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
  </div>
- <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
+ <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <div id="timeline"><button id="auto" aria-label="Lecture automatique">&#9654;&#xfe0e;</button><button data-next></button><button id="speed">×1</button></div>
 </dialog>
 <dialog id="archiveDialog" class="window">
@@ -69,7 +69,7 @@
  <h2>Au-delà du globe</h2>
  <div id="solarView"><canvas id="stars"></canvas><canvas id="flights"></canvas></div>
  <div id="missionList"></div>
- <button id="gpu">Activer WebGPU</button>
+ <button id="moonView">Relief lunaire 3D</button> <button id="gpu">Activer WebGPU</button>
  <small id="gpuStatus"></small>
 </dialog>
 <div id="camera">

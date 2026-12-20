@@ -20,6 +20,11 @@ export function orbital(T,scene,vec,g){
   if(station)part(body,new T.TorusGeometry(.026,.0034,6,24),0xffcf84,0,0,0)
   return body
  }
+ const lift=new T.Group()
+ group.add(lift)
+ part(lift,new T.CylinderGeometry(.001,.001,.20,6),0xafd9ec,0,.1,0)
+ part(lift,new T.TorusGeometry(.026,.004,6,24),0x6acded,0,.2,0).rotateX(Math.PI/2)
+ const cabin=part(lift,new T.BoxGeometry(.012,.018,.012),0xefaf44,0,0,0)
  const rocket=new T.Group()
  group.add(rocket)
  part(rocket,new T.CylinderGeometry(.004,.004,.03,10),0xe8edfa,0,0,0)
@@ -36,6 +41,13 @@ export function orbital(T,scene,vec,g){
    const a=sat.phase*Math.PI/48
    body.position.copy(vec(a,.58*Math.sin(a+sat.id))).multiplyScalar(sat.station?1.19:1.115)
    body.lookAt(0,0,0);body.rotateZ(.75*sat.id+s.time*.035)
+  }
+  const hub=g.space?.elevator
+  lift.visible=hub!=null
+  if(lift.visible){
+   const axis=vec(hub%96*Math.PI/48,((Math.floor(hub/96)+.5)/48-.5)*Math.PI)
+   lift.position.copy(axis);lift.quaternion.setFromUnitVectors(up,axis)
+   cabin.position.y=.107-.091*Math.cos(s.time*.65)
   }
   const k=g.orbit.launched
   rocket.visible=k!=null&&s.launch<1

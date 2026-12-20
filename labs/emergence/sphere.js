@@ -37,7 +37,7 @@ const common=`
  ${weather}
 `
 const ground=common+`
- uniform sampler2D climate,terrain,waterTable;
+ uniform sampler2D climate,terrain,waterTable,airMap;
  uniform float layer,shadows;
  uniform sampler2D depthAtlas;
  uniform mat4 shadowProjection;
@@ -64,7 +64,9 @@ const ground=common+`
   float h=(map.r-.5)*3.+shore+detail*.019;
   vec3 atlas=texture2D(terrain,st).rgb;
   float ridges=abs(noiseAt(p*.28)-.5)*.8+abs(noiseAt(p*.92)-.5)*.45;
-  float rock=smoothstep(.35,.76,h+ridges*.38);
+  float rock=smoothstep(.32,.72,h+ridges*.41);
+  float strata=abs(noiseAt(p*.87+detail*.002)-.5);
+  float spine=pow(1.-strata*1.95,4.);
   float temp=map.g*100.-50.-detail*13.;
   float wet=map.b+detail*.36;
   vec3 sand=vec3(.85,.72,.48);
@@ -72,6 +74,8 @@ const ground=common+`
   land=mix(land,vec3(.08,.32,.21),smoothstep(.37,.65,wet));
   land=mix(land,vec3(.105,.26,.17),atlas.g*(.24+.74*water.w));
   land=mix(land,vec3(.39,.405,.42)*(1.2-ridges*.85),rock);
+  land=mix(land,vec3(.76,.83,.88),rock*spine*smoothstep(.51,.89,h));
+  land*=1.+rock*(spine*.31-.12);
   land=mix(sand,land,smoothstep(.0,.055,h));
   land*=.88+.17*grain+detail*.39;
   vec3 sea=mix(vec3(.015,.095,.21),vec3(.025,.34,.52),smoothstep(-.85,-.10,h));
@@ -80,13 +84,19 @@ const ground=common+`
   sea=mix(sea,vec3(.39,.54,.39),silt*.82);
   float foam=1.-smoothstep(.0,.006,abs(h+.009));
   sea+=foam*(.12+.14*grain);
+  float surf=sin(h*460.+detail*4.-time*1.38);
+  sea+=vec3(.39,.55,.49)*smoothstep(.76,1.,surf)*smoothstep(-.044,-.005,h)*grain;
+  sea=mix(sea,vec3(.05,.46,.54),smoothstep(.25,.44,detail+.12*grain)*smoothstep(-.18,-.045,h)*.54);
   vec3 color=mix(sea,land,smoothstep(-.005,.005,h));
   float river=smoothstep(.28-.21*water.z,.75-.39*water.z,atlas.r);
   float flooded=smoothstep(.47,.82,water.g+detail*.25);
   float snow=1.-smoothstep(-10.,-3.,temp+step(h,0.)*12.-rock*12.+ridges*6.);
-  color=mix(color,vec3(.86,.91,.98),max(snow,smoothstep(.07,.38,water.x+detail*.1)));
+  vec3 ice=mix(vec3(.51,.76,.87),vec3(.94,.97,.99),smoothstep(.05,.76,water.x+grain*.23+spine*.24));
+  color=mix(color,ice,max(snow,smoothstep(.07,.38,water.x+detail*.1)));
   color=mix(color,vec3(.07,.40,.48),flooded);
   color=mix(color,vec3(.035,.31,.42),river*smoothstep(-.02,.04,h));
+  float rapids=river*smoothstep(.13,.5,h)*smoothstep(.15,.43,water.z);
+  color+=vec3(.53,.67,.68)*rapids*(.45+.4*sin(h*230.-time*4.)+.24*grain);
   color*=1.-.12*abs(detail);
   color=mix(color,vec3(.69,.64,.50),smoothstep(.15,.83,atlas.b)*smoothstep(1.,3.,zoom)*.84);
 
@@ -112,12 +122,20 @@ const ground=common+`
    color=mix(color,vec3(.91,.97,1.),water.x*.75);
   }
   if(layer==0.)color*=1.-.38*cloudShadow(pos)*daylight;
+  if(layer==0.&&zoom<6.)color*=1.-stormField(radial)*.28;
   if(shadows>.5)color*=1.-.56*occlusion();
   // Building lights remain legible at orbital distance on the night side.
   float city=texture2D(climate,st+vec2(.5/96.,0.)).a;
   float night=(1.-daylight)*(1.-smoothstep(3.,10.,zoom));
   color+=vec3(1.,.61,.21)*smoothstep(.35,1.,city)*night*(.32+1.15*grain);
   color+=vec3(1.,.61,.21)*atlas.b*.42*(1.-daylight)*smoothstep(1.,5.,zoom);
+  vec2 air=texture2D(airMap,st+vec2(.5/96.,0.)).rg;
+  if(layer==10.&&h<0.)color=mix(vec3(.05,.29,.68),vec3(.99,.48,.21),air.g);
+  if(layer==11.){
+   vec3 base=mix(vec3(.035,.117,.2),vec3(.14,.37,.31),smoothstep(-.01,.01,h));
+   color=mix(base+color*.29,vec3(1.,.30,.075),smoothstep(.0,.68,air.r+detail*.07));
+  }
+  if(layer==0.)color=mix(color,vec3(.72,.57,.42),air.r*daylight*(.28+grain*.36));
   float rim=pow(1.-clamp(dot(radial,eye),0.,1.),3.);
   float polar=smoothstep(.73,.93,abs(radial.y))*(1.-daylight);
   float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*.08));
@@ -147,7 +165,9 @@ export function sphere(canvas,h,g,temp,seed){
  const sun=new T.DirectionalLight(0xffefd4,2.1)
  scene.add(sun,new T.AmbientLight(0xb9c9ee,1.05))
  const wet=new Uint8Array(4608*4),waterTable=texture(wet,96,48)
- const uniforms={waterTable:{value:waterTable},terrain:{value:terrain},noiseMap:{value:noise},climate:{value:climate},time:{value:0},zoom:{value:1},layer:{value:0},
+ const air=new Uint8Array(4608*4),airMap=texture(air,96,48)
+ const fronts=[new T.Vector4(),new T.Vector4()]
+ const uniforms={fronts:{value:fronts},airMap:{value:airMap},waterTable:{value:waterTable},terrain:{value:terrain},noiseMap:{value:noise},climate:{value:climate},time:{value:0},zoom:{value:1},layer:{value:0},
   depthAtlas:{value:noise},shadows:{value:0},shadowProjection:{value:sun.shadow.matrix},lightDir:{value:new T.Vector3()},eye:{value:new T.Vector3()}}
  function mesh(geometry,material){
   const m=new T.Mesh(geometry,material);scene.add(m);return m
@@ -214,9 +234,17 @@ export function sphere(canvas,h,g,temp,seed){
  const fleet=orbital(T,scene,vec,g)
  const picker=new T.Raycaster()
  function update(){
+  for(const [i,front] of fronts.entries()){
+   const storm=g.waterways?.storms[i]
+   if(!storm){front.set(0,0,0,0);continue}
+   const n=vec(storm.x*PI/48,((storm.y+.5)/48-.5)*PI)
+   front.set(n.x,n.y,n.z,Number(storm.cyclone))
+  }
   if((g.tectonics?.revision||0)!==revision)reshape()
   for(let i=0;i<h.length;i++){
    const b=g.waterways
+   air[4*i]=round((g.currents?.haze[i]||0)*2.55)
+   air[4*i+1]=round(max(0,min(255,((g.currents?.heat[i]??temp(i)*10)+20)*.75)))
    wet[4*i]=min(255,b?.snow[i]||0)
    wet[4*i+1]=min(255,(b?.lake[i]||0)*1.15)
    wet[4*i+2]=min(255,(b?.flow[i]||0)*2)
@@ -227,7 +255,7 @@ export function sphere(canvas,h,g,temp,seed){
    bytes[4*i+3]=0
   }
   for(const city of g.cities)if(city.pop)bytes[4*city.k+3]=min(255,182+city.pop*2)
-  waterTable.needsUpdate=true;climate.needsUpdate=true
+  airMap.needsUpdate=true;waterTable.needsUpdate=true;climate.needsUpdate=true
   connect(g.cities)
   network.refresh();woods.refresh();towns.refresh();shadowCenter=null
  }
@@ -235,17 +263,19 @@ export function sphere(canvas,h,g,temp,seed){
  function draw(s){
   const {w,height,r,lon,lat,zoom,layer,time}=s
   if(canvas.width!==floor(w*ratio)||canvas.height!==floor(height*ratio))renderer.setSize(floor(w*ratio),floor(height*ratio),false)
-  s.tilt=.68*max(0,min(1,(zoom-2)/8))
+  s.tilt=s.pitch*max(0,min(1,(zoom-2)/8))
   s.shift=sin(s.tilt)*radius(lon/tau,lat/PI+.5)
-  const eye=uniforms.eye.value.copy(vec(lon,lat+s.tilt))
+  const center=vec(lon,lat)
+  const north=vec(lon,lat-PI/2).applyAxisAngle(center,s.bearing)
+  const eye=uniforms.eye.value.copy(center).multiplyScalar(cos(s.tilt)).addScaledVector(north,-sin(s.tilt))
   camera.position.copy(eye).multiplyScalar(3)
-  camera.up.copy(vec(lon,lat+s.tilt-PI/2))
+  camera.up.copy(north).multiplyScalar(cos(s.tilt)).addScaledVector(center,sin(s.tilt))
   camera.lookAt(0,0,0)
   camera.right=-(camera.left=-w/(2*r));camera.top=-(camera.bottom=-height/(2*r))
   camera.top+=s.shift;camera.bottom+=s.shift
   camera.updateProjectionMatrix()
-  const center=vec(lon,lat),light=uniforms.lightDir.value.copy(vec(s.sun,-.4))
-  uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7?0:layer
+  const light=uniforms.lightDir.value.copy(vec(s.sun,-.4))
+  uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7&&layer!==10&&layer!==11?0:layer
   clouds.visible=zoom<6&&(layer===0||layer===3)
   network.draw(center,zoom>4&&uniforms.layer.value===0)
   const changed=woods.draw(center,zoom,uniforms.layer.value===0)
@@ -265,6 +295,7 @@ export function sphere(canvas,h,g,temp,seed){
   satellite.position.copy(vec(a,-.42*sin(a))).multiplyScalar(1.155)
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
   fleet(s)
+  towns.animate(time)
   renderer.render(scene,camera)
  }
  return {spatial:true,software,draw,update,lower(){ratio=max(.66,ratio*.8)},radius,pick(x,y){
@@ -273,7 +304,7 @@ export function sphere(canvas,h,g,temp,seed){
   return hit?cell(hit.uv.x,1-hit.uv.y):-1
  },dispose(){
   scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
-  sun.shadow.dispose();waterTable.dispose();terrain.dispose();noise.dispose();climate.dispose();renderer.dispose()
+  sun.shadow.dispose();airMap.dispose();waterTable.dispose();terrain.dispose();noise.dispose();climate.dispose();renderer.dispose()
   if(!gl.isContextLost())renderer.forceContextLoss()
  }}
 }

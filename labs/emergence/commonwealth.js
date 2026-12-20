@@ -54,6 +54,8 @@ function expedition(w,id,towns){
   if(active.kind===2){
    destination.depot.ore+=24;destination.depot.steel+=8
    space.returns+=24
+   space.workshops??={}
+   space.workshops[id]=min(2,(space.workshops[id]||0)+1)
   }
   chronicleEvent(w,s.name+' · '+missions[active.kind]+' terminée')
   space.missions.splice(space.missions.indexOf(active),1)
@@ -65,7 +67,7 @@ function expedition(w,id,towns){
  const site=towns.find(c=>c.depot.steel>=cost&&c.grain>=c.pop+10&&c.power.balance>=0)
  if(!site)return
  site.depot.steel-=cost;site.grain-=10
- space.missions.push({id,kind,site:site.k,start:w.turn,due:w.turn+[5,9,12][kind]})
+ space.missions.push({id,kind,site:site.k,start:w.turn,due:w.turn+[5,9,12][kind]-(space.elevator!=null?2:0)})
  chronicleEvent(w,s.name+' · départ · '+missions[kind])
 }
 export function govern(w,links){
@@ -88,6 +90,20 @@ export function govern(w,links){
   }
   research(w,s,towns)
   expedition(w,id,towns)
+  const space=g.space
+  if(!space.bases.includes(id))continue
+  const phase=space.workshops?.[id]||0
+  if(phase&&w.turn%4===0){
+   const hub=towns.find(c=>c.depot.steel<34)
+   if(hub)hub.depot.steel+=phase
+  }
+  if(phase===2&&space.elevator==null&&g.orbit.fleet?.some(o=>o.station)){
+   const site=towns.find(c=>Math.abs(Math.floor(c.k/96)-23.5)<2&&c.power.balance>=0&&c.depot.steel>=12)
+   if(site){
+    site.depot.steel-=12;space.elevator=site.k
+    chronicleEvent(w,site.name+' · ascenseur orbital en service')
+   }
+  }
  }
  const checked=new Set()
  for(const [i,c] of g.cities.entries()){

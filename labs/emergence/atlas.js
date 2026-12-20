@@ -1,3 +1,4 @@
+import {winds} from './currents.js'
 import {spaceView} from './beyond.js'
 import {nature} from './overlays.js'
 import {corridors} from './freight.js'
@@ -30,7 +31,7 @@ function flat(canvas,h,g,temp){
    const scale=min(1,580/max(s.w,s.height))
    const w=canvas.width=round(s.w*scale),height=canvas.height=round(s.height*scale)
    const frame=ctx.createImageData(w,height)
-   const colors=h.map((z,k)=>s.layer===1?(temp(k)<0?0x95d3ff:temp(k)<20?0xeac564:0xd86043):
+   const colors=h.map((z,k)=>s.layer===11?(g.currents?.haze[k]>45?0xd34527:g.currents?.haze[k]>12?0xdaa447:0x26636a):s.layer===10&&z<0?(temp(k)<12?0x2a8de1:0xe18755):s.layer===1?(temp(k)<0?0x95d3ff:temp(k)<20?0xeac564:0xd86043):
     s.layer===2?(g.rain[k]<30?0xeebe79:g.rain[k]<60?0x51aaaa:0x2662a3):
     temp(k)<-9?0xe8f4ff:z<-.22?0x145383:z<0?0x35b9bb:z>.65?0x938776:g.rain[k]<28?0xc1aa63:0x418458)
    for(let j=0;j<height;j++)for(let i=0;i<w;i++){
@@ -47,8 +48,8 @@ function flat(canvas,h,g,temp){
 export function atlas(w,g,h,temp,save,step){
  const dialog=$('planet'),canvas=$('markers'),ctx=canvas.getContext('2d'),city=$('worldCity')
  const o=observatory(g),field=$('layerWorld'),trade=$('worldTrade')
- let chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
- const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,sun:longitude(g.site)-.64,time:0}
+ let migration=[],chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
+ const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,bearing:0,pitch:.76,sun:longitude(g.site)-.64,time:0}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let routes=[],owners,launchAt=-Infinity,previousTurn=-1
  s.reduced=reduced
@@ -73,10 +74,13 @@ export function atlas(w,g,h,temp,save,step){
  }
  function coordinates(lon,b,lift){
   const a=lon-s.lon,z=cos(a)*cos(b)
-  const lat=s.lat+(s.tilt||0)
-  if(z*cos(lat)+sin(b)*sin(lat)<0)return null
+  const t=s.tilt||0,yaw=engine.spatial?s.bearing:0
+  const radial=z*cos(s.lat)+sin(b)*sin(s.lat)
+  const east=sin(a)*cos(b),north=z*sin(s.lat)-sin(b)*cos(s.lat)
+  const up=north*cos(yaw)-east*sin(yaw)
+  if(radial*cos(t)-up*sin(t)<0)return null
   const r=s.r*(engine.radius(lon/(2*PI),b/PI+.5)+lift)
-  return [s.w/2+r*sin(a)*cos(b),s.height/2+r*(sin(b)*cos(lat)-z*sin(lat))+s.r*(s.shift||0)]
+  return [s.w/2+r*(east*cos(yaw)+north*sin(yaw)),s.height/2-r*(up*cos(t)+radial*sin(t))+s.r*(s.shift||0)]
  }
  function paint(overlayOnly=false){
   s.w=canvas.clientWidth;s.height=canvas.clientHeight
@@ -88,6 +92,8 @@ export function atlas(w,g,h,temp,save,step){
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,s.w,s.height)
   if(!overlayOnly)engine.draw(s)
+  if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
+  if(s.layer===12)traffic(ctx,migration,coordinates,s.time,s.zoom)
   if(s.layer===4)rivers(ctx,g,drainage(h).down,coordinates,s)
   if(s.layer===5)territories(ctx,owners,coordinates)
   if(s.layer===6)powerOverlay(ctx,g,coordinates)
@@ -119,11 +125,11 @@ export function atlas(w,g,h,temp,save,step){
  }
  function frame(now){
   if(!dialog.open)return
-  // Only the orbital cloud layer needs continuous refresh.
+  // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
-  const animate=s.zoom<6&&(engine.spatial&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
-  const moving=!reduced&&(s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
-  if(!document.hidden&&(dirty||(animate||moving)&&now-last>80)){
+  const animate=engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  const moving=!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
+  if(!document.hidden&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>80)){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(!reduced)s.time+=min(.2,(now-last)/1000)
    last=now;paint(!dirty&&!animate)
@@ -157,10 +163,13 @@ export function atlas(w,g,h,temp,save,step){
   const basin=g.waterways
   const p=c?.power
   const owner=owners[chosen]
-  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité'][field.selectedIndex]
+  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité','Courants de surface · bleu froid / corail chaud','Indice de pollution · de 0 à 100','Déplacements de la saison · '+migration.reduce((n,r)=>n+r.n,0)+' personnes'][field.selectedIndex]
   const e=g.life,d=c?.depot
   const lines=Object.values(g.roads||{}).filter(l=>!c||l.a===c.k||l.b===c.k)
-  $('regions').textContent=field.selectedIndex===7&&e?'Biodiversité '+e.diversity[chosen]+' % · Herbivores '+e.herds[chosen]+' · Prédateurs '+e.wolves[chosen]+' · Déserts '+e.desert+' %':
+  $('regions').textContent=field.selectedIndex===10?(h[chosen]>0?'Influence marine '+((g.currents?.offset[chosen]||0)/10).toFixed(1)+' °C':'Surface '+((g.currents?.heat[chosen]??temp(chosen)*10)/10).toFixed(1)+' °C'):
+   field.selectedIndex===11?'Indice local '+(g.currents?.haze[chosen]||0)+' / 100 · Carbone absorbé '+(g.absorbed||0)+' unités':
+   field.selectedIndex===12?'Déplacements cumulés '+g.migrants+' · Cités réoccupées '+g.cities.filter(c=>c.restored).length:
+   field.selectedIndex===7&&e?'Biodiversité '+e.diversity[chosen]+' % · Herbivores '+e.herds[chosen]+' · Prédateurs '+e.wolves[chosen]+' · Déserts '+e.desert+' %':
    field.selectedIndex===8?(g.tectonics?.events.map(q=>q.kind+' · G'+q.turn+' · '+q.affected+' cités touchées').join('\n')||'Aucune secousse récente'):''
   $('materials').textContent=[
    d?d.blocks+' quartiers · '+d.damage+' endommagés · '+d.housing+' places':'',
@@ -168,7 +177,7 @@ export function atlas(w,g,h,temp,save,step){
    lines.length?works.slice(1).map((name,i)=>name+' '+lines.filter(l=>l.level===i+1).length).join(' · '):'',
    lines.length?'Ponts '+lines.filter(l=>l.level&&l.kind==='pont').length+' · Conduites '+lines.filter(l=>l.pipe).length+' · Conurbations '+lines.filter(l=>l.metro).length:''
   ].filter(Boolean).join('\n')
-  $('spaceLog').textContent=g.space.bases.length+' bases lunaires · '+g.space.returns+' minerais rapportés'+(g.space.missions.length?'\n'+g.space.missions.map(m=>peoples[m.id]+' · '+missions[m.kind]).join('\n'):'')
+  $('spaceLog').textContent=(g.space.elevator!=null?'Ascenseur orbital · '+g.cities.find(c=>c.k===g.space.elevator)?.name+' · ':'' )+g.space.bases.length+' bases lunaires · '+g.space.returns+' minerais rapportés'+(g.space.missions.length?'\n'+g.space.missions.map(m=>peoples[m.id]+' · '+missions[m.kind]).join('\n'):'')
   society()
   $('grids').textContent=[
    c?peoples[nation(c)]+' · '+(c.port?'Port · ':'')+(c.dam?'Barrage':'Bassin naturel'):'',
@@ -176,11 +185,12 @@ export function atlas(w,g,h,temp,save,step){
    p?'Solaire '+p.solar+' · Hydro '+p.hydro+' · Thermique '+p.fuel:'',
    basin?'Débit '+basin.flow[chosen]+' · Retenue '+basin.lake[chosen]+' · Neige '+basin.snow[chosen]:'',
    c?.flood?'Crue · récoltes menacées':c?.storm?'Orage en cours':'',
+   c?.policy==='restore'?'Restauration · 2 sacs et 1 acier par saison · '+(c.reclaimed||0)+' campagnes réalisées':'',
    'Réchauffement industriel +'+((g.carbon||0)/1000).toFixed(2)+' °C'
   ].filter(Boolean).join('\n')
   $('strategy').hidden=!c?.pop
   if(c){
-   const flags=['auto','water','reserve','clean']
+   const flags=['auto','water','reserve','clean','restore']
    for(const [i,b] of [...$('strategy').querySelectorAll('button')].entries()){
     b.setAttribute('aria-pressed',policy(g,c)===flags[i])
     b.onclick=()=>{g.directives??={};g.directives[c.k]=flags[i];save();panel()}
@@ -251,6 +261,7 @@ export function atlas(w,g,h,temp,save,step){
   owners=frontier(g,h)
   $('era').max=max(0,(g.archive?.length||0)-1)
   $('era').value=$('era').max
+  migration=(g.displacements||[]).map(r=>shipment(r,h))
   routes=[...(g.routes||[]),...(g.freight||[])].map(r=>shipment(r,h,link(g,r[0],r[1])))
   engine.update()
   if(engine.software)s.time=w.turn*2
@@ -292,13 +303,20 @@ export function atlas(w,g,h,temp,save,step){
  canvas.onpointermove=e=>{
   const prev=pointers.get(e.pointerId)
   if(!prev)return
+  const angle=()=>{const [a,b]=pointers.values();return Math.atan2(b.y-a.y,b.x-a.x)}
+  const oldAngle=pointers.size===2?angle():0
   const n=pointers.size,before=n===2?distance():0
   pointers.set(e.pointerId,e)
-  if(n===2&&before>1)zoom(distance()/before)
+  if(n===2&&before>1){
+   zoom(distance()/before)
+   if(engine.spatial&&s.zoom>3)s.bearing+=angle()-oldAngle
+  }
+  if(e.shiftKey&&engine.spatial){s.bearing+=(e.x-prev.x)*.009;tap=null;dirty=true;return}
   if(tap&&hypot(tap.x-e.x,tap.y-e.y)>5)tap=null
   if(tap)return
-  s.lon-=(e.x-prev.x)/(n*s.r*max(.18,cos(s.lat)))
-  s.lat=clamp(s.lat-(e.y-prev.y)/(n*s.r),-1.56,1.56)
+  const dx=(e.x-prev.x)/(n*s.r),dy=(e.y-prev.y)/(n*s.r*cos(s.tilt||0)),yaw=engine.spatial?s.bearing:0
+  s.lon-=(dx*cos(yaw)+dy*sin(yaw))/max(.18,cos(s.lat))
+  s.lat=clamp(s.lat+dx*sin(yaw)-dy*cos(yaw),-1.56,1.56)
   dirty=true
  }
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId))tap=null}
@@ -344,7 +362,8 @@ export function atlas(w,g,h,temp,save,step){
  $('info').onclick=()=>details($('inspector').hidden)
  $('closer').onclick=()=>zoom(1.7)
  $('farther').onclick=()=>zoom(1/1.7)
- $('homeView').onclick=()=>focus(chosen,1)
+ $('pitch').onclick=()=>{s.pitch=s.pitch===.76?1.06:s.pitch===1.06?0:.76;s.zoom=max(s.zoom,12);dirty=true}
+ $('homeView').onclick=()=>{s.bearing=0;s.pitch=.76;focus(chosen,1)}
  city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(field.selectedIndex>=4?3:0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange

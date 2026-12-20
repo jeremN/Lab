@@ -1,0 +1,56 @@
+import {catalog} from './horizons.js'
+// Six material slots per Blender mesh. Windows use local model space so the
+// pattern stays attached when rotating the globe or moving the camera.
+export function metropolis(T,batch){
+ const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.22,roughness:.36})
+ material.onBeforeCompile=s=>{
+  const vars='varying float role; varying vec3 localPos;\n'
+  s.vertexShader='attribute float slot;\n'+vars+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   role=slot;localPos=position;
+  `)
+  s.fragmentShader=vars+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float lit=0.;
+   if(abs(role-2.)<.1){
+    vec2 grid=vec2(dot(localPos.xz,vec2(16.,21.)),localPos.y*25.);
+    float apartment=fract(sin(dot(floor(grid),vec2(4.31,7.92)))*5678.);
+    float band=smoothstep(.03,.16,fract(grid.y));
+    diffuseColor.rgb*=.46+band*(.36+apartment*.63);
+    lit=step(.84,apartment)*band;
+   }
+  `).replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   if(abs(role-2.)<.1){
+    float sky=pow(1.-abs(normal.z),2.);
+    totalEmissiveRadiance+=vec3(.11,.29,.41)*sky+lit*vec3(.61,.35,.12);
+   }
+   if(abs(role-3.)<.1)totalEmissiveRadiance+=vec3(.04,.31,.52);
+  `)
+ }
+ const palette=[0x213847,0xe3e6dc,0x32728b,0x83eaff,0x659746,0xf08b32].map(h=>new T.Color(h))
+ const models={}
+ for(const [name,[verts,tris]] of Object.entries(catalog)){
+  const shape=new T.BufferGeometry(),pos=[],rgb=[],slots=[]
+  for(let i=0;i<tris.length;i+=4){
+   const slot=tris[i+3]
+   for(let j=0;j<3;j++){
+    const p=tris[i+j]*3
+    pos.push(verts[p]/1000,verts[p+1]/1000-.5,verts[p+2]/1000)
+    rgb.push(...palette[slot].toArray());slots.push(slot)
+   }
+  }
+  shape.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  shape.setAttribute('slot',new T.Float32BufferAttribute(slots,1))
+  shape.computeVertexNormals()
+  models[name]=batch(shape,name.startsWith('garden')?24:12,material)
+ }
+ return models
+}
+export function region(c){
+ if(Math.abs(Math.floor(c.k/96)-23.5)>13)return 0
+ if(c.desert||c.water<24)return 1
+ if(c.port)return 2
+ return 3+(c.nation??c.k)%3
+}

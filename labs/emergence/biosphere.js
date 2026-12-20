@@ -13,7 +13,14 @@ export function wild(g,h,temp){
   const pressure=city?1+floor((city.depot?.blocks||0)/4):0
   const protectedLand=g.directives?.[i]==='reserve'
   cover[i]=bounded(cover[i]+(protectedLand?5:-pressure))
-  const capacity=bounded(.74*cover[i]+min(24,g.rain[i])-.75*max(0,Math.abs(t-16)-8))
+  if(city&&g.directives?.[i]==='restore'&&city.depot?.steel>=1&&city.grain>=city.pop+2&&cover[i]<94){
+   city.depot.steel--;city.grain-=2;city.reclaimed=(city.reclaimed||0)+1
+   for(const j of [i,index(i%96-1,floor(i/96)),index(i%96+1,floor(i/96)),i-96,i+96]){
+    if(h[j]>0)cover[j]=bounded(cover[j]+(j===i?12:5))
+   }
+   city.soil=min(100,city.soil+7)
+  }
+  const capacity=bounded(.74*cover[i]+min(24,g.rain[i])-.75*max(0,Math.abs(t-16)-8)-.14*(g.currents?.haze[i]||0))
   const grazers=e.herds[i],hunters=e.wolves[i]
   e.herds[i]=bounded(grazers+.19*(capacity-grazers)-hunters*.13)
   e.wolves[i]=bounded(hunters+.17*(grazers*.39-hunters))

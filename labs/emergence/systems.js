@@ -35,7 +35,9 @@ export function infrastructure(w,links){
    p.balance+=n;p.imported+=n;other.power.balance-=n
   }
  }
- g.carbon=min(4500,round((g.carbon||0)*.973+emissions*.35))
+ const stored=(g.carbon||0)+emissions*.35
+ g.absorbed=min(round(stored),round((g.carbon||0)*.019+(g.currents?.sinks||0)*.012))
+ g.carbon=min(4500,max(0,round(stored)-g.absorbed))
  g.emissions=emissions
 }
 export function politics(w,links){

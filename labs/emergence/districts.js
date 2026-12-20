@@ -1,3 +1,4 @@
+import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
 import {campus} from './skyline.js'
 import {facade,roof,crown,plate,curtain} from './materials.js'
@@ -14,6 +15,20 @@ export function districts(T,scene,vec,radius,random,small,temp){
  function batch(shape,count,mat=material){
   const m=new T.InstancedMesh(shape,mat,count*limit)
   m.count=0;m.receiveShadow=m.castShadow=mat!==lights;m.frustumCulled=false;group.add(m);return m
+ }
+ // Keep moving vehicles in a separate buffer. Street layout only changes
+ // when the camera travels or the simulation advances.
+ const cars=new T.InstancedMesh(new T.BoxGeometry(),lights,256)
+ const steam=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({transparent:true,opacity:.27,depthWrite:false}),80)
+ for(const m of [cars,steam]){scene.add(m);m.count=0;m.frustumCulled=false}
+ const animators=[]
+ function animate(time){
+  cars.count=steam.count=0
+  if(group.visible)for(const step of animators)step(time)
+  for(const m of [cars,steam]){
+   m.visible=m.count>0
+   if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+  }
  }
  const block=batch(new T.BoxGeometry(),1550)
  const road=batch(new T.BoxGeometry(),620)
@@ -44,20 +59,23 @@ export function districts(T,scene,vec,radius,random,small,temp){
   shape.computeVertexNormals()
   landmarks[name]=batch(shape,name==='housing'?16:name==='villa'?24:name==='tower'?12:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
  }
+ const towers3D=metropolis(T,batch)
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
  const palette=[0xd6c6ab,0xe7dabc,0x9daeb4,0xe0ded6,0xb5b7a5,0xc6a385,0xd1cabb]
- function city(c,detail){
+ function city(c,detail,motion){
   const {axis,blocks,roads,point,spread}=plan(c,random)
   const a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
   const x0=cos(axis),y0=sin(axis),winter=temp(c.k)<0
-  const theme=c.k%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
+  const zoneId=region(c),modern=c.skill>=2&&detail
+  const finish=[0xe4f6ff,0xffdbac,0xb4e9ec,0xffede2,0xecdeff,0xd7ffc4][zoneId]
+  const theme=zoneId%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
   const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
   const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
   function add(m,x,y,base,w,height,d,tint,angle=0){
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
    const n=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
-   if(r<1.00012&&m!==landmarks.quay&&m!==pier)return
+   if(r<1.00012&&m!==landmarks.quay&&m!==pier&&!m.harbor)return
    model.position.copy(n).multiplyScalar(r+base+height*.5)
    east.set(cos(lon),0,-sin(lon))
    south.crossVectors(east,n)
@@ -82,11 +100,40 @@ export function districts(T,scene,vec,radius,random,small,temp){
     if((Math.floor((x+y)*1400)&3)===0)add(glow,x-sin(angle)*w*.45,y+cos(angle)*w*.45,.00053,.00016,.00012,.00016,0xffdd85)
    }
   }
+  if(motion){
+   // Continuous lanes along the central boulevards. Endpoints are occupied
+   // blocks, so a lane grows as new blocks are built.
+   for(const side of [-1,1]){
+    const row=blocks.filter(p=>p.j===side)
+    if(!row.length)continue
+    const lo=min(...row.map(p=>p.x))-.0052,hi=max(...row.map(p=>p.x))+.0052
+    animators.push(time=>{
+     for(let i=0;i<8;i++){
+      const direction=i%2?1:-1
+      const t=(time*(.052+.005*(i%3))+i*.127)%1
+      const x=lo+(hi-lo)*(direction>0?t:1-t),y=side*.0044+direction*.00028
+      const [a,b]=point(x,y),[f,g]=point(x+.0005,y)
+      const yaw=Math.atan2(g-b,f-a)
+      add(cars,a,b,.0004,.00056,.00021,.00023,i%3===0?0xff962d:0xf2eed7,yaw)
+      add(cars,a+direction*.00027*cos(yaw),b+direction*.00027*sin(yaw),.00041,.00009,.00022,.00024,0xb7faff,yaw)
+     }
+    })
+   }
+   if(c.skill>=3)animators.push(time=>{
+    const t=time*.43+c.k
+    const x=.033*cos(t),y=.028*sin(t)
+    const z=.012+.003*sin(t*3)
+    add(cars,x,y,z,.00174,.00039,.00041,0xe7f9ff,t+PI/2)
+    add(cars,x,y,z,.00051,.00025,.00151,0x68c5e1,t+PI/2)
+   })
+  }
   const shore=c.port?.dist*PI/48
   if(c.port){
    add(pier,shore-.001,0,-.00075,.007,.0015,.013,0x8d8377)
    for(let i=0;i<3;i++)add(pier,shore+.004,(i-1)*.005,-.00035,.010,.00096,.0016,0xb4a38c)
-   add(landmarks.quay,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
+   const dock=modern?towers3D['harbor'+(zoneId+c.k)%6]:landmarks.quay
+   dock.harbor=true
+   add(dock,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
   }
   if(c.dam){
    const t=(c.spillway||0)-axis
@@ -95,7 +142,8 @@ export function districts(T,scene,vec,radius,random,small,temp){
   // Civic square. Different towns have a covered market, clock tower or dome.
   add(round,0,0,-.001,.0087,.00145,.0071,0xc0ad8e)
   if(c.pop>=16){
-   if(theme===1)add(landmarks.tower,0,0,.00043,.0036,.009,.0032,0xffffff)
+   if(modern)add(towers3D['institute'+zoneId],0,0,.00048,.007,.008,.006,finish)
+   else if(theme===1)add(landmarks.tower,0,0,.00043,.0036,.009,.0032,0xffffff)
    else if(theme===2)add(landmarks.lab,0,0,.00043,.0055,.0048,.005,0xffffff)
    else{
     add(round,0,0,.00043,.0054,.002,.0054,0xe7d2ab)
@@ -124,7 +172,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
   const future=c.skill>=3
   const campuses=future?min(12,Math.floor(c.pop/6)):0
   for(let i=0;i<campuses;i++)zone('campus',p=>-p.score+.009*Math.sin(p.key*19+c.k))
-  let towers=0,homes=0,villas=0
+  let skyline=0,towers=0,homes=0,villas=0
   for(const parcel of blocks){
    const {x,y,key,outskirts}=parcel
    const rand=random(c.k*839+key*137)
@@ -134,6 +182,24 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const park=!type&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,[0xa19781,0xa9a08c,0x97907c,0xada694])
    add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
+   if(modern&&type==='campus'&&key%3!==0){
+    add(towers3D['spire'+(skyline++ + zoneId)%6],u,v,.0002,.008,.006+rand()*.006,.0068*spread,finish,angle)
+    continue
+   }
+   if(motion&&type==='plant'&&c.power?.fuel)animators.push(time=>{
+    for(let i=0;i<10;i++){
+     const phase=(time*.24+i*.1)%1,r=.00029+.00062*phase
+     add(steam,u+phase*phase*.004,v+sin(phase*9)*.00031,.0041+.006*phase,r,r,r,0xc0c1ba)
+    }
+   })
+   if(modern&&type==='plant'){
+    add(towers3D['energy'+((c.power.fuel?3:0)+zoneId%3)],u,v,.0002,.008,.007,.0068*spread,finish,angle)
+    continue
+   }
+   if(modern&&outskirts&&!type&&!park&&key%3===0){
+    add(towers3D['garden'+(key+zoneId+parcel.i+6)%6],u,v,.0002,.008,.006,.0068*spread,finish,angle)
+    continue
+   }
    if(type==='campus'){
     campus(add,parts,u,v,angle,spread,(theme+key)%4,rand,skin,winter,detail)
     continue
@@ -144,6 +210,14 @@ export function districts(T,scene,vec,radius,random,small,temp){
    }
    if(!detail){
     if(!park)add(block,u,v,-.00066,.0068,outskirts?.0024:.003+rand()*.003,.005*spread,0xb3bab1,angle)
+    continue
+   }
+   if(c.construction<2&&parcel===blocks.at(-1)&&outskirts){
+    const h=c.construction===0?.0012:.0027
+    add(walls,u,v,0,.0056,h,.004,0xa5adad,angle)
+    add(block,u,v,h,.0059,.00025,.0043,0xe5b354,angle)
+    add(block,u,v,-.00015,.00029,.006,.00032,0xed9b23)
+    add(block,u,v,.00585,.007,.00024,.00025,0xffbb39,angle)
     continue
    }
    if(future&&!park&&outskirts&&rand()<.25){
@@ -272,7 +346,8 @@ export function districts(T,scene,vec,radius,random,small,temp){
   const list=cities.filter(c=>c.pop).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
   list.sort((a,b)=>b[1]-a[1])
   for(const m of group.children)m.count=0
-  for(const [c,d] of list.slice(0,limit))if(d>(close ? .88:0))city(c,close&&d>.975)
+  animators.length=0
+  for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986)
   for(const m of group.children){
    m.visible=m.count>0
    if(!m.visible)continue
@@ -283,5 +358,5 @@ export function districts(T,scene,vec,radius,random,small,temp){
    }
   }
  }
- return {draw,refresh(){last=null}}
+ return {draw,animate,refresh(){last=null}}
 }

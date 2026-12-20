@@ -1,6 +1,22 @@
-# Émergence 6.1 · Quartiers
+# Émergence 7.0 · Horizons
 
-[Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise) · [Plan de réalisation](PLAN-6.md)
+[Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Observer la planète
+
+- Les couches **Courants**, **Pollution** et **Migrations** montrent respectivement la chaleur de surface et sa circulation, les rejets transportés par les vents et les déplacements de la saison. Les valeurs locales figurent dans **Réseaux**.
+- La chaleur de l’océan influence les températures côtières. Les pluies et le couvert végétal réduisent la pollution locale. Le carbone atmosphérique évolue séparément et agit sur la température mondiale. Ces indices de jeu ne constituent pas une prévision physique.
+- Trois saisons de stress peuvent entraîner un départ vers une cité qui dispose de logements et de nourriture. Une ville prospère peut aussi repeupler une cité abandonnée.
+- La priorité **Restaurer** finance la restauration du sol et de la végétation de la cité et des terres voisines. Chaque intervention coûte deux sacs et une unité d’acier. Le programme s’interrompt si la ville ne peut plus nourrir ses habitants ou si la couverture atteint 94 %.
+
+## Explorer les cités et la Lune
+
+1. Dans **Peuples → Détails**, sélectionne une cité et zoome. Fais pivoter la vue avec deux doigts ou avec Maj et un glissement de souris. Le bouton ◩ change l’inclinaison, ◎ rétablit la vue orbitale.
+2. Les cinq familles de bâtiments issues de Blender comptent six variantes chacune. Leur répartition varie selon le site, le savoir et les infrastructures. Les voitures et navettes locales illustrent l’activité. Les convois entre villes représentent les échanges simulés. Les animations continues du rendu 3D sont limitées en mode logiciel et avec la préférence de réduction des mouvements.
+3. Dans **Orbite → Explorer le système → Relief lunaire 3D**, fais glisser le terrain pour observer les implantations. Les retours de prospection débloquent des raffineries puis des habitats. Ils apportent un supplément d’acier tous les quatre tours. Une cité équatoriale disposant d’une station, d’un habitat lunaire, de douze unités d’acier et d’un bilan énergétique positif ou nul peut bâtir un ascenseur orbital. Il raccourcit les missions suivantes de deux saisons.
+4. Le bouton ⏩ permet de simuler cent saisons. Exporte la partie avant pour conserver un point de retour. Le développement des cités dépend du monde et des ressources disponibles.
+
+Pour régénérer les géométries, exécuter `blender -b --factory-startup -P models/emergence/horizons.py` à la racine du dépôt.
 
 ## Quartiers en 3D
 

@@ -61,7 +61,7 @@ export function build(w,h){
   if(d.damage&&d.steel>=2&&c.shock!==w.turn){d.damage--;d.steel-=2}
   const target=min(12,floor(c.pop/7)+Number(c.grain>c.pop*3))
   if(d.blocks<target&&c.grain>c.pop+2&&d.steel>=3){
-   d.steel-=3;c.grain-=2;d.blocks++
+   d.steel-=3;c.grain-=2;d.blocks++;d.started=w.turn
   }
   d.housing=24+max(0,d.blocks-d.damage)*7
  }

@@ -1,3 +1,4 @@
+import {climateMoves} from './currents.js'
 import {govern,council,knows} from './commonwealth.js'
 import {capacity,extract,build} from './industry.js'
 import {affinity,infrastructure,politics,chronicle,nation} from './systems.js'
@@ -25,7 +26,7 @@ export function populate(g,h){
   }
   if(k>=0)g.cities.push(settlement(k,g.cities.length,14+k%29))
  }
- g.routes=[];g.migrants=0;g.traded=0;g.exchange=false
+ g.displacements=[];g.routes=[];g.migrants=0;g.traded=0;g.exchange=false
 }
 const neighbours=new WeakMap()
 function network(cities){
@@ -42,7 +43,7 @@ export function develop(w,h,temperature){
  council(g)
  extract(g,links)
  infrastructure(w,links)
- g.routes=[];g.balance=0
+ g.displacements=[];g.routes=[];g.balance=0
  for(const c of cities){
   if(!c.pop)continue
   const rain=c.supply??g.rain[c.k],heat=temperature(w,c.k)
@@ -84,6 +85,7 @@ export function develop(w,h,temperature){
   }
  }
  build(w,h)
+ for(const c of cities)if(c.depot)c.construction=w.turn-(c.depot.started??-10)
  for(const [i,c] of cities.entries()){
   if(!c.pop)continue
   const shortage=max(0,c.pop-c.grain)
@@ -91,13 +93,14 @@ export function develop(w,h,temperature){
   if(shortage){
    const refuge=links[i].find(q=>q.pop&&q.grain>q.pop*2&&q.pop<70)
    const displaced=refuge?min(3,shortage,c.pop-1):0
-   if(displaced){refuge.pop+=displaced;c.pop-=displaced;g.migrants+=displaced}
+   if(displaced){g.displacements.push([c.k,refuge.k,displaced]);refuge.pop+=displaced;c.pop-=displaced;g.migrants+=displaced}
    if(shortage>displaced)c.pop=max(0,c.pop-Math.ceil((shortage-displaced)/6))
   }else if(c.grain>2*c.pop&&w.turn%4===0&&c.pop<min(88,c.depot.housing)){
    c.pop++
    if(c.skill<5&&w.turn%16===0&&c.grain>c.pop*3){c.skill++;c.grain-=8}
   }
  }
+ climateMoves(g,links,w.turn)
  politics(w,links)
  govern(w,links)
  colonize(w,h)
@@ -107,13 +110,21 @@ export function develop(w,h,temperature){
 function colonize(w,h){
  const g=w.globe,cities=g.cities
  // Seed a new district from one prosperous city per year.
- if(w.turn%4||cities.length>=120)return
+ if(w.turn%4)return
  const origin=cities.find(c=>c.pop>=40&&c.grain>c.pop*3)
  if(!origin)return
+ const ruins=cities.find(c=>!c.pop&&distance(origin.k,c.k)<.38&&g.rain[c.k]>18)
+ if(ruins){
+  origin.pop-=8;origin.grain-=24;g.migrants+=8;g.displacements.push([origin.k,ruins.k,8])
+  Object.assign(ruins,{pop:8,grain:24,water:45,nation:nation(origin),stress:0,restored:w.turn})
+  return
+ }
+ if(cities.length>=120)return
  for(const d of [4,-4,384,-384,292,-292]){
   const k=origin.k+d
   if(!(h[k]>0&&h[k]<.65)||distance(origin.k,k)>.38||cities.some(c=>distance(c.k,k)<.15)||k===g.site)continue
   origin.pop-=8;origin.grain-=24;g.migrants+=8
+  g.displacements.push([origin.k,k,8])
   cities.push({...settlement(k,cities.length,8),nation:nation(origin)});break
  }
 }

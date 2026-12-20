@@ -5,6 +5,23 @@ export function packSlices(data){
 }
 
 export const weather=`
+ uniform vec4 fronts[2];
+ // Two pressure systems share centers and radii with seasonal rainfall.
+ float stormField(vec3 p){
+  float total=0.;
+  for(int j=0;j<2;j++){
+   vec3 axis=fronts[j].xyz;
+   vec3 d=p-axis;
+   float radius=length(d);
+   if(radius>.28)continue;
+   vec3 right=normalize(cross(vec3(0.,1.,0.),axis));
+   float angle=atan(dot(d,right),dot(d,cross(axis,right))+.00001);
+   float spiral=.64+.36*sin(angle*3.+radius*68.-time*.56);
+   float inner=mix(.72,spiral*smoothstep(.018,.056,radius),fronts[j].w);
+   total+=inner*(1.-smoothstep(.06,.27,radius));
+  }
+  return total;
+ }
  float volume(vec3 p){
   float z=floor(p.z);
   vec2 slice=texture2D(noiseMap,(p.xy+vec2(37.,17.)*z+.5)/256.,-8.).rg;
@@ -32,19 +49,21 @@ export const vapour=`
   float span=min(.33,along-sqrt(max(0.,nearSide)));
   float ds=span/float(STEPS);
   float daylight=smoothstep(-.23,.54,dot(normalize(pos),lightDir));
+  float storm=stormField(normalize(pos));
   float trans=1.;
   vec3 sum=vec3(0.);
   for(int i=0;i<STEPS;i++){
    vec3 p=start-eye*((float(i)+.5)*ds);
    float height=(length(p)-1.012)/.051;
    vec3 q=wind(p);
-   float field=coverage(q);
+   float field=coverage(q)+storm*.31;
    if(field<.465)continue;
    float cap=smoothstep(.0,.27,height)*(1.-smoothstep(.48,1.,height));
    float density=smoothstep(.49,.74,field+.13*(volume(q*94.)-.5))*cap;
    float a=1.-exp(-density*ds*60.);
    float shade=smoothstep(.48,.78,coverage(q+lightDir*.029))*(1.-height);
    vec3 lit=mix(vec3(.43,.56,.73),vec3(1.,.99,.96),clamp(.65+.5*height-shade,0.,1.));
+   lit+=vec3(.39,.55,1.)*storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.);
    sum+=trans*a*mix(vec3(.085,.14,.24),lit,daylight);
    trans*=1.-a;
    if(trans<.04)break;

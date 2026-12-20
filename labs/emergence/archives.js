@@ -23,7 +23,8 @@ export async function readArchive(file,valid){
  const g=state?.globe
  if(!valid(state)||!Number.isInteger(state.origin)||state.turn<0||
    ![state.people,state.food,state.wood,state.seed].every(Number.isFinite)||
-   !g||!Array.isArray(g.cities)||!g.cities.length||g.cities.length>120||
+   !g||(g.currents&&![g.currents.haze,g.currents.heat,g.currents.offset].every(a=>Array.isArray(a)&&a.length===4608&&a.every(Number.isFinite)))||
+   !Array.isArray(g.cities)||!g.cities.length||g.cities.length>120||
    !Number.isInteger(g.site)||g.site<0||g.site>=4608||
    (g.societies&&(!Array.isArray(g.societies)||g.societies.length!==6))||
    (g.orbit&&(!Array.isArray(g.orbit.history)||!g.orbit.history.every(Number.isFinite)))||

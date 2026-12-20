@@ -16,7 +16,9 @@ with sync_playwright() as pw:
     t.goto(url+'labs/emergence/monde.html?continent&reprise&orbite')
     t.select_option('#layerWorld', index=5)
     t.select_option('#worldCity', index=30)
-    t.tap('#strategy button:last-child')
+    t.tap('#strategy button:has-text("Restaurer")')
+    assert t.get_attribute('#strategy button:has-text("Restaurer")','aria-pressed') == 'true'
+    t.tap('#strategy button:has-text("Solaire")')
     t.tap('[data-next]')
     assert 'Thermique 0' in t.inner_text('#grids')
     t.evaluate('for(let i=0;i<7;i++)document.querySelector("[data-next]").click()')
@@ -33,7 +35,7 @@ with sync_playwright() as pw:
     t.tap('#info')
     t.select_option('#layerWorld',index=6)
     t.select_option('#worldCity',index=30)
-    assert t.get_attribute('#strategy button:last-child','aria-pressed') == 'true'
+    assert t.get_attribute('#strategy button:has-text("Solaire")','aria-pressed') == 'true'
     t.select_option('#layerWorld',index=4)
     assert 'Retenue' in t.inner_text('#grids')
     assert not errors,errors

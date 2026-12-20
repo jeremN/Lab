@@ -30,6 +30,20 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     t.select_option('#layerWorld', index=9)
     t.wait_for_timeout(450)
     t.screenshot(path='/tmp/g6lines.png')
+    for layer in ['Courants','Pollution','Migrations']:
+        t.select_option('#layerWorld', label=layer)
+        t.wait_for_timeout(250)
+        assert t.inner_text('#keyWorld')
+        t.screenshot(path='/tmp/g7'+layer+'.png')
+    t.select_option('#layerWorld',label='Peuples')
+    t.click('#pitch')
+    t.keyboard.down('Shift')
+    t.mouse.move(400,370)
+    t.mouse.down()
+    t.mouse.move(490,370,steps=3)
+    t.mouse.up()
+    t.keyboard.up('Shift')
+    t.click('#homeView')
     t.click('#pages button:nth-child(6)')
     t.click('#course button:last-child')
     t.set_viewport_size(dict(width=390,height=844))
@@ -47,6 +61,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     }''')
     t.wait_for_timeout(300)
     t.screenshot(path='/tmp/g6space.png')
+    t.click('#moonView')
+    assert t.inner_text('#moonView')=='Retour au système'
+    t.screenshot(path='/tmp/g7moon.png')
+    t.click('#moonView')
+    assert t.locator('#solarView canvas').count()==2
     t.click('#spaceDialog form button')
     t.click('#openArchive')
     with t.expect_download() as download:

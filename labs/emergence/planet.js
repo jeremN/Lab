@@ -1,3 +1,4 @@
+import {transport} from './currents.js'
 import {tectonics,wild} from './biosphere.js'
 import {runoff} from './watershed.js'
 import {coast} from './freight.js'
@@ -30,7 +31,8 @@ export function planet(w){
  for(const c of w.globe.cities)if(c.port===undefined)c.port=coast(c.k,h)
  return w.globe
 }
-function temperature(w,i){
+function temperature(w,i){return ambient(w,i)+(w.globe?.currents?.offset[i]||0)*.1}
+function ambient(w,i){
  const lat=(floor(i/W)+.5)/H-.5
  return 30-58*Math.abs(sin(lat*PI))**2-16*max(0,relief(w)[i])+12*sin(lat*PI)*sin(w.turn*PI/2)+(w.warming||0)+(w.globe?.carbon||0)*.001+([0,-6,0,6][w.globe?.orbit?.event]||0)
 }
@@ -38,6 +40,7 @@ export function circulate(w){
  const h=relief(w),g=planet(w),next=Array(N)
  orbit(w)
  tectonics(w,h)
+ transport(g,h,i=>ambient(w,i))
  for(let y=0;y<H;y++){
   const east=Math.abs(y-H/2)>9&&Math.abs(y-H/2)<20
   for(let x=0;x<W;x++){

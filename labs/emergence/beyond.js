@@ -1,3 +1,4 @@
+import {colony} from './moon.js'
 import {peoples,missions} from './commonwealth.js'
 import {colors} from './systems.js'
 const $=id=>document.getElementById(id)
@@ -82,6 +83,24 @@ export function spaceView(w,stop){
   try{await backdrop();$('gpuStatus').textContent='Fond lunaire · WebGPU'}
   catch{$('gpuStatus').textContent='WebGPU indisponible · fond Canvas conservé'}
  }
+ let release,summary
+ const moon=$('moonView')
+ function closeMoon(){
+  release?.();release=null;moon.textContent='Relief lunaire 3D'
+  $('missionList').textContent=summary
+ }
+ dialog.onclose=closeMoon
+ moon.onclick=()=>{
+  if(release){closeMoon();return}
+  const surface=document.createElement('canvas')
+  surface.style.touchAction='none';$('solarView').append(surface)
+  try{
+   release=colony(surface,w.globe.space,$('missionList'))
+   moon.textContent='Retour au système'
+  }catch{
+   surface.remove();$('missionList').textContent='Relief 3D indisponible sur cet appareil.'
+  }
+ }
  $('deepSpace').onclick=()=>{
   stop()
   const s=w.globe.space||{missions:[],bases:[],returns:0}
@@ -107,6 +126,7 @@ export function spaceView(w,stop){
    ctx.stroke();ctx.fillStyle=colors[m.id]
    ctx.beginPath();ctx.arc(...position(t),8,0,Math.PI*2);ctx.fill()
   }
+  summary=$('missionList').textContent
   dialog.showModal()
  }
 }
