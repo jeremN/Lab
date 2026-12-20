@@ -192,3 +192,10 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #showroom input{accent-color:#ffcd78;width:42%}
 #showroom::backdrop{background:#031221cc}
 @media(max-width:390px){#planet #filmBar>*{padding:4px;font-size:12px;min-width:32px}}
+
+#mobility{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#mobility button{flex:1;padding:8px;color:#ffda89}
+#planet #rideStatus{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;max-width:95%;text-overflow:ellipsis;overflow:hidden;padding:9px 16px}
+/* The details drawer remains open behind cinema, but must not crop the globe. */
+#planet.filming:has(#info[aria-expanded=true]) #sky{inset:0}
+#planet #railSelect{width:100%;font-size:16px}

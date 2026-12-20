@@ -1,9 +1,10 @@
+import {portTraffic,prosperity,tier} from './links.js'
 import {cameraMode,orbitStep} from './camera.js'
 import {winds} from './currents.js'
 import {spaceView} from './beyond.js'
 import {nature} from './overlays.js'
 import {corridors} from './freight.js'
-import {link,names as supplies,works} from './industry.js'
+import {lineId,link,names as supplies,works} from './industry.js'
 import {council,regimes,cultures,faiths,discoveries,missions,pact} from './commonwealth.js'
 import {drainage} from './watershed.js'
 import {rivers,frontier,territories,weatherOverlay,powerOverlay} from './overlays.js'
@@ -68,9 +69,61 @@ export function atlas(w,g,h,temp,save,step){
  catch{engine=flat(replace(),h,g,temp)}
  $('earth').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  if(dialog.open&&e.target===$('earth')){exitFilm();$('cinematic').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
+  if(dialog.open&&e.target===$('earth')){release();exitFilm();$('cinematic').hidden=true;$('mobility').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
  },{once:true})
  const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
+ function release(){
+  s.tracked=null;s.inPort=false;s.paused=false;$('rideStatus').hidden=true
+ }
+ function transportControl(label){
+  const status=$('rideStatus')
+  s.paused=reduced
+  function describe(){
+   status.textContent=(s.paused?'▶︎  ':'Ⅱ  ')+label
+   status.setAttribute('aria-label',(s.paused?'Reprendre · ':'Pause · ')+label)
+  }
+  status.hidden=false;describe()
+  status.onclick=()=>{s.paused=!s.paused;describe();dirty=true}
+  dirty=true
+ }
+ function tours(c){
+  $('mobility').hidden=!engine.spatial
+  if(!engine.spatial)return
+  const lines=Object.values(g.roads||{}).filter(l=>l.level===3&&l.kind!=='mer')
+  const score=l=>Number(c!=null&&[l.a,l.b].includes(c.k))*1e5+(l.last||0)
+  lines.sort((a,b)=>score(b)-score(a))
+  const ride=$('ride'),routes=$('railSelect')
+  const labels=new Map(g.cities.map(q=>[q.k,q.name]))
+  const previous=routes.dataset.city===String(chosen)?routes.value:''
+  routes.dataset.city=String(chosen)
+  routes.replaceChildren(...lines.map(l=>new Option(labels.get(l.a)+' ↔ '+labels.get(l.b),lineId(l.a,l.b))))
+  if(previous&&lines.some(l=>String(lineId(l.a,l.b))===previous))routes.value=previous
+  ride.disabled=routes.hidden=!lines.length
+  ride.textContent=lines.length?'Suivre un train':'Rail à construire'
+  ride.onclick=()=>{
+   if(!routes.value)return
+   $('cinematic').click()
+   s.tracked=Number(routes.value)
+   s.zoom=47;s.pitch=.95;s.bearing=.28
+   transportControl(routes.selectedOptions[0].textContent)
+  }
+  const port=c?.port&&c.pop?c:g.cities.find(q=>q.port&&q.pop&&q.skill>=2)||g.cities.find(q=>q.port&&q.pop)
+  $('wharf').disabled=!port
+  $('wharf').textContent=port?'Port · '+port.name:'Aucun port'
+  $('wharf').onclick=()=>{
+   if(!port)return
+   $('cinematic').click()
+   const {angle,dist}=port.port
+   s.lat=latitude(port.k)+dist*PI/48*sin(angle)
+   s.lon=longitude(port.k)+dist*PI/48*cos(angle)/cos(latitude(port.k))
+   s.zoom=64;s.pitch=.86;s.bearing=-angle+.22
+   s.inPort=true;transportControl('Port · '+port.name)
+  }
+ }
+ $('spin').addEventListener('click',release,{signal:dialog.controlsAbort.signal})
+ canvas.addEventListener('pointerdown',release,{signal:dialog.controlsAbort.signal})
+ dialog.addEventListener('cancel',release,{signal:dialog.controlsAbort.signal})
+ $('leaveFilm').addEventListener('click',release,{signal:dialog.controlsAbort.signal})
  function project(k){
   return coordinates(longitude(k),latitude(k),0)
  }
@@ -93,6 +146,11 @@ export function atlas(w,g,h,temp,save,step){
    canvas.width=round(s.w*d);canvas.height=round(s.height*d)
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,s.w,s.height)
+  if(s.tracked!=null&&engine.spatial){
+   const target=engine.follow(s.tracked,s.time)
+   if(target)Object.assign(s,target)
+   else release()
+  }
   if(!overlayOnly)engine.draw(s)
   if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
@@ -130,12 +188,14 @@ export function atlas(w,g,h,temp,save,step){
   if(!dialog.open)return
   // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
-  const animate=s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  const touring=s.tracked!=null||s.inPort
+  const riding=touring&&!s.paused
+  const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
-  if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(s.rotating?32:80))){
+  if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
-   if(!reduced)s.time+=min(.2,(now-last)/1000)
+   if((!reduced&&!touring)||riding)s.time+=min(.2,(now-last)/1000)
    last=now;paint(!dirty&&!animate)
   }
   raf=requestAnimationFrame(frame)
@@ -158,6 +218,7 @@ export function atlas(w,g,h,temp,save,step){
  $('stateList').onchange=society
  function panel(){
   const c=g.cities.find(q=>q.k===chosen)
+  tours(c)
   city.value=String(chosen)
   if(city.selectedIndex<0)city.value=''
   $('conditions').textContent=(chosen===g.site?'Bassin du Val':h[chosen]>0?'Terre':'Océan')+' · '+round(temp(chosen))+' °C · '+g.rain[chosen]+' mm · '+round(h[chosen]*3200)+' m'
@@ -175,10 +236,13 @@ export function atlas(w,g,h,temp,save,step){
    field.selectedIndex===12?'Déplacements cumulés '+g.migrants+' · Cités réoccupées '+g.cities.filter(c=>c.restored).length:
    field.selectedIndex===7&&e?'Biodiversité '+e.diversity[chosen]+' % · Herbivores '+e.herds[chosen]+' · Prédateurs '+e.wolves[chosen]+' · Déserts '+e.desert+' %':
    field.selectedIndex===8?(g.tectonics?.events.map(q=>q.kind+' · G'+q.turn+' · '+q.affected+' cités touchées').join('\n')||'Aucune secousse récente'):''
+  const wealth=prosperity(c),freight=c?.port?portTraffic(g,c.k):null
   $('materials').textContent=[
+   c?.pop?'Prospérité · '+wealth+' / 100 · '+tier(wealth):'',
+   freight?'Échanges de la cité portuaire · +'+freight.inbound+' / −'+freight.outbound:'',
    d?d.blocks+' quartiers · '+d.damage+' endommagés · '+d.housing+' places':'',
    d?'Minerai '+d.ore+' · Pétrole '+d.oil+' · Acier '+d.steel:'',
-   lines.length?works.slice(1).map((name,i)=>name+' '+lines.filter(l=>l.level===i+1).length).join(' · '):'',
+   lines.length?works.slice(1).map((name,i)=>name+' '+lines.filter(l=>l.level===i+1&&l.kind!=='mer').length).join(' · '):'',
    lines.length?'Ponts '+lines.filter(l=>l.level&&l.kind==='pont').length+' · Conduites '+lines.filter(l=>l.pipe).length+' · Conurbations '+lines.filter(l=>l.metro).length:''
   ].filter(Boolean).join('\n')
   $('spaceLog').textContent=(g.space.elevator!=null?'Ascenseur orbital · '+g.cities.find(c=>c.k===g.space.elevator)?.name+' · ':'' )+g.space.bases.length+' bases lunaires · '+g.space.returns+' minerais rapportés'+(g.space.missions.length?'\n'+g.space.missions.map(m=>peoples[m.id]+' · '+missions[m.kind]).join('\n'):'')
@@ -381,7 +445,7 @@ export function atlas(w,g,h,temp,save,step){
  resize.observe(canvas)
  document.addEventListener('visibilitychange',hide)
  dialog.onclose=()=>{
-  exitFilm();dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
+  release();exitFilm();dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
   document.removeEventListener('visibilitychange',hide)
  }
  city.replaceChildren();page(0);details(!location.search.includes('orbite')||innerWidth>850)

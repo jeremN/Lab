@@ -1,6 +1,16 @@
-# Émergence 8.6 · Quartiers
+# Émergence 9.0 · Liaisons
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Traverser les régions
+
+Ouvre **Détails → Réseaux**. Les lignes qui desservent la cité choisie arrivent en tête du sélecteur. Quand une voie ferrée relie deux villes, sélectionne la liaison puis **Suivre un train**. La caméra suit la rame entre les deux gares, y compris au passage du méridien. Les corridors routiers s’accrochent aux rues des deux villes. Des bretelles et des viaducs desservent les grands axes à proximité de la caméra.
+
+**Port** cadre les quais de la ville choisie ou un autre port dont le nom figure sur le bouton. Dans les ports industrialisés, les cargos accostent, la grue transborde les conteneurs et le navire repart. Les échanges de la cité modulent les rotations et le volume stocké sur les quais. Les véhicules illustrent l’activité sans créer de marchandises supplémentaires.
+
+Le bouton en haut de l’image suspend ou relance l’animation. Un glissement reprend la caméra libre. **Sortir** rétablit la carte et son cadrage. La préférence de réduction des mouvements démarre ces deux vues en pause.
+
+L’indice de **prospérité** combine les réserves alimentaires, les logements, l’alimentation électrique et l’activité sidérurgique. Les crues et les dégâts le diminuent. Il module la hauteur des résidences, les matériaux des façades et l’aménagement de la voirie. Dans les quartiers fragiles apparaissent des échafaudages, dans les quartiers florissants des allées plantées. Cet indicateur visuel se recalcule à chaque saison et ne change pas les sauvegardes.
 
 ## Mode cinéma
 

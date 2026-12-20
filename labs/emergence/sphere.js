@@ -203,7 +203,7 @@ export function sphere(canvas,h,g,temp,seed){
    gl_FragColor=vec4(halo+min(.28,mie*.04),.62*pow(smoothstep(.0,.41,a),3.));
   }`}))
  const towns=districts(T,scene,vec,radius,random,small,temp,g)
- const network=structures(T,scene,g,vec,radius,small)
+ const network=structures(T,scene,g,vec,radius,small,random)
  const woods=forest(T,scene,vec,radius,random,forests,g,small,software)
  // Cache one local depth map while the close camera stays in its district.
  renderer.shadowMap.enabled=true
@@ -270,7 +270,7 @@ export function sphere(canvas,h,g,temp,seed){
  }
  function draw(s){
   const {w,height,r,lon,lat,zoom,layer,time}=s
-  if(s.rotating)adapt(performance.now())
+  if(s.rotating||s.tracked!=null)adapt(performance.now())
   if(canvas.width!==floor(w*ratio)||canvas.height!==floor(height*ratio))renderer.setSize(floor(w*ratio),floor(height*ratio),false)
   s.tilt=s.pitch*max(0,min(1,(zoom-2)/8))
   s.shift=sin(s.tilt)*radius(lon/tau,lat/PI+.5)
@@ -295,7 +295,7 @@ export function sphere(canvas,h,g,temp,seed){
   sun.color.setHex(0xffe6bc).lerp(sunset,zoom>6?min(1,max(0,1-2*light.dot(center))):0)
   uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7&&layer!==10&&layer!==11?0:layer
   clouds.visible=zoom<6&&(layer===0||layer===3)
-  network.draw(center,zoom>4&&uniforms.layer.value===0)
+  network.draw(center,zoom>4&&uniforms.layer.value===0,time,s.tracked)
   const changed=woods.draw(center,zoom,uniforms.layer.value===0)
   towns.draw(g.cities,center,zoom,uniforms.layer.value===0)
   sun.castShadow=zoom>7&&uniforms.layer.value===0&&light.dot(center)>.12
@@ -319,7 +319,7 @@ export function sphere(canvas,h,g,temp,seed){
   if(close)lens.render(scene,camera,canvas.width,canvas.height,r*ratio,center.clone().multiplyScalar(radius(lon/tau,lat/PI+.5)),light.dot(center))
   else renderer.render(scene,camera)
  }
- return {spatial:true,software,draw,update,lower(){ratio=max(.66,ratio*.8)},radius,pick(x,y){
+ return {spatial:true,software,draw,update,follow:network.follow,lower(){ratio=max(.66,ratio*.8)},radius,pick(x,y){
   picker.setFromCamera({x,y},camera)
   const hit=picker.intersectObject(globe)[0]
   return hit?cell(hit.uv.x,1-hit.uv.y):-1

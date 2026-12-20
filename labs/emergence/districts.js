@@ -1,3 +1,4 @@
+import {portTraffic,prosperity} from './links.js'
 import {metropolis,region} from './metropolis.js'
 import {plan} from './fabric.js'
 import {campus} from './skyline.js'
@@ -74,7 +75,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   const a=c.k%96*PI/48,b=((Math.floor(c.k/96)+.5)/48-.5)*PI
   const x0=cos(axis),y0=sin(axis),winter=temp(c.k)<0
   const zoneId=region(c),modern=c.skill>=2&&detail
-  const finish=[0xe4f6ff,0xffdbac,0xb4e9ec,0xffede2,0xecdeff,0xd7ffc4][zoneId]
+  const wealth=prosperity(c)
+  const finish=wealth<48?0xc6b7a5:[0xe4f6ff,0xffdbac,0xb4e9ec,0xffede2,0xecdeff,0xd7ffc4][zoneId]
   const theme=zoneId%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
   const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
   const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
@@ -104,6 +106,11 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    const w=avenue?.00148:.00091
    add(road,x,y,-.00065,length+.00047,.00097,w,avenue?0x3c4650:0x53595b,angle)
    if(detail&&avenue){
+    if(wealth>=73&&motion&&Math.sin(1273*x+791*y)>.27){
+     const u=x+sin(angle)*w*.73,v=y-cos(angle)*w*.73
+     add(block,u,v,.00029,.00151,.00018,.00041,0x568150,angle)
+     tree(u,v,.00041,leaves[0])
+    }
     if((Math.floor((x+y)*1400)&3)===0){
      const u=x-sin(angle)*w*.45,v=y+cos(angle)*w*.45
      add(block,u,v,.0003,.00007,.00074,.00007,0x354652)
@@ -152,6 +159,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
   }
   const shore=c.port?.dist*PI/48
   if(c.port){
+   const {inbound,outbound}=portTraffic(world||{},c.k)
+   const handling=inbound+outbound
    add(pier,shore-.001,0,-.00075,.007,.0015,.013,0x8d8377)
    for(let i=0;i<3;i++)add(pier,shore+.004,(i-1)*.005,-.00035,.010,.00096,.0016,0xb4a38c)
    if(detail){
@@ -176,7 +185,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
       const x=shore-.003+i*.00138
       const color=[0xb45536,0x2e747e,0xd3983b,0x536880][(c.k+i+(sign+1))%4]
       add(quay,x,y,.00076,.00124,.00062,.00081,color)
-      if(i<3&&i%2===0)add(quay,x,y,.00138,.00124,.00061,.00081,0xd7d5bb)
+      if(i<min(5,1+Math.ceil(handling/4))&&i%2===0)add(quay,x,y,.00138,.00124,.00061,.00081,0xd7d5bb)
      }
      // Piled jetties, mooring posts and a pair of navigation lights.
      for(let i=0;i<4;i++)for(const edge of [-1,1])
@@ -200,16 +209,36 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    if(closeUp&&modern){
     const px=shore-.001+.27*.007,py=.225*.005
     animators.push(time=>{
-     const phase=time*.52+c.k
-     const angle=.29+.5*sin(phase)
+     // One service cycle includes an inbound leg, quay dwell and the
+     // departure. Seasonal exchanges determine the number of crane lifts.
+     const units=1+min(4,Math.ceil(handling/5)),period=14+units*6
+     const phase=(time+(c.k%11)*2)%period
+     const loading=phase>=7&&phase<period-7
+     const travel=loading?0:phase<7?1-phase/7:(phase-period+7)/7
+     const offset=travel*travel*(3-2*travel)*.024
+     const yaw=loading?(1-cos((phase-7)*PI/3))*.5:0
+     const angle=.29+yaw*1.95
      const reach=.00415
-     const drop=.0014+.00135*cos(phase)**4
+     const drop=loading?.00135+.00138*cos((phase-7)*PI/3)**6:.0015
      const top=.0006+.596*.0065
      add(towers3D.jib,px,py,top,.007,.0065,.005,0xffffff,angle)
      const ex=px+reach*cos(angle),ey=py+reach*sin(angle)
      add(rig,ex,ey,top-drop,.000052,drop,.000052,0x30414d)
-     add(rig,ex,ey,top-drop-.00042,.00095,.00042,.0005,0xe28238,angle)
-     add(towers3D.freighter,shore+.0058,.00252,-.00039+.000064*sin(time*1.35),.00595,.005,.00269,0xffffff)
+     const carrying=loading&&((phase-7)%6<3)===(inbound>=outbound)
+     add(rig,ex,ey,top-drop-(carrying?.00042:.00013),.00095,carrying?.00042:.00013,.0005,carrying?0xe28238:0x313e48,angle)
+     add(towers3D.freighter,shore+.0058+offset,.00252,-.00039+.000064*sin(time*1.35),.00595,.005,.00269,0xffffff)
+     if(!loading){
+      for(const sign of [-1,1])for(let i=0;i<5;i++){
+       const tail=(i+time*3%1)*.00072
+       const x=shore+.0058+offset+(phase<7?1:-1)*(.002+tail)
+       add(rig,x,.00252+sign*(.00085+tail*.54),.00006,.00064,.00005,.00013,0xc0ebe5,sign*(phase<7?.47:-.47))
+      }
+     }
+     if(handling>4){
+      const offset=(time*.001+c.k*.00001)%.009
+      add(rig,shore-.003+offset,-.00253,.00076,.00142,.00064,.00063,0x326b79)
+      add(rig,shore-.00212+offset,-.00253,.00076,.00035,.00068,.00063,0xffdba8)
+     }
     })
    }
    add(dock,shore-.001,0,.0006,.007,.0065,.005,0xffffff)
@@ -263,7 +292,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    const angle=Math.atan2(ay-v,ax-u)
    const type=types.get(parcel)
    const park=!type&&rand()<(outskirts?.16:.085)
-   const base=park?0x76814b:pick(rand,[0xa19781,0xa9a08c,0x97907c,0xada694])
+   const base=park?0x76814b:pick(rand,wealth>=73?[0xc8beac,0xd3c6b5,0xa1b9b8,0xc5cbbc]:wealth<48?[0x766350,0x80634e,0x727069,0x736359]:[0xa19781,0xa9a08c,0x97907c,0xada694])
    add(pad,u,v,-.00091,.0098,.00112,.008*spread,base,angle)
    if(closeUp&&modern&&(type==='factory'||type==='lab'||type==='campus'&&skyline===0)){
     const kind=type==='factory'?'works':type==='lab'?'research':'arcology'
@@ -289,7 +318,20 @@ export function districts(T,scene,vec,radius,random,small,temp,world){
    }
    if(modern&&!type&&!park&&key%4!==0&&!(c.construction<2&&parcel===blocks.at(-1)&&outskirts)){
     const variant=(zoneId+residence++*5)%6
-    add(towers3D[(closeUp?'court':'district')+variant],u,v,.00021,.009,(outskirts?.0058:.0084)*(.85+.28*rand()),.0074*spread,finish,angle+(key%2?PI:0))
+    const scale=.73+.38*wealth/100
+    const renovation=wealth<48&&key%3===0
+    add(towers3D[(closeUp&&!renovation?'court':'district')+variant],u,v,.00021,.009,(outskirts?.0058:.0084)*(.85+.28*rand())*scale,.0074*spread,finish,angle+(key%2?PI:0))
+    if(renovation){
+     // Hoarding and exposed scaffolding on distressed facades.
+     const nx=sin(angle)*.0036*spread,ny=-cos(angle)*.0036*spread
+     for(let q=-2;q<=2;q++)add(block,u+nx+cos(angle)*q*.00187,v+ny+sin(angle)*q*.00187,.00022,.00011,.0038,.00011,0x996949,angle)
+     for(const z of [.0003,.0018,.0031])add(block,u+nx,v+ny,z,.0079,.00019,.00024,0xd4923f,angle)
+    }else if(wealth>=73&&closeUp){
+     const side=key%2?-1:1
+     const a=u+sin(angle)*.00338*spread*side,b=v-cos(angle)*.00338*spread*side
+     add(block,a,b,.00028,.00218,.00028,.00035,0x407980,angle)
+     add(glow,a,b,.00056,.00218,.00008,.00036,0x8ffaff,angle)
+    }
     continue
    }
    if(modern&&outskirts&&!type&&!park&&key%3===0){
