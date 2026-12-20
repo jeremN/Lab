@@ -1,3 +1,8 @@
+import {spaceView} from './beyond.js'
+import {nature} from './overlays.js'
+import {corridors} from './freight.js'
+import {link,names as supplies,works} from './industry.js'
+import {council,regimes,cultures,faiths,discoveries,missions,pact} from './commonwealth.js'
 import {drainage} from './watershed.js'
 import {rivers,frontier,territories,weatherOverlay,powerOverlay} from './overlays.js'
 import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
@@ -49,6 +54,9 @@ export function atlas(w,g,h,temp,save,step){
  s.reduced=reduced
  let engine
  dialog.showModal()
+ const states=council(g)
+ spaceView(w,stop)
+ $('openArchive').addEventListener('click',stop,{signal:(dialog.controlsAbort=new AbortController()).signal})
  function replace(){
   const el=$('earth'),fresh=el.cloneNode()
   el.replaceWith(fresh)
@@ -84,11 +92,13 @@ export function atlas(w,g,h,temp,save,step){
   if(s.layer===5)territories(ctx,owners,coordinates)
   if(s.layer===6)powerOverlay(ctx,g,coordinates)
   if([0,2,3,4].includes(s.layer))weatherOverlay(ctx,g,coordinates,s)
-  if(s.layer===3)traffic(ctx,routes,coordinates,s.time,s.zoom)
+  if([0,3,7,8].includes(s.layer))nature(ctx,g,coordinates,s)
+  if(s.layer===9)corridors(ctx,g,coordinates,s.zoom)
+  if(s.layer===3||s.layer===9)traffic(ctx,s.layer===3?routes.filter(r=>!r.resource):routes,coordinates,s.time,s.zoom)
   ctx.font='600 12px system-ui';ctx.textAlign='center'
   for(const c of [...g.cities,{k:g.site,name:'Val',pop:1,grain:2}]){
    const xy=project(c.k)
-   if(!xy||!c.pop||![3,5].includes(s.layer)&&c.k!==chosen)continue
+   if(!xy||!c.pop||![3,5,9].includes(s.layer)&&c.k!==chosen)continue
    const [x,y]=xy,active=c.k===chosen
    const color=s.layer===5&&c.name!=='Val'?colors[nation(c)]:c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
    if(s.zoom<=4||c.name==='Val'||!engine.spatial){
@@ -112,7 +122,7 @@ export function atlas(w,g,h,temp,save,step){
   // Only the orbital cloud layer needs continuous refresh.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
   const animate=s.zoom<6&&(engine.spatial&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
-  const moving=!reduced&&(s.layer===4&&g.waterways||s.layer===3&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
+  const moving=!reduced&&(s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&(dirty||(animate||moving)&&now-last>80)){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(!reduced)s.time+=min(.2,(now-last)/1000)
@@ -120,6 +130,22 @@ export function atlas(w,g,h,temp,save,step){
   }
   raf=requestAnimationFrame(frame)
  }
+ function society(){
+  const id=$('stateList').selectedIndex,state=states[id]
+  const towns=g.cities.filter(c=>c.pop&&nation(c)===id)
+  $('stateReport').textContent=[regimes[state.regime]+' · '+cultures[state.culture]+' · '+faiths[state.faith],
+   towns.length+' cités · '+towns.reduce((n,c)=>n+c.pop,0)+' habitants',
+   'Stabilité '+state.stability+' % · '+(state.movement||'Concorde')+' · '+state.revolts+' révolutions'].join('\n')
+  for(const [i,b] of [...$('course').querySelectorAll('button')].entries()){
+   const value=['auto','peace','science'][i]
+   b.setAttribute('aria-pressed',state.priority===value)
+   b.onclick=()=>{state.priority=value;save();society()}
+  }
+  $('discover').textContent=discoveries.map((name,i)=>name+' · '+(state.tech.includes(i)?'acquis':state.progress[i]+' / 80')).join('\n')
+  $('treaties').textContent=peoples.map((name,i)=>i===id?'':name+' · '+(g.treaties[pact(i,id)]||'Neutralité')).filter(Boolean).join('\n')
+ }
+ $('stateList').replaceChildren(...peoples.map(name=>new Option(name)))
+ $('stateList').onchange=society
  function panel(){
   const c=g.cities.find(q=>q.k===chosen)
   city.value=String(chosen)
@@ -131,7 +157,19 @@ export function atlas(w,g,h,temp,save,step){
   const basin=g.waterways
   const p=c?.power
   const owner=owners[chosen]
-  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre'][field.selectedIndex]
+  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité'][field.selectedIndex]
+  const e=g.life,d=c?.depot
+  const lines=Object.values(g.roads||{}).filter(l=>!c||l.a===c.k||l.b===c.k)
+  $('regions').textContent=field.selectedIndex===7&&e?'Biodiversité '+e.diversity[chosen]+' % · Herbivores '+e.herds[chosen]+' · Prédateurs '+e.wolves[chosen]+' · Déserts '+e.desert+' %':
+   field.selectedIndex===8?(g.tectonics?.events.map(q=>q.kind+' · G'+q.turn+' · '+q.affected+' cités touchées').join('\n')||'Aucune secousse récente'):''
+  $('materials').textContent=[
+   d?d.blocks+' quartiers · '+d.damage+' endommagés · '+d.housing+' places':'',
+   d?'Minerai '+d.ore+' · Pétrole '+d.oil+' · Acier '+d.steel:'',
+   lines.length?works.slice(1).map((name,i)=>name+' '+lines.filter(l=>l.level===i+1).length).join(' · '):'',
+   lines.length?'Ponts '+lines.filter(l=>l.level&&l.kind==='pont').length+' · Conduites '+lines.filter(l=>l.pipe).length+' · Conurbations '+lines.filter(l=>l.metro).length:''
+  ].filter(Boolean).join('\n')
+  $('spaceLog').textContent=g.space.bases.length+' bases lunaires · '+g.space.returns+' minerais rapportés'+(g.space.missions.length?'\n'+g.space.missions.map(m=>peoples[m.id]+' · '+missions[m.kind]).join('\n'):'')
+  society()
   $('grids').textContent=[
    c?peoples[nation(c)]+' · '+(c.port?'Port · ':'')+(c.dam?'Barrage':'Bassin naturel'):'',
    p?'Énergie '+p.total+' / '+p.demand+' · Import '+p.imported+' · Solde '+p.balance:'',
@@ -142,7 +180,7 @@ export function atlas(w,g,h,temp,save,step){
   ].filter(Boolean).join('\n')
   $('strategy').hidden=!c?.pop
   if(c){
-   const flags=['auto','water','clean']
+   const flags=['auto','water','reserve','clean']
    for(const [i,b] of [...$('strategy').querySelectorAll('button')].entries()){
     b.setAttribute('aria-pressed',policy(g,c)===flags[i])
     b.onclick=()=>{g.directives??={};g.directives[c.k]=flags[i];save();panel()}
@@ -154,7 +192,7 @@ export function atlas(w,g,h,temp,save,step){
   }).filter(Boolean).join('\n'):'Choisis une cité pour gérer son réseau.'
   const names=new Map(g.cities.map(q=>[q.k,q.name]))
   $('cargo').textContent=routes.filter(r=>!c||[r.a,r.b].includes(c.k)).slice(0,6).map(r=>
-   (names.get(r.a)||'Val')+' → '+(names.get(r.b)||'Val')+' · '+r.n+' sacs · '+[...new Set(r.points.map(q=>modes[q.mode]))].join(' / ')
+   (names.get(r.a)||'Val')+' → '+(names.get(r.b)||'Val')+' · '+r.n+' '+(supplies[r.resource]||'sacs')+' · '+[...new Set(r.points.map(q=>modes[q.mode]))].join(' / ')
   ).join('\n')||'Aucune livraison cette saison'
   $('follow').hidden=o.launched==null||reduced||!engine.spatial
   $('follow').onclick=()=>{launchAt=performance.now();focus(o.launched,2);details(false)}
@@ -195,6 +233,7 @@ export function atlas(w,g,h,temp,save,step){
    'Récoltes '+r.grain+' · Fret '+r.cargo+' sacs',
    'Production '+r.energy+' · Demande '+r.demand,
    'Crues '+r.flood+' · +'+(r.carbon/1000).toFixed(2)+' °C',
+   'Acier '+(r.steel??'—')+' · Routes '+(r.roads??'—')+' · Déserts '+(r.desert??'—')+' %',
    'Techniques acquises '+r.science+' · Lancements '+r.space
   ].join('\n'):'Avance une saison pour commencer la chronique.'
   $('peoples').replaceChildren(...(r?.nations||[]).map((count,i)=>{
@@ -212,7 +251,7 @@ export function atlas(w,g,h,temp,save,step){
   owners=frontier(g,h)
   $('era').max=max(0,(g.archive?.length||0)-1)
   $('era').value=$('era').max
-  routes=(g.routes||[]).map(r=>shipment(r,h))
+  routes=[...(g.routes||[]),...(g.freight||[])].map(r=>shipment(r,h,link(g,r[0],r[1])))
   engine.update()
   if(engine.software)s.time=w.turn*2
   s.sun=longitude(g.site)-.64+w.turn*PI/6
@@ -227,9 +266,14 @@ export function atlas(w,g,h,temp,save,step){
   $('inspector').hidden=!show;$('info').setAttribute('aria-expanded',show);dirty=true
  }
  function page(i){
+  if(i===5){
+   const c=g.cities.find(c=>c.k===chosen)
+   if(c)$('stateList').selectedIndex=nation(c)
+   society()
+  }
   $('inspector').dataset.page=i
   $('inspector').scrollTop=0
-  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab'].entries()){
+  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab','stateTab'].entries()){
    $(id).hidden=i!==j
    $('pages').children[j].setAttribute('aria-pressed',j===i)
   }
@@ -237,7 +281,7 @@ export function atlas(w,g,h,temp,save,step){
  function focus(k,zoom=s.zoom){
   chosen=k;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom;panel()
  }
- function zoom(f){s.zoom=clamp(s.zoom*f,.72,36);dirty=true}
+ function zoom(f){s.zoom=clamp(s.zoom*f,.72,64);dirty=true}
  const pointers=new Map()
  let tap=null
  const distance=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
@@ -263,7 +307,7 @@ export function atlas(w,g,h,temp,save,step){
   tap=null
   const box=canvas.getBoundingClientRect(),x=e.x-box.x,y=e.y-box.y
   let k=engine.pick(2*x/s.w-1,1-2*y/s.height),best=17
-  if([3,5,6].includes(s.layer))for(const c of g.cities){
+  if([3,5,6,9].includes(s.layer))for(const c of g.cities){
    const p=project(c.k)
    if(!p||!c.pop)continue
    const d=hypot(x-p[0],y-p[1])
@@ -313,7 +357,7 @@ export function atlas(w,g,h,temp,save,step){
  resize.observe(canvas)
  document.addEventListener('visibilitychange',hide)
  dialog.onclose=()=>{
-  stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
+  dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
   document.removeEventListener('visibilitychange',hide)
  }
  city.replaceChildren();page(0);details(!location.search.includes('orbite')||innerWidth>850)

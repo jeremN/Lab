@@ -1,3 +1,4 @@
+import {controls} from './archives.js'
 import {openPlanet} from './planet.js'
 import {initialize,commission,projects,ready,mobilize,services,hypotheses} from './recovery.js'
 import {crafts,jobs} from './nations.js'
@@ -16,11 +17,14 @@ const land={site:'Chantier',house:'Maison',field:'Champ',school:'Académie',cana
 function garden(){
  try{return JSON.parse(localStorage.getItem('emergence-field-1'))?.practice||[]}catch{return []}
 }
-function load(){
- return LabSession.read(key,s=>s.version===2&&Number.isInteger(s.turn)&&Array.isArray(s.cells)&&s.cells.length===N&&
+function valid(s){
+ return s.version===2&&Number.isInteger(s.turn)&&Array.isArray(s.cells)&&s.cells.length===N&&
   s.history?.length&&s.lines?.length>=3&&Array.isArray(s.events)&&s.river?.length===N/W&&
   (!large||s.towns?.length===4&&s.towns.every(t=>Array.isArray(t.workers)&&Array.isArray(t.craft))&&s.links?.length===6&&Array.isArray(s.annals))&&
-  (!recovery||ready(s))&&s.cells.every(a=>Number.isFinite(a.h)&&a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i])))||newWorld(247,0)
+  (!recovery||ready(s))&&s.cells.every(a=>Number.isFinite(a.h)&&a.id?.length===3&&a.id.every(i=>i===-1||s.lines[i]))
+}
+function load(){
+ return LabSession.read(key,valid)||newWorld(247,0)
 }
 let w=load(),active='',tool='',selected=-1,timer,remaining=0,continuous=false,branch=0,index=-1
 if(large){
@@ -39,10 +43,17 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 5.0 · Reconstruction'
+ document.title='Émergence 6.0 · Reconstruction'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
  $('globe').hidden=false
+ controls(()=>w,valid,world=>{
+  if(!LabSession.write(key,JSON.stringify(world)))return false
+  $('planet').addEventListener('close',()=>$('globe').click(),{once:true})
+  w=world;savedTurn=w.turn;index=selected=-1
+  $('planet').close()
+  return true
+ },advance)
  $('globe').onclick=()=>{
   pause()
   openPlanet(w,save,()=>{advance(w);index=-1;save()})
@@ -232,7 +243,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=recovery?'Reconstruction · 5.0':climates[w.climate]
+ $('biome').textContent=recovery?'Reconstruction · 6.0':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')

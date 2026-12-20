@@ -156,3 +156,26 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
  #planet #inspector[data-page="4"]{width:calc(100% - 68px);max-height:46%}
  #planet #reading{font-size:12px;line-height:1.55}
 }
+/* Observatoire 6.0 */
+#planet #pages button:nth-child(n+4){grid-column:span 2}
+#planet #strategy,#planet #course{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#planet #course{grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:11px;padding:7px;margin:9px 0}
+#planet #stateList,#planet #deepSpace{width:100%;margin-bottom:8px}
+#stateReport,#treaties,#discover,#materials,#regions,#spaceLog,#missionList{white-space:pre-line;line-height:1.6}
+#materials,#regions,#spaceLog,#discover{color:#ffdc99;margin-bottom:8px}
+#inspector[data-page="5"] :is(#conditions,#production,#worldCity,label){display:none}
+#planet #openArchive{color:var(--gold);font-size:15px}
+.window{width:min(92vw,480px);max-height:90dvh;overflow:auto;background:#0b1523;color:#eaf3ff;border:1px solid #536a83;border-radius:20px;padding:18px}
+.window::backdrop{background:#010710b8}
+.window form{float:right}
+.window h2{color:#ffda89;font:600 19px/42px system-ui}
+.window p{margin:17px 0 7px}
+.window small{color:#b0c9df;margin-top:8px}
+.window button{background:#203349;border:1px solid #ffffff25;border-radius:10px}
+.window button:hover{background:#335375}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#spaceDialog{width:min(92vw,780px)}
+#solarView{position:relative;aspect-ratio:2;margin:16px 0}
+#solarView canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+#missionList{margin-bottom:12px;font-size:14px}
+@media(max-width:500px){.window h2{font-size:16px}.window{padding:11px}.window button{font-size:12px;padding:8px}}

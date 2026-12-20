@@ -1,13 +1,9 @@
+import {chronicleEvent as report} from './commonwealth.js'
 // Field trials use the same weather, population and production function as the harvest.
 export const techniques=['Citernes','Semis précoces','Compost','Ombrières','Drainage','Capteurs solaires']
 export const phenomena=['Sécheresse','Saison froide','Pluies abondantes','Canicule']
 export function observatory(g){
  return g.orbit??={phase:0,passes:0,news:[],history:[]}
-}
-function report(w,text){
- const log=w.globe.orbit.news
- log.unshift('G'+w.turn+' · '+text)
- log.length=Math.min(8,log.length)
 }
 export function orbit(w){
  const g=w.globe,o=observatory(g)

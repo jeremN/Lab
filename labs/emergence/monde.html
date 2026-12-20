@@ -20,18 +20,24 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>OBSERVATOIRE · 5.0</small></div>
-  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option></select>
+  <div id="brand">ÉMERGENCE <small>OBSERVATOIRE · 6.0</small></div>
+  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
  <div id="summary"><b id="worldCensus"></b><div id="phenomenon"></div><div id="keyWorld"></div></div>
  <div id="inspector">
   <select id="worldCity" aria-label="Centrer sur une cité"></select>
   <p id="conditions"></p><div id="production"></div>
-  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button></div>
+  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button><button>Peuples</button></div>
+  <div id="stateTab" hidden>
+   <select id="stateList" aria-label="Civilisation"></select>
+   <div id="stateReport"></div>
+   <fieldset id="course"><legend>Orientation du conseil</legend><button>Libre</button><button>Paix</button><button>Science</button></fieldset>
+   <div id="discover"></div><div id="treaties"></div>
+  </div>
   <div id="gridTab" hidden>
-   <div id="grids"></div>
-   <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Solaire</button></fieldset>
+   <div id="regions"></div><div id="grids"></div><div id="materials"></div>
+   <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Réserve</button><button>Solaire</button></fieldset>
    <div id="allies"></div><div id="cargo"></div>
   </div>
   <div id="timeTab" hidden>
@@ -40,12 +46,31 @@
    <div id="peoples"></div>
   </div>
   <div id="labTab"><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
-  <div id="orbitTab" hidden><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
+  <div id="orbitTab" hidden><button id="deepSpace">Explorer le système ↗</button><div id="spaceLog"></div><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
   <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
    <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
  </div>
- <div id="lens"><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
+ <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <div id="timeline"><button id="auto" aria-label="Lecture automatique">&#9654;&#xfe0e;</button><button data-next></button><button id="speed">×1</button></div>
+</dialog>
+<dialog id="archiveDialog" class="window">
+ <form method="dialog"><button>Fermer</button></form>
+ <h2>Temps et sauvegardes</h2>
+ <p>Avancer la simulation</p>
+ <div class="pairs"><button data-action data-count="12">+12 saisons</button><button data-action data-count="100">+100 saisons</button></div>
+ <small>Fermer pendant le calcul annule l’avance.</small>
+ <p>Partie sur cet appareil</p>
+ <div class="pairs"><button id="downloadWorld" data-action>Exporter</button><button id="chooseWorld" data-action>Importer</button></div>
+ <input id="fileWorld" type="file" accept=".gz,.json" hidden>
+ <p id="archiveStatus" role="status"></p>
+</dialog>
+<dialog id="spaceDialog" class="window">
+ <form method="dialog"><button>Retour</button></form>
+ <h2>Au-delà du globe</h2>
+ <div id="solarView"><canvas id="stars"></canvas><canvas id="flights"></canvas></div>
+ <div id="missionList"></div>
+ <button id="gpu">Activer WebGPU</button>
+ <small id="gpuStatus"></small>
 </dialog>
 <div id="camera">
  <button id="globe" aria-label="Planète" hidden>🌍</button>

@@ -1,3 +1,4 @@
+import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
 import {packSlices,weather,vapour} from './atmosphere.js'
@@ -75,6 +76,8 @@ const ground=common+`
   land*=.82+.31*grain+detail*.46;
   vec3 sea=mix(vec3(.015,.095,.21),vec3(.025,.34,.52),smoothstep(-.85,-.10,h));
   sea=mix(sea,vec3(.11,.77,.78),smoothstep(-.16,.0,h));
+  float silt=atlas.r*(1.-smoothstep(.0,.09,abs(h)));
+  sea=mix(sea,vec3(.39,.54,.39),silt*.82);
   float foam=1.-smoothstep(.0,.006,abs(h+.009));
   sea+=foam*(.18+.16*grain);
   vec3 color=mix(sea,land,smoothstep(-.005,.005,h));
@@ -93,7 +96,9 @@ const ground=common+`
   color*=.205+daylight*.25+max(0.,sun)*.72;
   color+=vec3(.13,.075,.025)*exp(-9.*abs(sun))*daylight;
   if(h<0.){
-   vec2 drift=p*2.+time*vec2(.001,-.0006);
+   vec2 current=vec2(cos(st.y*19.+noiseAt(p*.09)*2.),sin(st.x*14.+st.y*7.));
+   vec2 drift=p*2.+time*.0012*current;
+   color+=vec3(.02,.05,.06)*smoothstep(.64,.95,noiseAt(drift*.47+current*.016));
    float swell=noiseAt(drift)-.5;
    vec3 rippled=normalize(radial+.047*vec3(swell,grain-.5,noiseAt(drift*4.)-.5));
    color+=vec3(.9,.89,.73)*pow(max(0.,dot(rippled,normalize(lightDir+eye))),104.)*(.27+grain*.65);
@@ -101,6 +106,7 @@ const ground=common+`
   }
   if(layer==1.)color=mix(vec3(.24,.65,.95),vec3(.97,.33,.13),smoothstep(-15.,34.,temp));
   if(layer==2.)color=mix(vec3(.84,.6,.28),vec3(.05,.35,.76),wet);
+  if(layer==7.&&h>0.)color=mix(vec3(.78,.44,.17),vec3(.04,.53,.32),water.w);
   if(layer==4.){
    color=mix(color,vec3(.025,.56,.82),max(water.z,water.y)*.87);
    color=mix(color,vec3(.91,.97,1.),water.x*.75);
@@ -155,12 +161,18 @@ export function sphere(canvas,h,g,temp,seed){
   const tooth=sin(tau*u*84+sin(y*184))*cos(y*247)
   return 1+(.026*z+max(0,z-.35)*(.046*ridge+.014*tooth))*min(1,y*32,(1-y)*32)
  }
+ let revision=-1
+ function reshape(){
+ revision=g.tectonics?.revision||0
  for(let i=0;i<attr.count;i++){
-  v.fromBufferAttribute(attr,i)
+  v.fromBufferAttribute(attr,i).normalize()
   v.multiplyScalar(radius(uv.getX(i),1-uv.getY(i)))
   attr.setXYZ(i,v.x,v.y,v.z)
  }
- geo.computeVertexNormals()
+ attr.needsUpdate=true
+ geo.computeVertexNormals();geo.computeBoundingSphere()
+ }
+ reshape()
  const globe=mesh(geo,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:ground}))
  const clouds=mesh(new T.SphereGeometry(1.063,96,64,PI/2),new T.ShaderMaterial({uniforms,vertexShader,defines:{STEPS:software?4:small?6:11},fragmentShader:common+vapour,transparent:true,depthWrite:false}))
  mesh(new T.SphereGeometry(1.085,96,64),new T.ShaderMaterial({uniforms,vertexShader,transparent:true,depthWrite:false,side:T.BackSide,
@@ -175,6 +187,7 @@ export function sphere(canvas,h,g,temp,seed){
    gl_FragColor=vec4(halo+min(.28,mie*.04),.62*pow(smoothstep(.0,.41,a),3.));
   }`}))
  const towns=districts(T,scene,vec,radius,random,small,temp)
+ const network=structures(T,scene,g,vec,radius,small)
  const woods=forest(T,scene,vec,radius,random,forests,g,small,software)
  // Cache one local depth map while the close camera stays in its district.
  renderer.shadowMap.enabled=true
@@ -200,6 +213,7 @@ export function sphere(canvas,h,g,temp,seed){
  const fleet=orbital(T,scene,vec,g)
  const picker=new T.Raycaster()
  function update(){
+  if((g.tectonics?.revision||0)!==revision)reshape()
   for(let i=0;i<h.length;i++){
    const b=g.waterways
    wet[4*i]=min(255,b?.snow[i]||0)
@@ -214,7 +228,7 @@ export function sphere(canvas,h,g,temp,seed){
   for(const city of g.cities)if(city.pop)bytes[4*city.k+3]=min(255,182+city.pop*2)
   waterTable.needsUpdate=true;climate.needsUpdate=true
   connect(g.cities)
-  woods.refresh();towns.refresh();shadowCenter=null
+  network.refresh();woods.refresh();towns.refresh();shadowCenter=null
  }
  let ratio=software ? .80 : small ? 1 : Math.min(devicePixelRatio,1.6)
  function draw(s){
@@ -230,8 +244,9 @@ export function sphere(canvas,h,g,temp,seed){
   camera.top+=s.shift;camera.bottom+=s.shift
   camera.updateProjectionMatrix()
   const center=vec(lon,lat),light=uniforms.lightDir.value.copy(vec(s.sun,-.4))
-  uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4?0:layer
+  uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7?0:layer
   clouds.visible=zoom<6&&(layer===0||layer===3)
+  network.draw(center,zoom>4&&uniforms.layer.value===0)
   const changed=woods.draw(center,zoom,uniforms.layer.value===0)
   towns.draw(g.cities,center,zoom,uniforms.layer.value===0)
   sun.castShadow=zoom>7&&uniforms.layer.value===0&&light.dot(center)>.12

@@ -74,5 +74,32 @@ part(0,0,.12,.78,.78,.5,glass,8)
 part(0,0,.62,.9,.9,.09,stone,8)
 part(0,0,.71,.74,.74,.29,0x95dce1,12,.35)
 save('lab')
+# Municipal rail terminal with a glazed barrel vault and side platforms.
+part(0,0,0,1,1,.16,stone)
+for x in [-.42,.42]:
+    part(x,0,.16,.13,.98,.44,dark)
+    part(x,0,.6,.17,1,.06,gold)
+for i in range(-3,4):
+    peak=.94-.034*i*i
+    part(.098*i,0,peak-.09,.102,1,.09,glass)
+for y in [-.42,0,.42]:
+    part(0,y,.16,.72,.045,.58,stone)
+save('terminal')
+# A narrow office tower with a service core, stepped crown and sun shades.
+part(0,0,0,1,1,.12,stone)
+part(-.24,0,.12,.38,.76,.88,dark)
+for j in range(5):
+    w=.82-.065*j
+    part(.06,0,.12+.16*j,w,.86,.14,glass)
+    part(.06,0,.26+.16*j,w+.08,.98,.025,stone)
+part(.03,0,.93,.35,.46,.05,gold)
+save('tower')
+# A low courtyard house with two wings and a pitched roof.
+part(0,0,0,1,1,.1,dark)
+for x in [-.29,.29]:
+    part(x,0,.1,.39,.87,.55,stone)
+    part(x,0,.65,.58,1.24,.35,0xb55c37,4,.12)
+part(0,.29,.12,.5,.3,.34,glass)
+save('villa')
 out=Path(__file__).resolve().parents[2]/'labs/emergence/architecture.js'
 out.write_text('// Generated in Blender by models/emergence/architecture.py\nexport const architecture='+json.dumps(models,separators=(',',':'))+'\n')

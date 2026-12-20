@@ -12,8 +12,8 @@ export function districts(T,scene,vec,radius,random,small,temp){
   const m=new T.InstancedMesh(shape,mat,count*limit)
   m.count=0;m.castShadow=mat!==lights;m.frustumCulled=false;group.add(m);return m
  }
- const block=batch(new T.BoxGeometry(),240)
- const road=batch(new T.BoxGeometry(),100)
+ const block=batch(new T.BoxGeometry(),384)
+ const road=batch(new T.BoxGeometry(),180)
  const round=batch(new T.CylinderGeometry(.5,.53,1,16),8)
  const dome=batch(new T.SphereGeometry(.5,14,7,0,2*PI,0,PI/2),2)
  const glow=batch(new T.BoxGeometry(),108,lights)
@@ -27,7 +27,7 @@ export function districts(T,scene,vec,radius,random,small,temp){
   shape.setAttribute('position',new T.Float32BufferAttribute(pts,3))
   shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   shape.computeVertexNormals()
-  landmarks[name]=batch(shape,name==='housing'?16:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
+  landmarks[name]=batch(shape,name==='housing'?16:name==='villa'?24:name==='tower'?12:1,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
  }
  const model=new T.Object3D(),color=new T.Color()
  const east=new T.Vector3(),south=new T.Vector3(),basis=new T.Matrix4()
@@ -68,6 +68,31 @@ export function districts(T,scene,vec,radius,random,small,temp){
   if(c.power)add(landmarks.plant,-.025,-.009,-.001,.007,.007,.007,0xffffff)
   if(c.pop>=16)add(landmarks.lab,.014,.009,-.001,.006,.005,.006,0xffffff)
   const population=min(88,c.pop),n=ceil(population*.86),frozen=temp(c.k)<0
+  if(near&&c.depot?.blocks>=3)add(landmarks.terminal,-.019,.015,-.0005,.007,.004,.009,0xffffff,.52)
+  // New suburbs follow gently curving streets outside the original core.
+  const blocks=max(0,(c.depot?.blocks||0)-(c.depot?.damage||0))
+  for(let i=0;i<blocks;i++){
+   const t=i*2.39996+c.k*.28,r=.039+.0016*i
+   const x=r*cos(t),y=r*sin(t)
+   for(let j=0;j<5;j++){
+    const u=(j+.5)/5,a=t+.23*sin(u*PI)
+    add(road,r*u*cos(a),r*u*sin(a),-.0009,r*.245,.0012,.001,0xb7af97,a+.23*PI*u*cos(u*PI))
+   }
+   for(let j=0;j<6;j++){
+    const a=t+j*1.0472,s=.0038+.0006*sin(c.k+j)
+    const ht=.0015+.0024*(1+sin(a*23+i))
+    if(near&&j%3===0){
+     add(landmarks.villa,x+s*cos(a),y+s*sin(a),-.0007,.003,ht*.77,.0026,0xffffff,a)
+     continue
+    }
+    add(block,x+s*cos(a),y+s*sin(a),-.001,.0027,ht+.001,.0022,0xd3c4a4,a)
+    if(near&&j%3===0){
+     add(landmarks.villa,x+s*cos(a),y+s*sin(a),-.0007,.003,ht*.77,.0026,0xffffff,a)
+     continue
+    }
+    add(block,x+s*cos(a),y+s*sin(a),ht,.0028,.00038,.0024,skin,a)
+   }
+  }
   const grid=c.k%3===0
   const rings=grid?0:population>34?2:1
   if(grid){
@@ -116,6 +141,10 @@ export function districts(T,scene,vec,radius,random,small,temp){
    const w=.00165+rand()*.0012,d=.002+rand()*.00075
    const h=(.0013+rand()*.0032)*(1.65-row*.26)*(1+c.skill*.075)
    const tone=palette[Math.floor(rand()*5)]
+   if(near&&j%7===0&&population>38){
+    add(landmarks.tower,x,y,-.001,w,h*1.6+.001,d,0xffffff,angle)
+    continue
+   }
    if(near&&j%5===1){
     add(landmarks.housing,x,y,-.001,w,h+.001,d,0xffffff,angle)
     continue

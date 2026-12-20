@@ -16,7 +16,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Émergence 5.0](labs/emergence/monde.html?continent&reprise&orbite) · Explore une planète en 3D, suis les convois et observe comment les barrages, les découvertes et les rivalités transforment six civilisations.
+[Émergence 6.0](labs/emergence/monde.html?continent&reprise&orbite) · Explore les cités, accompagne six civilisations de leurs premiers quartiers aux bases lunaires et observe les conséquences de leurs choix sur les écosystèmes.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 

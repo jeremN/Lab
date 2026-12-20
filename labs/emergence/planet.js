@@ -1,3 +1,4 @@
+import {tectonics,wild} from './biosphere.js'
 import {runoff} from './watershed.js'
 import {coast} from './freight.js'
 import {orbit} from './science.js'
@@ -15,6 +16,7 @@ function relief(w){
   const x=cos(a)*cos(b),y=sin(b),z=sin(a)*cos(b)
   heights[i]=.46*sin(4*x+phase+sin(5*z))+.33*cos(5*z-3*y+phase)+.22*sin(8*y+5*x+phase)+.13*cos(13*z-11*x)+.07*sin(29*y+21*x)-.1
  }
+ for(const [i,z] of Object.entries(w.globe?.tectonics?.levels||{}))heights[i]=z
  cache.set(w,heights)
  return heights
 }
@@ -35,6 +37,7 @@ function temperature(w,i){
 export function circulate(w){
  const h=relief(w),g=planet(w),next=Array(N)
  orbit(w)
+ tectonics(w,h)
  for(let y=0;y<H;y++){
   const east=Math.abs(y-H/2)>9&&Math.abs(y-H/2)<20
   for(let x=0;x<W;x++){
@@ -51,6 +54,7 @@ export function circulate(w){
  }
  g.vapor=next
  runoff(w,h,i=>temperature(w,i))
+ wild(g,h,i=>temperature(w,i))
  const k=g.site
  return (g.rain[k]-45)*.004+(14-temperature(w,k))*.003
 }

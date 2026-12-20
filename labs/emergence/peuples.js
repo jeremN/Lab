@@ -1,3 +1,5 @@
+import {govern,council,knows} from './commonwealth.js'
+import {capacity,extract,build} from './industry.js'
 import {affinity,infrastructure,politics,chronicle,nation} from './systems.js'
 import {observatory,harvest,study,transmit,census} from './science.js'
 // The Val is simulated in detail by nations.js. Other regions keep seasonal
@@ -37,6 +39,8 @@ function network(cities){
 export function develop(w,h,temperature){
  const g=w.globe,cities=g.cities,links=network(cities)
  observatory(g)
+ council(g)
+ extract(g,links)
  infrastructure(w,links)
  g.routes=[];g.balance=0
  for(const c of cities){
@@ -46,7 +50,8 @@ export function develop(w,h,temperature){
   // Orbital forecasts allow a city to retain water ahead of dry weather.
   c.store=min(14,max(0,(c.store||0)*.7+max(0,rain-28)*.4+(c.scanned?6:0)))
   if(c.scanned)c.water=min(100,c.water+5)
-  c.harvest=round(harvest(c,heat))
+  const state=g.societies[nation(c)]
+  c.harvest=round(harvest(c,heat)*(knows(g,c,0)?1.12:1)*(state.regime===1?1.03:1))
   study(w,c,heat)
   c.soil=min(100,max(25,c.soil+(rain>22?3:1)-floor(c.harvest/21)))
   c.grain=min(500,c.grain+c.harvest)
@@ -54,9 +59,9 @@ export function develop(w,h,temperature){
  // First redistribute local surpluses. Only a real shipment can carry skills.
  for(const [i,c] of cities.entries()){
   if(!c.pop||c.grain>=2*c.pop)continue
-  const donor=links[i].filter(q=>q.pop&&q.grain>q.pop*3&&affinity(g,c,q)>-20).sort((a,b)=>affinity(g,c,b)-affinity(g,c,a))[0]
+  const donor=links[i].filter(q=>q.pop&&q.grain>q.pop*3&&affinity(g,c,q)>-12).sort((a,b)=>affinity(g,c,b)-affinity(g,c,a))[0]
   if(!donor)continue
-  const n=min(12,2*c.pop-c.grain,donor.grain-donor.pop*3)
+  const n=min(capacity(g,c,donor),2*c.pop-c.grain,donor.grain-donor.pop*3)
   c.grain+=n;donor.grain-=n;g.traded+=n
   g.routes.push([donor.k,c.k,n])
   transmit(w,donor,c)
@@ -78,6 +83,7 @@ export function develop(w,h,temperature){
    }
   }
  }
+ build(w,h)
  for(const [i,c] of cities.entries()){
   if(!c.pop)continue
   const shortage=max(0,c.pop-c.grain)
@@ -87,12 +93,13 @@ export function develop(w,h,temperature){
    const displaced=refuge?min(3,shortage,c.pop-1):0
    if(displaced){refuge.pop+=displaced;c.pop-=displaced;g.migrants+=displaced}
    if(shortage>displaced)c.pop=max(0,c.pop-Math.ceil((shortage-displaced)/6))
-  }else if(c.grain>2*c.pop&&w.turn%4===0&&c.pop<88){
+  }else if(c.grain>2*c.pop&&w.turn%4===0&&c.pop<min(88,c.depot.housing)){
    c.pop++
    if(c.skill<5&&w.turn%16===0&&c.grain>c.pop*3){c.skill++;c.grain-=8}
   }
  }
  politics(w,links)
+ govern(w,links)
  colonize(w,h)
  census(g)
  chronicle(w)

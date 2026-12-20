@@ -1,3 +1,30 @@
+# Émergence 6.0 · Territoires
+
+[Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise) · [Plan de réalisation](PLAN-6.md)
+
+## Découvrir la simulation
+
+1. Dans **Détails**, choisis une ville. Pince ou utilise la molette pour descendre jusqu’au quartier. Le bouton ◎ recentre le globe.
+2. Ouvre **⏩** pour avancer de 12 ou 100 saisons. Cette action modifie la partie en cours. Tu peux l’exporter avant de commencer. Fermer la fenêtre pendant le calcul annule l’avance.
+3. Choisis **Industrie** pour suivre les livraisons de minerai, de pétrole et d’acier. Les tirets bleus signalent les liaisons maritimes. Les conduites apparaissent en ocre et le réseau électrique en vert. **Réseaux** détaille les stocks locaux.
+4. Choisis **Vie** pour suivre le couvert végétal, les herbivores et les prédateurs. La priorité **Réserve** suspend l’extraction locale et favorise la repousse. La couche **Failles** montre les contraintes et les derniers événements sismiques.
+5. Dans **Peuples**, consulte la stabilité, les découvertes et les relations diplomatiques. Oriente le conseil vers la paix ou la science, ou laisse-le décider. **Orbite → Explorer le système** situe les expéditions, les bases et les retours de minerais.
+
+## De la 5.1 à la 6.0
+
+- **5.1–5.3** — Les nouvelles constructions consomment des vivres et de l’acier. Les gisements sont finis. La production, les importations et la métallurgie conditionnent les travaux. L’accumulation de fret finance routes, autoroutes et rail. Les conduites augmentent la capacité de transport du pétrole. Les pylônes améliorent l’entraide électrique. Des liaisons à fort trafic entre grandes villes accueillent des constructions intermédiaires. Le modèle additionne les flux par saison et les illustre sur la carte.
+- **5.4–5.5** — La pression urbaine, la pluie et les troupeaux modifient la végétation. L’aridité peut appauvrir les sols. Les contraintes sur les failles produisent des séismes, des éruptions et des tsunamis. Le relief et les pentes changent, les littoraux sont stabilisés pour conserver les ports. Les villes touchées perdent des stocks et consacrent de l’acier à la reconstruction.
+- **5.6–5.8** — Les sociétés ont des institutions, des cultures et des croyances. Les pénuries entraînent des grèves et peuvent provoquer une révolution. Les traités facilitent le commerce et le partage des connaissances. Embargos et conflits touchent l’approvisionnement et les quartiers. Les campus alimentent quatre programmes communs selon leurs découvertes et les besoins locaux.
+- **5.9** — La propulsion et la présence d’un engin orbital permettent à un peuple de financer sa sonde, sa base lunaire puis des missions minières. Les trois voyages coûtent respectivement 4, 8 et 5 unités d’acier, plus 10 sacs de vivres chacun. Ils durent 5, 9 et 12 saisons. La prospection rapporte 24 minerais et 8 unités d’acier.
+- **6.0** — L’observatoire adapte la quantité de géométrie à la distance et au matériel. Le globe reste en WebGL avec une solution 2D de secours. WebGPU est facultatif pour le fond de la vue lunaire. Le calcul accéléré utilise un Worker avec reprise locale par étapes si le navigateur ne le prend pas en charge.
+
+## Sauvegardes et vérifications
+
+La partie 5.0 conserve son emplacement local. Les nouvelles données se créent au fil des saisons. **⏩ → Exporter** télécharge un fichier JSON compressé avec gzip si le navigateur le permet. **Importer** contrôle le fichier et simule un tour sur une copie avant de proposer le remplacement. L’enregistrement automatique reste au format local du Lab. Pour changer d’appareil, conserve une copie du fichier exporté.
+
+Depuis la racine, exécute `node --test tests/{basin,expansion,recovery,orbite,paysage,observatoire,continents}.test.mjs` sous Bash. Les parcours Chromium sont dans `tests/orbite.py`, `tests/observatoire.py` et `tests/continents.py`. La bibliothèque Blender comprend désormais neuf modèles, dont une gare, une tour et une maison à cour.
+
+---
 # Émergence 5.0 · Les mondes reliés
 
 [Ouvrir le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)

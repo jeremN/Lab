@@ -114,3 +114,38 @@ export function rivers(ctx,g,down,project,s){
  }
  ctx.restore()
 }
+
+export function nature(ctx,g,project,s){
+ ctx.save()
+ if(s.layer===7&&g.life){
+  for(let k=0;k<g.life.herds.length;k++){
+   if(g.life.herds[k]<12||k%(s.zoom>5?1:13))continue
+   const x=k%96,y=floor(k/96)
+   const p=project(lon(x+.22*sin(s.time*.32+k)),lat(y+.16*cos(s.time*.22+k)),0)
+   if(!p||p[0]<0||p[1]<0||p[0]>s.w||p[1]>s.height)continue
+   const r=min(5,1+g.life.herds[k]/22)
+   ctx.fillStyle='#ffe9ad';ctx.beginPath();ctx.arc(...p,r,0,PI*2);ctx.fill()
+   if(g.life.wolves[k]>12){
+    ctx.fillStyle='#243445';ctx.beginPath();ctx.arc(p[0]+r,p[1]-r,2.4,0,PI*2);ctx.fill()
+   }
+  }
+ }
+ if(s.layer===8){
+  for(const f of g.tectonics?.faults||[]){
+   const p=project(lon(f.k%96),lat(floor(f.k/96)),0)
+   if(!p)continue
+   ctx.fillStyle=f.stress>80?'#ff855f':'#eec18c'
+   ctx.beginPath();ctx.arc(...p,min(6,1+f.stress/30),0,2*PI);ctx.fill()
+  }
+ }
+ for(const e of g.tectonics?.events||[]){
+  const p=project(lon(e.k%96),lat(floor(e.k/96)),0)
+  if(!p)continue
+  ctx.strokeStyle=e.kind==='tsunami'?'#abecff':'#ff9859'
+  ctx.lineWidth=2;ctx.beginPath();ctx.arc(...p,7+min(90,s.r*.12)*((s.time*.48)%1),0,2*PI);ctx.stroke()
+  ctx.font='bold 12px system-ui';ctx.textAlign='center'
+  ctx.strokeStyle='#071525';ctx.strokeText(e.kind,p[0],p[1]-12)
+  ctx.fillStyle='#fff4c9';ctx.fillText(e.kind,p[0],p[1]-12)
+ }
+ ctx.restore()
+}

@@ -16,16 +16,16 @@ export function coast(k,h){
  return best
 }
 // The globe wraps east to west. A mixed route uses road legs on land.
-export function shipment([a,b,n],h){
+export function shipment([a,b,n,resource],h,road){
  const x=a%96,y=floor(a/96),dx=delta(b%96,x),dy=floor(b/96)-y
- const flight=Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4
+ const flight=!road?.level&&(Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4)
  const points=[]
  for(let j=0;j<=32;j++){
   const t=j/32,u=x+dx*t,v=y+dy*t
-  const mode=flight?3:h[index(u,v)]<=0?2:n>=9?1:0
+  const mode=flight?3:h[index(u,v)]<=0&&road?.kind!=='pont'?2:road?.level===3?1:road?.level?0:n>=9?1:0
   points.push({lon:u*PI/48,lat:((v+.5)/48-.5)*PI,lift:flight?.065*sin(t*PI):0,mode})
  }
- return {a,b,n,points}
+ return {a,b,n,resource,points}
 }
 export function traffic(ctx,routes,project,time,zoom){
  ctx.save()
@@ -65,3 +65,31 @@ export function traffic(ctx,routes,project,time,zoom){
  }
  ctx.restore()
 }
+export function corridors(ctx,g,project,zoom){
+ ctx.save()
+ for(const l of Object.values(g.roads||{})){
+  if(!l.level&&!l.pipe)continue
+  const x=l.a%96,y=floor(l.a/96),dx=delta(l.b%96,x),dy=floor(l.b/96)-y
+  const points=[]
+  for(let j=0;j<=32;j++){
+   const t=j/32
+   const p=project((x+t*dx)*PI/48,((y+t*dy+.5)/48-.5)*PI,0)
+   if(p)points.push(p)
+  }
+  if(points.length<2)continue
+  function path(color,w,dash,offset=0){
+   ctx.lineWidth=w;ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath()
+   for(const p of points)ctx.lineTo(p[0],p[1]+offset)
+   ctx.stroke()
+  }
+  const w=minWidth(l.level,zoom)
+  if(l.metro)path('#ffa64f48',w*4,[])
+  path(l.kind==='mer'?'#86dcf9aa':'#dfceada8',w,l.kind==='mer'?[4,6]:[])
+  if(l.level===3&&l.kind!=='mer')path('#372d36',w*.75,[2,3])
+  if(l.kind==='pont')path('#f2f7ff',1,[2,5],w)
+  if(l.pipe)path('#eda258',1.25,[],w+1)
+  if(l.grid)path('#78f6df',1,[3,4],-w-1)
+ }
+ ctx.restore()
+}
+function minWidth(level,zoom){return Math.min(5,.8+level*.38+zoom*.08)}

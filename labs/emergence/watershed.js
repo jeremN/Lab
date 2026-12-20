@@ -2,6 +2,7 @@ import {index,delta} from './freight.js'
 const {min,max,round,floor}=Math
 const graph=new WeakMap()
 // Strictly downhill edges give a single pass in altitude order, even at the date line.
+export function invalidate(h){graph.delete(h)}
 export function drainage(h){
  if(graph.has(h))return graph.get(h)
  const order=[],down=new Int16Array(h.length).fill(-1)
