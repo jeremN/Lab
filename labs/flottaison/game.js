@@ -1,5 +1,7 @@
-import {mass,haul,names,tide,initial,count,load,heel,margin,move,brace,voyage} from './flot.js'
-const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
+import {harbour} from "./harbour.js"
+import {mass,modules,amount,install,names,tide,initial,count,load,heel,margin,move,brace,voyage} from './flot.js'
+const $=s=>document.querySelector(s)
+let canvas=$('canvas'),ctx,view
 const seaMarks=Array.from({length:500},(_,i)=>[
  (Math.sin(i*157.9)*4987.1%1+1)%1,(Math.cos(i*17.3)*375.2%1+1)%1
 ])
@@ -17,27 +19,46 @@ function button(parent,label,active,action){
 }
 const signed=v=>(v>0?'+':'')+String(v).replace('.',',')
 function update(){
+ view?.refresh()
+ const module=g.modules[port]
+ $('#module').disabled=busy||!g.braced[port]||!!module
+ $('#module').textContent=module?modules[module][0]:'Équiper'
+
  $('#weather').textContent='Relève '+Math.min(g.turn+1,10)+'/10 · Houle '+(tide[g.turn]||0)
  $('#piers').replaceChildren()
  $('#supply').replaceChildren()
  for(let i=0;i<3;i++){
   const m=margin(g,i)
-  const el=button('#piers',(g.braced[i]?'✓ ':'')+names[i]+'<br>Marge '+signed(m),i===port,()=>{port=i;update()})
+  const el=button('#piers',(g.braced[i]?'✓ ':'')+names[i]+'<br>'+ (g.modules[i]?modules[g.modules[i]][0]+' · ':'Marge ')+signed(m),i===port,()=>{port=i;update()})
   el.classList.toggle('bad',m<0)
-  button('#supply',goods[i]+' <b>'+count(g,i)+'</b><br>Collecte +'+haul[i],item===i,()=>{item=i;update()})
+  button('#supply',goods[i]+' <b>'+count(g,i)+'</b><br>Collecte +'+amount(g,port,i),item===i,()=>{item=i;update()})
  }
  $('#build').disabled=busy||g.braced[port]||count(g,0)<2||!count(g,1)
  $('#build').innerHTML=g.braced[port]?'Renforcé ✓':'Renforcer<br>2 bois · 1 métal'
  $('#send').disabled=busy||!g.stock[port][item]
  $('#send').innerHTML='Transférer<br>'+goods[item]+' × '+g.stock[port][item]
  $('#sail').disabled=busy
- $('#sail').textContent=busy?'En mer…':'Collecter +'+haul[item]
+ $('#sail').textContent=busy?'En mer…':'Collecter +'+amount(g,port,item)
  const forecast=structuredClone(g)
  voyage(forecast,port,item)
  const margins=names.map((n,i)=>margin({...forecast,turn:g.turn},i))
- $('#log').textContent=busy?'La navette revient vers le ponton « '+names[port]+' ».':forecast.lost?'⚠ '+'Risque de naufrage · '+forecast.lost:'Après livraison · Marges '+margins.map(signed).join(' / ')+' · Vivres '+count(forecast,2)
+ const overloaded=margins.findIndex(m=>m<0)
+ const weight=amount(g,port,item)*mass[item]
+ const risk=overloaded>=0?('Surcharge · '+names[overloaded]+' '+signed(margins[overloaded])+' · Transfère du stock avant le départ.'):forecast.lost.startsWith('Les réserves')?'Vivres insuffisants pour la relève':'Renfort manquant avant la dernière relève'
+ $('#log').textContent=busy?'La navette revient vers le ponton « '+names[port]+' ».':forecast.lost?'⚠ '+risk:'Charge +'+weight+' · Marges '+margins.map(signed).join(' / ')+' · Vivres '+count(forecast,2)
  $('#log').style.color=forecast.lost&&!busy?'#ff9b78':''
 }
+$('#module').onclick=()=>{
+ $('#choices').replaceChildren()
+ for(const [key,[title,desc]] of Object.entries(modules)){
+  const el=button('#choices',title+'<br>'+desc,false,()=>{
+   install(g,port,key);$('#moduleBox').close();update()
+  })
+  el.disabled=key==='kitchen'&&g.modules.includes(key)
+ }
+ $('#moduleBox').showModal()
+}
+$('#moduleBox>button').onclick=()=>$('#moduleBox').close()
 $('#build').onclick=()=>{brace(g,port);update()}
 $('#help').onclick=()=>$('#guide').showModal()
 $('#guide button').onclick=()=>$('#guide').close()
@@ -64,7 +85,10 @@ $('#sail').onclick=()=>{
 }
 $('#end').oncancel=e=>e.preventDefault()
 $('#end button').onclick=()=>{g=initial();item=port=0;$('#end').close();update()}
-let W,H,S,Y
+function flat(){
+ ctx=canvas.getContext('2d')
+ $('#reset').hidden=true
+ let W,H,S,Y
 function resize(){
  const d=Math.min(devicePixelRatio,1.8)
  W=canvas.clientWidth;H=canvas.clientHeight
@@ -220,4 +244,23 @@ function loop(now){
  if(!document.hidden&&now-last>(still?220:33)){draw(now);last=now}
  requestAnimationFrame(loop)
 }
-resize();update();requestAnimationFrame(loop)
+resize();requestAnimationFrame(loop)
+}
+function fallback(){
+ view=null
+ const other=canvas.cloneNode()
+ canvas.replaceWith(other);canvas=other
+ canvas.style.touchAction='manipulation'
+ flat()
+}
+try{
+ view=harbour(canvas,i=>{if(!busy){port=i;update()}},still)
+ canvas.addEventListener('webglcontextlost',fallback,{once:true})
+ function loop(now){
+  if(!view)return
+  if(!document.hidden)view.draw(now,g,port,item,busy,start)
+  requestAnimationFrame(loop)
+ }
+ requestAnimationFrame(loop)
+}catch(error){console.warn(error);fallback()}
+update()
