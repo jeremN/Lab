@@ -54,21 +54,21 @@ function fleetAtSea(s){
  const factions=['Opale','Sirocco','Ébène']
  const nearPort=()=>trip.ports.findIndex(([x,y],i)=>i>=3&&hypot(p.x-x,p.y-y)<44)
  function admiralty(){
-  $('banner').selectedIndex=log.banner;$('orders').selectedIndex=Number(log.anchor)
+  $('banner').selectedIndex=log.banner;$('orders').selectedIndex=log.anchor?1:log.formation?log.formation+1:0
   $('banner').disabled=!!battle.target
   $('rank').textContent=factions.map((v,i)=>v+' '+log.renown[i]).join(' · ')+' — '+(log.captured.map(i=>rivals[i]).join(', ')||'Aucune prise')
   $('colonies').textContent=trip.names.slice(3).map((v,i)=>v+' · '+factions[log.owners[i+3]]).join(' / ')
   const i=nearPort()
-  $('siege').disabled=!log.raids||!!battle.target||i<0||log.owners[i]===log.banner
-  $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':'Prendre '+trip.names[i]
+  $('siege').disabled=!log.raids||!!battle.target||i<0||protectedFlag(log.owners[i])||log.owners[i]===log.banner
+  $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':protectedFlag(log.owners[i])?'Pacte en vigueur':'Prendre '+trip.names[i]
  }
- $('banner').onchange=e=>{log.banner=e.target.selectedIndex
+ $('banner').onchange=e=>{log.partner=-1;log.banner=e.target.selectedIndex
   if(log.front?.side===log.banner&&log.front.port>=0)liftSiege(log,t)
-  admiralty();campaignPanel();if(ocean)market();save()}
- $('orders').onchange=e=>{log.anchor=!!e.target.selectedIndex;save()}
+  admiralty();campaignPanel();if(ocean){frontPanel();market()};save()}
+ $('orders').onchange=e=>{log.anchor=e.target.selectedIndex===1;log.formation=max(0,e.target.selectedIndex-1);save()}
  $('siege').onclick=()=>{
   const i=nearPort()
-  if(!log.raids||i<0||battle.target||log.owners[i]===log.banner)return
+  if(!log.raids||i<0||battle.target||protectedFlag(log.owners[i])||log.owners[i]===log.banner)return
   const [x,y]=trip.ports[i]
   Object.assign(guard,{x,y:y+32,base:[x,y+32],away:0,fort:i,flag:log.owners[i]})
   battle.assault(guard);$('port').close()
@@ -106,8 +106,8 @@ function fleetAtSea(s){
    a.hidden=a.slot>=log.captured.length||log.anchor
    if(a.hidden)continue
    a.kind=log.captured[a.slot];a.flag=log.banner
-   const dir=p.a+Math.PI+(a.slot===0?-.63:a.slot===1?.63:0)
-   const gap=a.slot===2?65:39
+   const dir=log.formation===1?p.a+Math.PI:log.formation===2?p.a+(a.slot%2?1:-1)*Math.PI/2:p.a+Math.PI+(a.slot===0?-.63:a.slot===1?.63:0)
+   const gap=log.formation===1?32*(a.slot+1):a.slot===2?65:39
    const u=p.x+gap*cos(dir),v=p.y+gap*sin(dir)
    a.a=Math.atan2(v-a.y,u-a.x)
    const f=min(1,dt*1.6),x=a.x+(u-a.x)*f,y=a.y+(v-a.y)*f
@@ -141,7 +141,7 @@ function fleetAtSea(s){
    if(o.base){
     if(!log.raids||o.away>t)continue
     const [x,y]=o.base,d=hypot(o.x-p.x,o.y-p.y)
-    alert=o===battle.target||!battle.target&&(chase||o.blockade&&!safe())&&t>=log.truce&&d<[68,84,96][o.kind]&&hypot(p.x-x,p.y-y)<135
+    alert=o===battle.target||!protectedFlag(o.flag)&&!battle.target&&(chase||o.blockade&&!safe())&&t>=log.truce&&d<[68,84,96][o.kind]&&hypot(p.x-x,p.y-y)<135
     const ahead=o.kind===1?min(26,p.v*1.3):0
     target=alert?[p.x+ahead*cos(p.a),p.y+ahead*sin(p.a)]:[x+39*cos(t*.17+i),y+23*sin(t*.17+i)]
     if(alert){

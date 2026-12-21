@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 7.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
+<title>Havres 8.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -83,6 +83,12 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 #deckMap i:after{content:'';position:absolute;top:9px;left:7px;background:#ffd384;width:10px;height:2px;transform:rotate(-25deg)}
 #deckMap .red:after{left:-7px;transform:rotate(25deg)}
 @media(max-width:370px){#battle button{min-width:0}#battleStatus{font-size:12px}#ordnance{gap:4px}}
+#fit{display:block;color:#664218;margin-bottom:8px}
+#deckFight.closeup{position:fixed;inset:auto 0 max(8px,env(safe-area-inset-bottom));margin:auto;padding:10px;text-align:center}
+#deckFight.closeup::backdrop{background:transparent}
+#deckFight.closeup h2,#deckFight.closeup #deckMap{display:none}
+#deckFight.closeup small{display:block;margin:6px auto}
+body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidden}
 </style></head><body>
 <canvas aria-label="Archipel des Alizés"></canvas><div id="joystick" hidden><i></i></div><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
@@ -100,21 +106,24 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 <dialog id="deckFight"><h2>À l’abordage</h2><b id="deckStatus"></b><div id="deckMap"></div><small id="deckOrder"></small>
 <button id="shelter">À couvert</button><button id="volley">Mousquets</button><button id="push">Charger</button><button id="retreatDeck">Repli</button></dialog>
 <dialog id="afterLine"><div id="linePrefs"></div><h2 id="resultLine"></h2><form method="dialog" id="resumeLine"><button>Reprendre</button></form><button id="replayLine" onclick="location.reload()">Rejouer</button><button id="returnLine" onclick="location.hash='large';location.reload()">Retour au Grand Large</button></dialog>
-<div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
+<div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option><option>File</option><option>Chevron</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
 <dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre et tir</summary>
 <label>Barre au pouce<input id="stick" type="checkbox"></label>
 <label>Visée assistée<input id="aimHelp" type="checkbox"></label>
 <label>Bordées automatiques<input id="autoGuns" type="checkbox"></label>
 <small>Glisse depuis un point libre. Relâche pour garder ton cap. L’assistance anticipe la course de la cible. Le tir automatique attend que le flanc soit présenté.</small>
 </details></div>
-<details id="front"><summary>Guerre des routes</summary><p id="news"></p><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<details id="front"><summary>Guerre des routes</summary><p id="news"></p><label>Pacte<select id="partner"></select></label><button id="sign"></button><p id="treaty"></p><button id="yard"></button><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <details id="works"><summary>Chantier naval · gréement et coque</summary>
 <label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>
 <label>Bordage<select id="timber"><option>Acajou</option><option>Ébène</option><option>Chêne blond</option></select></label>
 <label>Plan<select id="plan"><option>Équilibré</option><option>Coque doublée</option><option>Flèche de course</option><option>Cale agrandie</option></select></label>
 <label>Proue<select id="bowKit"><option>Étrave légère</option><option>Éperon en bronze</option><option>Treuil double</option></select></label>
 <label>Pont<select id="deck"><option>Standard</option><option>Affûts rapides</option><option>Fusiliers</option></select></label>
-<small id="effect"></small><button id="assemble">Construire</button>
+<label>Batterie<select id="mount"><option>Latérale</option><option>Chasse avant</option><option>Retraite arrière</option></select></label>
+<label>Blindage<select id="armor"><option>Bois léger</option><option>Fer · +2 coque</option></select></label>
+<label>Gréement<select id="canvasRig"><option>Carré</option><option>Haut · +14 % de vitesse</option><option>Ras · gîte réduite</option></select></label>
+<small id="fit"></small><small id="effect"></small><button id="assemble">Construire</button>
 <small>Les pièces construites restent disponibles pour les trois gréements. Remplace-les librement hors combat.</small>
 <button id="tempest">Provoquer un grain · 45 s</button></details>
 <details><summary>Lumière et performances</summary>
@@ -127,7 +136,7 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 <small>Choisis puis touche une rive libre. Le ponton sert à livrer des caisses, l’entrepôt près des Salines ou de la Crique rapporte du fret, le phare éloigne les rivaux.</small><div id="yard"></div></details>
 <details id="admiralty"><summary>Escadre et pavillons</summary>
 <label>Allégeance<select id="banner"><option>Ligue d’Opale</option><option>Sirocco</option><option>Couronne d’Ébène</option></select></label>
-<p id="rank"></p><label>Ordres<select id="orders"><option>Escorter</option><option>Rester au mouillage</option></select></label>
+<p id="rank"></p><label>Ordres<select id="orders"><option>Escorter</option><option>Rester au mouillage</option><option>File</option><option>Ligne de front</option></select></label>
 <button id="siege"></button><p id="colonies"></p>
 <small>Active les ennemis et rejoins un port rival à moins de 44 m pour défier sa garnison. Les trois premières prises par abordage rejoignent ton escadre. Les chaînes coupent les mâts, la mitraille facilite la capture. Pompe ou éteins le feu entre les salves.</small></details>
 <label>Équipages ennemis<input type="checkbox" id="raids"></label>

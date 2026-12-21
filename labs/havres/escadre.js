@@ -11,7 +11,7 @@ function squadron(campaign=null){
    x:centre+side*(52+12*(i%2)),y:180+[0,-28,28,-55,55,78][i],a:side>0?Math.PI:0,
    name:names[i],hp,maxHp:hp,reload:t+i*.57+2,disabled:0,burning:0})
  }
- const hull=campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14
+ const hull=2*(campaign?.armor||0)+(campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14)
  Object.assign(p,{ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
  const objective=campaign?deploy(campaign.sortie,ships,p):{x:centre,y:180}
  const guns=campaign?garrison(campaign.sortie,trip.ports):[]
@@ -49,7 +49,8 @@ function squadron(campaign=null){
   if(done||!q||t<o.reload||range(o,q)>(o.reach||118)||campaign&&!clearShot(o,q))return
   const d=range(o,q),duration=.3+d/110
   const flank=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
-  const damage=o.fort?o.damage:o===p?flank>.65?4:2:o.kind===2?2:1
+  if(o===p)p.fired=t
+  const damage=o.fort?o.damage:o===p?(campaign?.mount?firingArc(q):flank>.65)?4:2:o.kind===2?2:1
   const type=o===p?$('ammo').value:'ball'
   const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
   fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
@@ -59,7 +60,7 @@ function squadron(campaign=null){
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
- $('pump').onclick=()=>{if(t>=repair){p.scars={};p.hp=min(hull,p.hp+3);repair=t+14}}
+ $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.hp=min(hull,p.hp+3);repair=t+14}}
  if(campaign)$('landParty').onclick=()=>{
   if(party||living(false).length||range(p,objective)>85)return
   party=landingParty(p,objective)
@@ -154,8 +155,9 @@ function squadron(campaign=null){
    }
    const q=o.ally?(order.selectedIndex===1?target:closest(o,foes)):closest(o,[p,...allies])
    const escort=o.ally&&order.selectedIndex===2&&range(o,p)>52
-   const goal=escort?p:q,d=range(o,goal)
-   let a=Math.atan2(goal.y-o.y,goal.x-o.x)+(d<45&&!escort?(o.ally?1:-1)*1.45:0)
+   const station=o.ally&&order.selectedIndex>=3
+   const goal=station?stationPoint(p,allies.indexOf(o)+1,order.selectedIndex===4):escort?p:q,d=range(o,goal)
+   let a=Math.atan2(goal.y-o.y,goal.x-o.x)+(d<45&&!escort&&!station?(o.ally?1:-1)*1.45:0)
    let dx=cos(a),dy=sin(a)
    for(const b of [p,...ships]){
     if(b===o||b.hidden)continue
@@ -170,7 +172,7 @@ function squadron(campaign=null){
     }
    }
    o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2/(1+(o.scars?.stern||0)*.4)
-   const speed=(o.disabled>t?2:13-o.kind*2)*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
+   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:13-o.kind*2)*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
@@ -218,7 +220,7 @@ function campaignPanel(){
  const selected=list.value
  list.replaceChildren()
  trip.names.forEach((name,i)=>{
-  if(i>=3&&log.owners[i]!==log.banner)list.add(new Option(name+' · '+(15+i)+' écus',i))
+  if(i>=3&&log.owners[i]!==log.banner&&!protectedFlag(log.owners[i]))list.add(new Option(name+' · '+(15+i)+' écus',i))
  })
  if([...list.options].some(o=>o.value===selected))list.value=selected
  $('dispatch').disabled=!list.length||!!fleet.battle.target||ashore!==null

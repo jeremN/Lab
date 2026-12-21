@@ -223,17 +223,19 @@ $('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
 const blueprints=['Gréement d’origine','+2 points de coque · tirant +3,4 cm','Vitesse +15 % · coque −1','+2 caisses · vitesse −9 %']
 function quote(){
  const id=$('plan').selectedIndex,deck=$('deck').selectedIndex,cost=(trip.log.plans&1<<id?0:6)+(trip.log.decks&1<<deck?0:5)
+ const fit=outfit($('armor').selectedIndex,$('canvasRig').selectedIndex)
+ $('fit').textContent=['Bordées renforcées','Double tir vers la proue','Double tir vers la poupe'][$('mount').selectedIndex]+' · vitesse '+round(fit.speed*100)+' % · gîte '+round(fit.heel*100)+' % · inertie '+round(fit.mass*100)+' %'
  $('effect').textContent=blueprints[id]+[' · Proue légère',' · Choc +1, vitesse −6 %',' · Treuil +50 %, vitesse −3 %'][$('bowKit').selectedIndex]+['',' · Recharge −21 %, vitesse −6 %',' · Deux fusiliers à l’abordage'][deck]
  $('assemble').textContent=fleet.battle.target?'Combat en cours':p.load>level+rigs[rig].capacity+(id===3?2:0)?'Livre le surplus':cost?'Construire · '+cost+' écus':'Installer'
  $('assemble').disabled=!!fleet.battle.target||coin<cost||p.load>level+rigs[rig].capacity+(id===3?2:0)
  return cost
 }
-$('deck').onchange=$('bowKit').onchange=$('plan').onchange=quote
+$('armor').onchange=$('canvasRig').onchange=$('mount').onchange=$('deck').onchange=$('bowKit').onchange=$('plan').onchange=quote
 $('assemble').onclick=()=>{
  const cost=quote()
  if($('assemble').disabled)return
  coin-=cost
- for(const key of ['fabric','timber','plan','bowKit','deck'])trip.log[key]=$(key).selectedIndex
+ for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])trip.log[key]=$(key).selectedIndex
  trip.log.plans|=1<<trip.log.plan;trip.log.decks|=1<<trip.log.deck
  save();balance();quote();$('port').close();report('Navire équipé · '+blueprints[trip.log.plan])
 }
@@ -243,7 +245,7 @@ function balance(){
 $('quay').onclick=()=>{
  releaseHelm();keys.clear()
  if(lineBattle){$('linePrefs').append($('sailingPrefs'));$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
- for(const key of ['fabric','timber','plan','bowKit','deck'])$(key).selectedIndex=trip.log[key]
+ for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])$(key).selectedIndex=trip.log[key]
  $('boat').disabled=!!fleet.battle.target
  $('port').querySelector('h2').after($('sailingPrefs'))
  frontPanel()
@@ -302,16 +304,18 @@ function simulate(dt){
  efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)*(1-.42*fleet.battle.flood)
  efficiency*=trip.log.bowKit===1?.94:trip.log.bowKit===2?.97:1
  efficiency*=(trip.log.deck===1?.94:1)*(1-.09*(p.scars?.bow||0))*(p.disabled>t?.34:1)
+ const fit=outfit(trip.log.armor,trip.log.canvasRig)
+ efficiency*=fit.speed
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'
  const cruiseSpeed=rigs[rig].speed*efficiency*(full?1:.48)
  // Ease off on the final approach to a tap, especially with a fast following wind.
  const drive=!steering?0:helm||x||y?cruiseSpeed:min(cruiseSpeed,1.3*hypot(...steering))
- const mass=1+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
+ const mass=fit.mass+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const pressure=force*sin(apparent)*(full?1:.36)
- const equilibrium=.14*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
+ const equilibrium=.14*fit.heel*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
  p.rollRate=((p.rollRate||0)+(equilibrium-(p.heel||0))*dt*12/mass)*Math.exp(-dt*4)
  p.heel=(p.heel||0)+p.rollRate*dt
  const [currentX,currentY]=LabSwell.coastal(1.6*cos(p.y*.026+t*.08),1.3*sin(p.x*.031-t*.06),
@@ -511,10 +515,12 @@ function restingAtSea(){
 }
 function loop(now){
  requestAnimationFrame(loop)
- if($('deckFight').open||$('afterLine').open||$('port').open||$('atlas').open||document.hidden){last=now;return}
+ if(deckScene&&voxel&&!document.hidden&&now-last>45){voxel.board(deckScene);last=now}
+ if($('deckFight').open)return
+ if($('afterLine').open||$('port').open||$('atlas').open||document.hidden){last=now;return}
  if(now-last<(settings.quality==='eco'||restingAtSea()?31:15))return
  const dt=min(.08,(now-last)/1000);last=now
- simulate(dt);paint()
+ simulate(dt);if(!deckScene)paint()
 }
 requestAnimationFrame(loop)
 
@@ -583,7 +589,7 @@ function market(){
   return
  }
  if(embargo(i)){button.hidden=true;$('marketInfo').textContent+=' · Blocus en cours';return}
- const owner=log.owners[i],price=4+floor((16-log.goods[i])/3)+(selling?min(7,round(hypot(p.x-trip.ports[log.lot][0],p.y-trip.ports[log.lot][1])/180))+floor(log.fame[owner]/8):Number(owner!==log.banner))
+ const owner=log.owners[i],price=4+floor((16-log.goods[i])/3)+(selling?min(7,round(hypot(p.x-trip.ports[log.lot][0],p.y-trip.ports[log.lot][1])/180))+floor(log.fame[owner]/8):Number(owner!==log.banner&&!protectedFlag(owner)))
  button.textContent=(selling?'Vendre':'Acheter')+' · '+price+' écus'
  button.disabled=!!fleet.battle.target||(selling?log.lot===i||log.goods[i]===16:coin<price||!log.goods[i])
  button.onclick=()=>{
@@ -598,7 +604,7 @@ function market(){
 function nearbyAssault(){
  const button=$('approach'),log=trip.log
  const port=ashore||fleet.battle.target||grounded||!$('cancelBuild').hidden?-1:
-  trip.ports.findIndex(([x,y],i)=>i>=3&&log.owners[i]!==log.banner&&hypot(p.x-x,p.y-y)<=190&&depth(p.x,p.y)>.36)
+  trip.ports.findIndex(([x,y],i)=>i>=3&&log.owners[i]!==log.banner&&!protectedFlag(log.owners[i])&&hypot(p.x-x,p.y-y)<=190&&depth(p.x,p.y)>.36)
  button.hidden=port<0
  if(port<0||button.dataset.port===String(port))return
  button.dataset.port=port

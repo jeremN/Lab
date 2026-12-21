@@ -5,6 +5,11 @@ function restoreFront(log,s,ports,now){
  log.deck=[0,1,2].includes(s.deck)?s.deck:0
  log.decks=(Number.isInteger(s.decks)?s.decks&7:0)|1
  if(!(log.decks&1<<log.deck))log.deck=0
+ for(const key of ['mount','canvasRig','formation'])log[key]=[1,2].includes(s[key])?s[key]:0
+ log.armor=Number(s.armor===1)
+ log.yards=ports.map((_,i)=>i>=3&&s.yards?.[i]===true)
+ log.partner=[0,1,2].includes(s.partner)&&s.partner!==log.banner?s.partner:-1
+ log.expiry=Number.isFinite(s.expiry)?min(now+180,s.expiry):0
  const f=s.front
  const valid=i=>Number.isInteger(i)&&i>=3&&i<ports.length
  log.front={
@@ -27,10 +32,12 @@ function frontTick(dt){
  if(f.port<0){
   if(t<f.next)return
   const choices=log.owners.map((owner,i)=>({owner,i})).slice(3)
+   .filter(q=>[0,1,2].some(v=>v!==q.owner&&v!==log.banner&&!protectedFlag(v)))
+  if(!choices.length){f.next=t+10;return}
   const friendly=choices.filter(q=>q.owner===log.banner)
   const pool=f.round%2===0&&friendly.length?friendly:choices
   const {i,owner}=pool[(log.seed+f.round*7)%pool.length]
-  const rivals=[0,1,2].filter(v=>v!==owner&&v!==log.banner)
+  const rivals=[0,1,2].filter(v=>v!==owner&&v!==log.banner&&!protectedFlag(v))
   Object.assign(f,{port:i,side:rivals[f.round%rivals.length],since:t,pressure:0})
   f.round++
   report('Blocus de '+trip.names[i]+' · rejoins la rade')
@@ -59,6 +66,7 @@ function frontPanel(){
  const log=trip.log,f=log.front
  $('front').hidden=!ocean
  if(!ocean)return
+ diplomacy()
  const i=f.port
  $('news').textContent=!log.raids?'Active les équipages ennemis pour lancer les conflits entre pavillons.':i<0?
   'Routes ouvertes · prochaine offensive dans '+Math.ceil(f.next-t)+' s':
@@ -111,11 +119,15 @@ function scar(q,from){
  parts[key]=min(3,(parts[key]||0)+1)
  return key
 }
-function gunDelay(base){return base*(trip.log.deck===1?.79:1)}
+function gunDelay(base){return base*(trip.log.deck===1?.79:1)*(trip.log.mount?1.12:1)}
+function firingArc(q){
+ const zone=hitZone(p,q),mount=trip.log.mount
+ return mount?zone===(mount===1?'bow':'stern'):zone==='port'||zone==='starboard'
+}
 function autoGuns(){
  const b=fleet.battle,q=b.target
  if(!q||b.boarding||q.building||q===fleet.objective||!$('autoGuns').checked)return
- if(Math.abs(sin(Math.atan2(q.y-p.y,q.x-p.x)-p.a))>.65)$('salvo').onclick()
+ if(firingArc(q))$('salvo').onclick()
 }
 // Deck combat is a short, paused tactical encounter. Defenders telegraph
 // their next action. The fight ends at the quarterdeck or on retreat.
@@ -129,6 +141,8 @@ function boardingAction(kind,panic,complete){
  function draw(){
   const threat=(turn+kind)%3
   $('deckStatus').textContent='Marins '+men+' · Défenseurs '+foes+' · '+actions[threat]
+  modal.classList.toggle('closeup',!!voxel)
+  if(voxel){deckScene={men,foes,position,threat};voxel.board(deckScene)}
   $('deckMap').replaceChildren()
   for(let i=0;i<men+foes;i++){
    const dot=document.createElement('i'),ally=i<men,j=ally?i:i-men
@@ -139,7 +153,7 @@ function boardingAction(kind,panic,complete){
   }
   $('deckOrder').textContent=['Abrite tes hommes avant la salve.','Brise la charge avec les mousquets.','Avance avant que la défense se reforme.'][threat]
  }
- function finish(win){modal.close();complete(win)}
+ function finish(win){deckScene=null;modal.close();complete(win)}
  $('deckFight').oncancel=e=>{e.preventDefault();finish(false)}
  $('retreatDeck').onclick=()=>finish(false)
  ;['shelter','volley','push'].forEach((id,i)=>$(id).onclick=()=>{
@@ -165,4 +179,44 @@ function intercept(q,duration){
  if(!v||!$('aimHelp').checked||q.fort||q.building)return [q.x,q.y]
  const x=q.x+v.vx*duration,y=q.y+v.vy*duration
  return depth(x,y)>.04&&clearShot(p,{x,y})?[x,y]:[q.x,q.y]
+}
+
+let deckScene=null
+function outfit(armor,rigging){
+ return {
+  speed:(armor?.88:1)*[1,1.14,.91][rigging],
+  heel:[1,1.65,.53][rigging],
+  mass:1+.38*armor+.07*Number(rigging===1)
+ }
+}
+function stationPoint(p,i,wedge){
+ const back=wedge?Math.ceil(i/2)*25:i*30
+ const side=wedge?Math.ceil(i/2)*23*(i%2?1:-1):0
+ return {x:p.x-back*cos(p.a)-side*sin(p.a),y:p.y-back*sin(p.a)+side*cos(p.a)}
+}
+function protectedFlag(flag){return flag>=0&&trip.log.partner===flag&&trip.log.expiry>t}
+function diplomacy(){
+ const l=trip.log,list=$('partner'),active=protectedFlag(l.partner)
+ list.replaceChildren()
+ flags.forEach((v,i)=>{if(i!==l.banner)list.add(new Option(v,i))})
+ if(active)list.value=l.partner
+ list.disabled=active
+ $('treaty').textContent=active?'Libre passage et franchise · '+Math.ceil(l.expiry-t)+' s':'Un pacte suspend les attaques mutuelles et les droits de douane pendant 180 s.'
+ const sign=$('sign')
+ sign.disabled=!!fleet.battle.target||(!active&&coin<8)
+ sign.textContent=active?'Rompre le pacte':'Signer · 8 écus'
+ function refresh(){save();frontPanel();fleet.admiralty();campaignPanel();market();balance()}
+ sign.onclick=()=>{
+  if(active)l.partner=-1
+  else{
+   coin-=8;l.partner=Number(list.value);l.expiry=t+180
+   if(l.front.side===l.partner&&l.front.port>=0)liftSiege(l,t)
+  }
+  refresh()
+ }
+ const i=trip.ports.findIndex(([x,y],j)=>j>=3&&hypot(x-p.x,y-p.y)<44)
+ const yard=$('yard')
+ yard.disabled=i<0||l.owners[i]!==l.banner||l.yards[i]||embargo(i)||coin<6||!!fleet.battle.target
+ yard.textContent=i<0?'Chantier · rejoins un port extérieur':l.owners[i]!==l.banner?'Chantier · port allié requis':l.yards[i]?'Atelier actif · +1 lot par cycle':'Fonder un atelier · 6 écus'
+ yard.onclick=()=>{coin-=6;l.yards[i]=true;refresh()}
 }

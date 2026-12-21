@@ -62,3 +62,29 @@ test('Bordées · aide prédictive, dégâts par zone et affûts rapides',()=>{
  s.trip.log.deck=1
  assert.equal(s.gunDelay(2),1.58)
 })
+test('Amirauté · orientations et contreparties du blindage',()=>{
+ const s=setup(),l=s.trip.log
+ assert.ok(s.outfit(1,0).mass>s.outfit(0,0).mass)
+ assert.ok(s.outfit(0,1).heel>s.outfit(0,2).heel)
+ for(const [i,x,y] of [[1,1,0],[2,-1,0],[0,0,1]]){
+  l.mount=i
+  assert.ok(s.firingArc({x:s.p.x+x,y:s.p.y+y}))
+ }
+})
+test('Pacte · un signataire ne mène aucun blocus pendant 180 secondes',()=>{
+ const s=setup(),l=s.trip.log
+ s.restoreFront(l,{partner:1,expiry:999,armor:2,mount:9,yards:[0,0,0,true]},s.trip.ports,0)
+ assert.equal(l.armor+l.mount,0)
+ assert.ok(l.yards[3])
+ s.t=70;s.frontTick(.1)
+ assert.equal(l.front.side,2)
+ s.t=181
+ assert.equal(s.protectedFlag(1),false)
+})
+test('Escadre · file et chevron pivotent avec le navire',()=>{
+ const s=setup()
+ assert.equal(s.stationPoint(s.p,1,false).x,s.p.x-30)
+ s.p.a=Math.PI/2
+ assert.equal(s.stationPoint(s.p,1,true).x-s.p.x,-23)
+ assert.equal(s.stationPoint(s.p,2,true).x-s.p.x,23)
+})

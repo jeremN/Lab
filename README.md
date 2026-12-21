@@ -24,6 +24,8 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
+[Veille 0.1](labs/veille/) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en huit nuits.
+
 [Filon 1.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
 [Sillage 18.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
@@ -36,7 +38,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres 7.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres 8.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
 [Faubourgs](labs/faubourgs/index.html) 3.3 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 

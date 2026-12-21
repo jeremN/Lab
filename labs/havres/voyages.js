@@ -74,7 +74,7 @@ function voyage(s,isles){
  function step(dt){
   if(floor(t/18)>floor((t-dt)/18))log.goods.forEach((n,i)=>{
    if(embargo(i))return
-   log.goods[i]=min(16,max(0,n+((floor(t/18)+i)%4===0?-3:1)))
+   log.goods[i]=min(16,max(0,n+Number(!!log.yards?.[i])+((floor(t/18)+i)%4===0?-3:1)))
   })
   const k=ports.findIndex(q=>distance(q)<22)
   if(log.built&2&&floor(t/15)>floor((t-dt)/15))log.stock=min(8,log.stock+1)

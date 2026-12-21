@@ -85,6 +85,21 @@ function createArchipelago(canvas){
    b(0x161b22,x,5.2,s*8.15,.88,.88,.12)
   }
  })
+ const armorBands=build(hull,b=>{
+  for(const s of [-1,1])for(let i=-10;i<=10;i+=2){
+   const z=s*(6.22-max(0,i-8)*.48)
+   b(0x4f6879,i,2,z,1.93,2.6,.65)
+   for(const y of [1.2,2.8])b(brass,i,y,z+s*.36,.31,.31,.24)
+  }
+ })
+ const endGuns=build(hull,b=>{
+  for(const s of [-1,1]){
+   b(wood,13,5.25,s*2,4.7,1.3,2.3)
+   b(0x252a38,16,6.6,s*2,8.5,1.65,1.65)
+   b(brass,19.5,6.6,s*2,.55,1.88,1.88)
+   b(dark,20.3,6.6,s*2,.1,1.04,1.04)
+  }
+ })
  const deckMarines=build(hull,b=>{
   for(const s of [-1,1]){
    b(0x33578c,6,5.6,s*3,1.65,2.8,1.55)
@@ -539,6 +554,14 @@ function createArchipelago(canvas){
    b(brass,u,4+h*3,v,.49,3,3)
   }
  }))
+ const portWorks=trip.ports.map(([x,z])=>build(scene,b=>{
+  b(wood,x+10,5,z-18,6,9,6)
+  b(red,x+10,10,z-18,7,1.6,7)
+  b(dark,x+10,14,z-18,1,9,1)
+  b(brass,x+6,17,z-18,11,.85,.85)
+  b(dark,x+1,14,z-18,.24,6,.24)
+  b(oak,x+1,11,z-18,2.5,2.5,2.5)
+ }))
  const scars=build(hull,b=>{
   for(let i=0;i<16;i++){
    const x=(i*7%17)-8
@@ -606,6 +629,7 @@ function createArchipelago(canvas){
    samples=frameCost=0
   }
   docks()
+  portWorks.forEach((g,i)=>g.visible=trip.log.yards[i])
   cargoStacks.forEach((g,i)=>g.count=2*trip.log.goods[i])
   const appearance=trip.log.timber*4+trip.log.fabric
   if(appearance!==finish){
@@ -625,7 +649,15 @@ function createArchipelago(canvas){
    v.position.set(q.x,seaY(q.x,q.y)+max(0,3-age)-max(0,age-84),q.y)
    v.rotation.set(.28+.15*sin(t*2),-q.a,.19*cos(t),'YXZ')
   })
-  gunDeck.visible=trip.log.deck===1;deckMarines.visible=trip.log.deck===2
+  const aftGuns=trip.log.mount===2
+  armorBands.visible=!!trip.log.armor
+  endGuns.visible=!!trip.log.mount
+  endGuns.rotation.y=aftGuns?Math.PI:0
+  endGuns.position.y=aftGuns?2:0
+  const recoil=max(0,1-5*(t-(p.fired??-1)))
+  endGuns.position.x=(aftGuns?1:-1)*recoil
+  gunDeck.scale.z=1-.12*recoil
+  gunDeck.visible=!trip.log.mount;deckMarines.visible=trip.log.deck===2
   scars.count=floor(16*fleet.battle.wear)
   if(damageStage!==scars.count){
    damageStage=scars.count
@@ -737,6 +769,9 @@ function createArchipelago(canvas){
   masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
    if(!mast.visible)return
+   const loss=max(0,fleet.battle.wear-(i===1?.7:.45))
+   mast.rotation.x=(i===0?-1:1)*min(1.34,loss*3)
+   mast.scale.y=[1,1.2,.77][trip.log.canvasRig]*(1-loss*.6)
    const m=masts[i],tear=floor(fleet.battle.wear*9+fleet.battle.flames*3)
    if(tear!==m.tear){
     m.tear=tear
@@ -771,7 +806,10 @@ function createArchipelago(canvas){
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
   crew.forEach(({sailor,limbs},i)=>{
    sailor.visible=!!(trip.log.crew&1<<i)
-   sailor.position.x=sin(t+i)*2.3
+   const repair=t-(p.mended??-5)<2.5,fire=t-(p.fired??-5)<1.6
+   const aim=repair?9:fire?(trip.log.mount===1?14:trip.log.mount===2?-5:2):sin(t+i)*2.3
+   sailor.position.x+=(aim-sailor.position.x)*min(1,dt*.008)
+   sailor.scale.y=repair?.76+.14*sin(t*9):fire?.88:1
    limbs.forEach((arm,j)=>arm.rotation.z=.42+.81*sin(4*t+i+j*Math.PI))
   })
   workshops.forEach((g,i)=>g.visible=!!(trip.log.built&1<<i))
@@ -857,5 +895,78 @@ function createArchipelago(canvas){
   updateCoast()
   renderer.render(scene,camera)
  }
- return {resize,point,draw}
+ // Reuse the WebGL context. Only construct the close-up deck on first boarding.
+ let encounter
+ function boardingDeck(){
+  const stage=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.1,180)
+  stage.background=new T.Color(0x14697a)
+  const ripples=build(stage,b=>{
+   for(let j=0;j<620;j++){
+    const x=rand()*180-90,z=rand()*200-100
+    b([0x2198a3,0x337f91,0x1b8e9a,0x13586d,0x83dad0][j%5],x,-3,z,1+rand()*6,.1,.16+rand()*.45)
+   }
+   for(const side of [-1,1])for(let i=-16;i<17;i++){
+    b(0xa6ebe5,i,-2,side*(12+rand()*2),1.9,.26,.7)
+   }
+  })
+  const key=new T.DirectionalLight(0xffdfae,2.4)
+  key.position.set(-20,25,15)
+  stage.add(key,new T.HemisphereLight(0xc3ebff,0xa55738,1.8))
+  const deck=new T.Group();stage.add(deck)
+  build(deck,b=>{
+   for(let j=-11;j<=11;j++){
+    const l=22-max(0,Math.abs(j)-6)*1.25
+    b(dark,0,-1,j,2*l,1.6,1)
+    b([wood,0xb97844,0xad6d3c][(j+12)%3],0,-.18,j,2*l,.34,.95)
+    for(const s of [-1,1]){
+     b(wood,s*l,.7,j,1.2,2.3,1)
+     b(brass,s*l,1.92,j,1.25,.25,1)
+    }
+   }
+   for(const s of [-1,1]){
+    b(dark,0,.8,s*11,32,1.7,.7)
+    b(oak,0,1.7,s*11,32,.3,.85)
+    for(let i=-12;i<=12;i+=8){
+     b(wood,i,.65,s*9,3,1.25,2.5)
+     b(0x293340,i,1.65,s*10,1.7,1.55,5)
+     b(brass,i,1.65,s*12,1.8,1.65,.3)
+    }
+    for(let i=0;i<4;i++){
+     b(wood,s*(14+i%2*2.7),1,-7+floor(i/2)*2.8,2.6,2.3,2.6)
+     b(brass,s*(14+i%2*2.7),1,-7+floor(i/2)*2.8,.4,2.4,2.7)
+    }
+    b(wood,s*13,7,-9,1.45,14,1.45)
+    b(cream,s*13,11,-9,1.7,.8,1.7)
+    b(s<0?0x28bfb9:red,s*13+2.6,13,-9,5,2.4,.4)
+   }
+  })
+  const figures=Array.from({length:16},(_,i)=>build(deck,b=>{
+   const s=i<8?1:-1
+   b(dark,0,.65,0,1.15,1.3,1.4)
+   b(s>0?0x10acb4:red,0,2,0,1.5,1.75,1.8)
+   b(cream,0,1.58,0,1.56,.35,1.9)
+   b(0xffbe83,0,3.55,0,1.45,1.4,1.45)
+   b(dark,0,4.32,0,1.92,.59,1.96)
+   b(dark,s*1.6,2.45,.95,4.5,.4,.4)
+   b(brass,s*2.9,2.45,.95,.5,.5,.5)
+  }))
+  return {stage,lens,figures,deck,ripples}
+ }
+ function board({men,foes,position,threat}){
+  const {stage,lens,figures,deck,ripples}=encounter??=boardingDeck()
+  const clock=performance.now()/1000
+  ripples.position.x=sin(clock)*1.3
+  deck.rotation.x=.025*sin(clock*2)
+  figures.forEach((g,i)=>{
+   const ally=i<8,j=i%8,s=ally?1:-1
+   g.visible=j<(ally?men:foes)
+   g.position.set(s*(-11+position*2.6-(j%2)*3.2+.22*sin(clock*4+i)),.14*Math.abs(sin(clock*4+i)),floor(j/2)*4-6)
+   g.rotation.z=!ally&&threat===0?-.2:.04*sin(clock*3+i)
+  })
+  const ratio=innerWidth/innerHeight,w=max(23,ratio*20)
+  lens.left=-w;lens.right=w;lens.top=w/ratio*.75;lens.bottom=-w/ratio*1.25
+  lens.position.set(1,36,45);lens.lookAt(0,0,0);lens.updateProjectionMatrix()
+  renderer.render(stage,lens)
+ }
+ return {resize,point,draw,board}
 }

@@ -1,4 +1,10 @@
-# Havres 7.0 · La guerre des routes
+# Havres 8.0 · Amirauté
+
+- **Mon port → Chantier naval**. Choisis une batterie latérale, de chasse ou de retraite. Les boulets infligent le double dans le bon secteur. Les pièces avant et arrière demandent 12 % de temps en plus pour recharger. Le tir automatique tient compte du secteur. Le blindage ajoute deux points de coque et augmente l’inertie. Un gréement haut donne de la vitesse et accentue la gîte. Les emplacements sont prédéfinis.
+- **Équipage**. Les marins recrutés rejoignent leur poste lors des tirs et des réparations. Le gréement se déchire et les mâts s’inclinent sous les dégâts. L’abordage se joue par ordres successifs sur un pont 3D dédié. L’entraînement conserve son galion standard.
+- **Ordres**. Déploie tes prises en file ou de front. En escadre, utilise la file ou le chevron pour rallier l’amiral.
+- **Mon port → Guerre des routes** dans le Grand Large. Un pacte coûte huit écus pour trois minutes de navigation. Il suspend les attaques entre les signataires et supprime la surtaxe à l’achat. Changer de pavillon annule le pacte. À moins de 44 m d’un port extérieur allié hors blocus, six écus financent un atelier. Il produit un lot supplémentaire par cycle de 18 s, même si le port change de camp.
+
 
 [Grand Large](index.html#large) · [Entraînement en escadre](index.html#escadre)
 

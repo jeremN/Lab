@@ -6,12 +6,12 @@ function seaBattle(ships,safe,log,escorts=[]){
  const ammo=$('ammo'),pump=$('pump')
  pump.onclick=()=>{
   if(!target||t<supply)return
-  flames=max(0,flames-.7);flood=max(0,flood-.48);supply=t+3
+  p.mended=t;flames=max(0,flames-.7);flood=max(0,flood-.48);supply=t+3
  }
  const box=$('battle'),act=$('salvo'),dodge=$('evade')
  const fx=[]
  let boarding=null
- const strength=()=>({sloop:4,brig:5,galleon:7})[rig]+(log.plan===1?2:log.plan===2?-1:0)
+ const strength=()=>2*(log.armor||0)+({sloop:4,brig:5,galleon:7})[rig]+(log.plan===1?2:log.plan===2?-1:0)
  const visible=o=>{
   const n=Math.ceil(distance(o)/4)
   for(let i=1;i<n;i++)if(depth(p.x+(o.x-p.x)*i/n,p.y+(o.y-p.y)*i/n)<.02)return false
@@ -19,7 +19,7 @@ function seaBattle(ships,safe,log,escorts=[]){
  }
  let support=0,helper=0,target=null,ready=0,reply=0,guard=0,escape=0,hp=0,rival=0,limit=0
  const distance=o=>hypot(p.x-o.x,p.y-o.y)
- const active=o=>o.base&&!(o.away>t)
+ const active=o=>o.base&&!protectedFlag(o.flag)&&!(o.away>t)
  const broadside=()=>Math.abs(sin(Math.atan2(target.y-p.y,target.x-p.x)-p.a))
  let incoming=null,outgoing=null
  function burst(a,b,duration=.4){
@@ -115,10 +115,10 @@ function seaBattle(ships,safe,log,escorts=[]){
  }
  act.onclick=()=>{
   if(!target||boarding!==null||t<ready||distance(target)>84||!visible(target))return
-  const side=broadside()
+  const side=log.mount?Number(firingArc(target)):broadside()
   const duration=.15+distance(target)/140
   const [x,y]=intercept(target,duration)
-  burst(p,{x,y},duration)
+  p.fired=t;burst(p,{x,y},duration)
   outgoing={x,y,at:t+duration,ammo:ammo.value,side}
   const zone=hitZone(p,target)
   ready=t+gunDelay(({sloop:1.55,brig:1.9,galleon:2.2})[rig])+.35*(p.scars?.[zone]||0)
