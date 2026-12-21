@@ -18,10 +18,25 @@ export function coast(k,h){
 // The globe wraps east to west. A mixed route uses road legs on land.
 export function shipment([a,b,n,resource],h,road){
  const x=a%96,y=floor(a/96),dx=delta(b%96,x),dy=floor(b/96)-y
- const flight=resource==='vivres-air'||resource!=='vivres-mer'&&!road?.level&&(Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4)
+ const flight=resource==='vivres-air'||resource!=='vivres-mer'&&!road?.level&&resource!=='route'&&(Math.hypot(dx,dy)>9||n<=3&&Math.hypot(dx,dy)>4)
  const points=[]
+ // Select a smooth lateral diversion around high ground, returning to
+ // both endpoints. Rail pays a larger cost for changes of elevation.
+ let bend=0,best=Infinity
+ if(!flight&&resource!=='vivres-mer'&&Math.hypot(dx,dy)>2){
+  for(const offset of [0,-.5,.5,-1,1,-1.5,1.5]){
+   let score=Math.abs(offset)*.12,last=h[a]
+   for(let j=1;j<=16;j++){
+    const t=j/16,f=offset*sin(PI*t)/Math.hypot(dx,dy)
+    const z=h[index(x+dx*t-dy*f,y+dy*t+dx*f)]
+    score+=Math.abs(z-last)*(road?.level===3?2:1)+(z<0?.3:0)
+    last=z
+   }
+   if(score<best){best=score;bend=offset}
+  }
+ }
  for(let j=0;j<=32;j++){
-  const t=j/32,u=x+dx*t,v=y+dy*t
+  const t=j/32,f=bend*sin(PI*t)/Math.max(1,Math.hypot(dx,dy)),u=x+dx*t-dy*f,v=Math.max(0,Math.min(47,y+dy*t+dx*f))
   const mode=flight?3:h[index(u,v)]<=0&&road?.kind!=='pont'?2:road?.level===3?1:road?.level?0:n>=9?1:0
   points.push({lon:u*PI/48,lat:((v+.5)/48-.5)*PI,lift:flight?.065*sin(t*PI):0,mode})
  }
@@ -66,15 +81,14 @@ export function traffic(ctx,routes,project,time,zoom){
  }
  ctx.restore()
 }
-export function corridors(ctx,g,project,zoom){
+export function corridors(ctx,g,project,zoom,h){
  ctx.save()
  for(const l of Object.values(g.roads||{})){
   if(!l.level&&!l.pipe)continue
-  const x=l.a%96,y=floor(l.a/96),dx=delta(l.b%96,x),dy=floor(l.b/96)-y
   const points=[]
-  for(let j=0;j<=32;j++){
-   const t=j/32
-   const p=project((x+t*dx)*PI/48,((y+t*dy+.5)/48-.5)*PI,0)
+  const route=shipment([l.a,l.b,10,'route'],h,l)
+  for(const sample of route.points){
+   const p=project(sample.lon,sample.lat,0)
    if(p)points.push(p)
   }
   if(points.length<2)continue

@@ -1,7 +1,10 @@
 import {targetLots} from './urbanism.js'
 // Plan streets in a tangent plane. A smooth warp shared by roads and parcels
 // gives each settlement a repeatable street pattern as its population grows.
-export function plan(c,random){
+export function cityRandom(seed){
+ return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+}
+export function plan(c,random=cityRandom){
  const rand=random(c.k+107),{sin,cos,PI}=Math
  const urban=c.urban
  const axis=c.port?.angle??urban?.axis??rand()*PI
@@ -58,6 +61,16 @@ export function plan(c,random){
   expose(b.key)
   blocks.push(b)
  }
+ // Reserve sites before allocating the remaining public buildings.
+ const free=new Set(blocks)
+ for(const i of c.projects||[]){
+  const lot=blocks.find(b=>b.key===c.sites?.[i]&&free.has(b))
+  if(lot){lot.publicWork=i;free.delete(lot)}
+ }
+ const edge=[...free]
+ for(const i of [...(c.projects||[])].reverse()){
+  if(edge.length&&!blocks.some(b=>b.publicWork===i))edge.pop().publicWork=i
+ }
  const core=Math.max(3,Math.ceil(c.pop*.31))
  const living=34+Math.min(24,(c.grain||0)*8/Math.max(1,c.pop))+Math.min(22,(c.firm?.fund||0)/35)
  for(const [index,b] of blocks.entries()){
@@ -69,10 +82,10 @@ export function plan(c,random){
   b.outskirts=index>=core
   b.heritage=index<3
   b.commerce=urban?.retail.includes(index)??false
-  b.publicWork=c.projects?.[index-count+c.projects.length]
+  b.age=urban?.ages?.[index]||0
   b.phase=urban?.job?.index===index?urban.job.kind:null
   b.stage=b.phase?(urban.job.step+1)/4:0
-  b.wealth=Math.round(Math.min(100,Math.max(0,living+19*sin(b.key*15+c.k)+
+  b.wealth=Math.round(Math.min(100,Math.max(0,living-Math.min(24,b.age/3)+19*sin(b.key*15+c.k)+
    (b.heritage?9:b.outskirts?-12:0)+(urban?.renewed.includes(index)?17:0)-(c.depot?.damage||0)*4)))
  }
  // Reserve a strip on the inland edge, clear of the warped city grid.

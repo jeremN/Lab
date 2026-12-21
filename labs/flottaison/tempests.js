@@ -1,3 +1,4 @@
+import {runoff} from './secours.js'
 import {propagate} from '../shared/swell.js'
 import {free,pay,connected,pier,deliver} from './drift.js'
 import {buoyancy} from './stabilite.js'
@@ -28,7 +29,7 @@ export function validStorm(g,int){
  const range=(v,n)=>int(v)&&v<=n
  const w=s?.wave
  return !!s&&[s.next,s.index,s.serial].every(int)&&range(s.step,5)&&range(s.bearing,7)&&range(s.scrap,99)&&
-  [s.closed,s.cinema,s.damage].every(x=>typeof x==='boolean')&&g.docks.every(p=>range(p.defense??0,6))&&
+  [s.closed,s.cinema,s.damage].every(x=>typeof x==='boolean')&&g.docks.every(p=>range(p.defense??0,6)&&range(p.wash??0,12)&&range(p.scars??0,99))&&
   (w===null||w&&Number.isFinite(w.angle)&&Math.abs(w.angle)<=7&&range(w.height,28)&&range(w.speed,20)&&int(w.turn)&&range(w.kind,3)&&
    Array.isArray(w.hits)&&w.hits.length<=81&&w.hits.every(q=>q&&int(q.id)&&Number.isFinite(q.energy)&&q.energy>=0&&q.energy<=1.4))
 }
@@ -90,6 +91,8 @@ export function strike(g,height,bearing,kind=3,damage=false){
   const loss=Math.max(0,Math.floor(force-(id===1?4:2)))
   if(!loss)continue
   struck++
+  p.scars=Math.min(99,(p.scars||0)+1)
+  p.wash=Math.min(12,(p.wash||0)+Math.max(0,Math.floor(force*.7)-1))
   p.damage=Math.min(10,p.damage+loss)
   if(id===1){g.morale=Math.max(1,g.morale-loss);continue}
   if(force>6)p.flood=Math.min(3,(p.flood||0)+1)
@@ -105,7 +108,7 @@ export function strike(g,height,bearing,kind=3,damage=false){
 export function stormTick(g,notes){
  const s=g.storm
  s.wave=null
- for(const p of connected(g))if(p.defense===5&&p.flood&&p.flood<4&&!p.fire)p.flood--
+ runoff(g,notes)
  const front=forecastStorm(g)
  if(!front||front.delay>0)return
  notes.unshift(front.name+' · '+(front.height?strike(g,front.height,front.bearing,front.kind,true):'Accalmie dans l’œil'))

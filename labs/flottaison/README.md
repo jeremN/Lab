@@ -1,3 +1,7 @@
+# Flottaison 8.0 · Après la vague
+
+Le premier choc est résolu immédiatement. L’eau résiduelle franchit ensuite une liaison par relève. Une porte fermée isole le ponton. Les pompes raccordées retirent jusqu’à quatre unités, puis le ruissellement décroît. À trois unités, les logements sont évacués et les dégâts augmentent. Écope avec une pièce depuis la fiche du ponton. Les marques de réparation et le compteur des impacts restent après reconstruction. Le monorail transfère des vivres entre quartiers matures dès que l’écart de stocks atteint deux unités.
+
 # Flottaison 7.0 · La colère des océans
 
 [Campagne](index.html#campagne) · [Survie](index.html#survie) · [Bac à sable](index.html#libre) · [Le premier grain](grain.html)

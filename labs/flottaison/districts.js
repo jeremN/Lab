@@ -1,3 +1,4 @@
+import {railLink} from './secours.js'
 import {span,pier} from './drift.js'
 import {hullEdge} from './models.js'
 import {weldMasks} from './archipelago.js'
@@ -29,7 +30,7 @@ export function districtKit(T,scene,small){
    const dist=span(left,right),x=(right.x-left.x)/dist,z=(right.z-left.z)/dist
    const mature=Math.min(g.urban.blocks[e.a].stage,g.urban.blocks[e.b].stage)
    const wide=!e.welded&&dist<1.24&&mature>=1
-   const rail=mature>=3&&dist<2.1&&(left.id+right.id)%3!==0
+   const rail=railLink(g,left,right)
    if(!wide&&!rail)continue
    function edge(p,sign,k){
     const l=sign*(x-z*k),m=sign*(z+x*k),r=Math.hypot(l,m)
@@ -84,6 +85,21 @@ export function districtKit(T,scene,small){
    line(a,b,.078,0x274448)
    w.lerpVectors(a,b,.5+.42*Math.sin(t+deck.userData.id))
    block(w,.34,.39,.33,0x406161);w.y+=.07;block(w,.36,.1,.35,0xffba57,true)
+  }
+  for(const p of g.docks){
+   if(p.away||p.flood===4||(!p.wash&&!p.scars))continue
+   const deck=objects.get(p.id)?.deck
+   if(!deck)continue
+   dummy.quaternion.setFromRotationMatrix(deck.matrixWorld)
+   for(let i=0;i<Math.min(p.scars||0,5);i++){
+    a.set(.43*i-.93,.036,-1.34).applyMatrix4(deck.matrixWorld)
+    block(a,.32,.045,.29,i%2?0x503b35:0x9e6340)
+   }
+   for(let i=0;i<Math.min(p.wash||0,8);i++){
+    a.set(1.13*Math.sin(2.4*i),.055+.013*Math.sin(3*t+i),1.13*Math.cos(2.4*i)).applyMatrix4(deck.matrixWorld)
+    block(a,.62,.045,.57,i%2?0x428da1:0x5099ad)
+   }
+   dummy.quaternion.identity()
   }
   for(let i=0;i<Math.min(30,g.storm.scrap);i++){
    const x=Math.sin(9*i+t*.037)*(6+i*.48),z=Math.cos(9*i+t*.037)*(6+i*.48)

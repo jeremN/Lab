@@ -17,6 +17,14 @@
   const next=Math.max(unit(power),propagate(unit(previous),dt,decay))
   return next<.001?0:next
  }
+ // Project the wind drift onto the local shoreline tangent.
+ function coastal(x,y,gx,gy,depth){
+  const n=Math.hypot(gx,gy)
+  if(n<1e-6)return [x,y]
+  const loss=(x*gx+y*gy)/(n*n)*unit(1-depth)*unit(n*8)
+  return [x-loss*gx,y-loss*gy]
+ }
+ function shoal(column){return unit(1-column*2)}
  function level(x,z,time,swell=1,surge=0,wind=Math.PI/2){
   const dx=Math.cos(wind),dz=Math.sin(wind)
   const across=x*dz-z*dx,along=x*dx+z*dz
@@ -62,5 +70,5 @@
   }
   return vec3(h,slope);
  }`
- root.LabSwell=Object.freeze({waves,level,attitude,boundary,energy,propagate,foam,waveGLSL})
+ root.LabSwell=Object.freeze({coastal,shoal,waves,level,attitude,boundary,energy,propagate,foam,waveGLSL})
 })(globalThis)

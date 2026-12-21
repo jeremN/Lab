@@ -16,6 +16,7 @@ function survey(c,h,near){
 }
 function projects(c,u,turn){
  const demand=targetLots(c),job=u.job
+ u.ages=Array.from({length:u.size},(_,i)=>Math.min(120,(u.ages?.[i]||0)+1))
  if(job){
   job.step++
   if(job.step<4)return
@@ -26,6 +27,7 @@ function projects(c,u,turn){
    u.renewed=u.renewed.filter(i=>i<u.size)
   }
   if(job.kind==='convert')u.retail.push(job.index)
+  if(job.kind==='renew')u.ages[job.index]=0
   if(job.kind==='renew'&&!u.renewed.includes(job.index))u.renewed.push(job.index)
   delete u.job
   return
@@ -34,6 +36,10 @@ function projects(c,u,turn){
  if(u.size>demand+2)return begin('demolish',u.size-1)
  if(u.size<demand)return begin('build',u.size)
  if(u.size<6)return
+ const oldest=u.ages.indexOf(Math.max(...u.ages.slice(3)),3)
+ if(u.ages[oldest]>=96&&c.depot?.steel>=1){
+  c.depot.steel--;return begin('renew',oldest)
+ }
  const target=min(5,floor((u.size+(u.goods>6?3:0))/7))
  if(u.retail.length<target){
   // Select an inner avenue before developing peripheral shopping streets.

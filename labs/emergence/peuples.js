@@ -59,6 +59,10 @@ export function develop(w,h,temperature){
   if(c.projects?.includes(0)&&learned(g,3))c.water=min(100,c.water+6)
   c.harvest=round(harvest(c,heat)*(c.highWater?.25:1)*(knows(g,c,0)?1.12:1)*(state.regime===1?1.03:1))
   c.harvest+=yieldOf(g,c,0)
+  const dry=heat>28&&c.water<24
+  const outage=heat>32&&!c.depot?.oil&&!yieldOf(g,c,1)
+  c.shortage=[dry?'Sécheresse · récolte réduite':'',outage?'Panne thermique · production ralentie':''].filter(Boolean).join(' / ')
+  if(dry||outage)c.harvest=floor(c.harvest*(dry?.72:1)*(outage?.8:1))
   study(w,c,heat)
   c.soil=min(100,max(25,c.soil+(rain>22?3:1)-floor(c.harvest/21)))
   c.grain=min(500,c.grain+c.harvest)

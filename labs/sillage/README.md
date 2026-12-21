@@ -1,3 +1,11 @@
+# Sillage 18.0 · Dominion
+
+[Inspection et campagne](dominion.html) constitue un mode indépendant. Les commandes historiques de Tactique et Frontière restent disponibles. Touche une pièce pour simuler un impact. Coupe ouvre les flancs et soulève la passerelle. ×0,25 ralentit la dispersion des fragments. Réparer restaure le modèle.
+
+Sélectionne un secteur pour combattre. Glisse pour viser, maintiens Poussée ou Tirer, presse Freiner pour réduire la dérive. Cibler suit automatiquement l’adversaire le plus proche. Perdre les propulseurs réduit la poussée. Les batteries de Salve sont liées aux flancs. Chaque conquête augmente les renforts. Une défaite peut céder deux secteurs. La carte est enregistrée localement après chaque bataille.
+
+Les deux châssis sont reproductibles depuis la racine avec `blender -b -t 2 -P models/sillage/dominion.py`. Le script exporte des maillages triangulés par sous-ensemble. Les matériaux et les variantes des autres factions sont assemblés au chargement. Les effets de fuite sont visuels. L’anneau est un décor.
+
 # Sillage 15.7 · Vol en trois dimensions
 
 [Démo Arsenal](tactique.html#arsenal) · [Nuée en vol](nuee157.png) · [Approche des torpilles](torpilles157.png)

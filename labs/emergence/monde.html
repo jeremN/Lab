@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>16.0</small></div>
+  <div id="brand">ÉMERGENCE <small>17.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -33,6 +33,10 @@
    <b id="plotName"></b>
    <div id="plotChoices"></div>
    <p id="plotReport" role="status"></p>
+   <details id="parcels"><summary id="parcelTitle">Parcelle</summary>
+   <div id="parcelGrid" style="display:grid;grid-template-columns:repeat(11,30px);overflow:auto;max-height:210px;gap:2px;touch-action:pan-x pan-y"></div>
+   <small>＋ disponible · ◆ ouvrage · chiffre = âge en saisons. La case choisie remplace un bâtiment, relogé à la périphérie.</small></details>
+   <small id="climateReport"></small>
    <button id="buildNow"></button>
    <button id="findSite">Repérer un terrain libre</button>
    <small>Touche le globe pour choisir un terrain ou une cité. Les flèches déplacent la sélection sur la carte. Science ouvre les nouveaux chantiers.</small>

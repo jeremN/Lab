@@ -216,7 +216,7 @@ export function atlas(w,g,h,temp,save,step){
   if(s.layer===6)powerOverlay(ctx,g,coordinates)
   if([0,2,3,4].includes(s.layer))weatherOverlay(ctx,g,coordinates,s)
   if([0,3,7,8].includes(s.layer))nature(ctx,g,coordinates,s)
-  if(s.layer===9)corridors(ctx,g,coordinates,s.zoom)
+  if(s.layer===9)corridors(ctx,g,coordinates,s.zoom,h)
   if(s.layer===3||s.layer===9)traffic(ctx,s.layer===3?routes.filter(r=>!r.resource):routes,coordinates,s.time,s.zoom)
   ctx.font='600 12px system-ui';ctx.textAlign='center'
   for(const c of [...g.cities,{k:g.site,name:'Val',pop:1,grain:2}]){

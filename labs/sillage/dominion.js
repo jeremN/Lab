@@ -1,0 +1,236 @@
+const T=THREE,V=T.Vector3,$=id=>document.getElementById(id)
+const r=new T.WebGLRenderer({antialias:true,alpha:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.1,1200)
+document.body.prepend(r.domElement)
+function resize(){
+ r.setPixelRatio(Math.min(1.6,devicePixelRatio));r.setSize(innerWidth,innerHeight,false)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+}
+window.onresize=resize;resize()
+scene.add(new T.HemisphereLight(0xfff3ef,0x829abe,1.3))
+for(const [x,y,z,col] of [[5,5,10,0xffddb4],[-7,-1,0,0x99ccff],[1,-10,-5,0xff5921]]){
+ const l=new T.DirectionalLight(col,2.1);l.position.set(x,y,z);scene.add(l)
+}
+const factions=['Dominion','Union','Confédération','Essaim'],paint=[0xbd1928,0xabbad0,0xfa971e,0x428772]
+const sectors=['Anneau','Chantier','Relais','Citadelle']
+let owners=[1,2,3,1]
+try{
+ const data=JSON.parse(localStorage.dominion)
+ if(data?.length===4&&data.every(x=>factions[x]))owners=data
+}catch{}
+const templates=await Promise.all(['ecarlate','salve'].map(async name=>(await (await fetch(name+'.json')).json()).map(([tag,m,v,i])=>{
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(i);geo.computeVertexNormals()
+ return {tag,m,geo}
+})))
+const mats=paint.map(color=>[0x283345,color,0xe9a957,0x80eaff].map((c,i)=>i===3?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,roughness:.34,metalness:.44,flatShading:true,side:T.DoubleSide})))
+const spar=new T.BoxGeometry(),pod=new T.IcosahedronGeometry(1,1)
+function vessel(type,faction){
+ const root=new T.Group()
+ for(const {tag,m,geo} of templates[type]){
+  const mesh=new T.Mesh(geo,mats[faction][m]);mesh.name=tag;root.add(mesh)
+ }
+ // Distinct silhouettes on common structural frames.
+ for(const side of [-1,1]){
+  const add=(geo,m,x,y,z,w,l,h)=>{
+   const part=new T.Mesh(geo,mats[faction][m])
+   part.position.set(x*side,y,z);part.scale.set(w,l,h)
+   part.name=side<0?'port':'starboard';part.userData.mount=x*side
+   root.add(part);return part
+  }
+  if(faction===1){
+   add(spar,0,1.9,-.4,0,3.8,.4,.45)
+   add(spar,1,3.2,-.4,0,.54,4.2,.95)
+   add(spar,3,3.2,-2.53,0,.4,.07,.63)
+  }else if(faction===2){
+   for(const y of [-2,1])add(spar,2,2,y,0,4,.21,.23)
+   for(let j=0;j<3;j++)add(spar,j%2,3.1,-2+j*1.6,0,1.36,1.49,1.48)
+  }else if(faction===3){
+   for(let j=0;j<5;j++)add(pod,1,1.6+Math.sin(j*.72),j-2,.35,.85,1.3,1-j*.1)
+  }
+ }
+ if(faction===3)root.scale.set(1.23,.8,.9)
+ if(faction===1)root.scale.set(.81,1.22,1)
+ root.userData={type,faction,hp:type?5:10,broken:{},velocity:new V(),cool:0}
+ scene.add(root);return root
+}
+const stars=new T.BufferGeometry()
+stars.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:9000},()=>Math.random()*800-400),3))
+scene.add(new T.Points(stars,new T.PointsMaterial({color:0xc2dcff,size:.55})))
+const ring=new T.Group(),arc=new T.TorusGeometry(32,1,8,72),box=new T.BoxGeometry(3,5,4)
+scene.add(ring)
+ring.add(new T.Mesh(arc,mats[1][0]))
+for(let i=0;i<32;i++){
+ const a=i*Math.PI/16,m=new T.Mesh(box,mats[1][i%3?1:2])
+ m.position.set(Math.sin(a)*32,Math.cos(a)*32,0);m.rotation.z=-a;ring.add(m)
+}
+const ray=new T.Raycaster(),ball=new T.SphereGeometry(.24,6,5)
+let lock=false,player,ships=[],shots=[],sector=-1,type=0,cut=false,slow=false,thrust=false,holding=false,yaw=.46,pitch=.65,pointer,msg='',timer=0
+const labels={port:'Bâbord',starboard:'Tribord',gun:'Canon',bridge:'Passerelle',engine:'Propulsion',core:'Cœur'}
+function button(id,title,click){
+ const b=document.createElement('button');b.textContent=title;b.onclick=click;$(id).append(b);return b
+}
+function hold(title,fn){
+ const b=button('actions',title,()=>{})
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);fn(true)}
+ b.onlostpointercapture=()=>fn(false)
+}
+function reset(i=-1){
+ sector=i
+ scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
+ lock=cut=slow=holding=thrust=false;msg='';yaw=.46;pitch=.65
+ player=vessel(type,0);ships.push(player)
+ $('actions').replaceChildren();$('sectors').replaceChildren()
+ ring.visible=i>=0;$('aim').textContent=i>=0?'⊹':''
+ if(i<0){
+  sectors.forEach((s,j)=>button('sectors',s+' · '+factions[owners[j]],()=>reset(j)))
+  button('actions',type?'Écarlate':'Salve',()=>{type=1-type;reset()})
+  button('actions','Coupe',()=>{cut=!cut})
+  button('actions','×0,25',e=>{slow=!slow;e.target.classList.toggle('hot',slow)})
+  button('actions','Réparer',()=>reset())
+  $('hint').textContent='Glisse pour tourner · touche une pièce pour tirer'
+ }else{
+  yaw=pitch=0
+  ring.scale.set(1+i*.12,1-i*.11,1)
+  ring.position.set(0,82,0);ring.rotation.set(1.2,i*.45,.1)
+  const allies=owners.filter(v=>!v).length
+  for(let n=0;n<9+i*3;n++){
+   const faction=n%3===0||n<allies?0:owners[i]||1
+   const s=vessel(n%2,faction);ships.push(s);s.userData.enemy=!!faction
+   s.position.set((n%4-1.5)*15,faction?55+5*n:12+n*2,Math.sin(n)*13)
+  }
+  button('actions','Cibler',e=>{lock=!lock;e.target.classList.toggle('hot',lock)})
+  hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
+  button('actions','Freiner',()=>player.userData.velocity.multiplyScalar(.15))
+  button('actions','Hangar',()=>reset())
+  $('hint').textContent='Glisse pour viser en 3D · maintiens Tirer'
+ }
+}
+function fire(s,d){
+ const u=s.userData
+ if(u.cool>0)return
+ if(u.type&&u.broken.port&&u.broken.starboard)u.broken.gun=true
+ u.cool=u.broken.gun?1.3:u.type?.32:.55
+ for(const x of u.type&&!u.broken.gun?[-1,1].filter(i=>!u.broken[i<0?"port":"starboard"]):[0]){
+  const m=new T.Mesh(ball,mats[0][s.userData.enemy?2:3])
+  m.position.set(x,0,0).applyQuaternion(s.quaternion).add(s.position).addScaledVector(d,4)
+  m.userData={source:s,v:d.clone().multiplyScalar(u.type?58:85).add(u.velocity),life:3}
+  shots.push(m);scene.add(m)
+ }
+}
+function impact(hit,s){
+ const name=hit.object.name,u=s.userData
+ u.hp--;u.broken[name]=true
+ for(const m of s.children)if(m.name===name&&name!=='core'&&m.visible){
+  const fragment=m.clone()
+  scene.add(fragment);fragment.applyMatrix4(s.matrixWorld)
+  fragment.userData={v:hit.point.clone().sub(s.position).normalize().multiplyScalar(3).add(u.velocity),life:2.5,spin:true}
+  shots.push(fragment);m.visible=false
+ }
+ if(s===player){msg=labels[name]+' · brèche';timer=2}
+ for(let i=0;i<26;i++){
+  const m=new T.Mesh(ball,mats[0][i%2?2:3]);m.position.copy(hit.point);m.scale.setScalar(.32)
+  m.userData={v:new V().randomDirection().multiplyScalar(2+Math.random()*6).add(u.velocity),life:.4+Math.random()*.7}
+  scene.add(m);shots.push(m)
+ }
+ if(u.hp<=0&&sector>=0)s.visible=false
+}
+function advance(dt){
+ scene.updateMatrixWorld()
+ for(let i=shots.length-1;i>=0;i--){
+  const m=shots[i],u=m.userData
+  if(u.source){
+   ray.set(m.position,u.v.clone().normalize());ray.far=u.v.length()*dt
+   const targets=ships.filter(s=>s.visible&&s!==u.source&&!!s.userData.enemy!==!!u.source.userData.enemy&&s.position.distanceToSquared(m.position)<144)
+   const hit=ray.intersectObjects(targets,true).find(h=>h.object.visible)
+   if(hit){impact(hit,hit.object.parent);u.life=0}
+  }
+  if(u.spin){m.rotation.x+=dt*1.4;m.rotation.z+=dt*.7}
+  m.position.addScaledVector(u.v,dt)
+  if((u.life-=dt)<=0){scene.remove(m);shots.splice(i,1)}
+ }
+}
+function flight(dt){
+ const enemies=ships.filter(s=>s.visible&&s.userData.enemy)
+ const nearest=enemies.sort((a,b)=>a.position.distanceToSquared(player.position)-b.position.distanceToSquared(player.position))[0]
+ if(lock&&nearest){
+  const offset=nearest.position.clone().sub(player.position)
+  const future=nearest.userData.velocity.clone().sub(player.userData.velocity)
+  offset.addScaledVector(future,offset.length()/(type?58:85)).normalize()
+  const delta=Math.atan2(offset.x,offset.y)-yaw
+  yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*6)
+  pitch+=(Math.asin(offset.z)-pitch)*Math.min(1,dt*6)
+ }
+ if(nearest)$('hint').textContent=enemies.length+' hostiles · '+Math.round(player.position.distanceTo(nearest.position))+' m · '+(lock?'Suivi actif':'Cibler pour suivre')
+ const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
+ for(const s of ships){
+  if(!s.visible)continue
+  const u=s.userData;u.cool-=dt
+  let d=dir
+  if(s!==player){
+   const target=ships.filter(q=>q.visible&&!!q.userData.enemy!==!!u.enemy).sort((a,b)=>a.position.distanceToSquared(s.position)-b.position.distanceToSquared(s.position))[0]
+   if(!target)continue
+   d=target.position.clone().sub(s.position)
+   if(d.length()>28)u.velocity.addScaledVector(d.clone().normalize(),dt*4)
+   u.velocity.multiplyScalar(Math.exp(-dt*.4));d.normalize()
+   if(u.cool<=0){fire(s,d.clone().addScaledVector(new V().randomDirection(),.075).normalize());u.cool+=1.2+Math.random()}
+  }else{
+   if(thrust)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
+   if(holding)fire(s,d)
+  }
+  u.velocity.clampLength(0,32);s.position.addScaledVector(u.velocity,dt)
+  if(s===player)s.rotation.set(pitch,0,-yaw,'ZXY')
+  else s.quaternion.setFromUnitVectors(new V(0,1,0),d)
+ }
+ const up=new V().crossVectors(new V(Math.cos(yaw),-Math.sin(yaw),0),dir)
+ camera.up.copy(up);camera.position.copy(player.position).addScaledVector(dir,-17).addScaledVector(up,5.5)
+ camera.lookAt(player.position.clone().addScaledVector(dir,46))
+ if(!player.visible||!ships.some(q=>q.visible&&q.userData.enemy)){
+  const won=player.visible
+  const invader=owners[sector]||1+sector%3
+  owners[sector]=won?0:invader
+  // On a defeat the attacking fleet expands into an adjacent sector.
+  if(!won)owners[(sector+1)%4]=invader
+  else{
+   const rival=(sector+2)%4
+   if(owners[rival]&&owners[(rival+1)%4])owners[(rival+1)%4]=owners[rival]
+  }
+  try{localStorage.dominion=JSON.stringify(owners)}catch{}
+  reset();$('hint').textContent=won?owners.every(v=>!v)?'Campagne remportée · les quatre secteurs sont réunis':'Secteur conquis · contrôle du Dominion':'Défaite · secteur perdu'
+ }
+}
+const canvas=r.domElement
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw,pitch}}
+canvas.onpointermove=e=>{
+ if(!pointer)return
+ const x=e.clientX-pointer.x,y=e.clientY-pointer.y
+ if(Math.hypot(x,y)>6)pointer.drag=true
+ yaw=pointer.yaw+x*.009;pitch=Math.max(-1.48,Math.min(1.48,pointer.pitch-y*.008))
+}
+canvas.onpointercancel=()=>pointer=null
+canvas.onpointerup=e=>{
+ if(pointer&&!pointer.drag&&sector<0){
+  ray.far=100;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+  const hit=ray.intersectObject(player,true).find(h=>h.object.visible)
+  if(hit)impact(hit,player)
+ }
+ pointer=null
+}
+reset()
+let then=performance.now()
+function frame(now){
+ const dt=Math.min(.05,(now-then)/1000)*(slow?.25:1);then=now
+ if(sector>=0)flight(dt)
+ else{
+  const shift=1-Math.exp(-dt*7)
+  for(const m of player.children){
+   const side=m.name==='port'?-1:m.name==='starboard'?1:0
+   m.position.x+=(side*(cut?2:0)-m.position.x)*shift
+   m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
+  }
+  const dist=Math.max(16,10/camera.aspect)*(cut?1.18:1)
+  camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
+ }
+ advance(dt);timer-=dt
+ $('status').textContent=(type?'Salve':'Écarlate')+' · '+(timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s')+' · '+Math.max(0,player.userData.hp)+' PV'
+ r.render(scene,camera);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)

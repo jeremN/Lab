@@ -407,6 +407,11 @@ class Shore {
   const deep=Math.min(1,Math.max(0,(column-.32)*2))
   const retention=drag+(1-drag)*.79*deep
   let q=retention*old+push*(1+.9*deep)*(h-other)
+  if(this.live&&column>.015&&column<.5){
+   // Slow the pressure front in shallows. Every face still exchanges
+   // equal mass between its two cells and respects the dry sill below.
+   q*=1-.09*Shore.swell.shoal(column)
+  }
   if(this.infiltrate&&column>.015){
    const side=j===i+1?this.n:1
    // Spread pressure into the lee of wall ends only through open faces.
@@ -534,12 +539,12 @@ class Shore {
    if(!this.erosion)continue
    let j=i
    for(const k of [i-1,i+1,i-n,i+n]){
-    if(depth[k]>.006&&bed[k]<bed[j])j=k
+    if(!this.blocked[k]&&depth[k]>.006&&bed[k]<bed[j])j=k
    }
    if(i===j||bed[i]-bed[j]<.023||bed[i]>bed[j]+depth[j]+.074)continue
    const speed=Math.abs(east[j])+Math.abs(south[j])+Math.abs(east[i])+Math.abs(south[i])
    if(speed<.000015)continue
-   const amount=Math.min(.00065,speed*.11,(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1-.9*(this.roots?.[i]||0))*(1+this.mud[i])
+   const amount=Math.min(.00065,speed*(.11+.045*Shore.swell.shoal(depth[j])),(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1-.9*(this.roots?.[i]||0))*(1+this.mud[i])
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }

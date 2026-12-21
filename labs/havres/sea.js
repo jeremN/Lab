@@ -91,8 +91,8 @@ const depth=(x,y)=>tide()-bed[idx(x,y)]
 // heading of the boat or gusts. The same constants are used by the GPU.
 const fetchBearing=Math.atan2(.04,.085)
 function wave(x,y){
- const shallow=max(0,1-depth(x,y))
- const ridge=max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
+ const shallow=LabSwell.shoal(depth(x,y)*.5)
+ const ridge=max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*(1.46+.47*shallow)))**10
  return LabSwell.propagate(ridge,shallow,.17)
 }
 function clearance(x,y){
@@ -281,7 +281,8 @@ function simulate(dt){
  const equilibrium=.14*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
  p.rollRate=((p.rollRate||0)+(equilibrium-(p.heel||0))*dt*12/mass)*Math.exp(-dt*4)
  p.heel=(p.heel||0)+p.rollRate*dt
- const currentX=1.6*cos(p.y*.026+t*.08),currentY=1.3*sin(p.x*.031-t*.06)
+ const [currentX,currentY]=LabSwell.coastal(1.6*cos(p.y*.026+t*.08),1.3*sin(p.x*.031-t*.06),
+  depth(p.x+3,p.y)-depth(p.x-3,p.y),depth(p.x,p.y+3)-depth(p.x,p.y-3),d)
  const slip=.11*force*p.v*sin(apparent)*(full?1:.52)
  const warning=fleet.step(dt)
  for(let i=lineBattle?-1:trip.log.wrecks.length-1;i>=0;i--){

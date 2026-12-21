@@ -67,7 +67,7 @@ export function vote(g,k){
 }
 export function salvage(g,p){
  if(!p||p.away||!p.flood||!pay(g,p.flood===4?3:1,p.flood===4?2:0))return false
- p.damage=0;p.flood=0;p.fire=0
+ p.damage=0;p.wash=0;p.flood=0;p.fire=0
  return true
 }
 // The old keel stays in its berth with the same moorings. Recovering a hull
@@ -89,7 +89,7 @@ export function scuttle(g,p){
  sink(g,p);return true
 }
 function sink(g,p){
- p.damage=10;p.flood=4;p.fire=0;p.stock=[0,0,0]
+ p.damage=10;p.wash=0;p.flood=4;p.fire=0;p.stock=[0,0,0]
  for(const e of g.links)if(e.a===p.id||e.b===p.id)e.broken=true
  return true
 }

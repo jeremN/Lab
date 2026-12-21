@@ -328,7 +328,7 @@ function createArchipelago(canvas){
    uniform float swellGain,seaHeight;
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
-   float phase(vec2 q,float d){return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-max(0.,1.-d)*1.46;}`
+   float phase(vec2 q,float d){float shoal=clamp(1.-d,0.,1.);return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-shoal*(1.46+.47*shoal);}`
   shader.vertexShader=shared+LabSwell.waveGLSL+'\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
    uvSea=(modelMatrix*vec4(position,1.)).xz;
@@ -376,7 +376,9 @@ function createArchipelago(canvas){
    vec2 wakeUV=(q-center+vec2(wind,cos(lace+s))*.76)/128.+.5;
    float wake=texture2D(foamMap,clamp(wakeUV,.005,.995)).r;
    wake*=1.-smoothstep(.42,.49,max(abs(wakeUV.x-.5),abs(wakeUV.y-.5)));
-   foam+=wake*(.33+fine+.31*wind);
+   float eddy=sin(length(q-center)*2.8-seconds*4.+wind*4.);
+   foam+=wake*(.36+fine+.31*wind+.22*eddy);
+   glint+=wake*.08*max(0.,eddy);
    waterColor*=1.-.44*clouds(q+vec2(16.,-15.));
    glint+=smoothstep(1.87,2.,wind)*.87;
    float path=exp(-abs(q.x-center.x-skyLight.z*28.+wind*8.)*.031);

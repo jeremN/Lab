@@ -238,6 +238,7 @@ function open(tab,vessel){
   }
   const welded=g.links.some(e=>e.welded&&!e.broken&&(e.a===p.id||e.b===p.id))
   const broken=g.links.filter(e=>e.a===p.id||e.b===p.id)
+  if(p.scars||p.wash)html+=row('Mémoire des tempêtes', (p.scars||0)+' impacts · eau sur le pont '+(p.wash||0)+'/12',p.wash&&p.flood!==4?act('Écoper · 1 pièce',()=>{g.society.parts--;p.wash=0;finish('pier')},!g.society.parts):'')
   const trim=buoyancy(g,p)
   html+=row(trim.mass.toFixed(1)+' t · marge '+trim.reserve.toFixed(1)+' t','Franc-bord '+Math.round(trim.freeboard*100)+' cm · tirant d’eau '+Math.round(trim.draft*100)+' cm',fallback?'':act('Coupe',()=>lens('section')))
   if(['home','tower'].includes(p.type)){
