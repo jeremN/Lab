@@ -101,11 +101,17 @@ function equipment(){
  }
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
-  if(g.tank)line(.2,.3,.2,.7,'#9babb4',.21)
-  if(g.hangar){line(.48,.22,1,.26,'#48566a',.35);line(.94,.04,.94,.46,'#ffa14d',.13)}
-  if(g.tractor)circle(.64,-.16,.19,'#54fcff',.065)
-  if(g.laser){line(.74,.22,.74,-.59,'#8294a4',.13);circle(.74,-.59,.08,'#ff8b30')}
-  if(g.engine){line(.67,.28,.67,.67,'#ff8028',.22);glow(.67,.7,.5,'#ffbb51ce')}
+  for(const p of modulesList){
+   if(!g[p])continue
+   const [x,y]=mount(p)
+   line(x*.56,y*.72,x,y,'#718697',.115)
+   c.fillStyle='#192832';c.fillRect(x-.126,y-.184,.252,.368)
+   if(p==='tank')line(x,y-.13,x,y+.13,'#c7ddd5',.16)
+   if(p==='hangar')for(const f of [-1,1])line(x-.09,y+f*.08,x+.09,y+f*.08,'#ffb25d',.077)
+   if(p==='tractor')circle(x,y,.115,'#54fcff',.065)
+   if(p==='laser'){line(x,y+.08,x,y-.34,'#afc1cb',.12);circle(x,y-.34,.075,'#ff8b30')}
+   if(p==='engine'){line(x,y-.1,x,y+.15,'#ff8028',.16);glow(x,y+.24,.45,'#ffbb51ce')}
+  }
   c.restore()
  }
 }

@@ -1,0 +1,149 @@
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+let c=ctx,portrait=false,seed=314
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function oval(x,y,r,h,col){
+ c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,h,0,0,Math.PI*2);c.fill()
+}
+function stroke(points,color,width){
+ c.strokeStyle=color;c.lineWidth=width;c.beginPath()
+ for(const [x,y] of points)c.lineTo(x,y)
+ c.stroke()
+}
+const field=document.createElement('canvas')
+field.width=W*2;field.height=H*2
+function landscape(){
+ c=field.getContext('2d');c.scale(2,2)
+ rect(0,0,W,H,'#798149')
+ for(let i=0;i<1300;i++){
+  const x=random()*W,y=random()*H
+  oval(x,y,random()*30,random()*18,random()<.5?'#b4a45835':'#465b3540')
+ }
+ for(let i=0;i<22000;i++)rect(random()*W,random()*H,random()*3,1,random()<.5?'#eada8645':'#3e522866')
+ for(let y=0;y<H;y++){
+  const w=29+4*Math.sin(y*.08)+3*random(),x=320+6*Math.cos(y*.055)
+  for(const [r,col] of [[11,'#645846'],[7,'#ad9265'],[4,'#a4c3a3'],[2,'#55958a'],[-4,'#34797a'],[-11,'#25636e']])rect(x-w-r,y,2*(w+r),1,col)
+ }
+ for(const y of bridges){
+  const road=[[0,220],[89,220],[212,y],[428,y],[551,220],[640,220]]
+  for(const [width,col] of [[30,'#6054396b'],[22,'#977858'],[17,'#b39065'],[3,'#856a4260']])stroke(road,col,width)
+  rect(263,y-12,114,33,'#151c2299')
+  for(let i=0;i<19;i++){
+   rect(263+i*6,y-14,6,28,'#372e2c')
+   rect(263+i*6,y-13,5,26,i%2?'#b47a48':'#98663f')
+  }
+  for(const side of [-13,13]){
+   rect(261,y+side,118,4,'#292f34')
+   rect(261,y+side,118,1,'#ffb95a')
+   for(let j=261;j<381;j+=19)oval(j,y+side,3,3,'#e1ab60')
+  }
+ }
+ for(let i=0;i<430;i++){
+  const x=random()*W,y=random()*H
+  if(Math.abs(x-320)<48||y>39&&y<399&&x>30&&x<610&&!(Math.abs(y-220)<48&&Math.abs(x-320)<95))continue
+  oval(x+4,y+3,10,5,'#2c302477')
+  for(let j=0;j<4;j++){
+   oval(x,y-j*4,9-j,7-j*.6,['#263d34','#345443','#4f7146','#80964c'][j])
+   oval(x-2,y-j*4-2,4,2,'#d4cb7255')
+  }
+ }
+ for(const [x,y] of wells)for(let i=0;i<90;i++){
+  const a=random()*6.28,d=random()*30
+  const p=x+Math.sin(a)*d,q=y+Math.cos(a)*d*.72
+  oval(p,q,4,3,'#805432');oval(p,q-2,3,2,i%2?'#f7b12f':'#ffe987')
+ }
+ c=ctx
+}
+const ink='#282328',brass='#cf8645',light='#ffcf73',metal='#536061'
+function boiler(x,y,r,col){
+ for(const [offset,scale,tint] of [[2,1.14,ink],[0,1,col],[-2,.78,brass],[-3,.61,ink],[-3,.46,col],[-5,.21,'#fff6b8']])
+  oval(x,y+offset,r*scale,r*scale,tint)
+}
+function drawUnit(u,s,selected){
+ const {x,y,type,team}=u,color=team?'#df4936':'#22cabb',a=stats[type]
+ c.save();c.translate(x,y)
+ if(portrait)c.rotate(Math.PI/2)
+ const r=type==='hq'?26:a.speed?14:18
+ oval(4,type==='air'?20:6,r+4,r*.65,'#13181670')
+ if(selected){
+  c.strokeStyle='#bcfff7';c.lineWidth=2;c.beginPath();c.arc(0,0,r+4,0,7);c.stroke()
+ }
+ if(!a.speed){
+  rect(-r,-r+4,2*r,2*r,ink);rect(2-r,6-r,2*r-4,2*r-8,metal)
+  for(let i=0;i<3;i++){
+   rect(-r+3+i*r*.62,-r+1,r*.55,2*r-6,ink)
+   rect(-r+4+i*r*.62,-r+1,r*.55-2,2*r-9,i===1?color:brass)
+   rect(-r+4+i*r*.62,-r+1,2,2*r-9,light)
+  }
+  for(const i of [-1,1]){
+   const j=i*r*.71
+   rect(j-4,-r-6,8,r+10,ink);rect(j-3,-r-5,4,r+4,brass)
+   rect(j-5,-r-7,10,5,ink);rect(j-4,-r-6,8,2,light)
+   for(let n=0;n<3;n++){
+    const f=(s.time*.48+n/3)%1
+    oval(j+f*10,-r-10-f*23,2+f*5,3+f*4,'rgba(239,227,198,'+(.45-f*.45)+')')
+   }
+  }
+  if(type==='mine'){
+   // An exposed flywheel and a travelling piston distinguish the extraction rig.
+   rect(-23,-7,44,12,ink);rect(-22,-5,42,7,brass)
+   rect(-20+4*Math.sin(s.time*3),-4,17,5,light)
+   c.save();c.translate(4,-2);c.rotate(s.time*1.6)
+   for(let i=0;i<10;i++){c.rotate(Math.PI/5);rect(-2,-16,4,8,light)}
+   boiler(0,0,12,color)
+   for(let i=0;i<4;i++){c.rotate(Math.PI/2);rect(-1,-10,2,6,ink)}
+   c.restore()
+  }else if(type==='hq'){
+   rect(-30,-10,60,21,ink);rect(-29,-9,58,18,color)
+   for(const side of [-1,1]){
+    boiler(side*22,0,9,light)
+    rect(side*20-2,11,5,7,light)
+   }
+   boiler(0,0,17,color)
+   rect(-1,-41,2,29,ink)
+   for(let i=0;i<19;i++)rect(i,-41+Math.sin(s.time*4-i*.25)*1.6,1,11-i*.3,color)
+  }else boiler(0,0,r*.63,color)
+  for(let j=-1;j<2;j++)rect(j*7-2,r-5,4,4,light)
+ }
+ c.save();c.rotate(u.angle+(portrait?-Math.PI/2:0))
+ if(type==='tank'){
+  for(const j of [-9,4]){
+   rect(-12,j,24,6,ink)
+   for(let i=-11;i<12;i+=4)rect(i,j+1,2,4,metal)
+  }
+  rect(-10,-6,20,13,color);rect(-9,-5,4,11,brass)
+ }
+ if(type==='air'){
+  rect(-11,-11,6,22,ink);rect(-10,-10,4,20,color)
+  oval(0,0,22,10,ink);oval(0,0,20,8,'#efd09a')
+  for(const i of [-10,0,10])rect(i-2,-7,4,14,color)
+  oval(2,-4,14,2,'#fff4bc9e')
+ }else if(type==='tank'||type==='gun'){
+  rect(0,-3,20,6,ink);rect(0,-2,19,3,light);rect(16,-3,4,6,metal)
+  boiler(0,0,type==='gun'?10:7,color)
+ }
+ c.restore()
+ if(u.hp<a.hp){
+  rect(-r,r+7,r*2,4,ink);rect(-r,r+7,r*2*u.hp/a.hp,3,color)
+ }
+ c.restore()
+}
+function paint(s,ids,action,fx){
+ c.save()
+ if(portrait){c.translate(0,W);c.rotate(-Math.PI/2)}
+ c.drawImage(field,0,0,W,H)
+ for(let i=0;i<88;i++){
+  const y=(i*131+s.time*24)%H
+  if(bridges.every(b=>Math.abs(y-b)>16))rect(291+(i*37)%47+Math.cos(y*.055)*6,y,3+i%7,1,'#bef0db80')
+ }
+ if(action==='mine')for(const [x,y] of wells)oval(x,y,26,26,'#ffdc7860')
+ for(const u of s.units)if(ids.includes(u.id)&&u.to)stroke([[u.x,u.y],[u.to.x,u.to.y]],'#fff4b1a0',1.5)
+ for(const u of s.units)drawUnit(u,s,ids.includes(u.id))
+ for(const p of s.shots){oval(p.x,p.y,5,5,'#ff852c77');oval(p.x,p.y,2,2,'#fff79a')}
+ for(const p of fx){
+  c.globalAlpha=p.life
+  oval(p.x,p.y,p.r,p.r,p.life>.6?'#ffbf45':'#382e2a')
+ }
+ c.restore()
+}
+landscape()

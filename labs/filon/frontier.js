@@ -134,3 +134,23 @@ function station(k){
  menu('Station · '+net.keys.length+' modules','<p>'+net.drills.length+' foreuse(s) · '+net.mills.length+' raffinerie(s) · '+net.bins.length+' entrepôt(s)</p><p>'+
  (bin?ores.map((name,i)=>name+' × '+net.bins.reduce((s,b)=>s+b[i],0)).join(' · '):'Relie un entrepôt par des panneaux pour stocker la production.')+'</p><p>Une raffinerie transforme 2 cuivre et 1 glace en 1 alliage toutes les 3 secondes.</p>',options)
 }
+
+// A hardpoint is a mirrored pair. Moving into an occupied row swaps both pairs.
+const sockets=['Nez','Épaules','Flancs','Ailerons','Poupe']
+function refit(index){
+ const rows=g.mounts??=modulesList.slice()
+ const label=i=>sockets[i]+' · '+(g[rows[i]]?plans[rows[i]][0]:'Libre')
+ menu('Chantier naval',index===undefined?'<p>Choisis un équipement pour déplacer sa paire de modules.</p>':'<p>'+label(index)+' · choisis la nouvelle position. Les équipements seront échangés.</p>',
+ rows.flatMap((p,i)=>{
+  if(index===undefined)return g[p]?[[label(i),()=>refit(i)]]:[]
+  if(index===i)return []
+  return [[label(i),()=>{
+   ;[rows[i],rows[index]]=[rows[index],rows[i]]
+   save();refit()
+  }]]
+ }))
+}
+function mount(p){
+ const i=(g.mounts||modulesList).indexOf(p)
+ return [[.43,-.66],[.63,-.36],[.81,-.05],[.88,.28],[.66,.58]][i]
+}

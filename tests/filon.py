@@ -48,6 +48,12 @@ with sync_playwright() as pw:
     page.evaluate("scatter(g.x+12,g.y,3);save()")
     page.reload(); page.wait_for_function("t>0.04")
     page.wait_for_function("g.bag[3]===1 && g.drones.length===2")
+    page.tap('#craft')
+    page.get_by_text('Réorganiser les modules').tap()
+    page.get_by_text('Ailerons · Hangar').tap()
+    page.get_by_text('Nez · Libre').tap()
+    page.reload()
+    assert page.evaluate("g.mounts[0]==='hangar'")
     page.evaluate("travel(2);travel(1)")
     assert page.evaluate("!wreck(8,-8)&&g.hangar&&g.bag[3]===1")
     # Ancienne partie sans alliage ni terrain nouvelle génération.

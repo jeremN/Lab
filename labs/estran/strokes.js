@@ -170,7 +170,10 @@ function rakeSand(a,b){
    if(d>=radius||d>=stroke.nearest[i]||sea.depth[i]>.002||sea.blocked[i])continue
    if(l)stroke.nearest[i]=d
    else stroke.circle.push(i)
-   const offset=depth*cos(d*TAU/pitch)*clamp((radius-d)/.22,0,1)
+   // Damp grains hold crisp ridges. Packed sand resists the teeth.
+   const wet=sea.moisture?.[i]||0,packed=sea.compaction?.[i]||0
+   const response=(1+1.4*wet*(1-wet))*(1-.65*packed)
+   const offset=depth*response*cos(d*TAU/pitch)*clamp((radius-d)/.22,0,1)
    const base=stroke.before.h[i]-stroke.before.water.ridges[i]
    heights[i]=clamp(base+offset,-12,3)
    sea.ridges[i]=heights[i]-base

@@ -1,3 +1,4 @@
+import {dryDock} from './cale.js'
 const T=THREE,V=T.Vector3,$=id=>document.getElementById(id)
 const r=new T.WebGLRenderer({antialias:true,alpha:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.1,1200)
 document.body.prepend(r.domElement)
@@ -73,10 +74,18 @@ function hold(title,fn){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);fn(true)}
  b.onlostpointercapture=()=>fn(false)
 }
+let dock,inside=location.hash==='#cale'
+function inspection(){
+ if(inside&&!dock){dock=dryDock(T);scene.add(dock.group)}
+ if(dock)dock.group.visible=inside&&sector<0
+ scene.fog=dock?.group.visible?dock.fog:null
+ if(dock?.group.visible){yaw=Math.PI-.69;pitch=.16}
+}
 function reset(i=-1){
  sector=i
  scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
  lock=cut=slow=holding=thrust=false;msg='';yaw=.46;pitch=.65
+ inspection()
  player=vessel(type,0);ships.push(player)
  $('actions').replaceChildren();$('sectors').replaceChildren()
  ring.visible=i>=0;$('aim').textContent=i>=0?'⊹':''
@@ -85,6 +94,9 @@ function reset(i=-1){
   button('actions',type?'Écarlate':'Salve',()=>{type=1-type;reset()})
   button('actions','Coupe',()=>{cut=!cut})
   button('actions','×0,25',e=>{slow=!slow;e.target.classList.toggle('hot',slow)})
+  button('actions',inside?'Espace':'Cale',e=>{
+   inside=!inside;inspection();e.target.textContent=inside?'Espace':'Cale'
+  })
   button('actions','Réparer',()=>reset())
   $('hint').textContent='Glisse pour tourner · touche une pièce pour tirer'
  }else{
@@ -106,7 +118,7 @@ function reset(i=-1){
 }
 function fire(s,d){
  const u=s.userData
- if(u.cool>0)return
+ if(u.cool>0||u.blackout>0)return
  if(u.type&&u.broken.port&&u.broken.starboard)u.broken.gun=true
  u.cool=u.broken.gun?1.3:u.type?.32:.55
  for(const x of u.type&&!u.broken.gun?[-1,1].filter(i=>!u.broken[i<0?"port":"starboard"]):[0]){
@@ -119,6 +131,10 @@ function fire(s,d){
 function impact(hit,s){
  const name=hit.object.name,u=s.userData
  u.hp--;u.broken[name]=true
+ if(sector>=0){
+  if(name==='core'||name==='bridge')u.blackout=3
+  else if(name==='port'||name==='starboard')u.fire=6
+ }
  for(const m of s.children)if(m.name===name&&name!=='core'&&m.visible){
   const fragment=m.clone()
   scene.add(fragment);fragment.applyMatrix4(s.matrixWorld)
@@ -163,17 +179,27 @@ function flight(dt){
  const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
  for(const s of ships){
   if(!s.visible)continue
-  const u=s.userData;u.cool-=dt
+  const u=s.userData
+  u.blackout=Math.max(0,(u.blackout||0)-dt)
+  if(u.fire>0){
+   // Vent a burning compartment by cutting thrust and weapons.
+   const quiet=s===player?!holding&&!thrust:u.cool>0
+   u.fire-=dt*(quiet?3:1)
+   if(!quiet)u.heat=(u.heat||0)+dt
+   if(u.heat>=4){u.hp--;u.heat=0;u.fire=0;if(!u.hp){s.visible=false;continue}}
+   if(u.fire<=0)u.heat=0
+  }
+  u.cool-=dt
   let d=dir
   if(s!==player){
    const target=ships.filter(q=>q.visible&&!!q.userData.enemy!==!!u.enemy).sort((a,b)=>a.position.distanceToSquared(s.position)-b.position.distanceToSquared(s.position))[0]
    if(!target)continue
    d=target.position.clone().sub(s.position)
-   if(d.length()>28)u.velocity.addScaledVector(d.clone().normalize(),dt*4)
+   if(!u.blackout&&d.length()>28)u.velocity.addScaledVector(d.clone().normalize(),dt*4)
    u.velocity.multiplyScalar(Math.exp(-dt*.4));d.normalize()
    if(u.cool<=0){fire(s,d.clone().addScaledVector(new V().randomDirection(),.075).normalize());u.cool+=1.2+Math.random()}
   }else{
-   if(thrust)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
+   if(thrust&&!u.blackout)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
    if(holding)fire(s,d)
   }
   u.velocity.clampLength(0,32);s.position.addScaledVector(u.velocity,dt)
@@ -227,10 +253,12 @@ function frame(now){
    m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
   }
   const dist=Math.max(16,10/camera.aspect)*(cut?1.18:1)
+  if(inside){pitch=Math.max(-1.5/dist,Math.min(pitch,10/dist));dock.reflect(player)}
   camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
  }
  advance(dt);timer-=dt
- $('status').textContent=(type?'Salve':'Écarlate')+' · '+(timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s')+' · '+Math.max(0,player.userData.hp)+' PV'
+ const fault=player.userData.blackout>0?'Panne '+Math.ceil(player.userData.blackout)+' s':player.userData.fire>0?'Feu · cesse tir et poussée':''
+ $('status').textContent=(type?'Salve':'Écarlate')+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
  r.render(scene,camera);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

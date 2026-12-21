@@ -79,6 +79,15 @@ const craft=(()=>{
       box(wood,u,y+.024,z,hypot(span,.49),.076,.103,Math.atan(.49/span)*dir)
       if(!low&&span>.74&&o.h>2.3)box(wood,u,y+.024,z,hypot(span,.49),.066,.099,-Math.atan(.49/span)*dir)
       if(i)box(wood,u-span/2,y,z,.086,.51,.102)
+      // Projecting eaves rest on paired corbels at the posts of tall bays.
+      if(!low&&o.h>=2.6&&span>.68&&i){
+       const post=u-span/2
+       if(!overlap(o,post,z+sign*.17,y)){
+        block(wood,post,y+.23,z+sign*.09,.125,.11,.38)
+        block(wood,post,y+.07,z+sign*.10,.096,.36,.094,0,0,sign*.67)
+        block(0x543b2a,post,y+.23,z+sign*.27,.14,.12,.04)
+       }
+      }
      }
     }
     start=null

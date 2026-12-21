@@ -1,0 +1,91 @@
+const budget=canvasBudget()
+const $=q=>document.querySelector(q),dialog=$('dialog'),saveKey='braise-1'
+let game=LabSession.read(saveKey,s=>Array.isArray(s.units)&&Array.isArray(s.shots)&&Array.isArray(s.money))||start()
+let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
+function resize(){
+ const box=$('main'),w=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)-4,h=box.clientHeight-4
+ portrait=h>w
+ const x=portrait?H:W,y=portrait?W:H,k=Math.min(w/x,h/y)
+ canvas.style.width=x*k+'px';canvas.style.height=y*k+'px'
+ const scale=k*budget.ratio()
+ canvas.width=x*scale;canvas.height=y*scale
+ ctx.setTransform(scale,0,0,scale,0,0)
+ paint(game,ids,action,fx)
+}
+onresize=resize
+function save(){
+ if(dirty&&LabSession.write(saveKey,JSON.stringify(game)))dirty=false
+}
+function tell(msg){note=msg;until=game.time+3}
+function all(){ids=game.units.filter(u=>!u.team&&stats[u.type].speed).map(u=>u.id)}
+function selected(){return game.units.filter(u=>ids.includes(u.id))}
+function command(kind){
+ action=''
+ if(kind==='all'){all();tell('Escadre sélectionnée · touche une destination')}
+ else if(kind==='hold'){
+  for(const u of selected()){u.hold=true;delete u.to}
+  tell('Position tenue · tir automatique')
+ }else if(stats[kind].speed){
+  const u=train(game,kind,0)
+  if(u){ids=[u.id];tell('Renfort prêt · touche sa destination')}
+  else tell('Fonds insuffisants ou effectif complet')
+ }else if(game.money[0]>=stats[kind].cost){
+  action=kind;tell(kind==='mine'?'Touche un gisement libre':'Choisis un site proche de tes troupes')
+ }else tell('Engrenages insuffisants')
+ dirty=true
+}
+for(const b of document.querySelectorAll('footer button'))b.onclick=()=>command(b.dataset.action)
+canvas.onclick=e=>{
+ const box=canvas.getBoundingClientRect(),a=(e.clientX-box.left)/box.width,b=(e.clientY-box.top)/box.height
+ const x=(portrait?1-b:a)*W,y=(portrait?a:b)*H
+ dirty=true
+ if(action){
+  const problem=build(game,action,x,y)
+  if(problem)return tell(problem)
+  action='';return tell('Installation en service')
+ }
+ const unit=game.units.find(u=>!u.team&&stats[u.type].speed&&dist(u,{x,y})<21)
+ if(unit){ids=[unit.id];return tell('Unité sélectionnée · touche la destination')}
+ if(!selected().length)all()
+ selected().forEach((u,i)=>order(u,Math.max(14,Math.min(W-14,x+(i%3-1)*14)),Math.max(14,Math.min(H-14,y+Math.floor(i/3)*14))))
+ tell('Ordre reçu · tir automatique')
+}
+$('#steam').onclick=()=>{
+ if(game.steam<50||game.boost)return tell('Attends la recharge à 50 %')
+ game.steam-=50;game.boost=7;dirty=true;tell('Cadence doublée pendant 7 s')
+}
+function guide(){
+ save()
+ dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ $('#restart').onclick=()=>{
+  if(!game.end&&!confirm('Remplacer cette bataille ?'))return
+  game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
+ }
+ if(!game.end)$('#resume').onclick=()=>dialog.close()
+ dialog.showModal()
+}
+dialog.oncancel=e=>{if(game.end)e.preventDefault()}
+$('#pause').onclick=guide
+document.onvisibilitychange=()=>{if(document.hidden){save();if(!dialog.open)guide()}}
+onpagehide=save
+function burst(x,y,n){
+ for(let j=0;j<n;j++)fx.push({x,y,vx:Math.random()*65-32,vy:-Math.random()*60,r:Math.random()*7+2,life:1})
+}
+function frame(now){
+ const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now
+ if(!dialog.open&&!document.hidden){
+  budget.sample(elapsed,resize)
+  dirty=true;advance(game,dt,burst)
+  fx=fx.filter(p=>{p.life-=dt*1.35;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0})
+  paint(game,ids,action,fx)
+  if(Math.floor(game.time/4)!==Math.floor((game.time-dt)/4))save()
+  $('header span').textContent=Math.floor(game.money[0])+' ⚙'
+  $('#steam').textContent=game.boost?'×2 · '+Math.ceil(game.boost)+' s':'Vapeur '+Math.floor(game.steam)+'%'
+  $('#steam').className=game.steam>=50||game.boost?'on':''
+  for(const b of document.querySelectorAll('footer button'))b.classList.toggle('on',b.dataset.action===action)
+  $('#hint').textContent=until>game.time?note:action?'Choisis un emplacement · Escadre pour annuler':selected().length+' sélectionné(s) · touche la rive rouge pour attaquer'
+  if(game.end)guide()
+ }
+ requestAnimationFrame(frame)
+}
+all();resize();requestAnimationFrame(frame)

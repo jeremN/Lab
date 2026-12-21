@@ -16,6 +16,14 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
+[Les Îles d’Ambre · Veillée](labs/iles-ambre/#veillee) · Alterne entre le lac et le village nocturne avec le bouton lune ou soleil.
+
+[Sillage · Cale](labs/sillage/dominion.html#cale) · Observe les propulseurs et la coupe des vaisseaux à quai.
+
+[Braise 0.1](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
+
+[Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
+
 [Filon 1.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
 [Sillage 18.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.

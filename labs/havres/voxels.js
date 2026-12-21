@@ -593,7 +593,8 @@ function createArchipelago(canvas){
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
    const intact=o.ally?(ocean?54:50)+13*(1+o.kind):g.instanceMatrix.count
    g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
-   g.position.set(o.x,seaY(o.x,o.y)-damage*1.6,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56,-o.a,.06*cos(t+i),'YXZ')
+   const list=o===fleet.battle.target?fleet.battle.ingress:0
+   g.position.set(o.x,seaY(o.x,o.y)-damage*1.6-list*4,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56+list*.65,-o.a,.06*cos(t+i),'YXZ')
   })
   const storm=trip.storm()
   lights.update(storm)

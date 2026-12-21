@@ -74,9 +74,10 @@ function portals(unlocked){
  menu('Navigation','<p>Chaque ceinture conserve ses galeries et ses constructions. Touche la base pour revenir dans une ceinture connue.</p>',options)
 }
 let w,h,u,t=0,mode='mine',plan,drag,target,beam,work=0,angle=-1.57,auto=false,particles=[],notice='',until=0
+const budget=canvasBudget()
 function resize(){
  w=innerWidth;h=innerHeight;u=Math.max(22,Math.min(w/14,h/18,54))
- const r=Math.min(devicePixelRatio,2);canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';c.setTransform(r,0,0,r,0,0);drag=null
+ const r=budget.ratio();canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';c.setTransform(r,0,0,r,0,0);drag=null
 }
 onresize=resize;resize()
 function say(msg){notice=msg;until=t+2.6}
@@ -105,7 +106,7 @@ function shop(craft){
  '<span style="color:'+(afford(p)?'#88f5cb':'#cfbda5')+'">'+plans[p][0]+' · '+cost(p)+'</span><small>'+plans[p][2]+'</small>',()=>{
  if(!afford(p)){say('Il manque des matériaux');return}
  if(craft){pay(p);g[p]=true;say(plans[p][0]+' installé');save()}else select(p)
- }]).concat(craft?[]:[['Démonter',()=>select('remove')]]))
+ }]).concat(craft?(installed.length?[['Réorganiser les modules',()=>refit()]]:[]):[['Démonter',()=>select('remove')]]))
 }
 $('#info').onclick=()=>menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
 $('#build').onclick=()=>shop(false);$('#craft').onclick=()=>shop(true)
@@ -298,7 +299,10 @@ function draw(dt){
  }
  if(beam){
   const [x,y]=beam,a=x-g.x,b=y-g.y
-  if(g.laser)for(const side of [-1,1])line(-side*sin(angle)*.76,side*cos(angle)*.76,a,b,'#ff9944',.055)
+  if(g.laser){
+   const [x,y]=mount('laser')
+   for(const side of [-1,1])line(-side*sin(angle)*x-(y-.34)*cos(angle),side*cos(angle)*x-(y-.34)*sin(angle),a,b,'#ff9944',.055)
+  }
   line(0,0,a,b,'#1ad9ff66',.18);line(0,0,a,b,'#cfffff',.043)
   glow(a,b,1.25,'#4defffbd');circle(a,b,.12+Math.random()*.09,'#fff')
   c.beginPath();c.arc(a,b,.56,-PI/2,tau*work-PI/2);c.strokeStyle='#fff';c.lineWidth=.065;c.stroke()
@@ -337,8 +341,9 @@ function hud(){
 }
 let last=0
 function frame(now){
- const dt=Math.min(.05,(now-last)/1000);last=now
+ const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now
  if(!dialog.open&&!document.hidden&&!stale){
+  if(!drag)budget.sample(elapsed,resize)
   t+=dt;step(dt);draw(dt);if(floor(t*8)!==floor((t-dt)*8))hud()
  }
  requestAnimationFrame(frame)

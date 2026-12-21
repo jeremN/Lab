@@ -509,9 +509,12 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     else if(outskirts&&key%3===0)family=4
     else if(!type&&value<40)family=key%3?4:6
     // Floor heights vary between 3.2 and 3.7 metres irrespective of lot use.
-    const scale=.0079+value*.000009
+    // Neighbouring lots share a palette. A refurbished block keeps its street.
+    const sector=(parcel.i>=0?1:0)+(parcel.j>=0?2:0)
+    const renewed=c.urban?.renewed?.includes(blocks.indexOf(parcel))
+    const scale=(.0079+value*.000009)*(renewed?1.12:1)
     const paint=value<40?0xb2a693:parcel.heritage?0xffe6c6:
-      [0xf3e7d3,0xe9f0f3,0xe3d2c3,0xe1e7eb,0xb9cacf,0xf5ebdd][(culture+key)%6]
+      [0xf3e7d3,0xe9f0f3,0xe3d2c3,0xe1e7eb,0xb9cacf,0xf5ebdd][(culture+sector+(key%5===0?1:0))%6]
     add(towers3D.avenue(family,i%(family<4?27:26)),u,v,.00018,fit.width,scale,depth*.92,paint,angle+(key%2?PI:0))
     if(lod>=1)street.furniture(add,u,v,angle,fit.width,depth,parcel,[0xd6e5ec,0xc26239,0x4788a7,0x21818c,0xcb4745,0xe3aa45][culture])
     // The trees are rooted in the margin between pavement and front door.

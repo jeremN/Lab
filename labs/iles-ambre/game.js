@@ -17,6 +17,7 @@ function portraits(){
  faces.push(p)}
 }
 function prop(t){
+ if(night)return hamlet(t)
  let [x,y]=pos(t),h=t.x+t.y
  const [sx,sy,sw,sh,w,b,offset]={
  tree:[20,0,602,615,h<2?61:51,h<2?58:49,0],
@@ -247,6 +248,7 @@ function resume(){
  update()
 }
 function start(){
+lanterns.length=0
 attack=walk=null;units=[[2,5,100,70,19,'Kaël','Chevalier'],[0,5,68,42,18,'Lyra','Mage'],[3,7,76,15,22,'Syl','Archère'],[4,4,72,57,15,'Griffe',''],[4,2,60,78,14,'Oracle',''],[6,1,82,29,17,'Ronce','']].map(([x,y,hp,p,s,name,job],id)=>({id,t:tile(x,y),hp,max:hp,p,s,name,job,bad:id>2}))
 units[4].cast={target:units[0],m:1}
 active=units[0];mode=0;moved=end=fx=hover=null;timer=0;update()}
@@ -303,6 +305,7 @@ let {target:v,m}=u.cast;u.cast=null;u.p=0
 if(v.hp<=0){u.p=55;return}
 let amount=Math.ceil(dmg(u,v,m)/(v.guard?2:1)),cancel=m===2&&v.cast
 v.hp=Math.max(0,v.hp-amount)
+if(night&&v.bad&&!v.hp&&!reduceMotion.matches)lanterns.push({tile:v.t,born:clock})
 if(cancel){v.cast=null;v.p=20}
 fx={u,v,cancel,label:(cancel?'Rupture !  ':'')+'−'+amount};timer=.72;beep(cancel?980:155);update();$('#tip').textContent=u.name+' frappe '+v.name+'  ·  '+fx.label
 }
@@ -345,11 +348,12 @@ cv.width=W*d;cv.height=H*d
 base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;c=base.getContext('2d')
 c.setTransform(cv.width/W,0,0,cv.height/H,0,0)
 c.imageSmoothingQuality='high'
+if(night){seed=345;nightIsland()}else{
 let w=Math.max(W,H*1.35)
 c.save();c.filter='blur(2px) brightness(.84)';let lake=Math.min(H,Y*1.93)
 c.drawImage(sunset,(W-w)*.5-4,-3,w+8,lake+6)
 if(lake<H){c.save();c.translate(0,2*lake-3);c.scale(1,-1);c.drawImage(sunset,(W-w)*.5-4,0,w+8,lake);c.restore()};c.restore()
-seed=345;terrain();c=ctx;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.imageSmoothingQuality='high'}
+seed=345;terrain()}c=ctx;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.imageSmoothingQuality='high'}
 function draw(now){
 c.save()
 if((attack||fx)&&!reduceMotion.matches){
@@ -377,7 +381,7 @@ if(walk)fighter(walk.u,now)
 if(attack){fighter(attack.u,now);trail()}
 if(fx)fighter(fx.u,now)
 if(fx)impact()
-atmosphere(now);c.restore()
+if(night)festival(now);else atmosphere(now);c.restore()
 }
 const sheets=[atlas,...['assets/charge.png','assets/strike.png','assets/run.png'].map(src=>{let img=new Image();img.src=src;return img})]
 // Source bounds, baseline height and horizontal pivot for each pose
@@ -513,7 +517,7 @@ $('#help').onclick=()=>popup('Guide du combat',`<p><b>Déplacement</b> · Clique
 $('#sound').onclick=function(){muted=!muted;this.title=muted?'Activer le son':'Couper le son';this.classList.toggle('sel',!muted);beep(490)}
 onkeydown=e=>{if(!$('#modal').open&&['1','2','3','4'].includes(e.key))choose(+e.key-1)}
 Promise.all([...sheets,scenery,sunset,stone].map(i=>i.decode())).then(()=>{
- prepare();portraits();onresize=resize;start();resume();resize();requestAnimationFrame(frame)
+ styleUI();$("#style").disabled=false;$("#style").onclick=changeStyle;prepare();portraits();onresize=resize;start();resume();resize();requestAnimationFrame(frame)
 })
 let last=0
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')

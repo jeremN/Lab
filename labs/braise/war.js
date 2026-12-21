@@ -1,0 +1,115 @@
+// Coordinates are always west → east. Portrait maps the west bank to the bottom.
+const W=640,H=440,bridges=[125,315],wells=[[95,80],[165,345],[545,360],[475,95]]
+const stats={
+ hq:{hp:580,range:105,hit:10,delay:1.6},
+ gun:{hp:210,range:134,hit:17,delay:1.45,cost:65},
+ mine:{hp:140,cost:50},
+ tank:{hp:105,range:91,hit:12,delay:1.25,speed:30,cost:45},
+ air:{hp:80,range:108,hit:9,delay:.95,speed:45,cost:80}
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+function spawn(s,type,team,x,y){
+ const unit={id:++s.uid,x,y,type,team,hp:stats[type].hp,cool:0,angle:team?Math.PI:0}
+ s.units.push(unit)
+ return unit
+}
+function start(){
+ const s={uid:0,time:0,units:[],money:[115,40],steam:45,boost:0,shots:[],next:13}
+ for(let i=0;i<2;i++){
+  const x=i?560:80
+  spawn(s,'hq',i,x,220)
+  spawn(s,'mine',i,...wells[i*2])
+  spawn(s,'gun',i,i?460:180,i?315:125)
+  for(const y of [170,265])spawn(s,'tank',i,i?510:130,y)
+ }
+ return s
+}
+function order(u,x,y){
+ u.hold=false
+ u.to={x,y}
+ // Ground vehicles must finish an ongoing crossing before changing bridges.
+ if(u.type==='tank'&&x>276&&x<364){
+  u.to.y=y<220?125:315
+ }
+}
+function steer(u,dt){
+ const to=u.to
+ if(!to)return
+ let p=to
+ if(u.type==='tank'){
+  const side=u.x<320?-1:1
+  const inside=Math.abs(u.x-320)<44
+  if(inside){
+   const lane=u.y<220?125:315
+   if(Math.abs(to.x-320)>=44||to.y!==lane)p={x:to.x<320?276:364,y:lane}
+  }else if((to.x-320)*side<44){
+   const score=y=>Math.abs(u.y-y)+Math.abs(to.y-y)
+   const y=Math.abs(to.x-320)<44?to.y:score(125)<=score(315)?125:315
+   p=Math.abs(u.y-y)>.01?{x:320+side*44,y}:{x:320-side*44,y}
+  }
+ }
+ const d=dist(u,p)
+ if(d<.01){if(p===to)delete u.to;return}
+ u.angle=Math.atan2(p.y-u.y,p.x-u.x)
+ const k=Math.min(1,stats[u.type].speed*dt/d)
+ u.x+=(p.x-u.x)*k;u.y+=(p.y-u.y)*k
+}
+function train(s,type,side){
+ const h=s.units.find(u=>u.type==='hq'&&u.team===side)
+ const cost=stats[type].cost
+ if(!h||s.money[side]<cost||s.units.filter(u=>u.team===side).length>=30)return
+ s.money[side]-=cost
+ const u=spawn(s,type,side,h.x+(side?-30:30),h.y)
+ order(u,side?490:150,100+(s.uid*47)%240)
+ return u
+}
+function build(s,type,x,y){
+ const cost=stats[type].cost
+ if(s.money[0]<cost)return 'Engrenages insuffisants'
+ if(type==='mine'){
+  const well=wells.find(([a,b])=>Math.hypot(x-a,y-b)<36)
+  if(!well)return 'Vise un gisement doré'
+  ;[x,y]=well
+ }
+ if(Math.abs(x-320)<50||!s.units.some(u=>!u.team&&dist(u,{x,y})<152))return 'Approche une unité du site'
+ if(s.units.some(u=>!stats[u.type].speed&&dist(u,{x,y})<48))return 'Emplacement occupé'
+ spawn(s,type,0,x,y);s.money[0]-=cost
+}
+function advance(s,dt,burst){
+ if(s.end)return
+ s.time+=dt;s.boost=Math.max(0,s.boost-dt)
+ s.steam=Math.min(100,s.steam+dt*2.7)
+ for(let i=0;i<2;i++)s.money[i]+=dt*(.65+s.units.filter(u=>u.type==='mine'&&u.team===i).length*2)
+ if(s.time>=s.next){
+  s.next+=17
+  train(s,s.money[1]>=80?'air':'tank',1)
+  for(const u of s.units)if(u.team&&stats[u.type].speed)order(u,80,u.id%2?175:265)
+ }
+ for(const u of s.units){
+  const a=stats[u.type]
+  if(!a.range)continue
+  let enemy,range=a.range
+  for(const v of s.units)if(v.team!==u.team&&dist(u,v)<range){enemy=v;range=dist(u,v)}
+  u.cool-=dt*(!u.team&&s.boost?2:1)
+  if(enemy&&u.cool<=0){
+   u.cool=a.delay
+   s.shots.push({x:u.x,y:u.y,id:enemy.id,damage:a.hit,team:u.team})
+  }
+  if(enemy)u.angle=Math.atan2(enemy.y-u.y,enemy.x-u.x)
+  if(a.speed&&!u.hold&&(!enemy||(!u.team&&u.to&&dist(u,u.to)>30)))steer(u,dt)
+ }
+ s.shots=s.shots.filter(p=>{
+  const v=s.units.find(u=>u.id===p.id)
+  if(!v)return false
+  const d=dist(p,v)
+  if(d<dt*250+2){v.hp-=p.damage;burst(v.x,v.y,4);return false}
+  p.x+=(v.x-p.x)*dt*250/d;p.y+=(v.y-p.y)*dt*250/d
+  return true
+ })
+ s.units=s.units.filter(u=>{
+  if(u.hp>0)return true
+  burst(u.x,u.y,22)
+  if(u.type==='hq')s.end=u.team?'Victoire':'Défaite'
+  return false
+ })
+}

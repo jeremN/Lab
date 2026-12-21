@@ -30,12 +30,25 @@ export function censusFamilies(g){
  }
  s.families=[...groups.values()]
 }
+// A relief visit consumes drinking water and gives a single household rest.
+export function relief(g,id){
+ const group=g.sea.crew.filter(r=>r.family===id)
+ if(!group.length||g.sea.water<1||g.society.visit===g.turn||
+    !group.some(r=>r.thirst>=3||r.fatigue>=3))return false
+ g.sea.water--;g.society.visit=g.turn
+ for(const r of group){
+  r.thirst=Math.max(0,r.thirst-3)
+  r.fatigue=Math.max(0,r.fatigue-2)
+ }
+ censusFamilies(g)
+ return true
+}
 export function validSociety(g,int){
  const s=g.society
  if(s===undefined)return true
  const within=(v,n)=>int(v)&&v<=n
  const ids=(a,max)=>Array.isArray(a)&&a.length<=max&&a.every(v=>within(v,max-1))&&new Set(a).size===a.length
- return !!s&&within(s.style,2)&&typeof s.industry==='boolean'&&within(s.parts,40)&&ids(s.sites,cells)&&
+ return !!s&&(s.visit===undefined||int(s.visit))&&within(s.style,2)&&typeof s.industry==='boolean'&&within(s.parts,40)&&ids(s.sites,cells)&&
   Array.isArray(s.shelters)&&s.shelters.length<=81&&s.shelters.every(v=>int(v)&&v>1)&&
   Array.isArray(s.choices)&&s.choices.length<=3&&s.choices.every(v=>within(v,1))&&
   Array.isArray(s.cities)&&s.cities.length===4&&s.cities.every(c=>c&&within(c.id,cells-1)&&within(c.stock,30)&&

@@ -81,7 +81,11 @@ const lands=(()=>{
    if(v.deliveries.length<8&&['Fournil','Moulin à vent','Moulin à eau'].includes(b.kind))v.deliveries.push({path,flour:b.kind==='Fournil'})
    const id=[a.x,a.z,b.x,b.z].map(round2).join(',')
    const use=v.tracks??={}
-   use[id]=min(3,(use[id]||0)+1)
+   use[id]=min(12,(use[id]||0)+1)
+   if(use[id]===9){
+    const road=sites.find(o=>o.kind==='Chemin'&&o.points[0][0]===a.x&&o.points[0][1]===a.z&&o.points.at(-1)[0]===b.x&&o.points.at(-1)[1]===b.z)
+    if(road)road.w=max(road.w,.86)
+   }
    if(use[id]===3&&sites.length<1700&&!sites.some(o=>o.kind==='Chemin'&&o.points[0][0]===a.x&&o.points[0][1]===a.z&&o.points.at(-1)[0]===b.x&&o.points.at(-1)[1]===b.z))
     sites.push({kind:'Chemin',w:.55,points:path})
    return true
@@ -94,6 +98,13 @@ const lands=(()=>{
     const market=nearestMarket(home,markets)
     if(market)traffic(home,market)
    }
+  }
+  // Repeat journeys to workshops gradually turn informal routes into streets.
+  const trades={Pêche:['Débarcadère'],Commerce:['Halle'],Transport:['Entrepôt'],Culture:['Verger','Potager']}
+  for(const [i,work] of workers.entries()){
+   if(!trades[work])continue
+   const site=near(homes[i],trades[work]).find(o=>!(o.stage<3)&&route(homes[i],o))
+   if(site&&!(work==='Commerce'&&v.day%2===0))traffic(homes[i],site)
   }
   let bread=0
   for(const oven of ovens){

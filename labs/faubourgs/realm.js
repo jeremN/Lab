@@ -24,6 +24,9 @@ const realm=(()=>{
  }
  function restore(v,src){
   v.borough.league=src.borough.league===true
+  v.borough.tracks=Object.fromEntries(Object.entries(src.borough.tracks||{}).filter(([id,n])=>
+   id.length<90&&id.split(',').length===4&&id.split(',').every(x=>Number.isFinite(Number(x)))&&
+   Number.isInteger(n)&&n>=1&&n<=12).slice(-4096))
   const stores=src.borough.stores
   if(Array.isArray(stores)&&stores.length===3&&stores.every(row=>Array.isArray(row)&&row.length===3&&row.every(n=>Number.isInteger(n)&&n>=0&&n<=18)))v.borough.stores=stores
   v.borough.haulDays=src.borough.haulDays===true

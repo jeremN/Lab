@@ -1,4 +1,4 @@
-import {cities,styles,site,ruins,storyArc,decision,choose,diplomacy,explore} from './society.js'
+import {relief,cities,styles,site,ruins,storyArc,decision,choose,diplomacy,explore} from './society.js'
 import {free,jobs,network,coord,total} from './drift.js'
 import {stability} from './stabilite.js'
 
@@ -9,7 +9,9 @@ export function council(g,tab,{head,row,card,act,open,finish,lens,fallback}){
  if(tab==='families'){
   const priority=s.families.slice().sort((a,b)=>a.home-b.home||b.needs-a.needs)
   html+='<p>'+priority.length+' familles · métier du premier adulte et besoin le plus urgent du foyer sur 10.</p>'
-  for(const f of priority)html+=row(f.name+' · nº '+f.id,(jobs[f.job]||'Réserve')+' · '+f.size+' pers. · '+(f.home?'ponton '+f.home:'sans abri'),f.needs+' / 10')
+  html+='<p>Visite de secours · 1 eau par relève pour un foyer. Soif −3 et fatigue −2 par personne. Eau disponible · '+g.sea.water+'</p>'
+  const eligible=new Set(g.sea.crew.filter(r=>r.thirst>=3||r.fatigue>=3).map(r=>r.family))
+  for(const f of priority)html+=row(f.name+' · nº '+f.id,(jobs[f.job]||'Réserve')+' · '+f.size+' pers. · '+(f.home?'ponton '+f.home:'sans abri'),f.needs+' / 10'+(eligible.has(f.id)?act('Secourir',()=>{if(relief(g,f.id))finish(tab)},!g.sea.water||s.visit===g.turn):''))
  }else if(tab==='diplomacy'){
   html+='<p>Chaque cité dérive et gère ses stocks. Une action par cité toutes les trois relèves. Un pacte débloque des livraisons régulières. Une rivale à court de ressources peut attaquer à la rencontre.</p>'
   for(const [i,c] of s.cities.entries()){

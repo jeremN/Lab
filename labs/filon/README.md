@@ -6,7 +6,7 @@ Glisse dans la scène pour piloter, relâche pour freiner. Le laser attaque la r
 
 - Bâtis un relais avec 6 cuivre et 3 glace. La flèche turquoise indique la base. Touche un relais pour voyager sur le réseau.
 - Suis la flèche orange vers la première épave en (8, −8). Touche-la à six cases ou moins puis approche pour aspirer le butin.
-- Dans l’atelier, équipe le laser double, la batterie, le tracteur, le hangar ou les turbines. Chaque équipement a un emplacement fixe. Le tracteur double la portée et les deux drones rapportent les fragments jusqu’à 24 cases.
+- Dans l’atelier, équipe le laser double, la batterie, le tracteur, le hangar ou les turbines. Dans Réorganiser les modules, sélectionne un équipement puis sa nouvelle position. Les deux côtés du vaisseau sont symétriques. Le tracteur double la portée et les deux drones rapportent les fragments jusqu’à 24 cases.
 - Un portail permet de rejoindre les orbites de Nérée, Ione et Ferrum. Ces trois biomes se répètent avec des terrains générés et favorisent respectivement la glace, les prismes et le cuivre. Touche la base pour retrouver une ceinture visitée.
 
 ## Stations

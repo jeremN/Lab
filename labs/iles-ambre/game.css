@@ -52,3 +52,10 @@ footer{background:linear-gradient(115deg,#101612f7,#0d1212ea,#080f11f7);border:1
  #modal{max-height:86dvh;overflow:auto;touch-action:pan-y}
 }
 @media(max-width:355px){header{padding-inline:6px}nav button,nav .home{width:36px;height:38px}}
+body.night #scene{filter:none}
+body.night #lens{background:radial-gradient(ellipse at center,transparent 45%,#0813256b)}
+body.night #lens:before{display:none}
+body.night header{background:linear-gradient(#121a2f99,transparent)}
+body.night nav button,body.night #actions button{background:#1b2638;border-color:#c49b58}
+@media(max-width:405px){header{padding-inline:6px}header b{font-size:10px}nav button,nav .home{width:34px;height:36px}}
+@media(max-width:355px){header h1{font-size:14px}nav button,nav .home{width:30px}header b{font-size:9px}}

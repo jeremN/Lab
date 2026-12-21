@@ -2,7 +2,7 @@
 // Arcade encounters run on simulation time. Only one crew can challenge the player.
 function seaBattle(ships,safe,log,escorts=[]){
  let tower=0,battery=0,nextGun=0
- let flood=0,flames=0,rigDamage=0,panic=0,enemyFire=0,last=t,supply=0,assist=0
+ let breach=0,ingress=0,flood=0,flames=0,rigDamage=0,panic=0,enemyFire=0,last=t,supply=0,assist=0
  const ammo=$('ammo'),pump=$('pump')
  pump.onclick=()=>{
   if(!target||t<supply)return
@@ -78,7 +78,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   release();dx=dy=0
   if(target?.fort)target.away=Infinity
   incoming=outgoing=null
-  flood=flames=rigDamage=enemyFire=0;target=null;boarding=null;box.hidden=true;$('board').hidden=true
+  breach=ingress=flood=flames=rigDamage=enemyFire=0;target=null;boarding=null;box.hidden=true;$('board').hidden=true
  }
  function finish(won,captured=false){
   if(won){
@@ -125,7 +125,10 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(type==='chain'){rigDamage=min(1,rigDamage+.6);rival--;report('Gréement sectionné')}
   else if(type==='grape'){panic=min(3,panic+2);rival--;reply+=1.3}
   else if(type==='flame'){enemyFire=.01;rival--}
-  else rival-=side>.72?2:1
+  else {
+   rival-=side>.72?2:1
+   if(side>.72&&!target.fort){breach=min(1,breach+.4);report('Coque percée · voie d’eau')}
+  }
 
  }
  dodge.onclick=()=>{
@@ -171,6 +174,11 @@ function seaBattle(ships,safe,log,escorts=[]){
    burst(ally,target);assist=t+5-allies.length*.6;rival--
   }
   if(enemyFire)enemyFire=min(1,enemyFire+dt*.29)
+  // The crew pumps while it can. Grape disrupts repairs, fire ties up hands.
+  const hands=max(0,1-panic*.25-enemyFire)
+  breach=max(0,breach-dt*.017*hands)
+  ingress=min(1,max(0,ingress+dt*(breach*.095-hands*.012)))
+  if(ingress>=1){finish(true);return}
   rival-=enemyFire*dt*.61
   if(rival<=0){finish(true);return}
   if(flames)flames=min(1,flames+dt*.125)
@@ -221,11 +229,11 @@ function seaBattle(ships,safe,log,escorts=[]){
    if(other&&t>=support){burst(other,p);support=t+6;if(t>=guard)hp--;report('Renfort pirate')}
   }
   if(hp<=0){finish(false);return}
-  $('battleStatus').textContent=target.name+' '+Math.ceil(rival)+'/'+limit+' · Eau '+round(flood*100)+' %'+' · Toi '+hp+' · '+(t<guard?'Esquive':d>=80?'Hors de portée':'Riposte '+Math.ceil(reply-t)+' s')
+  $('battleStatus').textContent=target.name+' '+Math.ceil(rival)+'/'+limit+(ingress?' · Cale adverse '+round(ingress*100)+' %':'')+' · Eau '+round(flood*100)+' %'+' · Toi '+hp+' · '+(t<guard?'Esquive':d>=80?'Hors de portée':'Riposte '+Math.ceil(reply-t)+' s')
   act.disabled=boarding!==null||ready>t||d>84
   act.textContent=d>84?'Trop loin':ready>t?'Salve · '+Math.ceil(ready-t)+' s':broadside()>.72?'Salve ×2':'Salve'
   dodge.disabled=escape>t
   dodge.textContent=escape>t?'Esquive · '+Math.ceil(escape-t)+' s':'Esquive'
  }
- return {haul,get link(){return link},get tension(){return tension},assault:engage,get flood(){return flood},get flames(){return flames},get enemyFire(){return enemyFire},get rigDamage(){return rigDamage},get wear(){return target?1-hp/strength():0},get damage(){return target?1-rival/limit:0},get boarding(){return boarding!==null},get target(){return target},fx,update,end}
+ return {haul,get link(){return link},get tension(){return tension},assault:engage,get ingress(){return ingress},get flood(){return flood},get flames(){return flames},get enemyFire(){return enemyFire},get rigDamage(){return rigDamage},get wear(){return target?1-hp/strength():0},get damage(){return target?1-rival/limit:0},get boarding(){return boarding!==null},get target(){return target},fx,update,end}
 }
