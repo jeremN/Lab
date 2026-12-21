@@ -1,16 +1,16 @@
 # Havres 7.0 · La guerre des routes
 
-[Grand Large en 3D](index.html#large) · [Grand Large en pixel art](index.html?pixel=1#large) · [Entraînement en pixel art](index.html?pixel=1#escadre)
+[Grand Large](index.html#large) · [Entraînement en escadre](index.html#escadre)
 
 ## Pilotage et rendu
 
-Dans **Mon port → Barre, tir et rendu**, trois aides indépendantes sont désactivées au départ. En escadre, les réglages sont dans **Pause**.
+Dans **Mon port → Barre et tir**, trois aides indépendantes sont désactivées au départ. En escadre, les réglages sont dans **Pause**.
 
 - **Barre au pouce**. Glisse depuis un point libre pour orienter le navire. Relâche pour garder ton cap et ralentir. Un toucher bref conserve la navigation vers un point.
 - **Visée assistée**. La salve anticipe la trajectoire observée du navire si le tir reste dégagé. En escadre, touche un adversaire pour le désigner.
 - **Bordées automatiques**. Présente ton flanc pour tirer dès que les canons sont prêts. Désactive cette aide pour ménager une prise.
 
-La vue 3D reste celle de l’accueil. Les deux rendus utilisent la même simulation et la même sauvegarde. Le bouton de changement de rendu recharge la page. En pleine bataille d’escadres, le jeu demande confirmation avant de reprendre au début de l’engagement. Les duels en mer sont temporaires. La vue pixel art affiche les navires de biais, des sillages colorés et les fonds des récifs. Le mode cinéma reste propre à la 3D.
+En 3D, les traces d’impact signalent la zone touchée. En escadre, les jauges indiquent l’état des coques endommagées. Les anciens liens ouvrent la même campagne. Sur les appareils sans WebGL 2, le jeu utilise automatiquement un affichage de secours.
 
 ## Le chantier et les combats
 

@@ -496,6 +496,39 @@ function createArchipelago(canvas){
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)
  })
+ // One shared batch for impact marks on moving hulls and one for the fleet HUD.
+ function batch(size,hud){
+  const mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial({depthTest:!hud,depthWrite:!hud,transparent:hud}),size)
+  mesh.frustumCulled=false
+  if(hud)mesh.renderOrder=11
+  scene.add(mesh)
+  return mesh
+ }
+ const impacts=batch(vessels.length*12,false),bars=batch(vessels.length*2,true)
+ function block(mesh,c,x,y,z,w,h,d,parent){
+  matrix.position.set(x,y,z);matrix.rotation.set(0,0,0)
+  matrix.scale.set(w,h,d);matrix.updateMatrix()
+  if(parent)matrix.matrix.premultiply(parent.matrix)
+  mesh.setMatrixAt(mesh.count,matrix.matrix);mesh.setColorAt(mesh.count++,color.set(c))
+ }
+ function hullStatus(g,o,damage){
+  if(o.scars){
+   g.updateMatrix()
+   for(const zone of ['port','starboard','bow','stern']){
+    const flank=zone==='port'||zone==='starboard'
+    for(let j=0;j<(o.scars[zone]||0);j++){
+     const x=flank?(j-1)*4:zone==='bow'?10:-9
+     const z=flank?(zone==='port'?-1:1)*(o.ally?6:o.kind+4):j-1
+     block(impacts,j===0?0x301b22:0x663124,x,2.7+j*.24,z,flank?2.6:1.6,2,flank?1:1.4,g)
+    }
+   }
+  }
+  if(!filming&&lineBattle&&damage>0&&damage<1){
+   const {x,y,z}=g.position,life=16*(1-damage)
+   block(bars,0x23182b,x,y+26,z,17,2.4,.6)
+   block(bars,o.ally?0x54f6ea:0xff5361,x-8+life/2,y+26,z+.1,life,1.4,.6)
+  }
+ }
  const traffic=vessels.map(vesselMesh)
  let combatMeshes=[],shown=null
  const lights=navigationLights(T,scene,hull,traffic,sun,ambient,small)
@@ -629,6 +662,7 @@ function createArchipelago(canvas){
    if(targetRing.visible)targetRing.position.set(q.x,q.fort||q.building?16:seaY(q.x,q.y)+1,q.y)
   }
   const activeTraffic=lineBattle?combatMeshes:traffic
+  impacts.count=bars.count=0
   activeTraffic.forEach((g,i)=>{
    const o=lineBattle?fleet.ships[i]:vessels[i]
    g.visible=!o.hidden&&(!o.base||lineBattle||trip.log.raids&&!(o.away>t))
@@ -656,7 +690,12 @@ function createArchipelago(canvas){
    }
    const list=o===fleet.battle.target?fleet.battle.ingress:0
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6-list*4,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56+list*.65,-o.a,.06*cos(t+i),'YXZ')
+   hullStatus(g,o,damage)
   })
+  for(const mesh of [impacts,bars]){
+   mesh.visible=mesh.count>0
+   if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  }
   const storm=trip.storm()
   lights.update(storm)
   mist.material.uniforms.rain5.value=ocean?storm:0

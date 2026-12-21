@@ -72,7 +72,7 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 #port input[type=checkbox]{width:21px;height:21px}
 #port details{margin:8px 0}
 #port{max-height:89dvh;overflow:auto}
-.pixel canvas{image-rendering:pixelated}
+
 @media(max-height:500px){#deckMap{height:92px}#deckMap i{height:13px}}
 #joystick{position:fixed;pointer-events:none;width:84px;height:84px;background:#08233452;border:1px solid #fff3bd9e;border-radius:50%;transform:translate(-50%,-50%)}
 #joystick i{position:absolute;top:24px;left:24px;width:34px;height:34px;border-radius:50%;background:#ffdf91bf;border:2px solid #fff5cd}
@@ -101,12 +101,12 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 <button id="shelter">À couvert</button><button id="volley">Mousquets</button><button id="push">Charger</button><button id="retreatDeck">Repli</button></dialog>
 <dialog id="afterLine"><div id="linePrefs"></div><h2 id="resultLine"></h2><form method="dialog" id="resumeLine"><button>Reprendre</button></form><button id="replayLine" onclick="location.reload()">Rejouer</button><button id="returnLine" onclick="location.hash='large';location.reload()">Retour au Grand Large</button></dialog>
 <div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
-<dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre, tir et rendu</summary>
+<dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre et tir</summary>
 <label>Barre au pouce<input id="stick" type="checkbox"></label>
 <label>Visée assistée<input id="aimHelp" type="checkbox"></label>
 <label>Bordées automatiques<input id="autoGuns" type="checkbox"></label>
 <small>Glisse depuis un point libre. Relâche pour garder ton cap. L’assistance anticipe la course de la cible. Le tir automatique attend que le flanc soit présenté.</small>
-<button id="styleSea"></button></details></div>
+</details></div>
 <details id="front"><summary>Guerre des routes</summary><p id="news"></p><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <details id="works"><summary>Chantier naval · gréement et coque</summary>
 <label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>

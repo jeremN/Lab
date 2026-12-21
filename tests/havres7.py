@@ -1,4 +1,4 @@
-"""Parcours mobile Havres 7, deux rendus et reprise de campagne."""
+"""Parcours mobile Havres 7, anciens liens et reprise de campagne."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     tap=page.tap
     page.wait_for_timeout(650)
     assert not errors,errors
-    assert E('!voxel&&pixel&&ocean')
+    assert E('voxel && ocean && !location.search && !document.getElementById("styleSea")')
     page.screenshot(path='/tmp/port7.png')
     tap('#quay')
     tap('#works summary')
@@ -64,17 +64,14 @@ with sync_playwright() as pw:
     E('''()=>{const f=trip.log.front;f.pressure=99.99;p.x=40;p.y=1200;frontTick(.1)}''')
     assert E('trip.log.front.port===-1&&trip.log.owners['+str(port)+']===trip.log.front.side')
     E('''()=>{trip.log.raids=false;[p.x,p.y]=trip.ports[10];save()}''')
-    tap('#quay')
-    tap('#sailingPrefs summary')
-    tap('#styleSea')
-    page.wait_for_load_state('load')
-    page.wait_for_function("typeof voxel!=='undefined' && !!voxel && !pixel",timeout=45000)
+    page.reload()
+    page.wait_for_function('!!voxel')
     assert E('trip.log.deck===2&&ocean')
     page.wait_for_timeout(650)
     page.screenshot(path='/tmp/port7gl.png')
     assert not errors,errors
     page.goto(url+'labs/havres/index.html?pixel=1#escadre')
-    page.wait_for_function('lineBattle')
+    page.wait_for_function('lineBattle && !!voxel && !location.search')
     E('''()=>{const q=fleet.battle.target;q.x=p.x+23;q.y=p.y;q.hp=2;goal=null;$('autoGuns').checked=false;fleet.step(.01)}''')
     tap('#board')
     assert E("$('deckFight').open")

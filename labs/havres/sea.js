@@ -130,23 +130,18 @@ for(const id in settings){
  }
 }
 const skyHour=()=>settings.hour==='auto'?(10+t/20)%24:Number(settings.hour)
+// Old display links keep their destination and campaign.
 const params=new URLSearchParams(location.search)
-const pixel=params.get('pixel')==='1'
+if(params.has('pixel')){
+ params.delete('pixel')
+ history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash)
+}
 for(const id of ['stick','aimHelp','autoGuns']){
  const el=$(id)
  try{el.checked=localStorage.getItem('havres-'+id)==='1'}catch{}
  el.onchange=()=>{try{localStorage.setItem('havres-'+id,el.checked?'1':'0')}catch{}}
 }
-const voxel=!pixel&&window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
-document.body.classList.toggle('pixel',!voxel)
-$('styleSea').textContent=voxel?'Essayer le pixel art':'Revenir à la 3D'
-$('styleSea').onclick=()=>{
- if(!lineBattle&&!save())return
- if(lineBattle&&!confirm('Changer le rendu et reprendre la bataille depuis le début ?'))return
- if(voxel)params.set('pixel','1');else params.delete('pixel')
- location.search=params.toString()
-}
-if(!voxel&&!pixel)$('styleSea').textContent='Réessayer la 3D · WebGL indisponible'
+const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
 const ctx=voxel?null:canvas.getContext('2d')
 const shelfLoss=voxel?null:Float32Array.from({length:257},(_,i)=>LabSwell.propagate(1,i/256,.17))
 function seaSurface(x,y){
