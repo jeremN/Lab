@@ -1,9 +1,20 @@
-# Filon 0.1
+# Filon 1.0
 
-Glisse dans la scène pour piloter, relâche pour arrêter la poussée. Le laser vise la roche proche. Touche un bloc pour désigner un filon. Le cuivre est orange, la glace bleue et les prismes violets se trouvent au-delà des premiers astéroïdes.
+Glisse dans la scène pour piloter, relâche pour freiner. Le laser attaque la roche proche. Touche un bloc pour viser un filon. Le cuivre est orange, la glace bleue, les prismes violets et l’alliage vert. Les fragments dérivent avant d’être aspirés dans un rayon de cinq cases.
 
-Dans Bâtir, sélectionne un élément puis touche une case libre. Pour viser sans masquer la case, commence à glisser dans les deux tiers supérieurs. Pour piloter en construction, glisse en bas de la scène. Démonter restitue les matériaux. Les blocs de minerai reposés se minent sur commande. L’atelier améliore le laser et la batterie.
+## Premier trajet
 
-La base, les piles et les relais rechargent le vaisseau. Base rappelle le vaisseau. Touche un relais pour voyager sur le réseau local. La foreuse extrait un bloc toutes les trois secondes dans un rayon de trois cases tant que le vaisseau est à moins de 36 cases. Construis puis touche un portail pour visiter une autre ceinture. La base permet de retrouver les ceintures précédentes.
+- Bâtis un relais avec 6 cuivre et 3 glace. La flèche turquoise indique la base. Touche un relais pour voyager sur le réseau.
+- Suis la flèche orange vers la première épave en (8, −8). Touche-la à six cases ou moins puis approche pour aspirer le butin.
+- Dans l’atelier, équipe le laser double, la batterie, le tracteur, le hangar ou les turbines. Chaque équipement a un emplacement fixe. Le tracteur double la portée et les deux drones rapportent les fragments jusqu’à 24 cases.
+- Un portail permet de rejoindre les orbites de Nérée, Ione et Ferrum. Ces trois biomes se répètent avec des terrains générés et favorisent respectivement la glace, les prismes et le cuivre. Touche la base pour retrouver une ceinture visitée.
 
-Sauvegarde locale toutes les trois secondes et après construction. Les mondes sont procéduraux, seuls les changements sont conservés. Une partie reste liée au navigateur. Les machines s’arrêtent quand la page est masquée.
+## Stations
+
+Dans Bâtir, touche une case libre ou glisse dans les deux tiers supérieurs pour viser au-dessus du doigt. Pilote en bas de l’écran. Démonter restitue les matériaux et le contenu du module. Les minerais reposés se minent sur commande.
+
+Place une foreuse à trois cases ou moins d’un gisement. Relie-la par les côtés à un entrepôt et une raffinerie, directement ou via des panneaux. Toutes les trois secondes, la foreuse extrait un bloc naturel et la raffinerie convertit 2 cuivre et 1 glace en 1 alliage. Sans entrepôt, les fragments restent sur place. Touche une machine en mode Miner pour déposer des matières premières ou récupérer le stock. Les machines fonctionnent à 36 cases ou moins du vaisseau.
+
+Les piles, relais et bases rechargent le vaisseau. Base lance le retour automatique. À sec, le remorquage coûte un minerai si disponible.
+
+La partie reste dans ce navigateur. Les anciennes ceintures conservent leur géologie. Visite une nouvelle ceinture pour trouver les cavités cristallines. La simulation s’arrête dans les menus et en arrière-plan. Sauvegarde toutes les trois secondes et après construction, hors remorquage.

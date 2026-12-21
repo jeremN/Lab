@@ -1,8 +1,14 @@
 'use strict'
 const $=s=>document.querySelector(s), canvas=$('canvas'),c=canvas.getContext('2d'),dialog=$('dialog')
 const {hypot,cos,sin,atan2,round,floor,abs,PI}=Math, tau=2*PI
-const colors=['#ffc178','#6cf7ff','#db94ff'], ores=['Cuivre','Glace','Prisme']
+const colors=['#ffc178','#6cf7ff','#db94ff','#b8ff91'], ores=['Cuivre','Glace','Prisme','Alliage']
+const modulesList=['laser','tank','tractor','hangar','engine']
 const plans={
+ store:['Entrepôt',[3,1,0],'Stocke la production des foreuses reliées par panneaux'],
+ mill:['Raffinerie',[5,3,0],'Relie un entrepôt · 2 cuivre + 1 glace → 1 alliage'],
+ tractor:['Tracteur',[4,3,0,1],'Double le rayon de collecte à 10 cases'],
+ hangar:['Hangar',[4,1,1,2],'Deux drones récupèrent les fragments à 24 cases'],
+ engine:['Turbines',[5,2,1,3],'Vitesse maximale + 40 %'],
  panel:['Panneau',[1,0,0],'Prolonge une plateforme'],
  cell:['Pile',[3,1,0],'Recharge à proximité'],
  relay:['Relais',[6,3,0],'Recharge et étend le réseau'],
@@ -12,11 +18,12 @@ const plans={
  tank:['Batterie',[6,4,1],'Double l’autonomie'],
  gate:['Portail',[12,6,5],'Ouvre la ceinture suivante']
 }
-for(const [i,name] of ores.entries())plans['ore'+i]=['Bloc · '+name,ores.map((_,j)=>Number(j===i)),'Pose un bloc que tu peux miner à nouveau']
+for(const [i,name] of ores.slice(0,3).entries())plans['ore'+i]=['Bloc · '+name,ores.map((_,j)=>Number(j===i)),'Pose un bloc que tu peux miner à nouveau']
 const key='filon-v1'
-let g={seed:Math.random()*1e6|0,x:0,y:0,bag:[0,0,0],blocks:{'0,2':'base'},gone:{},power:100,stage:1}
-let saved=true
+let g={terrain:1,seed:Math.random()*1e6|0,x:0,y:0,bag:[0,0,0],blocks:{'0,2':'base'},gone:{},power:100,stage:1}
+let saved=true,chargeSites
 try{g=JSON.parse(localStorage.getItem(key))||g}catch{saved=false}
+initWorld()
 function save(){
 
  try{
@@ -27,7 +34,7 @@ function save(){
 let stale=false
 dialog.oncancel=e=>{if(stale)e.preventDefault()}
 onstorage=e=>{
- if(e.key!==key)return
+ if(e.key!==key||e.newValue===JSON.stringify(g))return
  stale=true
  if(dialog.open)dialog.close()
  menu('Session reprise ailleurs','<p>Une autre fenêtre a modifié la partie. Recharge pour reprendre la dernière sauvegarde.</p>',[['Recharger',()=>location.reload()]])
@@ -43,7 +50,8 @@ function rock(x,y){
  const i=round(x/16),j=round(y/16),a=x-16*i,b=y-16*j
  let d=i||j?hypot(a-4*hash(i,j)+2,b-4*hash(i,j,7)+2)-3-3*hash(i,j,97):Math.min(hypot(a+5,b+3)-3.5,hypot(a-6,b+1)-3,hypot(a-1,b+7)-2.4)
  let result=-1
- if(d<hash(x,y)*1.45-.7){
+ if(g.terrain)result=geology(i,j,a,b,x,y,d)
+ else if(d<hash(x,y)*1.45-.7){
   const r=hash(floor(x/2),floor(y/2),34)*.65+hash(x,y,9)*.35
   result=(i||j)&&r>.7?2:r>.48?1:0
  }
@@ -52,15 +60,16 @@ function rock(x,y){
 }
 function travel(stage){
  const worlds=g.worlds??={}
- worlds[g.stage]={blocks:g.blocks,gone:g.gone,seed:g.seed}
+ worlds[g.stage]={blocks:g.blocks,gone:g.gone,seed:g.seed,terrain:g.terrain||0,stock:g.stock,loot:g.loot,salvaged:g.salvaged}
  const dest=worlds[stage]||{blocks:{'0,2':'base'},gone:{},seed:g.seed+78931}
- Object.assign(g,dest,{stage,x:0,y:0,power:100})
+ Object.assign(g,{stock:{},loot:[],salvaged:{},terrain:worlds[stage]?0:1},dest,{stage,x:0,y:0,power:100})
  delete worlds[stage]
- cache.clear();particles=[];select();beam=null;save()
+ initWorld();for(const drone of g.drones)drone.x=drone.y=0
+ chargeSites=null;cache.clear();particles=[];select();beam=null;save()
 }
 function portals(unlocked){
  const options=Object.keys(g.worlds||{}).map(i=>['Revenir · ceinture '+i,()=>travel(+i)])
- if(unlocked&&!g.worlds?.[g.stage+1])options.push(['Explorer la ceinture '+(g.stage+1),()=>travel(g.stage+1)])
+ if(unlocked&&!g.worlds?.[g.stage+1])options.push(['Explorer '+biomes[1+(g.stage-1)%3].name+' · ceinture '+(g.stage+1),()=>travel(g.stage+1)])
  options.push(['Réseau local',network])
  menu('Navigation','<p>Chaque ceinture conserve ses galeries et ses constructions. Touche la base pour revenir dans une ceinture connue.</p>',options)
 }
@@ -90,14 +99,15 @@ function menu(title,html,options){
 function shop(craft){
  if(auto)return say('Retour en cours')
 
- const list=Object.keys(plans).filter(p=>['laser','tank'].includes(p)===craft&&!g[p])
- menu(craft?'Atelier de bord':'Construction','<p>'+ (craft?'Les améliorations restent acquises.':'Touche une case ou glisse dans les deux tiers supérieurs pour viser. Démonter restitue les matériaux.')+'</p>',list.map(p=>[
+ const list=craft?modulesList.filter(p=>!g[p]):Object.keys(plans).filter(p=>!modulesList.includes(p))
+ const installed=modulesList.filter(p=>g[p]).map(p=>plans[p][0])
+ menu(craft?'Atelier de bord':'Construction','<p>'+ (craft?'À bord · '+(installed.join(' · ')||'Foreuse standard')+'<br>Alliage vert disponible dans les épaves ou en raffinerie.':'Touche une case ou glisse dans les deux tiers supérieurs pour viser. Démonter restitue les matériaux.')+'</p>',list.map(p=>[
  '<span style="color:'+(afford(p)?'#88f5cb':'#cfbda5')+'">'+plans[p][0]+' · '+cost(p)+'</span><small>'+plans[p][2]+'</small>',()=>{
  if(!afford(p)){say('Il manque des matériaux');return}
  if(craft){pay(p);g[p]=true;say(plans[p][0]+' installé');save()}else select(p)
  }]).concat(craft?[]:[['Démonter',()=>select('remove')]]))
 }
-$('#info').onclick=()=>menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
+$('#info').onclick=()=>menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
 $('#build').onclick=()=>shop(false);$('#craft').onclick=()=>shop(true)
 $('#mine').onclick=()=>select();$('#home').onclick=()=>{if(auto&&near(0,2)>3)return;select();auto=true}
 function network(){
@@ -113,6 +123,8 @@ function tap(x,y){
  const k=x+','+y,p=g.blocks[k]
  if(near(x,y)>6)return say('Approche-toi de cette case')
  if(mode==='mine'){
+  if(['store','mill','drill'].includes(p))return station(k)
+  if(wreck(x,y)&&!p)return salvage(x,y)
   if(p==='relay')return network()
   if(p==='gate'||p==='base'&&Object.keys(g.worlds||{}).length)return portals(p==='gate')
   if(p==='base'&&Object.values(g.blocks).includes('relay'))return network()
@@ -120,14 +132,14 @@ function tap(x,y){
   target=rock(x,y)>=0?[x,y]:null;return
  }
  if(plan==='remove'){
-  if(p&&p!=='base'){pay(p,-1);delete g.blocks[k]}
+  if(p&&p!=='base'){emptyBin(k);pay(p,-1);delete g.blocks[k]}
  }else{
-  if(p||rock(x,y)>=0||near(x,y)<.85||x===0&&y===0)return say('Case occupée')
+  if(p||wreck(x,y)||rock(x,y)>=0||near(x,y)<.85||x===0&&y===0)return say('Case occupée')
   if(!afford(plan))return say('Réserves insuffisantes')
   pay(plan);g.blocks[k]=plan
   if(!afford(plan)||plan!=='panel'&&!plan.startsWith('ore'))select()
  }
- save()
+ chargeSites=null;save()
 }
 canvas.onpointerdown=e=>{
  if(drag||auto||stale)return
@@ -135,14 +147,14 @@ canvas.onpointerdown=e=>{
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
 }
 canvas.onpointermove=e=>{if(drag?.id===e.pointerId){
- if(mode==='build'&&drag.y<h*.72){drag.preview=[round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y-2)];return}
+ if(mode==='build'&&drag.y<h*.72&&hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.preview=[round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y-2)];return}
  drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;if(hypot(drag.dx,drag.dy)>8)drag.moved=true
 }}
 canvas.onpointerup=e=>{if(drag?.id===e.pointerId){
  if(drag.preview)tap(...drag.preview);else if(!drag.moved)tap(round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y));drag=null
 }}
 canvas.onpointercancel=()=>drag=null
-document.onvisibilitychange=()=>{drag=null;save()}
+document.onvisibilitychange=()=>{drag=null;if(document.hidden)save()}
 function closest(x,y,r,natural=false){
  let hit
  for(let i=floor(x-r);i<=x+r;i++)for(let j=floor(y-r);j<=y+r;j++){
@@ -151,9 +163,11 @@ function closest(x,y,r,natural=false){
  }
  return hit
 }
-function extract(x,y){
+function extract(x,y,bin){
  const type=rock(x,y);if(type<0)return
- delete g.blocks[x+','+y];g.gone[x+','+y]=1;g.bag[type]++
+ delete g.blocks[x+','+y];g.gone[x+','+y]=1
+ if(bin)bin[type]++
+ else scatter(x,y,type)
  for(let i=0;i<14;i++)particles.push({x,y,a:Math.random()*tau,l:1,color:colors[type]})
 }
 function step(dt){
@@ -161,7 +175,7 @@ function step(dt){
  if(moving){
   let dx=auto?-g.x:drag.dx,dy=auto?-g.y:drag.dy,d=hypot(dx,dy)
   angle=atan2(dy,dx)
-  const speed=auto?Math.min(d,dt*8):dt*Math.min(d/8,6)
+  const speed=auto?Math.min(d,dt*8):dt*Math.min(d/8,6)*(g.engine?1.4:1)
   if(auto&&d<.2){auto=false;g.x=g.y=0;save();return}
   const x=g.x+speed*cos(angle),y=g.y+speed*sin(angle)
   if(auto||!closest(x,g.y,.83))g.x=x
@@ -169,17 +183,13 @@ function step(dt){
  }
 
  const tick=floor(t/3)!==floor((t-dt)/3)
+ collect(dt)
+ if(tick)produce()
  let charge=false
- for(const k in g.blocks){
-  const p=g.blocks[k]
-  if(p!=='base'&&p!=='cell'&&p!=='relay'&&!(tick&&p==='drill'))continue
-  const [x,y]=k.split(',').map(Number)
-  if(['base','cell','relay'].includes(p)&&near(x,y)<(p==='relay'?6:3))charge=true
-  if(tick&&p==='drill'&&near(x,y)<36){
-   const v=closest(x,y,3,true)
-   if(v)extract(...v)
-  }
- }
+ if(tick||!chargeSites)chargeSites=Object.keys(g.blocks)
+  .filter(k=>['base','cell','relay'].includes(g.blocks[k]))
+  .map(k=>[...k.split(',').map(Number),g.blocks[k]==='relay'?6:3])
+ charge=chargeSites.some(([x,y,r])=>near(x,y)<r)
  if(target&&rock(...target)<0)target=null
  let hit=mode==='mine'&&!auto&&(target||closest(g.x,g.y,moving?2:4.7,true))
  if(hit){
@@ -239,6 +249,7 @@ function asteroid(type,n){
 }
 function ship(){
  c.save();c.rotate(angle+PI/2);c.scale(1.05,1.05)
+ equipment()
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
   const l=drag?.moved||auto?1.8+Math.random()*.55:.85
@@ -256,42 +267,49 @@ function ship(){
  poly('#11425a',0,-.68,.125,-.33,0,-.17,-.125,-.33)
  line(-.13,.14,.13,.14,'#ed662f',.1);glow(0,-.78,.6,'#12faffad');c.restore()
 }
-const glyph={base:'⌂',panel:'+',cell:'ϟ',relay:'◎',drill:'✣',lamp:'✦',gate:'◈'}
+const glyph={store:'▤',mill:'♨',base:'⌂',panel:'+',cell:'ϟ',relay:'◎',drill:'✣',lamp:'✦',gate:'◈'}
 function draw(dt){
  c.fillStyle='#040810';c.fillRect(0,0,w,h)
- glow(w*.2,h*.45,w*.72,'#0c496355');glow(w*.85,h*.72,w*.48,'#69295f38')
+ sky()
  for(let i=0;i<240;i++){
   const x=hash(i,8)*w-g.x*u*.14,y=hash(i,3)*h-g.y*u*.14
   c.fillStyle=i%8?'#7aa8be77':'#daecff';c.fillRect((x%w+w)%w,(y%h+h)%h,i%8?1:1.6,1.35)
  }
  c.save();c.translate(w/2,h/2);c.scale(u,u)
  const X=w/(2*u)+1,Y=h/(2*u)+1
+ shadows(X,Y)
  for(let x=floor(g.x-X);x<=g.x+X;x++)for(let y=floor(g.y-Y);y<=g.y+Y;y++){
   const a=x-g.x,b=y-g.y,k=x+','+y,p=g.blocks[k],r=rock(x,y)
   if(r>=0){
    const n=floor(hash(x,y,83)*12),idx=r*12+n
    c.drawImage(sprites[idx]??=asteroid(r,n),a-.55,b-.55,1.1,1.1)
-   if(hash(x,y)>.55)glow(a,b,1.1,colors[r]+'38')
+   lighting(a,b,r,x,y)
   }else if(p){
+   chassis(a,b,k,p)
    const col=p==='gate'?'#dca3ff':'#8affec'
    if(p!=='panel')glow(a,b,p==='lamp'?4:2,col+'50')
    c.fillStyle='#1f4052';c.fillRect(a-.47,b-.47,.94,.94);c.strokeStyle=col;c.lineWidth=.035;c.strokeRect(a-.42,b-.42,.84,.84)
    c.fillStyle=col;c.font='bold .67px sans-serif';c.textAlign='center';c.fillText(glyph[p],a,b+.23)
   }
-  if(mode==='build'&&near(x,y)<=6&&(plan==='remove'?p:r<0&&!p&&near(x,y)>.85&&(x!==0||y!==0))){
+  else if(wreck(x,y))derelict(a,b)
+  if(mode==='build'&&!wreck(x,y)&&near(x,y)<=6&&(plan==='remove'?p:r<0&&!p&&near(x,y)>.85&&(x!==0||y!==0))){
    c.strokeStyle='#77ffe577';c.lineWidth=.025;c.strokeRect(a-.47,b-.47,.94,.94)
   }
  }
  if(beam){
   const [x,y]=beam,a=x-g.x,b=y-g.y
+  if(g.laser)for(const side of [-1,1])line(-side*sin(angle)*.76,side*cos(angle)*.76,a,b,'#ff9944',.055)
   line(0,0,a,b,'#1ad9ff66',.18);line(0,0,a,b,'#cfffff',.043)
   glow(a,b,1.25,'#4defffbd');circle(a,b,.12+Math.random()*.09,'#fff')
   c.beginPath();c.arc(a,b,.56,-PI/2,tau*work-PI/2);c.strokeStyle='#fff';c.lineWidth=.065;c.stroke()
  }
  particles=particles.filter(p=>{
-  p.l-=dt*1.6;const d=1-p.l,x=(p.x-g.x+cos(p.a)*d*4)*p.l,y=(p.y-g.y+sin(p.a)*d*4)*p.l
+  p.l-=dt*1.6;const d=1-p.l,x=p.x-g.x+cos(p.a)*d*1.6,y=p.y-g.y+sin(p.a)*d*1.6
   circle(x,y,.066,p.color);return p.l>0
  })
+ if(!g.discovered&&near(8,-8)>5){
+  c.save();c.rotate(atan2(-8-g.y,8-g.x));poly('#ff9b43',3.6,0,3.2,.18,3.28,0,3.2,-.18);c.restore()
+ }
  if(near(0,2)>5){
   c.save();c.rotate(atan2(2-g.y,-g.x));poly('#7bffe1',3,0,2.6,.18,2.68,0,2.6,-.18);c.restore()
  }
@@ -299,7 +317,7 @@ function draw(dt){
  if(drag?.preview){
   c.strokeStyle='#fff';c.lineWidth=.09;c.strokeRect(drag.preview[0]-g.x-.5,drag.preview[1]-g.y-.5,1,1)
  }
- ship();c.restore()
+ cargo();ship();c.restore()
  if(drag?.moved){
   const d=Math.max(1,hypot(drag.dx,drag.dy)/42)
   circle(drag.x,drag.y,43,'#a5eaff77',1.5);circle(drag.x+drag.dx/d,drag.y+drag.dy/d,17,'#a5eaff77')
@@ -307,10 +325,15 @@ function draw(dt){
 }
 function hud(){
  const blocks=Object.values(g.blocks)
+ const objective=blocks.includes('gate')?'Touche le portail':
+  !blocks.includes('relay')?'Relais · '+cost('relay'):
+  !g.discovered?'Épave ↗ · case 8, −8':
+  !blocks.includes('store')?'Entrepôt · '+cost('store'):
+  !blocks.includes('mill')?'Raffinerie · '+cost('mill'):'Portail · '+cost('gate')
  $('#bag').innerHTML=g.bag.map((n,i)=>'<span style="color:'+colors[i]+'">◆'+n+'</span>').join('')
  $('progress').value=g.power
- $('#goal').textContent='Ceinture '+g.stage+'   /   '+(blocks.includes('gate')?'Touche le portail':blocks.includes('relay')?'Portail · '+cost('gate'):'Relais · '+cost('relay'))
- $('#tip').textContent=t<until?notice:auto?'Retour à la base':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'Base à '+round(near(0,2))+' blocs'
+ $('#goal').textContent=planet().name+' '+g.stage+'   /   '+objective
+ $('#tip').textContent=t<until?notice:auto?'Retour à la base':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
 }
 let last=0
 function frame(now){

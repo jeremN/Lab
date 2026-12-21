@@ -1,0 +1,111 @@
+let globe,globeSeed
+function sky(){
+ const {color,hue}=planet()
+ glow(w*.2,h*.45,w*.72,'#0c496355')
+ const R=Math.min(w*.37,h*.23),x=w*.88-g.x*u*.025,y=h*.23-g.y*u*.025
+ glow(x,y,R*1.65,color+'49')
+ if(!globe||globeSeed!==g.seed){
+  globeSeed=g.seed
+  globe=document.createElement('canvas');globe.width=globe.height=512
+  const p=globe.getContext('2d')
+  p.translate(256,256);p.beginPath();p.arc(0,0,254,0,tau);p.clip();p.rotate(-.43)
+  p.fillStyle='hsl('+hue+',65%,34%)';p.fillRect(-256,-256,512,512)
+  for(let i=0;i<3200;i++){
+   const a=hash(i,6)*512-256,b=hash(i,7)*512-256
+   p.fillStyle=hash(i,12)>.45?'#f8eaca22':'#160d272a'
+   p.beginPath();p.ellipse(a,b+sin(a*.027+b*.036)*14,hash(i,36)*48,hash(i,13)*6,0,0,tau);p.fill()
+  }
+  const shade=p.createRadialGradient(98,81,120,98,81,376)
+  shade.addColorStop(0,'#030810');shade.addColorStop(.76,'#050918e8');shade.addColorStop(.97,'#130d2855');shade.addColorStop(1,'#ffefeabb')
+  p.fillStyle=shade;p.fillRect(-380,-380,760,760)
+  p.strokeStyle=color+'88';p.lineWidth=4
+  p.beginPath();p.arc(0,0,254,0,tau);p.stroke()
+ }
+ c.drawImage(globe,x-R,y-R,2*R,2*R)
+}
+function shadows(X,Y){
+ glow(0,0,7,'#2cbad837')
+ glow(-cos(angle),-sin(angle),drag?.moved?5:3,'#ff691951')
+ c.beginPath()
+ for(let x=floor(g.x-X);x<=g.x+X;x++)for(let y=floor(g.y-Y);y<=g.y+Y;y++){
+  const a=x-g.x,b=y-g.y,d=hypot(a,b)
+  if(d>8||d<.5||rock(x,y)<0)continue
+  const dx=a/d,dy=b/d,l=1+4/d
+  if(rock(round(x-dx),round(y-dy))>=0)continue
+  c.moveTo(a-.54*dy,b+.54*dx);c.lineTo(a+.54*dy,b-.54*dx)
+  c.lineTo((a+.54*dy)*l,(b-.54*dx)*l);c.lineTo((a-.54*dy)*l,(b+.54*dx)*l);c.closePath()
+ }
+ const shade=c.createRadialGradient(0,0,1,0,0,10)
+ shade.addColorStop(0,'#00020af0');shade.addColorStop(1,'#01030a00')
+ c.fillStyle=shade;c.fill()
+}
+function lighting(a,b,r,x,y){
+ const d=hypot(a,b)
+ if(d>5){circle(a,b,.54,'#02081866');return}
+ if(d<.1)return
+ const dx=a/d,dy=b/d
+ if(rock(round(x-dx),round(y-dy))>=0)return
+ const col=dx*cos(angle)+dy*sin(angle)<-.45?'#ff8b38':'#7cfaff'
+ glow(a-.45*dx,b-.45*dy,1.35,col+(d<3?'70':'38'))
+ line(a-.4*dx-.28*dy,b-.4*dy+.28*dx,a-.45*dx+.26*dy,b-.45*dy-.26*dx,colors[r],.048)
+}
+function chassis(a,b,k,p){
+ c.save();c.translate(a,b)
+ const [x,y]=k.split(',').map(Number)
+ for(const [i,j] of [[1,0],[0,1]]){
+  const next=g.blocks[[x+i,y+j]]
+  if(next&&!next.startsWith('ore')){
+   line(0,0,i,j,'#647586',.53);line(0,0,i,j,'#ff963f',.09)
+  }
+ }
+ if(p==='base'||p==='gate'){
+  for(const s of [-1,1]){
+   line(0,0,s,0,'#596a82',.25)
+   for(let i=-1;i<=1;i++){
+    line(.65*s,i*.37,1.35*s,i*.37,'#182539',.34)
+    line(.67*s,i*.37,1.31*s,i*.37,'#42668a',.26)
+    line(.74*s,i*.37,1.2*s,i*.37,'#76bddd',.035)
+   }
+  }
+  circle(0,0,.7,'#192a3a');circle(0,0,.62,'#fe9039',.09)
+ }
+ c.restore()
+}
+function derelict(a,b){
+ c.save();c.translate(a,b);c.rotate(-.6)
+ glow(0,0,2.4,'#ff632b50')
+ poly('#465466',-1,-.4,.48,-.4,.82,-.1,.23,.03,.5,.37,-1,.37)
+ line(-.83,-.27,.45,-.27,'#f96d30',.14)
+ for(let i=0;i<4;i++)line(-.86+i*.23,0,-.86+i*.23,.47,'#152131',.11)
+ poly('#a95b37',.91,-.25,1.4,.08,.77,.34)
+ circle(0,0,1.52+.08*sin(t*3),'#ffb068aa',.04)
+ c.restore()
+}
+function cargo(){
+ for(const f of g.loot){
+  const x=f.x-g.x,y=f.y-g.y,col=colors[f.type]
+  if(abs(x)>w/u||abs(y)>h/u)continue
+  if(f.pulled)line(0,0,x,y,col+'66',.03)
+  glow(x,y,.58,col+'88');poly(col,x-.17,y,x,y-.22,x+.18,y,x,y+.17)
+ }
+ for(const d of g.drones){
+  const x=d.x-g.x,y=d.y-g.y
+  glow(x,y,.64,'#64fffdaa');circle(x,y,.26,'#112334');line(x-.24,y,x+.24,y,'#cedee7',.18)
+  circle(x,y,.12,colors[d.load]||'#ff9249')
+ }
+}
+function equipment(){
+ if(drag?.moved||auto)for(let i=0;i<42;i++){
+  const f=(t*1.9+hash(i,51))%1
+  circle((i%2?1:-1)*.41+(hash(i,28)-.5)*f*1.4,.6+f*4,.044*(1-f),'#ffc36d')
+ }
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  if(g.tank)line(.2,.3,.2,.7,'#9babb4',.21)
+  if(g.hangar){line(.48,.22,1,.26,'#48566a',.35);line(.94,.04,.94,.46,'#ffa14d',.13)}
+  if(g.tractor)circle(.64,-.16,.19,'#54fcff',.065)
+  if(g.laser){line(.74,.22,.74,-.59,'#8294a4',.13);circle(.74,-.59,.08,'#ff8b30')}
+  if(g.engine){line(.67,.28,.67,.67,'#ff8028',.22);glow(.67,.7,.5,'#ffbb51ce')}
+  c.restore()
+ }
+}

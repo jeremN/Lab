@@ -16,7 +16,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Filon 0.1](labs/filon/) · Creuse les astéroïdes au doigt, construis tes relais et retrouve tes galeries à travers les portails. [Commandes](labs/filon/README.md)
+[Filon 1.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
 [Sillage 18.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
 
