@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flotte · Sillage</title>
+<link rel="icon" href="../../lab.svg">
+<link rel="stylesheet" href="flotte.css">
+<header><a href="index.html" aria-label="Retour à Sillage">←</a><h1>Sillage <span>/ Flotte</span></h1><button id="compare" aria-pressed="false">Comparer</button></header>
+<main>
+<nav id="list" aria-label="Modèles"></nav>
+<section id="stage">
+<canvas aria-label="Inspection 3D. Glisse pour tourner, pince pour zoomer." tabindex="0"></canvas>
+<div id="labels"></div>
+<div id="tools"><button id="minus" aria-label="Dézoomer">−</button><button id="reset">Recentrer</button><button id="plus" aria-label="Zoomer">+</button></div>
+<output></output>
+</section>
+<aside><div id="sheets"></div><a href="dominion.html">Ouvrir Dominion</a></aside>
+</main>
+<script src="../estran/three.min.js"></script>
+<script type="module" src="flotte.js"></script>
+</html>

@@ -1,3 +1,7 @@
+# Sillage 20.1 · [Flotte 3D](flotte.html)
+
+Rotation au doigt ou aux flèches, zoom à deux doigts ou à la molette. Comparer synchronise les angles et adapte le cadrage à chaque coque. Longueurs fictives. Isthme et Vesper sont des prototypes en inspection uniquement, avec des caractéristiques indicatives. Écarlate et Salve sont jouables dans Dominion.
+
 # Sillage 20.0 · Prises de guerre
 
 Dans [Dominion](dominion.html), approche à 38 m d’un ennemi à mi-coque ou en panne et maintiens **Prise** pendant deux secondes. L’équipage capturé rejoint les alliés. Une victoire finance l’arsenal du hangar. Les blindages et radiateurs achetés persistent entre les missions. Les deux coques Écarlate et Salve sont exportées par le script Blender du dossier models/sillage.

@@ -34,7 +34,10 @@ h1 span, a:hover, a:focus-visible { color: #c3fb86 }
 #localPhotos article button{font-size:12px;float:right;padding:4px 10px}
 @media(max-width:410px){#openPhotos{margin-right:8px;padding:6px 9px}header div{gap:6px;font-size:16px}header a{font-size:13px}}
 
-.havres-card{position:relative}
-.sea-world{display:block}
-.sea-fight{position:absolute;top:12px;left:12px;padding:12px 14px;border:1px solid #ffc96a;border-radius:12px;background:#102633f5;color:#ffdd91;font-size:14px;font-weight:650}
+.havres-card,.fleet-card{position:relative}
+.sea-world,.fleet-world{display:block}
+.sea-fight,.fleet-view{position:absolute;top:12px;left:12px;padding:12px 14px;border:1px solid #ffc96a;border-radius:12px;background:#102633f5;color:#ffdd91;font-size:14px;font-weight:650}
 .sea-fight:hover,.sea-fight:focus-visible{background:#ffdf92;color:#102633}
+
+.fleet-view{border-color:#85dfff;color:#acebff}
+.fleet-view:hover,.fleet-view:focus-visible{background:#acebff;color:#102633}
