@@ -11,15 +11,24 @@ let yaw,pitch,zoom,renderer
 const camera=new T.PerspectiveCamera(36,1,.05,160)
 camera.up.set(0,0,1)
 const scene=new T.Scene()
-scene.add(new T.HemisphereLight(0xfff4ec,0x899bd5,1.05))
-for(const [x,y,z,c,p] of [[-5,4,8,0xffe6c6,3],[6,-4,2,0x96d5ff,2],[-2,-7,-3,0xff9070,1.4]]){
+scene.add(new T.HemisphereLight(0xfff4ec,0x899bd5,1.36))
+for(const [x,y,z,c,p] of [[-5,4,8,0xffe6c6,3],[6,-4,2,0x96d5ff,2],[-2,-7,-3,0xff9070,1.85]]){
  const light=new T.DirectionalLight(c,p)
  light.position.set(x,y,z);scene.add(light)
+ if(x===-5){
+  light.castShadow=true
+  light.position.multiplyScalar(2)
+  Object.assign(light.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:42})
+  light.shadow.camera.updateProjectionMatrix()
+  light.shadow.mapSize.setScalar(innerWidth<700?768:1536)
+  light.shadow.normalBias=.019;light.shadow.bias=-.00015
+ }
 }
 const stars=new T.BufferGeometry(),dots=[]
 for(let i=0;i<3800;i++)dots.push(...new T.Vector3().randomDirection().multiplyScalar(110).toArray())
 stars.setAttribute('position',new T.Float32BufferAttribute(dots,3))
-scene.add(new T.Points(stars,new T.PointsMaterial({color:0xbacdee,size:.18})))
+const starField=new T.Points(stars,new T.PointsMaterial({color:0xbacdee,size:.18}))
+scene.add(starField)
 const cache=new Map()
 async function model(i){
  const response=await fetch(ships[i][0]+'.json')
@@ -31,7 +40,7 @@ async function model(i){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(v,3))
   g.setIndex(f);g.computeVertexNormals()
-  const mesh=new T.Mesh(g,palette[m]);mesh.name=tag;root.add(mesh)
+  const mesh=new T.Mesh(g,palette[m]);mesh.castShadow=mesh.receiveShadow=true;mesh.name=tag;root.add(mesh)
  }
  const bounds=new T.Box3().setFromObject(root)
  root.position.copy(bounds.getCenter(new T.Vector3())).negate()
@@ -42,12 +51,13 @@ let roots=[]
 function draw(){
  if(!renderer)return
  const w=canvas.clientWidth,h=canvas.clientHeight
- renderer.setSize(w,h,false)
+ const size=renderer.getSize(new T.Vector2())
+ if(size.x!==w||size.y!==h)renderer.setSize(w,h,false)
  renderer.setScissorTest(false);renderer.clear()
  renderer.setScissorTest(true)
  const vertical=dual&&w<h*1.22
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
-  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
+ camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
  camera.aspect=width/height;camera.updateProjectionMatrix()
  roots.forEach((root,i)=>{
   const x=vertical?0:i*width,y=vertical?(1-i)*height:0
@@ -96,7 +106,15 @@ ships.forEach((s,i)=>{
  $('#list').append(b)
 })
 $('#compare').onclick=()=>{dual=!dual;show()}
-function reset(){yaw=.72;pitch=.47;zoom=1;draw()}
+const neutral=new T.MeshStandardMaterial({color:0xb6b9bf,roughness:.72,flatShading:true,side:T.DoubleSide})
+$('#clay').onclick=()=>{
+ scene.overrideMaterial=scene.overrideMaterial?null:neutral
+ $('#clay').setAttribute('aria-pressed',!!scene.overrideMaterial)
+ starField.visible=!scene.overrideMaterial
+ scene.background=scene.overrideMaterial?new T.Color(0x263344):null
+ draw()
+}
+function reset(){yaw=.63;pitch=.46;zoom=1;draw()}
 function scale(f){zoom=Math.max(.56,Math.min(3.2,zoom*f));draw()}
 function rotate(x,y){yaw-=x*.01;pitch=Math.max(-1.54,Math.min(1.54,pitch+y*.01));draw()}
 $('#reset').onclick=reset
@@ -124,6 +142,7 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>touches
 try{
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  renderer.setPixelRatio(Math.min(1.75,devicePixelRatio))
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.setClearColor(0,0);renderer.autoClear=false
 }catch{}
 reset();show()

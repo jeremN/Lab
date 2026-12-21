@@ -23,6 +23,9 @@ with sync_playwright() as pw:
  ready()
  p.wait_for_timeout(350)
  p.screenshot(path='/tmp/isthme.png')
+ p.tap("#clay")
+ assert p.locator("#clay").get_attribute("aria-pressed")=="true"
+ p.tap("#clay")
  p.tap('#compare');ready()
  p.screenshot(path='/tmp/dual.png')
  p.set_viewport_size(dict(width=390,height=844))
@@ -40,6 +43,9 @@ with sync_playwright() as pw:
  p.select_option('select','2');ready()
  p.locator('nav button').last.tap();ready()
  assert p.locator('#labels').inner_text().lower().split()==['salve','écarlate']
+ p.tap("#clay")
+ assert p.locator("#clay").get_attribute("aria-pressed")=="true"
+ p.tap("#clay")
  p.tap('#compare');p.locator('nav button').nth(1).tap();ready()
  p.screenshot(path='/tmp/vesper.png',full_page=True)
  assert not errors,errors

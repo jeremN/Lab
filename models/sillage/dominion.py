@@ -13,7 +13,7 @@ for name in ['isthme','vesper','ecarlate','salve']:
   faces=[list(reversed(range(n))),list(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
   m=bpy.data.meshes.new(tag);m.from_pydata(v,[],faces);m.update()
   obj=bpy.data.objects.new(tag,m);bpy.context.collection.objects.link(obj)
-  mod=obj.modifiers.new('Chanfrein','BEVEL');mod.width=min(h*.24,b);mod.segments=2
+  mod=obj.modifiers.new('Chanfrein','BEVEL');mod.width=min(h*.24,b);mod.segments=1 if name=="isthme" and h<.12 else 2
   groups.setdefault((tag,mat),[]).append(obj)
  def bar(tag,m,x,y,z,w,l,h):
   plate(tag,m,[(x+w*i*.5,y+l*j*.5) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]],z,h)
@@ -50,97 +50,197 @@ for name in ['isthme','vesper','ecarlate','salve']:
   obj=bpy.data.objects.new(tag,mesh);bpy.context.collection.objects.link(obj)
   mod=obj.modifiers.new('Biseau','BEVEL');mod.width=bevel;mod.segments=2
   groups.setdefault((tag,mat),[]).append(obj)
+ def skin(tag,sections,materials,bevel=.012,closed=False):
+  # Stitch matching contour loops. Preserve the returns inside lips and cavities.
+  n=len(sections[0])
+  verts=[v for loop in sections for v in loop]
+  faces=[];colors=[]
+  for j in range(len(sections) if closed else len(sections)-1):
+   for k in range(n):
+    a=j*n+k;b=j*n+(k+1)%n
+    faces.append((a,(a+n)%len(verts),(b+n)%len(verts),b))
+    colors.append(materials(j,k))
+  if not closed:
+   faces.extend([tuple(range(n)),tuple(range(len(verts)-1,len(verts)-n-1,-1))])
+   colors.extend([0,0])
+  mesh=bpy.data.meshes.new(tag);mesh.from_pydata(verts,[],faces)
+  for face,mat in zip(mesh.polygons,colors):face.material_index=mat
+  import bmesh
+  bm=bmesh.new();bm.from_mesh(mesh)
+  bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+  bm.to_mesh(mesh);bm.free();mesh.update()
+  obj=bpy.data.objects.new(tag,mesh);bpy.context.collection.objects.link(obj)
+  if bevel:
+   mod=obj.modifiers.new('Congés','BEVEL');mod.width=bevel;mod.segments=2
+   mod.limit_method='ANGLE';mod.angle_limit=.38;mod.harden_normals=True
+  groups.setdefault((tag,-1),[]).append(obj)
  if name=='isthme':
-  # A wide overhanging flight deck around a recessed double hangar.
-  frames=[(-5.3,1.42),(-4.4,2.38),(-1.6,2.49),(1.6,2.08),(4.9,1.32),(6.1,.81),(6.45,.42)]
-  shell('keel',0,[(y,0,-.16,w*.81,.61) for y,w in frames])
-  shell('belly',5,[(y,0,-.67,w*.64,.22) for y,w in frames])
+  # Continuous double chine. Forward launch jaws extend beyond the flight lane.
+  frames=[(-5.72,1.94,.83),(-5.29,2.38,1),(-4.42,2.64,1.07),
+          (-3.81,2.64,1.07),(-3.52,2.42,1),(-2.31,2.42,1),
+          (-2.03,2.72,1),(-1.7,2.76,1),(.12,2.57,.96),
+          (.46,2.18,.92),(1.04,2.1,.9),(1.36,2.17,.9),
+          (2.92,1.87,.82),(3.25,1.67,.76),(5.86,1.1,.58),(6.37,.91,.49)]
   for s in (-1,1):
-   for j,((a,u),(b,v)) in enumerate(zip(frames,frames[1:])):
-    def rail(t,scale,z,w,h):
-     r=u+t*(v-u)
-     return a+t*(b-a),s*r*scale,z,r*w,h
-    for z in (-.43,.41):
-     shell('armour',4,[rail(t,.56,z,.46,.165) for t in (.006,.994)])
-    shell('channel',0,[rail(t,.80,0,.088,.36) for t in (0,1)])
-    for z in (-.16,.145):
-     shell('pipe',5,[rail(t,.89,z,.034,.027) for t in (0,1)],.006)
-    count=int((b-a)*4)+1
-    for k in range(count):
-     t=k/count
-     shell('frame',5 if k%4 else 2,[rail(f,.904,0,.046,.33) for f in (t,t+.21/count)],.006)
-     if k%3:
-      shell('bay',3,[rail(f,.89,.06,.025,.026) for f in (t+.32/count,t+.86/count)],.004)
-    for k in range(3):
-     shell('deck',1 if j==2 and k==0 else 4,[rail(t,.57,.566,.37,.051) for t in ((k+.014)/3,(k+.986)/3)],.012)
-    shell('stripe',2,[rail(t,.79,.622,.014,.008) for t in (.01,.99)],.003)
+   def hull(y,r,h):
+    # A recessed hangar cut into the beam with a sloping sill, duct and keel.
+    profile=[(.41,.6),(.56,.68),(.62,.71),(.68,.65),(.84,.65),
+             (.91,.79),(r-.4,.79),(r-.34,.745),(r-.31,.745),(r-.24,.79),
+             (r,.48),(r,.32),(r-.12,.27),(r-.2,.32),(.62*r+.08,.32),
+             (.62*r,.26),(.62*r,-.23),(r-.25,-.28),(r-.14,-.2),
+             (r-.09,-.21),(r-.09,-.37),(r-.45,-.76),(r*.54,-.84),
+             (.61,-.95),(.41,-.67)]
+    # Narrow nose frames merge their inboard channels into a single chamfer.
+    if r<1.6:
+     p=hull(y,1.67,h)
+     return [(s*(.41+(abs(x)-.41)*(r-.41)/1.26),y,z) for x,y,z in p]
+    return [(s*x,y,z*h) for x,z in profile]
+   def colour(j,k):
+    if k in (1,7,13,14,15,16,19,22,24):return 0
+    if k in (2,12,17):return 2
+    if k in (3,6,8,11,21):return 5
+    return 1 if j in (2,6,9,12) else 4
+   skin('citadel',[hull(*f) for f in frames],colour,.016)
+   for j,((a,u,h),(b,v,g)) in enumerate(zip(frames,frames[1:])):
+    def station(t):
+     return a+t*(b-a),u+t*(v-u),h+t*(g-h)
+    if j in (5,8,11,13):
+     # Angled armour facets break the shoulder, and wrap the deck edges.
+     skin('pauldron',[[ (s*(r+dx),y,z*hh) for dx,z in
+       [(-.72,.77),(-.56,.87),(-.19,.87),(.052,.51),(.04,.37),(-.18,.35)]]
+       for y,r,hh in [station(.03),station(.19),station(.94)]],
+       lambda a,k:5 if k==0 or a==0 else 4)
+    if j in (1,4,7,11,13):
+     y,r,hh=station(.46)
+     # Transverse portal frames, with working depth behind each opening.
+     for t in (.08,.92):
+      yy,rr,ht=station(t)
+      shell('bulkhead',5,[(yy+d,s*rr*.784,0,rr*.162,.34*ht) for d in (-.04,.04)],.008)
+     for z in (-.19,.235):
+      shell('guides',3,[(yy,s*(rr*.67+.04),z*ht,.025,.018) for yy,rr,ht in [station(.12),station(.88)]],0)
+     for k in range(5):
+      yy,rr,ht=station(.19+.15*k)
+      bar('rib',5,s*rr*.695,yy,.02,.092,.046,.53*ht)
+    if j in (1,4,7,11):
+     for t in (.23,.66):
+      y,r,hh=station(t)
+      bar('vent',0,s*(r-.69),y,.79*hh,.32,.27,.038)
+      for k in range(4):bar('vent',5,s*(r-.69),y-.09+k*.06,.79*hh+.026,.27,.027,.039)
+   # Flared thrust chambers with an internal throat and three retaining rings.
    for i in range(3):
-    x=s*(.25+i*.49)
-    shell('engine',0,[(-5.62,x,0,.225,.33),(-5.21,x,0,.273,.41)])
-    bar('engine',3,x,-5.627,0,.36,.025,.43)
-   for y in (-3.81,-2.61,1.3,2.65):
-    x=s*(1.63 if y<0 else 1.15)
-    column('turret',0,x,y,.64,.31,.12)
-    column('turret',4,x,y,.76,.237,.19)
-    for d in (-.084,.084):bar('turret',5,x+d,y+.32,.79,.071,.62,.082)
-   for j in range(23):
-    bar('deck',3 if j%5==0 else 4,s*.37,-.7+j*.26,.635,.048,.161,.018)
-  shell('deck',0,[(-5.21,0,.55,.49,.079),(5.63,0,.55,.49,.079),(6.4,0,.55,.24,.079)])
-  # Offset the island to clear the flight lane, with a projecting control room.
-  for i in range(4):
-   z=.71+i*.27
-   w=[.69,.55,.44,.67][i]
-   for m,d,h in [(4,0,.151),(0,.146,.067),(3,.16,.031)]:
-    shell('bridge',m,[(-4.27+i*.21,-.91,z+d,w*.69,h),(-3.1,-.91,z+d,w+.012*m,h),(-1.08-i*.34,-.91,z+d,w*.63,h)])
+    x=s*(.38+i*.663)
+    rings=[(-5.46,.32),(-5.8,.34),(-5.85,.30),(-5.89,.31),(-5.96,.237),
+           (-6.14,.28),(-6.19,.323),(-6.28,.323),(-6.28,.27),(-6.17,.246),(-5.98,.17)]
+    skin('drive',[[(x+r*math.cos(t*.314159),y+.105*i,r*math.sin(t*.314159))
+                    for t in range(20)] for y,r in rings],
+         lambda j,k:[5,2,0,5,0,5,2,5,0,3][j],.005)
+   for y,x,z in [(-4.81,1.36,.836),(-3.91,1.37,.86),(1.78,1.12,.70),(2.78,1.05,.65)]:
+    x*=s
+    column('turret',0,x,y,z,.292,.11)
+    column('turret',2,x,y,z+.065,.235,.047)
+    shell('turret',4,[(y-.22,x,z+.17,.16,.09),(y-.11,x,z+.18,.245,.15),(y+.21,x,z+.14,.18,.091)])
+    for d in (-.084,.084):
+     bar('turret',0,x+d,y+.39,z+.17,.069,.62,.074)
+     bar('turret',5,x+d,y+.69,z+.17,.09,.13,.091)
+   for j in range(25):
+    bar('deck',3 if j%5==0 else 4,s*.37,-5.37+j*.39,.556,.036,.18,.018)
+   # Tapered ventral armour with an inset radiator.
+   shell('keel',0,[(-5.52,s*.58,-.58,.38,.32),(-3.67,s*.63,-.71,.56,.58),
+                   (.27,s*.51,-.71,.41,.42),(3.86,s*.46,-.47,.16,.22)])
+   for j in range(12):
+    bar('cooler',5,s*.66,-3.76+j*.21,-1.23+j*.009,.51,.084,.085)
+   # Recessed maintenance ports, cut from nested loops following the deck camber.
+   for j in (1,4,7,13):
+    a,u,h=frames[j];b,v,g=frames[j+1]
+    if s<0 and j==4:continue
+    for part in range(2 if j in (7,13) else 1):
+     f=.25+part*.5 if j in (7,13) else .5
+     span=.17 if j in (7,13) else .32
+     def hatch(scale,z):
+      loop=[]
+      for p,q in [(-1,-.82),(-.74,-1),(.48,-1),(1,-.53),(1,.82),(.77,1),(-.55,1),(-1,.58)]:
+       t=f+q*scale*span
+       r=u+t*(v-u)
+       x=1.29 if j!=13 else .767
+       w=.31 if j!=13 else .118
+       loop.append((s*(x+w*p*scale),a+t*(b-a),.79*(h+t*(g-h))+z))
+      return loop
+     skin('hatch',[hatch(1,-.037),hatch(.96,.042),hatch(.83,.063),hatch(.76,.064),
+                   hatch(.73,.022),hatch(.61,.022),hatch(.55,.049)],
+          lambda j,k:[5,4,5,0,0,2 if k==1 else 5][j],.004)
+   # Cantilevered service gantries mounted to the hangar ceiling.
+   for j in (4,7,11):
+    a,u,h=frames[j];b,v,g=frames[j+1]
+    def conduit(t,x,z,w,d):
+     return a+t*(b-a),s*(u+t*(v-u)+x),z,w,d
+    for z in (.141,.204,-.174):
+     shell('cable',2 if z==.141 else 5,[conduit(t,-.31,z,.031,.023) for t in (.05,.94)],.004)
+    for k in range(6):
+     t=.11+k*.145
+     y,x,_,_,_=conduit(t,-.285,0,0,0)
+     bar('clamp',0,x,y,.197,.082,.039,.159)
+     if k%2:bar('guide',3,x+s*.041,y,.159,.024,.083,.045)
+     shell('brace',5,[conduit(t,-.41,-.22,.058,.042),conduit(t+.068,-.41,.03,.046,.039),
+                       conduit(t+.068,-.41,.28,.046,.052)],.006)
+   for k in range(13):
+    y=-4.89+k*.66
+    bar('runway',2,s*.296,y,.551,.015,.51,.015)
+   for y in (-4.2,-1.2,2.4):
+    for k in range(5):bar('runway',4,s*(.062+k*.046),y,.551,.021,.252,.017)
+  shell('deck',0,[(-5.68,0,0,.49,.54),(3.9,0,0,.49,.54),(4.36,0,-.08,.46,.39)])
+  # Raked command island. A recessed band wraps the glazing below the brow.
+  def bridge(z,x,y,w,l):
+   return [(x+u*w,y+v*l,z) for u,v in [(-.72,-1),(.48,-1),(1,-.57),(.89,.64),
+           (.41,1),(-.78,.76),(-1,.52),(-1,-.7)]]
+  skin('bridge',[bridge(*f) for f in [
+   (.64,-1.03,-2.36,.74,1.52),(.97,-1.03,-2.51,.7,1.27),
+   (1.07,-1.09,-2.62,.49,.95),(1.39,-1.12,-2.79,.38,.76),
+   (1.51,-1.12,-2.84,.77,.94),(1.58,-1.12,-2.84,.76,.93),
+   (1.59,-1.12,-2.84,.65,.82),(1.71,-1.12,-2.84,.69,.86),
+   (1.73,-1.12,-2.84,.81,.97),(1.84,-1.12,-2.84,.74,.90),
+   (1.92,-1.12,-2.84,.42,.64)]],lambda j,k:[4,5,4,0,4,0,3 if k in (2,3,4,5) else 0,0,4,5][j])
   for i in range(-2,3):
-   column('mast',5,-.91+i*.17,-3.11,1.93,.038,.72 if i else 1.49)
-  for z in (2.12,2.31):bar('mast',0,-.91,-3.11,z,.64,.06,.066)
-  for j in range(11):
-   y=-4.85+j*.31
-   bar('deck',4,0,y,.639,.034,.18,.019)
-  for s in (-1,1):
-   for j in range(6):
-    y=-1.69+j*.52
-    x=s*(2.18-.064*j)
-    bar('vent',0,x,y,.625,.36,.44,.035)
-    for k in range(5):bar('vent',5,x,y-.16+.08*k,.65,.31,.033,.048)
-   for y in (3.4,4.19):
-    x=s*.86
-    bar('hatch',5,x,y,.628,.41,.69,.028)
-    bar('hatch',4,x,y,.65,.33,.59,.024)
-    for k in range(3):bar('hatch',0,x,y+.07*k,.666,.24,.036,.015)
-   for j in range(3):
-    bar('deck',4,s*(.14+j*.09),4.97,.639,.052,.59,.017)
-  for j in range(7):
-   bar('radar',5,-.91,-3.58+j*.087,1.79,.76,.045,.095)
-  for j in range(4):
-   column('sensor',0,-1.34+.31*j,-2.61,1.78,.071,.22)
-   column('sensor',3,-1.34+.31*j,-2.61,1.898,.047,.029)
+   column('mast',5,-1.12+i*.147,-3.11,2.1,.033,.65 if i else 1.53)
+  for z in (2.27,2.47):bar('mast',0,-1.12,-3.11,z,.64,.06,.066)
+  for j in range(5):bar('radar',5,-1.12,-2.84+j*.081,1.96,.5,.041,.09)
  elif name=='vesper':
-  # Curved blade pairs arch over an exposed luminous gravity chamber.
-  shell('seed',0,[(-4.7,0,.6,.05,.04),(-2.2,0,.16,1.02,.59),(-.74,0,0,1.21,.88),(1.4,0,0,.71,.42),(3.8,0,.08,.019,.016)])
+  # Twist asymmetric airfoil sections around swept splines. The leading edge
+  # folds inward to form a light well, with a much thinner trailing edge.
+  profile=[(-1,0),(-.78,.47),(-.38,.88),(-.26,.9),(-.21,.69),
+           (.03,.69),(.09,.99),(.28,.93),(.68,.42),(.98,.06),
+           (1,-.04),(.28,-.85),(-.3,-.74),(-.81,-.4)]
   for s in (-1,1):
-   for i in range(4):
-    def blade(t,w,h,d=0):
-     arc=math.sin(math.pi*t)
-     width=.009+(.51-.051*i)*arc**.74
-     x=.41+i*.24+arc*(.55+i*.43)+t*(.26+i*.29)
-     z=(.86-i*.59)*arc+(.47-i*.34)*(1-t)**3+.41*math.sin(5*t+i*.52)
-     return -4.7+i*.62+t*(11.2-i*.94),s*(x+d*width),z,width*w,width*h
-    shell('vein',3,[blade(t/28,.72,.34) for t in range(29)],.003)
-    for j in range(6):
-     lo=j/6;hi=(j+1)/6
-     shell('scale',1 if (i+j)%3 else 5,[blade(lo+t/6,1,.85) for t in (.03,.22,.46,.7,.96)],.012)
-     shell('ridge',2,[blade(lo+t/6,.39,1.02,.28) for t in (.16,.34,.61,.89)],.009)
-     shell('light',3,[blade(lo+t/6,.066,.132,.985) for t in (.27,.55,.81)],.004)
-    for t in (.24,.37,.51):
-     y,x,z,w,h=blade(t,1,1)
-     shell('barb',1,[(y-1.82,x+s*.91,z+.81,.009,.009),(y-.38,x+s*.32,z+.21,.16,.14),(y,x,z,.27,.25)])
-   for j in range(9):
-    y=-2.6+j*.37
-    shell('rib',5,[(y-.51,s*2.39,-.32,.04,.05),(y-.21,s*1.52,0,.15,.19),(y,s*.42,0,.23,.27)])
-  for i in range(7):
-   column('reactor',3 if i%2 else 2,0,0,.84+.05*i,.69-i*.084,.061)
+   for i in range(3):
+    def foil(t,scale=1):
+     arc=math.sin(t*math.pi)
+     u,v=[(-5.84,6.42),(-6.34,3.54),(-4.52,5.13)][i]
+     y=u+(v-u)*t
+     x=[.38+1.12*arc+.13*t,3.51-2.1*t+.35*math.sin(7*t),.24+2.18*arc][i]
+     z=[.44+.69*math.sin(t*5.2),1.54-1.6*arc,-1.37+.65*arc][i]
+     a=[.75,-.91,.54][i]*math.cos(5.2*t)+i*.26
+     w=.012+scale*[.72,.59,.56][i]*arc**.88
+     return [(s*(x+w*(p*math.cos(a)-q*.68*math.sin(a))),y,
+               z+w*(p*math.sin(a)+q*.68*math.cos(a))) for p,q in profile]
+    skin('carapace',[foil(j/52) for j in range(53)],
+         lambda j,k:3 if k==4 else 0 if k in (3,5,11) else 2 if k in (2,9) else 5 if k in (1,7,12) else 1,0)
+    for j in range(8):
+     # Oblique transverse armour seams taper toward the trailing edge.
+     loops=[]
+     for d,scale in [(-.009,1.003),(-.006,1.064),(.005,1.074),(.009,1.003)]:
+      loops.append([foil((j+1)/9+d+p*.037,scale)[k] for k,(p,q) in enumerate(profile)])
+     skin('clasp',loops,lambda n,k:3 if k==4 else 2 if n==1 else 0,0)
+   for j in range(8):
+    y=-3.81+j*.42
+    shell('rib',5,[(y-1.13,s*2.83,.56,.01,.01),(y-.38,s*1.52,.15,.23,.21),(y,s*.42,0,.24,.31)])
+  shell('heart',1,[(-5.74,0,0,.02,.02),(-3.45,0,0,.86,.6),(-1.3,0,0,1.01,.79),(-.48,0,0,.52,.45)])
+  # Segmented toroidal accelerator, visible through the opening between the jaws.
+  for i,(r,w) in enumerate([(1.28,.154),(1.02,.051),(.87,.026)]):
+   loops=[]
+   for j in range(96):
+    t=j*math.pi/48
+    loops.append([((r+w*math.cos(a))*math.cos(t),.67+(r+w*math.cos(a))*math.sin(t),
+                   .14+.23*math.sin(2*t)+w*math.sin(a)) for a in [k*math.pi/5 for k in range(10)]])
+   skin('iris',loops,lambda j,k:3 if i==1 or j%8==0 else 2 if k in (1,4,7) else 0,0,True)
  else:
   end=4.35 if corvette else 5.95
   shell('core',0,[(-3.42,0,0,1.58,.51),(-2.78,0,0,1.96,.79),(-.94,0,0,1.83,.76),
@@ -253,8 +353,23 @@ for name in ['isthme','vesper','ecarlate','salve']:
   vertices=[];indices=[]
   for obj in objs:
    m=obj.evaluated_get(graph).data;m.calc_loop_triangles()
+   if mat==-1:
+    # Compact each material's indexed triangle set independently.
+    for slot in sorted(set(f.material_index for f in m.loop_triangles)):
+     remap={}
+     ids=[remap.setdefault(v,len(remap)) for f in m.loop_triangles if f.material_index==slot for v in f.vertices]
+     data.append([tag,slot,[round(c,4) for v in remap for c in m.vertices[v].co],ids])
+    continue
    offset=len(vertices)//3
    vertices.extend(round(v,4) for p in m.vertices for v in p.co)
    indices.extend(i+offset for f in m.loop_triangles for i in f.vertices)
-  data.append([tag,mat,vertices,indices])
+  if indices:data.append([tag,mat,vertices,indices])
+ # The hangar viewer does not animate these parts. Batch by finish.
+ if name in ('vesper','isthme'):
+  batches={}
+  for tag,mat,vertices,indices in data:
+   _,_,verts,ids=batches.setdefault(mat,['hull',mat,[],[]])
+   offset=len(verts)//3
+   verts.extend(vertices);ids.extend(i+offset for i in indices)
+  data=list(batches.values())
  (out/(name+'.json')).write_text(json.dumps(data,separators=(',',':')))

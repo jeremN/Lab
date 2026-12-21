@@ -1,4 +1,6 @@
-# Sillage 20.1 · [Flotte 3D](flotte.html)
+# Sillage 20.2 · [Flotte 3D](flotte.html)
+
+Le bouton [Volume](volumes.webp) neutralise les matériaux pour inspecter les formes. Les deux prototypes utilisent des profils et des contours modélisés dans Blender.
 
 Rotation au doigt ou aux flèches, zoom à deux doigts ou à la molette. Comparer synchronise les angles et adapte le cadrage à chaque coque. Longueurs fictives. Isthme et Vesper sont des prototypes en inspection uniquement, avec des caractéristiques indicatives. Écarlate et Salve sont jouables dans Dominion.
 
