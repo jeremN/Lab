@@ -23,7 +23,7 @@ function command(kind){
  action=''
  if(kind==='all'){all();tell('Escadre sélectionnée · touche une destination')}
  else if(kind==='hold'){
-  for(const u of selected()){u.hold=true;delete u.to}
+  for(const u of selected()){u.hold=true;delete u.to;delete u.priority}
   tell('Position tenue · tir automatique')
  }else if(stats[kind].speed){
   const u=train(game,kind,0)
@@ -43,6 +43,12 @@ canvas.onclick=e=>{
   const problem=build(game,action,x,y)
   if(problem)return tell(problem)
   action='';return tell('Installation en service')
+ }
+ const enemy=game.units.find(u=>u.team&&dist(u,{x,y})<21)
+ if(enemy){
+  if(!selected().length)all()
+  for(const u of selected()){order(u,enemy.x,enemy.y);u.priority=enemy.id}
+  return tell('Cible prioritaire · feu concentré')
  }
  const unit=game.units.find(u=>!u.team&&stats[u.type].speed&&dist(u,{x,y})<21)
  if(unit){ids=[unit.id];return tell('Unité sélectionnée · touche la destination')}

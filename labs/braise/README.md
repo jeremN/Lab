@@ -1,3 +1,7 @@
+# Braise 0.2 · Feu concentré
+
+Touche un ennemi pour le désigner à la sélection. Tes troupes le poursuivent jusqu’à portée de tir. **Tenir** annule cette priorité.
+
 # Braise 0.1 · Les deux écluses
 
 Une escarmouche steampunk en temps réel contre l’ordinateur. La Compagnie turquoise et la Ligue rouge se disputent les ateliers d’une vallée coupée par deux écluses. Détruis la citadelle adverse avant la chute de la tienne.

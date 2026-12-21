@@ -1,3 +1,7 @@
+# Émergence 20.0 · Réseaux métropolitains
+
+Sur le globe, les migrations climatiques peuvent emprunter deux routes terrestres avec une correspondance en ville. La couche des déplacements distingue les trajets et les personnes. Deux villes réunissant 70 habitants, chacune équipée d’un métro ou d’un tramway alimenté, gagnent huit places de transport par liaison terrestre de niveau deux ou trois, avec une limite de 24 places par ville.
+
 # Émergence 17.0 · Parcelles
 
 Dans Science, débloque un ouvrage. Dans Bâtir, choisis une cité puis ouvre Parcelle pour désigner un emplacement disponible. Sans sélection, la périphérie reste privilégiée. Les chiffres indiquent l’âge en saisons. Passé 96 saisons, les bâtiments hors centre historique peuvent être rénovés pour un acier. La sécheresse et les pannes thermiques pénalisent les récoltes. Les tracés commerciaux terrestres comparent plusieurs passages et privilégient les faibles dénivelés, en particulier sur le rail.

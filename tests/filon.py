@@ -1,10 +1,18 @@
-"""Smoke test tactile. Servir le dépôt sur 127.0.0.1:8123."""
+"""Smoke test tactile. """
 from playwright.sync_api import sync_playwright
 from shutil import which
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+def local(r):
+    path=root/r.request.url.split('8123/')[1].split('?')[0]
+    if path.is_dir(): path=path/'index.html'
+    if path.is_file():r.fulfill(path=path)
+    else:r.fulfill(status=404)
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport=dict(width=390, height=812), has_touch=True, is_mobile=True)
+    page.route('http://127.0.0.1:8123/**',local)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8123/labs/filon/')
@@ -56,6 +64,16 @@ with sync_playwright() as pw:
     assert page.evaluate("g.mounts[0]==='hangar'")
     page.evaluate("travel(2);travel(1)")
     assert page.evaluate("!wreck(8,-8)&&g.hangar&&g.bag[3]===1")
+    page.tap('#craft')
+    page.get_by_text('Châssis libre',exact=False).first.tap()
+    page.locator('#chassis button').nth(7).tap()
+    assert page.evaluate('g.parts[7]==="plate"')
+    page.get_by_text('Reprendre',exact=True).tap()
+    page.evaluate('g.inertial=true;g.vx=1;g.vy=0;advanceShip(.1,false)')
+    assert page.evaluate('g.x>0')
+    page.tap('#mine')
+    page.evaluate('landing()')
+    assert page.evaluate('g.berthed==="0,2"')
     # Ancienne partie sans alliage ni terrain nouvelle génération.
     page.evaluate("""stale=true;localStorage.setItem(key,JSON.stringify({
       seed:74,x:0,y:0,power:90,stage:1,bag:[2,3,1],
@@ -72,6 +90,9 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     page.touchscreen.tap(193,409)
     page.wait_for_function("document.querySelector('#status').innerText.includes('9 PV')")
+    page.get_by_text('Arsenal',exact=True).tap()
+    assert page.locator('#parts button').count()==2
+    page.locator('#yard button').last.tap()
     page.get_by_text('Coupe',exact=True).tap()
     page.get_by_text('Salve',exact=True).tap()
     page.locator('#sectors button').first.tap()

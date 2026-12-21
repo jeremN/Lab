@@ -24,6 +24,8 @@ let g={terrain:1,seed:Math.random()*1e6|0,x:0,y:0,bag:[0,0,0],blocks:{'0,2':'bas
 let saved=true,chargeSites
 try{g=JSON.parse(localStorage.getItem(key))||g}catch{saved=false}
 initWorld()
+g.parts??={}
+g.vx=g.vy=0
 function save(){
 
  try{
@@ -59,6 +61,7 @@ function rock(x,y){
  cache.set(k,result);return result
 }
 function travel(stage){
+ g.berthed=null;g.vx=g.vy=0
  const worlds=g.worlds??={}
  worlds[g.stage]={blocks:g.blocks,gone:g.gone,seed:g.seed,terrain:g.terrain||0,stock:g.stock,loot:g.loot,salvaged:g.salvaged}
  const dest=worlds[stage]||{blocks:{'0,2':'base'},gone:{},seed:g.seed+78931}
@@ -106,17 +109,21 @@ function shop(craft){
  '<span style="color:'+(afford(p)?'#88f5cb':'#cfbda5')+'">'+plans[p][0]+' · '+cost(p)+'</span><small>'+plans[p][2]+'</small>',()=>{
  if(!afford(p)){say('Il manque des matériaux');return}
  if(craft){pay(p);g[p]=true;say(plans[p][0]+' installé');save()}else select(p)
- }]).concat(craft?(installed.length?[['Réorganiser les modules',()=>refit()]]:[]):[['Démonter',()=>select('remove')]]))
+ }]).concat(craft?(installed.length?[['Réorganiser les modules',()=>refit()]]:[]):[['Démonter',()=>select('remove')]]).concat(craft?[
+ ['Châssis libre · '+Object.keys(g.parts).length+' pièces',()=>hullMenu()],
+ ['Inertie · '+(g.inertial?'active':'inactive')+'<small>Miner freine le vaisseau</small>',()=>{g.inertial=!g.inertial;g.vx=g.vy=0;save()}],
+ ['Atterrir sur une plateforme<small>Charge et collecte les stocks reliés</small>',landing]
+ ]:[]))
 }
 $('#info').onclick=()=>menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
 $('#build').onclick=()=>shop(false);$('#craft').onclick=()=>shop(true)
-$('#mine').onclick=()=>select();$('#home').onclick=()=>{if(auto&&near(0,2)>3)return;select();auto=true}
+$('#mine').onclick=()=>{g.vx=g.vy=0;select()};$('#home').onclick=()=>{if(auto&&near(0,2)>3)return;select();auto=true}
 function network(){
  const list=Object.keys(g.blocks).filter(k=>['base','relay'].includes(g.blocks[k]))
  menu('Réseau local','<p>Rejoins instantanément une station de recharge.</p>',list.map(k=>{
   const [x,y]=k.split(',').map(Number)
   return [(g.blocks[k]==='base'?'Base':'Relais')+' · '+k+' · '+round(near(x,y))+' blocs',()=>{
-   g.x=x;g.y=y;target=beam=null;g.power=100;save()
+   g.berthed=null;g.vx=g.vy=0;g.x=x;g.y=y;target=beam=null;g.power=100;save()
   }]
  }))
 }
@@ -173,10 +180,13 @@ function extract(x,y,bin){
 }
 function step(dt){
  const moving=drag?.moved||auto
- if(moving){
-  let dx=auto?-g.x:drag.dx,dy=auto?-g.y:drag.dy,d=hypot(dx,dy)
+ if(moving)g.berthed=null
+ if(!auto)advanceShip(dt,drag?.moved)
+ else{
+  g.vx=g.vy=0
+  let dx=-g.x,dy=-g.y,d=hypot(dx,dy)
   angle=atan2(dy,dx)
-  const speed=auto?Math.min(d,dt*8):dt*Math.min(d/8,6)*(g.engine?1.4:1)
+  const speed=Math.min(d,dt*8)
   if(auto&&d<.2){auto=false;g.x=g.y=0;save();return}
   const x=g.x+speed*cos(angle),y=g.y+speed*sin(angle)
   if(auto||!closest(x,g.y,.83))g.x=x
@@ -186,11 +196,16 @@ function step(dt){
  const tick=floor(t/3)!==floor((t-dt)/3)
  collect(dt)
  if(tick)produce()
+ if(g.berthed&&!g.blocks[g.berthed])g.berthed=null
+ if(tick&&g.berthed){
+  const net=components().find(n=>n.keys.includes(g.berthed))
+  if(net)net.keys.forEach(emptyBin)
+ }
  let charge=false
  if(tick||!chargeSites)chargeSites=Object.keys(g.blocks)
   .filter(k=>['base','cell','relay'].includes(g.blocks[k]))
   .map(k=>[...k.split(',').map(Number),g.blocks[k]==='relay'?6:3])
- charge=chargeSites.some(([x,y,r])=>near(x,y)<r)
+ charge=g.berthed||chargeSites.some(([x,y,r])=>near(x,y)<r)
  if(target&&rock(...target)<0)target=null
  let hit=mode==='mine'&&!auto&&(target||closest(g.x,g.y,moving?2:4.7,true))
  if(hit){
@@ -207,7 +222,7 @@ function step(dt){
   work+=dt*(g.laser?2:1)/(rock(...hit)===2?1.35:.72)
   if(work>=1){extract(...hit);beam=null;work=0}
  }
- g.power=Math.min(100,g.power+dt*(charge?32:auto?0:-(moving?2:hit?1:.15)/(g.tank?2:1)))
+ g.power=Math.min(100,g.power+dt*(Object.values(g.parts).filter(q=>q==='solar').length*.18)+dt*(charge?32:auto?0:-(moving?2:hit?1:.15)/(g.tank?2:1)))
  if(g.power<=0){
   const i=g.bag.indexOf(Math.max(...g.bag));if(g.bag[i])g.bag[i]--
   g.power=20;auto=true;drag=null;say('Batterie vide · remorquage')
@@ -250,7 +265,8 @@ function asteroid(type,n){
 }
 function ship(){
  c.save();c.rotate(angle+PI/2);c.scale(1.05,1.05)
- equipment()
+ extensions();equipment()
+ if(Object.keys(g.parts).length)c.scale(.55,.65)
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
   const l=drag?.moved||auto?1.8+Math.random()*.55:.85
@@ -337,7 +353,7 @@ function hud(){
  $('#bag').innerHTML=g.bag.map((n,i)=>'<span style="color:'+colors[i]+'">◆'+n+'</span>').join('')
  $('progress').value=g.power
  $('#goal').textContent=planet().name+' '+g.stage+'   /   '+objective
- $('#tip').textContent=t<until?notice:auto?'Retour à la base':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
+ $('#tip').textContent=t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
 }
 let last=0
 function frame(now){

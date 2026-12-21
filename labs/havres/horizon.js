@@ -6,6 +6,7 @@ function restoreFront(log,s,ports,now){
  log.decks=(Number.isInteger(s.decks)?s.decks&7:0)|1
  if(!(log.decks&1<<log.deck))log.deck=0
  for(const key of ['mount','canvasRig','formation'])log[key]=[1,2].includes(s[key])?s[key]:0
+ log.guns=Number.isInteger(s.guns)&&s.guns>=0&&s.guns<=63?s.guns:63
  log.armor=Number(s.armor===1)
  log.yards=ports.map((_,i)=>i>=3&&s.yards?.[i]===true)
  log.partner=[0,1,2].includes(s.partner)&&s.partner!==log.banner?s.partner:-1
@@ -120,9 +121,21 @@ function scar(q,from){
  return key
 }
 function gunDelay(base){return base*(trip.log.deck===1?.79:1)*(trip.log.mount?1.12:1)}
+function broadsidePower(q){
+ const l=trip.log
+ if(l.mount)return Number(firingArc(q))
+ const side=hitZone(p,q)
+ if(side!=='port'&&side!=='starboard')return 0
+ return gunCount((l.guns??63)>>(side==='port'?0:3)&7)/3
+}
+function gunCount(mask){
+ let n=0
+ for(let k=mask;k>0;k>>=1)n+=k&1
+ return n
+}
 function firingArc(q){
  const zone=hitZone(p,q),mount=trip.log.mount
- return mount?zone===(mount===1?'bow':'stern'):zone==='port'||zone==='starboard'
+ return mount?zone===(mount===1?'bow':'stern'):broadsidePower(q)>0
 }
 function autoGuns(){
  const b=fleet.battle,q=b.target

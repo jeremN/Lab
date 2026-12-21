@@ -46,3 +46,48 @@ export function runoff(g,notes){
  if(moved)notes.push('Monorail · '+moved+' livraisons de vivres')
  if(evacuated)notes.push('Évacuation · '+evacuated+' quartiers')
 }
+
+// A rescue cutter follows existing moorings, never crossing a sunken hull.
+export function castaways(g,notes){
+ if(g.society.response===2){
+  const stranded=g.docks.filter(p=>p.adrift>0).sort((a,b)=>b.adrift-a.adrift)
+  const rescue=stranded.find(p=>tow(g,p))
+  if(rescue)notes.push('Remorquage · nº '+rescue.id)
+ }
+ const online=new Set(connected(g))
+ for(const p of g.docks){
+  if(online.has(p)||p.away||p.flood===4){p.adrift=0;continue}
+  p.adrift=Math.min(9,(p.adrift||0)+1)
+  if(p.adrift===1)notes.push('Signal de détresse · nº '+p.id)
+  if(p.adrift>=3)p.damage=Math.min(10,p.damage+1)
+  if(p.adrift>=3||g.society.response===1){
+   if(['tower','home'].includes(p.type)&&!g.society.shelters.includes(p.id)){
+    evacuate(g,p);notes.push('Foyers évacués · nº '+p.id)
+   }
+  }
+ }
+}
+export function tow(g,p){
+ if(!g.docks.includes(p)||p.away||p.flood===4||g.sea.fuel<2)return false
+ const online=new Set(connected(g))
+ if(online.has(p))return false
+ const route=new Map([[p,null]])
+ for(const current of route.keys()){
+  if(online.has(current)){
+   g.sea.fuel-=2
+   for(let q=current;route.get(q);){
+    const {edge,from}=route.get(q)
+    edge.broken=false;edge.stress=0
+    from.adrift=0;from.flood=0;from.wash=0;from.damage=Math.min(4,from.damage)
+    q=from
+   }
+   return true
+  }
+  for(const edge of g.links){
+   if(edge.a!==current.id&&edge.b!==current.id)continue
+   const other=pier(g,edge.a===current.id?edge.b:edge.a)
+   if(other&&!other.away&&other.flood!==4&&!route.has(other))route.set(other,{edge,from:current})
+  }
+ }
+ return false
+}

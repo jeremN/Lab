@@ -7,6 +7,7 @@ export function council(g,tab,{head,row,card,act,open,finish,lens,fallback}){
  const go=(label,id)=>act(label,()=>open(id),false,id===tab?'active':'')
  let html=head('Les dernières cités')+'<div class="grid">'+go('Port','port')+go('Familles','families')+go('Diplomatie','diplomacy')+'</div>'
  if(tab==='families'){
+  html+='<h3>Code des secours</h3><div class="grid">'+['Manuel','Évacuation immédiate','Remorquage prioritaire'].map((label,i)=>act(label,()=>{s.response=i;finish(tab)},false,(s.response||0)===i?'active':'')).join('')+'</div><p>Le remorqueur dépense deux carburants par intervention, une par relève. En mode manuel, les foyers isolés sont évacués à la troisième relève.</p>'
   const priority=s.families.slice().sort((a,b)=>a.home-b.home||b.needs-a.needs)
   html+='<p>'+priority.length+' familles · métier du premier adulte et besoin le plus urgent du foyer sur 10.</p>'
   html+='<p>Visite de secours · 1 eau par relève pour un foyer. Soif −3 et fatigue −2 par personne. Eau disponible · '+g.sea.water+'</p>'

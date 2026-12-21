@@ -1,0 +1,34 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fresh,advance,construct,grid,ending,population} from '../labs/veille/vigil.mjs'
+test('Une coupure isole un secteur, un relais le reconnecte',()=>{
+ const s=fresh()
+ s.wards[0].on=s.wards[2].on=false
+ assert.equal(grid(s)[1],false)
+ assert.ok(construct(s,1,'lamp',9,-5))
+ assert.equal(grid(s)[1],true)
+ assert.equal(construct(s,1,'lamp',9,-5),false)
+ assert.equal(s.wood,6)
+})
+test('Campagne de 30 nuits et prolongation sans fin',()=>{
+ for(const endless of [false,true]){
+  const s=fresh(33,endless)
+  s.law=2
+  for(let i=0;i<35;i++){
+   for(const [j,w] of s.wards.entries()){
+    w.job=j%2?2:1
+    if(!w.sites.length)construct(s,j,'wall',10*Math.sin(j*Math.PI/3),-10*Math.cos(j*Math.PI/3))
+   }
+   if(!endless&&i===30)break
+   assert.equal(advance(s),true,'nuit '+s.day)
+   assert.ok(population(s)<=36)
+  }
+  assert.equal(ending(s),endless?'':'L’aube est revenue')
+ }
+})
+test('Une extinction prolongée entraîne la défaite',()=>{
+ const s=fresh()
+ for(const w of s.wards)w.on=false
+ while(!ending(s)&&s.day<10)advance(s)
+ assert.equal(ending(s),'La dernière flamme s’éteint')
+})

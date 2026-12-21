@@ -7,6 +7,15 @@ window.precision=(()=>{
  bar.innerHTML='<output></output><div><button title="Décaler à gauche">←</button><button title="Éloigner">↑</button><button title="Rapprocher">↓</button><button title="Décaler à droite">→</button><button title="Tourner de 5°">↻</button><button title="Annuler la pose">×</button><button id="confirmPose">Poser</button></div>'
  document.body.append(bar)
  const buttons=[...bar.querySelectorAll('button')]
+ const step=document.createElement('button')
+ step.textContent='Pas · 0,1'
+ step.style.cssText='display:inline-block;width:auto;padding:3px 8px;min-height:32px;font-size:13px;margin:0 0 4px 8px'
+ let increment=.1
+ step.onclick=()=>{
+  increment=increment===.1?.025:increment===.025?.5:.1
+  step.textContent='Pas · '+String(increment).replace('.',',')
+ }
+ bar.firstElementChild.after(step)
  for(const b of buttons)if(b.title)b.setAttribute('aria-label',b.title)
  const ghost=new T.Group(),material=new T.MeshBasicMaterial({transparent:true,opacity:.46,depthWrite:false})
  scene.add(ghost)
@@ -52,8 +61,8 @@ window.precision=(()=>{
  }
  for(const [i,[u,v]] of [[-1,0],[0,-1],[0,1],[1,0]].entries())buttons[i].onclick=()=>{
   if(!draft)return
-  draft.x+=(u*cos(yaw)+v*sin(yaw))*.1
-  draft.z+=(v*cos(yaw)-u*sin(yaw))*.1
+  draft.x+=(u*cos(yaw)+v*sin(yaw))*increment
+  draft.z+=(v*cos(yaw)-u*sin(yaw))*increment
   refresh()
  }
  buttons[4].onclick=()=>{

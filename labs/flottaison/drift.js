@@ -1,3 +1,4 @@
+import {castaways} from './secours.js'
 import {forecastStorm,prepareStorm,validStorm,stormTick} from './tempests.js'
 import {evolveCity,checkUrban,community} from './quarters.js'
 import {lineStress} from './stabilite.js'
@@ -245,6 +246,7 @@ export function advance(g){
   }
  }
  voyageTick(g,w,notes)
+ castaways(g,notes)
  infrastructure(g,w,notes)
  stormTick(g,notes)
  const engaged=!!g.world.skirmish

@@ -1,3 +1,7 @@
+## Effets
+
+Havres et Dominion utilisent le tampon circulaire de fragments de `fragments.js`. L’appelant fournit la gravité et, en mer, la hauteur locale des vagues. Veille utilise le budget de pixels et la brume orthographique de `mist.mjs`.
+
 # Bibliothèque commune du Lab · 4.0
 
 Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instance de Three.js ne sont nécessaires.

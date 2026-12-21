@@ -50,7 +50,7 @@ function squadron(campaign=null){
   const d=range(o,q),duration=.3+d/110
   const flank=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
   if(o===p)p.fired=t
-  const damage=o.fort?o.damage:o===p?(campaign?.mount?firingArc(q):flank>.65)?4:2:o.kind===2?2:1
+  const damage=o.fort?o.damage:o===p?campaign?2+Math.round(2*broadsidePower(q)):flank>.65?4:2:o.kind===2?2:1
   const type=o===p?$('ammo').value:'ball'
   const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
   fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})

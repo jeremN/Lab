@@ -25,7 +25,7 @@ function start(){
  return s
 }
 function order(u,x,y){
- u.hold=false
+ u.hold=false;delete u.priority
  u.to={x,y}
  // Ground vehicles must finish an ongoing crossing before changing bridges.
  if(u.type==='tank'&&x>276&&x<364){
@@ -90,6 +90,12 @@ function advance(s,dt,burst){
   if(!a.range)continue
   let enemy,range=a.range
   for(const v of s.units)if(v.team!==u.team&&dist(u,v)<range){enemy=v;range=dist(u,v)}
+  if(u.priority){
+   const mark=s.units.find(v=>v.team!==u.team&&v.id===u.priority)
+   if(!mark){delete u.priority;delete u.to}
+   else if(dist(u,mark)<=a.range){enemy=mark;delete u.to}
+   else u.to={x:mark.x,y:mark.y}
+  }
   u.cool-=dt*(!u.team&&s.boost?2:1)
   if(enemy&&u.cool<=0){
    u.cool=a.delay

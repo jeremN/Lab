@@ -18,6 +18,21 @@ for corvette in [False,True]:
   plate(tag,m,[(x+w*i*.5,y+l*j*.5) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]],z,h)
  def column(tag,m,x,y,z,r,h):
   plate(tag,m,[(x+r*math.cos(i*math.pi/6),y+r*math.sin(i*math.pi/6)) for i in range(12)],z,h)
+ def bell(x,r,depth):
+  # Revolve a double-walled flared nozzle around the drive axis.
+  rings=[(0,.64),(.18,.86),(.26,.65),(.83,1),(.94,1.04),(1,1.04),(1,.89),(.86,.87),(.21,.49)]
+  vertices=[];faces=[]
+  for j,(d,width) in enumerate(rings):
+   for k in range(16):
+    a=math.pi*k/8
+    vertices.append((x+r*width*math.cos(a),-3.52-depth*d,r*width*math.sin(a)))
+    if j:
+     i=(j-1)*16+k;n=(j-1)*16+(k+1)%16
+     faces.append((i,n,n+16,i+16))
+  mesh=bpy.data.meshes.new('Divergent');mesh.from_pydata(vertices,[],faces);mesh.update()
+  obj=bpy.data.objects.new('Divergent',mesh);bpy.context.collection.objects.link(obj)
+  groups.setdefault(('engine',0),[]).append(obj)
+  bar('engine',3,x,-3.52-depth*.26,0,r*.98,.045,r*.98)
  end=3.1 if corvette else 6
  plate('core',0,[(-1.3,-3),(1.3,-3),(1.5,-1),(.2,end),(-.2,end),(-1.5,-1)],0,.6)
  for i in range(14):
@@ -35,9 +50,21 @@ for corvette in [False,True]:
      bar(tag,0,s*.57,y+.27+k*.13,j*(.74-i*.06),.27,.065,.045)
   for i in range(3):
    x=s*(.38+i*.57)
-   bar('engine',0,x,-3.15,0,.49,1.35,.76)
+   bar('engine',0,x,-3.05,0,.49,1.01,.76)
    bar('engine',2,x,-3.56,0,.53,.13,.8)
-   bar('engine',3,x,-3.84,0,.37,.075,.53)
+   bell(x,.265,(.81 if corvette else 1.15)-i*.12)
+   for j in range(3):
+    bar('engine',2 if j==0 else 0,x,-3.09-j*.12,.415,.32,.052,.086)
+  # Recessed inspection hatches and thermal louvres on the shoulders.
+  for j in range(2):
+   y=-1.24+j*(1.15 if corvette else 1.85)
+   x=1.2-j*.34
+   plate(tag,0,[(s*a,b) for a,b in [(x-.23,y-.3),(x+.16,y-.3),(x+.24,y-.18),(x+.24,y+.28),(x-.23,y+.28)]][::s],.755-j*.065,.078)
+   for k in range(4):bar(tag,2 if k==0 else 1,s*x,y-.18+k*.12,.811-j*.065,.36,.065,.044)
+  if not corvette:
+   for j in range(7):
+    bar(tag,0,s*2.26,-2.16+j*.235,.71,.44,.142,.085)
+   bar(tag,3,s*2.23,-.52,.7,.25,.07,.07)
   for k in range(4):
    x=s*(1.64+.16*k)
    bar('core',2,x,-1.45,0,.15,1.8,.26)

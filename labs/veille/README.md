@@ -1,0 +1,12 @@
+# Veille · Les trente nuits
+
+[Campagne 3D](campaign.html) · [Partie courte](index.html)
+
+Le phare alimente directement les Forges et le Faubourg. Chaque quartier éclairé relaie la lumière vers ses voisins. Essaie de couper les deux sources pour voir où il faut implanter des relais. Le nombre sur une étiquette indique les habitants. Les losanges annoncent les attaques.
+
+- Commence par affecter des habitants à la production d’huile et de bois. Après trois nuits de travail, ils se reposent. Vérifie le bilan avant de passer la nuit.
+- Ouvre **Bâtir** et touche une parcelle entre les anneaux. Un bastion a besoin de trois résidents. Un relais permet de franchir un secteur éteint et disparaît s’il intercepte une attaque. La disposition des six secteurs est fixe. La construction est libre sur la couronne extérieure avec quatre emplacements par secteur.
+- Le conseil ☰ ouvre les décrets, les lentilles et les expéditions. Deux colonies peuvent contribuer à la production. Une peur de 70 entraîne des émeutes. À 100, ou sous 24 habitants, la cité tombe.
+- Une éclipse frappe toutes les cinq nuits. Tous les dix jours elle touche toute la carte. La survie infinie se lance depuis le conseil et remplace la campagne après confirmation.
+
+Les sauvegardes des parties courtes et longues sont indépendantes. La campagne utilise WebGL 2. Sans cette prise en charge, le jeu ouvre le format court.

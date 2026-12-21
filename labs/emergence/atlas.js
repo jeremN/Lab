@@ -317,7 +317,7 @@ export function atlas(w,g,h,temp,save,step){
   if(u&&c.pop){
    const job=u.job
    $('neighbourhoods').textContent=[
-    u.size+' îlots · 3 historiques · '+u.retail.length+' commerciaux',
+    (u.express?'Réseau métropolitain · +'+u.express+' places par saison · ':'')+u.size+' îlots · 3 historiques · '+u.retail.length+' commerciaux',
     job?cityWorks[job.kind]+' · îlot '+(job.index+1)+' · '+(job.step+1)+'/4':'Aucun chantier en cours'
    ].join('\n')
    transit.value=String(u.policy)
@@ -404,7 +404,7 @@ export function atlas(w,g,h,temp,save,step){
   const basin=g.waterways
   const p=c?.power
   const owner=owners[chosen]
-  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité','Courants de surface · bleu froid / corail chaud','Indice de pollution · de 0 à 100','Déplacements de la saison · '+migration.reduce((n,r)=>n+r.n,0)+' personnes',culturesMap[chosen]<0?'Aucune influence':'Influence · '+peoples[culturesMap[chosen]],'Ocre · route et rail / Cyan · mer / Blanc · air'][field.selectedIndex]
+  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité','Courants de surface · bleu froid / corail chaud','Indice de pollution · de 0 à 100','Déplacements de la saison · '+(migration.reduce((n,r)=>n+r.n,0)-(g.transits||0))+' personnes · '+(g.transits||0)+' en correspondance',culturesMap[chosen]<0?'Aucune influence':'Influence · '+peoples[culturesMap[chosen]],'Ocre · route et rail / Cyan · mer / Blanc · air'][field.selectedIndex]
   const e=g.life,d=c?.depot
   const lines=Object.values(g.roads||{}).filter(l=>!c||l.a===c.k||l.b===c.k)
   $('regions').textContent=field.selectedIndex===10?(h[chosen]>0?'Influence marine '+((g.currents?.offset[chosen]||0)/10).toFixed(1)+' °C':'Surface '+((g.currents?.heat[chosen]??temp(chosen)*10)/10).toFixed(1)+' °C'):

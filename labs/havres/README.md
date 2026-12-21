@@ -1,3 +1,7 @@
+# Havres 9.0 · Sabords
+
+Dans le chantier, active ou retire chaque canon de la batterie latérale. Chaque pièce ajoute un tiers du bonus du flanc. Une pièce retirée augmente la vitesse de 1,8 %. Le tir automatique tient compte des sabords disponibles. Dans **Barre et tir**, active l’équipage autonome pour que tes recrues pompent l’eau et réparent en escadre. Les éclats de coque rebondissent sur la mer.
+
 # Havres 8.0 · Amirauté
 
 - **Mon port → Chantier naval**. Choisis une batterie latérale, de chasse ou de retraite. Les boulets infligent le double dans le bon secteur. Les pièces avant et arrière demandent 12 % de temps en plus pour recharger. Le tir automatique tient compte du secteur. Le blindage ajoute deux points de coque et augmente l’inertie. Un gréement haut donne de la vitesse et accentue la gîte. Les emplacements sont prédéfinis.

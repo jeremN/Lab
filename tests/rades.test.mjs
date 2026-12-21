@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const script=name=>readFileSync(new URL('../labs/havres/'+name+'.js',import.meta.url),'utf8')
 const world=new Function('window','document','localStorage','addEventListener','LabSession',
- script('voyages')+script('rades')+script('escadre')+script('sea').split('const cruising=fleetAtSea')[0]+
+ script('horizon')+script('voyages')+script('rades')+script('escadre')+script('sea').split('const cruising=fleetAtSea')[0]+
  ';return {trip,campaign:pending,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
 for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur la carte '+seed,()=>{
  const s={coin:15,level:2,seed,t:25,p:{x:2400,y:232},rig:'galleon',captured:[],owners:Array(13).fill(1),banner:0,renown:[0,0,0],sortie:3}
@@ -42,9 +42,9 @@ for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur l
   for(let i=0;i<12&&fleet.battle.target!==depot;i++)ui.harpoon.onclick()
   assert.equal(fleet.battle.target,depot)
   ui.ammo.value='flame'
-  w.time(34);ui.salvo.onclick()
-  w.time(35.2);fleet.step(.01)
-  assert.ok(depot.burning>35.2&&depot.smoke>depot.burning,name)
+  const nextShot=Math.max(34,w.p.reload);w.time(nextShot);ui.salvo.onclick()
+  w.time(nextShot+1.2);fleet.step(.01)
+  assert.ok(depot.burning>nextShot+1.2&&depot.smoke>depot.burning,name)
   assert.ok(depot.hp<depot.maxHp,name)
  }
 })

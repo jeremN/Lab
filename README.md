@@ -20,25 +20,25 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Sillage · Cale](labs/sillage/dominion.html#cale) · Observe les propulseurs et la coupe des vaisseaux à quai.
 
-[Braise 0.1](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
+[Braise 0.2](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
-[Veille 0.1](labs/veille/) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en huit nuits.
+[Veille 2.0](labs/veille/campaign.html) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en trente nuits. [Partie courte](labs/veille/index.html)
 
-[Filon 1.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
+[Filon 2.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
-[Sillage 18.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
+[Sillage 20.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
 
-[Flottaison 8.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
+[Flottaison 10.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
-[Émergence 17.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
+[Émergence 20.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 
 [Bibliothèque commune](labs/shared/README.md) · Houle partagée par Estran, Havres et Flottaison, profils adaptatifs, suivi des performances et chargement progressif des modèles.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres 8.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres 9.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
 [Faubourgs](labs/faubourgs/index.html) 3.3 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 

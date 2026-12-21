@@ -1,0 +1,159 @@
+import {mistLayer} from '../shared/mist.mjs'
+import {grid,risks} from './vigil.mjs'
+const T=window.THREE,tau=Math.PI*2
+export function view(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-20,20,20,-20,.1,160)
+ camera.position.set(0,44,32);camera.lookAt(0,0,0);camera.updateMatrixWorld()
+ const budget=canvasBudget(),rays=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
+ const bank=mistLayer(T,90,32/44)
+ scene.add(bank.layer)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.autoUpdate=false
+ const floor=new T.Group();scene.add(floor)
+ scene.fog=new T.FogExp2(0x161b35,.005)
+ scene.add(new T.HemisphereLight(0xc5d5ff,0x775569,1.3))
+ const moon=new T.DirectionalLight(0x97beff,1.5)
+ moon.castShadow=true
+ Object.assign(moon.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.1,far:65})
+ moon.shadow.camera.updateProjectionMatrix();moon.shadow.bias=-.0006
+ moon.position.set(-10,16,-14);scene.add(moon)
+ const sun=new T.PointLight(0xff991e,4,14);sun.position.set(0,6,0);scene.add(sun)
+ const lit=new T.MeshLambertMaterial(),flat=new T.MeshBasicMaterial()
+ const box=new T.BoxGeometry(),spire=new T.ConeGeometry(1,1,5),drum=new T.CylinderGeometry(1,1,1,32)
+ const m=new T.Object3D(),color=new T.Color(),groups=new Map()
+ function add(shape,x,y,z,w,h,d,col,a=0,glow=false){
+  const key=shape.id+'-'+glow
+  if(!groups.has(key))groups.set(key,{shape,glow,blocks:[]})
+  m.position.set(x,y,z);m.rotation.set(0,a,0);m.scale.set(w,h,d);m.updateMatrix()
+  groups.get(key).blocks.push([m.matrix.clone(),col])
+ }
+ const halo=document.createElement('canvas');halo.width=halo.height=96
+ const ctx=halo.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48)
+ for(const [t,col] of [[0,'#ffffff'],[.22,'#ffffff88'],[.65,'#ffffff22'],[1,'#ffffff00']])g.addColorStop(t,col)
+ ctx.fillStyle=g;ctx.fillRect(0,0,96,96)
+ const map=new T.CanvasTexture(halo)
+ function mist(color,opacity){return new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})}
+ const fire=mist(0xff8c20,.68),fog=mist(0x514b9c,.27),ember=mist(0xffc475,.95)
+ const sprite=(mat,x,y,z,w,h)=>{const v=new T.Sprite(mat);v.position.set(x,y,z);v.scale.set(w,h,1);floor.add(v);return v}
+ const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36)
+ scene.add(people)
+ const drift=[],walk=[]
+ let width,height,scale,labels,last=0,seed=1
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function update(s,buttons,place){
+  labels=buttons
+  for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
+  groups.clear();walk.length=drift.length=0;seed=s.seed
+  const on=grid(s),targets=risks(s)
+  add(drum,0,-1.3,0,42,2,42,0x101928)
+  for(let i=0;i<760;i++){
+   const a=rand()*tau,r=16+rand()*20,h=1+rand()*6
+   add(spire,r*Math.sin(a),h*.35,-r*Math.cos(a),.3+h*.11,h,.3+h*.11,i%2?0x16243c:0x0b152a)
+  }
+  for(const r of [3.3,7.3,11.3,15.4]){
+   for(let j=0;j<144;j++){
+    const a=j*tau/144
+    add(box,r*Math.sin(a),0,-r*Math.cos(a),r*.045,.19,.33,0x6f6057,-a)
+   }
+  }
+  s.wards.forEach((ward,i)=>{
+   const a=i*tau/6,litHere=on[i],light=litHere?0xffbe61:0x58638a
+   const xy=(r,b=a)=>[r*Math.sin(b),-r*Math.cos(b)]
+   for(let r=3;r<16;r+=.62){
+    const [x,z]=xy(r)
+    add(box,x,.11,z,.58,.18,.66,place?0xffd36b:light,-a,true)
+    if(Math.round(r*10)%3===0)add(box,x,.42,z,.14,.67,.14,light,0,true)
+   }
+   for(let j=0;j<ward.n;j++)walk.push({a,r:4+j*1.1,on:litHere})
+   for(let j=0;j<17;j++){
+    const b=a+((j%6)-2.5)*.148,r=[5.55,9.3,13.4][Math.floor(j/6)]+rand()*.65
+    const [x,z]=xy(r,b),h=.9+rand()*1.7+(i===5?.65:0)
+    if(ward.sites.some(q=>Math.hypot(x-q.x,z-q.z)<1.9))continue
+    const w=Math.min(r*.125,1.32)
+    add(box,x,h/2,z,w,h,1.55,litHere?0x945738:0x30374d,-b)
+    add(spire,x,h+.68,z,w*.86,1.6,1.25,litHere?0x683222:0x1d263b,-b)
+    if(j%3===0)add(box,x,h+1.6,z,.07,1.2,.07,0xd59d62)
+    for(let k=.47;k<h;k+=.64)for(const d of [-1,1]){
+     add(box,x+d*w*.21,k,z+.71,.16,.28,.16,light,0,true)
+     add(box,x,k,z,.22,.21,1.63,light,-b,true)
+    }
+   }
+   for(const q of ward.sites){
+    const {x,z,id}=q,h={lamp:4,home:2,mill:3,wall:2.6,chapel:4.7}[id]
+    add(drum,x,h/2,z,id==='lamp'?.27:1,h,id==='lamp'?.27:1,0x9b8270)
+    add(id==='wall'?drum:spire,x,h+.76,z,1.22,1.6,1.22,id==='home'?0xb0523e:0x354e6e)
+    add(drum,x,h,z,1.05,.32,1.05,light,0,true)
+    if(id==='mill')for(const v of [-1,1])add(box,x+v*.45,h+1,z,.4,3,.4,0x52444c)
+    if(id==='lamp')sprite(fire,x,h,z,5,5)
+   }
+   for(let j=0;j<6;j++){
+    const [x,z]=xy(7+rand()*7,a+(rand()-.5)*.74)
+    if(litHere)sprite(fire,x,1.8,z,4.7,4.7)
+   }
+   if(targets.includes(i)){
+    const [x,z]=xy(14.5,a)
+    for(const v of [-1,1]){
+     add(spire,x+v*.58,2,z,.49,4,.5,0x080816)
+     add(box,x+v*.58,2.4,z+.24,.29,.12,.17,0xff4630,0,true)
+    }
+   }
+   for(let j=0;j<7;j++){
+    const [x,z]=xy((litHere?17:10)+rand()*6-ward.rot,a+(rand()-.5))
+    drift.push([sprite(fog,x,1+rand()*4,z,10,7),x])
+   }
+  })
+  for(let i=0;i<9;i++)add(drum,0,.5+i*.83,0,2.6-i*.2,.87,2.6-i*.2,i%2?0x5a3429:0xbe8041)
+  for(let j=0;j<10;j++){
+   const a=j*tau/10,x=Math.sin(a),z=Math.cos(a)
+   add(spire,2*x,3,2*z,.52,6,.52,0x38252c)
+   add(box,x,8,z,.12,2.8,.12,0x6d4424)
+  }
+  add(drum,0,8,0,.88,2,.88,0xffefa4,0,true);add(spire,0,10,0,1.5,2.4,1.5,0x8c4a2b)
+  add(box,0,11.2,0,.08,2,.08,0xffd896)
+  sprite(fire,0,8,0,10,10);sprite(ember,0,8,0,4,4)
+  for(const {shape,glow,blocks} of groups.values()){
+   const mesh=new T.InstancedMesh(shape,glow?flat:lit,blocks.length)
+   blocks.forEach(([matrix,col],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(col))})
+   mesh.castShadow=mesh.receiveShadow=!glow;floor.add(mesh)
+  }
+  renderer.shadowMap.needsUpdate=true
+  resize()
+ }
+ function resize(){
+  width=city.clientWidth;height=city.clientHeight
+  const w=Math.max(21,18*width/height),h=w*height/width
+  Object.assign(camera,{left:-w,right:w,top:h,bottom:-h});camera.updateProjectionMatrix()
+  scale=Math.min(1.7,budget.ratio(),Math.sqrt(1050000/(width*height)))
+  renderer.setSize(width*scale,height*scale,false)
+  labels.forEach((b,i)=>{
+   const a=i*tau/6
+   b.style.left=Math.max(44,Math.min(width-44,width/2+width*.5*18*Math.sin(a)/w))+'px'
+   b.style.top=height/2-height*.5*14.5*Math.cos(a)/h+'px'
+  })
+ }
+ function loop(now){
+  requestAnimationFrame(loop)
+  if(document.hidden||now-last<30)return
+  budget.sample((now-last)/1000,resize);last=now
+  const t=now/1000
+  bank.time.value=t
+  bank.layer.visible=budget.ratio()>1.1&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  sun.intensity=4+.28*Math.sin(t*7)
+  drift.forEach(([v,x],i)=>v.position.x=x+Math.sin(t*.36+i)*1.6)
+  people.count=walk.length
+  walk.forEach(({a,r,on},i)=>{
+   const d=r+.8*Math.sin(t+i)
+   m.position.set(Math.sin(a)*d,.48,-Math.cos(a)*d);m.scale.set(.18,.42,.18);m.updateMatrix()
+   people.setMatrixAt(i,m.matrix);people.setColorAt(i,color.set(on?0xffffe1:0x8192bc))
+  })
+  people.instanceMatrix.needsUpdate=people.instanceColor.needsUpdate=true
+  renderer.render(scene,camera)
+ }
+ requestAnimationFrame(loop);new ResizeObserver(resize).observe(city)
+ return {update,point(e){
+  const rect=canvas.getBoundingClientRect()
+  rays.setFromCamera({x:(e.clientX-rect.left)/width*2-1,y:1-(e.clientY-rect.top)/height*2},camera)
+  return rays.ray.intersectPlane(plane,new T.Vector3())
+ }}
+}

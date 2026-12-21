@@ -77,14 +77,13 @@ function createArchipelago(canvas){
    b(oak,x+1.4,6,s*5.7,3.04,.34,.43)
   }
  })
- const gunDeck=build(hull,b=>{
-  for(const s of [-1,1])for(const x of [-7,0,7]){
+ const gunDeck=Array.from({length:6},(_,i)=>build(hull,b=>{
+   const s=i<3?-1:1,x=(i%3-1)*7
    b(wood,x,4.4,s*4,2.4,1.1,2.3)
    b(dark,x,5.2,s*5.7,1.25,1.25,4.8)
    b(brass,x,5.2,s*7.5,1.39,1.39,.38)
    b(0x161b22,x,5.2,s*8.15,.88,.88,.12)
-  }
- })
+ }))
  const armorBands=build(hull,b=>{
   for(const s of [-1,1])for(let i=-10;i<=10;i+=2){
    const z=s*(6.22-max(0,i-8)*.48)
@@ -544,6 +543,9 @@ function createArchipelago(canvas){
    block(bars,o.ally?0x54f6ea:0xff5361,x-8+life/2,y+26,z+.1,life,1.4,.6)
   }
  }
+ const splinters=fragmentPool(small?48:120)
+ const debris=batch(small?48:120,false)
+ let prevWear=0
  const traffic=vessels.map(vesselMesh)
  let combatMeshes=[],shown=null
  const lights=navigationLights(T,scene,hull,traffic,sun,ambient,small)
@@ -656,9 +658,29 @@ function createArchipelago(canvas){
   endGuns.position.y=aftGuns?2:0
   const recoil=max(0,1-5*(t-(p.fired??-1)))
   endGuns.position.x=(aftGuns?1:-1)*recoil
-  gunDeck.scale.z=1-.12*recoil
-  gunDeck.visible=!trip.log.mount;deckMarines.visible=trip.log.deck===2
-  scars.count=floor(16*fleet.battle.wear)
+  gunDeck.forEach((gun,i)=>{
+   gun.visible=!trip.log.mount&&!!(trip.log.guns&1<<i)
+   gun.scale.z=1-.12*recoil
+  })
+  deckMarines.visible=trip.log.deck===2
+  const wear=fleet.battle.wear
+  if(wear>prevWear){
+   for(let j=0;j<(small?9:22);j++){
+    const a=rand()*Math.PI*2,v=4+rand()*12
+    splinters.emit(p.x+cos(a)*5,seaY(p.x,p.y)+5,p.y+sin(a)*5,cos(a)*v,7+rand()*13,sin(a)*v,2+rand()*2,a)
+   }
+  }
+  prevWear=wear
+  debris.count=0
+  splinters.step(min(.08,dt/1000),22,seaY,q=>{
+   matrix.position.set(q.x,q.y,q.z)
+   matrix.rotation.set(q.spin+q.age*3,q.spin*q.age,q.age*2)
+   matrix.scale.set(2.4,.51,.69).multiplyScalar(min(1,q.life*2));matrix.updateMatrix()
+   debris.setMatrixAt(debris.count,matrix.matrix)
+   debris.setColorAt(debris.count++,color.set(q.spin>4?oak:wood))
+  })
+  if(debris.count)debris.instanceMatrix.needsUpdate=debris.instanceColor.needsUpdate=true
+  scars.count=floor(16*wear)
   if(damageStage!==scars.count){
    damageStage=scars.count
    planks.instanceMatrix.array.set(plankPose)

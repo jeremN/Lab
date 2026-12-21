@@ -1,3 +1,7 @@
+# Flottaison 10.0 · À la dérive
+
+Une rupture peut isoler tout un quartier. Depuis sa fiche, le remorquage rétablit une chaîne d’amarres jusqu’au phare pour deux carburants. Reconstruis d’abord les pontons coulés. À la troisième relève, les foyers isolés sont évacués et les pontons commencent à se dégrader. Dans **Familles**, le code des secours permet d’anticiper les évacuations ou d’envoyer automatiquement un remorqueur par relève.
+
 # Flottaison 8.0 · Après la vague
 
 Le premier choc est résolu immédiatement. L’eau résiduelle franchit ensuite une liaison par relève. Une porte fermée isole le ponton. Les pompes raccordées retirent jusqu’à quatre unités, puis le ruissellement décroît. À trois unités, les logements sont évacués et les dégâts augmentent. Écope avec une pièce depuis la fiche du ponton. Les marques de réparation et le compteur des impacts restent après reconstruction. Le monorail transfère des vivres entre quartiers matures dès que l’écart de stocks atteint deux unités.

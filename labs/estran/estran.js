@@ -1228,7 +1228,7 @@ canvas.onpointerdown=e=>{
   hidePreview();return
  }
  const offset=e.pointerType==='touch'&&$('#offsetBrush')?.checked&&
-  ['dig','smooth','rake','tamp','terrace','add','wall','curve','ditch','river','tower'].includes(tool)?54:0
+  ['dig','smooth','rake','tamp','terrace','add','wall','curve','ditch','river','tower'].includes(tool)?Number($('#brushGap')?.value||54):0
  const p=hit(offset?{clientX:e.clientX,clientY:e.clientY-offset}:e)
  action={start:p,before:snapshot(),offset}
  if(tool==='stairs'&&!freehand()&&['stairs','flight'].includes($('#pathStyle').value)){

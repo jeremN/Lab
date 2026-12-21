@@ -88,3 +88,9 @@ test('Escadre · file et chevron pivotent avec le navire',()=>{
  assert.equal(s.stationPoint(s.p,1,true).x-s.p.x,-23)
  assert.equal(s.stationPoint(s.p,2,true).x-s.p.x,23)
 })
+test('Sabords · perte de puissance sur un bord seulement',()=>{
+ const s=setup()
+ s.trip.log.guns=7
+ assert.equal(s.broadsidePower({x:s.p.x,y:s.p.y+5}),0)
+ assert.equal(s.broadsidePower({x:s.p.x,y:s.p.y-5}),1)
+})

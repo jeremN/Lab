@@ -40,16 +40,35 @@ export function transport(g,h,ambient){
 }
 export function climateMoves(g,links,turn){
  g.displacements??=[]
+ const access=new Map(g.cities.map((c,i)=>[c,links[i]||[]]))
+ const roads=new Map()
+ for(const l of Object.values(g.roads||{})){
+  if(!l.level||l.kind==='mer')continue
+  for(const [a,b] of [[l.a,l.b],[l.b,l.a]]){
+   if(!roads.has(a))roads.set(a,new Set())
+   roads.get(a).add(b)
+  }
+ }
+ g.transits=0
  for(const [i,c] of g.cities.entries()){
   if(!c.pop)continue
   if(c.flood||c.desert||c.water<10)c.stress=min(8,(c.stress||0)+1)
   else c.stress=max(0,(c.stress||0)-1)
   if(c.stress<3||c.pop<5||turn%3)continue
-  const host=links[i].find(q=>q.pop&&!q.flood&&!q.desert&&q.water>30&&q.grain>2*q.pop&&q.pop<q.depot.housing)
+  const safe=q=>q.pop&&!q.flood&&!q.desert&&q.water>30&&q.grain>2*q.pop&&q.pop<q.depot.housing
+  let host=links[i].find(safe),via=null
+  if(!host)for(const hub of links[i]){
+   if(!hub.pop||hub.flood||!roads.get(c.k)?.has(hub.k))continue
+   host=access.get(hub)?.find(q=>q!==c&&safe(q)&&roads.get(hub.k)?.has(q.k))
+   if(host){via=hub;break}
+  }
   if(!host)continue
   const n=min(2,host.depot.housing-host.pop)
   c.pop-=n;host.pop+=n;g.migrants+=n
-  g.displacements.push([c.k,host.k,n])
+  if(via){
+   g.transits+=n
+   g.displacements.push([c.k,via.k,n],[via.k,host.k,n])
+  }else g.displacements.push([c.k,host.k,n])
  }
 }
 export function winds(ctx,project,time,zoom,h){

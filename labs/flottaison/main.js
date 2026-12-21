@@ -29,6 +29,7 @@ import {refit,salvage,expand,scuttle,endings} from './horizon.js'
 import {saveStore} from '../shared/storage.js'
 import {taskWorker} from '../shared/task.js'
 import {forecast} from './outlook.js'
+import {tow} from './secours.js'
 import {create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js'
 import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js'
 import {city,paints} from './city.js'
@@ -246,6 +247,9 @@ function open(tab,vessel){
    html+=row('Évacuation','Fermer les logements pour éviter les blessures',act(away?'Réintégrer':'Évacuer',()=>{evacuate(g,p);finish('pier')},away&&!!(p.fire||p.flood||!online.includes(p))))
   }
   if(g.society.parts&&p.damage&&p.flood!==4)html+=card('Réfection · 1 pièce','Retire 6 dégâts et colmate une voie d’eau',()=>{g.society.parts--;p.damage=Math.max(0,p.damage-6);p.flood=0;finish('pier')})
+  if(!online.includes(p)&&!p.away&&p.flood!==4)html+=card('Remorquage · 2 carburants',
+   'À la dérive depuis '+(p.adrift||0)+' relève(s). Après trois relèves, les logements sont évacués et la coque se dégrade.',
+   ()=>{if(tow(g,p))finish('pier');else alert('Reconstruis les pontons coulés sur le trajet.')},s.fuel<2)
   html+=row('Charge',online.includes(p)?'Relié au phare':'Isolé',load(p)+' / '+capacity(g,p)+' t')
   html+=row('Réserves',p.stock.join(' · ')+' (bois, métal, vivres)',act('Transférer',()=>open('transfer'),!online.includes(p)))
   html+=row('Renforcer · +6 t',cost(2,1),act(p.reinforced?'Renforcé':'Renforcer',()=>{reinforce(g,p);finish('pier')},p.reinforced||!ok(2,1)))

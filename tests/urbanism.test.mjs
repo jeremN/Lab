@@ -78,3 +78,17 @@ test('Parties anciennes · reprise des chantiers et validation des parcelles',as
  town.urban.retail=[-1]
  await assert.rejects(readArchive(await archive(w),()=>true),/incompatible/)
 })
+
+test('Express · desserte entre deux mégapoles alimentées',()=>{
+ const {w,c,heights}=setup()
+ const other=structuredClone(c)
+ other.k+=3
+ c.region.metro=other.region.metro=true
+ w.globe.cities.push(other)
+ w.globe.roads.line={a:c.k,b:other.k,level:2}
+ const step=()=>urbanSeason(w,heights,[[other],[c]])
+ step()
+ assert.equal(other.urban.express,8)
+ c.power.balance=-1;step()
+ assert.equal(other.urban.express,0)
+})

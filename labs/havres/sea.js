@@ -136,7 +136,7 @@ if(params.has('pixel')){
  params.delete('pixel')
  history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash)
 }
-for(const id of ['stick','aimHelp','autoGuns']){
+for(const id of ['stick','aimHelp','autoGuns','hands']){
  const el=$(id)
  try{el.checked=localStorage.getItem('havres-'+id)==='1'}catch{}
  el.onchange=()=>{try{localStorage.setItem('havres-'+id,el.checked?'1':'0')}catch{}}
@@ -221,9 +221,14 @@ $('boat').onchange=e=>{
 }
 $('autoTrim').onchange=()=>{$('trimBar').hidden=$('autoTrim').checked}
 const blueprints=['Gréement d’origine','+2 points de coque · tirant +3,4 cm','Vitesse +15 % · coque −1','+2 caisses · vitesse −9 %']
+const batteries=[...$('portsGun').querySelectorAll('input')]
+const gunMask=()=>batteries.reduce((mask,b,i)=>mask|(Number(b.checked)<<i),0)
+batteries.forEach(b=>b.onchange=quote)
 function quote(){
+ $('portsGun').hidden=!!$('mount').selectedIndex
  const id=$('plan').selectedIndex,deck=$('deck').selectedIndex,cost=(trip.log.plans&1<<id?0:6)+(trip.log.decks&1<<deck?0:5)
  const fit=outfit($('armor').selectedIndex,$('canvasRig').selectedIndex)
+ if(!$('mount').selectedIndex)fit.speed*=1+.018*(6-gunCount(gunMask()))
  $('fit').textContent=['Bordées renforcées','Double tir vers la proue','Double tir vers la poupe'][$('mount').selectedIndex]+' · vitesse '+round(fit.speed*100)+' % · gîte '+round(fit.heel*100)+' % · inertie '+round(fit.mass*100)+' %'
  $('effect').textContent=blueprints[id]+[' · Proue légère',' · Choc +1, vitesse −6 %',' · Treuil +50 %, vitesse −3 %'][$('bowKit').selectedIndex]+['',' · Recharge −21 %, vitesse −6 %',' · Deux fusiliers à l’abordage'][deck]
  $('assemble').textContent=fleet.battle.target?'Combat en cours':p.load>level+rigs[rig].capacity+(id===3?2:0)?'Livre le surplus':cost?'Construire · '+cost+' écus':'Installer'
@@ -235,6 +240,7 @@ $('assemble').onclick=()=>{
  const cost=quote()
  if($('assemble').disabled)return
  coin-=cost
+ trip.log.guns=gunMask()
  for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])trip.log[key]=$(key).selectedIndex
  trip.log.plans|=1<<trip.log.plan;trip.log.decks|=1<<trip.log.deck
  save();balance();quote();$('port').close();report('Navire équipé · '+blueprints[trip.log.plan])
@@ -246,6 +252,7 @@ $('quay').onclick=()=>{
  releaseHelm();keys.clear()
  if(lineBattle){$('linePrefs').append($('sailingPrefs'));$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
  for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])$(key).selectedIndex=trip.log[key]
+ batteries.forEach((b,i)=>b.checked=!!(trip.log.guns&1<<i))
  $('boat').disabled=!!fleet.battle.target
  $('port').querySelector('h2').after($('sailingPrefs'))
  frontPanel()
@@ -286,6 +293,10 @@ function simulate(dt){
  const storm=trip.storm()
  const [surgeX,surgeY]=hazards(dt,storm)
  frontTick(dt)
+ if($('hands').checked&&trip.log.crew&&fleet.battle.target){
+  const b=fleet.battle
+  if(lineBattle?b.wear>=.24:b.flood>.23||b.flames>.15)$('pump').onclick()
+ }
  const stroke=t%7.68
  $('lightning').style.opacity=storm>.62?.65*storm*max(0,1-stroke*2.7):0
  $('lightning').style.transform=floor(t/7.68)%2?'scaleX(-1)':'none'
@@ -305,7 +316,7 @@ function simulate(dt){
  efficiency*=trip.log.bowKit===1?.94:trip.log.bowKit===2?.97:1
  efficiency*=(trip.log.deck===1?.94:1)*(1-.09*(p.scars?.bow||0))*(p.disabled>t?.34:1)
  const fit=outfit(trip.log.armor,trip.log.canvasRig)
- efficiency*=fit.speed
+ efficiency*=fit.speed*(trip.log.mount?1:1+.018*(6-gunCount(trip.log.guns)))
  if(full)efficiency*=1-.39*storm*storm
  $('breeze').firstElementChild.style.transform='rotate('+wind+'rad)'
  $('breeze').lastElementChild.textContent=round(force*17)+' nd · '+round(efficiency*100)+' %'

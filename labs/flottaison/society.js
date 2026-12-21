@@ -48,7 +48,7 @@ export function validSociety(g,int){
  if(s===undefined)return true
  const within=(v,n)=>int(v)&&v<=n
  const ids=(a,max)=>Array.isArray(a)&&a.length<=max&&a.every(v=>within(v,max-1))&&new Set(a).size===a.length
- return !!s&&(s.visit===undefined||int(s.visit))&&within(s.style,2)&&typeof s.industry==='boolean'&&within(s.parts,40)&&ids(s.sites,cells)&&
+ return !!s&&within(s.response??0,2)&&(s.visit===undefined||int(s.visit))&&within(s.style,2)&&typeof s.industry==='boolean'&&within(s.parts,40)&&ids(s.sites,cells)&&
   Array.isArray(s.shelters)&&s.shelters.length<=81&&s.shelters.every(v=>int(v)&&v>1)&&
   Array.isArray(s.choices)&&s.choices.length<=3&&s.choices.every(v=>within(v,1))&&
   Array.isArray(s.cities)&&s.cities.length===4&&s.cities.every(c=>c&&within(c.id,cells-1)&&within(c.stock,30)&&

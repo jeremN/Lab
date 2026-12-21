@@ -59,7 +59,8 @@ function commute(c,u){
  const tram=u.tracks===4&&c.power?.balance>=0
  u.mode=tram?'Tramway':r.metro?'Métro':bus||c.pop>=18?'Bus':'Marche'
  const demand=round(.92*c.pop)+u.retail.length*4+(r.air?9:0)+u.goods
- const transit=(r.metro?31:0)+(tram?29:0)+(bus?20:c.pop>=18?8:0)
+ const transit=(u.express||0)+(r.metro?31:0)+(tram?29:0)+(bus?20:c.pop>=18?8:0)
+ if(u.express)u.mode+=' + express'
  u.riders=min(demand,transit)
  const vehicles=max(0,demand-u.riders)
  const capacity=15+floor(u.size*.95)+u.gates*4+(u.policy===3?8:0)
@@ -77,12 +78,17 @@ export function urbanSeason(w,h,links){
  for(const [i,c] of g.cities.entries()){
   if(!c.pop)continue
   const u=c.urban??=survey(c,h,links[i]?.[0])
-  u.goods=0;u.gates=0;u.flights=0;u.ships=0
+  u.express=0;u.goods=0;u.gates=0;u.flights=0;u.ships=0
   towns.set(c.k,c)
  }
  for(const l of Object.values(g.roads)){
   if(!l.level||l.kind==='mer')continue
   for(const k of [l.a,l.b])if(towns.has(k))towns.get(k).urban.gates++
+  const a=towns.get(l.a),b=towns.get(l.b)
+  if(!a||!b||a.pop+b.pop<70||l.level<2)continue
+  if([a,b].every(c=>c.power?.balance>=0&&(c.region?.metro||c.urban.tracks===4))){
+   for(const c of [a,b])c.urban.express=min(24,c.urban.express+8)
+  }
  }
  for(const rows of [g.routes,g.freight,total.flights,total.ships]){
   for(const [a,b,n] of rows)for(const k of [a,b]){

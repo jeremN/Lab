@@ -1,3 +1,9 @@
+# Filon 2.0 · Châssis libre
+
+Dans **Atelier**, choisis une pièce et touche une case de la grille 5 × 5. Chaque plaque augmente la masse. Les tuyères augmentent la vitesse limite et les panneaux produisent du courant. Touche une pièce pour la retirer contre remboursement. Garde une liaison par les côtés jusqu’au cockpit.
+
+Le mode inertiel conserve la vitesse après relâchement. **Miner** freine. Pour atterrir, approche à moins de trois cases d’une base, d’un panneau ou d’un relais et ralentis à 1,5 case/s au maximum. La plateforme charge automatiquement les réserves du réseau toutes les trois secondes. Glisse pour repartir.
+
 # Filon 1.0
 
 Glisse dans la scène pour piloter, relâche pour freiner. Le laser attaque la roche proche. Touche un bloc pour viser un filon. Le cuivre est orange, la glace bleue, les prismes violets et l’alliage vert. Les fragments dérivent avant d’être aspirés dans un rayon de cinq cases.

@@ -40,6 +40,8 @@ with sync_playwright() as p:
             session.send('Input.dispatchTouchEvent',dict(type='touch'+event,touchPoints=[dict(id=i,x=x,y=y) for i,(x,y) in enumerate(coords)]))
         assert E("$('#finePose output').textContent")==proposed
         assert E('state.items.length')==before
+        t.get_by_text('Pas · 0,1',exact=True).tap()
+        assert t.get_by_text('Pas · 0,025',exact=True).count()==1
         t.tap('#finePose button[title="Décaler à droite"]')
         t.tap('#finePose button[title="Tourner de 5°"]')
         E('tick(1550)')

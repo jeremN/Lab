@@ -20,7 +20,7 @@ function seaBattle(ships,safe,log,escorts=[]){
  let support=0,helper=0,target=null,ready=0,reply=0,guard=0,escape=0,hp=0,rival=0,limit=0
  const distance=o=>hypot(p.x-o.x,p.y-o.y)
  const active=o=>o.base&&!protectedFlag(o.flag)&&!(o.away>t)
- const broadside=()=>Math.abs(sin(Math.atan2(target.y-p.y,target.x-p.x)-p.a))
+ const broadside=()=>broadsidePower(target)
  let incoming=null,outgoing=null
  function burst(a,b,duration=.4){
   for(let i=-1;i<=1;i++)fx.push({x:a.x,y:a.y,from:[a.x,a.y],to:[b.x,b.y+i*4],duration,start:t+.045*i})
@@ -115,7 +115,7 @@ function seaBattle(ships,safe,log,escorts=[]){
  }
  act.onclick=()=>{
   if(!target||boarding!==null||t<ready||distance(target)>84||!visible(target))return
-  const side=log.mount?Number(firingArc(target)):broadside()
+  const side=broadsidePower(target)
   const duration=.15+distance(target)/140
   const [x,y]=intercept(target,duration)
   p.fired=t;burst(p,{x,y},duration)
@@ -130,7 +130,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   else if(type==='flame'){enemyFire=.01;rival--}
   else {
    if(!target.fort)scar(target,p)
-   rival-=side>.72?2:1
+   rival-=1+side
    if(side>.72&&!target.fort){breach=min(1,breach+.4);report('Coque percée · voie d’eau')}
   }
 

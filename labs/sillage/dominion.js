@@ -18,6 +18,34 @@ try{
  const data=JSON.parse(localStorage.dominion)
  if(data?.length===4&&data.every(x=>factions[x]))owners=data
 }catch{}
+const ledger={balance:0,armor:0,cooling:0}
+try{
+ const data=JSON.parse(localStorage.dominionYard)
+ for(const key of Object.keys(ledger)){
+  if(Number.isSafeInteger(data[key])&&data[key]>=0)ledger[key]=Math.min(data[key],key==='balance'?99999:3)
+ }
+}catch{}
+function saveYard(){
+ try{localStorage.dominionYard=JSON.stringify(ledger)}catch{msg='Stockage indisponible';timer=3}
+}
+function yard(){
+ $('funds').textContent=ledger.balance+' crédits · améliorations permanentes'
+ $('parts').replaceChildren()
+ for(const [key,label] of [['armor','Blindage · +2 PV'],['cooling','Radiateurs · recharge accélérée']]){
+  const n=ledger[key],cost=5+4*n
+  const b=button('parts',label+' · '+n+'/3'+(n<3?' · '+cost+' crédits':''),()=>{
+   if(n>=3||cost>ledger.balance)return
+   ledger.balance-=cost;ledger[key]++;saveYard();reset();yard()
+  })
+  b.disabled=n>=3||cost>ledger.balance
+ }
+ if(!$('yard').open)$('yard').showModal()
+}
+let boarding=false,progress=0,prize=null,captures=0,take
+const fragments=fragmentPool(96)
+const metal=new T.InstancedMesh(new T.BoxGeometry(.14,.46,.25),new T.MeshStandardMaterial({color:0xb8a095}),96)
+metal.frustumCulled=false;metal.count=0;scene.add(metal)
+const tumble=new T.Object3D()
 const templates=await Promise.all(['ecarlate','salve'].map(async name=>(await (await fetch(name+'.json')).json()).map(([tag,m,v,i])=>{
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(i);geo.computeVertexNormals()
  return {tag,m,geo}
@@ -83,10 +111,22 @@ function inspection(){
 }
 function reset(i=-1){
  sector=i
+ boarding=false;prize=null;progress=captures=0
  scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
  lock=cut=slow=holding=thrust=false;msg='';yaw=.46;pitch=.65
  inspection()
  player=vessel(type,0);ships.push(player)
+ player.userData.hp+=2*ledger.armor
+ for(const side of [-1,1])for(const key of ['armor','cooling']){
+  for(let n=0;n<ledger[key];n++){
+   const panel=new T.Mesh(spar,mats[0][key==='armor'?0:2])
+   panel.name=side<0?'port':'starboard'
+   panel.userData.mount=side*(key==='armor'?1.18:1.55)
+   panel.position.set(panel.userData.mount,(key==='armor'?1.4:-.65)-n*.57,.16)
+   panel.scale.set(key==='armor'?.42:1.1,.48,key==='armor'?1.2:.11)
+   player.add(panel)
+  }
+ }
  $('actions').replaceChildren();$('sectors').replaceChildren()
  ring.visible=i>=0;$('aim').textContent=i>=0?'⊹':''
  if(i<0){
@@ -97,6 +137,7 @@ function reset(i=-1){
   button('actions',inside?'Espace':'Cale',e=>{
    inside=!inside;inspection();e.target.textContent=inside?'Espace':'Cale'
   })
+  button('actions','Arsenal',yard)
   button('actions','Réparer',()=>reset())
   $('hint').textContent='Glisse pour tourner · touche une pièce pour tirer'
  }else{
@@ -111,6 +152,7 @@ function reset(i=-1){
   }
   button('actions','Cibler',e=>{lock=!lock;e.target.classList.toggle('hot',lock)})
   hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
+  hold('Prise',v=>boarding=v);take=$('actions').lastElementChild
   button('actions','Freiner',()=>player.userData.velocity.multiplyScalar(.15))
   button('actions','Hangar',()=>reset())
   $('hint').textContent='Glisse pour viser en 3D · maintiens Tirer'
@@ -131,6 +173,10 @@ function fire(s,d){
 function impact(hit,s){
  const name=hit.object.name,u=s.userData
  u.hp--;u.broken[name]=true
+ for(let j=0;j<12;j++){
+  const v=new V().randomDirection().multiplyScalar(5).add(u.velocity)
+  fragments.emit(hit.point.x,hit.point.y,hit.point.z,v.x,v.y,v.z,1.7,j)
+ }
  if(sector>=0){
   if(name==='core'||name==='bridge')u.blackout=3
   else if(name==='port'||name==='starboard')u.fire=6
@@ -150,6 +196,12 @@ function impact(hit,s){
  if(u.hp<=0&&sector>=0)s.visible=false
 }
 function advance(dt){
+ metal.count=0
+ fragments.step(dt,0,null,q=>{
+  tumble.position.set(q.x,q.y,q.z);tumble.rotation.set(q.age*5,q.spin,q.age*q.spin)
+  tumble.updateMatrix();metal.setMatrixAt(metal.count++,tumble.matrix)
+ })
+ metal.instanceMatrix.needsUpdate=true
  scene.updateMatrixWorld()
  for(let i=shots.length-1;i>=0;i--){
   const m=shots[i],u=m.userData
@@ -167,6 +219,19 @@ function advance(dt){
 function flight(dt){
  const enemies=ships.filter(s=>s.visible&&s.userData.enemy)
  const nearest=enemies.sort((a,b)=>a.position.distanceToSquared(player.position)-b.position.distanceToSquared(player.position))[0]
+ const eligible=enemies.find(s=>player.position.distanceTo(s.position)<=38&&(s.userData.hp<=(s.userData.type?2:5)||s.userData.blackout>0))
+ if(!boarding||!eligible||prize!==eligible)progress=0
+ prize=eligible
+ take.classList.toggle('hot',!!prize)
+ take.textContent=progress?'Prise '+Math.round(progress*50)+' %':'Prise'
+ if(boarding&&prize&&!player.userData.blackout){
+  progress+=dt
+  if(progress>=2){
+   prize.userData.enemy=false;prize.userData.fire=0;prize.userData.hp+=2
+   for(const m of prize.children)m.material=mats[0][m.name==='core'?3:1]
+   captures++;progress=0;prize=null;boarding=false;msg='Prise · renfort allié';timer=2
+  }
+ }
  if(lock&&nearest){
   const offset=nearest.position.clone().sub(player.position)
   const future=nearest.userData.velocity.clone().sub(player.userData.velocity)
@@ -189,7 +254,7 @@ function flight(dt){
    if(u.heat>=4){u.hp--;u.heat=0;u.fire=0;if(!u.hp){s.visible=false;continue}}
    if(u.fire<=0)u.heat=0
   }
-  u.cool-=dt
+  u.cool-=dt*(s===player?1+ledger.cooling*.16:1)
   let d=dir
   if(s!==player){
    const target=ships.filter(q=>q.visible&&!!q.userData.enemy!==!!u.enemy).sort((a,b)=>a.position.distanceToSquared(s.position)-b.position.distanceToSquared(s.position))[0]
@@ -220,6 +285,7 @@ function flight(dt){
    if(owners[rival]&&owners[(rival+1)%4])owners[(rival+1)%4]=owners[rival]
   }
   try{localStorage.dominion=JSON.stringify(owners)}catch{}
+  if(won){ledger.balance+=6+owners.filter(v=>!v).length+3*captures;saveYard()}
   reset();$('hint').textContent=won?owners.every(v=>!v)?'Campagne remportée · les quatre secteurs sont réunis':'Secteur conquis · contrôle du Dominion':'Défaite · secteur perdu'
  }
 }
@@ -249,7 +315,7 @@ function frame(now){
   const shift=1-Math.exp(-dt*7)
   for(const m of player.children){
    const side=m.name==='port'?-1:m.name==='starboard'?1:0
-   m.position.x+=(side*(cut?2:0)-m.position.x)*shift
+   m.position.x+=((m.userData.mount||0)+side*(cut?2:0)-m.position.x)*shift
    m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
   }
   const dist=Math.max(16,10/camera.aspect)*(cut?1.18:1)

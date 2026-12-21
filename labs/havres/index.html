@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 8.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
+<title>Havres 9.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -109,7 +109,7 @@ body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidde
 <div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option><option>File</option><option>Chevron</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
 <dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre et tir</summary>
 <label>Barre au pouce<input id="stick" type="checkbox"></label>
-<label>Visée assistée<input id="aimHelp" type="checkbox"></label>
+<label>Équipage autonome<input id="hands" type="checkbox"></label><label>Visée assistée<input id="aimHelp" type="checkbox"></label>
 <label>Bordées automatiques<input id="autoGuns" type="checkbox"></label>
 <small>Glisse depuis un point libre. Relâche pour garder ton cap. L’assistance anticipe la course de la cible. Le tir automatique attend que le flanc soit présenté.</small>
 </details></div>
@@ -121,6 +121,10 @@ body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidde
 <label>Proue<select id="bowKit"><option>Étrave légère</option><option>Éperon en bronze</option><option>Treuil double</option></select></label>
 <label>Pont<select id="deck"><option>Standard</option><option>Affûts rapides</option><option>Fusiliers</option></select></label>
 <label>Batterie<select id="mount"><option>Latérale</option><option>Chasse avant</option><option>Retraite arrière</option></select></label>
+<fieldset id="portsGun"><legend>Sabords · poupe vers proue</legend>
+<small>Trois canons par bord donnent la pleine puissance. Allège un bord pour accélérer.</small>
+<div>Bâbord <input aria-label="Bâbord arrière" type="checkbox"><input aria-label="Bâbord centre" type="checkbox"><input aria-label="Bâbord avant" type="checkbox"></div>
+<div>Tribord <input aria-label="Tribord arrière" type="checkbox"><input aria-label="Tribord centre" type="checkbox"><input aria-label="Tribord avant" type="checkbox"></div></fieldset>
 <label>Blindage<select id="armor"><option>Bois léger</option><option>Fer · +2 coque</option></select></label>
 <label>Gréement<select id="canvasRig"><option>Carré</option><option>Haut · +14 % de vitesse</option><option>Ras · gîte réduite</option></select></label>
 <small id="fit"></small><small id="effect"></small><button id="assemble">Construire</button>
@@ -145,4 +149,4 @@ body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidde
 <label>Port à conquérir<select id="objective"></select></label><p id="rebuilding"></p><small id="fleetInfo"></small>
 <button id="dispatch">Engager la flotte</button></fieldset><button id="lineStart">Entraînement · 6 contre 6</button><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../session.js"></script>
-<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="../shared/fragments.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
