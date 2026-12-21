@@ -329,11 +329,14 @@ function createArchipelago(canvas){
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
    float phase(vec2 q,float d){return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-max(0.,1.-d)*1.46;}`
-  shader.vertexShader=shared+'\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=shared+LabSwell.waveGLSL+'\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
    uvSea=(modelMatrix*vec4(position,1.)).xz;
    float dep=sound(uvSea);
-   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*pow(max(0.,cos(phase(uvSea,dep))),10.)+.48*sin(uvSea.y*.26+uvSea.x*.14-seconds*1.63)+.32*sin(uvSea.x*.31-uvSea.y*.18+seconds*1.9)+.57*sin(uvSea.y*.14-uvSea.x*.048-seconds*.92)+.24*sin(uvSea.x*.42+uvSea.y*.05-seconds*2.15));
+   vec2 incoming=vec2(${cos(fetchBearing)},${sin(fetchBearing)});
+   vec3 detail=labWave(uvSea*.11,seconds,3.8+.7*swellGain,incoming,0.);
+   float ridge=pow(max(0.,cos(phase(uvSea,dep))),10.)*exp(-.17*max(0.,1.-dep));
+   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*ridge+detail.x);
   `)
   shader.fragmentShader=shared+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=uvSea;
@@ -349,7 +352,7 @@ function createArchipelago(canvas){
    float seabed=sound(floorUV);
    float coral=texture2D(ripple,floorUV*.002).r;
    float ch=cos(phase(q,d)+wind*.048);
-   float peak=pow(max(0.,ch),10.);
+   float peak=pow(max(0.,ch),10.)*exp(-.17*max(0.,1.-d));
    float lace=abs(sin(q.x*.47+q.y*.38+wind*.55+s*.6)+sin(q.y*.76+wind*.63-s*.82));
    float glint=smoothstep(1.61,1.98,wind)*smoothstep(.42,.91,bands)*(.54+.46*peak);
    float foam=1.-smoothstep(.012,.076,abs(d-.065+.018*wind+.095*(fine-.5)));
@@ -729,9 +732,10 @@ function createArchipelago(canvas){
   // Ballistic droplets follow the bow wave and fall back under gravity.
   if(p.v>7){
    const n=settings.quality==='eco'?10:36
+   const impact=LabSwell.energy(wave(x+dx*l,z+dz*l)*swell.value,depth(x+dx*l,z+dz*l))
    for(let i=0;i<n;i++){
     const f=(t*1.46+i*.618)%1,along=spec.length*(15-18*f),side=(i%2?1:-1)*(3+f*(7+3*sin(i)))
-    const rise=(.11*p.v+storm*3)*4*f*(1-f)
+    const rise=(.11*p.v+storm*3+impact*1.9)*4*f*(1-f)
     matrix.position.set(x+along*dx-side*dz,base+.5+rise,z+along*dz+side*dx)
     matrix.scale.setScalar((1-f)*(.39+.43*storm))
     matrix.updateMatrix();spray.setMatrixAt(count++,matrix.matrix)

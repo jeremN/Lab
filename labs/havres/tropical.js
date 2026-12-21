@@ -74,7 +74,7 @@ function breakers(T){
  function update(){
   data.fill(0)
   for(const q of trail){
-   const f=t-q.t,r=4+f*7+sin(f*4+q.t*9),power=min(1,q.v/22)*(1-f/6)
+   const f=t-q.t,r=4+f*7+sin(f*4+q.t*9),power=LabSwell.foam(LabSwell.energy(q.v/21,depth(q.x,q.y)),0,f,.32)*max(0,1-f/6)
    dab(q.x+cos(q.a)*r,q.y+sin(q.a)*r,2+f,245*power)
    dab(q.x,q.y,5+f,155*power)
   }

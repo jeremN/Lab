@@ -1,6 +1,28 @@
-# Émergence 15.0 · Métropoles
+# Émergence 16.0 · Fondations
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Fonder une cité
+
+Le bouton maison **Bâtir** ouvre les chantiers. Choisis une terre sur le globe ou utilise **Repérer un terrain libre**. Le viseur vert indique une implantation possible. Un viseur orange signale une contrainte, détaillée dans le panneau. Le choix reste modifiable jusqu’à confirmation. Au clavier, place le focus sur le globe et déplace la sélection avec les flèches. Les recentrages animés respectent le réglage de réduction des animations de l’appareil.
+
+Une fondation déplace huit habitants et vingt-quatre sacs depuis la cité viable la plus proche. Les caravanes réduisent ces quantités à six et dix-huit. La cité de départ garde au moins huit habitants et une saison de provisions. Un site doit être émergé, sous 2 176 m, à distance des autres villes et à portée de ravitaillement. Le monde accueille jusqu’à 120 cités. Le Val reste distinct.
+
+## Financer et construire
+
+**Détails → Science** donne accès à trois filières de trois niveaux. Le fonds débute avec trois crédits et en gagne un toutes les quatre saisons, plus un par académie active. Choisis une technique puis confirme son financement. Les essais agricoles locaux et les recherches des peuples continuent séparément.
+
+| Ouvrage | Effet |
+| --- | --- |
+| Serres | 4, puis 8 et 12 sacs par saison. L’aquaponie rend aussi 6 unités d’eau. |
+| Héliostats | 4, puis 8 et 12 unités solaires par saison. |
+| Académies | Crédits de recherche, puis accès aux caravanes et à la préfabrication. |
+
+Dans **Bâtir**, choisis une cité sur la carte ou dans la liste puis un ouvrage déverrouillé. Un chantier coûte huit sacs et deux unités d’acier, ou quatre et une après préfabrication. Chaque équipement est limité à un exemplaire par ville. Les trois bâtiments Blender sont placés automatiquement en périphérie du plan urbain, qui évolue avec la ville. La sélection manuelle se fait à l’échelle de la cité. Les effets économiques sont pris en compte à partir de la saison suivante.
+
+La partie reste compatible avec les archives précédentes sans charte. Les implantations, crédits, techniques et ouvrages sont conservés dans le même emplacement de sauvegarde. Le test `tests/charter.test.mjs` vérifie les ressources et la reprise d’une archive. Le parcours tactile `tests/charter.py` vérifie une fondation, une construction et leur restitution après rechargement dans Chromium.
+
+Le [relief adaptatif et les effets atmosphériques](TERRAIN.md) accompagnent les nouvelles couches Influence et Commerce, décrites dans la section diplomatie.
 
 ## Reconnaître les quartiers
 
@@ -308,3 +330,18 @@ Les trajets terrestres prennent une à six saisons selon la distance, le niveau 
 Trois entretiens manqués peuvent déclencher une crise. Une ville finance alors un atelier si elle en a les moyens. Sinon, des habitants peuvent chercher du travail dans une ville reliée disposant de pièces, de vivres et de logements. Les ateliers excédentaires peuvent financer une gare de fret sur un axe routier très fréquenté. Les aménagements, départs, crises et convois en cours sont conservés dans la sauvegarde.
 
 Les tests de bilan, de livraison différée, de migration et de reprise sont dans `tests/supply.test.mjs`. Le parcours tactile et bureau passe par `tests/territoires.py`.
+
+## Émergence 16.0 · Cultures et échanges
+
+Dans **Détails → Peuples**, sélectionne un conseil puis son partenaire. Les six civilisations désignent leur capitale et réévaluent chaque année leurs priorités selon leurs réserves, leur stabilité et les orientations du conseil. Un accord est commun aux deux partenaires et prend effet à la saison suivante.
+
+- **Autonomie** laisse les deux conseils décider.
+- **Comptoir** augmente la capacité des échanges autorisés et renforce la confiance.
+- **Ambassade** mobilise un crédit de chaque côté par saison pour rétablir les relations et diffuser les cultures entre les capitales.
+- **Embargo** ferme les échanges bilatéraux et abaisse la confiance. La reprise du commerce dépend ensuite du rétablissement des relations.
+
+La couche **Frontières** représente la souveraineté. **Influence** indique quelle culture domine localement. Les migrations, les produits importés et les ambassades modifient cette influence au fil des saisons. Une ville peut adopter une autre culture tout en restant dans le même pays.
+
+La couche **Commerce** montre les lots de spécialités nationales échangés cette saison. Les trajets routiers et ferroviaires sont schématiques. Les itinéraires maritimes relient les ports en contournant les terres sur la grille planétaire. Les arcs blancs relient les aéroports actifs. Les stocks sont débités chez le vendeur, les lots comptabilisés à l’import et les crédits transférés dans la saison. Ces échanges complètent le transport des pièces de maintenance sur plusieurs saisons.
+
+Les tests dédiés se trouvent dans `tests/diplomacy.test.mjs` et `tests/diplomacy.py`.

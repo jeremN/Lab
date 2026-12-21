@@ -6,11 +6,11 @@ import {level,attitude,ocean} from '../labs/flottaison/sea.js'
 import {createMotion} from '../labs/flottaison/motion.js'
 
 function setup(){
- const g=create(),scene=new T.Scene(),u=ocean(T,true,true).material.uniforms
+ const g=create(),scene=new T.Scene(),sea=ocean(T,true,true),u=sea.material.uniforms
  const objects=new Map(g.docks.map(p=>[p.id,{deck:new T.Group()}]))
  const motion=createMotion(T,scene,true)
  const frame=(time,dt=1/60,still=false,boats=[])=>motion.update(g,objects,boats,u,time,dt,still)
- return {g,u,motion,frame,scene,deck:id=>objects.get(id).deck}
+ return {g,u,motion,frame,scene,sea,deck:id=>objects.get(id).deck}
 }
 
 test('La crête soulève les coques à son passage, sans modifier la mer du tutoriel',()=>{
@@ -256,4 +256,57 @@ test('La pluie tient compte du gel et du mode mouvements réduits',()=>{
  assert.equal(u.rain.value,.75)
  sea.climate({ice:0,hurricane:true},.05,true)
  assert.equal(u.rain.value,0)
+})
+
+const wall={turn:3,height:20,speed:12,kind:3,angle:0,hits:[{id:1,energy:1},{id:3,energy:.15}]}
+
+test('La déferlante atteint successivement chaque rive et le mur amortit la crête derrière lui',()=>{
+ const {sea,frame,u}=setup()
+ const f=u.front.value
+ sea.advanceWave(wall,0,false,7)
+ frame(0)
+ const peak=x=>level(x,0,0,0,0,0,f)
+ const stride=f.speed*.05
+ let shielded=0,open=0
+ for(let i=0;i<80;i++){
+  const prev=f.z
+  sea.advanceWave(wall,.05,false,7)
+  assert.ok(Math.abs(f.z-prev-stride)<1e-8)
+  if(Math.abs(f.z+4.65)<.2)assert.ok(peak(-4.65)>peak(4.65))
+  open=Math.max(open,peak(-4.65))
+  shielded=Math.max(shielded,peak(4.65))
+ }
+ assert.ok(open>4.5&&shielded<1.6)
+})
+
+test('Un front ne se répète pas et les mouvements réduits interdisent les éclairs',()=>{
+ const {sea,u}=setup()
+ let flashes=0
+ for(let i=0;i<200;i++){
+  sea.advanceWave(wall,.05,false,7)
+  if(u.flash.value>0)flashes++
+ }
+ assert.ok(flashes>0&&flashes<35)
+ assert.equal(u.front.value.w,0)
+ sea.advanceWave({...wall,turn:4},.1,true,7)
+ const still=u.front.value.z
+ sea.advanceWave({...wall,turn:4},.1,true,7)
+ assert.equal(u.flash.value,0)
+ assert.equal(u.front.value.z,still)
+})
+
+test('Une plateforme se soulève, passe sous la lame et retrouve son assiette',()=>{
+ const {sea,u,deck,frame}=setup()
+ u.swell.value=0
+ frame(0)
+ const initial=deck(1).position.y
+ let peak=0,covered=false
+ for(let i=1;i<=180;i++){
+  sea.advanceWave(wall,.05,false,7);frame(i*.05,.05)
+  const y=deck(1).position.y
+  peak=Math.max(peak,y)
+  if(y<level(0,0,0,0,0,0,u.front.value))covered=true
+ }
+ assert.ok(peak>initial+1&&covered)
+ assert.ok(Math.abs(deck(1).position.y-initial)<.02)
 })

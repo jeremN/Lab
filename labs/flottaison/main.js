@@ -1,3 +1,24 @@
+import {forecastStorm} from './tempests.js'
+import {evolveCity,proposals,patterns,stages,quarter} from './quarters.js'
+import {watch,chart} from './watch.js'
+const radar={layer:0,angle:0}
+let playback
+function timeline(){
+ const frames=g.urban.history,range=$('#year')
+ const show=()=>{
+  const f=frames[+range.value]
+  $('#moment').textContent='Relève '+(f.turn+1)+' · '+f.people+' habitants · '+f.d.length+' pontons'
+  $('#trace').innerHTML=chart(g,0,f)
+ }
+ range.oninput=()=>{clearInterval(playback);show()}
+ radar.play=()=>{
+  clearInterval(playback);range.value=0;show()
+  playback=setInterval(()=>{
+   if(!dialog.open||!range.isConnected||+range.value>=frames.length-1)return clearInterval(playback)
+   range.value=+range.value+1;show()
+  },420)
+ }
+}
 import {council} from './council.js'
 import {site,explore,ruins,decision,evacuate,censusFamilies} from './society.js'
 import {buoyancy} from './stabilite.js'
@@ -36,7 +57,7 @@ function lens(mode,id=0,night=false){
  document.body.classList.toggle('diving',mode==='dive')
  if(mode==='city')save()
  document.body.classList.toggle('cinema',mode!=='city')
- $('#caption').textContent=mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
+ $('#caption').textContent=mode==='tempest'?'Impact · '+g.storm.wave.height+' m':mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
  render()
 }
 async function archiveAction(restore){
@@ -64,13 +85,13 @@ async function outlook(){
   const steps=await worker.run(g)
   if(!el.isConnected)return
   el.innerHTML=steps.map(v=>row('Relève '+v.turn+' · '+v.region,
-   [v.collision?'Collision nº '+v.collision:'',v.hurricane?'Ouragan':'',v.isolated?v.isolated+' isolé(s)':'',v.decision?'Décision requise':'',v.loss?'Fin de partie':''].filter(Boolean).join(' · '),
+   [v.wave?'Vague '+v.wave+' m':'',v.collision?'Collision nº '+v.collision:'',v.hurricane?'Ouragan':'',v.isolated?v.isolated+' isolé(s)':'',v.decision?'Décision requise':'',v.loss?'Fin de partie':''].filter(Boolean).join(' · '),
    v.food+' vivres<br>'+v.water+' eaux')).join('')
  }catch{el.textContent='Prévisions indisponibles.'}
 }
 
 function stop(){clearInterval(timer);timer=null;$('#play').textContent='▶︎';$('#play').setAttribute('aria-label','Lecture automatique')}
-function save(){session.write(key(g.mode),JSON.stringify(g))}
+function save(){evolveCity(g);session.write(key(g.mode),JSON.stringify(g))}
 function resume(mode,fresh=false){
  stop();g=fresh?create(mode):session.read(key(mode),d=>valid(d)&&d.mode===mode)||create(mode)
  upgrade(g);selected=1;orientation=0;shape=0;placing='';notice=''
@@ -117,6 +138,7 @@ function pick(id,loc){
  }
 }
 function render(){
+ evolveCity(g,false)
  censusFamilies(g)
  const p=pier(g,selected),w=weather(g),path=course(g)
  const stats=[total(g,0),total(g,1),total(g,2),g.people,g.morale]
@@ -135,7 +157,8 @@ function render(){
  $('#radio').classList.toggle('danger',sea.contact==='pirate')
  $('#water').textContent='Eau '+sea.water+'  ·  Carburant '+sea.fuel
  const risky=g.links.some(e=>!e.broken&&stress(g,e)>strength(g,e))
- const warning=g.world.skirmish?'Bataille · choisir une cible':g.world.poison>=40?'Eau contaminée · Santé':g.ocean.raid?'Abordage imminent · Haute mer':g.docks.some(q=>q.flood)?'Voie d’eau · Ouvrir le registre':g.docks.some(q=>q.fire)?'Incendie · Ouvrir le registre':!free(g)&&sea.water<7?'Eau basse · Vérifier les réseaux':offline?offline+' ponton(s) isolé(s) · Réparer':path.hit?'Obstacle en approche · Vérifier le cap':risky?'Rupture probable · Vérifier les amarres':!free(g)&&total(g,2)<need(g)?'Réserves basses · Envoyer la flotte':''
+ const alert=forecastStorm(g)
+ const warning=alert?alert.name+' · '+alert.height+' m · '+(alert.delay?'dans '+alert.delay+' relève(s)':'imminent')+' · Haute mer':g.world.skirmish?'Bataille · choisir une cible':g.world.poison>=40?'Eau contaminée · Santé':g.ocean.raid?'Abordage imminent · Haute mer':g.docks.some(q=>q.flood)?'Voie d’eau · Ouvrir le registre':g.docks.some(q=>q.fire)?'Incendie · Ouvrir le registre':!free(g)&&sea.water<7?'Eau basse · Vérifier les réseaux':offline?offline+' ponton(s) isolé(s) · Réparer':path.hit?'Obstacle en approche · Vérifier le cap':risky?'Rupture probable · Vérifier les amarres':!free(g)&&total(g,2)<need(g)?'Réserves basses · Envoyer la flotte':''
  $('#context').innerHTML=placing?'× &nbsp; Annuler · '+(placing==='move'?'Déplacer':plans[placing][0]):name(p)+' <span>'+load(p)+' / '+capacity(g,p)+' t</span> ›'
  $('#feedback').textContent=placing?(g.openWater?'Glisse pour prévisualiser. Relâche sur le vert.':'Touche un emplacement vert pour placer le ponton.'):notice||warning||(g.mode==='campaign'&&!g.turn&&!has(g,'water')?'Premier objectif · Bâtir → Dessalement':g.logs[0])
  $('#feedback').classList.toggle('warning',!!warning&&!notice&&!placing)
@@ -147,20 +170,25 @@ function render(){
 function tick(){
  const ending=g.ocean.ending,wasFighting=!!g.world.skirmish
  if(!advance(g))return
+ if(g.storm.wave||forecastStorm(g)?.delay===0)stop()
  if(!wasFighting&&g.world.skirmish)stop()
  notice='';save();render()
  if(g.event!==null||g.end)open('episode')
+ else if(g.storm.wave&&g.storm.cinema&&!fallback)lens('tempest')
  else if(decision(g)&&[2,7,12].includes(g.turn))open('port')
  else if(ending!==g.ocean.ending)open('senate')
 }
 function open(tab,vessel){
+ clearInterval(playback)
  stop()
  if(g.event!==null||g.end)tab='episode'
  actions.length=0
  const p=pier(g,selected),online=connected(g),w=weather(g),s=g.sea
  let html=''
  $('#close').hidden=tab==='episode'&&!g.end
- if(tab==='menu'){
+ if(['storm','walls','past','maps'].includes(tab)){
+  html=watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,select:id=>{selected=id;render();open('pier')}},radar)
+ }else if(tab==='menu'){
   const alternate=free(g)?'survival':'sandbox'
   html=head('Flottaison')+'<p>Fais vivre ta cité au fil des courants. Chaque relève avance la dérive, les équipages et les besoins des habitants.</p>'
   html+=card('Comment jouer','Commandes et premières décisions',()=>open('guide'))
@@ -177,7 +205,7 @@ function open(tab,vessel){
   html=management(g,tab,{head,act,card,row,open,ok,finish,tick})
  }else if(['horizon','senate','orders'].includes(tab)){
   html=admiralty(g,{act,card,row,head,finish,open,ok,lens,fallback},tab,vessel)
-  if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+'</div>')
+  if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>')
  }else if(tab==='forecast'){
   html=head('Prévisions')+'<p>Jusqu’à douze relèves à cap constant, sans intervention. La projection s’arrête à la prochaine décision.</p><div id="outlook">Calcul en cours…</div>'
  }else if(tab==='guide'){
@@ -186,7 +214,8 @@ function open(tab,vessel){
  }else if(tab==='build'){
   html=head('Étendre la cité')+'<p>Choisis un bâtiment puis un cercle vert. Les passerelles rejoignent les pontons voisins.</p>'
   html+='<div class="grid">'+['Rond','Rectangle','Hexagone'].map((v,i)=>act(v,()=>{shape=i;open('build')},false,shape===i?'active':'')).join('')+'</div>'
-  html+=act(g.openWater?'✓ Pose libre · 81 pontons':'Activer la pose libre',()=>{g.openWater=!g.openWater;finish('build')},false,g.openWater?'active':'')
+  html+='<h3>Implantation</h3><div class="grid layout7">'+patterns.map((v,i)=>act(v,()=>{g.urban.pattern=i;if(i)g.openWater=true;finish('build')},false,g.urban.pattern===i?'active':'')).join('')+'</div>'
+  html+=act(g.openWater?'✓ Pose libre · 81 pontons':'Activer la pose libre',()=>{g.openWater=!g.openWater;g.urban.pattern=0;finish('build')},false,g.openWater?'active':'')
   if(g.openWater)html+='<p>Glisse sur l’eau jusqu’à deux longueurs et demie d’un voisin. Utilise ↻ pour tourner le bâtiment. Les longues passerelles sont plus fragiles.</p>'
   for(const [type,[label,wood,metal,info]] of Object.entries(plans)){
    if(type==='beacon')continue
@@ -197,6 +226,7 @@ function open(tab,vessel){
   }
  }else if(tab==='pier'){
   html=head(name(p))+'<p>'+plans[p.type][3]+'</p>'
+  html+=row(quarter(p),stages[g.urban.blocks[p.id].stage],act('Protection',()=>open('walls')))
   if(p.flood)html+=card(p.flood===4?'Renflouer l’épave':'Pomper · '+p.flood+' / 4',p.flood===4?cost(3,2)+' puis rétablir les amarres':cost(1,0),()=>{salvage(g,p);finish('pier')},p.flood===4?!ok(3,2):!ok(1,0))
   if(p.flood===4)html+=act('Reconstruire sur l’épave',()=>open('refit'))
   if(p.fire)html+=card('Éteindre le feu','3 eaux · risque de propagation',()=>{extinguish(g,p);finish('pier')},!free(g)&&s.water<3)
@@ -292,7 +322,7 @@ function open(tab,vessel){
   const rooms=berths(g)
   for(const r of s.crew){
    const {job,sleeping,ill}=resident(g,r)
-   html+=row('Nº '+r.id+' · '+(jobs[job]||'Réserve'),'Famille '+r.family+' · '+(r.wound?'Blessé':ill?'Malade':sleeping?'Au repos':'En activité')+' · '+(rooms[r.id-1]?name(rooms[r.id-1]):'Sans couchette'),[r.hunger,r.thirst,r.fatigue].join(' · ')+(!fallback&&!sleeping&&!ill&&view.canFollow(r.id)?act('Suivre',()=>lens('walk',r.id)):''))
+   html+=row('Nº '+r.id+' · '+(jobs[job]||'Réserve'),'Famille '+r.family+' · génération '+(r.generation||1)+' · '+(r.wound?'Blessé':ill?'Malade':sleeping?'Au repos':'En activité')+' · '+(rooms[r.id-1]?name(rooms[r.id-1]):'Sans couchette'),[r.hunger,r.thirst,r.fatigue].join(' · ')+(!fallback&&!sleeping&&!ill&&view.canFollow(r.id)?act('Suivre',()=>lens('walk',r.id)):''))
   }
  }else if(tab==='utilities'){
   const n=network(g)
@@ -369,6 +399,7 @@ function open(tab,vessel){
  body.innerHTML=html
  if($('#quality'))view.controls?.($('#quality'))
  if(tab==='forecast')outlook()
+ if(tab==='past')timeline()
  if(tab==='stock')for(const text of g.logs){const line=document.createElement('p');line.textContent=text;body.append(line)}
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
@@ -412,7 +443,7 @@ $('#extract').onclick=()=>{
 $('#logbook').onclick=()=>open('journal')
 $('#water').onclick=()=>open('utilities')
 $('#radio').onclick=()=>open('signal')
-$('#feedback').onclick=()=>{if(!placing)open(g.world.skirmish?'defence':g.world.poison>=40?'climate':g.ocean.raid?'horizon':g.docks.some(p=>p.fire||p.flood)?'stock':course(g).hit?'course':'stock')}
+$('#feedback').onclick=()=>{if(!placing)open(forecastStorm(g)?'storm':g.world.skirmish?'defence':g.world.poison>=40?'climate':g.ocean.raid?'horizon':g.docks.some(p=>p.fire||p.flood)?'stock':course(g).hit?'course':'stock')}
 $('#next').onclick=tick
 $('#play').onclick=()=>{
  if(timer)return stop()
@@ -441,7 +472,7 @@ function planView(){
    ctx.strokeStyle=e.broken?'#db7868':'#d7a556';ctx.lineWidth=4
    ctx.beginPath();ctx.moveTo(...xy(pier(g,e.a)));ctx.lineTo(...xy(pier(g,e.b)));ctx.stroke()
   }
-  for(const p of [...g.docks,...(construction==='move'?moveSites(g,pier(g,id)):construction?sites(g):[])]){
+  for(const p of [...g.docks,...(construction==='move'?moveSites(g,pier(g,id)):construction?proposals(g):[])]){
    const [x,y]=xy(p)
    ctx.fillStyle=p.id===id?'#ffd18d':p.id?'#e7e7db':'#86dec8'
    ctx.beginPath();ctx.arc(x,y,r*.44,0,Math.PI*2);ctx.fill()

@@ -2,6 +2,7 @@ import {assets,palette,paintStart} from './assets.js'
 
 // Paint uses a material shared by all clones with the same livery. Neither
 // the base vertices nor the windows of other instances are recoloured.
+const districts=new WeakMap()
 const families=new WeakMap(), fittings=new WeakMap(), sections=new WeakMap(), styles=new WeakMap(), schemes=new WeakMap()
 function workshop(T){
  const variants=new Map()
@@ -121,7 +122,7 @@ export function geometryFromCatalog(T,points,faces,colors){
 export function buildings(T){
  const colors=palette.map(code=>new T.Color(code))
  const material=workshop(T)
- const result={},kits=[]
+ const result={},kits=[],district={}
  for(const [id,parts] of Object.entries(assets)){
   const group=result[id]=new T.Group()
   group.name=id
@@ -138,6 +139,11 @@ export function buildings(T){
  }
  // The add-on templates stay outside the public model list.
  for(const id of Object.keys(result)){
+  if(id.startsWith(':')){
+   district[id.slice(1)]=result[id].children[0]
+   delete result[id]
+   continue
+  }
   if(id.startsWith('~')){
    kits[Number(id[1])]=result[id].children[0]
    delete result[id]
@@ -147,6 +153,7 @@ export function buildings(T){
    for(const name of id.slice(1).split('_')){
     sections.set(result[name].children[0].geometry,result[id].children[0])
     styles.set(result[name].children[0].geometry,kits)
+    districts.set(result[name].children[0].geometry,district)
    }
    delete result[id]
    continue
@@ -222,7 +229,82 @@ export function cutBuilding(T,building,enabled=true){
   inside.traverse(part=>{if(part.isMesh)part.material=shell.material})
  }
  shell.visible=!enabled
+ const exterior=building.getObjectByName('exterior')
+ if(exterior)exterior.visible=shell.visible
  return building
+}
+
+// The mooring edge is always local +Z, so all moving fittings follow deck
+// orientation. Only the original block is scaled to leave service alleys.
+export function evolve(T,building,{stage=0,work=false,defense=0,closed=false,market=false}={}){
+ const shell=building.children[0],templates=districts.get(shell?.geometry)
+ if(!templates)return building
+ stage=Number.isInteger(stage)?Math.max(0,Math.min(4,stage)):0
+ defense=Number.isInteger(defense)&&defense>=1&&defense<=6?defense:0
+ let exterior=building.getObjectByName('exterior')
+ if(!exterior){
+  exterior=new T.Group()
+  exterior.name='exterior'
+  building.add(exterior)
+ }
+ exterior.visible=shell.visible
+ const signature=[stage,!!work,defense,!!market].join('/')
+ if(signature!==exterior.userData.layout){
+  exterior.clear()
+  exterior.userData.layout=signature
+  const block=building.name
+  const small=block==='beacon'?1:[.703,.773,.878,.884,.796][stage]
+  shell.scale.set(small,block==='beacon'?1:[.69,.815,.929,1,1][stage],small)
+  shell.position.y=stage===0&&block!=='beacon'?.185:0
+  function mount(name){
+   const part=templates[name].clone()
+   part.name=name
+   part.traverse(mesh=>{if(mesh.isMesh)mesh.material=shell.material})
+   exterior.add(part)
+   return part
+  }
+  const production=['power','fuel','yard','engine','boiler','water','battery','foundry'].includes(block)
+  const port=['dock','harbour','store','crane','salvage','breakwater'].includes(block)
+  const district=mount(stage===4&&production?'industry':stage===4&&port?'port':'stage'+stage)
+  if(stage===3&&(production||port))district.scale.y=.802
+  else if(stage===4&&(block==='farm'||block==='kitchen'))district.scale.y=.848
+  if(work)mount('work')
+  if(market){
+   const shop=mount('market')
+   if(work){shop.position.x=-.282;shop.scale.x=.574}
+  }
+  if(defense)mount('defense'+defense)
+ }
+ exterior.userData.closed=!!closed
+ animateDistrict(exterior,0)
+ return building
+}
+
+function animateDistrict(group,t){
+ const closed=group.userData.closed
+ for(const fitting of group.children){
+  const piece=fitting.children[0]
+  if(!piece)continue
+  switch(piece.name){
+   case 'haulLine':{
+    const length=.846+.613*Math.sin(t*.86)
+    piece.scale.y=length
+    fitting.children[1].position.y=2.324-length
+    break
+   }
+   case 'levee':piece.rotation.x=closed?0:.78+.074*Math.sin(t*1.35);break
+   case 'trolley':piece.position.x=.486*Math.sin(t*.789);break
+   case 'lamp':piece.rotation.y=1.151*Math.sin(t*.87);break
+   case 'gate':piece.scale.y=closed?1:.119;break
+   case 'floatGauge':piece.position.y=(closed?.787:.446)+.074*Math.sin(t*1.38);break
+   case 'impeller':piece.rotation.z=t*(closed?1.12:4.83);break
+   case 'buoy':
+    piece.rotation.z=.123*Math.sin(t*1.513)
+    piece.rotation.x=.066*Math.cos(t*1.92)
+    piece.position.y=.274+.062*Math.sin(t*2.091)
+    break
+  }
+ }
 }
 
 // The clone owns all transforms; the shared mesh buffers are immutable.
@@ -230,6 +312,7 @@ export function cutBuilding(T,building,enabled=true){
 export function animateBuilding(object,time){
  const shell=object.children[0]
  const root=shell?.visible?shell:object.getObjectByName('section')
+ for(const part of object.children)if(part.name==='exterior'&&part.visible)animateDistrict(part,time)
  if(!root?.children.length)return
  for(const part of root.children)switch(part.name){
   case 'boom':{

@@ -72,6 +72,8 @@ export const vapour=`
    vec3 p=start-eye*((float(i)+.43+.14*jitter)*ds);
    float height=(length(p)-1.012)/.051;
    vec3 q=wind(p);
+   // Shear the anvil downwind of the denser rising column.
+   q+=vec3(.019,.004,-.013)*storm*smoothstep(.46,.93,height);
    float field=coverage(q)+storm*.32+cell;
    float tower=smoothstep(.54,.87,field);
    float ceiling=.61+.34*tower+.05*storm;
@@ -82,6 +84,8 @@ export const vapour=`
    float cap=smoothstep(.0,.23,height)*(1.-smoothstep(.37,ceiling,height));
    float billow=volume(q*94.);
    float density=smoothstep(.49,.74,field+.15*(billow-.5))*cap;
+   float downpour=storm*smoothstep(.38,.83,moisture)*(1.-smoothstep(.0,.32,height));
+   density=max(density,downpour*(.38+.48*billow));
    float a=1.-exp(-density*ds*74.);
    float shade=smoothstep(.48,.78,coverage(q+lightDir*.029))*(1.-height);
    float sunward=exp(-2.2*shade);
@@ -94,6 +98,10 @@ export const vapour=`
    lit*=mix(vec3(1.),vec3(1.34,.68,.39),dusk);
    lit+=vec3(1.,.88,.67)*(.21+.54*forwardScatter)*(1.-density)*height;
    lit*=1.-.27*storm*(1.-height);
+   lit=mix(lit,vec3(.16,.27,.39),downpour);
+   // Sunlit edge of the cloud facing away from the viewer.
+   float lining=(1.-density)*sunward*pow(max(0.,dot(-eye,lightDir)),4.);
+   lit+=mix(vec3(.46,.54,.69),vec3(1.,.51,.19),dusk)*lining;
    sum+=trans*a*mix(vec3(.085,.14,.24),lit,daylight)+trans*a*vec3(.44,.62,1.)*flash;
    trans*=1.-a;
    if(trans<.04)break;
@@ -228,6 +236,11 @@ export const streetSky=`
    float cirrus=smoothstep(.58,.93,volume(pathRay*vec3(3.,16.,6.)+base*32.));
    sky=mix(sky,vec3(.69,.78,.85),cirrus*day*.21*elevation);
    sky=mix(sky,light+sky*through,smoothstep(.03,.24,altitude));
+  }
+  if(shower>.0){
+   float shaft=volume(normalize(n-up*altitude+up*.0001)*56.+time*.018);
+   float veil=(1.-smoothstep(.01,.43,altitude))*shower;
+   sky=mix(sky,horizon*(.61+.28*shaft),veil*.74);
   }
   gl_FragColor=vec4(sky,1.);
   #include <colorspace_fragment>

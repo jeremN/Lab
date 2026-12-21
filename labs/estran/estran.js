@@ -78,6 +78,9 @@ function updateWater(decay=0){
  const retention=decay>0?Math.pow(.83,decay*10):.83
  const advanced=water.material.uniforms.tier.value>=2
  water.material.uniforms.seaLevel.value=sea.level
+ const bearing=({east:Math.PI,west:0,north:Math.PI/2,south:-Math.PI/2,all:.61}[sea.direction]??.61)+(sea.incidence||0)*Math.PI/180
+ water.material.uniforms.seaHeading.value.set(Math.cos(bearing),Math.sin(bearing))
+ water.material.uniforms.seaChop.value=.09+Math.min(.26,sea.waves*.75+sea.storm*.13)
  waterBlendTime=decay
  water.material.uniforms.blend.value=decay?0:1
  const first=N*sea.margin,end=heights.length-first
@@ -118,8 +121,8 @@ function updateWater(decay=0){
    const shallow=Math.max(0,1-d/.34)
    const wash=Math.min(1,flow*(sea.live?80:38))*shallow
    const breaking=Math.min(1,Math.max(0,rise)*.58)*Math.min(1,(sx*sx+sz*sz)*6)
-   const burst=d>.004?Math.max(wash,breaking):0
-   const foam=Math.max(burst,froth.array[i]-decay*(.54+Math.min(1,d)*1.24))
+   const burst=d>.004?Math.max(wash,breaking,LabSwell.energy(flow*19,d)*shallow):0
+   const foam=LabSwell.foam(froth.array[i],burst,decay,1.7+Math.min(1,d)*2.8)
    froth.array[i]=foam
    if(foam>0&&d<=.004){
     const j=i*3,k=foam*(.42+.23*sin(i*31))
@@ -166,8 +169,11 @@ function updateGround(decay=0){
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{seaLevel:{value:0},bedView:{value:null},pixelSize:{value:new T.Vector2()},blend:{value:1},tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
- vertexShader:`attribute vec2 fluxVector;
+ transparent:true,depthWrite:false,uniforms:{seaHeading:{value:new T.Vector2(1,0)},seaChop:{value:.09},seaLevel:{value:0},bedView:{value:null},pixelSize:{value:new T.Vector2()},blend:{value:1},tier:{value:0},clarity:{value:1},lace:{value:0},solar:{value:new T.Vector3()},shallow:{value:new T.Color()},deep:{value:new T.Color()},far:{value:new T.Color()},simple:{value:false},t:{value:0},night:{value:0},dusk:{value:0},cloud:{value:0}},
+ vertexShader:`${LabSwell.waveGLSL}
+ uniform vec2 seaHeading;
+ uniform float seaChop;
+ attribute vec2 fluxVector;
  attribute vec4 swellShape,previousWave;
  uniform float blend,seaLevel;
  varying vec2 drift,p,tilt;
@@ -189,9 +195,12 @@ const water=new T.Mesh(surface,new T.ShaderMaterial({
   float breath=.5+.5*sin(t*1.41+p.x*.88+p.y*.63+1.23*sin(p.y*1.6-p.x*.71-t*.46));
   float lift=surf*.018-.056*breath*breath*shore*(1.-surf);
   depth+=lift;
-  if(tier>2.5){
-   float chop=sin(dot(p,vec2(4.,2.))-t*1.9)+.53*sin(dot(p,vec2(-3.,8.))+t*2.7);
-   lift+=.013*chop*smoothstep(.03,.38,depth);
+  if(tier>1.5 && ocean>.0 && depth>.03){
+   // Keep the visual spectrum off closed ponds and resolved breaking fronts.
+   float strength=seaChop*ocean*smoothstep(.03,.38,depth)*(1.-surf);
+   vec3 swellDetail=labWave(p*2.,t,strength,seaHeading,0.);
+   lift+=swellDetail.x;
+   tilt-=swellDetail.yz*2.;
   }
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,surfaceY+lift,position.z,1.);
  }`,

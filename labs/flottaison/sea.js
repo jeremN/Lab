@@ -1,19 +1,15 @@
 import {waterGLSL} from '../shared/lab.js'
 
-// The same travelling waves drive the vertex shader and the hull samples.
-const waves=[[.11,.63,1.14,.097],[-.32,1.28,1.62,.118],[1.33,1.41,2.1,.066],[-.49,2.4,2.69,.048],[3.77,1.38,3.3,.028]]
-export function level(x,z,time,swell,surge=0,wind=Math.PI/2){
- const dx=Math.cos(wind),dz=Math.sin(wind)
- const across=x*dz-z*dx,along=x*dx+z*dz
- let y=0
- for(const [a,b,f,h] of waves)y+=h*Math.sin(a*across+b*along-f*time)
- const d=along-time*3
- const front=d-40*Math.floor(d/40)-20
- return (y+.52*y*y-.01)*swell+surge*Math.exp(-front*front*.33)
+import {level as normalLevel,attitude as normalAttitude,waveGLSL} from '../shared/swell.js'
+import {waveHeight,breakerGLSL,propagation,shieldField} from './breaker.js'
+
+export function level(x,z,time,swell,surge=0,wind=Math.PI/2,front){
+ return normalLevel(x,z,time,swell,surge,wind)+waveHeight(x,z,front)
 }
-export function attitude(x,z,t,s,r,surge=0,wind=Math.PI/2){
- const left=level(x-r,z,t,s,surge,wind),right=level(x+r,z,t,s,surge,wind)
- const back=level(x,z-r,t,s,surge,wind),front=level(x,z+r,t,s,surge,wind)
+export function attitude(x,z,t,s,r,surge=0,wind=Math.PI/2,f){
+ if(!f?.w)return normalAttitude(x,z,t,s,r,surge,wind)
+ const left=level(x-r,z,t,s,surge,wind,f),right=level(x+r,z,t,s,surge,wind,f)
+ const back=level(x,z-r,t,s,surge,wind,f),front=level(x,z+r,t,s,surge,wind,f)
  return [(left+right+front+back)*.25,Math.atan2(back-front,2*r),Math.atan2(right-left,2*r)]
 }
 export function ocean(T,small,city=false){
@@ -35,6 +31,9 @@ export function ocean(T,small,city=false){
   field.needsUpdate=true
   uniforms.field={value:field}
   uniforms.span={value:32}
+  uniforms.shield={value:shieldField(T)}
+  uniforms.front={value:new T.Vector4(0,0,0,0)}
+  uniforms.flash={value:0}
   uniforms.cyclone={value:0}
   uniforms.wind={value:Math.PI/2}
   uniforms.ice={value:0}
@@ -51,7 +50,9 @@ export function ocean(T,small,city=false){
  }
  const material=new T.ShaderMaterial({uniforms,transparent:city,defines:city?{CITY:1}:{},
  vertexShader:`
+ ${waveGLSL}
  #ifdef CITY
+ ${breakerGLSL}
  uniform float surge,wind;
  varying vec2 screenUV;
  #endif
@@ -60,26 +61,14 @@ export function ocean(T,small,city=false){
  varying vec2 slope;
  void main(){
   p=position;
-  slope=vec2(0.);
   #ifdef CITY
-  vec2 flow=vec2(cos(wind),sin(wind));
+  vec3 ocean=labWave(p.xz,time,swell,vec2(cos(wind),sin(wind)),surge);
   #else
-  vec2 flow=vec2(0.,1.);
+  vec3 ocean=labWave(p.xz,time,swell,vec2(0.,1.),0.);
   #endif
-  vec2 crossFlow=vec2(flow.y,-flow.x);
-  float phase;
-  vec2 k;
-  ${waves.map(([a,b,f,h])=>`
-   k=crossFlow*${a}+flow*${b};
-   phase=dot(k,p.xz)-time*${f};
-   p.y+=${h}*sin(phase);
-   slope+=k*${h}*cos(phase);`).join('')}
-  slope*=swell*(1.+1.04*p.y);
-  p.y=swell*(p.y+.52*p.y*p.y-.01);
+  p.y=ocean.x;slope=ocean.yz;
   #ifdef CITY
-  float d=mod(dot(p.xz,flow)-time*3.,40.)-20.;
-  p.y+=surge*exp(-d*d*.33);
-  slope-=flow*.66*surge*d*exp(-d*d*.33);
+  addBreaker(p,slope);
   #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   #ifdef CITY
@@ -91,7 +80,8 @@ export function ocean(T,small,city=false){
  uniform vec2 skiff;
  #ifdef CITY
  uniform sampler2D field;
- uniform float light,span,cyclone,wind,ice,rain;
+ uniform float light,span,cyclone,wind,ice,rain,flash;
+ varying vec2 breaker;
  uniform float night,mist,dive,optics,depthRange;
  uniform sampler2D refracted,reflected,depthMap;
  uniform mat4 mirrorVP;
@@ -111,8 +101,10 @@ export function ocean(T,small,city=false){
  }
  void main(){
   float opacity=1.;
+  float chop=p.y;
   vec2 q=p.xz;
   #ifdef CITY
+  chop-=breaker.x;
   vec2 flow=vec2(cos(wind),sin(wind));
   vec2 uv=q/span+.5;
   vec4 contact=texture2D(field,uv);
@@ -162,7 +154,7 @@ export function ocean(T,small,city=false){
   float veil=noise(drift*.34-vec2(.18,.04)*time);
   vec3 sky=mix(vec3(.92,.9,.72),vec3(.24,.57,.75),smoothstep(.0,.56,ray.y));
   sky=mix(sky,vec3(.57,.71,.76),storm*veil);
-  vec3 water=mix(vec3(.021,.162,.209),vec3(.079,.44,.468),clamp(.52+p.y*.46+n.z*.48,0.,1.));
+  vec3 water=mix(vec3(.021,.162,.209),vec3(.079,.44,.468),clamp(.52+chop*.46+n.z*.48,0.,1.));
   water=mix(water,vec3(.118,.23,.294),storm*.58);
   water+=vec3(.01,.055,.048)*(veil-.4);
   water=mix(water,sky,min(1.,fres*1.35));
@@ -182,12 +174,19 @@ export function ocean(T,small,city=false){
   #endif
   float band=abs(dist-1.91+.13*(detail-.5)+.09*sin(time*2.+q.x*5.));
   float foam=(1.-smoothstep(.0,.32,band))*smoothstep(.26,.65,ripples);
-  foam+=labFoam(.32+p.y/max(.001,swell)*1.64,detail)*(.24+.5*storm)*smoothstep(.28,.65,ripples);
+  foam+=labFoam(.32+chop/max(.001,swell)*1.64,detail)*(.24+.5*storm)*smoothstep(.28,.65,ripples);
   #ifdef CITY
+  if(breaker.y>.001){
+   float aeration=smoothstep(.57,1.04,breaker.y+(veil-.5)*.24);
+   float lace=smoothstep(.18,.67,.47*detail+.53*ripples);
+   vec3 body=mix(vec3(.008,.102,.15),vec3(.09,.69,.64),.25+.7*breaker.y);
+   water=mix(water,body*(.65+.43*n.y),.82*smoothstep(.03,.61,breaker.y));
+   foam+=aeration*(.35+.76*lace)+.23*breaker.y*lace;
+  }
   float upstream=texture2D(field,uv+flow*.47/span).r;
   float impact=smoothstep(.02,.14,upstream-contact.r);
   foam*=.54+impact*(.82+storm);
-  float crest=smoothstep(.11,.38,p.y/max(.001,swell));
+  float crest=smoothstep(.11,.38,chop/max(.001,swell));
   foam+=crest*smoothstep(.42,.81,veil*.45+detail*.55)*(.28+storm*.6);
   if(cyclone>.0){
    float streak=noise(drift*vec2(.54,6.)+vec2(-time*3.,.18*time));
@@ -212,7 +211,7 @@ export function ocean(T,small,city=false){
   // already drawn behind this transparent surface provides the seabed.
   float shallows=clamp(.27+contact.r*.58+veil*.21-storm*.24,0.,.8);
   float turbidity=.82+storm*.58+mist*.22;
-  float transmission=shallows*(1.-fres);
+  float transmission=shallows*(1.-fres)*(1.-breaker.y);
   if(optics>.5){
    // Orthographic depth is linear. Suppress foreground bleed where a
    // perturbed lookup crosses a hull above the waterline.
@@ -228,7 +227,7 @@ export function ocean(T,small,city=false){
     vec3 extinction=exp(-vec3(.67,.295,.22)*depth*turbidity);
     float caustic=1.-smoothstep(.01,.085,abs(noise(q*2.7+gradient*.81+time*.29)-.5));
     bottom*=1.+.27*caustic*(1.-storm)*(1.-night);
-    water=mix(water,bottom,extinction*(1.-fres)*.86*(1.-clamp(foam,0.,1.)));
+    water=mix(water,bottom,(1.-breaker.y)*extinction*(1.-fres)*.86*(1.-clamp(foam,0.,1.)));
     transmission=0.;
    }
    if(optics>1.5){
@@ -250,6 +249,7 @@ export function ocean(T,small,city=false){
    water=mix(water,frost*light*(.89+.15*detail),coverage*.93);
    transmission*=1.-coverage;
   }
+  water+=vec3(.54,.72,1.)*flash*(.42+.67*pow(max(0.,ray.y),5.)+.35*breaker.y);
   opacity=mix(1.-transmission*(1.-clamp(foam,0.,1.)),.13,dive);
   #else
   water=mix(water,vec3(.042,.157,.186),smoothstep(8.,23.,length(q)));
@@ -258,6 +258,8 @@ export function ocean(T,small,city=false){
  }`})
  const surface=new T.Mesh(geo,material)
  if(city){
+  surface.advanceWave=propagation(uniforms)
+  material.addEventListener('dispose',()=>uniforms.shield.value.dispose())
   let ready=false
   surface.climate=(weather,dt,still)=>{
    const wind=weather.wind??Math.PI/2

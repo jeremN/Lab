@@ -37,7 +37,7 @@ const surfNext=(()=>{
   strips.setDrawRange(0,used);falls.visible=used>0
   if(used)positions.needsUpdate=true
   advected.set(froth.array)
-  const decay=Math.exp(-dt*1.35)
+  const decay=LabSwell.propagate(1,dt,1.35)
   if(sea.waveTime===0&&!sea.pulse)trail.fill(0)
   const limit=graphics.level===3?144:54
   let spawned=0

@@ -17,7 +17,7 @@ export function buoyancy(g,p,flood=p.flood||0){
  // rotates its trim moment. A flooded corner lists towards the breach.
  const bearing=(p.orientation||0)*Math.PI/2
  const gravity=1+.09*(p.level||0)+(p.type==='tower'||p.type==='power'?.16:0)
- const trim=(.006+.0045*cargo+(p.type==='crane'?.042:0))*gravity
+ const trim=(p.defense===4?.42:1)*(.006+.0045*cargo+(p.type==='crane'?.042:0))*gravity
  const pitch=limit(trim*Math.cos(bearing)+.052*water*Math.sin(p.id),.32)
  const roll=limit(-trim*Math.sin(bearing)+.067*water*(p.id%2?1:-1),.36)
  return {mass,draft,freeboard:1.075-draft,roll,pitch,reserve}

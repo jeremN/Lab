@@ -21,7 +21,7 @@ export function flotilla(T,scene,models){
  }
  function afloat(mesh,t,u){
   const {x,z}=mesh.position
-  const [y,rx,rz]=attitude(x,z,t,u.swell.value,.8,u.surge.value,u.wind.value)
+  const [y,rx,rz]=attitude(x,z,t,u.swell.value,.8,u.surge.value,u.wind.value,u.front.value)
   mesh.position.y=y;mesh.rotation.x=rx;mesh.rotation.z=rz
   animateBuilding(mesh,t)
  }

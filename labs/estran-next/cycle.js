@@ -47,14 +47,14 @@ Shore.prototype.oblique=function(i,first,end,crest){
  const stride=i%n===0?1:i%n===n-1?-1:i<first+n?n:-n
  const shallow=Math.max(0,Math.min(1,1+this.bed[i+stride*Math.max(1,Math.floor(n/22))]))
  const delay=offset*2.7*Math.sin(incidence*Math.PI/180)+.41*shallow
- const f=u=>.78*Math.sin(u*Math.PI/2)+.22*Math.sin(u*Math.PI/3)
+ const f=u=>Shore.swell.boundary(u,1)
  let wave=this.onSide(i,this.direction,first,end)?crest+(this.waves+.33*this.storm)*(f(t-delay)-f(t)):0
  if(this.pulse&&this.onSide(i,this.pulse.side,first,end)){
   const {tick,size}=this.pulse
   const p=(tick/Shore.waveDuration(size)-Math.abs(incidence)/100-delay*.42)*1.12
   if(p>0&&p<1)wave+=[0,.14,.31,.57,.91,1.35][size]*Math.sin(Math.PI*p)**2
  }
- return wave
+ return wave*Shore.swell.propagate(1,shallow,.13)
 }
 // A short bed-load step. Split sediment where fast flow enters calmer water.
 // Use the actual fine-cell area so a change of solver resolution preserves mass.

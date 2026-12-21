@@ -1,3 +1,4 @@
+import {outcrop} from './street-trees.js'
 // Climate and elevation at the grove decide the silhouette. Use stable
 // species choices within each grove, even when the camera changes LOD.
 export function biomeTree(temperature,cover,altitude,latitude,variety){
@@ -122,8 +123,12 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
  palm.material=canopy.clone()
  palm.material.onBeforeCompile=canopy.onBeforeCompile
  palm.material.side=T.DoubleSide
- const meshes=[broad,fir,oak,spruce,palm,acacia]
- const autumn=new T.Color(0xc78233)
+ // Lower growth and exposed rocks share one bounded instance buffer.
+ const stone=new T.InstancedMesh(outcrop(T),new T.MeshStandardMaterial({roughness:.89,vertexColors:true}),Math.floor(nearCap*.5))
+ stone.frustumCulled=false;stone.castShadow=stone.receiveShadow=true;stone.count=0
+ scene.add(stone)
+ const meshes=[broad,fir,oak,spruce,palm,acacia,stone]
+ const autumn=new T.Color(0xc78233),snowRock=new T.Color(0xd4e3ec)
  const obj=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0)
  const ash=new T.Color(0x392c27),smog=new T.Color(0x887444),sprout=new T.Color(0x75b553)
  const foliage=[0x235444,0x337042,0x597336,0xd78e33,0x9a492d,0x81973e]
@@ -186,6 +191,24 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
      .lerp(sprout,growth*.65).lerp(smog,max(haze,1-cover/42)*.74).lerp(ash,burn)
      .multiplyScalar(shade)
     m.setColorAt(m.count,color);m.setMatrixAt(m.count++,obj.matrix)
+    if(focus&&stone.count<stone.instanceMatrix.count&&j%5===0&&(z>1.012||z<1.0029)){
+     // Glacial scree at altitude and wave-polished boulders on the shore.
+     const dx=sz*cos(j*2.39),dy=sz*sin(j*2.39)
+     for(let q=1;q<=3&&stone.count<stone.instanceMatrix.count;q++){
+      const u=x+q*dx/tau,v=y+q*dy/PI
+      const r=radius(u,v)
+      if(r<=1||valley(u,v)>.9)continue
+      const outward=vec(u*tau,(v-.5)*PI)
+      const scale=sz*(1.3-.22*q)
+      obj.position.copy(outward).multiplyScalar(r+.04*scale)
+      obj.quaternion.setFromUnitVectors(up,outward)
+      obj.rotateY(j*1.48+q)
+      obj.scale.set(scale*1.6,scale*(.48+.38*q),scale)
+      obj.updateMatrix()
+      color.setHex(z>1.012?0x877d70:0x637681).lerp(snowRock,frost*.84)
+      stone.setMatrixAt(stone.count,obj.matrix);stone.setColorAt(stone.count++,color)
+     }
+    }
    }
   }
   for(const m of meshes){

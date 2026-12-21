@@ -42,7 +42,7 @@ export function plan(c,random){
  blocks.sort((a,b)=>a.score-b.score)
  // Extend from the common square along affordable contours and outward
  // routes. Growth never reorders existing parcels or creates isolated pads.
- const count=urban?urban.size+Number(urban.job?.kind==='build'):targetLots(c)
+ const count=(c.projects?.length||0)+(urban?urban.size+Number(urban.job?.kind==='build'):targetLots(c))
  const left=blocks.splice(0),reached=new Uint8Array(121)
  const expose=key=>{
   if(key%11)reached[key-1]=1
@@ -69,6 +69,7 @@ export function plan(c,random){
   b.outskirts=index>=core
   b.heritage=index<3
   b.commerce=urban?.retail.includes(index)??false
+  b.publicWork=c.projects?.[index-count+c.projects.length]
   b.phase=urban?.job?.index===index?urban.job.kind:null
   b.stage=b.phase?(urban.job.step+1)/4:0
   b.wealth=Math.round(Math.min(100,Math.max(0,living+19*sin(b.key*15+c.k)+

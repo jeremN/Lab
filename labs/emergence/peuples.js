@@ -1,3 +1,4 @@
+import {award,learned,yieldOf} from './charter.js'
 import {era} from './millennia.js'
 import {territoriesSeason} from './regions.js'
 import {climateMoves} from './currents.js'
@@ -42,6 +43,7 @@ function network(cities){
 export function develop(w,h,temperature){
  const g=w.globe,cities=g.cities,links=network(cities)
  observatory(g)
+ award(w)
  council(g)
  extract(g,links)
  infrastructure(w,links)
@@ -54,7 +56,9 @@ export function develop(w,h,temperature){
   c.store=min(14,max(0,(c.store||0)*.7+max(0,rain-28)*.4+(c.scanned?6:0)))
   if(c.scanned)c.water=min(100,c.water+5)
   const state=g.societies[nation(c)]
+  if(c.projects?.includes(0)&&learned(g,3))c.water=min(100,c.water+6)
   c.harvest=round(harvest(c,heat)*(c.highWater?.25:1)*(knows(g,c,0)?1.12:1)*(state.regime===1?1.03:1))
+  c.harvest+=yieldOf(g,c,0)
   study(w,c,heat)
   c.soil=min(100,max(25,c.soil+(rain>22?3:1)-floor(c.harvest/21)))
   c.grain=min(500,c.grain+c.harvest)

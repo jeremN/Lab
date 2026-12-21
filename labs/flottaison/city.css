@@ -109,3 +109,7 @@ details{padding:10px 0}summary{cursor:pointer;color:var(--gold)}
 .basins{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:8px;font-size:13px}
 .seaTabs{margin-top:10px}
 #body .grid button{padding-inline:6px;overflow-wrap:anywhere}
+.soundings{display:block;height:auto;aspect-ratio:1;stroke:none;stroke-width:0;width:min(100%,36vh);margin:12px auto;background:#0a2b37;border:1px solid #39616b;border-radius:20px}
+.stormAlert{color:#ffd697;background:#63341f85;border:1px solid #ffc48075;padding:12px;border-radius:12px;margin:10px 0}
+#year{width:100%;accent-color:var(--mint);height:34px}
+.grid.layout7{grid-template-columns:repeat(4,1fr)}

@@ -1,17 +1,20 @@
+import {dominant} from './diplomacy.js'
 import {nation,colors} from './systems.js'
 import {index} from './freight.js'
 const {cos,sin,PI,floor,min,max}=Math
 const lon=x=>x*PI/48,lat=y=>((y+.5)/48-.5)*PI
 // Population expands the influence radius. Unoccupied land remains neutral.
-export function frontier(g,h){
+export function frontier(g,h,cultural=false){
  const scores=new Float32Array(h.length),owners=new Int8Array(h.length).fill(-1)
  for(const c of g.cities){
   if(!c.pop)continue
   const x=c.k%96,y=floor(c.k/96)
+  const owner=cultural?dominant(c):nation(c)
+  const reach=cultural?(c.influence?.[owner]||0)*.023:(g.legations?.states[owner].capital===c.k?.48:0)
   for(let dy=-6;dy<=6;dy++)for(let dx=-8;dx<=8;dx++){
    const k=index(x+dx,y+dy)
-   const strength=1.6+Math.sqrt(c.pop)*.43-Math.hypot(dx*cos(lat(y)),dy)
-   if(h[k]>0&&strength>scores[k]){scores[k]=strength;owners[k]=nation(c)}
+   const strength=1.6+reach+Math.sqrt(c.pop)*.43-Math.hypot(dx*cos(lat(y)),dy)
+   if(h[k]>0&&strength>scores[k]){scores[k]=strength;owners[k]=owner}
   }
  }
  return owners

@@ -1,3 +1,5 @@
+import {proposals} from './quarters.js'
+import {districtKit} from './districts.js'
 import {modelStream} from '../shared/stream.js'
 import {atmosphere} from '../shared/light.js'
 import {weldMasks} from './archipelago.js'
@@ -10,7 +12,7 @@ import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
 import {createMotion} from './motion.js'
 import {iceberg} from './encounters.js'
 import {shoal} from './shoal.js'
-import {cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
+import {evolve,cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
 import {scenery} from './regions.js'
@@ -41,6 +43,7 @@ export function city(canvas,onPick,still,onPilot){
  const motion=createMotion(T,scene,small)
  const surroundings=scenery(T,scene,small)
  const kit=shipyard(T),models=buildings(T),bridge=kit.bridge(true)
+ const district=districtKit(T,scene,small)
  const traffic=flotilla(T,scene,models)
  const air=atmosphere(T,scene)
  const pieces=[],stream=modelStream(T,{quality,budgetMB:small?4:14,invalidate:()=>dirty=true,enabled:!!document.querySelector('script[src="../session.js"]')})
@@ -169,6 +172,7 @@ export function city(canvas,onPick,still,onPilot){
    if(p.paint!=null)paintBuilding(building,paints[p.paint])
    const part={engine:'turbine',boiler:'flywheel',battery:'barrels'}[p.type]
    setStyle(T,building,g.society.style)
+   evolve(T,building,{...g.urban.blocks[p.id],defense:p.defense||0,closed:g.storm.closed})
    if(mode==='section'&&id!==p.id)building.visible=false
    else if(mode==='section')cutBuilding(T,building)
    else if(part)detail(building,part)
@@ -181,7 +185,7 @@ export function city(canvas,onPick,still,onPilot){
    objects.set(p.id,{deck,building})
    picks.push(deck);town.add(deck)
   }
-  if(construction)for(const loc of construction==='move'?moveSites(g,pier(g,id)):sites(g)){
+  if(construction)for(const loc of construction==='move'?moveSites(g,pier(g,id)):proposals(g)){
    const tile=option.clone()
    tile.position.set(loc.x*step,.53,loc.z*step);tile.userData.loc=loc
    bounds.expandByPoint(tile.position);picks.push(tile);ghosts.add(tile)
@@ -269,6 +273,7 @@ export function city(canvas,onPick,still,onPilot){
    yaw=(pier(current,selected).orientation||0)*Math.PI/2+.11
    pitch=.26
   }
+  if(mode==='tempest'){yaw=1.1-g.storm.wave.angle;pitch=.34}
   trail.copy(objects.get(selected).deck.position)
   zoom=mode==='deck'?1.42:1;resize()
  }
@@ -279,6 +284,7 @@ export function city(canvas,onPick,still,onPilot){
   sync(g,id,construction,shape,orientation)
   active=connected(g);w=weather(g)
   meta={seed:sector(g).seed,encounter:g.sea.contact,storm:w.hurricane,ice:zone(g)===3}
+  district.refresh(g,objects)
   citizens.families(g.society.families)
   commuters=journeys(g,connections)
   boats=fleetGroup.children
@@ -293,7 +299,7 @@ export function city(canvas,onPick,still,onPilot){
   if(!dirty&&(still||now-last<(cpu?185:small?42:32)))return
   const gap=now-last
   last=now;dirty=false
-  const t=still?0:now/1000,storm=w.swell/6
+  const t=still?0:now/1000,storm=Math.max(w.swell/6,Math.min(1,(g.storm.wave?.height||0)/22))
   citizens.setLevel(quality.level);citizens.begin()
   const depth=mode==='dive'
   u.dive.value=depth?1:0
@@ -308,13 +314,15 @@ export function city(canvas,onPick,still,onPilot){
   dive(g,t,radius,depth)
   selection.visible=mode==='city'
   u.time.value=t;u.swell.value=.72+storm*1.14;u.storm.value=storm
-  u.surge.value=w.surge?.82:0;u.night.value=depth?0:(evening||w.night)?1:0;u.mist.value=w.fog?.91:.06
+  u.surge.value=(w.surge?.82:0)+.16*Math.abs(w.tidal);u.night.value=depth?0:(evening||w.night)?1:0;u.mist.value=w.fog?.91:.06
   sea.climate(w,gap*.001,still)
+  sea.advanceWave(g.storm?.wave,gap*.001,still,radius)
   stream.climate({age:Math.min(1,g.turn/240),wet:storm,salt:.8})
   air.update({night:u.night.value,storm,fog:u.mist.value,distance:43})
   const light=weatherLight({night:u.night.value,storm,fog:u.mist.value})
   sun.intensity=3.1*light.sun
-  sky.intensity=1.74*light.ambient
+  sky.intensity=1.74*light.ambient+u.flash.value*1.7
+  sun.intensity+=u.flash.value*3
   rain.visible=u.rain.value>.05&&!still;fog.visible=w.fog
   surroundings(zone(g),progress(g),t,radius,meta)
   beam.rotation.y=t*.66;bulb.intensity=u.night.value?17:5
@@ -334,14 +342,14 @@ export function city(canvas,onPick,still,onPilot){
    const progress=sailing?1-v.left/(v.duration||v.left):0
    const distance=radius+.94+Math.sin(progress*Math.PI)*4
    const x=distance*Math.cos(angle),z=distance*Math.sin(angle)
-   const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value,u.wind.value)
+   const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value,u.wind.value,u.front.value)
    boat.position.set(x,y,z);boat.rotation.set(rx,-angle+(sailing?(progress>.5?Math.PI:0):-Math.PI/2),rz)
    animateBuilding(boat,t)
    if(!i)u.skiff.value.set(x,z)
   }
   if(tractor.visible){
    const x=(g.lane-1)*1.6+g.steer*2,z=radius+.16
-   const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value,u.wind.value)
+   const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value,u.wind.value,u.front.value)
    tractor.position.set(x,y,z);tractor.rotation.set(rx,-Math.PI/2+.63*g.steer,rz)
    animateBuilding(tractor,t*g.speed)
   }
@@ -353,7 +361,7 @@ export function city(canvas,onPick,still,onPilot){
    const deck=objects.get(lead.id).deck,dir=Math.sign(lead.offsetX)
    const {x,y,z}=deck.position
    tug.position.set(x+dir*4.2,0,z+.16*Math.cos(t))
-   tug.position.y=attitude(tug.position.x,z,t,u.swell.value,.45,u.surge.value,u.wind.value)[0]
+   tug.position.y=attitude(tug.position.x,z,t,u.swell.value,.45,u.surge.value,u.wind.value,u.front.value)[0]
    tug.rotation.y=dir>0?0:Math.PI
    const line=towline.geometry.attributes.position
    line.setXYZ(0,x+dir*1.7,y+.19,z)
@@ -363,6 +371,7 @@ export function city(canvas,onPick,still,onPilot){
    animateBuilding(tug,t);wakes.push(tug)
   }
   motion.update(g,objects,tractor.visible?[...boats,tractor,...wakes]:[...boats,...wakes],u,t,gap*.001,still)
+  district.update(g,objects,t,u,still,mode)
   flames.count=cargo.count=0
   for(const p of g.docks){
    const {deck,building:model}=objects.get(p.id)

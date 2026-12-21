@@ -1,6 +1,31 @@
-# Flottaison 5.0 · Les dernières cités
+# Flottaison 7.0 · La colère des océans
 
 [Campagne](index.html#campagne) · [Survie](index.html#survie) · [Bac à sable](index.html#libre) · [Le premier grain](grain.html)
+
+## Déclencher une vague
+
+Dans le [bac à sable](index.html#libre), choisis **Haute mer → Vagues**. Sélectionne une direction de propagation et une hauteur de 4 à 28 m. Les essais sont sans dégâts par défaut. Activer la destruction modifie durablement la sauvegarde, comme les autres actions du jeu. Avant un essai destructeur, **Menu → Créer une copie** permet de conserver la ville intacte. La préférence de dégâts reste enregistrée dans ce mode.
+
+Dans la fiche du ponton, **Protection** permet de monter une digue articulée, un mur, une porte, un ballast, une pompe ou une bouée. Un équipement par ponton. Le bouton de rotation oriente le bâtiment et son équipement par quarts de tour. Le front qui se déplace vers l’est vient de l’ouest. **Haute mer → Cartes → Protection** indique la fraction dissipée pour chaque ponton. Les axes du plan restent fixes quand on fait tourner la caméra.
+
+En survie et en campagne, surveille l’alerte six relèves avant le premier impact, douze avec une bouée reliée. Le port peut pivoter de 45° par unité de carburant. Ferme les portes, évacue les maisons exposées et répartis les stocks. Les courants de marée peuvent déporter la ville. Les charpentiers, pompes et pièces de réparation limitent les dégâts. Après un naufrage, libère de la capacité en cale pour récupérer le métal des débris.
+
+| Front | Hauteurs par relève |
+| --- | --- |
+| La Houle noire | 7 puis 10 m |
+| Les Trois Sœurs | 10, 15 et 12 m |
+| L’Œil du Léviathan | 13 et 9 m, deux relèves calmes, puis 14 et 16 m |
+| Le Mur | 26 m |
+
+Les événements suivants dépendent de la graine, avec des vagues scélérates possibles. La campagne des tempêtes se superpose aux décisions des dernières cités.
+
+Le jeu évalue la protection sur sept rayons par ponton. Les ouvertures, l’orientation et l’état des défenses modulent les efforts transmis en aval. Les dégâts sont calculés par relève indépendamment de la fréquence d’affichage. La vague 3D traverse la scène en temps accéléré (×2,5). Le mode mouvements réduits montre un instant fixe sans éclair. Les valeurs sont calibrées pour le jeu.
+
+## Faire grandir les quartiers
+
+**Bâtir** propose des emplacements alignés, en arc, en grappe ou en couronne. Les trois derniers conservent la pose libre. Les quartiers gagnent en densité à mesure que les pontons vieillissent, que les voisins se rapprochent et que les services arrivent. Les annexes, marchés, ascenseurs et rails apparaissent sur les modules existants. Les marchés peuvent redistribuer des vivres tous les quatre tours. Tous les 48 tours, les familles logées peuvent accueillir une relève d’apprentis si le moral, la santé et les provisions le permettent.
+
+**Haute mer → Cartes** présente huit lectures de la ville. **Histoire** rejoue le plan de la fondation et des 63 dernières relèves. Les anciennes sauvegardes commencent leur historique à la migration. Les marchés et les transferts agissent sur les stocks. Les animations du monorail et des ascenseurs illustrent l’activité locale.
 
 ## Piloter la cité
 
@@ -51,7 +76,7 @@ En campagne, touche le titre du chapitre pour lire l’objectif. La première re
 - **Expédition** détache un ponton pour trois relèves. Pour envoyer un quartier entier, détache d’abord les amarres vers le phare. Les emplacements restent réservés. Une seule expédition peut partir à la fois. Tu peux rappeler le groupe depuis **Flotte** avant son retour, sans récolte.
 - La glace aggrave les collisions. Les ouragans endommagent les coques et une raffinerie exposée peut prendre feu. Interviens depuis le registre avant que les flammes ne franchissent les passerelles.
 
-Les sauvegardes 1.0 à 4.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
+Les sauvegardes 1.0 à 5.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
 
 ## Tenir le cap
 

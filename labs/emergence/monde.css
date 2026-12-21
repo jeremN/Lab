@@ -133,7 +133,6 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet{background-image:radial-gradient(1px 1px at 14% 64%,#9fb5cf80,transparent),radial-gradient(1px 1px at 51% 12%,#effaff65,transparent),radial-gradient(1.5px 1.5px at 35% 83%,#b5cff77a,transparent),radial-gradient(ellipse at 42% 42%,#11253a,#050a12 65%,#02040a);background-size:121px 143px,89px 113px,217px 181px,cover}
 #planet #pages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
 #planet #pages button{grid-column:span 3;min-width:0;font-size:clamp(10px,3vw,12px);padding:6px 2px}
-#planet #pages button:nth-child(n+5){grid-column:span 4}
 #grids,#allies,#cargo,#reading{white-space:pre-line;line-height:1.75}
 #strategy{border:1px solid var(--line);border-radius:11px;padding:8px;margin:9px 0}
 #strategy legend,#keyWorld,#reading::first-line{color:var(--gold)}
@@ -160,6 +159,11 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #strategy,#planet #course{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
 #planet #course{grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:11px;padding:7px;margin:9px 0}
 #planet #stateList,#planet #deepSpace{width:100%;margin-bottom:8px}
+#legations{font-size:13px;margin:9px 0}
+#nationalTrade{padding:5px 8px;white-space:pre-line;line-height:1.55;border-left:3px solid;background:#8fe5eb09}
+#legations .embassyActions{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+#legations .embassyActions>*{min-width:0;width:100%;margin:0;padding:6px;font-size:12px}
+#foreignOrder{color:#b4cadf;letter-spacing:normal}
 #stateReport,#treaties,#discover,#materials,#regions,#spaceLog,#missionList{white-space:pre-line;line-height:1.6}
 #materials,#regions,#spaceLog,#discover{color:#ffdc99;margin-bottom:8px}
 #inspector[data-page="5"] :is(#conditions,#production,#worldCity,label){display:none}
@@ -231,3 +235,46 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 @media(max-width:480px){#planet #rideStatus:has(+ #switchWalk:not([hidden])){max-width:calc(100vw - 120px);left:13px;transform:none}}
 
 #repairFlow:not(:empty){margin:7px 0;padding:6px 8px;background:#a2e3ff0c;border-left:2px solid #5ec4ce;color:#c6e2fc;font-size:12px}
+
+/* Planetary command deck */
+#planet{--glass:#0b1825fa;--line:#89bfd536;--aqua:#6ae2cb}
+#planet #inspector{border-radius:18px;padding:13px;scrollbar-width:thin;scrollbar-color:#466178 transparent}
+#planet #pages{margin:8px 0 12px;top:-13px;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#planet #pages button{grid-column:span 1;min-height:35px;font-size:12px;border:0;border-radius:8px;font-weight:600}
+#planet #pages button[aria-pressed=true],#planet #fund:not(:disabled),#planet #buildNow:not(:disabled){background:var(--aqua);color:#08241f}
+#planet #enterBuild{color:var(--aqua)}
+#planet #enterBuild[aria-pressed=true],#planet #enterBuild:hover{color:#10202b}
+#enterBuild svg{vertical-align:middle}
+#planet #lens{padding:5px;border-radius:14px;background:#0a1a29bb;gap:3px}
+#planet #lens button{height:42px}
+#planet button:focus-visible,#planet select:focus-visible,#markers:focus-visible{outline:2px solid #ffdc92;outline-offset:1px}
+#planet #researchPoints,#planet #plotName{display:block;color:var(--aqua);font-weight:650;font-size:13px;margin:6px 0}
+#planet #techTree,#planet #plotChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 4px;margin:10px 0}
+#planet #techTree button,#planet #plotChoices button{font-size:11px;font-weight:600;min-width:0;padding:5px 1px;overflow-wrap:anywhere;position:relative;min-height:40px}
+#planet #techTree button:nth-child(n+4)::before{content:"";height:11px;width:2px;background:#49758e;position:absolute;left:50%;bottom:100%}
+#planet #techTree button[data-status=done]{color:var(--aqua);border-color:#57d6ad88;background:#113334}
+#planet #techTree button[data-status=done]::before{background:#57d6ad}
+#planet #techTree button[data-status=locked]:not(:hover):not([aria-pressed=true]){color:#a7bcca;background:#101e2b}
+#planet #techTree button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-2px}
+#planet #buildNow,#planet #findSite,#planet #fund{width:100%;margin:5px 0}
+#planet #plotReport,#planet #techEffect{font-size:13px;line-height:1.55;margin:6px 0}
+#planet #inspector[data-page="7"] :is(#conditions,#production),#planet #inspector:not([data-page="2"]) label:has(#worldTrade){display:none}
+#planet #labTab hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(min-width:851px){#planet #inspector{width:340px}#planet:not(.filming):has(#info[aria-expanded=true]) #sky{right:340px}}
+@media(max-width:850px){
+ #planet #inspector{max-height:47%;padding:9px}
+ #planet #pages{top:-9px;gap:2px}
+ #planet #pages button{font-size:clamp(10px,2.95vw,12px);min-height:36px}
+ #planet #lens{padding:3px;left:5px}
+ #planet #inspector[data-page="7"] #worldCity{margin-bottom:2px}
+ #planet #inspector:is([data-page="0"],[data-page="7"]) :is(#conditions,#production){display:none}
+}
+@media(max-height:585px){
+ #planet #lens{grid-template-columns:repeat(2,1fr);bottom:var(--low)}
+ #planet #inspector{max-height:calc(100% - 81px)}
+ #planet #timeline{left:116px}
+}
+@media(max-width:850px) and (min-height:586px){
+ #planet:not(.filming):has(#info[aria-expanded=true]) #sky{bottom:42%;top:5%}
+ #planet:has(#info[aria-expanded=true]) #summary{display:none}
+}

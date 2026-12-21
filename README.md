@@ -16,11 +16,11 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Flottaison 5.0](labs/flottaison/index.html) · Inspecte les bâtiments en coupe, gère les familles, explore les villes englouties et négocie avec quatre cités en dérive. [Guide](labs/flottaison/README.md)
+[Flottaison 7.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
-[Émergence 15.0](labs/emergence/monde.html?continent&reprise&orbite) · Découvre six traditions architecturales et suis le transport des pièces de maintenance entre les métropoles. [Guide](labs/emergence/README.md)
+[Émergence 16.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 
-[Bibliothèque commune 4.0](labs/shared/README.md) · Profils adaptatifs, suivi des performances, patine des matériaux et chargement progressif des modèles.
+[Bibliothèque commune](labs/shared/README.md) · Houle partagée par Estran, Havres et Flottaison, profils adaptatifs, suivi des performances et chargement progressif des modèles.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 

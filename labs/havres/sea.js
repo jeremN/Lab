@@ -87,9 +87,13 @@ const idx=(x,y)=>min(H-1,max(0,floor(y)))*W+min(W-1,max(0,floor(x)))
 const tide=()=>sin(t*.19)*.16
 const depth=(x,y)=>tide()-bed[idx(x,y)]
 // Shallow water delays each incoming crest. Navigation and spray share its height.
+// Incoming long swell is set by the offshore fetch, not the instantaneous
+// heading of the boat or gusts. The same constants are used by the GPU.
+const fetchBearing=Math.atan2(.04,.085)
 function wave(x,y){
  const shallow=max(0,1-depth(x,y))
- return max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
+ const ridge=max(0,cos(x*.085+y*.04+sin(y*.09)*.56-t*1.52-shallow*1.46))**10
+ return LabSwell.propagate(ridge,shallow,.17)
 }
 function clearance(x,y){
  const l=8*rigs[rig].length
@@ -127,9 +131,12 @@ for(const id in settings){
 const skyHour=()=>settings.hour==='auto'?(10+t/20)%24:Number(settings.hour)
 const voxel=window.THREE&&canvas.getContext('webgl2',{alpha:false,antialias:false})?createArchipelago(canvas):null
 const ctx=voxel?null:canvas.getContext('2d')
+const shelfLoss=voxel?null:Float32Array.from({length:257},(_,i)=>LabSwell.propagate(1,i/256,.17))
 function seaSurface(x,y){
  const d=min(1,max(0,depth(x,y)/.48))
- return tide()*6.5+d*d*(3-2*d)*(((ocean?1.38:1)+1.26*trip.storm())*2.65*wave(x,y)+.48*sin(y*.26+x*.14-t*1.63)+.32*sin(x*.31-y*.18+t*1.9)+.57*sin(y*.14-x*.048-t*.92)+.24*sin(x*.42+y*.05-t*2.15))
+ const gain=(ocean?1.38:1)+1.26*trip.storm()
+ const chop=LabSwell.level(x*.11,y*.11,t,3.8+.7*gain,0,fetchBearing)
+ return tide()*6.5+d*d*(3-2*d)*(gain*2.65*wave(x,y)+chop)
 }
 function resize(){
  if(voxel)return voxel.resize()
@@ -348,7 +355,7 @@ function paint(){
    a[i]=(green?69:246)+noise;a[i+1]=(green?140:206)+noise;a[i+2]=(green?82:125)+noise
   }else{
    const b=min(1,d*.82),phase=x*.085+y*.04+trig[(y*59)&4095]*.56-t*1.52-max(0,1-d)*1.46
-   const c=max(0,trig[((phase+1.57)*652)&4095]),c2=c*c,c4=c2*c2,q=c4*c4*c2
+   const c=max(0,trig[((phase+1.57)*652)&4095]),c2=c*c,c4=c2*c2,q=c4*c4*c2*shelfLoss[round(256*max(0,1-d))]
    const spark=trig[((y*.56+x*.17+t*2+trig[(x*463)&4095])*652)&4095]
    const glow=(d<.06||q>.92&&spark>.36?125:0)+q*38+spark*5+noise*.33
    a[i]=12+glow+102*(1-b)**3;a[i+1]=111+99*(1-b)+glow;a[i+2]=148+37*(1-b)+glow

@@ -1,3 +1,5 @@
+import {planning} from './planning.js'
+import {commercialMap,commerce,embassies} from './embassies.js'
 import {traditions} from './promenades.js'
 import {walker} from './walk.js'
 import {works as cityWorks,mobility} from './urbanism.js'
@@ -60,10 +62,12 @@ export function atlas(w,g,h,temp,save,step){
  let migration=[],chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
  const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,bearing:0,pitch:.76,sun:longitude(g.site)-.64,time:0}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let routes=[],owners,launchAt=-Infinity,previousTurn=-1
+ let culturesMap,imports=[],routes=[],owners,launchAt=-Infinity,previousTurn=-1
  s.reduced=reduced
  let engine
  dialog.showModal()
+ const planner=planning(w,h,()=>chosen,save,update,focus,stop,page,details)
+ let flight=null
  const states=council(g)
  spaceView(w,stop)
  bindHistory(w,()=>chosen,stop)
@@ -207,6 +211,8 @@ export function atlas(w,g,h,temp,save,step){
   if(s.layer===12)traffic(ctx,migration,coordinates,s.time,s.zoom)
   if(s.layer===4)rivers(ctx,g,drainage(h).down,coordinates,s)
   if(s.layer===5)territories(ctx,owners,coordinates)
+  if(s.layer===13)territories(ctx,culturesMap,coordinates)
+  if(s.layer===14)commerce(ctx,imports,coordinates,s.time)
   if(s.layer===6)powerOverlay(ctx,g,coordinates)
   if([0,2,3,4].includes(s.layer))weatherOverlay(ctx,g,coordinates,s)
   if([0,3,7,8].includes(s.layer))nature(ctx,g,coordinates,s)
@@ -215,9 +221,9 @@ export function atlas(w,g,h,temp,save,step){
   ctx.font='600 12px system-ui';ctx.textAlign='center'
   for(const c of [...g.cities,{k:g.site,name:'Val',pop:1,grain:2}]){
    const xy=project(c.k)
-   if(!xy||!c.pop||![3,5,9].includes(s.layer)&&c.k!==chosen)continue
+   if(!xy||!c.pop||![3,5,9,13,14].includes(s.layer)&&c.k!==chosen)continue
    const [x,y]=xy,active=c.k===chosen
-   const color=s.layer===5&&c.name!=='Val'?colors[nation(c)]:c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
+   const color=s.layer===13&&culturesMap[c.k]>=0?colors[culturesMap[c.k]]:[5,14].includes(s.layer)&&c.name!=='Val'?colors[nation(c)]:c.grain<c.pop?'#ff8b57':c.scanned?'#81eeff':'#ffe6ad'
    if(s.zoom<=4||c.name==='Val'||!engine.spatial){
     ctx.beginPath();ctx.arc(x,y,active?9:2+Math.sqrt(c.pop)*.32,0,PI*2)
     ctx.lineWidth=active?2:1.2;ctx.strokeStyle=active?color:'#142333'
@@ -230,12 +236,32 @@ export function atlas(w,g,h,temp,save,step){
     ctx.fillStyle=s.zoom>4?color:'#fff';ctx.fillText(c.name,x,py)
    }
   }
+  if(planner.active()){
+   const p=project(chosen)
+   if(p){
+    ctx.save();ctx.translate(...p)
+    ctx.lineWidth=2;ctx.strokeStyle=$('buildNow').disabled?'#ffb378':'#6ae2cb'
+    ctx.beginPath();ctx.arc(0,0,15,0,2*PI)
+    for(let i=0;i<4;i++){ctx.rotate(PI/2);ctx.moveTo(11,0);ctx.lineTo(22,0)}
+    ctx.stroke();ctx.restore()
+   }
+  }
   const point=s.zoom>4&&g.cities.some(c=>c.k===chosen)?null:project(chosen)
   if(point){ctx.beginPath();ctx.arc(...point,6,0,2*PI);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
   dirty=false
  }
  function frame(now){
   if(!dialog.open)return
+  if(flight){
+   if(s.lighting)flight=null
+   else{
+    const f=flight,t=clamp((now-f.start)/f.duration,0,1),e=t*t*(3-2*t)
+    s.lon=f.lon+f.dx*e;s.lat=f.lat+f.dy*e
+    s.zoom=Math.exp((1-e)*Math.log(f.zoom)+e*Math.log(f.end)-4*e*(1-e)*f.arc)
+    if(t===1)flight=null
+    dirty=true
+   }
+  }
   // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
   const touring=s.tracked!=null||s.inPort
@@ -245,7 +271,7 @@ export function atlas(w,g,h,temp,save,step){
   }
   const riding=touring&&!s.paused
   const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
-  const moving=!s.lighting&&!reduced&&(s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
+  const moving=!s.lighting&&!reduced&&(s.layer===14&&imports.length||s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('cityHistory').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
@@ -257,6 +283,11 @@ export function atlas(w,g,h,temp,save,step){
  function society(){
   const id=$('stateList').selectedIndex,state=states[id]
   const towns=g.cities.filter(c=>c.pop&&nation(c)===id)
+  embassies(g,id,chosen,save,(layer,k)=>{
+   field.selectedIndex=layer
+   if(k!=null)focus(k,1.35)
+   page(5);panel();dirty=true
+  })
   $('stateReport').textContent=[regimes[state.regime]+' · '+cultures[state.culture]+' · '+faiths[state.faith],
    towns.length+' cités · '+towns.reduce((n,c)=>n+c.pop,0)+' habitants',
    'Stabilité '+state.stability+' % · '+(state.movement||'Concorde')+' · '+state.revolts+' révolutions'].join('\n')
@@ -360,6 +391,7 @@ export function atlas(w,g,h,temp,save,step){
   }
  }
  function panel(){
+  planner.draw()
   const c=g.cities.find(q=>q.k===chosen)
   tours(c)
   regionReport(c)
@@ -372,7 +404,7 @@ export function atlas(w,g,h,temp,save,step){
   const basin=g.waterways
   const p=c?.power
   const owner=owners[chosen]
-  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité','Courants de surface · bleu froid / corail chaud','Indice de pollution · de 0 à 100','Déplacements de la saison · '+migration.reduce((n,r)=>n+r.n,0)+' personnes'][field.selectedIndex]
+  $('keyWorld').textContent=['','Bleu · froid    /    Rouge · chaud','Ocre · sec    /    Bleu · humide','', 'Bleu · eau   /   Blanc · neige   /   Orange · crue',owner<0?'Zone libre':peoples[owner], 'Corail · déficit    /    Vert · équilibre','Herbivores · prédateurs en bleu nuit','Orange · contrainte élevée','Ocre · pétrole    /    Vert · électricité','Courants de surface · bleu froid / corail chaud','Indice de pollution · de 0 à 100','Déplacements de la saison · '+migration.reduce((n,r)=>n+r.n,0)+' personnes',culturesMap[chosen]<0?'Aucune influence':'Influence · '+peoples[culturesMap[chosen]],'Ocre · route et rail / Cyan · mer / Blanc · air'][field.selectedIndex]
   const e=g.life,d=c?.depot
   const lines=Object.values(g.roads||{}).filter(l=>!c||l.a===c.k||l.b===c.k)
   $('regions').textContent=field.selectedIndex===10?(h[chosen]>0?'Influence marine '+((g.currents?.offset[chosen]||0)/10).toFixed(1)+' °C':'Surface '+((g.currents?.heat[chosen]??temp(chosen)*10)/10).toFixed(1)+' °C'):
@@ -471,6 +503,7 @@ export function atlas(w,g,h,temp,save,step){
   if(w.turn!==previousTurn&&o.launched!=null)launchAt=performance.now()
   previousTurn=w.turn
   owners=frontier(g,h)
+  culturesMap=frontier(g,h,true);imports=commercialMap(g,h)
   $('era').max=max(0,(g.archive?.length||0)-1)
   $('era').value=$('era').max
   migration=(g.displacements||[]).map(r=>shipment(r,h))
@@ -495,7 +528,7 @@ export function atlas(w,g,h,temp,save,step){
   panel()
  }
  function details(show){
-  $('inspector').hidden=!show;$('info').setAttribute('aria-expanded',show);dirty=true
+  $('inspector').hidden=!show;planner.draw();$('info').setAttribute('aria-expanded',show);dirty=true
  }
  function page(i){
   if(i===5){
@@ -505,19 +538,30 @@ export function atlas(w,g,h,temp,save,step){
   }
   $('inspector').dataset.page=i
   $('inspector').scrollTop=0
-  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab','stateTab','territoryTab'].entries()){
+  for(const [j,id] of ['labTab','orbitTab','valTab','gridTab','timeTab','stateTab','territoryTab','buildTab'].entries()){
    $(id).hidden=i!==j
    $('pages').children[j].setAttribute('aria-pressed',j===i)
   }
+  planner.draw()
  }
  function focus(k,zoom=s.zoom){
-  chosen=k;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom;panel()
+  chosen=k
+  const dx=Math.atan2(sin(longitude(k)-s.lon),cos(longitude(k)-s.lon)),dy=latitude(k)-s.lat
+  const distance=hypot(dx*cos(s.lat),dy)
+  if(reduced||!engine.spatial||s.lighting){
+   flight=null;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom
+  }else{
+   const arc=max(0,Math.log(Math.sqrt(s.zoom*zoom)*min(1,distance)))
+   flight={start:performance.now(),duration:380+min(560,330*distance),lon:s.lon,lat:s.lat,zoom:s.zoom,end:zoom,arc,dx,dy}
+  }
+  panel()
  }
- function zoom(f){s.zoom=clamp(s.zoom*f,.72,168);dirty=true}
+ function zoom(f){flight=null;s.zoom=clamp(s.zoom*f,.72,168);dirty=true}
  const pointers=new Map()
  let tap=null
  const distance=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
+  flight=null
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,e);tap=pointers.size===1?e:null
  }
@@ -558,15 +602,17 @@ export function atlas(w,g,h,temp,save,step){
   if(s.lighting)return
   const box=canvas.getBoundingClientRect(),x=e.x-box.x,y=e.y-box.y
   let k=engine.pick(2*x/s.w-1,1-2*y/s.height),best=17
-  if([3,5,6,9].includes(s.layer))for(const c of g.cities){
+  if([3,5,6,9,13,14].includes(s.layer))for(const c of g.cities){
    const p=project(c.k)
    if(!p||!c.pop)continue
    const d=hypot(x-p[0],y-p[1])
    if(d<best){best=d;k=c.k}
   }
   if(k<0)return
+  if(planner.active()){focus(k);return}
   chosen=k
-  if(field.selectedIndex>=4)page(3)
+  if(field.selectedIndex>=13)page(5)
+  else if(field.selectedIndex>=4)page(3)
   else if(g.cities.some(c=>c.k===k))page(0)
   else page(2)
   if($('inspector').hidden||innerWidth<=850)focus(k)
@@ -587,6 +633,12 @@ export function atlas(w,g,h,temp,save,step){
   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.5:1/1.5)
   if(e.key.startsWith('Arrow')){
    e.preventDefault()
+   flight=null
+   if(planner.active()){
+    const x=(chosen%96+96+(e.key==='ArrowRight')-(e.key==='ArrowLeft'))%96
+    const y=clamp(floor(chosen/96)+(e.key==='ArrowDown')-(e.key==='ArrowUp'),0,47)
+    focus(y*96+x);return
+   }
    s.lon+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*.12/s.zoom
    s.lat=clamp(s.lat+((e.key==='ArrowDown')-(e.key==='ArrowUp'))*.12/s.zoom,-1.56,1.56)
    dirty=true
@@ -606,12 +658,12 @@ export function atlas(w,g,h,temp,save,step){
  $('farther').onclick=()=>zoom(1/1.7)
  $('pitch').onclick=()=>{s.pitch=s.pitch===.76?1.06:s.pitch===1.06?0:.76;s.zoom=max(s.zoom,12);dirty=true}
  $('homeView').onclick=()=>{s.bearing=0;s.pitch=.76;focus(chosen,1)}
- city.onchange=()=>{if(city.value){focus(Number(city.value),18);page($('inspector').dataset.page==='6'?6:field.selectedIndex>=4?3:0)}}
+ city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(planner.active()?7:$('inspector').dataset.page==='6'?6:field.selectedIndex>=13?5:field.selectedIndex>=4?3:0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange
  trade.onchange=()=>{g.exchange=trade.checked;save()}
  field.selectedIndex=3;field.onchange=()=>{
-  if(field.selectedIndex>=4){page(3);details(true)}
+  if(field.selectedIndex>=4){page(field.selectedIndex>=13?5:3);details(true)}
   panel()
  }
  const resize=new ResizeObserver(()=>dirty=true)

@@ -1,3 +1,5 @@
+import {forecastStorm,prepareStorm,validStorm,stormTick} from './tempests.js'
+import {evolveCity,checkUrban,community} from './quarters.js'
 import {lineStress} from './stabilite.js'
 import {organize,validSociety,societyTick,powerBonus} from './society.js'
 import {cells,prepare,validWorld,archipelagoTick,edgeBit,climate} from './archipelago.js'
@@ -75,10 +77,16 @@ export const fleet=g=>connected(g).filter(p=>p.type==='dock'&&p.task!==5).slice(
 export const need=g=>Math.max(1,Math.ceil(g.people/18)-Number(has(g,'kitchen'))-Number(g.policy===1))
 export function weather(g){
  const front=climate(g)
+ const tidal=Math.sin((g.turn+g.sea.id)*Math.PI/6)
+ const approaching=g.storm&&forecastStorm(g)
+ if(approaching?.delay===0){
+  front.wind=approaching.angle
+  front.rain=approaching.height?.96:.14
+ }
  const hurricane=(sector(g).cyclone||front.front===2&&g.sea.id>=72&&g.sea.id<108)&&g.miles%12>=4&&g.miles%12<9
  const surge=hurricane||g.turn%11===9||zone(g)===4&&g.turn%3===1
  const swell=hurricane?6:Math.min(6,[1,2,1,3,2,4,1,2,3,5,2][g.turn%11]+Number(zone(g)===4))
- return {...front,hurricane,surge,swell,fog:front.front===3||zone(g)===3||g.turn%7===4,night:g.turn%6>=4}
+ return {...front,tidal,hurricane,surge,swell,fog:front.front===3||zone(g)===3||g.turn%7===4,night:g.turn%6>=4}
 }
 export function stress(g,e){
  return lineStress(g,e,weather(g))
@@ -181,8 +189,9 @@ export const obstacle=g=>(Math.floor(g.miles/12)*5+1)%3
 export function course(g){
  const engine=canSteer(g)
  const step=g.world?.anchored||g.world?.skirmish?0:engine?cap(g.speed,1,3):2
- const region=zone(g),current=zones[region][3]
- const lane=!step?g.lane:cap(g.lane+(engine&&g.steer?g.steer:(g.miles%12===0?current:0)),0,2)
+ const region=zone(g),tide=weather(g).tidal
+ const current=Math.abs(tide)>.95?Math.sign(tide):zones[region][3]
+ const lane=!step?g.lane:cap(g.lane+(engine&&g.steer?g.steer:(g.miles%12===0||Math.abs(tide)>.95?current:0)),0,2)
  const hit=step&&g.miles%12<8&&impact(g,lane,step)?.id||0
  return {step,lane,hit}
 }
@@ -237,6 +246,7 @@ export function advance(g){
  }
  voyageTick(g,w,notes)
  infrastructure(g,w,notes)
+ stormTick(g,notes)
  const engaged=!!g.world.skirmish
  oceanTick(g,notes)
  archipelagoTick(g,w,notes,engaged)
@@ -252,10 +262,12 @@ export function advance(g){
   while(g.jobs.reduce((a,b)=>a+b)>sailors(g))g.jobs[g.jobs.findLastIndex(n=>n>0)]--
  }
  for(const p of connected(g))p.damage=Math.max(0,p.damage-g.jobs[1])
+ if(!g.end)community(g,notes)
  societyTick(g,notes)
  const arrive=g.miles%12+path.step>=12
  g.miles+=path.step;g.lane=path.lane;g.steer=0;g.turn++
  if(arrive)enter(g,destination(g),notes)
+ evolveCity(g)
  if(!g.end&&g.mode==='campaign')chapter(g,notes)
  if(region!==zone(g))notes.unshift(zones[zone(g)][0])
  if(g.turn%5===3&&!g.end&&!free(g))g.event=Math.floor(g.turn/5)%events.length
@@ -272,7 +284,7 @@ export function valid(g){
  if(pier(g,1)?.type!=='beacon'||new Set(g.docks.map(p=>p.id)).size!==g.docks.length||new Set(g.docks.map(p=>p.x+','+p.z)).size!==g.docks.length)return false
  if(g.people>3000||g.sea!==undefined&&!validVoyage(g,int))return false
  if(g.openWater!==undefined&&typeof g.openWater!=='boolean')return false
- if(!validSociety(g,int)||!validWorld(g,int))return false
+ if(!validStorm(g,int)||!checkUrban(g,int,plans)||!validSociety(g,int)||!validWorld(g,int))return false
  if(g.ocean!==undefined&&!check(g.ocean,int))return false
  if(g.docks.some(p=>![0,1,2].includes(p.shape??0)||![0,1,2].includes(p.level??0)||!int(p.flood??0)||(p.flood||0)>4))return false
  if(!Array.isArray(g.links)||g.links.length>486)return false
@@ -351,6 +363,8 @@ export function upgrade(g,seed){
  init(g)
  prepare(g)
  organize(g)
+ prepareStorm(g)
+ if(!g.urban)evolveCity(g)
  return g
 }
 function census(g){
@@ -567,7 +581,7 @@ function validVoyage(g,int){
  const s=g.sea,cell=n=>int(n)&&n<cells
  if(!s||!cell(s.id)||!(s.target===null||cell(s.target))||!Array.isArray(s.seen)||s.seen.length>cells||!s.seen.every(cell))return false
  if(![s.seed,s.water,s.fuel,s.trust,s.mergers,s.chapter,s.trips].every(int)||s.chapter>=story.length||s.contact!==null&&!Object.hasOwn(signals,s.contact))return false
- if(!Array.isArray(s.crew)||s.crew.length!==g.people||!s.crew.every((r,i)=>r&&r.id===i+1&&int(r.family??0)&&int(r.wound??0)&&[r.thirst,r.hunger,r.fatigue].every(n=>int(n)&&n<=10)))return false
+ if(!Array.isArray(s.crew)||s.crew.length!==g.people||!s.crew.every((r,i)=>r&&r.id===i+1&&int(r.generation??1)&&int(r.family??0)&&int(r.wound??0)&&[r.thirst,r.hunger,r.fatigue].every(n=>int(n)&&n<=10)))return false
  const m=s.mission
  if(m!==null&&(!m||!Array.isArray(m.ids)||!m.ids.length||m.ids.length>80||new Set(m.ids).size!==m.ids.length||!m.ids.every(id=>id!==1&&pier(g,id)?.away)||![1,2,3].includes(m.left)||![0,1,2].includes(m.kind)))return false
  if(!m&&g.docks.some(p=>p.away))return false

@@ -1,3 +1,4 @@
+import {foreignSeason} from './diplomacy.js'
 import {supplySeason} from './supply.js'
 import {urbanSeason} from './urbanism.js'
 // One season per tick. The five-year census is stored on the world, so worker
@@ -179,6 +180,7 @@ export function era(w,h,links){
  if(h&&links){
   supplySeason(w)
   urbanSeason(w,h,links)
+  foreignSeason(w,h)
  }
  if(w.turn%20===0){
   e.history.push(snapshot(w))

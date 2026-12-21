@@ -1,5 +1,5 @@
 'use strict'
-importScripts('hydro.js')
+importScripts('../shared/swell-core.js','hydro.js')
 
 // Keep the solver and its drainage cache here. Only edited scenes need a
 // new seed. The presentation buffer travels back and forth without cloning.

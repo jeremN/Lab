@@ -1,3 +1,4 @@
+import {works as projects} from './charter.js'
 import {furnishings,frontage,vernacular} from './promenades.js'
 import {walkers} from './pedestrians.js'
 import {modelStream} from '../shared/stream.js'
@@ -405,7 +406,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   function zone(type,score){
    let best=null,high=-Infinity
    for(const parcel of blocks){
-    if(types.has(parcel)||parcel.phase||parcel.heritage||parcel.commerce)continue
+    if(parcel.publicWork!=null||types.has(parcel)||parcel.phase||parcel.heritage||parcel.commerce)continue
     const n=score(parcel)
     if(n>high){best=parcel;high=n}
    }
@@ -428,7 +429,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    const fit=closeUp?frontage(point,x,y):null
    const angle=fit?.angle??Math.atan2(ay-v,ax-u)
    const type=parcel.phase?'rebuild':types.get(parcel)
-   const park=!type&&!parcel.heritage&&!parcel.commerce&&rand()<(outskirts?.16:.085)
+   const park=parcel.publicWork==null&&!type&&!parcel.heritage&&!parcel.commerce&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,wealth>=73?[0xc8beac,0xd3c6b5,0xa1b9b8,0xc5cbbc]:wealth<48?[0x766350,0x80634e,0x727069,0x736359]:[0xa19781,0xa9a08c,0x97907c,0xada694])
    // Ground the plot on a solid footing instead of stacking a block on a
    // raised plinth. The edge remains below the adjoining carriageway.
@@ -445,6 +446,10 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     plotRadius=max(floor-.00079,min(floor+.00011,low+.000119))
    }
    add(pad,u,v,-.0028,(fit?.width??.0086)+.00049,.00301,depth+.00016,base,angle)
+   if(parcel.publicWork!=null){
+    add(towers3D[projects[parcel.publicWork]],u,v,.000206,fit?.width??.0086,.0077,depth,0xffffff,angle)
+    continue
+   }
    if(type==='monument'){
     add(towers3D['civic'+culture],u,v,.00022,.0085,r.metro?.014:.009,.0077*spread,0xffffff,angle)
     continue

@@ -29,12 +29,26 @@ export const ocean=`
     slope+=offset*height*local*smoothstep(.44,.9,wet);
    }
   }
+  // Refract the short train towards the local depth contour on shoals.
+  float shoal=smoothstep(-.19,-.01,h);
+  float swellPhase=h*188.-time*1.76+swell.x*4.+.39*sin(wave*.26);
+  if(shoal>.0&&nearby>.0){
+   vec3 drift=texture2D(climate,st+vec2(.5/96.,0.)+vec2(.004,.0)).rgb;
+   float down=texture2D(climate,st+vec2(.5/96.,.008)).r;
+   vec2 coastDir=normalize(vec2(drift.r-map.r,map.r-down)+vec2(.0001));
+   slope+=coastDir*cos(swellPhase)*shoal*nearby*.125;
+  }
   vec3 surface=normalize(radial+(east*slope.x+north*slope.y)*(1.+storm));
   float fresnel=labFresnel(surface,sight);
   vec3 ray=reflect(-sight,surface);
   float sparkle=max(0.,dot(ray,lightDir));
   vec3 sky=mix(vec3(.86,.64,.41),vec3(.24,.56,.82),smoothstep(.0,.44,sun));
-  float shoal=smoothstep(-.19,-.01,h);
+  if(local>.0){
+   vec3 q=wind(radial+ray*.048);
+   float cloudLight=smoothstep(.48,.75,coverage(q)+storm*.26);
+   vec3 pale=mix(vec3(.91,.93,.97),vec3(.39,.52,.69),storm);
+   sky=mix(sky,pale,cloudLight*local);
+  }
   vec3 seaColor=mix(color,sky*daylight,.07+.43*fresnel);
   seaColor+=vec3(.06,.19,.16)*shoal*(.45+.32*sin(wave)+.21*sin(chop))*daylight;
   seaColor+=vec3(1.,.84,.61)*daylight*(.28*pow(sparkle,22.)+1.32*pow(sparkle,292.));
@@ -48,7 +62,11 @@ export const ocean=`
    wash=max(wash,fringe*(.29+.63*grain+.12*lace));
    seaColor+=vec3(.17,.18,.11)*shoal*nearby*daylight*lace*lace;
   }
-  float spray=storm*smoothstep(.77,1.,sin(wave)*.63+sin(chop)*.37);
+  float breaker=smoothstep(.78,.97,sin(swellPhase))*shoal*shoal;
+  float spray=storm*smoothstep(.72,1.,sin(wave)*.63+sin(chop)*.37);
+  spray=max(spray,breaker*smoothstep(.31,.67,grain+swell.y*.61)*.68);
+  float whitecaps=smoothstep(.82,.99,sin(wave)*.65+sin(chop)*.35);
+  spray=max(spray,(.11+.58*storm)*whitecaps);
   seaColor=mix(seaColor,vec3(.87,.97,1.)*(.25+.75*daylight),max(wash,spray)*local);
   if(daylight<.64){
    float lunar=max(0.,dot(ray,moonDirection(lightDir)));

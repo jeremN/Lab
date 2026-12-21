@@ -20,15 +20,23 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>15.0</small></div>
-  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option></select>
+  <div id="brand">ÉMERGENCE <small>16.0</small></div>
+  <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
  <div id="summary"><b id="worldCensus"></b><div id="phenomenon"></div><div id="keyWorld"></div></div>
  <div id="inspector">
   <select id="worldCity" aria-label="Centrer sur une cité"></select>
   <p id="conditions"></p><div id="production"></div>
-  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button><button>Peuples</button><button>Territoires</button></div>
+  <div id="pages"><button>Science</button><button>Orbite</button><button>Val</button><button>Réseaux</button><button>Histoire</button><button>Peuples</button><button>Territoires</button><button>Bâtir</button></div>
+  <div id="buildTab" hidden>
+   <b id="plotName"></b>
+   <div id="plotChoices"></div>
+   <p id="plotReport" role="status"></p>
+   <button id="buildNow"></button>
+   <button id="findSite">Repérer un terrain libre</button>
+   <small>Touche le globe pour choisir un terrain ou une cité. Les flèches déplacent la sélection sur la carte. Science ouvre les nouveaux chantiers.</small>
+  </div>
   <div id="territoryTab" hidden>
    <div id="visits"><button id="runway">Aéroport</button><button id="offshore">Colonie</button><button id="capital">Monument</button></div>
    <section id="townPlan" hidden>
@@ -48,6 +56,13 @@
    <select id="stateList" aria-label="Civilisation"></select>
    <div id="stateReport"></div>
    <fieldset id="course"><legend>Orientation du conseil</legend><button>Libre</button><button>Paix</button><button>Science</button></fieldset>
+   <section id="legations">
+    <div id="nationalTrade"></div>
+    <div class="embassyActions"><button id="showCapital">Influence</button><button id="showCommerce">Commerce</button></div>
+    <label for="neighbour">Accord bilatéral avec</label>
+    <div class="embassyActions"><select id="neighbour"></select><select id="mandate" aria-label="Politique commune"></select></div>
+    <small id="foreignOrder"></small>
+   </section>
    <div id="discover"></div><div id="treaties"></div>
   </div>
   <div id="gridTab" hidden>
@@ -62,13 +77,17 @@
    <input type="range" min="0" max="0" value="0" id="era" aria-label="Saison observée">
    <div id="peoples"></div>
   </div>
-  <div id="labTab"><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
+  <div id="labTab">
+   <div id="researchPoints"></div>
+   <div id="techTree" role="group" aria-label="Recherche · trois filières de haut en bas"></div>
+   <div id="techEffect" role="status"></div><button id="fund"></button>
+   <hr><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
   <div id="orbitTab" hidden><button id="deepSpace">Explorer le système ↗</button><div id="spaceLog"></div><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
   <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
    <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
   <div id="quality"></div>
  </div>
- <div id="lens"><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="cinematic" title="Mode cinéma" aria-label="Mode cinéma"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="3"/><path d="M16 8l6-3v10l-6-3"/></svg></button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
+ <div id="lens"><button id="enterBuild" aria-label="Bâtir" title="Bâtir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="21" height="21" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M8 13h8m-4-4v8"/></svg></button><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="cinematic" title="Mode cinéma" aria-label="Mode cinéma"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="3"/><path d="M16 8l6-3v10l-6-3"/></svg></button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <button id="rideStatus" hidden></button>
  <button id="switchWalk" hidden>Libre</button>
  <div id="walkPad" role="group" aria-label="Caméra libre" hidden>

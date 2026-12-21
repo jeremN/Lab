@@ -1,5 +1,6 @@
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
+import {terrainLOD} from './terrain-lod.js'
 import {ocean,spillways} from './sea.js'
 import {optics} from './optics.js'
 import {structures} from './structures.js'
@@ -73,21 +74,23 @@ const ground=common+`
  void main(){
   vec3 radial=normalize(pos);
   vec3 sight=isOrthographic?eye:normalize(cameraPosition-pos);
-  vec2 p=st*vec2(2.,1.);
+  // Use whole longitudinal repetitions. The refined mesh can span UV 1
+  // without resetting texture derivatives or placing a line in the ocean.
+  vec2 p=vec2(st.x*2.,st.y);
   float grain=noiseAt(p*58.);
   float detail=.48*noiseAt(p*3.)+.31*noiseAt(p*9.)+.21*grain-.5;
   vec3 map=texture2D(climate,st+vec2(.5/96.,0.)).rgb;
   vec4 water=texture2D(waterTable,st+vec2(.5/96.,0.));
-  float shore=(noiseAt(p*.62)-.5)*.067+(noiseAt(p*2.7)-.5)*.026;
+  float shore=(noiseAt(p*vec2(.5,.62))-.5)*.067+(noiseAt(p*vec2(2.5,2.7))-.5)*.026;
   float h=(map.r-.5)*3.+shore+detail*.019-tide;
   float nearby=smoothstep(3.,16.,zoom);
   vec2 bedrock=radial.xz+radial.y*vec2(.71,-.43);
   vec3 grit=vec3(.5);
   if(nearby>0.)grit=texture2D(noiseMap,bedrock*47.).rba;
   vec3 atlas=texture2D(terrain,st).rgb;
-  float ridges=abs(noiseAt(p*.28)-.5)*.8+abs(noiseAt(p*.92)-.5)*.45;
+  float ridges=abs(noiseAt(p*vec2(.5,.28))-.5)*.8+abs(noiseAt(p*vec2(1.,.92))-.5)*.45;
   float rock=smoothstep(.32,.72,h+ridges*.41);
-  float strata=abs(noiseAt(p*.87+detail*.002)-.5);
+  float strata=abs(noiseAt(p*vec2(1.,.87)+detail*.002)-.5);
   float spine=pow(1.-strata*1.95,4.);
   float temp=map.g*100.-50.-detail*13.;
   float wet=map.b+detail*.36;
@@ -253,7 +256,7 @@ const ground=common+`
   }
   float rim=isOrthographic?pow(1.-clamp(dot(radial,sight),0.,1.),3.):0.;
   float polar=smoothstep(.73,.93,abs(radial.y))*(1.-daylight);
-  float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*.08));
+  float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*vec2(.5,.08)));
   color+=vec3(.07,.69,.52)*polar*pow(max(0.,bands),3.)*.52;
   float sunsetBand=exp(-8.*abs(dot(radial,lightDir)+.028));
   vec3 fringe=mix(vec3(.18,.48,.89),vec3(1.,.51,.27),sunsetBand);
@@ -318,6 +321,9 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  const showers=renderer.capabilities.maxVertexTextures>0?
   precipitation(T,scene,uniforms,random(seed+482),small,software):null
  const globe=mesh(geo,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:ground}))
+ const terrainDetail=terrainLOD(T,geo,width,radius,small,software)
+ const localSurface=mesh(terrainDetail.geometry,globe.material)
+ localSurface.visible=false
  const clouds=mesh(new T.SphereGeometry(1.063,96,64,PI/2),new T.ShaderMaterial({uniforms,vertexShader,defines:{STEPS:software?4:small?6:11},fragmentShader:common+vapour,transparent:true,depthWrite:false}))
  const shell=mesh(new T.SphereGeometry(1.085,96,64),new T.ShaderMaterial({uniforms,vertexShader,transparent:true,depthWrite:false,side:T.BackSide,
   fragmentShader:common+`void main(){
@@ -351,7 +357,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  sun.shadow.camera.updateProjectionMatrix()
  scene.add(sun.target)
  let shadowCenter=null
- globe.onBeforeRender=()=>{
+ localSurface.onBeforeRender=globe.onBeforeRender=()=>{
   uniforms.depthAtlas.value=sun.shadow.map?.texture||noise
   uniforms.shadows.value=sun.castShadow&&sun.shadow.map?1:0
  }
@@ -440,6 +446,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   ambient.intensity=zoom>6?.19+.65*day:.84
   sun.color.setHex(0xffe6bc).lerp(sunset,zoom>6?min(1,max(0,1-2*light.dot(center))):0)
   uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7&&layer!==10&&layer!==11?0:layer
+  localSurface.visible=terrainDetail.update(lon,lat,zoom,quality.level)
   clouds.visible=zoom<6&&(layer===0||layer===3)
   falls.draw(zoom,uniforms.layer.value===0)
   showers?.(lon,lat,radius(lon/tau,lat/PI+.5),zoom,ratio,layer===0,quality.level)
@@ -477,6 +484,11 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
    front.multiplyScalar(s.free?floorRadius+s.eyeHeight+s.eyeSlope:radius(to.lon/tau,to.lat/PI+.5)+.00129)
    walker.lookAt(front);walker.updateProjectionMatrix()
    mist.color.copy(skyNight).lerp(skyDay,day).lerp(skySunset,Math.exp(-12*Math.abs(light.dot(center)-.09)))
+   // Street-level visibility follows local rain, haze and marine mist.
+   const rain=sample(g.rain,lon/tau,lat/PI+.5)/100
+   const smoke=g.currents?.haze?sample(g.currents.haze,lon/tau,lat/PI+.5)/100:0
+   const vapor=max(0,1-(floorRadius-1)/.004)*rain
+   mist.density=23+max(0,rain-.44)*32+smoke*39+vapor*19
    sky.position.copy(walker.position);sky.material.uniforms.up.value.copy(center)
    sky.visible=true;shell.visible=false
    scene.background=mist.color;scene.fog=mist
@@ -495,7 +507,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  }
  return {spatial:true,software,draw,update,follow:network.follow,lower:quality.lower,radius,pick(x,y){
   picker.setFromCamera({x,y},camera)
-  const hit=picker.intersectObject(globe)[0]
+  const hit=picker.intersectObjects(localSurface.visible?[globe,localSurface]:[globe])[0]
   return hit?cell(hit.uv.x,1-hit.uv.y):-1
  },dispose(){
   towns.dispose()

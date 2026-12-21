@@ -189,6 +189,8 @@ infra=Path(__file__).with_name('infrastructure.py')
 exec(compile(infra.read_text(),str(infra),'exec'))
 regions=Path(__file__).with_name("regions.py")
 exec(compile(regions.read_text(),str(regions),"exec"))
+charter=Path(__file__).with_name("charter.py")
+exec(compile(charter.read_text(),str(charter),"exec"))
 boulevards=Path(__file__).with_name("boulevards.py")
 exec(compile(boulevards.read_text(),str(boulevards),"exec"))
 if '--' in sys.argv:

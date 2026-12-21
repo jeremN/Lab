@@ -1,3 +1,5 @@
+import {waveGLSL,foam as dissipate,propagate} from '../shared/swell.js'
+import {weatherFX,waveHeight,shields} from './breaker.js'
 import {edgeBit} from './archipelago.js'
 import {hullEdge} from './models.js'
 import {attitude,level} from './sea.js'
@@ -167,12 +169,16 @@ function spray(T,scene,small){
   let n=0
   if(!still)for(const b of bodies){
    const force=Math.min(1,b.splash+.65*storm**2+Math.abs(b.vy)*.38)
-   if(force<.24||b.y<b.surface-1)continue
+   if(force<.24||b.y<b.surface-1&&!b.impact)continue
    for(let j=0;j<force*limit/Math.max(4,bodies.length);j++){
     const age=(t*1.72+j*.618+b.id*.37)%1
-    const a=3.54+j*2.39+Math.floor(t*1.72+j*.618+b.id*.37)*.68
+    const seed=3.54+j*2.39+Math.floor(t*1.72+j*.618+b.id*.37)*.68
+    const a=b.impact?b.facing+Math.sin(seed)*1.13:seed
     const r=edge(b,Math.sin(a),Math.cos(a))+.02+age*(.46+.47*force)
-    positions.setXYZ(n++,b.x+r*Math.sin(a)+Math.cos(wind)*storm*age*.58,b.surface+.08+age*(1-age)*force*(2.2+j%3),b.z+r*Math.cos(a)+Math.sin(wind)*storm*age*.58)
+    const jet=age*b.impact*1.67
+    positions.setXYZ(n++,b.x+r*Math.sin(a)+Math.cos(wind)*storm*age*.58-jet*Math.sin(a),
+     b.surface+.08+age*(1-age)*force*(2.2+j%3+7*b.impact),
+     b.z+r*Math.cos(a)+Math.sin(wind)*storm*age*.58-jet*Math.cos(a))
     if(n===limit)break
    }
    if(n===limit)break
@@ -186,7 +192,11 @@ export function createMotion(T,scene,small){
  let tracks=new WeakMap()
  const rotation=new T.Euler(),offset=new T.Vector3()
  const particles=spray(T,scene,small),states=new Map(),lines=new Map()
+ const weatherEffects=weatherFX(T,scene,small,waveGLSL)
  function update(g,objects,boats,u,t,dt,still){
+  const front=u.front.value
+  shields(front,u.shield.value,g.docks)
+  weatherEffects(u,t,still)
   const storm=u.storm.value,swell=u.swell.value,surge=u.surge.value
   u.light.value=weatherLight({night:u.night.value,storm,fog:u.mist.value}).water
   const active=new Set(connected(g)),bodies=[]
@@ -213,24 +223,38 @@ export function createMotion(T,scene,small){
    b.anchorX=p.x*step;b.anchorZ=p.z*step;b.shape=p.shape||0
    // Water entering or leaving a compartment takes time even if a watch
    // resolved several damage events together.
-   const flood=Math.min(4,Math.max(0,p.flood||0))
+   const pending=front.w&&!still&&!reset&&front.hits.has(p.id)&&x*front.x+z*front.y-front.z>1.3+.64*front.peak
+   const flood=pending?b.flood:Math.min(4,Math.max(0,p.flood||0))
    b.flood=reset?flood:b.flood+clamp(flood-b.flood,Math.min(dt,.2)*1.6)
    const hydro=buoyancy(g,p,b.flood)
    const conformity=loose?0:.42
    const response=Math.min(1.13,Math.sqrt(19/hydro.mass))
    const pitch=hydro.pitch*(1-conformity)+trim.pitch*conformity
    const roll=hydro.roll*(1-conformity)+trim.roll*conformity
-   const [heave,rx,rz]=attitude(b.x,b.z,t,swell,1.28,surge,wind)
+   const [heave,rx,rz]=attitude(b.x,b.z,t,swell,1.28,surge,wind,front)
    const sway=still?0:(loose?.48:.12)*(.44+storm)*(1-.62*ice)
    b.tx=b.towX+gust*dx+sway*(Math.sin(.86*t+p.id)+rz)
    b.tz=z+gust*dz+sway*(Math.cos(.71*t+p.id*2)-rx)
-   b.surface=level(b.x,b.z,t,swell,surge,wind)
+   b.surface=level(b.x,b.z,t,swell,surge,wind,front)
    b.ty=heave+hydro.freeboard
-   b.rx=clamp((rx+gust*dz*.16)*response+pitch,.41)
-   b.rz=clamp((rz-gust*dx*.16)*response+roll,.46)
+   b.impact=0
+   if(front.w>0){
+    // Residual per-hull energy accounts for upstream breakwaters. The hull
+    // rises under the crest but may be overtopped before inertia catches up.
+    const arrival=waveHeight(b.x,b.z,front)
+    const exposure=front.hits.get(p.id)??front.peak/5
+    const peak=Math.max(0,arrival)/front.peak
+    b.impact=propagate(exposure*peak,Math.max(0,hydro.mass-15),.012)
+    b.facing=Math.atan2(-front.x,-front.y)
+    b.ty-=Math.max(0,arrival)*Math.min(.36,.22*b.impact)
+    const impulse=b.impact*response*(loose?1.82:.86)
+    b.tx+=front.x*impulse;b.tz+=front.y*impulse
+   }
+   b.rx=(p.defense===4?.65:1)*clamp((rx+gust*dz*.16)*response+pitch,.41)
+   b.rz=(p.defense===4?.65:1)*clamp((rz-gust*dx*.16)*response+roll,.46)
    b.ry=sway*.34*Math.sin(t*.72+p.id)
    b.inv=14/hydro.mass
-   b.splash=Math.min(1,Math.max(0,b.splash-dt*1.8,b.surface-heave-.13,.15-hydro.freeboard))
+   b.splash=dissipate(b.splash,Math.max(b.impact,b.surface-heave-.13,.15-hydro.freeboard),dt)
    if(reset)Object.assign(b,{y:b.ty,pitch:b.rx,roll:b.rz,yaw:0,co:1,si:0})
    states.set(p.id,b);bodies.push(b)
   }
@@ -266,6 +290,10 @@ export function createMotion(T,scene,small){
    const contact=Math.max(0,Math.min(1,1.3+b.y-b.surface))
    if(contact)stamp(field.image,span,b.x,b.z,b.weldMask?4.82:b.shape?4.22:3.4,0,contact,b.shape||b.weldMask?b:null)
    if(b.id===1)stamp(field.image,span,b.x,b.z,2.4,2,1.34)
+   if(b.impact>.02){
+    const r=edge(b,front.x,front.y)
+    stamp(field.image,span,b.x-r*front.x,b.z-r*front.y,1.44+b.impact,3,1.7*b.impact)
+   }
    if(contact&&b.splash>.06){
     const r=edge(b,dx,dz)
     stamp(field.image,span,b.x-r*dx,b.z-r*dz,1.35,3,b.splash)

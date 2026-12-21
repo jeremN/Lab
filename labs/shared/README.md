@@ -7,6 +7,17 @@ Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instanc
 - `surface(THREE, type, options)` produit un matériau physique avec une texture procédurale pour les géométries possédant des UV. Les variantes disponibles sont `wood`, `steel`, `stone`, `copper` et `paint`.
 - [Export Blender](../../models/shared/mesh_export.py) convertit les sommets, les indices des triangles et leurs rôles de matériau en catalogues JavaScript compacts. Les générateurs propres à chaque jeu choisissent les volumes et les couleurs.
 
+## Houle d’Estran, Havres et Flottaison
+
+`swell-core.js` expose `LabSwell` dans les pages classiques et les Workers. `swell.js` réexporte les mêmes fonctions pour les modules ES. La table de cinq composantes définit les fréquences spatiales transversales et longitudinales, la pulsation et l’amplitude de chaque train de vagues. Le code GLSL de hauteur et de pente est généré depuis cette même table.
+
+- `level(x,z,time,swell,surge,wind)` renvoie une hauteur à l’instant donné en secondes. L’angle en radians indique la direction de propagation depuis l’axe X vers Z. `surge` ajoute une crête mobile distincte de la houle ordinaire.
+- `attitude(x,z,time,swell,radius,surge,wind)` échantillonne la surface de part et d’autre de la coque et renvoie la hauteur et deux angles en radians. Dans les shaders, `labWave(pos,time,swell,flow,surge)` prend une direction normalisée et renvoie la hauteur et les dérivées selon X et Z.
+- `energy(height,depth,shelter)` estime une intensité relative de 0 à 1 à partir du carré de la hauteur. `propagate(power,distance,damping,shelter)` applique un amortissement exponentiel et réduit la puissance en zone abritée. `foam(previous,power,dt,decay)` conserve la plus forte valeur entre le résidu après dissipation et la nouvelle émission. Ces grandeurs sont calibrées pour le jeu.
+- `boundary(time,amplitude,storm)` impose un signal périodique de 24 secondes sur les bords actifs d’Estran. Son solveur de flux conserve la responsabilité des volumes, des bassins fermés et des murs. Les détails visuels de houle sont limités à l’eau reliée à la mer. Havres combine le spectre avec son front de déferlement retardé sur les hauts-fonds. Flottaison applique ses vagues exceptionnelles par-dessus la houle commune.
+
+Après modification du noyau de houle ou des fichiers Estran, lancer `python3 offline.py` pour actualiser les versions de cache.
+
 ## Profils et instanciation
 
 `quality.mount(element)` ajoute le menu des profils et la case FPS. Le choix reste enregistré sur l’appareil quand le stockage est autorisé. Un paramètre d’URL permet de tester un profil au démarrage sans l’enregistrer. Les limites manuelles remplacent celles du mode automatique, avec adaptation active sous le plafond.
@@ -117,16 +128,18 @@ predictor.dispose()
 
 ## Tests
 
-Les contrôles Blender utilisent le binaire `blender`. Les deux derniers nécessitent Playwright avec Chromium et le comparateur utilise aussi Pillow.
+Les contrôles Blender utilisent le binaire `blender`. Les trois derniers nécessitent Playwright avec Chromium et le comparateur utilise aussi Pillow.
 
 ```sh
 node tests/shared.test.mjs
 node tests/shared_stream.test.mjs
+node tests/shared_swell.test.mjs
 python3 -B tests/shared_mesh.py
 python3 -B tests/shared_glb.py
 python3 -B tests/shared_audit.py
 python3 -B tests/shared_runtime.py
 python3 -B tests/shared_visual.py
+python3 -B tests/shared_swell.py
 ```
 
 Le comparateur rend les neuf pièces sur une grille fixe et contrôle chaque case séparément. Une différence RGB absolue moyenne supérieure à 3 sur 255 ou une case vide fait échouer le test. La capture actuelle est écrite dans `/tmp/lab-parts.png`. Après validation visuelle d’une évolution voulue, `--record` remplace la référence `tests/shared_parts.png`.

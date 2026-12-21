@@ -43,7 +43,7 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 7.0 · Reconstruction'
+ document.title='Émergence 16.0 · Fondations'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
  $('globe').hidden=false

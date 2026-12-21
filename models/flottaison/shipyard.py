@@ -672,6 +672,8 @@ new=Path(__file__).with_name('diesel.py')
 exec(compile(new.read_text(),str(new),'exec'))
 new=Path(__file__).with_name('sections.py')
 exec(compile(new.read_text(),str(new),'exec'))
+new=Path(__file__).with_name('metropolis.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
 write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset,crew=crew)
 for name,parts in asset.items():
@@ -680,6 +682,6 @@ for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view=area.spaces.active
         view.shading.color_type='MATERIAL'
-        view.region_3d.view_location=(5,16,1.67)
-        view.region_3d.view_distance=38
+        view.region_3d.view_location=(5,21,1.67)
+        view.region_3d.view_distance=48
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)

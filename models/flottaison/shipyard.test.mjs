@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as three from '../../labs/clairiere/three.min.js'
-import {cutBuilding,setStyle,buildings,animateBuilding,paintBuilding,upgradeBuilding} from '../../labs/flottaison/shipyard.js'
+import {evolve,cutBuilding,setStyle,buildings,animateBuilding,paintBuilding,upgradeBuilding} from '../../labs/flottaison/shipyard.js'
 import {createCitizens} from '../../labs/flottaison/citizens.js'
 import {assets,palette,crew} from '../../labs/flottaison/assets.js'
 
@@ -138,4 +138,51 @@ test('Les couleurs de famille se retrouvent sur les écussons avec les deux nive
   assert.notDeepEqual(crest.slice(0,3),crest.slice(6,9))
  }
  citizens.dispose()
+})
+
+test('Les quartiers grandissent sans perdre leur livrée, leur coupe ni leur mécanique',()=>{
+ const skylines=new Set()
+ for(const original of Object.values(models)){
+  const clone=original.clone()
+  for(let stage=0;stage<5;stage++){
+   const opts={stage,work:true,market:true,defense:stage+1}
+   setStyle(T,clone,stage%3)
+   evolve(T,clone,opts)
+   const exterior=clone.getObjectByName('exterior')
+   if(vehicles.includes(clone.name)){assert.equal(exterior,undefined);continue}
+   const part=exterior.children[0]
+   if(stage===4)skylines.add(part.name)
+   evolve(T,clone,opts)
+   assert.equal(exterior.children.length,4)
+   assert.equal(exterior.children[0],part)
+   paintBuilding(clone,0x218b88)
+   animateBuilding(clone,1)
+   exterior.traverse(o=>{if(o.isMesh)assert.equal(o.material,clone.children[0].material)})
+   cutBuilding(T,clone,true)
+   assert.equal(exterior.visible,false)
+   cutBuilding(T,clone,false)
+   assert.equal(exterior.visible,true)
+  }
+  assert.equal(original.children.length,1)
+ }
+ assert.deepEqual([...skylines].sort(),['industry','port','stage4'])
+})
+
+test('Les six défenses suivent leur pivot et la fermeture du port',()=>{
+ const model=models.dock.clone()
+ for(let defense=1;defense<=6;defense++){
+  evolve(T,model,{stage:4,defense,closed:false})
+  const mechanism=model.getObjectByName('defense'+defense).children[0]
+  animateBuilding(model,0)
+  mechanism.updateMatrix()
+  const before=mechanism.matrix.clone()
+  evolve(T,model,{stage:4,defense,closed:true})
+  animateBuilding(model,1)
+  mechanism.updateMatrix()
+  assert.notDeepEqual(mechanism.matrix.elements,before.elements)
+  assert.ok(mechanism.matrix.elements.every(Number.isFinite))
+  if(defense===3)assert.equal(mechanism.scale.y,1)
+ }
+ evolve(T,model,{stage:0})
+ assert.equal(model.getObjectByName('exterior').children.length,1)
 })

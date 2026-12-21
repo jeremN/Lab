@@ -1,3 +1,4 @@
+import {yieldOf} from './charter.js'
 import {chronicleEvent as log} from './commonwealth.js'
 import {link} from './industry.js'
 import {nation,pact,affinity,peoples,knows} from './commonwealth.js'
@@ -19,7 +20,7 @@ export function infrastructure(w,links){
   c.lab=c.dam||c.water<30?0:c.skill>1?2:1
   const demand=ceil(c.pop/4)+floor(c.depot.blocks/4)+(c.trial?2:0)
   const hydro=c.dam?min(12,2+floor(c.runoff/6)):0
-  const solar=(knows(g,c,2)?3:0)+max(1,round((100-g.rain[c.k])/15))+(c.policy==='clean'?5:0)+(c.known?.includes(5)?3:0)
+  const solar=yieldOf(g,c,1)+(knows(g,c,2)?3:0)+max(1,round((100-g.rain[c.k])/15))+(c.policy==='clean'?5:0)+(c.known?.includes(5)?3:0)
   const fuel=c.policy==='clean'?0:min(9,ceil(c.pop/6),c.depot.oil*5)
   c.depot.oil-=ceil(fuel/5)
   const total=hydro+solar+fuel

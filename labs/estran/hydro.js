@@ -1,7 +1,9 @@
 'use strict'
+if(typeof module!=='undefined'&&module.exports)require('../shared/swell-core.js')
 // Each cell stores a depth, never an absolute water level. Only the perimeter
 // exchanges water with the ocean. Fluxes live on faces, not on diagonal edges.
 class Shore {
+ static get swell(){return globalThis.LabSwell}
  static get fields(){return ['bed','depth','moisture','compaction','east','south','ridges']}
  seed(){
   const {n,margin,blocked,sources,pipes,mud}=this
@@ -312,7 +314,7 @@ class Shore {
   }
   // An oscillating boundary drives waves through the same flux solver as tides.
   this.waveTime=(this.waveTime+1/60)%24
-  let crest=(this.waves+( .33+.11*Math.cos(this.waveTime*Math.PI/6))*this.storm)*(.78*Math.sin(this.waveTime*Math.PI/2)+.22*Math.sin(this.waveTime*Math.PI/3))
+  let crest=this.waves||this.storm?Shore.swell.boundary(this.waveTime,this.waves,this.storm):0
   if(this.live){
    const t=this.waveTime
    crest+=.17*Math.sin(t*Math.PI*.75)+.085*Math.sin(t*Math.PI*1.5)
