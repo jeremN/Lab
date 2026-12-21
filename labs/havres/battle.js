@@ -75,7 +75,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(hypot(dx,dy)>.02)drift(p,dx*dt,dy*dt)
  }
  function end(){
-  release();dx=dy=0
+  delete p.scars;release();dx=dy=0
   if(target?.fort)target.away=Infinity
   incoming=outgoing=null
   breach=ingress=flood=flames=rigDamage=enemyFire=0;target=null;boarding=null;box.hidden=true;$('board').hidden=true
@@ -84,6 +84,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(won){
    const fort=target.fort
    if(fort)log.owners[fort]=log.banner
+   if(target.blockade||fort&&fort===log.front?.port)liftSiege(log,t)
    if(captured&&log.captured.length<3)log.captured.push(target.kind)
    log.renown[log.banner]=min(99,log.renown[log.banner]+(fort?4:1))
    const reward=(fort?16:6)+floor(log.renown[log.banner]/5)+target.kind*4+(captured?5:0)
@@ -101,14 +102,14 @@ function seaBattle(ships,safe,log,escorts=[]){
   log.truce=t+(won?10:32);end();save()
  }
  function engage(o){
-  release();ramAt=t
+  release();ramAt=t;p.scars={};o.scars={}
   panic=0;last=t;assist=t+3;supply=0;target=o;support=t+6;helper=t+3;ready=t;reply=t+4;guard=escape=0
   hp=strength()
   limit=rival=3+o.kind*2
   box.hidden=false
  }
  $('board').onclick=()=>{
-  if(target&&rival<=Math.ceil(limit/2)+panic&&distance(target)<37&&boarding===null){
+  if(target&&!target.fort&&rival<=Math.ceil(limit/2)+panic&&distance(target)<37&&boarding===null){
    boarding=t;p.v*=.42;goal=null;guard=t+1.1
   }
  }
@@ -116,9 +117,11 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(!target||boarding!==null||t<ready||distance(target)>84||!visible(target))return
   const side=broadside()
   const duration=.15+distance(target)/140
-  burst(p,target,duration)
-  outgoing={x:target.x,y:target.y,at:t+duration,ammo:ammo.value,side}
-  ready=t+({sloop:1.55,brig:1.9,galleon:2.2})[rig]
+  const [x,y]=intercept(target,duration)
+  burst(p,{x,y},duration)
+  outgoing={x,y,at:t+duration,ammo:ammo.value,side}
+  const zone=hitZone(p,target)
+  ready=t+gunDelay(({sloop:1.55,brig:1.9,galleon:2.2})[rig])+.35*(p.scars?.[zone]||0)
  }
  function impact({x,y,ammo:type,side}){
   if(hypot(target.x-x,target.y-y)>12){report('Bordée manquée');return}
@@ -126,6 +129,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   else if(type==='grape'){panic=min(3,panic+2);rival--;reply+=1.3}
   else if(type==='flame'){enemyFire=.01;rival--}
   else {
+   if(!target.fort)scar(target,p)
    rival-=side>.72?2:1
    if(side>.72&&!target.fort){breach=min(1,breach+.4);report('Coque percée · voie d’eau')}
   }
@@ -163,6 +167,7 @@ function seaBattle(ships,safe,log,escorts=[]){
   if(outgoing&&t>=outgoing.at){impact(outgoing);outgoing=null}
   if(incoming&&t>=incoming.at){
    if(t>=guard&&hypot(p.x-incoming.x,p.y-incoming.y)<13){
+    scar(p,target)
     hp-=target.kind===2?2:1;flood=min(1,flood+.12)
     if(hp<=strength()*.68)flames=max(flames,.18)
    }else report('Esquive réussie')
@@ -188,17 +193,20 @@ function seaBattle(ships,safe,log,escorts=[]){
   pump.textContent=flames?'Éteindre':'Pomper'
 
   if(d>=37)boarding=null
-  $('board').hidden=rival>Math.ceil(limit/2)+panic
+  $('board').hidden=!!target.fort||rival>Math.ceil(limit/2)+panic
   $('board').disabled=d>=37||boarding!==null
   $('board').textContent=d>=37?'Approche':boarding===null?'Aborder':Math.ceil(2-(t-boarding))+' s'
-  if(boarding!==null&&t-boarding>=2){finish(true,true);return}
-  if(t>=reply){
+  if(boarding!==null&&t-boarding>=2){
+   boardingAction(target.kind,panic,won=>{boarding=null;finish(won,won)})
+   return
+  }
+  if(t>=reply&&boarding===null){
    if(d<80){
     const duration=.15+d/140
     burst(target,p,duration)
     incoming={x:p.x,y:p.y,at:t+duration}
    }
-   reply=t+3.6+target.kind*.55
+   reply=t+3.6+target.kind*.55+(target.scars?.port||0)*.4+(target.scars?.starboard||0)*.4
   }
   if(ocean){
    const emplacement=log.docks.find(q=>q.kind===3&&hypot(q.x-target.x,q.y-target.y)<93)

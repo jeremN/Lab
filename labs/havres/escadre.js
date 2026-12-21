@@ -25,6 +25,19 @@ function squadron(campaign=null){
  const closest=(o,list)=>list.reduce((best,q)=>!best||range(o,q)<range(o,best)?q:best,null)
  let target=closest(p,living(false)),dodge=0,repair=0,done=false
  const order=$('lineOrder')
+ let captures=0
+ const board=$('board')
+ board.onclick=()=>{
+  const prize=target
+  if(!prize||prize.fort||prize.building||prize.hp<=0||range(p,prize)>37||prize.hp>prize.maxHp*.5)return
+  boardingAction(prize.kind,prize.panic||0,win=>{
+   if(win){
+    prize.hp=0;prize.hidden=true;captures++
+    if(campaign&&trip.log.captured.length<3)trip.log.captured.push(prize.kind)
+    report('Prise réussie · '+prize.name)
+   }else{p.hp-=2;report('Repli · coque −2')}
+  })
+ }
  $('battle').hidden=order.hidden=false
  $('tow').hidden=$('board').hidden=true
  $('harpoon').textContent='Cible ↻'
@@ -38,12 +51,15 @@ function squadron(campaign=null){
   const flank=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
   const damage=o.fort?o.damage:o===p?flank>.65?4:2:o.kind===2?2:1
   const type=o===p?$('ammo').value:'ball'
-  fx.push({from:[o.x,o.y],to:[q.x,q.y],x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
-  o.reload=t+(o.delay||(o===p?1.9:4.7+o.kind*.8))
+  const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
+  fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
+  const damageDelay=(o.scars?.port||0)+(o.scars?.starboard||0)
+  const salvo=o===p?(typeof gunDelay==='function'?gunDelay(1.9):1.9):4.7+o.kind*.8
+  o.reload=t+(o.delay||salvo+damageDelay*.45)
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
- $('pump').onclick=()=>{if(t>=repair){p.hp=min(hull,p.hp+3);repair=t+14}}
+ $('pump').onclick=()=>{if(t>=repair){p.scars={};p.hp=min(hull,p.hp+3);repair=t+14}}
  if(campaign)$('landParty').onclick=()=>{
   if(party||living(false).length||range(p,objective)>85)return
   party=landingParty(p,objective)
@@ -56,6 +72,8 @@ function squadron(campaign=null){
   result.truce=t+25
   result.repairs=trip.log.repairs.slice()
   if(won){
+   result.captured=trip.log.captured.slice()
+   if(result.front?.port===campaign.sortie)liftSiege(result,t)
    result.repairs[campaign.sortie]=repairRecord(sites,t)
    result.p={...campaign.p,x:p.x,y:p.y,a:p.a,v:0}
    result.full=false
@@ -82,9 +100,10 @@ function squadron(campaign=null){
     if(q.hp>0&&range(f,q)<15&&(q!==p||t>dodge-4.8)){
      if(q.fort||q.building)q.smoke=t+12
      q.hp-=f.type==='ball'?f.damage:1
+     if(f.type==='ball'&&!q.fort&&!q.building&&typeof scar==='function')scar(q,{x:f.from[0],y:f.from[1]})
      if(f.type==='chain')q.disabled=t+10
      if(f.type==='flame')q.burning=t+6
-     if(f.type==='grape')q.reload+=4
+     if(f.type==='grape'){q.reload+=4;q.panic=2}
     }
    }
    if(t-f.start>f.duration+.26)fx.splice(i,1)
@@ -107,12 +126,13 @@ function squadron(campaign=null){
   if(won||p.hp<=0||range(p,objective)>290){
    done=true;$('resumeLine').hidden=true
    $('battle').hidden=true
-   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':won?'Victoire':'Retraite')+' · '+(6-enemyShips)+' navires coulés · '+allies.length+' alliés à flot'
+   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':won?'Victoire':'Retraite')+ ' · '+(6-enemyShips-captures)+' coulés · '+captures+' capturés · '+allies.length+' alliés à flot'
    if(campaign)settle(!!won)
    $('afterLine').showModal()
    return ''
   }
   if(campaign&&!foes.length){
+   board.hidden=true
    const distance=round(range(p,objective)),button=$('landParty')
    button.hidden=!!party;button.disabled=range(p,objective)>85
    $('battleStatus').textContent=party?'Débarquement · '+floor(party.progress*100)+' %':
@@ -121,7 +141,10 @@ function squadron(campaign=null){
    target=objective
    return ''
   }
-  if(target.hp<=0)target=closest(p,foes)
+  if(!target||target.hp<=0)target=closest(p,foes)
+  board.hidden=!!(target.fort||target.building||target.hp>target.maxHp*.5)
+  board.disabled=range(p,target)>37
+  board.textContent=board.disabled?'Approche':'Aborder'
   for(const o of [...foes,...allies]){
    if(o.fort){
     if(t<o.disabled)continue
@@ -146,8 +169,8 @@ function squadron(campaign=null){
      if(depth(o.x+14*cos(heading),o.y+14*sin(heading))>.22){a=heading;break}
     }
    }
-   o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2
-   const speed=(o.disabled>t?2:13-o.kind*2)*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
+   o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2/(1+(o.scars?.stern||0)*.4)
+   const speed=(o.disabled>t?2:13-o.kind*2)*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
@@ -160,7 +183,13 @@ function squadron(campaign=null){
   return 'Cible ↻ pour changer de navire · Présente ton flanc'
  }
  const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,flames:0,fx,haul(){}}
- return {ships,guns,buildings,sites,get party(){return party},objective,battle,step,settle,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
+ function mark([x,y]){
+  const choices=living(false).concat(buildings.filter(b=>b.hp>0))
+  const q=closest({x,y},choices)
+  if(!q||hypot(q.x-x,q.y-y)>16)return false
+  target=q;report('Cible · '+q.name);return true
+ }
+ return {ships,guns,buildings,sites,mark,get party(){return party},objective,battle,step,settle,freePorts:()=>[],admiralty(){},place:()=>false,chart:()=>'',escorts:[],guard:{hidden:true,kind:0,flag:0}}
 }
 
 // Resolve against the moored campaign snapshot, never the temporary arena.

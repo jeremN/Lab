@@ -37,6 +37,9 @@ function fleetAtSea(s){
    ships.push({x,y,a:0,base:[x,y],kind,flag:2,name:rivals[kind],speed:[23,17,12][kind]})
   }
  }
+ // A brig patrols the approach of the currently blockaded port.
+ const raider={x:0,y:0,a:0,kind:1,flag:1,name:'Intercepteur',base:[0,0],away:Infinity,speed:14,blockade:true}
+ if(ocean)ships.push(raider)
  const valid=v=>Number.isInteger(v)&&v>=0&&v<=2
  log.banner=valid(s.banner)?s.banner:0
  log.owners=trip.ports.map((_,i)=>valid(s.owners?.[i])?s.owners[i]:i%3)
@@ -59,7 +62,9 @@ function fleetAtSea(s){
   $('siege').disabled=!log.raids||!!battle.target||i<0||log.owners[i]===log.banner
   $('siege').textContent=!log.raids?'Active les ennemis':i<0?'Rejoins un port extérieur':log.owners[i]===log.banner?'Port allié':'Prendre '+trip.names[i]
  }
- $('banner').onchange=e=>{log.banner=e.target.selectedIndex;admiralty();campaignPanel();if(ocean)market();save()}
+ $('banner').onchange=e=>{log.banner=e.target.selectedIndex
+  if(log.front?.side===log.banner&&log.front.port>=0)liftSiege(log,t)
+  admiralty();campaignPanel();if(ocean)market();save()}
  $('orders').onchange=e=>{log.anchor=!!e.target.selectedIndex;save()}
  $('siege').onclick=()=>{
   const i=nearPort()
@@ -109,6 +114,23 @@ function fleetAtSea(s){
    if(depth(x,y)>.06){a.x=x;a.y=y}
    else if(hypot(a.x-p.x,a.y-p.y)>82){a.x=p.x;a.y=p.y}
   }
+  if(ocean){
+   const f=log.front
+   if(!log.raids||f.port<0){
+    if(battle.target===raider)battle.end()
+    raider.away=Infinity;raider.patrol=null
+   }else if(raider.patrol!==f.round){
+    const [x,y]=trip.ports[f.port]
+    const bearing=harbours[f.port][1]*Math.PI/180
+    let a=bearing
+    for(let i=0;i<24;i++){
+     a=bearing+i*Math.PI/12
+     if(depth(x+66*cos(a),y+66*sin(a))>.42)break
+    }
+    const base=[x+66*cos(a),y+66*sin(a)]
+    Object.assign(raider,{base,x:base[0],y:base[1],away:0,flag:f.side,patrol:f.round})
+   }
+  }
   battle.update()
   const chase=log.raids&&(p.load||log.lot>=0)&&t>=log.truce&&!safe()
   let warning=''
@@ -119,7 +141,7 @@ function fleetAtSea(s){
    if(o.base){
     if(!log.raids||o.away>t)continue
     const [x,y]=o.base,d=hypot(o.x-p.x,o.y-p.y)
-    alert=o===battle.target||!battle.target&&chase&&t>=log.truce&&d<[68,84,96][o.kind]&&hypot(p.x-x,p.y-y)<135
+    alert=o===battle.target||!battle.target&&(chase||o.blockade&&!safe())&&t>=log.truce&&d<[68,84,96][o.kind]&&hypot(p.x-x,p.y-y)<135
     const ahead=o.kind===1?min(26,p.v*1.3):0
     target=alert?[p.x+ahead*cos(p.a),p.y+ahead*sin(p.a)]:[x+39*cos(t*.17+i),y+23*sin(t*.17+i)]
     if(alert){
@@ -139,7 +161,10 @@ function fleetAtSea(s){
        escort=0
       }
       const port=trip.ports.indexOf(target)
-      if(port>=0)log.goods[port]=min(16,log.goods[port]+2)
+      if(port>=0&&!embargo(port)){
+       log.goods[port]=min(16,log.goods[port]+2)
+       if(ocean&&log.raids&&port>=3&&log.owners[port]===log.banner&&!o.convoy)coin++
+      }
       o.dir*=-1
       if(o.leg&&log.docks.some(q=>q.kind===1&&hypot(q.x-target[0],q.y-target[1])<70)){
        coin++;report('Entrepôt · +1 écu de fret')
@@ -149,8 +174,8 @@ function fleetAtSea(s){
     }
    }
    const turn=Math.atan2(target[1]-o.y,target[0]-o.x)-o.a
-   o.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*(o.base?4-o.kind:3))
-   const speed=o.speed*(alert?1:.8)*(battle.target===o?1-.86*battle.rigDamage:1)
+   o.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*(o.base?4-o.kind:3)/(1+(o.scars?.stern||0)*.4))
+   const speed=o.speed*(1-.12*(o.scars?.bow||0))*(alert?1:.8)*(battle.target===o?1-.86*battle.rigDamage:1)
    for(const angle of [0,.8,-.8,1.6,-1.6,3]){
     const a=o.a+angle,x=o.x+cos(a)*speed*dt,y=o.y+sin(a)*speed*dt
     if(depth(x,y)>.085||depth(x,y)>depth(o.x,o.y)){o.x=x;o.y=y;o.a=a;break}

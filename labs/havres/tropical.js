@@ -82,6 +82,14 @@ function breakers(T){
    const x=i*rigs[rig].length,z=side*(7-max(0,i-5)*.49)*rigs[rig].width
    dab(p.x+x*cos(p.a)-z*sin(p.a),p.y+x*sin(p.a)+z*cos(p.a),3,255*min(1,p.v/18))
   }
+  for(const ship of fleet.ships){
+   if(ship.hidden||ship.away>t||ship.base&&!lineBattle&&!trip.log.raids||hypot(ship.x-p.x,ship.y-p.y)>82)continue
+   const c=cos(ship.a),s=sin(ship.a)
+   for(let j=0;j<12;j++)for(const side of [-1,1]){
+    const len=8+j*2,w=3+j*.52
+    dab(ship.x-c*len+s*side*w,ship.y-s*len-c*side*w,2+j*.24,172-j*12)
+   }
+  }
   map.needsUpdate=true
  }
  return {map,update}

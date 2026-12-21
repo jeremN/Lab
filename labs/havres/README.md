@@ -1,3 +1,31 @@
+# Havres 7.0 · La guerre des routes
+
+[Grand Large en 3D](index.html#large) · [Grand Large en pixel art](index.html?pixel=1#large) · [Entraînement en pixel art](index.html?pixel=1#escadre)
+
+## Pilotage et rendu
+
+Dans **Mon port → Barre, tir et rendu**, trois aides indépendantes sont désactivées au départ. En escadre, les réglages sont dans **Pause**.
+
+- **Barre au pouce**. Glisse depuis un point libre pour orienter le navire. Relâche pour garder ton cap et ralentir. Un toucher bref conserve la navigation vers un point.
+- **Visée assistée**. La salve anticipe la trajectoire observée du navire si le tir reste dégagé. En escadre, touche un adversaire pour le désigner.
+- **Bordées automatiques**. Présente ton flanc pour tirer dès que les canons sont prêts. Désactive cette aide pour ménager une prise.
+
+La vue 3D reste celle de l’accueil. Les deux rendus utilisent la même simulation et la même sauvegarde. Le bouton de changement de rendu recharge la page. En pleine bataille d’escadres, le jeu demande confirmation avant de reprendre au début de l’engagement. Les duels en mer sont temporaires. La vue pixel art affiche les navires de biais, des sillages colorés et les fonds des récifs. Le mode cinéma reste propre à la 3D.
+
+## Le chantier et les combats
+
+Dans **Chantier naval**, associe une proue, un plan de coque et un pont. Les affûts rapides réduisent le temps de base entre deux salves de 21 % au prix de 6 % de vitesse. Les fusiliers ajoutent deux marins à l’abordage. Chaque nouveau pont coûte cinq écus à débloquer, puis se réinstalle gratuitement hors combat.
+
+Les boulets touchant la proue réduisent la vitesse, ceux à la poupe gênent les virages et les impacts sur les flancs ralentissent le rechargement. Les chaînes réduisent la voilure en escadre. Réparer en escadre résorbe les dégâts localisés. En duel, les dommages sont remis à zéro à la fin de la rencontre.
+
+Affaiblis un navire, approche à 37 m et touche **Aborder**. En duel, maintiens le contact deux secondes. En escadre, réduis d’abord sa coque à la moitié. Sur le pont, réponds à la salve en te mettant à couvert, à la charge avec les mousquets et au repli en avançant. La mitraille réduit les défenseurs et les marins recrutés renforcent ton groupe. Une défaite sur le pont coûte deux points de coque en escadre ou entraîne le repli en duel. Les trois premières prises rejoignent la flotte, après victoire pour les sièges. L’entraînement ne modifie pas la campagne.
+
+## Météo et conflits
+
+- Dans le Grand Large, **Chantier naval → Provoquer un grain** permet de voir une vague scélérate. Réduis la toile et présente la proue pour limiter la gîte et éviter de perdre une caisse. Les tourbillons sont cerclés de bleu sur la carte. Pour sortir, garde de la vitesse et prends la tangente.
+- Active **Équipages ennemis** pour lancer la guerre des routes. Un premier blocus peut se déclencher après 65 secondes de navigation. Consulte **Guerre des routes** dans Mon port. Le cercle rouge marque le port concerné. Les ventes, le réapprovisionnement et le fret marchand y sont interrompus. Les navires de commerce continuent vers les autres escales. Un marchand arrivé à un port extérieur allié hors blocus rapporte un écu.
+- Neutralise l’intercepteur ou reste à moins de 100 m hors combat pour faire reculer le blocus. Les escortes actives accélèrent la défense, les batteries côtières alliées ralentissent l’offensive. Une défense de proximité réussie d’un allié vaut huit écus et deux points de renom. Si la pression atteint 100 %, le port change de pavillon et perd la moitié de son stock. Le conflit en cours est sauvegardé. Les sièges, la visite à terre et les menus suspendent sa progression.
+
 # Havres 5.7 · À l’assaut du quai
 
 Dans [Le Grand Large](index.html#large), navigue à moins de 190 m d’un port rival, en eau assez profonde. **Assaut** ouvre la fiche du port. **Engager la flotte** conserve ta position et ton cap. Depuis **Mon port → Campagne**, une cible lointaine reste accessible par déploiement direct. L’entrée en bataille et la reprise de la navigation se font dans la même scène.

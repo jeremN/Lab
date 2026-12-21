@@ -1,0 +1,64 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const code=fs.readFileSync(__dirname+'/../labs/havres/horizon.js','utf8')
+function setup(){
+ const log={banner:0,owners:[0,1,2,0],goods:[6,6,6,6],renown:[0,0,0],captured:[],docks:[],raids:true,deck:0}
+ const s={trip:{log,ports:[[0,0],[0,0],[0,0],[200,200]],names:['','','','Ouest']},p:{x:700,y:800,a:0,v:24,load:2,rollRate:0},
+  lineBattle:false,ocean:true,ashore:null,full:true,wind:0,t:0,coin:0,save(){},report(){},fleet:{battle:{}},depth:()=>1,clearShot:()=>true,$:()=>({checked:true})}
+ vm.runInNewContext('const {sin,cos,hypot,min,max,floor,round}=Math;'+code,s)
+ log.seed=0;s.restoreFront(log,{},s.trip.ports,0)
+ return s
+}
+test('Blocus · capture, renfort et délai entre offensives',()=>{
+ const s=setup(),l=s.trip.log
+ s.t=66;s.frontTick(.05)
+ assert.ok(s.embargo(3))
+ s.frontTick(90)
+ assert.equal(l.owners[3],1)
+ assert.equal(l.goods[3],3)
+ assert.equal(l.front.port,-1)
+ s.t+=81;l.owners[3]=0;s.frontTick(20)
+ s.p.x=s.p.y=200
+ s.frontTick(10)
+ assert.equal(s.coin,8)
+ assert.equal(l.front.port,-1)
+ s.frontTick(1)
+ assert.equal(s.coin,8)
+})
+test('Adversaires désactivés et bataille en cours suspendent les blocus',()=>{
+ const s=setup(),l=s.trip.log
+ s.t=82;l.raids=false;s.frontTick(1)
+ assert.equal(l.front.port,-1)
+ l.raids=true;s.lineBattle=true;s.frontTick(1)
+ assert.equal(l.front.port,-1)
+})
+test('Déferlante · un seul impact de travers, protection en réduisant la toile',()=>{
+ for(const full of [true,false]){
+  const s=setup()
+  s.p.a=Math.PI/2;s.full=full
+  s.hazards(.1,1);s.hazards(6,1)
+  assert.equal(s.surge(s.p.x,s.p.y),9)
+  s.hazards(.01,1)
+  assert.equal(s.p.load,full?1:2)
+  assert.equal(s.p.v<24,true)
+ }
+})
+test('Les courants tournent autour des récifs et restent finis au centre',()=>{
+ const s=setup()
+ Object.assign(s.p,{x:2710,y:269})
+ assert.ok(s.hazards(.1,0).every(Number.isFinite))
+ s.p.x+=20
+ assert.ok(s.hazards(.1,0)[1]<0)
+})
+test('Bordées · aide prédictive, dégâts par zone et affûts rapides',()=>{
+ const s=setup(),q={x:22,y:7,a:0}
+ s.observe(q,.1);q.y++;s.observe(q,.1)
+ assert.deepEqual([...s.intercept(q,.5)],[22,13])
+ s.clearShot=()=>false
+ assert.deepEqual([...s.intercept(q,.5)],[22,8])
+ for(const [x,y,zone] of [[0,8,'stern'],[32,8,'bow'],[22,4,'port'],[22,20,'starboard']])assert.equal(s.scar(q,{x,y}),zone)
+ s.trip.log.deck=1
+ assert.equal(s.gunDelay(2),1.58)
+})

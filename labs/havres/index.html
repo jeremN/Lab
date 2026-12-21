@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 5.7 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
+<title>Havres 7.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -62,8 +62,29 @@ header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 #ordnance #harpoon{min-width:0;flex:1}
 body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset-bottom))}
 @media(max-height:500px){body:has(#battle:not([hidden])) #trimBar{display:none}}
+#deckMap{height:142px;position:relative;background:repeating-linear-gradient(#784022 0 2px,#a76534 2px 12px);border:6px solid #502d25;border-radius:48% 26% 26% 48%}
+#deckMap i{position:absolute;width:14px;height:18px;border:2px solid #412b29;border-radius:7px;background:linear-gradient(#ffce89 40%,#18d4ca 40%)}
+#deckMap .red{background:linear-gradient(#ffce89 40%,#eb482a 40%)}
+#deckFight{width:min(390px,94vw);max-height:92dvh;overflow:auto}
+#deckFight button{padding:10px 7px;min-height:44px}
+#deckOrder,#deckStatus{display:block;margin:10px 0}
+#port label:has(input){min-height:42px}
+#port input[type=checkbox]{width:21px;height:21px}
+#port details{margin:8px 0}
+#port{max-height:89dvh;overflow:auto}
+.pixel canvas{image-rendering:pixelated}
+@media(max-height:500px){#deckMap{height:92px}#deckMap i{height:13px}}
+#joystick{position:fixed;pointer-events:none;width:84px;height:84px;background:#08233452;border:1px solid #fff3bd9e;border-radius:50%;transform:translate(-50%,-50%)}
+#joystick i{position:absolute;top:24px;left:24px;width:34px;height:34px;border-radius:50%;background:#ffdf91bf;border:2px solid #fff5cd}
+#linePrefs label{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#linePrefs summary{cursor:pointer}
+#deckMap i{box-shadow:0 2px 3px #24140f88}
+#deckMap i:before{content:'';position:absolute;left:-3px;top:-2px;width:15px;height:4px;background:#422939;border-radius:4px}
+#deckMap i:after{content:'';position:absolute;top:9px;left:7px;background:#ffd384;width:10px;height:2px;transform:rotate(-25deg)}
+#deckMap .red:after{left:-7px;transform:rotate(25deg)}
+@media(max-width:370px){#battle button{min-width:0}#battleStatus{font-size:12px}#ordnance{gap:4px}}
 </style></head><body>
-<canvas aria-label="Archipel des Alizés"></canvas><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
+<canvas aria-label="Archipel des Alizés"></canvas><div id="joystick" hidden><i></i></div><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
@@ -76,14 +97,23 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 <div id="view" hidden><button aria-label="Rapprocher" id="plus">+</button><button aria-label="Éloigner" id="minus">−</button></div>
 <button id="approach" hidden></button><button id="ashore" hidden>Débarquer</button><button id="breeze" aria-label="Réglages de navigation"><b>➜</b> <i></i></button>
 <label id="trimBar" hidden>Voiles <input type="range" min="-60" max="60" step="5" value="0" id="trim"></label>
-<dialog id="afterLine"><h2 id="resultLine"></h2><form method="dialog" id="resumeLine"><button>Reprendre</button></form><button id="replayLine" onclick="location.reload()">Rejouer</button><button id="returnLine" onclick="location.hash='large';location.reload()">Retour au Grand Large</button></dialog>
+<dialog id="deckFight"><h2>À l’abordage</h2><b id="deckStatus"></b><div id="deckMap"></div><small id="deckOrder"></small>
+<button id="shelter">À couvert</button><button id="volley">Mousquets</button><button id="push">Charger</button><button id="retreatDeck">Repli</button></dialog>
+<dialog id="afterLine"><div id="linePrefs"></div><h2 id="resultLine"></h2><form method="dialog" id="resumeLine"><button>Reprendre</button></form><button id="replayLine" onclick="location.reload()">Rejouer</button><button id="returnLine" onclick="location.hash='large';location.reload()">Retour au Grand Large</button></dialog>
 <div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
-<dialog id="port"><h2>Port des Alizés</h2><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre, tir et rendu</summary>
+<label>Barre au pouce<input id="stick" type="checkbox"></label>
+<label>Visée assistée<input id="aimHelp" type="checkbox"></label>
+<label>Bordées automatiques<input id="autoGuns" type="checkbox"></label>
+<small>Glisse depuis un point libre. Relâche pour garder ton cap. L’assistance anticipe la course de la cible. Le tir automatique attend que le flanc soit présenté.</small>
+<button id="styleSea"></button></details></div>
+<details id="front"><summary>Guerre des routes</summary><p id="news"></p><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <details id="works"><summary>Chantier naval · gréement et coque</summary>
 <label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>
 <label>Bordage<select id="timber"><option>Acajou</option><option>Ébène</option><option>Chêne blond</option></select></label>
 <label>Plan<select id="plan"><option>Équilibré</option><option>Coque doublée</option><option>Flèche de course</option><option>Cale agrandie</option></select></label>
 <label>Proue<select id="bowKit"><option>Étrave légère</option><option>Éperon en bronze</option><option>Treuil double</option></select></label>
+<label>Pont<select id="deck"><option>Standard</option><option>Affûts rapides</option><option>Fusiliers</option></select></label>
 <small id="effect"></small><button id="assemble">Construire</button>
 <small>Les pièces construites restent disponibles pour les trois gréements. Remplace-les librement hors combat.</small>
 <button id="tempest">Provoquer un grain · 45 s</button></details>
@@ -106,4 +136,4 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 <label>Port à conquérir<select id="objective"></select></label><p id="rebuilding"></p><small id="fleetInfo"></small>
 <button id="dispatch">Engager la flotte</button></fieldset><button id="lineStart">Entraînement · 6 contre 6</button><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../session.js"></script>
-<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

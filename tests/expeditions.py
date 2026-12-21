@@ -28,6 +28,7 @@ with sync_playwright() as p:
     assert t.locator('#worldCity option').count()>30
     t.select_option('#worldCity',index=2)
     assert 'récoltés' in t.inner_text('#production')
+    t.tap('#pages button:text-is("Val")')
     t.check('#worldTrade')
     t.screenshot(path='/tmp/peuples.png')
     t.select_option('#planet select:first-of-type',index=2)

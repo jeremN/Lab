@@ -73,6 +73,7 @@ function voyage(s,isles){
  let saved=t
  function step(dt){
   if(floor(t/18)>floor((t-dt)/18))log.goods.forEach((n,i)=>{
+   if(embargo(i))return
    log.goods[i]=min(16,max(0,n+((floor(t/18)+i)%4===0?-3:1)))
   })
   const k=ports.findIndex(q=>distance(q)<22)
@@ -120,6 +121,8 @@ function voyage(s,isles){
   }
   map.innerHTML='<path fill="#48afa7" d="'+reef+'"/><path fill="#edc47a" d="'+land+'"/>'+
    '<circle cx="'+a+'" cy="'+b+'" r="'+(ocean?190:76)+'" fill="#343447" opacity=".6" stroke="#fff" stroke-dasharray="6 6"/>'+
+   (ocean?[[2710,269],[3260,630],[1880,405]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="54" stroke="#394384" stroke-width="9" fill="none"/>').join(''):'')+
+   ports.map(([x,y],i)=>embargo(i)?'<circle cx="'+x+'" cy="'+y+'" r="100" stroke="#ed422c" stroke-dasharray="18 10" stroke-width="10" fill="none"/>':'').join('')+
    fleet.chart()+'<circle cx="1420" cy="335" r="21" stroke="#ffe0a2" stroke-width="5" fill="none"/>'+ports.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+(log.found&1<<i?'#fb8245':'#fff')+'"/><text x="'+x+'" y="'+(y+48)+'" text-anchor="middle">'+names[i]+'</text>').join('')+
    ports.slice(3).map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="21" fill="none" stroke="'+['#8fdfff','#ffd058','#ef869d'][log.owners[i+3]]+'" stroke-width="6"/>').join('')+
    '<path transform="translate('+p.x+' '+p.y+') scale(1.6) rotate('+p.a*180/Math.PI+')" fill="white" stroke="#153849" stroke-width="3" d="M20 0L-12 11L-6 0L-12 -11Z"/>'

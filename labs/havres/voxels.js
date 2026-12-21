@@ -77,6 +77,22 @@ function createArchipelago(canvas){
    b(oak,x+1.4,6,s*5.7,3.04,.34,.43)
   }
  })
+ const gunDeck=build(hull,b=>{
+  for(const s of [-1,1])for(const x of [-7,0,7]){
+   b(wood,x,4.4,s*4,2.4,1.1,2.3)
+   b(dark,x,5.2,s*5.7,1.25,1.25,4.8)
+   b(brass,x,5.2,s*7.5,1.39,1.39,.38)
+   b(0x161b22,x,5.2,s*8.15,.88,.88,.12)
+  }
+ })
+ const deckMarines=build(hull,b=>{
+  for(const s of [-1,1]){
+   b(0x33578c,6,5.6,s*3,1.65,2.8,1.55)
+   b(0xf6b870,6,7.44,s*3,1.35,1.32,1.38)
+   b(red,6,8.35,s*3,2,.73,1.85)
+   b(dark,7,6.56,s*3,4,.43,.45,0,0,.4)
+  }
+ })
  const shellColors=planks.instanceColor.array.slice()
  const plankPose=planks.instanceMatrix.array.slice()
  let damageStage=-1
@@ -287,6 +303,7 @@ function createArchipelago(canvas){
  }))
  const surface=new T.DataTexture(Uint8Array.from(bed,h=>round(255*max(0,min(1,(h+2)/4)))),W,H,T.RedFormat)
  surface.magFilter=surface.minFilter=T.LinearFilter;surface.needsUpdate=true
+ const rogue={value:new T.Vector4()},eddySite={value:new T.Vector3()}
  const swell={value:1},clock={value:0},levelY={value:0}
  const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>rand()*255),128,128,T.RedFormat)
  grain.magFilter=grain.minFilter=T.LinearFilter;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.needsUpdate=true
@@ -323,9 +340,15 @@ function createArchipelago(canvas){
  mist.renderOrder=5;scene.add(mist)
  const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{skyLight:lights.phase,foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
+  Object.assign(shader.uniforms,{rogue,eddySite,skyLight:lights.phase,foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
   const shared=sky+`uniform vec3 skyLight; uniform sampler2D groundMap,foamMap;uniform vec2 center;
    uniform float swellGain,seaHeight;
+   uniform vec4 rogue;
+   uniform vec3 eddySite;
+   float crest7(vec2 at){
+    float f=dot(at-rogue.xy,rogue.zw);
+    return dot(rogue.zw,rogue.zw)*exp(-f*f/110.);
+   }
    varying vec2 uvSea;
    float sound(vec2 q){return seaHeight-(texture2D(groundMap,q/vec2(${W}.,${H}.)).r*4.-2.);}
    float phase(vec2 q,float d){float shoal=clamp(1.-d,0.,1.);return dot(q,vec2(.085,.04))+sin(q.y*.09)*.56-seconds*1.52-shoal*(1.46+.47*shoal);}`
@@ -336,7 +359,7 @@ function createArchipelago(canvas){
    vec2 incoming=vec2(${cos(fetchBearing)},${sin(fetchBearing)});
    vec3 detail=labWave(uvSea*.11,seconds,3.8+.7*swellGain,incoming,0.);
    float ridge=pow(max(0.,cos(phase(uvSea,dep))),10.)*exp(-.17*max(0.,1.-dep));
-   transformed.y+=seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*ridge+detail.x);
+   transformed.y+=9.*crest7(uvSea)+seaHeight*6.5+smoothstep(.0,.48,dep)*(swellGain*2.65*ridge+detail.x);
   `)
   shader.fragmentShader=shared+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=uvSea;
@@ -357,8 +380,8 @@ function createArchipelago(canvas){
    float glint=smoothstep(1.61,1.98,wind)*smoothstep(.42,.91,bands)*(.54+.46*peak);
    float foam=1.-smoothstep(.012,.076,abs(d-.065+.018*wind+.095*(fine-.5)));
    foam+=smoothstep(.8,1.,peak)*smoothstep(.39,.91,fine+.17*wind)*smoothstep(.05,.73,bands);
-   vec3 shelf=mix(vec3(.29,.69,.45),vec3(.008,.355,.294),smoothstep(.01,.45,d));
-   vec3 waterColor=mix(shelf,vec3(.002,.064,.088),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
+   vec3 shelf=mix(vec3(.41,.84,.59),vec3(.008,.53,.49),smoothstep(.01,.45,d));
+   vec3 waterColor=mix(shelf,vec3(.002,.104,.206),smoothstep(.38,1.5,d+.041*wind+.34*(bands-.5)));
    waterColor+=vec3(.009,.067,.067)*(peak+.06*wind+.22*(fine-.5));
    waterColor+=vec3(.15,.24,.21)*(1.-smoothstep(.0,.14,lace))*(1.-smoothstep(.26,1.16,d));
    float reef=(1.-smoothstep(.26,.97,seabed))*smoothstep(.07,.26,seabed);
@@ -378,6 +401,17 @@ function createArchipelago(canvas){
    wake*=1.-smoothstep(.42,.49,max(abs(wakeUV.x-.5),abs(wakeUV.y-.5)));
    float eddy=sin(length(q-center)*2.8-seconds*4.+wind*4.);
    foam+=wake*(.36+fine+.31*wind+.22*eddy);
+   float caustic=abs(sin(floorUV.x*.33+fine*4.+s*.44)+cos(floorUV.y*.39+bands*6.-s*.58));
+   waterColor+=vec3(.11,.29,.26)*reef*(1.-smoothstep(.01,.13,caustic));
+   foam+=crest7(q)*(.6+fine);
+   vec2 radial=q-eddySite.xy;
+   float radius=length(radial);
+   if(radius<62.&&eddySite.z>0.){
+    float swirl=sin(atan(radial.y,radial.x)*4.+radius*.48+s*3.+wind*.3);
+    float pull=eddySite.z*(1.-smoothstep(8.,62.,radius));
+    waterColor*=1.-pull*.83;
+    foam+=smoothstep(.65,1.,swirl)*pull;
+   }
    glint+=wake*.08*max(0.,eddy);
    waterColor*=1.-.44*clouds(q+vec2(16.,-15.));
    glint+=smoothstep(1.87,2.,wind)*.87;
@@ -444,6 +478,15 @@ function createArchipelago(canvas){
    const width=min(r*2,3+(10-i)*1.3,6+(i+9)*2)
    b(dark,i,1,0,1,4,width);b(oak,i,3,0,1,1,width)
    if(i%2===0)b(brass,i,2,0,1,.6,width+.2)
+  }
+  // The escort LOD relies on the original instance count. Detail larger hulls separately.
+  if(!o.ally)for(const side of [-1,1]){
+   b(brass,0,3.8,side*r,14,.32,.38)
+   for(let j=-5;j<=5;j+=5){
+    b(wood,j,4,side*(r-.65),1.6,1.35,1.25)
+    b(dark,j,4.6,side*r,1.1,.9,2.6)
+   }
+   b(0xffc257,-8,5,side*3,.83,1.27,.85)
   }
   for(let i=0;i<n;i++){
    const x=(i-(n-1)/2)*7,h=12+i*2
@@ -549,6 +592,7 @@ function createArchipelago(canvas){
    v.position.set(q.x,seaY(q.x,q.y)+max(0,3-age)-max(0,age-84),q.y)
    v.rotation.set(.28+.15*sin(t*2),-q.a,.19*cos(t),'YXZ')
   })
+  gunDeck.visible=trip.log.deck===1;deckMarines.visible=trip.log.deck===2
   scars.count=floor(16*fleet.battle.wear)
   if(damageStage!==scars.count){
    damageStage=scars.count
@@ -556,7 +600,9 @@ function createArchipelago(canvas){
    for(let j=0;j<planks.count;j++){
     const k=j*16,x=plankPose[k+12],y=plankPose[k+13]
     // Break the raised rail first, then open gaps above the waterline.
-    if(y>=2&&Math.abs(x)<15&&((j*37+11)%53)<damageStage*(y>=4?1.7:.6)){
+    const zone=x>8?'bow':x< -8?'stern':plankPose[k+14]<0?'port':'starboard'
+    const local=(p.scars?.[zone]||0)*9
+    if(y>=2&&Math.abs(x)<15&&((j*37+11)%53)<damageStage*(y>=4?1.7:.6)+local){
      planks.instanceMatrix.array[k+5]=.24
      planks.instanceMatrix.array[k+10]*=.58
     }
@@ -593,6 +639,21 @@ function createArchipelago(canvas){
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
    const intact=o.ally?(ocean?54:50)+13*(1+o.kind):g.instanceMatrix.count
    g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
+   // Animate broad cloth panels at reduced frequency on distant ships.
+   if(!o.ally&&Math.abs(o.x-p.x)<175&&Math.abs(o.y-p.y)<175){
+    const step=floor(t*(small?8:16))
+    if(g.userData.step!==step){
+     const a=g.instanceMatrix.array,rest=g.userData.rest??=a.slice()
+     for(let j=0;j<g.count;j++){
+      const k=j*16
+      if(rest[k+5]!==7||rest[k+13]<9)continue
+      const edge=rest[k+14]/5
+      a[k+12]=rest[k+12]+(1-edge*edge)*(.58+sin(t*3+i+edge)*.33)
+      a[k+13]=rest[k+13]+.24*edge*sin(t*4+i)
+     }
+     g.instanceMatrix.needsUpdate=true;g.userData.step=step
+    }
+   }
    const list=o===fleet.battle.target?fleet.battle.ingress:0
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6-list*4,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56+list*.65,-o.a,.06*cos(t+i),'YXZ')
   })
@@ -609,6 +670,10 @@ function createArchipelago(canvas){
   camera.updateProjectionMatrix()
   camera.position.set(x+leadX,6+pitch*600,z+leadZ+cos(angle)*600)
   camera.lookAt(x+leadX,6,z+leadZ)
+  const risk=seaRisk,shift=(risk.age-6)*38
+  if(risk.age<13)rogue.value.set(risk.x+shift*risk.dx,risk.y+shift*risk.dy,risk.dx,risk.dy)
+  else rogue.value.set(0,0,0,0)
+  eddySite.value.set(risk.wx,risk.wy,risk.whirl)
   boatPos.value.set(x,z);wake.update()
   mist.position.set(x+leadX,34,z+leadZ+28/Math.tan(angle))
   sun.target.position.set(x,0,z)
@@ -647,7 +712,7 @@ function createArchipelago(canvas){
    }
    const tension=min(1,efficiency*.82)
    sail.scale.x=.54+tension*.58+.085*sin(t*4+i)*(1.3-tension)
-   sail.scale.y=(full?1:.46)*(1-.19*fleet.battle.wear)
+   sail.scale.y=(p.disabled>t?.22:full?1:.46)*(1-.19*fleet.battle.wear)
    sail.rotation.z=.035*sin(t*4.5+i)*(1.4-tension)
    sail.rotation.y=-trim
    // Leave the head attached to the yard, let the clews flutter under load.
