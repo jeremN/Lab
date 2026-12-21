@@ -26,7 +26,8 @@ with sync_playwright() as pw:
     page.context.route(url+'**',serve)
     page.add_init_script('window.seen=new Set()')
     page.goto(url+'labs/sillage/index.html')
-    page.get_by_text('Décors 3D',exact=True).tap()
+    page.tap("#hangars")
+    page.get_by_role('button',name='Décors 3D').tap()
     page.wait_for_selector('canvas[data-decor=anneau]')
     page.wait_for_load_state('networkidle')
     assert 'anneau-1024.webp' in files and 'convoi.bin' not in files

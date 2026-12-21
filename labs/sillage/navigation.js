@@ -89,13 +89,11 @@ export function navigation($,depart,home,review){
     $('motor').value=$('flight').value==='assist'?'assist':'inertia'
     $('zone').value=preset.sector
     for(const k of ['seed','density','marks','traffic'])$(k).value=preset[k]
-    $('leg').textContent=contract?'Traversée · trois escales':'Atelier orbital'
+    itinerary()
     $('marksOption').hidden=contract
-    $('atlas').hidden=!contract
     $('hangar').hidden=$('routes').hidden=$('replay').hidden=true
     $('planner').hidden=$('depart').hidden=false
     $('depart').textContent='Décoller'
-    $('resumeTrip').hidden=!contract||!save
     modal.showModal();update()
   }
   function go(sector){
@@ -157,7 +155,17 @@ export function navigation($,depart,home,review){
   $('repair').onclick=()=>go('yard')
   $('resumeSpace').onclick=()=>{const saved=resumeSpace();if(saved){modal.close();depart(saved)}}
   $('explore').onclick=()=>open(false)
-  $('contracts').onclick=()=>open(true)
+  $('contracts').onclick=()=>{
+    // Keep the pilot's ship, region and seed when switching itineraries.
+    plan.contract=!plan.contract
+    itinerary();update()
+  }
+  function itinerary(){
+    $('contracts').textContent=plan.contract?'Passer en vol libre':'Traversée · trois escales'
+    $('leg').textContent=plan.contract?'Traversée · trois escales':'Vol libre'
+    $('atlas').hidden=!plan.contract
+    $('resumeTrip').hidden=!plan.contract||!save
+  }
   $('closeMap').onclick=()=>{modal.close();if(arrived)home()}
   modal.oncancel=()=>{if(arrived)home()}
   $('replay').onclick=()=>{modal.close();review(()=>modal.showModal())}

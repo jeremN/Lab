@@ -33,6 +33,7 @@ with sync_playwright() as p:
     assert t.locator('#deploy').get_attribute('aria-pressed')=='true'
     t.click('#back')
     t.click('#setup')
+    t.click("#battles")
     t.click('#fleetStart')
     t.click('#sortie')
     t.wait_for_timeout(1200)

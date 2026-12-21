@@ -244,3 +244,20 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #walkPad[hidden],#walkView[hidden]{display:none}
 
 #deck #locator{position:absolute;top:6px;right:6px;width:78px;height:78px;border:1px solid #8cc6da77;background:#061221c9;border-radius:12px;pointer-events:none}
+
+/* Only the launch screen owns the mode picker. */
+#panel:not(.lobby) #expedition,.lobby:has(#settings[hidden]) :is(#title,#info,#start),.lobby ~ #tips{display:none}
+.lobby:has(#settings[hidden]){padding-bottom:max(6vh,env(safe-area-inset-bottom))}
+#expedition{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:780px;margin:14px auto}
+#expedition button,.launcher>button{padding:16px 14px;text-align:left;border-radius:16px;font-weight:650;font-size:16px;background:#0b1c31ed;color:#effaff}
+#expedition span,.launcher span{display:block;font-size:12px;font-weight:400;margin-top:5px;opacity:.8}
+#expedition #storyStart{background:#99eafa;color:#092238}
+#expedition button:hover,.launcher>button:hover{border-color:#9cffff}
+.launcher{background:#081528;color:#effaff;width:min(92vw,400px);max-height:90dvh;padding:18px;border:1px solid #78afce55;border-radius:22px;text-align:center}
+.launcher::backdrop{background:#020a17ba;backdrop-filter:blur(8px)}
+.launcher,.launcher *{touch-action:pan-y}
+.launcher h2{margin:0 0 14px}
+.launcher>button{width:100%;margin-bottom:9px}
+#contracts{margin-bottom:10px;color:#99eafa}
+@media(max-width:740px){#expedition{grid-template-columns:1fr 1fr;max-width:440px}#expedition button{padding:12px 10px;font-size:15px}#expedition span{font-size:11px}}
+@media(max-height:460px){#expedition{margin:6px auto;grid-template-columns:repeat(4,1fr);max-width:780px}#expedition span{display:none}.lobby:has(#settings[hidden]){padding-bottom:8px}}

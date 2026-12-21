@@ -23,6 +23,7 @@ with sync_playwright() as pw:
     page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
     page.context.route(url+'**',serve)
     page.goto(url+'labs/sillage/index.html')
+    page.tap('#hangars')
     page.tap('#gallery')
     names=['Essaim','Spectre','Prisme','Flèche']
     options=page.locator('#previewKind optgroup:first-child option').all_text_contents()

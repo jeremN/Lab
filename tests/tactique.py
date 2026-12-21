@@ -52,6 +52,7 @@ with sync_playwright() as p:
     assert t.evaluate("stationTest.horizons.cash===32")
     t.tap('#deck form button')
     t.set_viewport_size(dict(width=960,height=660))
+    t.tap("#battles")
     t.get_by_role('button',name='Tactique',exact=True).tap()
     t.wait_for_url('**/tactique.html')
     t.wait_for_timeout(1100)

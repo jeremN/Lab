@@ -7,7 +7,13 @@ export function campaign($,launch,home){
   const persist=()=>LabSession.write(key,JSON.stringify(log))
   const prior=LabSession.read(key,s=>Array.isArray(s.journal)&&readLog(JSON.stringify(s)).journal.length===s.journal.length)
   if(prior)log=readLog(JSON.stringify(prior))
+  function missionLabel(){
+    const label=$('storyStart').querySelector('span')
+    if(label)label.textContent=log.journal.length?(chapters[log.node]?'Reprendre · '+chapters[log.node][2]:'Épilogue'):'Les voix de la Passe'
+  }
+  missionLabel()
   function show(result=''){
+    missionLabel()
     const entry=chapters[log.node]
     $('act').textContent=entry?.[0]||'Épilogue'
     $('operation').textContent=entry?entry[2]+' · '+sectors[entry[1]]:'Les voix de la Passe'

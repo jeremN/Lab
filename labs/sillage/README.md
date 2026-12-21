@@ -1,3 +1,9 @@
+# Sillage 20.3 · Accueil
+
+**Campagne** ouvre Les voix de la Passe. **Explorer** réunit le vol libre et la traversée. **Combat** donne accès au duel, aux escadres, à Tactique (dont la démo Arsenal) et à Dominion. **Hangar** regroupe inspection, comparaison et décors. Les progressions restent indépendantes.
+
+Anciens scénarios en accès direct · [Frontière](frontiere.html) · [Sauvetage](secours.html)
+
 # Sillage 20.2 · [Flotte 3D](flotte.html)
 
 Le bouton [Volume](volumes.webp) neutralise les matériaux pour inspecter les formes. Les deux prototypes utilisent des profils et des contours modélisés dans Blender.
@@ -224,7 +230,7 @@ Le profil graphique de Sillage règle aussi les batailles. Le mode Économie gar
 
 ## 11.0 · Batailles tactiques
 
-Depuis l’accueil de Sillage, ouvre **Tactique**. Les deux scénarios se jouent en solo et sont disponibles dès le départ. Ils utilisent leur propre simulation et laissent les sauvegardes de Frontière intactes.
+Depuis l’accueil de Sillage, ouvre **Combat** puis **Tactique**. Les deux scénarios se jouent en solo et sont disponibles dès le départ. Ils utilisent leur propre simulation et laissent les sauvegardes de Frontière intactes.
 
 ### Le dernier rempart
 

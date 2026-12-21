@@ -35,10 +35,11 @@ with sync_playwright() as p:
     t.screenshot(path='/tmp/front7.png')
     t.tap('#pause')
     t.tap('#menu')
+    t.tap("#battles")
     t.tap('#fleetStart')
     assert t.locator('#stages button:disabled').count()==4
     t.tap('#standDown')
-    t.tap('#start')
+    t.tap("#battles");t.tap("#quickDuel")
     assert t.locator('#wingOrders').is_hidden()
     t.tap('#pause')
     t.tap('#menu')

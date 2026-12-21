@@ -28,6 +28,8 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Filon 2.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
+[Sillage 20.3](labs/sillage/index.html) · Campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
+
 [Sillage 20.2 · Flotte 3D](labs/sillage/flotte.html) · Compare les quatre coques du hangar, dont les prototypes Isthme et Vesper.
 
 [Sillage 20.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.

@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 20.2 · Lab</title>
+<title>Sillage 20.3 · Lab</title>
 <link rel="icon" href="../../lab.svg">
 <link rel="stylesheet" href="style.css">
 <body>
@@ -15,10 +15,10 @@
 <button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 </header>
-<section id="panel">
+<section id="panel" class="lobby">
 <small id="sector">SECTEUR 07 &nbsp; / &nbsp; CEINTURE D’OPALE</small>
-<h1 id="title">Duel orbital</h1>
-<p id="info">Tu pilotes le vaisseau bleu. Esquive au dernier instant pour renvoyer la lumière.</p>
+<h1 id="title">Sillage</h1>
+<p id="info">Préparation du vol…</p>
 <div id="settings" hidden>
 <div id="inspect"><button id="cinema">Hangar 3D</button><button id="swap">Voir le rival</button><button id="magnify">Zoom +</button></div>
 <label id="pilotOption" hidden>Pilotage <select id="pilot"><option value="thumb">Pouce libre</option><option value="direct">Sur la coque</option><option value="stick">Manche fixe</option></select></label>
@@ -32,11 +32,29 @@
 <label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option><option value="mantle">Écailles</option></select></label>
 <label>Rival <select id="level"><option value="0">Calme</option><option value="1" selected>Agile</option><option value="2">Expert</option></select></label>
 </div>
-<div id="expedition"><button onclick="location.href='flotte.html'">Flotte 3D</button><button onclick="location.href='dominion.html'">Dominion 3D</button><button onclick="location.href='tactique.html'">Tactique</button> <button onclick="location.href='tactique.html#arsenal'">Démo Arsenal</button> <button onclick="location.href='frontiere.html'">Frontière</button> <button type="button" onclick="location.href='secours.html'">Sauvetage</button> <button disabled id="storyStart">Campagne</button> <button disabled id="explore">Vol libre</button> <button disabled id="contracts">Traversée</button> <button disabled id="fleetStart">Flotte</button> <button disabled id="gallery">Galerie 3D</button><button onclick="location.href='decors.html'">Décors 3D</button></div>
+<div id="expedition">
+<button disabled id="storyStart">Campagne<span>Les voix de la Passe</span></button>
+<button disabled id="explore">Explorer<span>Vol libre et traversée</span></button>
+<button disabled id="battles">Combat<span>Duel et escadres</span></button>
+<button disabled id="hangars">Hangar<span>Voir et comparer</span></button>
+</div>
 <button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
 <button id="setup">Réglages</button>
 </section>
+<dialog class="launcher" id="combatHub" aria-labelledby="battleTitle">
+<h2 id="battleTitle">Combat</h2>
+<button id="quickDuel">Duel orbital<span>Affronter un rival en vol libre</span></button>
+<button id="fleetStart">Escadre<span>Commander ses ailiers sur cinq fronts</span></button>
+<button onclick="location.href='tactique.html'" aria-label="Tactique">Tactique<span>Donner des ordres et essayer l’arsenal</span></button>
+<button onclick="location.href='dominion.html'">Dominion<span>Capturer des vaisseaux et conquérir des secteurs</span></button>
+<form method="dialog"><button>Retour</button></form></dialog>
+<dialog class="launcher" id="dockHub" aria-labelledby="dockTitle">
+<h2 id="dockTitle">Hangar</h2>
+<button id="gallery">Inspecter<span>Coques, mécanismes et livrées</span></button>
+<button onclick="location.href='flotte.html'">Comparer<span>Isthme, Vesper, Écarlate et Salve</span></button>
+<button onclick="location.href='decors.html'">Décors 3D<span>Stations, cargos et épaves</span></button>
+<form method="dialog"><button>Retour</button></form></dialog>
 <dialog id="theatre" aria-labelledby="frontTitle">
 <small id="grade"></small><h2 id="frontTitle">La ligne des Îles</h2>
 <div id="stages"></div>
@@ -82,6 +100,7 @@
 <h2 id="mapTitle"></h2>
 <canvas id="atlas" width="640" height="180"></canvas>
 <div id="planner">
+<button id="contracts">Traversée · trois escales</button>
 <label>Vaisseau <select id="vessel"></select></label>
 <label>Vol <select id="motor"><option value="inertia">Inertiel</option><option value="assist">Assisté</option></select></label>
 <label>Départ <select id="zone"><option value="yard">Chantier naval</option><option value="ice">Anneau de glace</option><option value="moon">Ombre de Nacre</option></select></label>
@@ -121,5 +140,5 @@
 <button id="swarm" hidden>Drones</button>
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=15.4"></script>
+<script type="module" src="game.js?v=20.3"></script>
 <script src="../album.js"></script></body></html>

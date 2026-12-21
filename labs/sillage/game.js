@@ -506,6 +506,7 @@ function clear(){
 }
 function screen(next){
   mode=next;clear();redraw=true
+  $('panel').classList.toggle('lobby',mode==='intro')
   const run=mode==='run',paused=mode==='pause'
   if(run)requestModel(hull.value)
   document.body.classList.toggle('travelling',!!trip)
@@ -522,7 +523,7 @@ function screen(next){
   }else{
     $('score').removeAttribute('role');$('score').removeAttribute('tabindex');$('score').title=''
   }
-  $('menu').hidden=!paused
+  $('menu').hidden=!paused&&mode!=='end'
   $('fire').textContent=trip?'Guide':'Pulse'
   $('level').parentElement.hidden=$('flight').parentElement.hidden=!!trip
   $('swap').hidden=!!trip
@@ -587,6 +588,9 @@ flight.onchange=()=>{
 }
 screen('intro')
 for(const button of $("expedition").children)button.disabled=false
+$('battles').onclick=()=>$('combatHub').showModal()
+$('hangars').onclick=()=>$('dockHub').showModal()
+$('quickDuel').onclick=()=>{$('combatHub').close();$('start').click()}
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
   if(!$('settings').hidden)requestModel(hull.value)
@@ -663,7 +667,7 @@ function gallery(id){
   preview(true,id)
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
-$('gallery').onclick=()=>gallery('cruiser')
+$('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
 const galleryLinks={'#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
@@ -695,7 +699,7 @@ function briefing(stage=Math.min(4,ledger(logbook))){
 }
 $('leadHull').onchange=()=>{hull.value=$('leadHull').value;hull.onchange()}
 $('standDown').onclick=()=>$('theatre').close()
-$('fleetStart').onclick=()=>{home();briefing()}
+$('fleetStart').onclick=()=>{$('combatHub').close();home();briefing()}
 $('fit').onclick=()=>{
  $('theatre').close();fromFleet=true
  $('settings').hidden=false;sizeScene();preview(true)

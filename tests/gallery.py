@@ -25,6 +25,7 @@ with sync_playwright() as pw:
     page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
     page.context.route(url+'**',serve)
     page.goto(url+'labs/sillage/index.html')
+    page.tap('#hangars')
     page.tap('#gallery')
     page.wait_for_selector('#dock:visible')
     page.wait_for_selector('#dock[data-model=blender]')

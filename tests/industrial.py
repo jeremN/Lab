@@ -31,8 +31,7 @@ with sync_playwright() as p:
         t.screenshot(path='/tmp/'+kind+'.png')
     assert not errors,errors
     t.set_viewport_size({'width':390,'height':844})
-    t.goto(url+'labs/sillage/index.html')
-    t.get_by_text('Sauvetage',exact=True).first.tap(timeout=5000)
+    t.goto(url+'labs/sillage/secours.html')
     t.wait_for_selector('#tow:visible')
     t.screenshot(path='/tmp/rescue0.png')
     t.tap('#tow')
