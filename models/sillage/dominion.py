@@ -33,62 +33,127 @@ for corvette in [False,True]:
   obj=bpy.data.objects.new('Divergent',mesh);bpy.context.collection.objects.link(obj)
   groups.setdefault(('engine',0),[]).append(obj)
   bar('engine',3,x,-3.52-depth*.26,0,r*.98,.045,r*.98)
- end=3.1 if corvette else 6
- plate('core',0,[(-1.3,-3),(1.3,-3),(1.5,-1),(.2,end),(-.2,end),(-1.5,-1)],0,.6)
- for i in range(14):
-  bar('core',2 if i%4==0 else 0,0,-2.7+.35*i,.4,1.8-i*.076,.27,.25)
- for s in [-1,1]:
-  tag='port' if s<0 else 'starboard'
-  for i in range(3):
-   y=-3+i*(end+3)/3;l=(end+3)/3
-   w=(3-i)*.65+.24
-   xy=[(.24,y+.08),(w-.35,y+.08),(w+.15,y+.55),(w-.48,y+l-.06),(.24,y+l-.06)]
-   for j in [-1,1]:
-    plate(tag,1,[(s*x,a) for x,a in xy][::s],j*(.57-i*.06),.32,.06)
-    bar(tag,2,s*.32,y+l*.5,j*(.745-i*.06),.048,l-.22,.05)
-    for k in range(4):
-     bar(tag,0,s*.57,y+.27+k*.13,j*(.74-i*.06),.27,.065,.045)
-  for i in range(3):
-   x=s*(.38+i*.57)
-   bar('engine',0,x,-3.05,0,.49,1.01,.76)
-   bar('engine',2,x,-3.56,0,.53,.13,.8)
-   bell(x,.265,(.81 if corvette else 1.15)-i*.12)
-   for j in range(3):
-    bar('engine',2 if j==0 else 0,x,-3.09-j*.12,.415,.32,.052,.086)
-  # Recessed inspection hatches and thermal louvres on the shoulders.
-  for j in range(2):
-   y=-1.24+j*(1.15 if corvette else 1.85)
-   x=1.2-j*.34
-   plate(tag,0,[(s*a,b) for a,b in [(x-.23,y-.3),(x+.16,y-.3),(x+.24,y-.18),(x+.24,y+.28),(x-.23,y+.28)]][::s],.755-j*.065,.078)
-   for k in range(4):bar(tag,2 if k==0 else 1,s*x,y-.18+k*.12,.811-j*.065,.36,.065,.044)
-  if not corvette:
-   for j in range(7):
-    bar(tag,0,s*2.26,-2.16+j*.235,.71,.44,.142,.085)
-   bar(tag,3,s*2.23,-.52,.7,.25,.07,.07)
-  for k in range(4):
-   x=s*(1.64+.16*k)
-   bar('core',2,x,-1.45,0,.15,1.8,.26)
+ def shell(tag,mat,stations,bevel=.022):
+  # Loft octagonal frames along the keel. Each station defines the actual
+  # chines and deck edge, not a stack of horizontal slabs.
+  verts=[];faces=[]
+  for j,(y,x,z,w,h) in enumerate(stations):
+   for u,v in [(-.68,-1),(.68,-1),(1,-.46),(1,.42),(.66,1),(-.66,1),(-1,.42),(-1,-.46)]:
+    verts.append((x+w*u,y,z+h*v))
+   if j:
+    for k in range(8):
+     a=(j-1)*8+k;b=(j-1)*8+(k+1)%8
+     faces.append((a,a+8,b+8,b))
+  faces.extend([tuple(range(8)),tuple(range(len(verts)-1,len(verts)-9,-1))])
+  mesh=bpy.data.meshes.new(tag);mesh.from_pydata(verts,[],faces);mesh.update()
+  obj=bpy.data.objects.new(tag,mesh);bpy.context.collection.objects.link(obj)
+  mod=obj.modifiers.new('Biseau','BEVEL');mod.width=bevel;mod.segments=2
+  groups.setdefault((tag,mat),[]).append(obj)
+ end=4.35 if corvette else 5.95
+ shell('core',0,[(-3.42,0,0,1.58,.51),(-2.78,0,0,1.96,.79),(-.94,0,0,1.83,.76),
+                 (1.3,0,0,1.19,.57),(end-.54,0,-.09,.57,.44),(end,0,-.15,.37,.31)])
+ # Split pressure shell, thermal break, and recessed service corridor.
+ for side in (-1,1):
+  tag='port' if side<0 else 'starboard'
+  stations=[(-3.19,1.18,.87,.61),(-2.56,1.44,.98,.85),(-.83,1.39,.94,.78),
+            (.72,1.07,.69,.74),(2.14,.86,.54,.56),(end-.5,.49,.28,.39),(end,.38,.16,.29)]
   if corvette:
-   for i in range(5):
-    bar(tag,0,s*2.08,-2.3+i*.82,0,.94,.74,1.25)
-    for j in range(2):
-     column(tag,2,s*(1.89+.38*j),-2.3+i*.82,.64,.17,.1)
-     column(tag,3,s*(1.89+.38*j),-2.3+i*.82,.7,.11,.08)
+   stations=[(y,x*.82,w*.84,h) for y,x,w,h in stations]
+  for i,(a,b) in enumerate(zip(stations,stations[1:])):
+   def station(t):
+    y,x,w,h=[u+(v-u)*t for u,v in zip(a,b)]
+    return y,side*x,0,w,h
+   shell(tag,[0,4,1,4,4,1][i],[station(.012),station(.984)])
+   if i in (2,3,4):
+    # A recessed utility spine follows each chine, with individual conduit clips.
+    def rail(t,offset,z,r,h):
+     y,x,_,w,_=station(t)
+     return y,x+side*(w+offset),z,r,h
+    shell(tag,0,[rail(t,0,0,.048,.155) for t in (.05,.94)],.009)
+    for z in (-.062,.062):
+     shell(tag,5,[rail(t,.056,z,.023,.024) for t in (.09,.89)],.006)
+    for t in (.17,.41,.76):
+     shell(tag,2,[rail(k,.066,0,.031,.13) for k in (t,t+.024)],.005)
+    for t in (.27,.86):
+     shell(tag,3,[rail(k,.077,.03,.021,.022) for k in (t,t+.052)],.003)
+    # Interrupt the wide dorsal surface with stepped service covers.
+    for t in (.31,.76):
+     cy,cx,_,cw,ch=station(t)
+     bar(tag,5,cx,cy,ch+.016,cw*.79,.165,.047)
+     bar(tag,0,cx,cy,ch+.046,cw*.58,.078,.018)
+   if i in (1,3,4):
+    shell(tag,1 if i!=3 else 2,[(y,x,z,w+.014,h+.014) for y,x,z,w,h in [station(.12),station(.21)]],.006)
+   if i in (1,2,3,4):
+    y,x,_,w,h=station(.53)
+    bar(tag,0,x,y,h+.01,w*.88,.38,.04)
+    for k in range(5):bar(tag,5,x,y-.14+k*.07,h+.045,w*.72,.035,.038)
+    for k in [-1,1]:bar(tag,2,x+k*w*.47,y,h+.03,.036,.38,.035)
+  for i in range(3):
+   x=side*(.36+i*.595)
+   bar('engine',0,x,-3.22,0,.54,.68,.78)
+   bell(x,.272,(.85 if corvette else 1.26)-i*.1)
+   for k in range(3):bar('engine',2 if k==1 else 5,x,-3.06-.18*k,.43,.45,.077,.09)
+  # Recessed paired missile magazines under staggered deck shutters.
+  if corvette:
+   x=side*2.18
+   shell(tag,0,[(-3.1,x,0,.58,.47),(-2.52,x,0,.86,.7),(1.6,x,0,.86,.7),(2.54,x*.89,0,.46,.39)])
+   for k in range(4):
+    y=-2.46+k*1.01
+    shell(tag,4 if k!=1 else 1,[(y,x,0,.9,.74),(y+.12,x,0,.92,.78),(y+.95,x,0,.92,.78)])
+    for d in [-.32,.32]:
+     column(tag,0,x+d,y+.53,.796,.292,.045)
+     column(tag,2,x+d,y+.53,.823,.239,.023)
+     column(tag,0,x+d,y+.53,.842,.2,.04)
+     bar(tag,5,x+d,y+.53,.867,.26,.055,.022)
+    bar(tag,3,x+side*.88,y+.45,.39,.066,.32,.056)
+   shell(tag,1,[(1.55,x,0,.9,.73),(2.1,x*.94,0,.68,.52),(2.68,x*.81,0,.36,.25)])
+   for k in range(4):
+    y=-2.46+k*1.01
+    bar(tag,0,side*3.105,y+.51,0,.074,.74,.56)
+    for j in range(3):bar(tag,5,side*3.148,y+.51,.15*j-.15,.052,.59,.071)
+    bar(tag,2,side*3.09,y+.09,0,.105,.087,.71)
+   for y in (-1.5,.51):
+    bar(tag,0,side*2.08,y,.817,1.22,.06,.053)
+   for i in range(4):
+    bar(tag,5,side*2.13,1.67+i*.092,.694-i*.031,.54,.049,.09)
   else:
-   plate(tag,1,[(s*x,y) for x,y in [(2,-2.8),(2.65,-2.3),(2.5,-.4),(2,1.4)]][::s],.24,.86)
-   for i in range(2):
-    x=s*(1.4-i*.44);y=-2+i*2.45
-    column(tag,0,x,y,.81,.39,.2)
-    column(tag,2,x,y,.92,.3,.09)
-    column(tag,1,x,y,1,.27,.19)
-    for j in [-1,1]:bar(tag,0,x+.11*j,y+.38,1.06,.09,.91,.09)
- for i in range(5 if not corvette else 2):
-  bar('bridge',1 if i%2==0 else 0,0,-1.68-i*.1,.85+i*.27,.94-i*.14,1.21-i*.14,.33)
-  bar('bridge',3,0,-1.06-i*.03,.88+i*.27,.56-i*.1,.04,.055)
+   # Flanking radiator shrouds, exposed trusses and rotating gun cradles.
+   shell(tag,0,[(-3,side*2.11,0,.23,.22),(-2.41,side*2.37,0,.5,.5),(-.48,side*2.22,0,.34,.47),(.75,side*1.76,0,.17,.22)])
+   for k in range(10):
+    bar(tag,5,side*(2.55-k*.023),-2.27+k*.18,.49,.42,.074,.12)
+   for x,y,z in [(1.46,-1.85,.86),(.87,1.64,.65)]:
+    x*=side
+    column(tag,0,x,y,z,.405,.16)
+    column(tag,2,x,y,z+.09,.343,.061)
+    shell(tag,4,[(y-.32,x,z+.25,.22,.11),(y-.13,x,z+.25,.34,.2),(y+.29,x,z+.21,.26,.115)])
+    for d in [-.12,.12]:
+     bar(tag,0,x+d,y+.51,z+.22,.094,.92,.106)
+     bar(tag,5,x+d,y+.97,z+.22,.129,.19,.134)
+  for k in range(10):
+   y=-2.87+k*.25
+   bar('core',5,side*.32,y,.803,.135,.121,.11)
+  bar('core',2,side*.205,-1.62,.779,.048,2.52,.092)
+  bar(tag,3,side*.73,2.73,.54,.068,.37,.058)
+ # Raked command blister with a continuous visor and inset sensor crown.
+ by=-1.52 if not corvette else .32
+ bz=.79 if not corvette else .71
+ for j,mat in enumerate([4,0,3,5]):
+  z=bz+[.12,.36,.47,.54][j]
+  h=[.28,.157,.048,.068][j]
+  shell('bridge',mat,[(by-.89,0,z,.31,h),(by-.46,0,z,.55,h),(by+.32,0,z,.48,h),(by+.84-j*.09,0,z,.19,h*.44)])
+ for k in range(3):
+  x=(k-1)*.23
+  column('bridge',0,x,by-.43,bz+.65,.072,.16)
+  bar('bridge',5,x,by-.43,bz+.89,.043,.043,.46+(k%2)*.44)
  if not corvette:
-  for i in range(5):column('bridge',2,i*.14-.28,-2.25,2,.048,2-abs(i-2)*.55)
-  bar('gun',0,0,3.55,.61,.32,6,.35)
-  for i in range(12):bar('gun',2 if i%3==0 else 3,0,1.1+i*.46,.61,.36,.115,.39)
+  shell('gun',0,[(.18,0,.71,.37,.23),(1.38,0,.72,.28,.23),(5.07,0,.46,.18,.18),(6.37,0,.37,.13,.14)])
+  for j in range(11):
+   y=.54+j*.38
+   bar('gun',5 if j%3 else 2,0,y,.99-.063*j*.38,.59-j*.019,.17,.085)
+  for s in [-1,1]:bar('gun',3,s*.08,5.75,.59,.041,1.09,.045)
+ else:
+  shell('gun',4,[(1.32,0,.62,.44,.17),(2.57,0,.51,.28,.16),(4.5,0,.19,.27,.12)])
+  for s in [-1,1]:bar('gun',0,s*.14,4.42,.19,.135,1.06,.12)
  graph=bpy.context.evaluated_depsgraph_get()
  data=[]
  for (tag,mat),objs in groups.items():

@@ -248,7 +248,14 @@ $('assemble').onclick=()=>{
 function balance(){
  $('balance').textContent='Quai niveau '+level+' · '+coin+' écus · Tirant '+round(draft()*100)+' cm · Capacité '+capacity()+' caisses'
 }
-$('quay').onclick=()=>{
+$('battles').onclick=()=>{
+ $('port').classList.add('quick')
+ openPort()
+ $('port').scrollTop=0
+ $('lineStart').focus({preventScroll:true})
+}
+$('quay').onclick=()=>{$('port').classList.remove('quick');openPort()}
+function openPort(){
  releaseHelm();keys.clear()
  if(lineBattle){$('linePrefs').append($('sailingPrefs'));$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
  for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])$(key).selectedIndex=trip.log[key]

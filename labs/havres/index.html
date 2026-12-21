@@ -14,7 +14,7 @@ a,button{pointer-events:auto;cursor:pointer}a{font:italic bold 21px Georgia}butt
 #port label{display:flex;justify-content:space-between;margin:9px auto;align-items:center}
 #port select{max-width:70%;font:15px Georgia;padding:7px;border-radius:8px;background:#fff9e8}
 #trimBar{position:fixed;bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#073645dc;padding:8px;border-radius:10px;white-space:nowrap}#trimBar input{vertical-align:middle}
-#chart{position:fixed;right:12px;top:calc(64px + env(safe-area-inset-top))}
+#seaNav{position:fixed;display:flex;gap:6px;right:12px;top:calc(64px + env(safe-area-inset-top))}
 #port{max-height:88dvh;overflow:auto}#port summary{cursor:pointer;font-weight:bold}#atlas{width:min(420px,95vw);max-height:88dvh}
 #waters{background:#125269;border-radius:12px;width:100%;margin-top:8px;display:block}
 #waters text{font:bold 34px Georgia;fill:white;stroke:#153849;stroke-width:4;paint-order:stroke}
@@ -34,7 +34,7 @@ canvas{image-rendering:auto}
 body{--gold:#e4bf79;--panel:linear-gradient(170deg,#263b3aee,#10232af5 62%,#1a2426)}
 a,button,output,span,#breeze,#view button,#battle{background:var(--panel);color:#fff2cb;border:1px solid #d5aa64a6;box-shadow:inset 0 0 0 2px #12201f,0 3px 12px #00182152;border-radius:10px}
 button:hover,a:hover{border-color:#ffe8a3}
-#sail,#salvo,dialog button{background:linear-gradient(#ffe8ac,#dfb36c);color:#39291d;box-shadow:inset 0 0 0 2px #b0834f66,0 2px 6px #21160735}
+#sail,#salvo,#battles,dialog button{background:linear-gradient(#ffe8ac,#dfb36c);color:#39291d;box-shadow:inset 0 0 0 2px #b0834f66,0 2px 6px #21160735}
 #breeze b{border-radius:50%;border:1px solid var(--gold);width:25px;height:25px;line-height:22px}
 header,footer,#chart,#view,#breeze,#trimBar{transition:opacity .55s}
 .film :is(header,footer,#chart,#view,#breeze,#trimBar){opacity:0;visibility:hidden}
@@ -89,8 +89,20 @@ body:has(#battle:not([hidden])) #trimBar{bottom:calc(225px + env(safe-area-inset
 #deckFight.closeup h2,#deckFight.closeup #deckMap{display:none}
 #deckFight.closeup small{display:block;margin:6px auto}
 body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidden}
+#battleTitle,#drillHelp,.film #battles,body:has(#chart[hidden]) #battles,body:has(#chart:disabled) #battles,body:has(#battle:not([hidden])) #battles{display:none}
+#port.quick{width:min(360px,94vw);display:flex;flex-direction:column;gap:8px}
+#port.quick:not([open]){display:none}
+#port.quick>:not(#battleTitle,#lineStart,#drillHelp,#campaignFleet,#patrols,#back){display:none}
+#port.quick :is(#battleTitle,#drillHelp){display:block}
+#port.quick #patrols{order:1;margin:0}
+#port.quick #back{order:2;background:#143439;color:#fff4d2}
+#port.quick fieldset{margin:0;min-width:0;border:1px solid #ba975f;border-radius:10px;padding:8px}
+#port.quick fieldset p:empty{display:none}
+#port.quick #dispatch{width:100%;margin:8px 0 0}
+#port.quick #lineStart{margin:0;background:#133e45;color:#ffdf92;min-height:48px}
+@media(max-width:370px){#seaNav button{padding:7px}#breeze{font-size:11px;padding:7px}}
 </style></head><body>
-<canvas aria-label="Archipel des Alizés"></canvas><div id="joystick" hidden><i></i></div><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><button id="chart">Carte</button>
+<canvas aria-label="Archipel des Alizés"></canvas><div id="joystick" hidden><i></i></div><div id="squall"></div><div id="lightning"><svg viewBox="0 0 400 320" width="100%" height="85%" stroke="#fff" fill="none" style="filter:drop-shadow(0 0 6px #c7ddff)"><path stroke-width="2.8" d="M288 -12l-33 42 5 17-44 32 19-4-31 45 4 22-38 33 19-4-15 32"/><path d="M255 30l-37 12-7 11-27 4m20 63 18 2 17 20 24 6 13 17"/></svg></div><div id="seaNav"><button id="battles">⚔ Batailles</button><button id="chart">Carte</button></div>
 <button id="film" aria-label="Vue cinéma" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="free" hidden>Dégager la coque</button>
 <dialog id="atlas"><h2>Journal de bord</h2><small id="folio"></small>
 <svg id="waters" viewBox="0 0 600 400" aria-label="Ports, bancs turquoise et zone de tempête"></svg>
@@ -107,13 +119,13 @@ body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidde
 <button id="shelter">À couvert</button><button id="volley">Mousquets</button><button id="push">Charger</button><button id="retreatDeck">Repli</button></dialog>
 <dialog id="afterLine"><div id="linePrefs"></div><h2 id="resultLine"></h2><form method="dialog" id="resumeLine"><button>Reprendre</button></form><button id="replayLine" onclick="location.reload()">Rejouer</button><button id="returnLine" onclick="location.hash='large';location.reload()">Retour au Grand Large</button></dialog>
 <div id="battle" hidden><select id="lineOrder" hidden aria-label="Ordre de flotte"><option>Feu libre</option><option>Tir concentré</option><option>Protéger l’amiral</option><option>File</option><option>Chevron</option></select><div id="ordnance"><select id="ammo" aria-label="Munitions"><option value="ball">Boulets</option><option value="chain">Chaînes</option><option value="grape">Mitraille</option><option value="flame">Incendiaires</option></select><button id="harpoon">Harpon</button><button id="pump">Pomper</button></div><b id="battleStatus"></b><button id="landParty" hidden>Débarquer</button><button id="salvo">Salve</button> <button id="evade">Esquive</button> <button id="board" hidden>Aborder</button></div><footer><button hidden id="tow">Remorquer</button><button id="cancelBuild" hidden>Annuler la construction</button><output id="guide"></output><button id="sail">Réduire la voile</button></footer>
-<dialog id="port"><h2>Port des Alizés</h2><div id="sailingPrefs"><details><summary>Barre et tir</summary>
+<dialog id="port"><h2>Port des Alizés</h2><h2 id="battleTitle">Batailles navales</h2><div id="sailingPrefs"><details><summary>Barre et tir</summary>
 <label>Barre au pouce<input id="stick" type="checkbox"></label>
 <label>Équipage autonome<input id="hands" type="checkbox"></label><label>Visée assistée<input id="aimHelp" type="checkbox"></label>
 <label>Bordées automatiques<input id="autoGuns" type="checkbox"></label>
 <small>Glisse depuis un point libre. Relâche pour garder ton cap. L’assistance anticipe la course de la cible. Le tir automatique attend que le flanc soit présenté.</small>
 </details></div>
-<details id="front"><summary>Guerre des routes</summary><p id="news"></p><label>Pacte<select id="partner"></select></label><button id="sign"></button><p id="treaty"></p><button id="yard"></button><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
+<details id="front"><summary>Guerre des routes</summary><p id="news"></p><label>Pacte<select id="partner"></select></label><button id="sign"></button><p id="treaty"></p><button id="portYard"></button><button id="relieve">Guider vers le blocus</button></details><div id="market5" hidden><b id="marketInfo"></b><button id="barter"></button><small>Relie un ponton et un entrepôt à moins de 48 m pour fonder un port franc. Une batterie défend les abords à 93 m.</small></div><label>Navire<select id="boat"><option value="sloop">Sloop · agile</option><option value="brig">Brigantin · polyvalent</option><option value="galleon">Galion · grande cale</option></select></label>
 <details id="works"><summary>Chantier naval · gréement et coque</summary>
 <label>Toile<select id="fabric"><option>Lin écru</option><option>Ocre</option><option>Bleu lagon</option><option>Pourpre</option></select></label>
 <label>Bordage<select id="timber"><option>Acajou</option><option>Ébène</option><option>Chêne blond</option></select></label>
@@ -143,10 +155,10 @@ body:has(#deckFight.closeup[open]) > :not(canvas,dialog,script){visibility:hidde
 <p id="rank"></p><label>Ordres<select id="orders"><option>Escorter</option><option>Rester au mouillage</option><option>File</option><option>Ligne de front</option></select></label>
 <button id="siege"></button><p id="colonies"></p>
 <small>Active les ennemis et rejoins un port rival à moins de 44 m pour défier sa garnison. Les trois premières prises par abordage rejoignent ton escadre. Les chaînes coupent les mâts, la mitraille facilite la capture. Pompe ou éteins le feu entre les salves.</small></details>
-<label>Équipages ennemis<input type="checkbox" id="raids"></label>
+<label id="patrols">Équipages ennemis<input type="checkbox" id="raids"></label>
 <small>Les pavillons rouges te défient même à vide. Présente ton flanc pour une salve double (Espace). Esquive juste avant la riposte (E). Quand le rival est à mi-coque, approche à moins de 37 m et maintiens le contact deux secondes après avoir touché Aborder. Harpon lance le treuil à moins de 78 m. Largue avant de dépasser 100 % de tension. Avance de face pour éperonner. Après trois secondes, Remorquer attire une épave proche. Éloigne-toi ou rejoins un port pour rompre le combat. En cas de défaite, tu perds au plus un lot.</small>
-<button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><fieldset id="campaignFleet" hidden><legend>Campagne · bataille d’escadres</legend>
+<button id="build"></button><button id="trade"></button><button type="button" id="keepPhoto">Album du Lab</button><button id="lineStart">Bataille immédiate · 6 contre 6</button><small id="drillHelp">Entraînement sans perte. Touche Salve pour tirer, Cible pour changer d’adversaire.</small><fieldset id="campaignFleet" hidden><legend>Campagne · bataille d’escadres</legend>
 <label>Port à conquérir<select id="objective"></select></label><p id="rebuilding"></p><small id="fleetInfo"></small>
-<button id="dispatch">Engager la flotte</button></fieldset><button id="lineStart">Entraînement · 6 contre 6</button><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
+<button id="dispatch">Engager la flotte</button></fieldset><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../session.js"></script>
 <script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="../shared/fragments.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

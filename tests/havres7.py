@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/port7gl.png')
     E('''()=>{const l=trip.log;l.owners[10]=l.banner;[p.x,p.y]=trip.ports[10];coin=20;$('quay').click()}''')
     tap('#front summary')
-    tap('#yard')
+    tap('#portYard')
     tap('#sign')
     assert E('coin===6&&trip.log.yards[10]&&protectedFlag(trip.log.partner)')
     page.reload()

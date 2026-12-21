@@ -228,7 +228,7 @@ function diplomacy(){
   refresh()
  }
  const i=trip.ports.findIndex(([x,y],j)=>j>=3&&hypot(x-p.x,y-p.y)<44)
- const yard=$('yard')
+ const yard=$('portYard')
  yard.disabled=i<0||l.owners[i]!==l.banner||l.yards[i]||embargo(i)||coin<6||!!fleet.battle.target
  yard.textContent=i<0?'Chantier · rejoins un port extérieur':l.owners[i]!==l.banner?'Chantier · port allié requis':l.yards[i]?'Atelier actif · +1 lot par cycle':'Fonder un atelier · 6 écus'
  yard.onclick=()=>{coin-=6;l.yards[i]=true;refresh()}

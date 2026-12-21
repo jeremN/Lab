@@ -20,11 +20,11 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>17.0</small></div>
+  <div id="brand">ÉMERGENCE <small>20.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
- <div id="summary"><b id="worldCensus"></b><div id="phenomenon"></div><div id="keyWorld"></div></div>
+ <div id="summary"><small id="flatNotice" hidden>Carte 2D · rendu 3D indisponible</small><b id="worldCensus"></b><div id="phenomenon"></div><div id="keyWorld"></div></div>
  <div id="inspector">
   <select id="worldCity" aria-label="Centrer sur une cité"></select>
   <p id="conditions"></p><div id="production"></div>
@@ -146,7 +146,7 @@
  <small id="gpuStatus"></small>
 </dialog>
 <div id="camera">
- <button id="globe" aria-label="Planète" hidden>🌍</button>
+ <button id="globe" aria-label="Planète" hidden>Globe</button>
  <button id="zoomIn" aria-label="Zoom avant">+</button><button id="zoomOut" aria-label="Zoom arrière">−</button>
  <button id="spin" aria-label="Pivoter">↻</button><button id="fit" aria-label="Recentrer">⌂</button>
 </div>

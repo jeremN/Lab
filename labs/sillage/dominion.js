@@ -50,7 +50,28 @@ const templates=await Promise.all(['ecarlate','salve'].map(async name=>(await (a
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(i);geo.computeVertexNormals()
  return {tag,m,geo}
 })))
-const mats=paint.map(color=>[0x283345,color,0xe9a957,0x80eaff].map((c,i)=>i===3?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,roughness:.34,metalness:.44,flatShading:true,side:T.DoubleSide})))
+// Local plate seams follow the hull, even with the inspection view exploded.
+function alloy(c,i){
+ if(i===3)return new T.MeshBasicMaterial({color:c})
+ const mat=new T.MeshStandardMaterial({color:c,roughness:i===5?.27:.45,metalness:i===5?.62:.32,flatShading:true,side:T.DoubleSide})
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 panelPos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n panelPos=position;')
+  shader.fragmentShader='varying vec3 panelPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 surface=vec2(panelPos.x+.47*panelPos.z,panelPos.y+.36*panelPos.z);
+   vec2 plate=surface*vec2(4.,2.25);
+   plate.x+=.45*mod(floor(plate.y),2.);
+   vec2 uv=fract(plate);
+   float dye=fract(sin(dot(floor(plate),vec2(47.23,31.72)))*1242.45);
+   float line=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+   float aa=max(.002,length(fwidth(surface)));
+   float joint=1.-smoothstep(.0,.012+aa,line);
+   diffuseColor.rgb*=mix(.91+.16*dye-.31*joint,1.,smoothstep(.014,.064,aa));
+  `)
+ }
+ return mat
+}
+const mats=paint.map(color=>[0x273342,color,0xc3894c,0x93edff,0xd1cdc0,0x8293a4].map(alloy))
 const spar=new T.BoxGeometry(),pod=new T.IcosahedronGeometry(1,1)
 function vessel(type,faction){
  const root=new T.Group()
@@ -81,6 +102,8 @@ function vessel(type,faction){
  root.userData={type,faction,hp:type?5:10,broken:{},velocity:new V(),cool:0}
  scene.add(root);return root
 }
+const rim=new T.DirectionalLight(0xffbf85,2.1)
+rim.position.set(-5,-4,2);scene.add(rim)
 const stars=new T.BufferGeometry()
 stars.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:9000},()=>Math.random()*800-400),3))
 scene.add(new T.Points(stars,new T.PointsMaterial({color:0xc2dcff,size:.55})))
@@ -113,7 +136,7 @@ function reset(i=-1){
  sector=i
  boarding=false;prize=null;progress=captures=0
  scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
- lock=cut=slow=holding=thrust=false;msg='';yaw=.46;pitch=.65
+ lock=cut=slow=holding=thrust=false;msg='';yaw=.83;pitch=.53
  inspection()
  player=vessel(type,0);ships.push(player)
  player.userData.hp+=2*ledger.armor
@@ -318,7 +341,7 @@ function frame(now){
    m.position.x+=((m.userData.mount||0)+side*(cut?2:0)-m.position.x)*shift
    m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
   }
-  const dist=Math.max(16,10/camera.aspect)*(cut?1.18:1)
+  const dist=Math.max(type?11.8:13.9,(type?7.9:9.1)/camera.aspect)*(cut?1.18:1)
   if(inside){pitch=Math.max(-1.5/dist,Math.min(pitch,10/dist));dock.reflect(player)}
   camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
  }

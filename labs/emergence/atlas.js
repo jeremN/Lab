@@ -78,10 +78,11 @@ export function atlas(w,g,h,temp,save,step){
   return fresh
  }
  try{engine=sphere(replace(),h,g,temp,w.origin,()=>dirty=true)}
- catch{engine=flat(replace(),h,g,temp)}
+ catch(error){console.warn('Globe 3D indisponible',error);engine=flat(replace(),h,g,temp)}
+ $('flatNotice').hidden=!!engine.spatial
  $('earth').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  if(dialog.open&&e.target===$('earth')){release();exitFilm();$('cinematic').hidden=true;$('mobility').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);dirty=true}
+  if(dialog.open&&e.target===$('earth')){release();exitFilm();$('cinematic').hidden=true;$('mobility').hidden=true;engine.dispose();s.shift=s.tilt=0;engine=flat(replace(),h,g,temp);$('flatNotice').hidden=false;dirty=true}
  },{once:true})
  $('quality').onchange=()=>{dirty=true}
  const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
