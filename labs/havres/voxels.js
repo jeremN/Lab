@@ -42,14 +42,32 @@ function createArchipelago(canvas){
    b(dark,16.7,5.6,s*1.35,4,.37,.45)
   }
  })
+ // One indexed hull design per distance class. Split corners for hard chines.
+ const timbers=[wood,oak,dark,brass,0x65b9c9,0x852d28].map(c=>new T.Color(c))
+ const shells=shipFrames.map(([vertices,triangles])=>{
+  const positions=[],colors=[]
+  for(const [a,b,c,m] of triangles){
+   for(const index of [a,b,c]){
+    positions.push(...vertices[index])
+    colors.push(...timbers[m].toArray())
+   }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.computeVertexNormals()
+  return geo
+ })
+ const timber=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const mainHull=new T.Mesh(shells[0],timber.clone())
+ mainHull.castShadow=mainHull.receiveShadow=true
+ hull.add(mainHull)
+ const ribs=shells[0].attributes.position
+ const fair=ribs.array.slice()
  const planks=build(hull,b=>{
   for(let i=-16;i<=18;i++){
    const r=round(min(6,7.5-Math.abs(i)*.146,(20-i)*.54))
    const deck=i< -9?7:i>12?5:4
-   for(let j=-2;j<deck;j++){
-    const half=max(.6,r-max(0,1-j)*.76)
-    b(j===deck-1?oak:j===deck-2||j===1?brass:j===0||j===deck-3?dark:i%3===0?0x733125:wood,i,j,0,1,1,half*2)
-   }
    for(const s of [-1,1]){
     b(dark,i,deck,s*(r-.5),1,1,1)
     if(i%3===0)b(brass,i,deck+.8,s*(r-.5),.8,.9,.8)
@@ -483,17 +501,13 @@ function createArchipelago(canvas){
  const vessels=[...cruising.ships,cruising.guard,...cruising.escorts]
  const targetRing=ocean?new T.Mesh(new T.RingGeometry(14,15.2,32),new T.MeshBasicMaterial({color:0xff9a50,depthTest:false,transparent:true,opacity:.88})):null
  if(targetRing){scene.add(targetRing);targetRing.rotation.x=-Math.PI/2;targetRing.renderOrder=10}
- const vesselMesh=o=>build(scene,b=>{
+ const vesselMesh=o=>{
+  const g=build(scene,b=>{
   const n=o.ally?3:o.kind+1,r=3+n
   if(ocean)for(const side of [-1,1]){
    b(red,-5,5,side*3,1.8,3,1.8);b(cream,-5,7,side*3,2,1.6,2)
   }
-  for(let i=-9;i<=10;i++){
-   const width=min(r*2,3+(10-i)*1.3,6+(i+9)*2)
-   b(dark,i,1,0,1,4,width);b(oak,i,3,0,1,1,width)
-   if(i%2===0)b(brass,i,2,0,1,.6,width+.2)
-  }
-  // The escort LOD relies on the original instance count. Detail larger hulls separately.
+  // The escort hull is a child mesh; damage only removes rigging blocks.
   if(!o.ally)for(const side of [-1,1]){
    b(brass,0,3.8,side*r,14,.32,.38)
    for(let j=-5;j<=5;j+=5){
@@ -510,6 +524,12 @@ function createArchipelago(canvas){
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)
  })
+  const body=new T.Mesh(shells[1],timber)
+  body.scale.set(.566,.68,(o.ally?6:o.kind+4)/6.29)
+  body.castShadow=body.receiveShadow=true
+  g.add(body)
+  return g
+ }
  // One shared batch for impact marks on moving hulls and one for the fleet HUD.
  function batch(size,hud){
   const mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial({depthTest:!hud,depthWrite:!hud,transparent:hud}),size)
@@ -637,6 +657,7 @@ function createArchipelago(canvas){
   if(appearance!==finish){
    finish=appearance
    const c=[0xffffff,0x765969,0xffddb1][trip.log.timber]
+   mainHull.material.color.set(c)
    const rgb=new T.Color(c).toArray()
    planks.instanceColor.array.set(shellColors.map((a,i)=>a*rgb[i%3]))
    planks.instanceColor.needsUpdate=true
@@ -683,6 +704,15 @@ function createArchipelago(canvas){
   scars.count=floor(16*wear)
   if(damageStage!==scars.count){
    damageStage=scars.count
+   // Move every coincident vertex together so a hit never opens a seam.
+   for(let j=0;j<fair.length;j+=3){
+    const x=fair[j],y=fair[j+1],z=fair[j+2]
+    const zone=x>8?'bow':x< -8?'stern':z<0?'port':'starboard'
+    const dent=min(.36,(p.scars?.[zone]||0)*.09)*max(0,min(1,(y+1)/3))
+    ribs.array[j+2]=z*(1-dent)
+   }
+   ribs.needsUpdate=true
+   shells[0].computeVertexNormals()
    planks.instanceMatrix.array.set(plankPose)
    for(let j=0;j<planks.count;j++){
     const k=j*16,x=plankPose[k+12],y=plankPose[k+13]
@@ -725,8 +755,8 @@ function createArchipelago(canvas){
    const damage=o.maxHp?1-o.hp/o.maxHp:o===fleet.battle.target?fleet.battle.damage:0
    const rigLoss=o.maxHp?Number(o.disabled>t):o===fleet.battle.target?fleet.battle.rigDamage:0
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
-   const intact=o.ally?(ocean?54:50)+13*(1+o.kind):g.instanceMatrix.count
-   g.count=max(50,floor(intact*(1-damage*.34)-rigLoss*16))
+   const intact=o.ally?(ocean?4:0)+13*(1+o.kind):g.instanceMatrix.count
+   g.count=max(ocean?4:0,floor(intact*(1-damage*.34)-rigLoss*16))
    // Animate broad cloth panels at reduced frequency on distant ships.
    if(!o.ally&&Math.abs(o.x-p.x)<175&&Math.abs(o.y-p.y)<175){
     const step=floor(t*(small?8:16))

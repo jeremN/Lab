@@ -1,3 +1,7 @@
+# Coques du Grand Large
+
+Les coques de navigation et de bataille viennent de `models/havres/chantier.py`. Depuis la racine, régénérer le fichier `borde.js` avec `blender -b -t 2 -P models/havres/chantier.py`. Le gréement, les équipements et les avaries sont animés en jeu.
+
 # Havres 9.0 · Sabords
 
 Dans le chantier, active ou retire chaque canon de la batterie latérale. Chaque pièce ajoute un tiers du bonus du flanc. Une pièce retirée augmente la vitesse de 1,8 %. Le tir automatique tient compte des sabords disponibles. Dans **Barre et tir**, active l’équipage autonome pour que tes recrues pompent l’eau et réparent en escadre. Les éclats de coque rebondissent sur la mer.
