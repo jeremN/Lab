@@ -61,16 +61,27 @@ for style in ['glass','stone','bronze','facet']:
     frame={'glass':6,'stone':9,'bronze':7,'facet':1}[style]
     # Align each outer corner to the cap instead of leaving rectangular
     # floor plates projecting beyond the diagonal walls.
-    box(0,0,0,.985,.985,1,2)
+    # Set the glazing behind the spandrel. Faceted floors cantilever over
+    # their base and bronze floors step back into a shaded loggia.
+    inset={'glass':.979,'stone':.956,'bronze':.886,'facet':.946}[style]
+    upper=.99 if style=='facet' else inset
+    loft(0,0,1,1,[(.087,inset,0,0),(.78,upper,0,0),(.87,upper,0,0)],2,4)
     box(0,0,0,1,1,.096,frame)
     box(0,0,.866,1,1,.134,frame)
     for sign in (-1,1):
         for j in range(7):
             x=(j-3)*.164
             thick=.044 if style=='stone' else .011
+            if style=='bronze' and j not in (0,3,6):continue
             if style=='facet':thick=.03 if not j%2 else .009
             box(x,sign*.493,.069,thick,.016,.839,frame)
             box(sign*.493,x,.069,.016,thick,.839,frame)
+        if style=='bronze':
+            # Recessed occupied balcony with a continuous glass balustrade.
+            box(0,sign*.484,.096,.982,.012,.279,8)
+            box(0,sign*.484,.375,.982,.016,.034,7)
+            box(sign*.484,0,.096,.012,.982,.279,8)
+            box(sign*.484,0,.375,.016,.982,.034,7)
         if style=='stone':
             box(0,sign*.495,.091,1,.021,.15,9)
             box(sign*.495,0,.091,.021,1,.15,9)
@@ -219,6 +230,18 @@ for s in (-1,1):
     box(0,.528*s,.786,.72,.01,.054,3)
     for i in range(5):box((i-2)*.195,.493*s,.27,.013,.047,.571,7)
 component('brise')
+# A planted sky court cut back from the floors above and below.
+loft(0,0,.77,.71,[(0,1,0,0),(.15,.94,0,0),(.86,.94,0,0),(1,1,0,0)],2,8)
+box(0,0,0,1,1,.086,1)
+box(0,0,.934,1,1,.066,6)
+for s in (-1,1):
+    for k in (-1,1):
+        loft(s*.406,k*.406,.046,.046,[(.082,1,0,0),(.92,1,0,s*.044,k*.044)],1,4)
+    box(0,s*.449,.081,.69,.072,.135,9)
+    box(0,s*.449,.216,.66,.058,.094,4)
+    for k in (-1,0,1):
+        loft(k*.205,s*.449,.083,.086,[(.247,.57,0,0),(.44,1,0,0),(.61,.33,0,0)],10,6)
+component('skyCourt')
 pieces=list(components.values())
 def put(name,x,y,z,w,d,h,angle=0,lod=0):
     if isinstance(name,int):name='slab'+str(name)
@@ -229,6 +252,9 @@ def floors(x,y,z,w,d,n,style):
     # Solid proxy for the distant LOD. One explicit slab per occupied level.
     put(2,x,y,z,w*.985,d*.985,.041*n,lod=-1)
     for j in range(n):
+        if n>=8 and j==n-3 and style in ('glass','facet'):
+            put('skyCourt',x,y,z+j*.041,w,d,.041,lod=1)
+            continue
         put(style,x,y,z+j*.041,w,d,.041,lod=1)
         if j%3==1 and style in ('glass','bronze'):
             put('brise',x,y,z+j*.041,w,d,.041,lod=2)

@@ -119,6 +119,15 @@ function shell(o,plaster,timber,stone){
    block(timber,x,y,sign*(d/2+.065),.56,.86,.14)
    box('lit',x,y,sign*(d/2+.14),.41,.63,.055)
    box(trim,x,y,sign*(d/2+.176),.039,.64,.04)
+   if(!low){
+    const face=sign*(d/2+.13)
+    part('capstone',stone,x,y-.451,face,.72,.126,.31)
+    box(timber,x,y+.062,face+sign*.044,.453,.039,.056)
+    if(!o.frame&&y+.658<h){
+     part('gable',timber,x,y+.51,face,.69,.21,.209)
+     part('gable',trim,x,y+.499,face+sign*.105,.49,.136,.041)
+    }
+   }
   }
  }
 }

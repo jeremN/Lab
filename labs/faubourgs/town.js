@@ -145,6 +145,17 @@ const borough=(()=>{
   if(Object.hasOwn(realm.prices,k))return realm.draw(o,cube)
   if(k==='Fournil'){
    cube(0xf8d099,0,.73,0,2.4,1.96,2)
+   part('gable',0xf3cb91,0,2.04*w,0,2.43*w,.76*w,2.01*w)
+   // The brick oven projects through the side wall into the bakehouse.
+   part('post',stone,-1.05*w,.29*w,-.19*w,.673*w,.94*w,.708*w)
+   ball(0xb56342,-1.05*w,.69*w,-.19*w,.663*w,.612*w,.693*w)
+   cube(wood,0,1.66,1.012,2.54,.122,.14)
+   for(const s of [-1,1]){
+    cube(wood,s*1.12,.8,1.016,.12,1.64,.15)
+    cube(wood,s*.49,1.99,1.033,1.22,.093,.092,-s*.56)
+   }
+   part('capstone',stone,.72*w,3.04*w,-.48*w,.62*w,.24*w,.62*w,PI)
+   cube(0x392631,.72,3.164,-.48,.33,.021,.33)
    for(const s of [-1,1])cube(tile,s*.68,2,0,1.67,.17,2.53,-s*.59)
    cube(wood,0,.61,1.02,.7,1.28,.1)
    cube(0xb56342,.72,1.96,-.48,.46,2.14,.46)
@@ -154,6 +165,14 @@ const borough=(()=>{
   }else if(k==='Halle'||k==='Débarcadère'){
    for(let i=0;i<15;i++)cube(i%2?0xb8764a:0xc58954,0,.16,(i-7)*.18,2,.15,.17)
    for(const s of [-1,1])for(const t of [-1,1])cube(wood,s*.88,.04,t*1.14,.12,k==='Halle'?3.4:1.55,.12)
+   if(k==='Halle'&&!low){
+    for(const s of [-1,1]){
+     cube(wood,0,1.49,s*1.14,1.91,.121,.113)
+     cube(wood,s*.88,1.55,0,.125,.129,2.63)
+     for(const t of [-1,1])cube(wood,t*.676,1.262,s*1.14,.596,.08,.096,t*.79)
+    }
+    cube(wood,0,1.941,0,.125,.165,2.84)
+   }
    if(k==='Halle')for(let i=0;i<11;i++)for(const s of [-1,1])cube(i%2?tile:0xffe1ae,s*.56,1.81,(i-5)*.25,1.3,.14,.26,-s*.35)
    for(let i=0;i<4;i++)cube(0xb78444,.5,.42,i*.44-.65,.44,.44,.42)
   }else if(k==='Pagode'){
@@ -166,7 +185,7 @@ const borough=(()=>{
    for(let i=-2;i<=2;i++)cube(stone,i*1.25,1,0,.32,3.8,.59)
    for(let i=-2;i<2;i++)for(let j=0;j<10;j++){
     const a=PI*(j+.5)/10
-    cube(stone,(i+.5)*1.25+.625*cos(a),2.1+.63*sin(a),0,.23,.27,.54,a)
+    part('voussoir',stone,w*((i+.5)*1.25+.625*cos(a)),w*(2.1+.63*sin(a)),0,.199*w,.27*w,.54*w,a-PI/2)
    }
    cube(stone,0,2.9,0,5.4,.33,.74);cube(0x62a8b7,0,3.08,0,5.3,.03,.43)
   }else{

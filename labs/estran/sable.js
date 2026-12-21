@@ -24,10 +24,14 @@ function pressedBlock(profile,coarse=false){
   const y=centre.y+v.y*ry
   let x=centre.x+v.x*rx,z=centre.z+v.z*rz
   if(profile==='tooth'){x*=1.02-.36*y;z*=1.04-.29*y}
-  if(profile==='wall')z*=1.09-.22*y
+  if(profile==='wall'){
+   // The foot slumps outwards. Keep the two end sections intact at joins.
+   const middle=Math.max(0,1-4*x*x)
+   z*=1.09-.22*y+middle*(.164*Math.pow(.5-y,4)+.035*sin(29*x+3*y))
+  }
   if(profile==='tooth')z+=.035*sin(11*x+5*y+z*2)
   if(profile==='rim')z+=.019*sin(21*x+3*y)
-  const worn=profile==='tooth'?.044:profile==='rim'?.036:0
+  const worn=profile==='tooth'?.053:profile==='rim'?.039:profile==='wall'?.019*Math.max(0,1-4*x*x):0
   p.setXYZ(i,x,y+worn*sin(16*x+4*z)*(.5+y),z)
  }
  return g
@@ -49,12 +53,20 @@ function bucket(n,ratio,coarse=false){
  const lip=ratio<.9?.036:.13
  const rings=[[0,-.5],[.9,-.5],[1,-.5+lip],[ratio+.016,.5-lip],
   [ratio-.012,.5-.25*lip],[ratio-.076,.5],[0,.5]]
- if(!coarse&&ratio<.9)rings.splice(3,0,[.956,-.25],[.905,.02],[.844,.31])
+ if(!coarse&&ratio<.9){
+  // Use the actual taper at each elevation so thin turrets keep their shape.
+  const taper=y=>1+(ratio-1)*(y+.5)
+  rings.splice(3,0,[taper(-.396)+.039,-.396],[taper(-.29),-.29],
+   [taper(.02)-.014,.02],[taper(.31),.31])
+ }
  const p=[],indices=[],m=outline.length
  for(const [j,[r,y]] of rings.entries())for(let k=0;k<m;k++){
   const [x,z]=outline[k]
   const scale=r*(1+.012*sin(9*x+7*z+4*y)+.009*cos(16*z-6*y))
-  p.push(x*scale,y,z*scale)
+  const runnel=Math.pow(Math.max(0,cos(14*x+10*z+.68*sin(7*y))),6)
+  const erosion=ratio<.9?.034*runnel*Math.max(0,1-4*y*y):0
+  const lipDrop=.018*runnel*Math.max(0,2*y)*Math.min(1,r*2)
+  p.push(x*scale*(1-erosion),y-lipDrop,z*scale*(1-erosion))
   if(!j)continue
   const i=j*m+k,l=j*m+(k+1)%m
   indices.push(i-m,l-m,i,i,l-m,l)

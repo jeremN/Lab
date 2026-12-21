@@ -1,11 +1,22 @@
 'use strict'
 // Reuse the building's local transform. All fittings keep the owner's pick id.
+// Reusable local profiles. The radial faces of adjacent arch stones meet
+// along the spring lines and the arrises catch the low evening light.
+function carvedProfile(points,bevel){
+ const outline=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+ return new T.ExtrudeGeometry(outline,{depth:1-2*bevel,bevelEnabled:true,
+  bevelSegments:1,bevelSize:bevel,bevelThickness:bevel}).translate(0,0,bevel-.5)
+}
+shapes.voussoir=carvedProfile([[-.374,-.47],[.374,-.47],[.531,.46],[-.531,.46]],.027)
+shapes.gable=carvedProfile([[-.49,-.482],[.49,-.482],[0,.471]],.012)
+shapes.capstone=carvedProfile([[-.48,-.46],[.48,-.46],[.48,-.19],[.397,-.09],[.39,.42],[-.39,.42],[-.397,-.09],[-.48,-.19]],.018)
 function dressedArch(x,y,z,r,depth,tone){
  const count=low?7:11
  for(let k=0;k<count;k++){
   const a=PI*(k+.5)/count,crown=k===(count-1)/2
   const shade=color.set(tone).multiplyScalar(crown?1.13:.94+.085*sin(k*7.7)).getHex()
-  block(shade,x+r*cos(a),y+r*sin(a),z,r*PI/count+.006,crown?.205:.146,depth+(crown?.05:0),a-PI/2)
+  if(low)block(shade,x+r*cos(a),y+r*sin(a),z,r*PI/count+.006,crown?.205:.146,depth+(crown?.05:0),a-PI/2)
+  else part('voussoir',shade,x+r*cos(a),y+r*sin(a),z,r*PI/count,crown?.205:.146,depth+(crown?.05:0),a-PI/2)
  }
 }
 function portal(o,x,z,side,stone,trim){
@@ -14,7 +25,8 @@ function portal(o,x,z,side,stone,trim){
  dressedArch(x,1.15,front,.4,.19,trim)
  for(const s of [-1,1]){
   for(let i=0;i<4;i++)block(i%2?stone:trim,x+s*.407,.16+i*.285,front,.15,.273,.19)
-  block(trim,x+s*.405,1.15,front,.21,.103,.25)
+  part(low?'block':'capstone',trim,x+s*.405,1.15,front,.21,.103,.25,PI)
+  if(!low)part('capstone',stone,x+s*.405,.142,front,.23,.27,.25)
  }
  if(low||side<0||o.w<2.8)return
  const k=x>.15?-1:1,u=x+k*.56

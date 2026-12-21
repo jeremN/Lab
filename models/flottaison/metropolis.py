@@ -91,7 +91,8 @@ def quarters(x,y,z,n,w=.509,d=.521):
     # Alternating flared bay windows and recessed steel frame.
     for j in range(n):
         h=z+j*.514
-        prism(x,y,w,d,[(h,1),(h+.439,.976)],('teal','slate','bronze')[j%3],.043)
+        # Tumblehome walls beneath the cantilevered upper deck.
+        prism(x,y,w,d,[(h,.95),(h+.067,1),(h+.307,1),(h+.437,.87)],('teal','slate','bronze')[j%3],.043)
         box(x,y,h+.437,w+.073,d+.077,.078,'paint_teal',.067)
         for s in (-1,1):
             box(x+s*w*.462,y-d*.462,h+.013,.039,.048,.427,'pine')
@@ -103,11 +104,20 @@ def quarters(x,y,z,n,w=.509,d=.521):
             box(x,y-d*.558,h+.045,w*.946,.143,.067,'bronze')
             for k in range(3):pipe(x+w*(k-1)*.251,y-d*.595,h+.107,.053,.077,'moss',5)
     top=z+n*.514
+    # A weather lip protects the service well and its roof vent.
+    for sign in (-1,1):
+        sweep([[(x+dx,y+sign*(d*.45+dy),top+t) for dy,t in
+               [(-.037,0),(.034,0),(.054,.078),(.018,.096),(-.012,.074)]]
+               for dx in (-w*.49,w*.49)],'paint_copper')
+        beam((x+sign*w*.41,y-d*.43,top),(x+sign*w*.41,y+d*.43,top),.022,'iron')
     roof_vent(x,y,top,w*.526,d*.43)
     return top
 
 def footing(x,y,w,d):
-    box(x,y,.019,w+.089,d+.079,.184,'slate',.078)
+    prism(x,y,w+.089,d+.079,[(.019,.87),(.096,1),(.176,1),(.203,.94)],'slate',.078)
+    for side in (-1,1):
+        beam((x+side*w*.427,y-d*.412,.22),(x+side*w*.427,y+d*.412,.622),.023,'bronze')
+        beam((x+side*w*.427,y+d*.412,.22),(x+side*w*.427,y-d*.412,.622),.023,'bronze')
     for s in (-1,1):
         for k in (-1,1):strut(x+s*w*.427,y+k*d*.412,.201,.449)
         beam((x+s*w*.427,y-d*.412,.229),(x-s*w*.427,y-d*.412,.626),.033,'mustard')
@@ -243,7 +253,13 @@ finish()
 def wall_pier(x,z=1.179):
     y=-1.396
     box(x,y,.023,.278,.344,.171,'iron',.051)
-    box(x,y,.191,.209,.266,z-.189,'slate',.034)
+    # Shoulder, recessed piston and telescoping collar are concentric.
+    shaft=z-.191
+    prism(x,y,.226,.277,[(.191,1),(.191+shaft*.24,1),(.191+shaft*.31,.73),
+                         (z-.081,.73),(z-.047,.95),(z,1)],'slate',.039)
+    for side in (-1,1):
+        pipe(x+side*.075,y-.115,.206,.023,shaft-.023,'copper',8)
+        pipe(x+side*.075,y-.115,.206,.032,shaft*.45,'iron',8)
     for k in range(3):
         box(x,y,.262+(z-.35)*k*.5,.249,.294,.079,'paint_mustard',.034)
     box(x,y,z,.287,.342,.079,'iron',.041)
