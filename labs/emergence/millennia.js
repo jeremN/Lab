@@ -1,3 +1,4 @@
+import {supplySeason} from './supply.js'
 import {urbanSeason} from './urbanism.js'
 // One season per tick. The five-year census is stored on the world, so worker
 // acceleration, normal play and restored games all share the same history.
@@ -175,7 +176,10 @@ export function era(w,h,links){
  asylum(w,groups)
  lunar(w,groups)
  businesses(w)
- if(h&&links)urbanSeason(w,h,links)
+ if(h&&links){
+  supplySeason(w)
+  urbanSeason(w,h,links)
+ }
  if(w.turn%20===0){
   e.history.push(snapshot(w))
   while(e.history.length>101)e.history.shift()

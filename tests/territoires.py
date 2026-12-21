@@ -26,6 +26,7 @@ with sync_playwright() as pw:
         click('#pages button:nth-child(7)')
         assert 'Forum solaire' in t.inner_text('#localReport')
         assert 'historiques' in t.inner_text('#neighbourhoods')
+        assert 'en stock' in t.inner_text('#repairFlow')
         assert 'congestion' in t.inner_text('#commute')
         t.select_option('#transitPolicy', value='2')
         assert 'tronçon' in t.inner_text('#transitHint')

@@ -5,7 +5,9 @@ levels use common datum planes. Ground and roof details have seat surfaces.
 from random import Random
 from math import radians
 components={}
-families=['Belvédères','Passerelles','Jardins','Flèches','Maisons','Observatoires','Halles','Marinas']
+families=['Belvédères','Passerelles','Jardins','Flèches','Maisons','Observatoires','Halles','Marinas',
+          'Borée · pignons','Ambre · patios','Sélène · verrières','Nérée · docks',
+          'Jade · pavillons','Alizé · galeries']
 recipes=[]
 open_loft=loft
 def loft(x,y,w,d,profile,material,n=8):
@@ -141,6 +143,82 @@ for j in range(4):
     box(x+.053,0,.966,.137,.541,.034,8)
     box(x+.123,0,.805,.009,.737,.152,2)
 component('hall')
+# Set the architecture apart at silhouette scale. Each detailed component
+# has a complete footprint, so its cap can sit on any compatible tower.
+# Steep slate roofs with dormers, ridge flashing and chimney stacks.
+def gable(x,y,w,d,h,slot):
+    start=len(verts)
+    for side in (-w*.5,w*.5):
+        verts.extend([(x+side,y-d*.5,0),(x+side,y+d*.5,0),(x+side,y,h)])
+    for face in [(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]:
+        faces.append(tuple(start+k for k in face))
+        roles.append(slot if len(face)==4 else 9)
+gable(0,0,1,.98,.879,0)
+box(0,0,.852,1,.052,.059,6)
+for s in (-1,1):
+    for j in range(3):
+        x=(j-1)*.29
+        box(x,s*.271,.231,.182,.183,.346,9)
+        box(x,s*.365,.30,.136,.021,.194,2)
+        box(x,s*.27,.577,.198,.205,.048,7)
+    box(s*.384,-s*.096,.652,.085,.134,.348,7)
+    box(s*.384,-s*.096,.975,.094,.155,.037,6)
+component('slate')
+# Windcatcher above the warm-climate internal courtyard.
+box(0,0,0,.637,.627,.68,9)
+for i in range(3):
+    for s in (-1,1):
+        box((i-1)*.148,s*.319,.412,.099,.016,.196,0)
+        box(s*.321,(i-1)*.148,.412,.016,.099,.196,0)
+box(0,0,.677,.84,.83,.069,7)
+loft(0,0,.876,.876,[(.746,1,0,0),(.98,.21,0,0)],9,4)
+component('windTower')
+# Ornamental gallery. The strip fits the front of a lobby.
+box(0,0,0,1,.96,.073,9)
+for j in range(7):
+    x=(j-3)*.153
+    box(x,.34,.073,.031,.173,.759,6)
+    box(x,-.34,.073,.031,.173,.759,6)
+    box(x,0,.783,.055,.92,.07,9)
+box(0,0,.846,1,1,.069,1)
+for j in range(11):
+    box((j-5)*.09,0,.915,.064,1,.085,7 if j%2 else 1)
+component('arcade')
+# A glazed conservatory for indoor cultivation beneath a ribbed lantern.
+box(0,0,0,.981,.945,.062,9)
+loft(0,0,.958,.874,[(.062,1,0,0),(.377,1,0,0),(.72,.786,0,0),(.963,.322,0,0)],2,8)
+for j in range(8):
+    a=(2*j+1)*pi/8
+    for (r,z),(s,t) in zip([(1,.058),(1,.377),(.786,.72)],[(1,.377),(.786,.72),(.322,.963)]):
+        beam((.527*r*cos(a),.483*r*sin(a),z),(.527*s*cos(a),.483*s*sin(a),t),.014,1,4)
+deck(0,0,.953,.338,.338,.047,3,8)
+component('atrium')
+# A tiled pavilion roof with a concave sweep and lifted corners.
+loft(0,0,.998,.998,[(0,.87,0,0),(.084,1,0,0),(.174,.86,0,0),(.44,.519,0,0),(.94,.174,0,0)],10,4)
+for s in (-1,1):
+    for t in (-1,1):
+        beam((s*.49,t*.49,.13),(s*.08,t*.08,.92),.016,7)
+        beam((s*.45,t*.45,.09),(s*.52,t*.52,.24),.029,7)
+deck(0,0,.923,.188,.188,.077,5,8)
+component('pagoda')
+# Galleries, two planters, a brushed-metal balustrade and parasols.
+box(0,0,0,.971,.926,.096,9)
+for i in range(8):
+    box((i-3.5)*.131,-.421,.096,.008,.021,.463,6)
+box(0,-.416,.551,.952,.043,.039,0)
+for s in (-1,1):
+    box(.361*s,.024,.096,.218,.44,.239,7)
+    box(.361*s,.024,.331,.206,.42,.161,4)
+    deck(.165*s,0,.096,.015,.038,.72,6,6)
+    loft(.165*s,0,.246,.53,[(.778,1,0,0),(.997,.146,0,0)],1 if s==1 else 5,8)
+component('terrace')
+# Directional sunshades for towers. Include long end brackets anchored
+# in the face of the glazed wall and a warm, recessed light stripe.
+for s in (-1,1):
+    box(0,.499*s,.835,1,.062,.105,1)
+    box(0,.528*s,.786,.72,.01,.054,3)
+    for i in range(5):box((i-2)*.195,.493*s,.27,.013,.047,.571,7)
+component('brise')
 pieces=list(components.values())
 def put(name,x,y,z,w,d,h,angle=0,lod=0):
     if isinstance(name,int):name='slab'+str(name)
@@ -152,6 +230,8 @@ def floors(x,y,z,w,d,n,style):
     put(2,x,y,z,w*.985,d*.985,.041*n,lod=-1)
     for j in range(n):
         put(style,x,y,z+j*.041,w,d,.041,lod=1)
+        if j%3==1 and style in ('glass','bronze'):
+            put('brise',x,y,z+j*.041,w,d,.041,lod=2)
     return z+.041*n
 
 def tower(x,y,w,d,n,style,bare=False):
@@ -197,7 +277,7 @@ for family,label in enumerate(families):
     collection=bpy.data.collections.new(label)
     bpy.context.scene.collection.children.link(collection)
     group=[]
-    for i in range(27 if family<4 else 26):
+    for i in range(27 if family<4 else 26 if family<8 else 8):
         recipe=[]
         rng=Random(32*i+family)
         n=6+i%6
@@ -264,13 +344,53 @@ for family,label in enumerate(families):
             tower(-.058,.253,.674,.143,1+(i%2),'glass')
             for j in range(2+i%3):
                 put(6,-.321+.173*j,.391,.003,.12,.085,.08+rng.random()*.054)
-        else:
+        elif family==7:
             # Narrow attached marina frontage, alternating stone and bronze.
             for j in range(3):
                 x=(j-1)*.283
                 tower(x,.026,.26,.411+.028*(i//5),3+(i+j)%5,'stone' if j%2 else 'bronze')
                 put('garden',x,-.367,.003,.196,.059,.047,lod=2)
             put(6,0,-.29,.003,.873,.042,.003,lod=2)
+        elif family==8:
+            for j in range(3):
+                x=(j-1)*.274
+                top=tower(x,.052,.239,.498,i%4+2+(j==1),'stone',True)
+                put('slate',x,.052,top,.258,.543,.089+.004*i)
+                put('garden',x,-.334,.003,.214,.083,.05,lod=2)
+        elif family==9:
+            for s in (-1,1):
+                top=tower(s*.308,0,.193,.706,2+(i+int(s))%4,'stone',True)
+                put('windTower',s*.308,s*.19,top,.159,.178,.117+i*.004)
+            tower(0,.261,.386,.168,1+i%3,'bronze')
+            put('arcade',0,-.271,.003,.412,.119,.059)
+            put(2,0,0,.003,.172,.252,.007)
+            for s in (-1,1):put('garden',s*.136,0,.003,.069,.262,.064)
+        elif family==10:
+            top=tower(-.083,.024,.563,.553,5+i,'glass',True)
+            put('atrium',-.083,.024,top,.538,.525,.16+.003*i)
+            tower(.307,.031,.171,.419,2+i%4,'bronze')
+            put('arcade',-.083,-.309,.003,.512,.082,.062)
+        elif family==11:
+            for j in range(2):
+                x=-.219+.438*j
+                top=tower(x,.15,.389,.325,2+(i+j)%3,'bronze',True)
+                put('slate',x,.15,top,.402,.349,.078+.004*i)
+                put('hall',x,-.198,.003,.403,.277,.139+.036*j)
+                put('arcade',x,-.388,.003,.376,.081,.051,lod=2)
+        elif family==12:
+            for j in range(2):
+                x=-.23+.46*j
+                top=tower(x,.124,.354,.416,2+(i+j)%3,'stone',True)
+                put('pagoda',x,.124,top,.414,.48,.127+.003*i)
+                put('garden',x,-.167,.003,.344,.072,.054)
+            put('arcade',0,-.295,.003,.737,.127,.053)
+        else:
+            for j in range(3):
+                x=(j-1)*.284
+                top=tower(x,.077,.247,.473,4+(j+i)%4,'bronze',True)
+                put('terrace',x,.077,top,.243,.368,.05+.004*i)
+                put('arcade',x,-.226,.003,.242,.112,.059)
+                put('garden',x,-.349,.003,.226,.069,.053,lod=2)
         group.append(recipe)
         assemble(label+' '+str(i+1),(i%9)*1.32,18+(family*3+i//9)*1.43)
     recipes.append(group)

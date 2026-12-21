@@ -127,3 +127,36 @@ test('Le budget protège les modèles déjà affichés puis autorise le remplace
  assert.ok(s.bytes<=.7*1024*1024)
  s.dispose()
 })
+
+import {adaptiveQuality} from '../labs/shared/lab.js'
+
+test('Le budget varie selon le profil et conserve la pièce la plus proche',async t=>{
+ const file=await readFile(new URL('thermal.glb.gz',folder))
+ t.mock.method(globalThis,'fetch',async()=>new Response(file))
+ const quality=adaptiveQuality({getContext:()=>({getExtension:()=>null,getParameter:()=>''}),domElement:{}},{mode:'high'})
+ const s=modelStream(T,{quality,baseURL:'https://example.invalid/',budgetMB:1.2})
+ const a=new T.Mesh(), b=new T.Mesh(), oldA=a.geometry, oldB=b.geometry
+ s.climate({age:.4,wet:.2,salt:.1})
+ s.update('thermal',a,2)
+ s.update('works',b,7)
+ for(let i=0;s.pending && i<100;i++)await new Promise(resolve=>setTimeout(resolve,10))
+ assert.equal(quality.stats().resident,2)
+ assert.notEqual(a.geometry,oldA)
+ assert.notEqual(b.geometry,oldB)
+ const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+ a.material.onBeforeCompile(shader)
+ assert.deepEqual(shader.uniforms.labClimate.value.toArray(),[.4,.2,.1])
+ s.climate({age:.9,wet:1,salt:0})
+ assert.deepEqual(shader.uniforms.labClimate.value.toArray(),[.9,1,0])
+ quality.setMode('mobile')
+ s.update('thermal',a,2)
+ assert.equal(quality.stats().resident,1)
+ assert.equal(b.geometry,oldB)
+ assert.notEqual(a.geometry,oldA)
+ assert.ok(quality.stats().bytes<=quality.stats().limit)
+ assert.equal(quality.stats().limit,Math.round(1.2*.55*1048576))
+ s.dispose()
+ assert.equal(quality.stats().limit,0)
+ assert.equal(quality.stats().resident,0)
+ quality.dispose()
+})

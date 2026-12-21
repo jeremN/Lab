@@ -112,7 +112,7 @@ export function infrastructure(g,w,notes){
  }
  const workers=g.sea.crew,care=active.some(p=>p.type==='clinic')
  const accident=g.docks.find(p=>p.fire||p.flood>0&&p.flood<4)
- if(accident&&!free(g)){
+ if(accident&&!free(g)&&!g.society?.shelters.includes(accident.id)){
   const r=workers[(g.turn+accident.id)%workers.length]
   if(!r.wound){r.wound=4;g.sick=Math.min(g.people,g.sick+1)}
  }

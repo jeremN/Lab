@@ -16,11 +16,11 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Flottaison 4.0](labs/flottaison/index.html) · Soude les pontons autour du phare, fonde des colonies et défends les convois sur les quatre bassins. [Guide](labs/flottaison/README.md)
+[Flottaison 5.0](labs/flottaison/index.html) · Inspecte les bâtiments en coupe, gère les familles, explore les villes englouties et négocie avec quatre cités en dérive. [Guide](labs/flottaison/README.md)
 
-[Émergence 14.0](labs/emergence/monde.html?continent&reprise&orbite) · Déambule dans les quartiers, observe les îlots historiques et adapte les transports au relief. [Guide](labs/emergence/README.md)
+[Émergence 15.0](labs/emergence/monde.html?continent&reprise&orbite) · Découvre six traditions architecturales et suis le transport des pièces de maintenance entre les métropoles. [Guide](labs/emergence/README.md)
 
-[Bibliothèque commune 3.0](labs/shared/README.md) · Chargement à la demande de neuf pièces glTF, textures KTX2, budget mémoire et audit des modèles dans Blender.
+[Bibliothèque commune 4.0](labs/shared/README.md) · Profils adaptatifs, suivi des performances, patine des matériaux et chargement progressif des modèles.
 
 [Émergence](labs/emergence/monde.html?continent) 3.0 · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 

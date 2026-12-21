@@ -60,10 +60,20 @@ with sync_playwright() as pw:
         group.position.set((i%3-1)*2,(1-Math.floor(i/3))*2,0)
       })
       r.render(scene,camera)
+      window.exposeClimate = climate => {
+        stream.climate(climate)
+        r.render(scene,camera)
+        return r.info.programs.length
+      }
       return done
     }""", names)
     assert loaded == 9 and not errors, (loaded,errors)
     image = page.locator('canvas').screenshot()
+    programs = page.evaluate('exposeClimate({age:1,wet:1,salt:.85})')
+    exposed = page.locator('canvas').screenshot()
+    assert programs == page.evaluate('exposeClimate({age:0,wet:0,salt:0})')
+    assert image == page.locator('canvas').screenshot(), 'État initial non restauré'
+    assert not errors, errors
     browser.close()
 args.output.write_bytes(image)
 if args.record:
@@ -76,6 +86,8 @@ for i, name in enumerate(names):
     bounds = (x,y,x+200,y+200)
     tile = current.crop(bounds)
     assert max(ImageStat.Stat(tile).stddev) > 5, name + ' absent'
+    aged = Image.open(BytesIO(exposed)).convert('RGB').crop(bounds)
+    assert max(ImageStat.Stat(ImageChops.difference(tile, aged)).mean) > .5, name + ' sans patine'
     difference = ImageChops.difference(tile, reference.crop(bounds))
     error = sum(ImageStat.Stat(difference).mean)/3
     print(name, round(error,3))

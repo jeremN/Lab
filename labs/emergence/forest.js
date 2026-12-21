@@ -1,3 +1,64 @@
+// Climate and elevation at the grove decide the silhouette. Use stable
+// species choices within each grove, even when the camera changes LOD.
+export function biomeTree(temperature,cover,altitude,latitude,variety){
+ if(temperature>21&&Math.abs(latitude)<.21&&altitude<1.008){
+  if(cover<38)return 'acacia'
+  if(variety!==2)return 'palm'
+ }
+ return temperature<3||variety===0||Math.abs(latitude)>.24?'spruce':'oak'
+}
+
+export function warmTree(T,palm){
+ const {sin,cos}=Math
+ const p=[],rgb=[]
+ function add(a,b,c,tone){
+  for(const v of [a,b,c]){
+   p.push(...v)
+   rgb.push(...tone)
+  }
+ }
+ // The tapered trunk continues into the crown. Each frond is split
+ // along its central rib and curves down under its own weight.
+ const top=palm?.91:.58
+ for(let j=0;j<6;j++){
+  const foot=i=>[.115*cos(i*Math.PI/3),-1.08,.115*sin(i*Math.PI/3)]
+  const tip=i=>[.21+.047*cos(i*Math.PI/3),top,.047*sin(i*Math.PI/3)]
+  const bark=[1.43,.39,.18]
+  add(foot(j),tip(j),tip(j+1),bark)
+  add(foot(j),tip(j+1),foot(j+1),bark)
+ }
+ if(palm){
+  for(let i=0;i<11;i++){
+   const a=i*2.39996,u=cos(a),v=sin(a)
+   const arc=(t,w)=>{
+    const r=t*(1.16-.37*(i%3)/2)
+    const s=w*.161*sin(t*Math.PI)
+    return [.21+r*u-s*v,top+.38*sin(t*Math.PI)-t*t*(.1+.14*(i%4))-.14*Math.abs(s),r*v+s*u]
+   }
+   for(let j=0;j<4;j++){
+    const a=arc(j/4,0),b=arc((j+1)/4,0)
+    for(const side of [-1,1]){
+     const c=arc(j/4,side),d=arc((j+1)/4,side)
+     const tone=side===1?[1.21,1.31,.84]:[.86,.97,.72]
+     if(j<3)add(a,d,b,tone)
+     if(j>0)add(a,c,d,tone)
+    }
+   }
+  }
+ }else{
+  const head=new T.IcosahedronGeometry(1).attributes.position
+  for(let i=0;i<5;i++)for(let j=0;j<head.count;j++){
+   const t=i*2.39996,r=i===4?0:.62
+   p.push(.21+r*cos(t)+.81*head.getX(j),top+.31*head.getY(j)+.086*i,r*sin(t)+.71*head.getZ(j))
+   rgb.push(1+.12*i,.79+.09*i,.54)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.computeVertexNormals()
+ return geo
+}
 // Merge a trunk and crown into each near-view prototype. Separate colour
 // weights keep the lower branches dark while snow settles on upward faces.
 export function crown(T,pine){
@@ -57,7 +118,12 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
  }
  const broad=batch(new T.DodecahedronGeometry(1)),fir=batch(new T.ConeGeometry(1,2,6))
  const oak=batch(crown(T,false),true),spruce=batch(crown(T,true),true)
- const meshes=[broad,fir,oak,spruce]
+ const palm=batch(warmTree(T,true),true),acacia=batch(warmTree(T,false),true)
+ palm.material=canopy.clone()
+ palm.material.onBeforeCompile=canopy.onBeforeCompile
+ palm.material.side=T.DoubleSide
+ const meshes=[broad,fir,oak,spruce,palm,acacia]
+ const autumn=new T.Color(0xc78233)
  const obj=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0)
  const ash=new T.Color(0x392c27),smog=new T.Color(0x887444),sprout=new T.Color(0x75b553)
  const foliage=[0x235444,0x337042,0x597336,0xd78e33,0x9a492d,0x81973e]
@@ -90,7 +156,9 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
    const variety=tint<.67?floor(tint*4.4):tint<.85?3:tint<.96?4:5
    const k=floor(v*48)*96+Math.round(u*96)%96
    const cover=g.waterways?.cover?.[k]??54
-   const frost=min(1,(g.waterways?.snow?.[k]||0)/92)*max(0,min(1,(7-temp(k))/8))
+   const temperature=temp(k)
+   const frost=min(1,(g.waterways?.snow?.[k]||0)/92)*max(0,min(1,(7-temperature)/8))
+   const ochre=max(0,min(1,(13-temperature)/8))*(1-frost)
    const haze=(g.currents?.haze?.[k]||0)/100
    const total=Math.ceil(density*size/10*min(1.13,cover/65)*(1-.54*burn)*(1+.36*growth))
    for(let j=0;j<total&&trees<cap;j++){
@@ -102,8 +170,9 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
     if(z<1.0006||Math.abs(y-.5)>.32)continue
     const n=vec(x*tau,(y-.5)*PI)
     if(neighbors.some(c=>c.n.dot(n)>.99888))continue
-    const pine=variety===0||Math.abs(y-.5)>.24
-    const closest=pine?spruce:oak
+    const species=biomeTree(temperature,cover,z,y-.5,variety)
+    const pine=species==='spruce'
+    const closest=pine?spruce:species==='acacia'?acacia:species==='palm'?palm:oak
     const focus=lod===3&&center.dot(n)>(quality===0?.989:.969)&&closest.count<nearCap
     const m=focus?closest:pine?fir:broad
     if(focus)m.geometry.attributes.frost.setX(m.count,frost)
@@ -112,7 +181,8 @@ export function forest(T,scene,vec,radius,random,groves,g,small,software,valley=
     if(focus)obj.rotateY(j*2.39)
     obj.scale.set(sz,sz*(pine?1.96:1.26),sz);obj.updateMatrix()
     trees++
-    color.setHex(foliage[pine?0:variety])
+    color.setHex(species==='palm'?0x398644:species==='acacia'?0x899343:foliage[pine?0:variety])
+     .lerp(autumn,pine?0:ochre*.76)
      .lerp(sprout,growth*.65).lerp(smog,max(haze,1-cover/42)*.74).lerp(ash,burn)
      .multiplyScalar(shade)
     m.setColorAt(m.count,color);m.setMatrixAt(m.count++,obj.matrix)

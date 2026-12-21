@@ -1,3 +1,5 @@
+import {lineStress} from './stabilite.js'
+import {organize,validSociety,societyTick,powerBonus} from './society.js'
 import {cells,prepare,validWorld,archipelagoTick,edgeBit,climate} from './archipelago.js'
 import {init,check,infrastructure,oceanTick} from './horizon.js'
 export const zones=[
@@ -79,10 +81,7 @@ export function weather(g){
  return {...front,hurricane,surge,swell,fog:front.front===3||zone(g)===3||g.turn%7===4,night:g.turn%6>=4}
 }
 export function stress(g,e){
- const a=pier(g,e.a),b=pier(g,e.b),w=weather(g)
- const mismatch=Math.abs(load(a)-load(b))
- const shock=Math.min(1,(w.swell/6)**2*(.18+.4*Math.abs(load(a)/capacity(g,a)-load(b)/capacity(g,b))+.06*(a.damage+b.damage))+(w.surge?.34:0))
- return Math.max(0,Math.round((shock*.4+1.25*Math.max(0,span(a,b)-1)+w.swell+(w.surge?2:0)+mismatch*.36+(a.damage+b.damage)*.2)*10)/10)
+ return lineStress(g,e,weather(g))
 }
 export const strength=(g,e)=>8+(e.welded?5:0)+Number(g.tech.includes('rope'))*2+(pier(g,e.a).reinforced?1:0)+(pier(g,e.b).reinforced?1:0)
 export const span=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -253,6 +252,7 @@ export function advance(g){
   while(g.jobs.reduce((a,b)=>a+b)>sailors(g))g.jobs[g.jobs.findLastIndex(n=>n>0)]--
  }
  for(const p of connected(g))p.damage=Math.max(0,p.damage-g.jobs[1])
+ societyTick(g,notes)
  const arrive=g.miles%12+path.step>=12
  g.miles+=path.step;g.lane=path.lane;g.steer=0;g.turn++
  if(arrive)enter(g,destination(g),notes)
@@ -272,7 +272,7 @@ export function valid(g){
  if(pier(g,1)?.type!=='beacon'||new Set(g.docks.map(p=>p.id)).size!==g.docks.length||new Set(g.docks.map(p=>p.x+','+p.z)).size!==g.docks.length)return false
  if(g.people>3000||g.sea!==undefined&&!validVoyage(g,int))return false
  if(g.openWater!==undefined&&typeof g.openWater!=='boolean')return false
- if(!validWorld(g,int))return false
+ if(!validSociety(g,int)||!validWorld(g,int))return false
  if(g.ocean!==undefined&&!check(g.ocean,int))return false
  if(g.docks.some(p=>![0,1,2].includes(p.shape??0)||![0,1,2].includes(p.level??0)||!int(p.flood??0)||(p.flood||0)>4))return false
  if(!Array.isArray(g.links)||g.links.length>486)return false
@@ -350,6 +350,7 @@ export function upgrade(g,seed){
  census(g)
  init(g)
  prepare(g)
+ organize(g)
  return g
 }
 function census(g){
@@ -359,6 +360,7 @@ function census(g){
 export function berths(g){
  const rooms=[]
  for(const p of connected(g)){
+  if(g.society?.shelters.includes(p.id))continue
   const n=(p.type==='beacon'||p.type==='tower'?24:p.type==='home'?12:0)+(['home','tower'].includes(p.type)?6*(p.level||0):0)
   for(let i=0;i<n;i++)rooms.push(p)
  }
@@ -390,7 +392,7 @@ function quarters(g,missing,notes){
 export function network(g){
  const s=g.sea,list=connected(g).filter(p=>!p.fire&&!p.flood&&p.damage<8)
  const count=k=>list.filter(p=>p.type===k).length
- const generation=2+list.reduce((v,p)=>v+(p.type==='power'?p.level||0:0),0)+count('power')*Math.min(6,2+weather(g).swell)
+ const generation=2+powerBonus(g)+list.reduce((v,p)=>v+(p.type==='power'?p.level||0:0),0)+count('power')*Math.min(6,2+weather(g).swell)
  let energy=generation,water=s.water,fuel=s.fuel,wood=total(g,0),food=0
  const demand=2*(count('water')+count('fuel')+count('farm'))
  for(const kind of ['water','farm','fuel'])for(const p of list){
@@ -401,7 +403,9 @@ export function network(g){
   else continue
   energy-=2
  }
- return {generation,energy,demand,water,fuel,food,wood}
+ const fabrication=!!(g.society?.industry&&g.society.parts<40&&energy>=2&&count('foundry')&&(free(g)||total(g,1)>=1))
+ if(fabrication)energy-=2
+ return {generation,energy,demand:demand+(g.society?.industry?2:0),water,fuel,food,wood,fabrication}
 }
 function without(g,p){
  return {...g,docks:g.docks.filter(q=>q!==p),links:g.links.filter(e=>e.a!==p.id&&e.b!==p.id)}
@@ -527,6 +531,7 @@ function voyageTick(g,w,notes){
  const s=g.sea,n=network(g)
  if(!g.world.anchored&&!g.world.skirmish&&canSteer(g)&&(g.speed!==2||g.steer)&&!free(g)&&s.fuel>(s.target===null?0:2))n.fuel--
  take(g,0,total(g,0)-n.wood);s.fuel=n.fuel;s.water=n.water
+ if(n.fabrication&&pay(g,0,1)){g.society.parts++;notes.push('Atelier +1 pièce')}
  if(n.food)notes.push('Serres +'+deliver(g,2,n.food))
  if(s.mission&&!--s.mission.left){recall(g);notes.push('Expédition de retour')}
  if(w.hurricane){

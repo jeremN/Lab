@@ -1,6 +1,31 @@
-# Émergence 14.0 · Promenades
+# Émergence 15.0 · Métropoles
 
 [Explorer le globe](monde.html?continent&reprise&orbite) · [Retrouver le Val](monde.html?continent&reprise)
+
+## Reconnaître les quartiers
+
+Sur le globe, choisis une cité puis ouvre **Détails → Territoires**. Le rapport nomme la tradition du quartier ancien. **Détails → Réseaux → Rue** permet de voir les façades, les commerces et le passage des piétons au niveau de la chaussée.
+
+| Civilisation | Signature du centre historique |
+| --- | --- |
+| Borée | Toitures en ardoise, lucarnes et cheminées |
+| Ambre | Patios, bassins et tours à vent |
+| Sélène | Verrières nervurées et jardins d’hiver |
+| Nérée | Docks, halls éclairés par le toit et ateliers |
+| Jade | Pavillons, toitures incurvées et jardins |
+| Alizé | Galeries abritées et terrasses en toiture |
+
+Les 48 nouveaux îlots Blender s’ajoutent aux 212 précédents. Dans une même cité, les quartiers récents dépendent aussi du littoral, de l’aridité, du relief et de l’activité commerciale. La largeur et la profondeur des îlots s’ajustent aux rues courbes. Les grands axes reçoivent des passages piétons et des feux de signalisation décoratifs. Des bancs, bornes et terrasses complètent les abords des commerces.
+
+La pluie, la proximité marine et l’ancienneté de la simulation modulent la patine du mobilier et des cinq modèles détaillés du Lab. La qualité choisie règle le budget de chargement des modèles. Les biomes chauds disposent de palmiers et d’acacias en 3D. Les dunes et les récifs sont rendus par les matériaux du terrain et de la mer.
+
+## Suivre les pièces de maintenance
+
+Les ateliers transforment le surplus d’acier en pièces. Les convois relient un dépôt excédentaire à une cité en manque. Chaque chargement est déduit à l’expédition et crédité à l’arrivée, une à six saisons plus tard. Le rapport territorial affiche les stocks et les arrivées prévues. Des ruptures répétées peuvent entraîner une crise, des départs ou des investissements locaux. Les autres marchandises circulent toujours en une saison. La circulation et les piétons représentent les flux agrégés.
+
+## Observer le globe
+
+Le halo du crépuscule suit le point de tangence entre le regard et le globe. En approchant du sol, les nuages deviennent plus transparents au premier plan tout en restant visibles à l’horizon.
 
 ## Voir la ville depuis la rue
 
@@ -18,7 +43,7 @@ Avec le clavier, sélectionne la carte pour utiliser les flèches et les touches
 
 ### Architecture et rendu
 
-Les 212 variantes des huit familles ont été reconstruites avec des niveaux de 3 à 4 m environ. Les volumes comportent des halls vitrés, des entrées en retrait, des linteaux, des trumeaux, des terrasses soutenues et des locaux techniques. Les maisons ont deux étages habitables et une toiture à deux pans. Les emprises historiques et les commerces suivent le plan urbain. Les variantes sont assemblées à la demande à partir de composants Blender, avec trois niveaux de détail.
+Les 212 variantes des huit familles initiales ont été reconstruites avec des niveaux de 3 à 4 m environ. Les volumes comportent des halls vitrés, des entrées en retrait, des linteaux, des trumeaux, des terrasses soutenues et des locaux techniques. Les maisons ont deux étages habitables et une toiture à deux pans. Les emprises historiques et les commerces suivent le plan urbain. Les variantes sont assemblées à la demande à partir de composants Blender, avec trois niveaux de détail.
 
 Les arbres des rues utilisent des branchages, des feuilles découpées et un mouvement de vent. Les textures du sol, les vitrages, les joints de pierre et les marquages réagissent à l’éclairage. Les ombres sont recentrées à l’échelle de la rue. Cinq installations peuvent charger des surfaces plus détaillées au format GLB et KTX2 dans le Lab. L’autonome conserve les géométries et matériaux embarqués et fonctionne sans téléchargement.
 
@@ -29,7 +54,7 @@ Pour valider la fermeture des composants et les jonctions de structure, lancer `
 - **⏩ → Chronologie des cités** retrace les cinq derniers siècles disponibles. Le même panneau permet d’avancer de 500 ou 1 000 ans et de conserver une copie locale supplémentaire.
 - **Détails → Réseaux → Rue** embarque la caméra sur un circuit routier de la ville choisie. Le bouton du haut suspend le voyage. **Sortir** rétablit le cadrage précédent. En cas de préférence pour la réduction des mouvements, appuie sur la lecture pour démarrer. Les véhicules suivent les virages du même réseau.
 - Depuis le globe, la molette ou le pincement rapproche la vue jusqu’à ×168. Sur les grands axes, le profil du terrain détermine les tabliers sur piles et les entrées de tunnel. Les tronçons enterrés passent sous le maillage, sans intérieur visitable.
-- **Cinéma → Atelier** propose 243 entrées dont 212 variantes paramétriques regroupées en huit familles. Les flèches permettent de passer à la variante suivante ou précédente. Les familles combinent des étages vitrés, des coursives, des terrasses plantées, des coupoles et des équipements de toiture. Les immeubles les plus détaillés apparaissent dans les cités modernisées et prospères.
+- **Cinéma → Atelier** propose 291 entrées dont 260 variantes paramétriques regroupées en quatorze familles. Les flèches permettent de passer à la variante suivante ou précédente. Les familles combinent des étages vitrés, des coursives, des terrasses plantées, des coupoles et des équipements de toiture. Les immeubles les plus détaillés apparaissent dans les cités modernisées et prospères.
 - **Détails → Qualité** permet de choisir le profil graphique et d’afficher les performances. En mode automatique, les terrains, arbres et bâtiments adaptent leur détail à la distance et au matériel. Les variantes partagent les mêmes composants Blender et le moteur assemble uniquement les immeubles proches.
 - Les averses locales, la neige, la banquise et les arbres dépendent du climat. Le niveau marin déplace la ligne de côte sans déplacer les ports existants. La nuit, les façades alternent des pièces éclairées de teintes chaudes et froides. Un halo atténue les points lumineux dans les vues aériennes rapprochées.
 
@@ -273,3 +298,13 @@ Après la première saison, choisis une cité puis ouvre **Détails → Territoi
 L’orientation initiale dépend du relief, de la direction des liaisons et du littoral. La cité étend sa trame courbe par parcelles adjacentes, conserve les trois îlots historiques et adapte ses périphéries à la population et aux logements disponibles. Les chantiers d’extension, de démolition, de rénovation et de reconversion commerciale se succèdent. La prospérité varie entre les parcelles. Les commerces alimentent les finances locales en fonction de l’accessibilité.
 
 Les volumes de circulation sont calculés par cité et par saison. Les véhicules visibles suivent des circuits représentatifs du trafic, avec ralentissement et arrêts. Le métro est comptabilisé sans modélisation souterraine.
+
+## Émergence 15.0 · De l’atelier au quai
+
+Ouvre **Détails → Territoires** après une saison. Chaque ville possède un stock de pièces de maintenance. Un atelier transforme une unité d’acier en trois pièces. La demande d’entretien, les stocks disponibles et les relations diplomatiques déterminent les commandes. Une commande quitte le stock du vendeur au départ et rejoint le dépôt de destination à réception, même si la ville a été abandonnée entre-temps. Le paiement intervient à la livraison.
+
+Les trajets terrestres prennent une à six saisons selon la distance, le niveau de la voie et la congestion. Dans la couche **Industrie**, les marqueurs turquoise représentent les pièces en transit. La date d’arrivée apparaît dans le rapport local. Dans **Réseaux**, les lignes marquées **Fret** permettent de suivre les trains concernés. Les rames, camions et piétons illustrent la circulation sur place. L’animation se répète pendant une pause. Seule l’avance des saisons transfère les stocks. Les échanges courants de nourriture, pétrole, acier et minerai gardent leur règlement dans la saison.
+
+Trois entretiens manqués peuvent déclencher une crise. Une ville finance alors un atelier si elle en a les moyens. Sinon, des habitants peuvent chercher du travail dans une ville reliée disposant de pièces, de vivres et de logements. Les ateliers excédentaires peuvent financer une gare de fret sur un axe routier très fréquenté. Les aménagements, départs, crises et convois en cours sont conservés dans la sauvegarde.
+
+Les tests de bilan, de livraison différée, de migration et de reprise sont dans `tests/supply.test.mjs`. Le parcours tactile et bureau passe par `tests/territoires.py`.

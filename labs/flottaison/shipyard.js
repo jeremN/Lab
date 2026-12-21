@@ -2,13 +2,14 @@ import {assets,palette,paintStart} from './assets.js'
 
 // Paint uses a material shared by all clones with the same livery. Neither
 // the base vertices nor the windows of other instances are recoloured.
-const families=new WeakMap(), fittings=new WeakMap()
+const families=new WeakMap(), fittings=new WeakMap(), sections=new WeakMap(), styles=new WeakMap(), schemes=new WeakMap()
 function workshop(T){
  const variants=new Map()
- function materialFor(hex){
-  if(variants.has(hex))return variants.get(hex)
+ function materialFor(hex,style=0){
+  const key=style*0x1000001+(hex??-1)
+  if(variants.has(key))return variants.get(key)
   // Six in-game paints, original colours, plus room for custom schemes.
-  if(variants.size===16){
+  if(variants.size===32){
    const oldest=variants.keys().next().value
    variants.get(oldest).dispose()
    variants.delete(oldest)
@@ -17,6 +18,7 @@ function workshop(T){
   const coat=hex===null?new T.Color(-1,-1,-1):new T.Color(hex)
   material.onBeforeCompile=shader=>{
    shader.uniforms.coat={value:coat}
+   shader.uniforms.design={value:style}
    shader.vertexShader='attribute float role; uniform vec3 coat; varying float lit; varying float steel; varying vec3 panelPosition; varying vec3 panelNormal; varying float enamel;\n'+shader.vertexShader.replace('#include <color_vertex>',`
     #include <color_vertex>
     panelPosition=position;
@@ -27,6 +29,7 @@ function workshop(T){
     if(role>=${paintStart}.0 && coat.r>=0.)vColor.rgb=coat;
    `)
    shader.fragmentShader=`
+    uniform float design;
     varying float lit,steel,enamel;
     varying vec3 panelPosition,panelNormal;
     float grit(vec2 p){
@@ -50,7 +53,16 @@ function workshop(T){
      float decay=grit(cell)*.08+.31*seam;
      float rust=smoothstep(.72,.96,decay+.58*spot+.33*grit(floor(uv*8.)));
      diffuseColor.rgb*=1.-mask*(.112*grit(cell)+nearDetail*decay);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.076,.027),rust*nearDetail*mask*.73);
+     if(design>1.5){
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.041,.125,.178),steel*.72);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.85,.86),enamel*.72);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.87,.96),lit*.75);
+     }else{
+      float streak=grit(floor(uv*vec2(69.,4.)));
+      float runoff=smoothstep(.71,.96,streak)*nearDetail;
+      float weathering=(.73*rust+.13*runoff)*nearDetail+design*(.19+.23*grit(cell));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.076,.027),clamp(weathering,0.,.94)*mask);
+     }
     `)
     .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
@@ -65,7 +77,8 @@ function workshop(T){
      totalEmissiveRadiance+=lit*diffuseColor.rgb;
     `)
   }
-  variants.set(hex,material)
+  variants.set(key,material)
+  schemes.set(material,{hex,style})
   families.set(material,materialFor)
   return material
  }
@@ -76,7 +89,7 @@ export function paintBuilding(object,hex){
  const color=Number.isInteger(hex)&&hex>=0&&hex<=0xffffff?hex:null
  object.traverse(part=>{
   const get=part.isMesh&&families.get(part.material)
-  if(get)part.material=get(color)
+  if(get)part.material=get(color,schemes.get(part.material).style)
  })
  return object
 }
@@ -108,7 +121,7 @@ export function geometryFromCatalog(T,points,faces,colors){
 export function buildings(T){
  const colors=palette.map(code=>new T.Color(code))
  const material=workshop(T)
- const result={}
+ const result={},kits=[]
  for(const [id,parts] of Object.entries(assets)){
   const group=result[id]=new T.Group()
   group.name=id
@@ -125,6 +138,19 @@ export function buildings(T){
  }
  // The add-on templates stay outside the public model list.
  for(const id of Object.keys(result)){
+  if(id.startsWith('~')){
+   kits[Number(id[1])]=result[id].children[0]
+   delete result[id]
+   continue
+  }
+  if(id.startsWith('@')){
+   for(const name of id.slice(1).split('_')){
+    sections.set(result[name].children[0].geometry,result[id].children[0])
+    styles.set(result[name].children[0].geometry,kits)
+   }
+   delete result[id]
+   continue
+  }
   if(!id.startsWith('$'))continue
   const extension=result[id].children[0]
   extension.name=id
@@ -156,10 +182,54 @@ export function upgradeBuilding(T,building,level=0){
  return building
 }
 
+// Changes both the plating and the silhouette. Side kits are fitted to the
+// existing deck and never replace the mechanics or pending stream handles.
+export function setStyle(T,building,id=0){
+ const shell=building.children[0], kits=styles.get(shell?.geometry)
+ if(!kits)return building
+ const style=id===1||id===2?id:0
+ const old=shell.getObjectByName('style')
+ if(old?.geometry!==kits[style]?.geometry){
+  if(old)shell.remove(old)
+  if(style){
+   const kit=new T.Mesh(kits[style].geometry,shell.material)
+   kit.name='style'
+   kit.castShadow=kit.receiveShadow=true
+   shell.add(kit)
+  }
+ }
+ building.traverse(part=>{
+  const get=part.isMesh&&families.get(part.material)
+  if(get)part.material=get(schemes.get(part.material).hex,style)
+ })
+ return building
+}
+
+// Hide the intact outer assembly in section view, retaining its transforms,
+// stream handles and upgrades. Interiors share immutable geometry by trade.
+export function cutBuilding(T,building,enabled=true){
+ const shell=building.children[0]
+ const layout=sections.get(shell?.geometry)
+ if(!layout)return building
+ let inside=building.getObjectByName('section')
+ if(!inside&&enabled){
+  inside=layout.clone()
+  inside.name='section'
+  building.add(inside)
+ }
+ if(inside){
+  inside.visible=!!enabled
+  inside.traverse(part=>{if(part.isMesh)part.material=shell.material})
+ }
+ shell.visible=!enabled
+ return building
+}
+
 // The clone owns all transforms; the shared mesh buffers are immutable.
 // Only child pivots change, leaving the pontoon's pitch and roll untouched.
 export function animateBuilding(object,time){
- const root=object.children[0]
+ const shell=object.children[0]
+ const root=shell?.visible?shell:object.getObjectByName('section')
  if(!root?.children.length)return
  for(const part of root.children)switch(part.name){
   case 'boom':{
@@ -167,6 +237,8 @@ export function animateBuilding(object,time){
    const drop=.67+.41*Math.cos(time*1.02)
    part.children[0].scale.y=drop
    part.children[1].position.y=-drop
+   part.children[1].rotation.y=.19*Math.sin(time*.94)
+   part.children[2].rotation.z=drop*6.38
    break
   }
   case 'finPort':part.rotation.z=.35*Math.sin(time*4);break
@@ -181,6 +253,8 @@ export function animateBuilding(object,time){
    part.scale.setScalar(Math.min(1,phase*9,(1-phase)*9))
    break
   }
+  case 'dynamo':part.rotation.z=time*2.71;break
+  case 'sweep':part.rotation.y=.96*Math.sin(time*.67);break
   case 'flywheel':part.rotation.z=time*3.94;break
   case 'turret':
    part.rotation.y=Math.sin(time*.49)*1.13-.67

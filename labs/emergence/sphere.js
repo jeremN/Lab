@@ -99,12 +99,34 @@ const ground=common+`
   vec3 land=mix(vec3(.66,.49,.28),vec3(.45,.55,.31),smoothstep(.10,.39,wet));
   land=mix(land,vec3(.08,.32,.21),smoothstep(.37,.65,wet));
   land=mix(land,vec3(.105,.26,.17),atlas.g*smoothstep(.06,.68,water.w));
+  // Persistent canopy tempers a single dry season. Along the coast the
+  // same valley and flood masks that feed the river decide where reeds grow.
+  float warmth=smoothstep(12.,28.,temp);
+  float moisture=clamp(water.w*.68+wet*.32,.0,1.);
+  float arid=warmth*(1.-smoothstep(.15,.43,moisture));
+  float tundra=(1.-smoothstep(.0,12.,temp))*(1.-rock);
+  float savanna=warmth*(1.-smoothstep(.36,.63,moisture));
+  float marsh=smoothstep(.35,.76,moisture+water.g*.55+atlas.r*.51);
+  marsh*=1.-smoothstep(.03,.16,h+detail*.07);
+  land=mix(land,vec3(.45,.39,.29)+vec3(.16,.18,.05)*ridges,tundra*.77);
   land=mix(land,vec3(.71,.48,.28),exposed*.81);
+  land=mix(land,vec3(.73,.58,.24),savanna*.6);
+  if(arid>.01){
+   float driftSand=volume(radial*36.);
+   float dunePhase=dot(radial,vec3(139.,181.,-251.))+9.*driftSand+1.6*volume(radial*108.)+ridges;
+   dunePhase+=2.4*sin(dot(radial,vec3(107.,-37.,83.)));
+   float slip=sin(dunePhase+.61*sin(dunePhase)+.55*detail);
+   float ripples=sin(dunePhase*9.+grain*3.)*nearby;
+   vec3 dunes=mix(vec3(.74,.37,.15),vec3(.99,.81,.52),.53+.31*slip+.095*ripples);
+   land=mix(land,dunes,arid*(.44+.53*driftSand));
+  }
   land=mix(land,vec3(.26,.55,.21),air.a*water.w*(.57+.31*grain));
   land=mix(land,vec3(.39,.405,.42)*(1.2-ridges*.85),rock);
   land=mix(land,vec3(.76,.83,.88),rock*spine*smoothstep(.51,.89,h));
   land*=1.+rock*(spine*.31-.12);
+  sand=mix(sand,vec3(.93,.88,.71),warmth);
   land=mix(sand,land,smoothstep(.0,.055,h));
+  land=mix(land,mix(vec3(.12,.29,.19),vec3(.53,.57,.23),grain),marsh*.75);
   float terrace=sin(h*192.+detail*4.+radial.y*32.);
   vec3 cliff=mix(vec3(.31,.28,.26),vec3(.77,.68,.52),.45+.16*terrace+.39*grain);
   land=mix(land,cliff,scarp*(1.-smoothstep(.54,.89,h)));
@@ -120,7 +142,12 @@ const ground=common+`
   land*=1.-.24*dryBank;
   vec3 sea=mix(vec3(.015,.095,.21),vec3(.025,.34,.52),smoothstep(-.85,-.10,h));
   sea=mix(sea,vec3(.11,.77,.78),smoothstep(-.16,.0,h));
-  float silt=atlas.r*(1.-smoothstep(.0,.09,abs(h)));
+  float shelf=smoothstep(-.32,-.03,h);
+  float coral=smoothstep(.46,.79,air.g)*shelf*(1.-smoothstep(-.035,.0,h));
+  float reef=smoothstep(.53,.72,ridges+detail*.6+.22*grain)*coral;
+  sea=mix(sea,vec3(.07,.59,.56),reef);
+  sea=mix(sea,vec3(.075,.29,.37),shelf*(1.-smoothstep(.07,.51,air.g))*.66);
+  float silt=clamp(atlas.r+marsh*.44*water.z,.0,1.)*(1.-smoothstep(.0,.09,abs(h)));
   sea=mix(sea,vec3(.39,.54,.39),silt*.82);
   float foam=1.-smoothstep(.0,.006,abs(h+.009));
   sea+=foam*(.12+.14*grain);
@@ -190,7 +217,19 @@ const ground=common+`
    color=mix(color,vec3(.025,.56,.82),max(water.z,water.y)*.87);
    color=mix(color,vec3(.91,.97,1.),water.x*.75);
   }
-  if(layer==0.)color*=1.-.38*cloudShadow(pos)*daylight;
+  if(layer==0.){
+   float moonlit=max(0.,dot(n,moonDirection(lightDir)))*(1.-daylight);
+   color+=vec3(.039,.071,.117)*moonlit*(.69+.38*grain);
+   float lowSun=exp(-9.*abs(dot(radial,lightDir)-.067));
+   vec3 amber=vec3(1.34,.88,.69);
+   color*=mix(vec3(1.),amber,lowSun*.67);
+   float cloudCover=cloudShadow(pos);
+   color*=1.-.38*cloudCover*daylight;
+   if(h>0.){
+    float fog=smoothstep(.56,.88,wet)*(1.-smoothstep(.09,.43,h));
+    color=mix(color,vec3(.64,.74,.81)*daylight,fog*(.07+.15*lowSun+.09*cloudCover));
+   }
+  }
   if(layer==0.&&zoom<6.)color*=1.-stormField(radial)*.28;
   if(shadows>.5)color*=1.-.56*occlusion();
   // Building lights remain legible at orbital distance on the night side.
@@ -216,7 +255,9 @@ const ground=common+`
   float polar=smoothstep(.73,.93,abs(radial.y))*(1.-daylight);
   float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*.08));
   color+=vec3(.07,.69,.52)*polar*pow(max(0.,bands),3.)*.52;
-  gl_FragColor=vec4(color+vec3(.18,.48,.89)*rim*(daylight+.22),1.);
+  float sunsetBand=exp(-8.*abs(dot(radial,lightDir)+.028));
+  vec3 fringe=mix(vec3(.18,.48,.89),vec3(1.,.51,.27),sunsetBand);
+  gl_FragColor=vec4(color+fringe*rim*(daylight+.22+sunsetBand*.32),1.);
   if(cinema>.5)gl_FragColor.rgb=pow(max(vec3(.0),gl_FragColor.rgb),vec3(2.2));
  }`
 export function sphere(canvas,h,g,temp,seed,invalidate){
@@ -282,14 +323,22 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   fragmentShader:common+`void main(){
    float a=abs(dot(eye,normalize(pos)));
    vec3 n=normalize(pos);
-   float twilight=exp(-6.*abs(dot(n,lightDir)));
+   // Evaluate sunlight at the tangent point of the view ray, not on
+   // the back of the atmosphere. This aligns twilight with the terrain.
+   vec3 tangent=n-eye*dot(n,eye);
+   float altitude=dot(tangent,lightDir)/max(.001,length(tangent));
+   float twilight=exp(-7.*abs(altitude+.028));
    float mu=dot(eye,lightDir);
    float rayleigh=.75*(1.+mu*mu);
    float mie=.36/pow(max(.08,1.64-1.6*mu),1.5);
    vec3 halo=mix(vec3(.19,.50,1.)*rayleigh,vec3(1.,.44,.2),twilight);
-   gl_FragColor=vec4(halo+min(.28,mie*.04),.62*pow(smoothstep(.0,.41,a),3.));
+   float depth=smoothstep(.0,.41,a);
+   float inner=pow(depth,5.);
+   float litSide=smoothstep(-.26,.15,altitude);
+   halo=mix(halo,vec3(1.,.72,.44),inner*twilight*.72);
+   gl_FragColor=vec4(halo+min(.28,mie*.04),(.35+.37*litSide)*depth*depth+.18*inner*twilight);
   }`}))
- const towns=districts(T,scene,vec,radius,random,small,temp,g,invalidate)
+ const towns=districts(T,scene,vec,radius,random,small,temp,g,invalidate,quality)
  const network=structures(T,scene,g,vec,radius,small,random)
  const woods=forest(T,scene,vec,radius,random,forests,g,small,software,valley,temp)
  // Cache one local depth map while the close camera stays in its district.
@@ -355,7 +404,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  // The orbital shell intersects a low, wide-angle lens. Use a sky centred on
  // the observer instead, matching the fog colour at the visible horizon.
  const sky=mesh(new T.SphereGeometry(.064,32,18),new T.ShaderMaterial({
-  uniforms:{horizon:{value:mist.color},up:{value:new T.Vector3()},lightDir:uniforms.lightDir,noiseMap:uniforms.noiseMap,time:uniforms.time,fronts:uniforms.fronts},
+  uniforms:{horizon:{value:mist.color},up:{value:new T.Vector3()},lightDir:uniforms.lightDir,noiseMap:uniforms.noiseMap,time:uniforms.time,fronts:uniforms.fronts,climate:uniforms.climate,airMap:uniforms.airMap},
   side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,

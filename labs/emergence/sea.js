@@ -7,14 +7,27 @@ export const ocean=`
   float storm=stormField(radial);
   vec3 east=normalize(vec3(radial.z+.00001,0.,-radial.x));
   vec3 north=cross(radial,east);
-  vec2 oceanUV=radial.xz+radial.y*vec2(.51,-.71);
+  vec3 oceanBasis=normalize(vec3(.71,.02,.51));
+  vec2 oceanUV=vec2(dot(radial,oceanBasis),dot(radial,vec3(-.25,.84,.42)));
+  oceanUV+=vec2(radial.x*radial.y,radial.z*radial.y)*.36;
   vec2 swell=texture2D(noiseMap,oceanUV*.29+time*vec2(.0009,.0004)).rg-.5;
   float wave=dot(radial,vec3(186.,-251.,317.))+swell.x*4.+sin(dot(radial,vec3(89.,-44.,71.)))*1.61-time*1.35;
+  wave+=.87*sin(dot(radial,vec3(54.,-131.,73.))+time*.33);
   float chop=dot(radial,vec3(765.,431.,-615.))+swell.y*5.+sin(wave*.89)*2.+time*2.15;
   vec2 slope=vec2(cos(wave),sin(chop))*(.024+.021*local)+swell*.16;
   if(local>.0){
    vec2 ripple=texture2D(noiseMap,oceanUV*4.7+swell*.013-time*vec2(.003,.001)).rg-.5;
    slope+=ripple*.29*local;
+   // Expanding rings modulate the same normal used by the solar glitter.
+   if(wet>.44){
+    vec2 grid=oceanUV*1980.;
+    vec2 scatter=texture2D(noiseMap,(floor(grid)+.5)/256.).ba;
+    vec2 offset=fract(grid)-.5-(scatter-.5)*.49;
+    float t=fract(time*1.72+scatter.y);
+    float ring=length(offset)-.24*t;
+    float height=sin(ring*105.)*exp(-abs(ring)*44.)*(1.-t);
+    slope+=offset*height*local*smoothstep(.44,.9,wet);
+   }
   }
   vec3 surface=normalize(radial+(east*slope.x+north*slope.y)*(1.+storm));
   float fresnel=labFresnel(surface,sight);
@@ -37,6 +50,12 @@ export const ocean=`
   }
   float spray=storm*smoothstep(.77,1.,sin(wave)*.63+sin(chop)*.37);
   seaColor=mix(seaColor,vec3(.87,.97,1.)*(.25+.75*daylight),max(wash,spray)*local);
+  if(daylight<.64){
+   float lunar=max(0.,dot(ray,moonDirection(lightDir)));
+   float streak=.36*pow(lunar,36.)+.83*pow(lunar,183.);
+   seaColor+=vec3(.42,.64,.91)*streak*(1.-daylight)*(1.-.56*storm);
+   seaColor+=vec3(.023,.16,.17)*reef*(1.-daylight)*(.5+.5*sin(chop*.37));
+  }
   color=mix(color,seaColor,liquid);
  }
 `

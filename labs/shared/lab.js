@@ -5,6 +5,7 @@ const presets = {
  auto: ['Auto'],
  eco: ['Éco', 0, .8],
  mobile: ['Mobile', 1, 1.25],
+ balanced: ['Équilibré', 2, 1.5],
  high: ['Élevé', 2, 1.75],
  ultra: ['Ultra', 3, 2.25]
 }
@@ -33,13 +34,39 @@ export function hardwareProfile(renderer, options = {}) {
 export function adaptiveQuality(renderer, options = {}) {
  const hardware = hardwareProfile(renderer, options)
  let mode, level, maxLevel, ceiling, controls, pending = false
- let previous, elapsed = 0, count = 0, headroom = 0
+ let previous, elapsed = 0, count = 0, headroom = 0, trim = 0
+ const streams = new Set(), samples = new Float32Array(512)
+ let measured = {fps:0, mean:0, p95:0}
+ function trackStream(stream) {
+  streams.add(stream)
+  return () => streams.delete(stream)
+ }
+ function detailFactor() {
+  return mode === 'balanced' && level === 2 ? .9 : [.58, .78, 1, 1.24][level]
+ }
+ function stats() {
+  const {width,height} = renderer.domElement
+  const render = renderer.info?.render
+  const result = {...measured, width, height, mode, level, ratio:ratio(), target,
+   calls:render?.calls, triangles:render?.triangles, bytes:0, limit:0, pending:0, resident:0}
+  for (const stream of streams) {
+   result.bytes += stream.bytes
+   result.limit += stream.limit
+   result.pending += stream.pending
+   result.resident += stream.resident
+  }
+  return result
+ }
+ function ratio() {
+  return ceiling * [1, .82, .67, .55][maxLevel-level] * (1-trim*.06)
+ }
  function setMode(name, persist = true) {
   mode = Object.hasOwn(presets, name) ? name : 'auto'
   maxLevel = presets[mode][1] ?? hardware.maxLevel
   ceiling = mode === 'auto' ? hardware.ceiling : Math.min(
    presets[mode][2], mode === 'ultra' ? Math.max(1.25, globalThis.devicePixelRatio || 1) : globalThis.devicePixelRatio || 1)
   level = maxLevel
+  trim = 0
   reset()
   if (controls) controls.querySelector('select').value = mode
   if (persist) {
@@ -49,6 +76,17 @@ export function adaptiveQuality(renderer, options = {}) {
  }
  setMode(options.mode ?? preference(), false)
  let target = options.targetFPS ?? 24, overlay
+ function report(sampled) {
+  if (!overlay) return
+  const s = stats()
+  const mb = n => (n/1048576).toFixed(1)
+  const cadence = sampled ? Math.round(s.fps) + ' FPS' : (s.target ? 'Mesure…' : 'Sur demande')
+  const latency = sampled ? 'P95 ' + Math.round(s.p95) + ' ms' : presets[mode][0]
+  overlay.textContent = cadence + ' · ' + s.width + '×' + s.height +
+    ' · L' + level + (s.calls == null ? '' : ' · ' + s.calls + ' appels') +
+    '\n' + latency + (s.triangles == null ? '' : ' · ' + Math.round(s.triangles/1000) + 'k triangles') +
+    (s.limit ? '\nGLB ' + mb(s.bytes) + '/' + mb(s.limit) + ' Mio · ' + s.resident + ' prêts · ' + s.pending + ' en cours' : '')
+ }
  function toggle(enabled = !overlay) {
   if (!enabled) {
    overlay?.remove()
@@ -57,10 +95,10 @@ export function adaptiveQuality(renderer, options = {}) {
    const node = renderer.domElement
    overlay = document.createElement('span')
    overlay.setAttribute('aria-hidden', 'true')
-   overlay.style.cssText = 'position:fixed;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:#071821df;color:#dbfafa;border-radius:6px;padding:4px 8px;white-space:nowrap;font:11px monospace'
+   overlay.style.cssText = 'position:fixed;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:#071821df;color:#dbfafa;border-radius:6px;padding:4px 8px;max-width:95vw;box-sizing:border-box;text-align:center;white-space:pre-line;font:11px/1.35 monospace'
    const host = node.closest('dialog') || node.parentElement || document.body
    host.append(overlay)
-   overlay.textContent = 'Mesure en cours…'
+   report(measured.fps > 0)
   }
   if (controls) controls.querySelector('input').checked = !!overlay
   return !!overlay
@@ -96,12 +134,15 @@ export function adaptiveQuality(renderer, options = {}) {
   reset()
   if (!level) return false
   level--
+  trim = 0
   return true
  }
  function frame(now, fps = options.targetFPS ?? 24) {
   if (pending) {
    pending = false
    previous = now
+   target = fps
+   report(false)
    return true
   }
   const gap = now - previous
@@ -109,33 +150,44 @@ export function adaptiveQuality(renderer, options = {}) {
   if (fps !== target || !(gap > 0) || gap > 500 || globalThis.document?.hidden) {
    target = fps
    reset()
+   report(false)
    return false
   }
   elapsed += gap
-  count++
+  samples[count++ % samples.length] = gap
   if (elapsed < 1000) return false
   const actual = 1000 * count / elapsed
-  if (overlay) {
-   const {width, height} = renderer.domElement
-   const calls = renderer.info?.render?.calls
-   overlay.textContent = Math.round(actual) + ' FPS · ' + width + '×' + height +
-    ' · L' + level + (calls == null ? '' : ' · ' + calls + ' appels')
-  }
+  const times = samples.slice(0, Math.min(count,samples.length)).sort()
+  measured = {fps:actual,mean:elapsed/count,p95:times[Math.ceil(times.length*.95)-1]}
+  report(true)
   count = elapsed = 0
   if (!fps) return false
-  if (actual < fps * .75) return lower()
+  // A modest slowdown only reduces resolution. A severe one also drops LOD.
+  if (actual < fps * .75 && level) return lower()
+  if (actual < fps * .9) {
+   headroom = 0
+   if (trim === 3) return lower()
+   if (ratio()*.94 < .55) return false
+   trim++
+   return true
+  }
   headroom = actual >= fps * .94 ? headroom + 1 : 0
-  if (headroom < 6 || level >= maxLevel) return false
+  if (headroom < 6) return false
   headroom = 0
-  level++
+  if (trim) trim--
+  else if (level < maxLevel) level++
+  else return false
   return true
  }
  return {software:hardware.software, get mode() {return mode},
   get small() { return maxLevel <= 1 }, get maxLevel() {return maxLevel},
   get ceiling() { return ceiling }, get level() { return level },
-  get ratio() { return ceiling * [1, .82, .67, .55][maxLevel - level] },
+  get ratio() { return ratio() },
+  get distanceScale() { return detailFactor() },
+  get budgetScale() { return mode==='balanced' && level===2 ? .75 : [.35, .55, 1, 1.25][level] },
+  stats, trackStream,
   frame, lower, toggle, setMode, mount,
-  dispose() { toggle(false); controls?.remove(); controls = undefined }}
+  dispose() { toggle(false); streams.clear(); controls?.remove(); controls = undefined }}
 }
 
 export function weatherLight({night = 0, storm = 0, fog = 0} = {}) {

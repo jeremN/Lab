@@ -50,6 +50,7 @@ def part(name,pivot=(0,0,0),parent='root'):
     verts,faces,colors=[],[],[]
     joint,center,base=name,Vector(pivot),parent
 def finish():
+    if joint=='root':detail(next(reversed(asset)))
     name=next(reversed(asset))+'.'+joint
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata([Vector(v)-center for v in verts],[],faces)
@@ -216,6 +217,8 @@ def tank(x,y,z,r,h):
     for k in range(3):pipe(x,y,z+.108+(h-.24)*k/2,r*1.052,.033,'pine',14)
     pipe(x,y,z+h,r*.32,.065,'iron',10)
 
+extra=Path(__file__).with_name('naval.py')
+exec(compile(extra.read_text(),str(extra),'exec'))
 start('beacon')
 lathe(0,0,[(0,1.023),(.13,1.023),(.21,.89),(.49,.865),(.61,.742)],'slate',20)
 for j in range(16):
@@ -586,6 +589,18 @@ beam((1.242,-.222,2.1),(1.242,.222,2.1),.119,'slate',10)
 pipe(-.163,0,2.622,.076,.183,'red',8)
 wire((-.509,.157,1.96),(.769,.162,1.87),.177,.012)
 box(-.493,0,2.027,.426,.634,.044,'paint_mustard')
+for j in range(6):
+    x=.36+.14*j
+    beam((x,-.174,1.66+.059*j),(x,.174,1.66+.059*j),.027,'slate')
+for s in (-1,1):
+    y=.249*s
+    path([(-.588,y,1.936),(-.444,y,2.194),(-.159,y,2.715),(1.235,y,2.153)],.013,'rubber')
+    for i in range(5):box(-.65+.083*i,.307*s,1.653,.022,.038,.279,'copper')
+    beam((-.571,y,2.072),(-.466,y,2.199),.043,'iron')
+    pipe(-.512,y,2.069,.029,.155,'slate',6)
+beam((-.533,-.34,2.211),(-.533,.341,2.211),.036,'iron')
+box(-.033,-.348,1.504,.04,.254,.045,'iron')
+ladder(-.04,-.415,1.472,.549,4)
 
 finish()
 part('cable',(1.236,0,2.098),'boom')
@@ -595,6 +610,18 @@ part('hook',(1.236,0,1.098),'boom')
 box(1.236,0,1.008,.124,.297,.099,'iron')
 box(1.236,0,.779,.194,.276,.239,'verm')
 for sign in (-1,1):box(1.236,sign*.096,.777,.198,.04,.235,'pine')
+finish()
+
+part('winch',(-.533,0,2.211),'boom')
+beam((-.533,-.186,2.211),(-.533,.186,2.211),.117,'bronze',12)
+for side in (-1,1):
+    beam((-.533,side*.164,2.211),(-.533,side*.21,2.211),.149,'iron',12)
+    for i in range(6):
+        a=i*pi/3
+        beam((-.533,side*.217,2.211),(-.533+.132*cos(a),side*.217,2.211+.132*sin(a)),.019,'mustard')
+for j in range(5):
+    y=-.149+.06*j
+    beam((-.533,y,2.211),(-.533,y+.029,2.211),.122,'slate',12)
 finish()
 
 start('tug')
@@ -643,6 +670,8 @@ new=Path(__file__).with_name('offshore.py')
 exec(compile(new.read_text(),str(new),'exec'))
 new=Path(__file__).with_name('diesel.py')
 exec(compile(new.read_text(),str(new),'exec'))
+new=Path(__file__).with_name('sections.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
 write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset,crew=crew)
 for name,parts in asset.items():
@@ -651,6 +680,6 @@ for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view=area.spaces.active
         view.shading.color_type='MATERIAL'
-        view.region_3d.view_location=(5,13,1.67)
-        view.region_3d.view_distance=33
+        view.region_3d.view_location=(5,16,1.67)
+        view.region_3d.view_distance=38
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)

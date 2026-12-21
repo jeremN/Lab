@@ -1,3 +1,4 @@
+import {traditions} from './promenades.js'
 import {walker} from './walk.js'
 import {works as cityWorks,mobility} from './urbanism.js'
 import {streetTour} from './streets.js'
@@ -123,13 +124,14 @@ export function atlas(w,g,h,temp,save,step){
   $('mobility').hidden=!engine.spatial
   if(!engine.spatial)return
   const lines=Object.values(g.roads||{}).filter(l=>l.level===3&&l.kind!=='mer')
-  const score=l=>Number(c!=null&&[l.a,l.b].includes(c.k))*1e5+(l.last||0)
+  const loads=new Map((g.haul||[]).map(load=>[lineId(load.from,load.to),load.n]))
+  const score=l=>Number(c!=null&&[l.a,l.b].includes(c.k))*1e5+(loads.has(lineId(l.a,l.b))?1e4:0)+(l.last||0)
   lines.sort((a,b)=>score(b)-score(a))
   const ride=$('ride'),routes=$('railSelect')
   const labels=new Map(g.cities.map(q=>[q.k,q.name]))
   const previous=routes.dataset.city===String(chosen)?routes.value:''
   routes.dataset.city=String(chosen)
-  routes.replaceChildren(...lines.map(l=>new Option(labels.get(l.a)+' ↔ '+labels.get(l.b),lineId(l.a,l.b))))
+  routes.replaceChildren(...lines.map(l=>new Option(labels.get(l.a)+' ↔ '+labels.get(l.b)+(loads.has(lineId(l.a,l.b))?' · Fret':'') ,lineId(l.a,l.b))))
   if(previous&&lines.some(l=>String(lineId(l.a,l.b))===previous))routes.value=previous
   ride.disabled=routes.hidden=!lines.length
   ride.textContent=lines.length?'Suivre un train':'Rail à construire'
@@ -297,6 +299,19 @@ export function atlas(w,g,h,temp,save,step){
    ][u.policy]
    $('commute').textContent=u.mode+' · '+u.riders+' trajets collectifs · '+u.congestion+' % de congestion'
    $('trafficLoad').value=u.congestion
+   const stock=c.storehouse
+   $('repairFlow').textContent=stock?[
+    (stock.crisis?'Crise de maintenance depuis G'+stock.since:stock.workshop?'Atelier de pièces':'Dépôt de pièces')+' · '+stock.parts+' en stock',
+    'Production +'+stock.made+' · Consommation −'+stock.consumed,
+    'Cumul · '+stock.sent+' expédiées · '+stock.received+' reçues',
+    stock.crises?'Crises '+stock.crises+' · Départs '+stock.departures+' · Arrivées '+stock.arrivals:'',
+    stock.hubs?stock.hubs+' terminaux ferroviaires financés':'',
+    ...(g.haul||[]).filter(l=>l.to===c.k||l.from===c.k).slice(0,3).map(l=>{
+     const target=l.to===c.k?l.from:l.to
+     const city=g.cities.find(q=>q.k===target)
+     return l.n+' pièces '+(l.to===c.k?'depuis ':'vers ')+city?.name+' · arrivée G'+(w.turn+l.duration-l.elapsed)
+    })
+   ].filter(Boolean).join('\n'):''
   }
   investment.disabled=!c?.pop
   investment.value=String(r?.policy||0)
@@ -304,6 +319,7 @@ export function atlas(w,g,h,temp,save,step){
   $('cost').textContent=c?.pop?costs[investment.selectedIndex]:'Choisis une cité habitée.'
   $('localReport').textContent=c?.pop?[
    peoples[nation(c)]+' · '+(r?.metro?'Mégapole':c.name)+' · acier '+(c.depot?.steel||0),
+   'Quartier ancien · '+traditions[nation(c)],
    c.pop>=24?monuments[nation(c)]:'',
    r?.event?r.event+' G'+r.since+' · '+(r.fire?'feu actif':r.damage?r.damage+' quartiers touchés':r.works?'reconstruction':'rétabli'):'',
    (r?.machines||0)+' machines · '+(r?.sea||0)+' modules marins',
@@ -314,6 +330,7 @@ export function atlas(w,g,h,temp,save,step){
   ].filter(Boolean).join('\n'):'Choisis une cité ou visite un site.'
   $('globalReport').textContent=t?[
    'Monde · G'+w.turn+' · '+t.airports+' aéroports actifs',
+   (g.haul?.length||0)+' convois de pièces · '+g.cities.filter(c=>c.pop&&c.storehouse?.crisis).length+' crises',
    (t.riders||0)+' trajets collectifs · '+(t.queues||0)+' villes saturées',
    t.rigs+' machines · '+t.offshore+' modules en mer',
    t.flights.length+' vols et '+t.ships.length+' convois · '+t.aid+' sacs livrés',
@@ -397,7 +414,7 @@ export function atlas(w,g,h,temp,save,step){
   }).filter(Boolean).join('\n'):'Choisis une cité pour gérer son réseau.'
   const names=new Map(g.cities.map(q=>[q.k,q.name]))
   $('cargo').textContent=routes.filter(r=>!c||[r.a,r.b].includes(c.k)).slice(0,6).map(r=>
-   (names.get(r.a)||'Val')+' → '+(names.get(r.b)||'Val')+' · '+r.n+' '+(supplies[r.resource]||'sacs')+' · '+[...new Set(r.points.map(q=>modes[q.mode]))].join(' / ')
+   (names.get(r.a)||'Val')+' → '+(names.get(r.b)||'Val')+' · '+r.n+' '+(r.resource==='parts'?'pièces':supplies[r.resource]||'sacs')+' · '+[...new Set(r.points.map(q=>modes[q.mode]))].join(' / ')
   ).join('\n')||'Aucune livraison cette saison'
   $('follow').hidden=o.launched==null||reduced||!engine.spatial
   $('follow').onclick=()=>{launchAt=performance.now();focus(o.launched,2);details(false)}
@@ -458,6 +475,12 @@ export function atlas(w,g,h,temp,save,step){
   $('era').value=$('era').max
   migration=(g.displacements||[]).map(r=>shipment(r,h))
   routes=[...(g.routes||[]),...(g.freight||[])].map(r=>shipment(r,h,link(g,r[0],r[1])))
+  for(const load of g.haul||[]){
+   const {from,to,n}=load
+   const route=shipment([from,to,n,'parts'],h,link(g,from,to))
+   route.load=load
+   routes.unshift(route)
+  }
   for(const [key,mode] of [['ships','mer'],['flights','air']]){
    for(const row of g.logistics?.[key]||[])routes.push(shipment([...row,'vivres-'+mode],h))
   }

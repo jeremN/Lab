@@ -30,8 +30,9 @@ export function shipment([a,b,n,resource],h,road){
 export function traffic(ctx,routes,project,time,zoom){
  ctx.save()
  ctx.lineJoin='round';ctx.lineWidth=1.5
- for(const {a,b,points} of routes){
-  const u=(time*.093+(a*13+b)%29/29)%1*32
+ for(const {a,b,points,load} of routes){
+  const phase=(time*.093+(a*13+b)%29/29)%1
+  const u=32*(load?(load.elapsed+phase)/load.duration:phase)
   const i=floor(u),t=u-i
   let prev=null
   for(let j=0;j<=32;j++){
@@ -46,7 +47,7 @@ export function traffic(ctx,routes,project,time,zoom){
      const scale=Math.min(1.45,.62+zoom*.105)
      ctx.scale(scale,scale);ctx.setLineDash([])
      ctx.strokeStyle='#102438';ctx.lineWidth=1.4
-     ctx.fillStyle=q.mode===2?'#bceaff':q.mode===3?'white':'#ffd78b'
+     ctx.fillStyle=load?'#39edcc':q.mode===2?'#bceaff':q.mode===3?'white':'#ffd78b'
      if(q.mode<2){
       for(let k=0;k<(q.mode?3:1);k++){
        ctx.fillRect(-4-8*k,-2.5,7,5);ctx.strokeRect(-4-8*k,-2.5,7,5)

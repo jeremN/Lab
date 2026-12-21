@@ -34,7 +34,7 @@ export function journeys(g,connections){
   const work=choices[r.id%choices.length]||active.find(q=>q!==home)
   if(!work)continue
   const route=find(home.id,work.id)
-  if(route?.length)list.push({id:r.id,job,route})
+  if(route?.length)list.push({id:r.id,family:r.family,job,route})
   if(list.length===120)break
  }
  return list

@@ -197,3 +197,63 @@ test('Les rues soudées conservent les trajets à pied et partagent leurs géom�
   assert.ok(position.getY(i)<.09)
  }
 })
+
+test('Le lest, la forme et les voies d’eau modifient la masse, le tirant et le franc-bord',async()=>{
+ const {buoyancy}=await import('../labs/flottaison/stabilite.js')
+ const g=create(),p=g.docks[0],initial=buoyancy(g,p)
+ p.stock[1]+=3
+ const heavy=buoyancy(g,p)
+ assert.ok(Math.abs(heavy.mass-initial.mass-6)<1e-8)
+ assert.equal(heavy.reserve,initial.reserve-6)
+ assert.ok(heavy.freeboard<initial.freeboard)
+ assert.ok(buoyancy(g,{...p,shape:1}).draft<heavy.draft)
+ assert.ok(buoyancy(g,p,3).freeboard<0)
+ const rotated=buoyancy(g,{...p,orientation:1})
+ assert.ok(Math.abs(rotated.roll+heavy.pitch)<1e-8)
+})
+
+test('Le centre de charge est indépendant des coordonnées et exclut les îlots partis',async()=>{
+ const {stability}=await import('../labs/flottaison/stabilite.js')
+ const g=create()
+ g.docks[2].stock=[15,0,0]
+ const before=stability(g)
+ assert.ok(before.roll<0)
+ for(const p of g.docks){p.x+=4;p.z-=2}
+ const after=stability(g)
+ assert.ok(Math.abs(before.roll-after.roll)<1e-8&&Math.abs(before.pitch-after.pitch)<1e-8)
+ g.links[1].broken=true
+ assert.ok(stability(g).mass<before.mass)
+})
+
+test('La prévision de rupture tient compte de l’incidence, du gel et de la surcharge',async()=>{
+ const {lineStress}=await import('../labs/flottaison/stabilite.js')
+ const g=create(),e=g.links[0],w={swell:5,wind:0,surge:true}
+ const peak=lineStress(g,e,w)
+ assert.ok(lineStress(g,e,{...w,ice:1})<peak)
+ assert.ok(lineStress(g,e,{...w,wind:Math.PI/2})<peak)
+ g.docks[1].stock=[0,12,0]
+ assert.ok(lineStress(g,e,w)>peak)
+})
+
+test('Le sillage suit le virage puis disparaît quand le navire est à quai',()=>{
+ const {frame,u}=setup()
+ const boat=new T.Group()
+ for(let i=0;i<20;i++){
+  boat.position.set(3+Math.min(i,10)*.22,0,7+Math.max(i-10,0)*.22)
+  frame(i*.05,.05,false,[boat])
+ }
+ const {data,width}=u.field.value.image
+ const index=(x,z)=>4*(Math.floor(width*(x/u.span.value+.5))+width*Math.floor(width*(z/u.span.value+.5)))+1
+ assert.ok(data[index(3.88,7)]>0)
+ boat.userData.wake=0
+ frame(1,.05,false,[boat])
+ assert.ok(!data.some((v,i)=>i%4===1&&v>0))
+})
+
+test('La pluie tient compte du gel et du mode mouvements réduits',()=>{
+ const sea=ocean(T,true,true),u=sea.material.uniforms
+ sea.climate({ice:.25,rain:1},.05,false)
+ assert.equal(u.rain.value,.75)
+ sea.climate({ice:0,hurricane:true},.05,true)
+ assert.equal(u.rain.value,0)
+})

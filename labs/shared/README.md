@@ -1,4 +1,4 @@
-# Bibliothèque commune du Lab · 3.0
+# Bibliothèque commune du Lab · 4.0
 
 Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instance de Three.js ne sont nécessaires.
 
@@ -11,15 +11,20 @@ Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instanc
 
 `quality.mount(element)` ajoute le menu des profils et la case FPS. Le choix reste enregistré sur l’appareil quand le stockage est autorisé. Un paramètre d’URL permet de tester un profil au démarrage sans l’enregistrer. Les limites manuelles remplacent celles du mode automatique, avec adaptation active sous le plafond.
 
-| Profil | URL | Niveau maximal | Densité maximale |
-| --- | --- | --- | --- |
-| Auto | `?quality=auto` | 0 à 2 | Selon l’appareil |
-| Éco | `?quality=eco` | 0 | 0,8 |
-| Mobile | `?quality=mobile` | 1 | 1,25 |
-| Élevé | `?quality=high` | 2 | 1,75 |
-| Ultra | `?quality=ultra` | 3 | 2,25 |
+| Profil | URL | Niveau maximal | Densité maximale | Budget des pièces | Distances |
+| --- | --- | --- | --- | --- | --- |
+| Auto | `?quality=auto` | 0 à 2 | Selon l’appareil | Selon niveau | Selon niveau |
+| Éco | `?quality=eco` | 0 | 0,8 | × 0,35 | × 0,58 |
+| Mobile | `?quality=mobile` | 1 | 1,25 | × 0,55 | × 0,78 |
+| Équilibré | `?quality=balanced` | 2 | 1,5 | × 0,75 | × 0,90 |
+| Élevé | `?quality=high` | 2 | 1,75 | × 1 | × 1 |
+| Ultra | `?quality=ultra` | 3 | 2,25 | × 1,25 | × 1,24 |
 
-La densité dépend aussi de l’écran. Seul Ultra peut dépasser la densité native sur écran 1×, jusqu’à 1,25×. Sous 75 % de la cadence cible pendant une seconde, le niveau baisse. La remontée demande six fenêtres consécutives à 94 % ou plus. Les pauses de plus d’une demi-seconde sont exclues. Les paramètres fixés à la création de la scène, comme la taille des cartes d’ombres, prennent effet à la prochaine ouverture.
+La densité dépend aussi de l’écran. Seul Ultra peut dépasser la densité native sur écran 1×, jusqu’à 1,25×. Les paramètres fixés à la création de la scène, comme la taille des cartes d’ombres, prennent effet à la prochaine ouverture.
+
+Les mesures portent sur des fenêtres d’environ une seconde. Sous 90 % de la cadence cible, la résolution diminue par paliers de 6 %, jusqu’à trois fois avant de simplifier la géométrie. Sous 75 %, le niveau de détail baisse directement si possible. La remontée demande six fenêtres consécutives à 94 % ou plus. Les pauses de plus d’une demi-seconde sont exclues. Une cadence cible de zéro suspend l’adaptation durant une pause ou un affichage à la demande.
+
+Le compteur FPS affiche aussi le 95e centile du temps entre images (P95), les dimensions du tampon, le niveau de détail et le nombre d’appels et de triangles du dernier rendu Three.js. Pour les scènes à plusieurs passes, ces deux derniers chiffres décrivent la dernière passe enregistrée par le moteur. `quality.stats()` retourne les données numériques, dont `fps`, `mean` et `p95` en millisecondes pour les deux durées. Les flux enregistrés fournissent `bytes` et `limit` en octets, `resident` pour les modèles en mémoire et `pending` pour les chargements en cours.
 
 `instanceLOD` de `instances.js` crée un seul `InstancedMesh` par lot. Les géométries partagent le même pivot local, dans l’ordre croissant de détail. Les matrices et couleurs restent en place lors d’une bascule. Le dernier niveau disponible est réutilisé pour les profils supérieurs.
 
@@ -50,7 +55,8 @@ Le script écrit `ville-high.glb.gz` et `ville-low.glb.gz`. Décompresser avec g
 `stream.js` remplace à la demande la géométrie et le matériau d’un mesh ou d’un lot instancié, sans toucher à ses pivots et transformations. Les fichiers se trouvent dans `labs/shared/assets`. Les distances peuvent être calculées à partir de la taille du champ pour une caméra orthographique.
 
 ```js
-const stream = modelStream(THREE, {budgetMB: 8, invalidate: () => { dirty = true }})
+const stream = modelStream(THREE, {quality, budgetMB: 8, invalidate: () => { dirty = true }})
+stream.climate({age: .45, wet: .8, salt: .65})
 stream.update('engine.turbine', mesh, distance, {near: 8, far: 16, visible: true})
 // Lors du retrait de la pièce
 stream.release(mesh)
@@ -58,7 +64,7 @@ stream.release(mesh)
 stream.dispose()
 ```
 
-Sous le seuil proche, une seule requête est lancée par identifiant. Au-delà du seuil lointain, ou quand `visible` devient faux, le modèle de base reprend sa place. Les téléchargements inutiles sont annulés. Les pièces inutilisées les plus anciennes sont évincées en priorité. Une pièce active reste en mémoire. Si le budget ne suffit pas, la scène conserve sa version de base. `stream.bytes` estime les copies CPU et GPU des tableaux et textures résidents, niveaux de mipmap compris. Les tampons temporaires de décodage et la mémoire interne du pilote ne sont pas inclus. Les versions autonomes peuvent passer `enabled: false`. Le protocole `file:` utilise le catalogue de base par défaut.
+Sous le seuil proche, une seule requête est lancée par identifiant. Au-delà du seuil lointain, ou quand `visible` devient faux, le modèle de base reprend sa place. Les téléchargements inutiles sont annulés. Les pièces inutilisées les plus anciennes sont évincées en priorité. Lors d’un changement de profil, si la nouvelle limite ne suffit plus après éviction des pièces inactives, les pièces actives les plus éloignées repassent à leur modèle de base. Le niveau courant ajuste les seuils proche et lointain et multiplie le budget de référence en Mio selon le tableau ci-dessus. `stream.bytes` estime les copies CPU et GPU des tableaux et textures résidents, niveaux de mipmap compris. Les tampons temporaires de décodage et la mémoire interne du pilote ne sont pas inclus. Les versions autonomes peuvent passer `enabled: false`. Le protocole `file:` utilise le catalogue de base par défaut.
 
 Les GLB gzip contiennent les PNG standard pour les visionneuses glTF et deux textures KTX2 dans des vues binaires référencées par `texture.extras.labKTX2`. La variante prise en charge est RGBA8 avec supercompression ZLIB. Le navigateur décompresse l’albédo sRGB et la rugosité/métal linéaire avant envoi au GPU. La mémoire vidéo reste celle de textures RGBA8. `decodePart` se limite aux maillages rigides de ce générateur, avec une seule primitive par fichier. Le décalage d’origine local se trouve dans `mesh.extras.labOffsetY`.
 
@@ -78,6 +84,17 @@ blender -b ville.blend --python-exit-code 1 -P models/shared/audit_mesh.py -- /t
 ```
 
 L’audit sépare les îlots par connexions de sommets, élimine les paires éloignées par leurs boîtes englobantes puis recherche les intersections de triangles. La liste `contacts` signale les croisements possibles au-delà d’un millimètre. La liste `floating` signale les îlots sans chaîne de contact avec le point bas de l’assemblage parent. L’option `--scene` en fin de commande regroupe toute la scène et prend Z = 0 comme sol. Les pièces mécaniques, les ornements et les volumes entièrement emboîtés nécessitent une vérification manuelle. L’audit ne modifie aucun modèle.
+
+## Usure des matériaux
+
+Dans `light.js`, `weathered(THREE, {variant, age, wet, salt})` crée un matériau standard. Les variantes `steel`, `copper`, `wood`, `stone` et `paint` ont leurs propres teintes de surface, d’usure et de rugosité. Les intensités vont de 0 à 1. L’humidité assombrit les surfaces et réduit la rugosité. Le sel sec éclaircit les dépôts. L’âge détermine la perte d’éclat et de métal. Les modifications restent réversibles et ne nécessitent aucune recompilation.
+
+```js
+const wall = weathered(THREE, {variant: 'stone', age: .2})
+wearMaterial(wall, {wet: rain, salt: .15})
+```
+
+Pour les pièces GLB, `stream.climate` applique les trois valeurs aux pièces résidentes et aux futurs chargements. Les pièces utilisent les couleurs de leurs atlas et la variante associée à leur identifiant. Le comparateur vérifie aussi que la patine modifie chaque pièce, puis que le retour à l’état sec et neuf restitue la capture d’origine.
 
 ## Copies locales et calcul en arrière-plan
 

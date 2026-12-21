@@ -12,19 +12,22 @@ export function plan(c,random){
  const bend=(rand()-.5)*.49,phase=rand()*6.28,skew=(rand()-.5)*.44
  const spread=.78+rand()*.32
  function point(x,y){
-  const curve=.00185*warp*(sin(86*(x*along+y*across)+phase)-sin(phase))
-  return [x+curve*across+.0028*(sin(y*96+phase)-sin(phase))+y*skew,
-   (y-curve*along+.0031*(cos(114*x+phase)-cos(phase))+bend*x)*spread]
+  const curve=.00245*warp*(sin(86*(x*along+y*across)+phase)-sin(phase))
+  // The secondary winding runs along the contour. It vanishes at the
+  // civic square, keeping both stations and the centre anchored.
+  const winding=.00184*(sin(54*(x*cos(heading)+y*sin(heading))+phase)-sin(phase))
+  return [x+curve*across-winding*sin(heading)+.0028*(sin(y*96+phase)-sin(phase))+y*skew,
+   (y-curve*along+winding*cos(heading)+.0031*(cos(114*x+phase)-cos(phase))+bend*x)*spread]
  }
  const blocks=[],roads=[],seen=new Set()
  function street(x,y,dx,dy){
   const key=[Math.round(x*1e4),Math.round(y*1e4),dx>0].join()
   if(seen.has(key))return
   seen.add(key)
-  const n=3
+  const n=Math.abs(dx?y:x)<.005?5:3
   for(let j=0;j<n;j++){
    const [u,v]=point(x+dx*j/n,y+dy*j/n),[a,b]=point(x+dx*(j+1)/n,y+dy*(j+1)/n)
-   roads.push({x:(u+a)/2,y:(v+b)/2,length:Math.hypot(u-a,v-b),angle:Math.atan2(b-v,a-u),avenue:Math.abs(dx?y:x)<.005})
+   roads.push({part:j,x:(u+a)/2,y:(v+b)/2,length:Math.hypot(u-a,v-b),angle:Math.atan2(b-v,a-u),avenue:Math.abs(dx?y:x)<.005})
   }
  }
  for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){

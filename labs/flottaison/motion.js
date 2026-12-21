@@ -1,7 +1,8 @@
 import {edgeBit} from './archipelago.js'
 import {hullEdge} from './models.js'
 import {attitude,level} from './sea.js'
-import {capacity,load,connected,weather} from './drift.js'
+import {connected,weather} from './drift.js'
+import {stability,buoyancy} from './stabilite.js'
 import {weatherLight} from '../shared/lab.js'
 
 const step=4.65
@@ -118,13 +119,38 @@ function stamp(image,span,x,z,radius,channel,amount,hull=null){
   }
  }
 }
-function wake(image,span,boat){
+// Keep a short track per boat. The foam follows the path the stern actually
+// took, including turns. Discard history after jumps between strategic views.
+function wake(image,span,boat,tracks,t,still){
  const {x,z}=boat.position,heading=boat.rotation.y
- const dx=Math.cos(heading),dz=-Math.sin(heading)
- for(let j=0;j<13;j++){
-  const back=j*.24,spread=.2+.32*back
-  for(const side of [-1,1]){
-   stamp(image,span,x-back*dx+side*spread*dz,z-back*dz-side*spread*dx,.48+.1*back,1,1.36-j*.103)
+ const power=Math.min(2,Math.max(0,boat.userData.wake??1))
+ if(!power){tracks.delete(boat);return}
+ let track=tracks.get(boat)
+ const previous=track?.[0]
+ const moved=previous?Math.hypot(previous.x-x,previous.z-z):0
+ if(!previous||still||moved>2.6||t-previous.t>1.8||previous.t>t){
+  track=[{x,z,t,dx:Math.cos(heading),dz:-Math.sin(heading)}]
+  tracks.set(boat,track)
+ }else if(moved>.13){
+  track.unshift({x,z,t,dx:(x-previous.x)/moved,dz:(z-previous.z)/moved})
+  if(track.length>32)track.pop()
+ }
+ const size=Math.sqrt(power)
+ let distance=0
+ for(let j=0;j<track.length;j++){
+  const p=track[j],age=t-p.t
+  if(j)distance+=Math.hypot(track[j-1].x-p.x,track[j-1].z-p.z)
+  if(age>2.8||distance>5.5)break
+  // Extend new tracks briefly along the last known heading.
+  const length=j===track.length-1?Math.max(1,13-distance*4):1
+  for(let k=0;k<length;k++){
+   const back=k*.24,d=distance+back
+   const spread=(.19+.29*d)*size
+   const foam=power*(1-age/2.8)*Math.max(0,1.32-.235*d)
+   stamp(image,span,p.x-back*p.dx,p.z-back*p.dz,.42*size,1,foam*.5)
+   for(const side of [-1,1]){
+    stamp(image,span,p.x-back*p.dx+side*spread*p.dz,p.z-back*p.dz-side*spread*p.dx,(.4+.091*d)*size,1,foam)
+   }
   }
  }
 }
@@ -157,13 +183,14 @@ function spray(T,scene,small){
 }
 
 export function createMotion(T,scene,small){
+ let tracks=new WeakMap()
  const rotation=new T.Euler(),offset=new T.Vector3()
  const particles=spray(T,scene,small),states=new Map(),lines=new Map()
  function update(g,objects,boats,u,t,dt,still){
   const storm=u.storm.value,swell=u.swell.value,surge=u.surge.value
   u.light.value=weatherLight({night:u.night.value,storm,fog:u.mist.value}).water
   const active=new Set(connected(g)),bodies=[]
-  const tilt=clamp(g.docks.reduce((n,p)=>n+(active.has(p)?p.x*load(p):0),0)/(active.size*85),.14)
+  const trim=stability(g,active)
   const cyclone=u.cyclone.value=Number(weather(g).hurricane)
   const wind=u.wind.value,ice=u.ice.value,dx=Math.cos(wind),dz=Math.sin(wind)
   const gust=still?0:cyclone*(.26+.2*Math.sin(t*1.72))
@@ -171,29 +198,39 @@ export function createMotion(T,scene,small){
   for(const id of states.keys())if(!objects.has(id))states.delete(id)
   for(const p of g.docks){
    const x=p.x*step+(p.offsetX||0),z=p.z*step+(p.offsetZ||0)
-   const draft=load(p)/Math.max(1,capacity(g,p))
+   // An expedition can tow a district as a unit. Only slide across clear
+   // water, never animate a hull passing straight through a neighbour.
+   const towing=p.away&&g.docks.every(q=>q.away||Math.abs(q.z-p.z)>=1||(q.x-p.x)*p.offsetX<=0)
    const loose=!active.has(p)
    let b=states.get(p.id)
-   const reset=!b||still||dt>1||Math.hypot(x-b.x,z-b.z)>step*1.5
+   const reset=!b||still||dt>1||(!towing&&Math.hypot(x-b.x,z-b.z)>step*1.5)
    if(reset)b={id:p.id,x,z,vx:0,vy:0,vz:0,pitchRate:0,rollRate:0,spin:0,splash:0}
+   if(!reset&&towing){
+    const target=b.towX??b.x
+    b.towX=target+clamp(x-target,Math.min(dt,.2)*3.2)
+   }else b.towX=x
    b.p=p;b.parent=b;b.weldMask=0
    b.anchorX=p.x*step;b.anchorZ=p.z*step;b.shape=p.shape||0
    // Water entering or leaving a compartment takes time even if a watch
    // resolved several damage events together.
    const flood=Math.min(4,Math.max(0,p.flood||0))
    b.flood=reset?flood:b.flood+clamp(flood-b.flood,Math.min(dt,.2)*1.6)
-   const submerged=b.flood/4
+   const hydro=buoyancy(g,p,b.flood)
+   const conformity=loose?0:.42
+   const response=Math.min(1.13,Math.sqrt(19/hydro.mass))
+   const pitch=hydro.pitch*(1-conformity)+trim.pitch*conformity
+   const roll=hydro.roll*(1-conformity)+trim.roll*conformity
    const [heave,rx,rz]=attitude(b.x,b.z,t,swell,1.28,surge,wind)
    const sway=still?0:(loose?.48:.12)*(.44+storm)*(1-.62*ice)
-   b.tx=x+gust*dx+sway*(Math.sin(.86*t+p.id)+rz)
+   b.tx=b.towX+gust*dx+sway*(Math.sin(.86*t+p.id)+rz)
    b.tz=z+gust*dz+sway*(Math.cos(.71*t+p.id*2)-rx)
    b.surface=level(b.x,b.z,t,swell,surge,wind)
-   b.ty=heave+.74-.42*Math.min(1.6,draft)-.024*p.damage-.7*submerged-2.02*submerged**3
-   b.rx=clamp(rx+gust*dz*.16+submerged*.21*Math.sin(p.id),.41)
-   b.rz=clamp(rz-(loose?0:tilt)-gust*dx*.16+submerged*.27*(p.id%2?1:-1),.46)
+   b.ty=heave+hydro.freeboard
+   b.rx=clamp((rx+gust*dz*.16)*response+pitch,.41)
+   b.rz=clamp((rz-gust*dx*.16)*response+roll,.46)
    b.ry=sway*.34*Math.sin(t*.72+p.id)
-   b.inv=1/(1+.58*draft+.73*submerged+Number(p.reinforced)*.16)
-   b.splash=Math.max(0,b.splash-dt*1.8,b.surface-heave-.13)
+   b.inv=14/hydro.mass
+   b.splash=Math.min(1,Math.max(0,b.splash-dt*1.8,b.surface-heave-.13,.15-hydro.freeboard))
    if(reset)Object.assign(b,{y:b.ty,pitch:b.rx,roll:b.rz,yaw:0,co:1,si:0})
    states.set(p.id,b);bodies.push(b)
   }
@@ -234,7 +271,8 @@ export function createMotion(T,scene,small){
     stamp(field.image,span,b.x-r*dx,b.z-r*dz,1.35,3,b.splash)
    }
   }
-  for(const boat of boats)if(boat.visible)wake(field.image,span,boat)
+  if(still||dt>1)tracks=new WeakMap()
+  for(const boat of boats)if(boat.visible)wake(field.image,span,boat,tracks,t,still)
   field.needsUpdate=true
   particles(bodies,t,storm*(1-.65*ice),still,wind)
  }

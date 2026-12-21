@@ -163,10 +163,28 @@ export function shipyard(T){
   }
   return finish()
  }
+ // Draft gauges and ballast shoes are baked into the existing hull mesh.
+ // Keep shared sides flush and the street at local y=0.
+ function appendages(shape,weldMask){
+  for(let k=0;k<4;k++){
+   if(weldMask&(1<<k))continue
+   const edge=hullEdge(shape,k%2?0:1,k%2?1:0,weldMask)
+   const r=edge-(shape===2&&k%2&&!weldMask?.16:.04)
+   strip(k,r,.27,-.62,.093,.132,.69,0x1d3135)
+   for(let j=0;j<6;j++){
+    strip(k,r+.05,.27,-.34-j*.11,.014,j%2?.07:.128,.035,j===0?red:trim)
+   }
+  }
+  for(const z of [-.84,.84]){
+   box(0,-1.102,z,2.74,.092,.44,0x304857)
+   for(const x of [-.91,.91])box(x,-1.118,z,.13,.106,.47,0x8e613b)
+  }
+ }
  function dock(i,shape=0,weldMask=0){
   if(i!==null)return singleDock(i,shape)
   const key=shape*16+weldMask
   if(!docks.has(key)){
+   appendages(shape,weldMask)
    const deck=weldMask?weldedHull(shape,weldMask):singleDock(null,shape)
    Object.assign(deck.userData,{shape,weldMask})
    docks.set(key,deck)

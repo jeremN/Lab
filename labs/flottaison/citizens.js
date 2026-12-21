@@ -7,17 +7,37 @@ export function createCitizens(T,scene){
  const capacity=300,history=new Map(),parts=[],shapes={}
  const colors=palette.map(code=>new T.Color(code))
  const coats=[0x31a9ae,0xffab3d,0xfff8ea,0x6da2fa,0xb96558].map(code=>new T.Color(code))
+ const households=new Map(),residents=[]
+ const heraldry=[0xf05a36,0xf5bd48,0x68ceae,0x8dbfe3,0xe89bd6,0xf4f3d9].map(c=>new T.Color(c))
+ const skins=[0xe9b38e,0xb5794e,0x88573e,0xe5b881,0xcb8d5b].map(c=>new T.Color(c))
+ function families(list=[]){
+  households.clear();residents.length=0
+  for(const family of list){
+   const index=Number(family.id)||households.size
+   const crest=heraldry[Math.abs(index)%heraldry.length]
+   households.set(family.id,crest)
+   for(let j=0;j<family.size&&residents.length<capacity;j++)residents.push(crest)
+  }
+ }
  const highlight=new T.Color(0xff511c)
  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.71})
  cloth.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float role;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+  shader.vertexShader='attribute float role; attribute vec3 crest; attribute vec3 complexion;\n'+shader.vertexShader.replace('#include <color_vertex>',`
    #include <color_vertex>
    #ifdef USE_INSTANCING_COLOR
     if(role<${paintStart}.0)vColor.rgb=color;
+    if(role==6.)vColor.rgb=crest;
+    if(role==17.)vColor.rgb=complexion;
    #endif
   `)
  }
  for(const [name,[,,vertices,faces]] of Object.entries(crew))shapes[name]=geometryFromCatalog(T,vertices,faces,colors)
+ const badges=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
+ const skin=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
+ for(const shape of [shapes.root,shapes.simple]){
+  shape.setAttribute('crest',badges)
+  shape.setAttribute('complexion',skin)
+ }
  function batch(name,count){
   const mesh=new T.InstancedMesh(shapes[name],cloth,count)
   mesh.name='crew.'+name
@@ -30,7 +50,7 @@ export function createCitizens(T,scene){
  }
  const body=batch('root',capacity),arms=batch('arm',capacity*2),legs=batch('leg',capacity*2)
  const hammer=batch('hammer',capacity),kit=batch('case',capacity),scope=batch('scope',capacity)
- const rig=new T.Matrix4(),joint=new T.Matrix4(),tool=new T.Matrix4()
+ const upper=new T.Matrix4(),rig=new T.Matrix4(),joint=new T.Matrix4(),tool=new T.Matrix4()
  const hand=new T.Vector3(),sides=[-1,1]
  let serial=0,detail=2
  function begin(){
@@ -62,7 +82,12 @@ export function createCitizens(T,scene){
   const coat=watched?highlight:coats[r.job]||coats[4]
   const rise=.007*Math.abs(swing)+.002*rhythm
   rig.makeRotationY(pose.yaw).setPosition(x,y+rise,z)
-  body.setMatrixAt(body.count,rig)
+  const lean=working&&r.job===1?-.169+.142*rhythm:-.069*pose.speed
+  upper.makeRotationZ(lean).setPosition(.153*Math.sin(lean),.153*(1-Math.cos(lean)),0).premultiply(rig)
+  body.setMatrixAt(body.count,upper)
+  const badge=households.get(r.family)||residents[r.id-1]||heraldry[Math.abs(r.id)%heraldry.length]
+  badge.toArray(badges.array,body.count*3)
+  skins[Math.abs(r.id*3)%skins.length].toArray(skin.array,body.count*3)
   body.setColorAt(body.count++,coat)
   for(const side of sides){
    const angle=side*.51*swing
@@ -74,24 +99,25 @@ export function createCitizens(T,scene){
     else if(r.job===3)reach=1.84+.047*rhythm
     else if(r.job!==2||side<0)reach=.83+side*.31*rhythm
    }
-   joint.makeRotationZ(reach).setPosition(0,.267,side*.082).premultiply(rig)
+   joint.makeRotationZ(reach).setPosition(0,.267,side*.082).premultiply(upper)
    arms.setMatrixAt(arms.count,joint)
    arms.setColorAt(arms.count++,coat)
    if(side<0||(!watched&&detail===0))continue
    hand.set(.054,-.132,0).applyMatrix4(joint)
    if(r.job===1){
-    tool.makeRotationZ(reach-.48).setPosition(.054,-.132,0).premultiply(joint)
+    tool.makeRotationZ(-.48).setPosition(.054,-.132,0).premultiply(joint)
     hammer.setMatrixAt(hammer.count++,tool)
    }else if(r.job===2){
     tool.copy(rig).setPosition(hand)
     kit.setMatrixAt(kit.count++,tool)
    }else if(r.job===3&&working){
-    tool.makeTranslation(.141,.369,0).premultiply(rig)
+    tool.makeTranslation(.141,.369,0).premultiply(upper)
     scope.setMatrixAt(scope.count++,tool)
    }
   }
  }
  function end(){
+  badges.needsUpdate=skin.needsUpdate=true
   for(const [id,pose] of history)if(pose.serial!==serial)history.delete(id)
   for(const mesh of parts){
    mesh.visible=mesh.count>0
@@ -110,5 +136,5 @@ export function createCitizens(T,scene){
   cloth.dispose()
   history.clear()
  }
- return {begin,add,end,setLevel,dispose}
+ return {begin,add,end,setLevel,families,dispose}
 }

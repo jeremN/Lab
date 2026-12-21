@@ -138,3 +138,48 @@ test('Calcul de secours · mutation isolée et fermeture',async()=>{
  worker.dispose()
  await assert.rejects(worker.run(state),{name:'AbortError'})
 })
+
+import {weathered,wearMaterial} from '../labs/shared/light.js'
+
+test('Équilibré · ajustement de résolution sans changer la géométrie',()=>{
+ const r=renderer()
+ r.info.render.triangles=12000
+ const q=adaptiveQuality(r,{mode:'balanced',targetFPS:24})
+ assert.equal(q.level,2)
+ assert.equal(q.budgetScale,.75)
+ assert.equal(q.distanceScale,.9)
+ let t=0
+ q.frame(t)
+ for(let i=1;i<=20;i++) assert.equal(q.frame(t+=50),i===20)
+ assert.equal(q.level,2)
+ assert.equal(q.ratio,.94)
+ const {mean,p95,calls,triangles,fps}=q.stats()
+ assert.deepEqual({mean,p95,calls,triangles,fps},{mean:50,p95:50,calls:48,triangles:12000,fps:20})
+ for(let i=1;i<=150;i++) assert.equal(q.frame(t+=40),i===150)
+ assert.equal(q.ratio,1)
+ q.setMode('mobile')
+ assert.equal(q.level,1)
+ assert.equal(q.ratio,1)
+ assert.ok(q.budgetScale<.75)
+ assert.ok(q.distanceScale<.9)
+ q.dispose()
+})
+
+test('Vieillissement · cinq finitions, contrôle des bornes sans recompiler',()=>{
+ const colors=new Set()
+ for(const variant of ['steel','copper','stone','wood','paint']){
+  const material=weathered(T,{variant,age:.4,salt:.2})
+  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader}
+  material.onBeforeCompile(shader)
+  const climate=shader.uniforms.labClimate.value
+  assert.deepEqual(climate.toArray(),[.4,0,.2])
+  const version=material.version
+  assert.ok(wearMaterial(material,{wet:2,salt:-1}))
+  assert.deepEqual(climate.toArray(),[.4,1,0])
+  assert.equal(material.version,version)
+  colors.add(shader.uniforms.labTint.value.getHex())
+  material.dispose()
+ }
+ assert.equal(colors.size,5)
+ assert.equal(wearMaterial(new T.MeshBasicMaterial(),{age:1}),false)
+})

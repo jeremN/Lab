@@ -1,6 +1,17 @@
-# Flottaison 4.0 · Archipels
+# Flottaison 5.0 · Les dernières cités
 
 [Campagne](index.html#campagne) · [Survie](index.html#survie) · [Bac à sable](index.html#libre) · [Le premier grain](grain.html)
+
+## Piloter la cité
+
+**Cité → Port** regroupe la stabilité, le choix du style et la fabrication de pièces. La vue **Coupe** dans la fiche d’un ponton montre l’un des cinq intérieurs. Les autres bâtiments sont masqués le temps de l’inspection. On peut tourner la caméra et zoomer.
+
+- Les charges, l’inondation, l’orientation et la forme des flotteurs modifient le tirant d’eau et la gîte. Une faible hauteur au-dessus de l’eau indique un risque. Déplace la cargaison avant une tempête. La rupture des amarres est calculée à chaque relève. Les oscillations et le remorquage à l’écran sont une représentation de ce calcul.
+- Un atelier actif à la fonderie transforme un métal et deux unités de courant en une pièce après les besoins essentiels. Une pièce colmate une voie d’eau et retire six dégâts. Elle ne renfloue pas un ponton coulé.
+- **Familles** classe les foyers sans abri puis les besoins urgents. Évacuer un logement le retire des places disponibles et protège des blessures locales. Il faut le réintégrer une fois le feu éteint et la coque sèche.
+- **Haute mer → Diplomatie** affiche quatre cités indépendantes. Elles se déplacent, produisent et consomment des ressources. La radio permet d’offrir deux bois, de prélever des stocks contre un point de relation ou de signer un pacte. Chaque cité répond toutes les trois relèves. Leurs positions sont indiquées par ◆ sur la carte.
+- **Haute mer → Port** permet d’explorer une fois par secteur une station, un quartier ou une plateforme engloutie. En plongée, approche du cercle turquoise puis descends à deux mètres. Le bouton **Explorer** remplace alors **Extraire**. La caisse de l’épave reste une cible distincte.
+- En campagne, le **Port** reçoit trois décisions supplémentaires à partir des relèves 3, 8 et 13. Elles influencent les relations, le carburant et l’alimentation électrique de la cité. Les cinq chapitres et le dénouement du conseil maritime restent accessibles.
 
 ## Réunir les pontons
 
@@ -40,7 +51,7 @@ En campagne, touche le titre du chapitre pour lire l’objectif. La première re
 - **Expédition** détache un ponton pour trois relèves. Pour envoyer un quartier entier, détache d’abord les amarres vers le phare. Les emplacements restent réservés. Une seule expédition peut partir à la fois. Tu peux rappeler le groupe depuis **Flotte** avant son retour, sans récolte.
 - La glace aggrave les collisions. Les ouragans endommagent les coques et une raffinerie exposée peut prendre feu. Interviens depuis le registre avant que les flammes ne franchissent les passerelles.
 
-Les sauvegardes 1.0, 2.0 et 3.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
+Les sauvegardes 1.0 à 4.0 gardent leurs clés et sont enrichies au chargement. La campagne utilise un troisième emplacement. Le menu permet d’afficher le compteur de performances, également accessible par `?perf`. Les shaders, le réglage de la résolution et l’export Blender s’appuient sur les bibliothèques du Lab dans `labs/shared` et `models/shared`.
 
 ## Tenir le cap
 

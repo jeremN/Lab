@@ -5,9 +5,9 @@ import {circuit,streetTour,grade} from '../labs/emergence/streets.js'
 import {plan} from '../labs/emergence/fabric.js'
 import {random} from '../labs/emergence/sphere.js'
 
-test('Blender · 212 variantes distinctes, huit familles et trois niveaux de détail',()=>{
- assert.equal(families.length,8)
- assert.equal(districtsList.length,212)
+test('Blender · 260 variantes distinctes, quatorze familles et trois niveaux de détail',()=>{
+ assert.equal(families.length,14)
+ assert.equal(districtsList.length,260)
  const unique=new Set()
  for(const {family,i} of districtsList){
   let count=0
@@ -22,7 +22,7 @@ test('Blender · 212 variantes distinctes, huit familles et trois niveaux de dé
    if(detail===2)unique.add(JSON.stringify(vertices))
   }
  }
- assert.equal(unique.size,212)
+ assert.equal(unique.size,260)
 })
 
 test('Un circuit reste continu à la fermeture et dans chaque virage',()=>{

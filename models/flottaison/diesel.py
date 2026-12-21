@@ -178,7 +178,12 @@ def sailor(detailed):
     lathe(.011,0,[(.408,.083),(.443,.068),(.457,.041)],'paint_ivory',8)
     box(.074,0,.396,.075,.151,.009,'paint_ivory',.019)
     box(.067,0,.359,.022,.111,.028,'iron')
+    pipe(.006,0,.296,.071,.016,'rust',10)
     if not detailed:return
+    # Family colours on the hat band, neckerchief and service badge.
+    pipe(.011,0,.426,.081,.013,'rust',10)
+    box(.064,.037,.239,.014,.032,.031,'rust')
+    box(.073,.037,.253,.006,.029,.006,'ivory')
     box(.058,0,.151,.013,.046,.026,'mustard')
     box(.063,0,.196,.012,.013,.081,'pine')
     box(.079,0,.341,.015,.023,.019,'oak')

@@ -1,3 +1,5 @@
+import {furnishings,frontage,vernacular} from './promenades.js'
+import {walkers} from './pedestrians.js'
 import {modelStream} from '../shared/stream.js'
 import {horizonVisible} from '../shared/light.js'
 import {streetTrees} from './street-trees.js'
@@ -13,7 +15,7 @@ import {facade,roof,plate,curtain,pavement,asphalt,crops} from './materials.js'
 import {architecture} from './architecture.js'
 // Local east/south coordinates on the sphere. All districts share a handful
 // of instance buffers, including roads, stepped roofs and night lighting.
-export function districts(T,scene,vec,radius,random,small,temp,world,invalidate){
+export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,qualityProfile){
  const {sin,cos,PI,max,min}=Math
  const group=new T.Group()
  scene.add(group)
@@ -41,7 +43,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
  }
  const block=batch(new T.BoxGeometry(),2050)
  const balconies=batch(new T.BoxGeometry(),900)
- const road=batch(new T.BoxGeometry(),660,asphalt(T))
+ const street=furnishings(T,batch)
+ const road=batch(new T.BoxGeometry(),820,asphalt(T))
  const pad=batch(new T.BoxGeometry(),64,pavement(T))
  const field=batch(new T.BoxGeometry(),10,crops(T))
  const quay=batch(new T.BoxGeometry(),80)
@@ -91,7 +94,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
  })
  const parked=batch(towers3D.airliner.geometry,1,towers3D.airliner.material)
  parked.harbor=true
- const stream=modelStream(T,{budgetMB:small?10:20,invalidate,
+ const stream=modelStream(T,{quality:qualityProfile,budgetMB:small?10:20,invalidate,
   enabled:typeof document!=='undefined'&&!globalThis.__EMERGENCE_STANDALONE__})
  const position=new T.Vector3(),viewer=new T.Vector3()
  function streamNearby(center,zoom,visible){
@@ -107,7 +110,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
   }
  }
  const rig=batch(new T.BoxGeometry(),18)
- const moving=[cars,steam,rig,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
+ const crowd=batch(new T.BoxGeometry(),21),heads=batch(new T.IcosahedronGeometry(.5,0),4)
+ const moving=[cars,steam,rig,crowd,heads,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
  for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
  towers3D.oceanLab.harbor=towers3D.airport.harbor=true
  const model=new T.Object3D(),color=new T.Color()
@@ -124,12 +128,13 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
   const theme=zoneId%4,skin=[0x398da3,0x297363,0xad6d45,0x626888][theme]
   const roofs=[0x945441,0x8b4637,0x465864,0x647782,0xab7051,0x4c6069]
   const leaves=winter?[0x304d44,0x436258,0x94a08b]:[0x45704b,0x658442,0x728a4a,0x9ca449,0xb87a32]
+  let plotRadius=0
   function add(m,x,y,base,w,height,d,tint,angle=0,slope=0){
    if(m.count>=m.instanceMatrix.count)return
    const lat=b+x*y0+y*x0,lon=a+(x*x0-y*y0)/cos(b)
    const n=vec(lon,lat),r=radius(lon/(2*PI),lat/PI+.5)
    if(r<1.00012&&m!==landmarks.quay&&m!==pier&&!m.harbor)return
-   model.position.copy(n).multiplyScalar(r+base+height*.5)
+   model.position.copy(n).multiplyScalar((plotRadius||r)+base+height*.5)
    east.set(cos(lon),0,-sin(lon))
    south.crossVectors(east,n)
    model.quaternion.setFromRotationMatrix(basis.makeBasis(east,n,south))
@@ -162,7 +167,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
    return radius((a+(x*x0-y*y0)/cos(b))/(2*PI),(b+x*y0+y*x0)/PI+.5)
   }
   const urban=c.urban,congestion=urban?.congestion||0
-  for(const {x,y,length,angle,avenue} of roads){
+  for(const segment of roads){
+   const {x,y,length,angle,avenue}=segment
    if(!detail&&!avenue)continue
    const w=avenue?.00148:.00091
    const dx=.5*length*cos(angle),dy=.5*length*sin(angle)
@@ -172,6 +178,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
    const span=Math.hypot(length,end-start)
    add(road,x,y,lift-.00065,span+.00032,.00097,w,avenue?0x3c4650:0x53595b,angle,slope)
    if(avenue&&closeUp){
+    street.crossing(add,segment,lift,slope,w)
     add(block,x,y,lift+.000329,span*.53,.000024,.000044,0xf5ddb3,angle,slope)
     for(const dir of [-1,1])add(block,x+dir*sin(angle)*w*.45,y-dir*cos(angle)*w*.45,lift+.000335,span,.000022,.000039,0xb7bdc2,angle,slope)
    }
@@ -182,9 +189,12 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
      tree(u,v,.00041,leaves[0])
     }
     if((Math.floor((x+y)*1400)&3)===0){
-     const u=x-sin(angle)*w*.45,v=y+cos(angle)*w*.45
-     add(block,u,v,.0003,.00007,.00074,.00007,0x354652)
-     add(glow,u,v,.00104,.00018,.0001,.00014,0xffdd85,angle)
+     const u=x-sin(angle)*w*.49,v=y+cos(angle)*w*.49
+     add(block,u,v,.00018,.000068,.00022,.000068,0x42545b,angle)
+     add(block,u,v,.00038,.000026,.00058,.000026,0x354652,angle)
+     add(block,u+sin(angle)*.000093,v-cos(angle)*.000093,.00093,.000025,.000027,.000213,0x354652,angle)
+     add(block,u+sin(angle)*.00019,v-cos(angle)*.00019,.000909,.000131,.000027,.000065,0x33444f,angle)
+     add(glow,u+sin(angle)*.00019,v-cos(angle)*.00019,.000892,.000115,.000017,.000053,0xffdd85,angle)
     }
    }
   }
@@ -192,6 +202,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
    for(const side of [-1,1]){
     const loop=circuit({blocks,point},side)
     if(!loop)continue
+    if(closeUp)animators.push(walkers(c,loop,side,small,add,crowd,heads))
     const transit=!!urban?.riders
     const tram=urban?.mode==='Tramway'
     const count=Math.min(small?10:17,Math.floor(loop.length/.004),urban?2+Math.ceil(urban.vehicles/6):12)
@@ -414,19 +425,32 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
    const {x,y,key,outskirts}=parcel
    const rand=random(c.k*839+key*137)
    const [u,v]=point(x,y),[ax,ay]=point(x+.002,y)
-   const angle=Math.atan2(ay-v,ax-u)
+   const fit=closeUp?frontage(point,x,y):null
+   const angle=fit?.angle??Math.atan2(ay-v,ax-u)
    const type=parcel.phase?'rebuild':types.get(parcel)
    const park=!type&&!parcel.heritage&&!parcel.commerce&&rand()<(outskirts?.16:.085)
    const base=park?0x76814b:pick(rand,wealth>=73?[0xc8beac,0xd3c6b5,0xa1b9b8,0xc5cbbc]:wealth<48?[0x766350,0x80634e,0x727069,0x736359]:[0xa19781,0xa9a08c,0x97907c,0xada694])
    // Ground the plot on a solid footing instead of stacking a block on a
    // raised plinth. The edge remains below the adjoining carriageway.
-   const depth=.0073*spread
-   add(pad,u,v,-.0028,.0092,.00301,depth,base,angle)
+   const depth=fit?.depth??.0073*spread
+   // Keep the entrances and shop furniture on one datum. On sloping lots
+   // recess the uphill part of the footprint instead of exposing a tall base.
+   plotRadius=0
+   if(closeUp&&!parcel.phase&&!park){
+    const floor=elevation(u,v)
+    const low=min(...[-1,1].flatMap(sign=>[
+     elevation(...point(x+sign*.0052,y)),elevation(...point(x,y+sign*.0044)),
+     elevation(...point(x+.0052,y+sign*.0044)),elevation(...point(x-.0052,y+sign*.0044))
+    ]))
+    plotRadius=max(floor-.00079,min(floor+.00011,low+.000119))
+   }
+   add(pad,u,v,-.0028,(fit?.width??.0086)+.00049,.00301,depth+.00016,base,angle)
    if(type==='monument'){
     add(towers3D['civic'+culture],u,v,.00022,.0085,r.metro?.014:.009,.0077*spread,0xffffff,angle)
     continue
    }
    if(type==='rebuild'){
+    plotRadius=0
     for(let i=0;i<18;i++)add(block,u+rand()*.007-.0035,v+rand()*.005-.0025,.00023,.0012,rand()*.0016,.0012,rand()<.5?0x433d37:0x796351,rand()*3)
     if((parcel.phase||r.works)&&!r.fire){
      const dismantle=parcel.phase==='demolish'
@@ -474,18 +498,20 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
    if(closeUp&&!park&&(!type||type==='campus')){
     const value=parcel.wealth??wealth
     let [family,i]=lot(c,key,outskirts,type==='campus',value)
-    if(parcel.heritage||!modern)family=4
-    else if(parcel.commerce)family=key%2?7:1
+    const local=vernacular(c,parcel)
+    if(local)[family,i]=local
+    else if(!modern)family=4
     else if(outskirts&&key%3===0)family=4
     else if(!type&&value<40)family=key%3?4:6
     // Floor heights vary between 3.2 and 3.7 metres irrespective of lot use.
     const scale=.0079+value*.000009
     const paint=value<40?0xb2a693:parcel.heritage?0xffe6c6:
       [0xf3e7d3,0xe9f0f3,0xe3d2c3,0xe1e7eb,0xb9cacf,0xf5ebdd][(culture+key)%6]
-    add(towers3D.avenue(family,i%(family<4?27:26)),u,v,.00018,.0086,scale,depth*.92,paint,angle+(key%2?PI:0))
+    add(towers3D.avenue(family,i%(family<4?27:26)),u,v,.00018,fit.width,scale,depth*.92,paint,angle+(key%2?PI:0))
+    if(lod>=1)street.furniture(add,u,v,angle,fit.width,depth,parcel,[0xd6e5ec,0xc26239,0x4788a7,0x21818c,0xcb4745,0xe3aa45][culture])
     // The trees are rooted in the margin between pavement and front door.
     for(const sign of [-1,1])for(const offset of [-1,1]){
-     const px=sign*.0025,py=depth*.415*offset
+     const px=sign*fit.width*.318,py=depth*.415*offset
      const tx=u+px*cos(angle)-py*sin(angle),ty=v+px*sin(angle)+py*cos(angle)
      if(Math.abs(elevation(tx,ty)-elevation(u,v))>.00044)continue
      add(block,tx,ty,.00015,.00074,.00013,.00048,0x597044,angle)
@@ -637,6 +663,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
     tree(px,py,.00042+rand()*.00035,pick(rand,leaves))
    }
   }
+  plotRadius=0
   if(motion){
    // Clumps on the edge of town follow its outermost occupied parcels.
    const grove=random(c.k+674)
@@ -734,6 +761,12 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate)
   last=center.clone();near=close;nearModels=highDetail
   const list=cities.filter(c=>c.pop||c.ruin&&close).map(c=>[c,center.dot(vec(c.k%96*PI/48,((Math.floor(c.k/96)+.5)/48-.5)*PI))])
   list.sort((a,b)=>b[1]-a[1])
+  const local=list[0]?.[0]
+  if(local){
+   const climate={age:min(1,(world?.archive?.at(-1)?.turn||0)/500),
+    wet:min(1,(world?.rain[local.k]||0)/80),salt:local.port?.67:.08}
+   stream.climate(climate);street.climate(climate)
+  }
   for(const m of group.children)m.count=0
   animators.length=0
   for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986,highDetail&&i<(small?1:3)&&d>.986)

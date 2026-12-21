@@ -188,11 +188,12 @@ export function pavement(T){
  const grit=aggregate(T,mat)
  mat.onBeforeCompile=s=>{
   s.uniforms.gritTile={value:grit}
-  const vars='varying vec3 yard;\n'
+  const vars='varying vec3 yard; varying vec2 edging;\n'
   s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec2 dims=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
    yard=vec3(position.xz*dims*1000.,max(normal.y,0.));
+   edging=vec2(dot(position.xz*dims,abs(normal.zx)),(position.y-.5)*length(instanceMatrix[1].xyz))*1000.;
   `)
   s.fragmentShader=vars+'uniform sampler2D gritTile;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
@@ -207,6 +208,14 @@ export function pavement(T){
    float mortar=max(rim.x,rim.y);
    float cut=dot((fract(tile)-.5)*rim,vec2(.48,.62));
    float nearSlab=1.-smoothstep(.16,.76,max(viewWidth.x,viewWidth.y));
+   // Retaining courses at sloping street edges, with staggered limestone joints.
+   vec2 ashlar=edging*vec2(4.,15.);
+   ashlar.x+=mod(floor(ashlar.y),2.)*.5;
+   vec2 face=min(fract(ashlar),1.-fract(ashlar));
+   vec2 seams=smoothstep(vec2(.016,.038),vec2(.029,.059)+fwidth(ashlar),face);
+   float stone=fract(sin(dot(floor(ashlar),vec2(93.,121.)))*1761.);
+   float blocks=(1.-yard.z)*(1.-smoothstep(.15,.83,max(fwidth(ashlar.x),fwidth(ashlar.y))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.64,.45)*(.56+.36*seams.x*seams.y+.15*stone),blocks);
    float hardscape=1.-smoothstep(.01,.08,diffuseColor.g-diffuseColor.r);
    float paved=hardscape*nearSlab*yard.z;
    diffuseColor.rgb*=1.+grains.r*.23+paved*(.13*(variation-.5)-.33*mortar+cut);

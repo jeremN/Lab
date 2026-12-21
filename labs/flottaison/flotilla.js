@@ -6,6 +6,8 @@ export function flotilla(T,scene,models){
  const group=new T.Group()
  scene.add(group)
  const raiders=Array.from({length:4},()=>models.raider.clone())
+ const visitor=models.ark.clone()
+ group.add(visitor)
  const ark=models.ark.clone(),tug=models.tug.clone()
  const shell=new T.Mesh(new T.SphereGeometry(.09,7,5),new T.MeshBasicMaterial({color:0xffe684}))
  const volley=Array.from({length:10},()=>shell.clone())
@@ -25,8 +27,16 @@ export function flotilla(T,scene,models){
  }
  return (g,objects,r,t,u,still,hidden)=>{
   group.visible=!hidden
-  if(hidden)return
+  if(hidden)return []
   const {colonies,skirmish,firing}=g.world
+  const neighbor=g.society.cities.find(q=>q.id===g.sea.id)
+  visitor.visible=!!neighbor
+  if(neighbor){
+   visitor.position.set(.84*r,0,-.96*r)
+   visitor.rotation.y=-.63
+   visitor.scale.setScalar(.85+neighbor.people/250)
+   afloat(visitor,t,u)
+  }
   const c=colonies.find(c=>c.id===g.sea.id)
   ark.visible=!!c
   if(c){
@@ -63,5 +73,6 @@ export function flotilla(T,scene,models){
     f.scale.setScalar(1+3*(phase-1));f.material.opacity=1-(phase-1)/.45
    }
   }
+  return [...raiders,tug].filter(m=>m.visible)
  }
 }

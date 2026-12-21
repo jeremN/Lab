@@ -1,3 +1,4 @@
+import {site} from './society.js'
 import {sector} from './drift.js'
 
 // A small patch of seabed under the current wreck. Geometry and lighting
@@ -66,6 +67,38 @@ export function shoal(T,scene,models){
  group.add(bubbles)
  const diver=models.diver.clone(),sub=models.sub.clone()
  group.add(diver,sub)
+ // Only the visited sector is assembled. All buildings share their original
+ // Blender buffers. A tilted foundation and collapsed gantries show the tide line.
+ const ruins=new T.Group()
+ group.add(ruins)
+ const markers=new T.Mesh(new T.TorusGeometry(.44,.035,6,36),new T.MeshBasicMaterial({color:0x72ffd3}))
+ markers.rotation.x=Math.PI/2
+ group.add(markers)
+ const materials=new Map()
+ function landmark(kind){
+  ruins.clear()
+  const layouts=[
+   [['lab',-3,-2,.78,.08],['water',-5,.7,.76,-.28],['boiler',-1,-3.6,.68,.2]],
+   [['tower',-3.1,-2,.66,.29],['home',-.6,-3.7,.91,.14],['tower',-5,.1,.76,-.22],['store',-5,3,.8,.42]],
+   [['fuel',-3.4,-2,.88,.12],['crane',-.7,-3.8,.93,.58],['foundry',-5,.4,.72,-.16]]
+  ]
+  for(const [type,x,z,size,tilt] of layouts[kind]){
+   const building=models[type].clone()
+   building.scale.setScalar(size)
+   building.position.set(x,-3.65,z);building.rotation.set(.07,tilt*2,tilt)
+   building.traverse(m=>{
+    if(!m.isMesh)return
+    if(!materials.has(m.material)){
+     const mat=m.material.clone()
+     mat.color?.setHex(0x709a8e)
+     mat.emissiveIntensity=0
+     materials.set(m.material,mat)
+    }
+    m.material=materials.get(m.material)
+   })
+   ruins.add(building)
+  }
+ }
  const light=new T.PointLight(0xffe6a8,9,5)
  group.add(light)
  let last=-1
@@ -75,6 +108,7 @@ export function shoal(T,scene,models){
   const p=g.ocean.ports[g.sea.id]
   if(last!==sector(g).seed){
    last=sector(g).seed
+   landmark(site(g))
    let seed=last
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
    for(let i=0;i<stone.count;i++){
@@ -94,6 +128,8 @@ export function shoal(T,scene,models){
   group.position.set(0,0,r+8)
   shimmer.material.uniforms.phase.value=t*.54
   cargo.visible=p.wreck>0
+  markers.visible=!g.society.sites.includes(g.sea.id)
+  markers.position.set(-2.6,-2.62+.07*Math.sin(2*t),-1)
   const dSub=g.world.dive
   sub.visible=g.ocean.ships.some(v=>v.kind===2&&!v.left)
   sub.position.set(dSub.x,dSub.y+.035*Math.sin(t),dSub.z)

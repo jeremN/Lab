@@ -38,6 +38,7 @@ export function ocean(T,small,city=false){
   uniforms.cyclone={value:0}
   uniforms.wind={value:Math.PI/2}
   uniforms.ice={value:0}
+  uniforms.rain={value:0}
   uniforms.light={value:1}
   uniforms.dive={value:0}
   uniforms.optics={value:0}
@@ -90,7 +91,7 @@ export function ocean(T,small,city=false){
  uniform vec2 skiff;
  #ifdef CITY
  uniform sampler2D field;
- uniform float light,span,cyclone,wind,ice;
+ uniform float light,span,cyclone,wind,ice,rain;
  uniform float night,mist,dive,optics,depthRange;
  uniform sampler2D refracted,reflected,depthMap;
  uniform mat4 mirrorVP;
@@ -113,7 +114,9 @@ export function ocean(T,small,city=false){
   vec2 q=p.xz;
   #ifdef CITY
   vec2 flow=vec2(cos(wind),sin(wind));
-  float roughness=(.14+.24*storm)*(1.-.64*ice);
+  vec2 uv=q/span+.5;
+  vec4 contact=texture2D(field,uv);
+  float roughness=(.14+.24*storm+.13*contact.g+.04*rain)*(1.-.64*ice);
   #else
   vec2 flow=vec2(0.,1.);
   float roughness=.24;
@@ -122,7 +125,33 @@ export function ocean(T,small,city=false){
   float ripples=noise(drift*vec2(13.,5.)-vec2(time*1.62,.33*time));
   float detail=noise((drift+vec2(.07*ripples,.0))*vec2(16.,11.)-vec2(time*1.32,-time*.6));
   vec2 capillary=flow*(ripples-.5)+vec2(flow.y,-flow.x)*(detail-.5);
-  vec3 n=normalize(vec3(-slope.x+roughness*capillary.x,1.,-slope.y+roughness*capillary.y));
+  vec2 gradient=slope-roughness*capillary;
+  #ifdef CITY
+  // Rain splashes advance over a staggered lattice. Their outward normal
+  // rings affect both the refracted seabed and the specular highlights.
+  float splash=0.;
+  if(rain>.01){
+   vec2 tile=mat2(.8,.6,-.6,.8)*q*2.1;
+   tile.x+=hash(vec2(floor(tile.y),13.));
+   vec2 cell=floor(tile);
+   float seed=hash(cell);
+   float cycle=time*(1.31+seed*.83)+seed*13.;
+   float age=fract(cycle);
+   float drop=hash(cell+floor(cycle));
+   vec2 radial=fract(tile)-.5-(vec2(drop,hash(cell+floor(cycle)+39.))-.5)*.36;
+   float radius=length(radial);
+   float edge=radius-age*(.2+.11*seed);
+   float ring=rain*smoothstep(.15,.55,drop)*(1.-age)*smoothstep(.0,.08,age)*(1.-smoothstep(.01,.08,abs(edge)));
+   gradient+=radial/max(.01,radius)*ring*edge*5.;
+   splash=ring*.28;
+  }
+  if(contact.g>.02){
+   vec2 wakeNormal=vec2(texture2D(field,uv+vec2(.26,0.)/span).g,
+                        texture2D(field,uv+vec2(0.,.26)/span).g)-contact.gg;
+   gradient+=wakeNormal*.24;
+  }
+  #endif
+  vec3 n=normalize(vec3(-gradient.x,1.,-gradient.y));
   vec3 view=normalize(cameraPosition-p);
   #ifdef CITY
   view=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
@@ -139,11 +168,10 @@ export function ocean(T,small,city=false){
   water=mix(water,sky,min(1.,fres*1.35));
   water+=vec3(1.,.72,.38)*(pow(shine,20.)*.23+pow(shine,168.)*.79)*(1.-storm*.64);
   #ifdef CITY
-  vec2 uv=q/span+.5;
-  vec4 contact=texture2D(field,uv);
+
   float dist=3.4*(1.-contact.r);
   // Project the silhouettes towards the eye on rippled water.
-  vec2 wobble=(vec2(detail,ripples)-.5)*.64+slope*.55;
+  vec2 wobble=(vec2(detail,ripples)-.5)*.64+gradient*.55;
   vec2 reach=view.xz/max(.38,view.y);
   vec4 shadow=texture2D(field,uv+(wobble-reach*1.7)/span);
   float glimmer=texture2D(field,uv+(wobble*1.6-reach*3.4)/span).b;
@@ -165,7 +193,12 @@ export function ocean(T,small,city=false){
    float streak=noise(drift*vec2(.54,6.)+vec2(-time*3.,.18*time));
    foam+=cyclone*smoothstep(.57,.94,streak)*(.17+.5*detail);
   }
-  foam+=contact.g*(.24+.92*ripples)+contact.a*detail;
+  float bubbles=smoothstep(.18,.84,detail*.63+ripples*.37);
+  foam+=contact.g*(.15+1.14*bubbles)+contact.a*detail+splash;
+  // Wash back from a hull, strongest on the windward face.
+  float wash=sin(14.*dist-time*3.1+veil*3.+detail*.72);
+  foam+=smoothstep(2.03,2.25,dist)*(1.-smoothstep(2.25,3.36,dist))*
+        smoothstep(.44,.94,wash)*bubbles*(.17+.54*impact+.27*storm);
   #endif
   foam+=.65*(1.-smoothstep(.08,.27,abs(length((q-skiff)*vec2(.55,1.))-.37)))*ripples;
   water*=.34+.66*smoothstep(1.56,2.47,dist);
@@ -193,7 +226,9 @@ export function ocean(T,small,city=false){
    if(depth>.015&&depth<16.){
     vec3 bottom=pow(max(texture2D(refracted,lookup).rgb,vec3(0.)),vec3(.4545));
     vec3 extinction=exp(-vec3(.67,.295,.22)*depth*turbidity);
-    water=mix(water,bottom,extinction*(1.-fres)*.86);
+    float caustic=1.-smoothstep(.01,.085,abs(noise(q*2.7+gradient*.81+time*.29)-.5));
+    bottom*=1.+.27*caustic*(1.-storm)*(1.-night);
+    water=mix(water,bottom,extinction*(1.-fres)*.86*(1.-clamp(foam,0.,1.)));
     transmission=0.;
    }
    if(optics>1.5){
@@ -201,7 +236,8 @@ export function ocean(T,small,city=false){
     vec2 sampleUV=.5+.5*mirror.xy/mirror.w+bend*1.6;
     vec4 reflectedColor=texture2D(reflected,sampleUV);
     vec3 silver=pow(max(reflectedColor.rgb,vec3(0.)),vec3(.4545));
-    water=mix(water,silver,reflectedColor.a*(.22+.59*fres)*(1.-storm*.53));
+    float clearWater=1.-clamp(foam+rain*.26,0.,1.);
+    water=mix(water,silver,reflectedColor.a*(.26+.66*fres)*(1.-storm*.53)*clearWater);
    }
   }
   // Thin floes form mostly in the open water. Vessel wakes split the ice.
@@ -229,6 +265,9 @@ export function ocean(T,small,city=false){
    const blend=still||!ready||dt>1?1:1-Math.exp(-1.32*Math.max(0,dt))
    uniforms.wind.value+=Math.atan2(Math.sin(turn),Math.cos(turn))*blend
    uniforms.ice.value+=((weather.ice||0)-uniforms.ice.value)*blend
+   const rain=weather.rain??(weather.hurricane?1:Math.max(0,((weather.swell||0)-3)/3))
+   const wet=still?0:Math.min(1,Math.max(0,rain))*(1-uniforms.ice.value)
+   uniforms.rain.value+=(wet-uniforms.rain.value)*blend
    uniforms.swell.value*=1-.68*uniforms.ice.value
    uniforms.surge.value*=1-.45*uniforms.ice.value
    ready=true

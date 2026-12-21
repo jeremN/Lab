@@ -229,3 +229,5 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #walkPad button{background:#142538dc;color:#f5e8c5;padding:0;font:22px system-ui;user-select:none;touch-action:none}
 #planet #walkPad button:active{background:#e8bc5c;color:#152132}
 @media(max-width:480px){#planet #rideStatus:has(+ #switchWalk:not([hidden])){max-width:calc(100vw - 120px);left:13px;transform:none}}
+
+#repairFlow:not(:empty){margin:7px 0;padding:6px 8px;background:#a2e3ff0c;border-left:2px solid #5ec4ce;color:#c6e2fc;font-size:12px}

@@ -87,6 +87,10 @@ export function urbanSeason(w,h,links){
    if(rows===total.ships)u.ships+=n
   }
  }
+ for(const load of g.haul||[])for(const k of [load.from,load.to]){
+  const u=towns.get(k)?.urban
+  if(u)u.goods+=load.n
+ }
  for(const c of towns.values()){
   const u=c.urban
   projects(c,u,w.turn)

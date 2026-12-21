@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as three from '../../labs/clairiere/three.min.js'
-import {buildings,animateBuilding,paintBuilding,upgradeBuilding} from '../../labs/flottaison/shipyard.js'
+import {cutBuilding,setStyle,buildings,animateBuilding,paintBuilding,upgradeBuilding} from '../../labs/flottaison/shipyard.js'
 import {createCitizens} from '../../labs/flottaison/citizens.js'
 import {assets,palette,crew} from '../../labs/flottaison/assets.js'
 
@@ -90,4 +90,52 @@ test('Les équipes réutilisent leurs six lots de géométrie et changent d’ou
  assert.ok(scene.children.every(mesh=>!mesh.visible))
  citizens.dispose()
  assert.equal(scene.children.length,0)
+})
+
+test('Les cinq types de coupe et les styles sont réversibles sur les 21 bâtiments',()=>{
+ const layouts=new Set()
+ for(const original of Object.values(models)){
+  const clone=original.clone()
+  const shell=clone.children[0]
+  upgradeBuilding(T,clone,2)
+  const count=shell.children.length
+  for(const style of [1,1,2,0]){
+   setStyle(T,clone,style)
+   cutBuilding(T,clone)
+   if(vehicles.includes(clone.name)){
+    assert.equal(shell.visible,true)
+    assert.equal(clone.children.length,1)
+    continue
+   }
+   assert.equal(shell.children.length,count+Number(style!==0))
+   assert.equal(shell.visible,false)
+   assert.equal(original.children[0].visible,true)
+   const section=clone.getObjectByName('section')
+   layouts.add(section.geometry)
+   assert.equal(section.visible,true)
+   animateBuilding(clone,1)
+   paintBuilding(clone,0x218b88)
+   assert.equal(section.material,shell.material)
+   cutBuilding(T,clone,false)
+   assert.equal(section.visible,false)
+   assert.equal(shell.visible,true)
+   assert.equal(clone.children.length,2)
+  }
+ }
+ assert.equal(layouts.size,5)
+})
+
+test('Les couleurs de famille se retrouvent sur les écussons avec les deux niveaux de détail',()=>{
+ const scene=new T.Scene(),citizens=createCitizens(T,scene)
+ citizens.families([{id:1,size:2},{id:2,size:1}])
+ for(const level of [0,3]){
+  citizens.setLevel(level)
+  citizens.begin()
+  for(let id=1;id<=3;id++)citizens.add({id,job:0},id,0,0,1)
+  citizens.end()
+  const crest=scene.getObjectByName('crew.root').geometry.attributes.crest.array
+  assert.deepEqual(crest.slice(0,3),crest.slice(3,6))
+  assert.notDeepEqual(crest.slice(0,3),crest.slice(6,9))
+ }
+ citizens.dispose()
 })

@@ -10,7 +10,7 @@ import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
 import {createMotion} from './motion.js'
 import {iceberg} from './encounters.js'
 import {shoal} from './shoal.js'
-import {buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
+import {cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
 import {scenery} from './regions.js'
@@ -43,7 +43,7 @@ export function city(canvas,onPick,still,onPilot){
  const kit=shipyard(T),models=buildings(T),bridge=kit.bridge(true)
  const traffic=flotilla(T,scene,models)
  const air=atmosphere(T,scene)
- const pieces=[],stream=modelStream(T,{budgetMB:small?4:14,invalidate:()=>dirty=true,enabled:!!document.querySelector('script[src="../session.js"]')})
+ const pieces=[],stream=modelStream(T,{quality,budgetMB:small?4:14,invalidate:()=>dirty=true,enabled:!!document.querySelector('script[src="../session.js"]')})
  function detail(model,part){
   const mesh=model.getObjectByName(part)
   if(mesh)pieces.push({key:model.name+'.'+part,mesh})
@@ -95,7 +95,9 @@ export function city(canvas,onPick,still,onPilot){
  }))
  bulb.position.y=beam.position.y=4
  const tractor=models.tug.clone()
- scene.add(tractor)
+ const tug=models.tug.clone(),towline=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(),new V()]),new T.LineBasicMaterial({color:0xf9cb72}))
+ towline.frustumCulled=false
+ scene.add(tractor,tug,towline)
  const fleetGroup=new T.Group(),town=new T.Group(),ghosts=new T.Group()
  scene.add(town,fleetGroup,ghosts)
  const objects=new Map(),connections=[],picks=[]
@@ -166,12 +168,15 @@ export function city(canvas,onPick,still,onPilot){
    building.rotation.y+=(p.orientation||0)*Math.PI/2
    if(p.paint!=null)paintBuilding(building,paints[p.paint])
    const part={engine:'turbine',boiler:'flywheel',battery:'barrels'}[p.type]
-   if(part)detail(building,part)
+   setStyle(T,building,g.society.style)
+   if(mode==='section'&&id!==p.id)building.visible=false
+   else if(mode==='section')cutBuilding(T,building)
+   else if(part)detail(building,part)
    bounds.expandByPoint(deck.position)
    deck.userData.id=p.id
    deck.add(building)
    if(p.reinforced){const band=kit.band(p.shape||0,mask);band.position.y=-.12;deck.add(band)}
-   if(p.type==='beacon')deck.add(bulb,beam)
+   if(p.type==='beacon'&&mode!=='section')deck.add(bulb,beam)
    if(p.id===id)deck.add(selection)
    objects.set(p.id,{deck,building})
    picks.push(deck);town.add(deck)
@@ -206,7 +211,7 @@ export function city(canvas,onPick,still,onPilot){
   const {clientWidth:w,clientHeight:h}=canvas
   renderer.setSize(w,h,false)
   const aspect=w/h
-  const size=mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
+  const size=mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
   camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
   camera.updateProjectionMatrix();dirty=true
  }
@@ -242,6 +247,7 @@ export function city(canvas,onPick,still,onPilot){
   const box=canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:2*(e.x-box.x)/box.width-1,y:1-2*(e.y-box.y)/box.height},camera)
   if(mode==='dive'){pilot(e);return}
+  if(mode!=='city')return
   if(dragging&&preview){
    cursor.visible=dragging=false;dirty=true;onPick(null,preview);return
   }
@@ -259,6 +265,10 @@ export function city(canvas,onPick,still,onPilot){
  function lens(next,id=0,night=false){
   mode=next;follow=id;evening=night;courseTarget=null
   yaw=mode==='dive'?-.24:.21;pitch=mode==='dive'?.96:mode==='walk'?.76:mode==='deck'?.15:.59
+  if(mode==='section'){
+   yaw=(pier(current,selected).orientation||0)*Math.PI/2+.11
+   pitch=.26
+  }
   trail.copy(objects.get(selected).deck.position)
   zoom=mode==='deck'?1.42:1;resize()
  }
@@ -269,6 +279,7 @@ export function city(canvas,onPick,still,onPilot){
   sync(g,id,construction,shape,orientation)
   active=connected(g);w=weather(g)
   meta={seed:sector(g).seed,encounter:g.sea.contact,storm:w.hurricane,ice:zone(g)===3}
+  citizens.families(g.society.families)
   commuters=journeys(g,connections)
   boats=fleetGroup.children
   tractor.visible=active.some(p=>p.type==='engine')
@@ -299,16 +310,18 @@ export function city(canvas,onPick,still,onPilot){
   u.time.value=t;u.swell.value=.72+storm*1.14;u.storm.value=storm
   u.surge.value=w.surge?.82:0;u.night.value=depth?0:(evening||w.night)?1:0;u.mist.value=w.fog?.91:.06
   sea.climate(w,gap*.001,still)
+  stream.climate({age:Math.min(1,g.turn/240),wet:storm,salt:.8})
   air.update({night:u.night.value,storm,fog:u.mist.value,distance:43})
   const light=weatherLight({night:u.night.value,storm,fog:u.mist.value})
   sun.intensity=3.1*light.sun
   sky.intensity=1.74*light.ambient
-  rain.visible=storm>=.63&&!still;fog.visible=w.fog
+  rain.visible=u.rain.value>.05&&!still;fog.visible=w.fog
   surroundings(zone(g),progress(g),t,radius,meta)
   beam.rotation.y=t*.66;bulb.intensity=u.night.value?17:5
   const focus=objects.get(selected).deck
   point.copy(focus.position);point.y=selected===1?2:1.4
-  point.lerp(center,1-Math.min(1,Math.max(0,(zoom-1)*1.25)))
+  if(mode!=='section')point.lerp(center,1-Math.min(1,Math.max(0,(zoom-1)*1.25)))
+  if(mode==='section')point.y=focus.position.y+1.35
   if(depth)point.set(d.x*.78,-1.7,radius+8+d.z*.78)
   if(mode==='walk')point.copy(trail)
   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
@@ -332,8 +345,24 @@ export function city(canvas,onPick,still,onPilot){
    tractor.position.set(x,y,z);tractor.rotation.set(rx,-Math.PI/2+.63*g.steer,rz)
    animateBuilding(tractor,t*g.speed)
   }
-  motion.update(g,objects,tractor.visible?[...boats,tractor]:boats,u,t,gap*.001,still)
-  traffic(g,objects,radius,t,u,still,depth)
+  const wakes=traffic(g,objects,radius,t,u,still,depth)
+  const mission=g.sea.mission
+  tug.visible=towline.visible=!!mission&&!depth
+  if(tug.visible){
+   const lead=mission.ids.map(id=>pier(g,id)).sort((a,b)=>(b.x-a.x)*Math.sign(a.offsetX))[0]
+   const deck=objects.get(lead.id).deck,dir=Math.sign(lead.offsetX)
+   const {x,y,z}=deck.position
+   tug.position.set(x+dir*4.2,0,z+.16*Math.cos(t))
+   tug.position.y=attitude(tug.position.x,z,t,u.swell.value,.45,u.surge.value,u.wind.value)[0]
+   tug.rotation.y=dir>0?0:Math.PI
+   const line=towline.geometry.attributes.position
+   line.setXYZ(0,x+dir*1.7,y+.19,z)
+   line.setXYZ(1,x+dir*2.7,(y+tug.position.y)*.5+.05,z)
+   line.setXYZ(2,tug.position.x-dir*.78,tug.position.y+.45,tug.position.z)
+   line.needsUpdate=true
+   animateBuilding(tug,t);wakes.push(tug)
+  }
+  motion.update(g,objects,tractor.visible?[...boats,tractor,...wakes]:[...boats,...wakes],u,t,gap*.001,still)
   flames.count=cargo.count=0
   for(const p of g.docks){
    const {deck,building:model}=objects.get(p.id)
@@ -346,6 +375,7 @@ export function city(canvas,onPick,still,onPilot){
    animateBuilding(model,t)
    deck.updateMatrixWorld()
    if(p.id===selected)selection.material.color.setHex(loose||capacity(g,p)<load(p)?0xff6a48:0xffe6a3)
+   if(mode==='section')continue
    let j=0
    for(let k=0;k<3;k++)for(let n=0;n<p.stock[k]&&j<10;n++,j++){
     const a=-.46+j%5*.23
@@ -406,7 +436,7 @@ export function city(canvas,onPick,still,onPilot){
   expose(scene,camera,quality.level>=2&&(mode==='walk'||mode==='deck'))
 
 
-  if(quality.frame(now,still?0:24)){renderer.setPixelRatio(quality.ratio);resize()}
+  if(quality.frame(now,still?0:cpu?5:small?20:24)){renderer.setPixelRatio(quality.ratio);resize()}
  }
  resize()
  return {refresh,draw,magnify,lens,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}

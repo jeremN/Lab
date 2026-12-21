@@ -6,6 +6,9 @@ export function packSlices(data){
 
 export const weather=`
  uniform vec4 fronts[2];
+ vec3 moonDirection(vec3 sunDir){
+  return normalize(-sunDir+vec3(.49,-.13,.37));
+ }
  // Two pressure systems share centers and radii with seasonal rainfall.
  float stormField(vec3 p){
   float total=0.;
@@ -99,7 +102,12 @@ export const vapour=`
   silk=mix(silk,vec3(.95,.48,.28),dusk*.56);
   sum=mix(sum,silk,cirrus);
   float alpha=1.-trans*(1.-cirrus);
-  gl_FragColor=vec4(sum/max(alpha,.001),alpha*(1.-smoothstep(1.3,6.,zoom))*.91);
+  // Thin foreground clouds above the inspected area without fading
+  // the entire skyline as the camera approaches a city.
+  float foreground=smoothstep(.68,.98,dot(normalize(pos),eye));
+  float closeup=smoothstep(1.15,3.8,zoom);
+  float veil=(1.-.56*foreground*closeup)*(1.-smoothstep(2.4,6.,zoom));
+  gl_FragColor=vec4(sum/max(alpha,.001),alpha*veil*.91);
  }`
 
 // A camera-sized volume of world-space particles. The weather is sampled
@@ -171,6 +179,7 @@ export function precipitation(T,scene,uniforms,random,small,software){
 export const streetSky=`
  varying vec3 ray;
  uniform vec3 up,horizon,lightDir;
+ uniform sampler2D climate,airMap;
  uniform sampler2D noiseMap;
  uniform float time;
  ${weather}
@@ -182,14 +191,24 @@ export const streetSky=`
   float solar=dot(up,lightDir);
   float day=smoothstep(-.19,.47,solar);
   float red=exp(-10.*abs(solar-.066));
+  vec2 site=vec2(atan(up.x,up.z)/6.2831853+.5/96.,.5-asin(clamp(up.y,-1.,1.))/3.14159265);
+  float haze=texture2D(airMap,site).r;
+  float rain=texture2D(climate,site).b;
+  float shower=smoothstep(.41,.89,rain);
   vec3 sky=mix(horizon,horizon*vec3(.078,.32,.72),elevation);
+  sky=mix(sky,vec3(.65,.39,.19),haze*day*(1.-elevation)*.72);
+  sky=mix(sky,vec3(.35,.47,.59),day*shower*.39);
+  sky+=vec3(.41,.119,.034)*red*pow(mu,2.)*(1.-elevation);
   float sun=pow(mu,54.)*.24+pow(mu,317.)*.53+smoothstep(.99944,.99986,mu)*1.6;
   sky+=vec3(1.,.79,.51)*sun;
   if(altitude>.0){
    float night=1.-smoothstep(-.36,-.03,solar);
    vec2 stars=(n.xz+vec2(.55,-.19)*n.y)*2.1;
    sky+=vec3(.71,.81,1.)*pow(texture2D(noiseMap,stars).a,101.)*night*elevation;
-   float storm=stormField(up);
+   float moonDot=max(0.,dot(n,moonDirection(lightDir)));
+   float halo=pow(moonDot,108.)*.15+pow(moonDot,837.)*.32;
+   sky+=vec3(.57,.74,.91)*night*(halo+smoothstep(.99934,.99953,moonDot));
+   float storm=min(1.,stormField(up)+.57*shower);
    vec3 base=wind(up);
    vec3 pathRay=n/max(.17,altitude);
    float through=1.;
@@ -202,6 +221,7 @@ export const streetSky=`
     vec3 shade=mix(vec3(.025,.037,.066),vec3(.54,.65,.76),day);
     shade=mix(shade,vec3(.99,.53,.27),red*.66);
     shade+=(.14+.66*pow(mu,15.))*rim*day;
+    shade+=vec3(.12,.21,.39)*night*rim*pow(moonDot,8.);
     light+=density*through*shade*(1.-.33*storm);
     through*=1.-density;
    }

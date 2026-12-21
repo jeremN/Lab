@@ -1,4 +1,4 @@
-import {patina} from './light.js'
+import {patina,wearMaterial} from './light.js'
 
 async function expand(bytes, format) {
  const source = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format))
@@ -27,7 +27,7 @@ async function texture(T, bytes) {
 
 // Deliberately limited to single, rigid Lab parts with tight accessors and
 // embedded textures. Ignore the arbitrary placement of the Blender showcase.
-export async function decodePart(T, data) {
+export async function decodePart(T, data, variant='copper') {
  const input = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer,data.byteOffset,data.byteLength) : new Uint8Array(data)
  const buffer = input[0]===31 ? await expand(input,'gzip') :
   input.byteLength===input.buffer.byteLength ? input.buffer : input.slice().buffer
@@ -60,7 +60,7 @@ export async function decodePart(T, data) {
   const view = doc.bufferViews[doc.textures[slot.index].extras.labKTX2]
   return texture(T,new Uint8Array(buffer,start+view.byteOffset,view.byteLength))
  }))
- const material = patina(T,{map,roughnessMap:orm,metalnessMap:orm,roughness:1,metalness:1,side:T.DoubleSide})
+ const material = patina(T,{variant,map,roughnessMap:orm,metalnessMap:orm,roughness:1,metalness:1,side:T.DoubleSide})
  // CPU copy plus GPU buffers and mip chain. Driver-internal overhead is unknown.
  bytes = 2*bytes + Math.ceil((map.image.data.length+orm.image.data.length)*7/3)
  return {geometry,material,bytes,dispose(){
@@ -70,9 +70,24 @@ export async function decodePart(T, data) {
 
 // Share decoded meshes by id. Active users pin entries; only idle entries are
 // evicted. Near/far hysteresis avoids repeatedly switching around a boundary.
-export function modelStream(T, {budgetMB=16,invalidate=()=>{},enabled=true,baseURL}={}) {
+const variants = {
+ 'engine.turbine':'steel', 'sub.propeller':'copper', 'battery.barrels':'steel',
+ 'boiler.flywheel':'paint', thermal:'stone', research:'paint', works:'steel',
+ fusion:'copper', arcology:'stone'
+}
+export function modelStream(T, {budgetMB=16,invalidate=()=>{},enabled=true,baseURL,quality}={}) {
  const cache = new Map(), owners = new Map(), failed = new Set(), blocked = new Set()
- const limit = budgetMB*1024*1024
+ const budget = () => Math.round(budgetMB*1048576*(quality?.budgetScale ?? 1))
+ let limit = budget()
+ const conditions = {age:0,wet:0,salt:0}
+ function climate({age=0,wet=0,salt=0}) {
+  if (age===conditions.age && wet===conditions.wet && salt===conditions.salt) return
+  conditions.age = age
+  conditions.wet = wet
+  conditions.salt = salt
+  for (const entry of cache.values())
+   if (entry.part) wearMaterial(entry.part.material,conditions)
+ }
  let used = 0, closed = !enabled || !globalThis.DecompressionStream ||
   (!baseURL && globalThis.location?.protocol==='file:')
  const base = baseURL || '../shared/assets/'
@@ -110,26 +125,50 @@ export function modelStream(T, {budgetMB=16,invalidate=()=>{},enabled=true,baseU
   entry.part.dispose()
   cache.delete(entry.id)
  }
+ // A profile change can reduce the budget below the size of the active set.
+ // Prefer idle entries, then fall back to the original meshes furthest away.
+ function syncBudget() {
+  const next = budget()
+  if (limit===next) return
+  limit = next
+  blocked.clear()
+  if (used<=limit) return
+  const nearest = entry => {
+   let distance = Infinity
+   for (const mesh of entry.users) distance = Math.min(distance,owners.get(mesh).distance)
+   return distance
+  }
+  const candidates = [...cache.values()].filter(e=>e.part).sort((a,b)=>nearest(b)-nearest(a))
+  const removed = []
+  for (const entry of candidates) {
+   if (used<=limit) break
+   for (const mesh of entry.users) release(mesh)
+   evict(entry)
+   removed.push(entry.id)
+  }
+  for (const id of removed) blocked.add(id)
+ }
  async function load(entry) {
   const {id,controller} = entry
   try {
    const url = new URL(id+'.glb.gz',new URL(base,globalThis.document?.baseURI))
    const response = await fetch(url,{signal:controller.signal})
    if (!response.ok) throw new Error('Pièce absente')
-   const part = await decodePart(T,await response.arrayBuffer())
+   const part = await decodePart(T,await response.arrayBuffer(),variants[id])
    if (controller.signal.aborted || closed) { part.dispose(); return }
+   syncBudget()
    for (const other of cache.values()) {
     if (used+part.bytes <= limit) break
     if (!other.users.size && other.part) evict(other)
    }
    if (used+part.bytes > limit) {
     part.dispose()
-    if (part.bytes > limit) failed.add(id)
-    else blocked.add(id)
+    blocked.add(id)
     for (const mesh of entry.users) release(mesh)
     return
    }
    used += part.bytes
+   wearMaterial(part.material,conditions)
    entry.part = part
    for (const mesh of entry.users) apply(mesh,entry)
   } catch {
@@ -142,9 +181,11 @@ export function modelStream(T, {budgetMB=16,invalidate=()=>{},enabled=true,baseU
  }
  function update(id,mesh,distance,{near=8,far=16,visible=true}={}) {
   if (closed) return false
+  syncBudget()
+  const scale = quality?.distanceScale ?? 1
   let owner = owners.get(mesh)
   if (owner && owner.entry.id!==id) {release(mesh); owner=null}
-  if (!visible || distance>(owner?far:near) || failed.has(id) || blocked.has(id)) {release(mesh); return false}
+  if (!visible || distance>(owner?far:near)*scale || failed.has(id) || blocked.has(id)) {release(mesh); return false}
   let entry = cache.get(id)
   const fresh = !entry
   if (fresh) {
@@ -157,19 +198,26 @@ export function modelStream(T, {budgetMB=16,invalidate=()=>{},enabled=true,baseU
    owners.set(mesh,{entry,geometry:mesh.geometry,material:mesh.material})
    entry.users.add(mesh)
   }
+  owners.get(mesh).distance = distance
   if (fresh) load(entry)
   if (entry.part) apply(mesh,entry)
   return !!entry.part
  }
- return {update,release,get bytes(){return used},
+ const stream = {update,release,climate,get bytes(){return used},
+  get limit() {return limit},
+  get resident() {return cache.size-this.pending},
   get pending() {
    let n = 0
    for (const entry of cache.values()) if (!entry.part) n++
    return n
   },
   dispose(){
-  closed = true
-  for (const mesh of owners.keys()) release(mesh)
-  for (const entry of cache.values()) if (entry.part) evict(entry)
- }}
+   closed = true
+   untrack?.()
+   for (const mesh of owners.keys()) release(mesh)
+   for (const entry of cache.values()) if (entry.part) evict(entry)
+  }
+ }
+ const untrack = !closed && quality?.trackStream?.(stream) || undefined
+ return stream
 }

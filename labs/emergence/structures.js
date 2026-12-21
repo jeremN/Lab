@@ -46,6 +46,8 @@ export function structures(T,scene,g,vec,radius,small,random){
   const towns=new Map(g.cities.map(c=>[c.k,c]))
   const exits=new Map()
   const trips=new Set([...(g.freight||[]),...(g.routes||[])].map(([a,b])=>lineId(a,b)))
+  const loads=new Map((g.haul||[]).map(load=>[lineId(load.from,load.to),load]))
+  const moves=new Map((g.displacements||[]).map(([a,b,n])=>[lineId(a,b),n]))
   cache=new Map()
   for(const l of Object.values(g.roads||{})){
    if(!l.level||l.kind==='mer')continue
@@ -66,7 +68,7 @@ export function structures(T,scene,g,vec,radius,small,random){
     return {p,length,bridge:r<1.0017||viaduct,depth:deck-r,tunnel}
    })
    const congestion=max(towns.get(l.a)?.urban?.congestion||0,towns.get(l.b)?.urban?.congestion||0)
-   cache.set(id,{id,l,points,length,active:trips.has(id),congestion})
+   cache.set(id,{id,l,points,length,active:trips.has(id)||loads.has(id),load:loads.get(id),migrants:moves.get(id),congestion})
   }
   lines=Array.from(cache.values())
  }
@@ -119,6 +121,17 @@ export function structures(T,scene,g,vec,radius,small,random){
   box(length*.76,.00016,.00185,.00476,side*.00188,0xe2ece9)
   box(length*.69,.00013,.00131,.00492,side*.00194,0x32677e)
   box(length*.39,.00234,.00132,.00106,side*.00244,0x65818e)
+  if(line.load||line.l.flow>=42){
+   // Freight siding and a travelling gantry separate from the passenger roof.
+   box(length,.00025,.00162,.0023,side*.00491,0x636e76)
+   for(const edge of [-1,1]){
+    box(length,.00006,.000082,.00245,side*.00491+edge*.00041,0xadb5bc)
+    box(.00019,.00235,.00016,.0036,side*.00491+edge*.00077,0xeb9941)
+   }
+   box(.00026,.00018,.00231,.00483,side*.00491,0xffb93c)
+   const crates=min(line.load?.n||1,4)
+   for(let j=0;j<crates;j++)box(.0014,.00051,.00076,.00276,side*.00491,j%2?0xd36937:0x148b8a,(j-1.5)*.00167)
+  }
   for(const offset of [-.32,-.1,.1,.32]){
    box(.00018,.00441,.00018,.00244,side*.00221,0x96afa6,offset*length)
    box(.00071,.00045,.00035,.0029,side*.00194,0xd58036,offset*length)
@@ -200,10 +213,13 @@ export function structures(T,scene,g,vec,radius,small,random){
     for(let i=0;i<cars;i++){
      locate(line,distance+(i-(cars-1)/2)*spacing)
      const end=i===0||i===cars-1
-     const freight=active&&!end&&i%2===0
+     const freight=active&&!end&&(line.load||i%2===0)
      box(.00219,.00026,.00104,.00257,0,0x243241,0,rolling)
-     box(.00211,.00078,.00103,.00304,0,freight?0xd85e2a:0xe6edf2,0,rolling)
+     box(.00211,.00078,.00103,.00304,0,freight?(line.load?0x159e9e:0xd85e2a):0xe6edf2,0,rolling)
      box(.0019,.00014,.00091,.00349,0,end?0xdf7439:0x417b91,0,rolling)
+     if(freight){
+      for(const rib of [-1,0,1])box(.000075,.00079,.00106,.00304,0,0x374957,rib*.00074,rolling)
+     }
      if(!freight)box(.00186,.00031,.00105,.00311,0,0x1b4159,0,rolling)
      if(end){
       const sign=i===0?-1:1
@@ -211,6 +227,20 @@ export function structures(T,scene,g,vec,radius,small,random){
       box(.000064,.00014,.00075,.00281,0,direction===sign?0xffffba:0xff5d34,sign*.0011,windows)
      }
     }
+   }
+   if(line.load&&l.level!==3){
+    const sign=line.load.from===l.a?1:-1
+    const t=(line.load.elapsed+(time*.08+id*.135)%1)/line.load.duration
+    locate(line,length*(sign>0?t:1-t))
+    const lane=sign*(l.level>1?.00058:.00034)
+    box(.00182,.00048,.00051,.00052,lane,0x159e9e,0,rolling)
+    box(.00055,.00047,.00051,.00051,lane,0xffba57,sign*.00121,rolling)
+    box(.00007,.00018,.00045,.00063,lane,0x263646,sign*.00149,rolling)
+   }
+   if(line.migrants){
+    locate(line,length*((time*.021+id*.135)%1))
+    box(.0021,.00052,.00048,.00051,.00037,0xf1c15f,0,rolling)
+    box(.00181,.00021,.0005,.00057,.00037,0x283642,0,rolling)
    }
    const n=min((active?9:5)+Math.floor(line.congestion/20),Math.ceil(length/.012))
    for(let i=0;i<n;i++){
