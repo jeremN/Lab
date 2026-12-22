@@ -1,0 +1,52 @@
+# Feuille de route du Lab
+
+Chaque étape doit être jouable, garder les sauvegardes compatibles et être contrôlée en portrait et sur bureau. Pour reprendre, vérifier le dernier commit et les fonctions existantes avant de choisir la prochaine ligne. Les cases ouvertes indiquent les travaux encore à valider.
+
+## Braise
+
+- [x] 3.2 · Plateaux et rampes, falaises, barrages destructibles, trains de ravitaillement, incendies et cratères. Les voies ferrées, les routes, les grues et les mines de la 3.1 servent de base.
+- [x] 3.2 · Quais de Port Mercure, chevalements, rues des hameaux et vérifications en portrait simulé.
+- [ ] 3.3 · Modèles Blender distincts de chars doubles, marcheurs, dirigeables et fantassins. Intérieurs partiels, patine de peinture, décalcomanies et plastique satiné.
+- [ ] 3.4 · Épaves, chenilles, douilles, recul, tourelles indépendantes, effondrements, génie et débarquements.
+- [ ] 3.5 · Mobilité, drones et frappe orbitale de la Ligue contre blindage, marcheurs, dirigeables et canon ferroviaire du Directoire.
+- [ ] 4.0 · Territoires et douze missions avec événements, objectifs secondaires et conséquences. IA de contournement, défense, reconstruction et repli. Escarmouches configurables.
+
+## Veille
+
+- [ ] 4.1 · Réseau de lampes, occlusion par les rues, projecteurs, miroirs et combustible. Séparer chaleur et sécurité.
+- [ ] 4.2 · Brume, Marée noire, Veilleurs, Éclipse et Silence avec comportements distincts.
+- [ ] 4.3 · Maisons et industries Blender, vapeur, passerelles, remparts et évolution sociale.
+- [ ] 4.4 · Cinq modèles animés du foyer à la cathédrale solaire avec capacités propres.
+- [ ] 5.0 · Enrichir les trente nuits avec récit, expéditions, dilemmes et fins multiples.
+
+## Sillage
+
+- [ ] 21.1 · Bastide, Mante et Cathédrale sous Blender. Structures internes, moteurs orientables et hangars traversants.
+- [ ] 21.2 · Coque pressurisée, perforations, incendies, dépressurisation, poussée asymétrique et ruptures avec inertie.
+- [ ] 21.3 · Étages de missiles, dispersion et convergence, interceptions anticipées, projectiles persistants, leurres, brouillage et boucliers déformables.
+- [ ] 21.4 · Caméras embarquées, ralenti optionnel, relecture et photo.
+- [ ] 22.0 · Relier stations, contrats, rencontres, récupération et retour au chantier. Garder hangar et champ de tir accessibles.
+
+## Flottaison
+
+- [ ] 11.1 · Îlots Blender modulaires, coursives, escaliers, ascenseurs, habitations suspendues et réseaux visibles.
+- [ ] 11.2 · Houle directionnelle, embruns, submersion, forces sur les amarres, collisions des débris et ruptures en cascade.
+- [ ] 11.3 · Postes de travail, navettes, marchés, manifestations, éclairage et grues.
+- [ ] 11.4 · Sous-marins, ruines et épaves, ressources profondes et faune bioluminescente.
+- [ ] 12.0 · Migration climatique entre régions, rencontres, commerce, fusions et sauvetages.
+
+## Autres projets, dans l’ordre
+
+- [ ] Filon · Excavation, construction tactile de vaisseaux, énergie, convoyeurs, automatisation, gravité et survie facultative.
+- [ ] Havres · Navires Blender, gréement destructible, bordées, ricochets, abordage, convois et batailles portuaires.
+- [ ] Clairière · Toits et jonctions, charpentes, jardins, pavage, végétation, intérieurs et promenade libre.
+- [ ] Estran · Humidité, érosion, tunnels, plages en diorama, sculpture et simulation locale autour du pinceau.
+- [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.
+- [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.
+- [ ] Îles d’Ambre · Rendu pictural, villages, navigation, écosystèmes, vestiges et vie des habitants.
+- [ ] Strates · Nuages multicouches, éclairs, diffusion, soleil et météo évolutive.
+
+## En commun, au fil des étapes
+
+- [ ] Mutualiser eau, destruction, éclairage, architecture, population, particules et chargement progressif des modèles lorsque plusieurs jeux en ont besoin.
+- [ ] Profils Éco, Équilibré, Élevé, Ultra et Max, diagnostic de performance et adaptation au matériel.

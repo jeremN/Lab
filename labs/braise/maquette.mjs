@@ -1,3 +1,4 @@
+import {altitude,heights,dam,trainY} from './relief.mjs'
 import {W,H,maps,random,defs,cell,visible,ready} from './vallee.mjs'
 const T=window.THREE,pi=Math.PI
 const colors=[0x05bcb4,0xec452c],gold=0xffbc47,ivory=0xffefcb,steel=0x304455
@@ -57,7 +58,16 @@ export async function makeView(canvas,budget){
  }
  const dummy=new T.Object3D(),tint=new T.Color()
  const land=new Map(),moving=new Map()
- let batch=land
+ let batch=land,terrain,treeParts,ashCount=0
+ const grove=new Map()
+ function charTrees(s){
+  while(ashCount<(s.ash?.length||0)){
+   const tile=s.ash[ashCount++]
+   for(const [obj,i] of grove.get(tile)||[]){
+    obj.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));obj.instanceMatrix.needsUpdate=true
+   }
+  }
+ }
  function piece(g,x,y,z,w,d,h,color,a=0,mat=satin,rx=0){
   const key=g.id+'-'+mat.id
   let slot=batch.get(key)
@@ -69,7 +79,8 @@ export async function makeView(canvas,budget){
    obj.castShadow=obj.receiveShadow=mat!==flat
    slot.items.push(obj);scene.add(obj)
   }
-  dummy.position.set(x,y,z);dummy.scale.set(w,d,h);dummy.rotation.set(rx,0,a,'ZXY');dummy.updateMatrix()
+  if(treeParts)treeParts.push([obj,i])
+  dummy.position.set(x,y,z+(g===box&&w>=W?0:altitude(terrain,x,y)));dummy.scale.set(w,d,h);dummy.rotation.set(rx,0,a,'ZXY');dummy.updateMatrix()
   obj.setMatrixAt(i,dummy.matrix);obj.setColorAt(i,tint.set(color))
  }
  function finish(){
@@ -89,10 +100,14 @@ export async function makeView(canvas,budget){
  const map=document.createElement('canvas'),m=map.getContext('2d')
  map.width=2048;map.height=1408
  const tex=new T.CanvasTexture(map);tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.anisotropy=4
- const floor=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshStandardMaterial({map:tex,roughness:.86}))
+ const floor=new T.Mesh(new T.PlaneGeometry(W,H,W,H),new T.MeshStandardMaterial({map:tex,roughness:.86}))
  floor.position.set(W/2,H/2,0);floor.receiveShadow=true;scene.add(floor)
  let shallows=[]
  function rebuild(s){
+  terrain=s;grove.clear();ashCount=0
+  const grid=heights(s),pos=floor.geometry.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setZ(i,grid[(H-Math.floor(i/(W+1)))*(W+1)+i%(W+1)])
+  pos.needsUpdate=true;floor.geometry.computeVertexNormals();floor.geometry.computeBoundingSphere()
   shallows=s.tiles.flatMap((v,i)=>v==="water"?[i]:[])
   batch=land;kit=pocket
   const rand=random(s.seed),[,grass,leaf,dirt,sea]=maps[s.id]
@@ -155,11 +170,33 @@ export async function makeView(canvas,budget){
     for(let j=0;j<3;j++)piece(rock,x,y,h*(j*.28+.08),1.44-j*.11,1.42-j*.08,h*.81,[0x735240,0xa37e60,snow?ivory:grass][j],.1*rand())
     if(rand()<.23)tree(x,y,1.92)
    }
-   if(t==='wood'){tree(x,y,1.25+rand()*1.04);if(rand()<.4)tree(x-.36,y+.15,1.21)}
+   if(t==='wood'){
+    treeParts=[];grove.set(i,treeParts)
+    tree(x,y,1.25+rand()*1.04);if(rand()<.4)tree(x-.36,y+.15,1.21)
+    treeParts=null
+   }
    if(t==='block')miniature('house',steel,x,y,.01,.28,0)
    if(t==='grass'&&rand()<.21){
     for(let j=0;j<4;j++)piece(rock,x+rand()*.5,y+rand()*.44,.07,.17,.17,.16,j===0?(rand()>.5?0xffbe37:ivory):leaf,j)
    }
+  }
+  const hub=dam(s)
+  if(hub){
+   for(const sign of [-1,1]){
+    const x=hub.x+sign*1.35,y=hub.y-1.42
+    piece(box,x,y,.54,1.76,.86,1.08,steel)
+    piece(box,x,y,1.14,1.89,.94,.18,gold)
+    for(let n=-1;n<=1;n++)piece(box,x+n*.46,y-.44,.56,.27,.12,.87,ivory)
+    piece(drum,x,y,1.54,.73,.73,.82,0x236d75)
+    piece(drum,x,y,1.98,.83,.83,.16,gold)
+   }
+  }
+  for(const t of s.towns){
+   const x=t.x<32?4.8:59.2
+   piece(box,x,t.y,.14,1.65,4.1,.28,0x96673f)
+   for(const side of [-1,1])piece(box,x,t.y+side*1.64,.77,.13,.16,1.5,steel)
+   piece(box,x,t.y,1.54,1.93,3.98,.21,0xc84828)
+   for(let j=-1;j<=1;j++)piece(box,x,t.y+j,1.67,1.97,.23,.08,ivory)
   }
   // Brass gantries, striped barriers and enamel lamps at each bridgehead.
   for(const lane of s.lanes){
@@ -195,6 +232,18 @@ export async function makeView(canvas,budget){
    }
   }
   for(const p of s.wells){
+   if(p.x>11&&p.x<53){
+    const x=p.x+(p.x<32?-1.35:1.35)
+    for(const d of [-1,1]){
+     piece(box,x+d*.38,p.y,.87,.14,.27,1.74,steel)
+     piece(box,x,p.y+d*.28,1.56,1.22,.11,.14,gold)
+    }
+    piece(box,x,p.y,1.85,1.25,.84,.18,0xa43f25)
+    piece(drum,x,p.y,1.54,.59,.59,.22,steel,0,satin,pi/2)
+    piece(drum,x,p.y-.15,1.54,.37,.37,.12,gold,0,satin,pi/2)
+    piece(box,x,p.y-.74,.24,.8,1.24,.39,0x684433)
+    for(let n=0;n<3;n++)piece(rock,x,p.y-.5-.26*n,.54,.42,.49,.43,gold,n)
+   }
    for(let j=0;j<32;j++)piece(rock,p.x+rand()*2.45-1.22,p.y+rand()*1.84-.92,.21,.52,.45,.28+rand()*.57,j%3?gold:0xc67825,j)
   }
   for(const t of s.towns){
@@ -208,6 +257,17 @@ export async function makeView(canvas,budget){
   // Hand-painted landmarks sit outside the lanes and the unit footprints.
   if(s.id===2)for(const x of [18,46])for(const y of [5,26,41]){
    const side=x<32?1:-1
+   const berth=x+side*4.8
+   if(s.tiles[cell(berth,y)]==='water'){
+    for(let j=0;j<12;j++)piece(box,x+side*2.1,y-1.6+j*.27,.24,3.8,.24,.35,0x935832)
+    for(const dy of [-1.52,1.52])piece(drum,berth-side*.94,y+dy,.5,.28,.28,.94,steel)
+    piece(ball,berth,y,.25,1.42,3.48,.8,0x92302a)
+    piece(box,berth,y,.63,1.16,2.7,.22,steel)
+    piece(box,berth,y-.5,.97,.99,.97,.66,ivory)
+    piece(box,berth,y-.5,1.16,1.03,1.02,.16,0x286174)
+    piece(drum,berth,y-.63,1.57,.34,.34,.59,0xb73822)
+    piece(box,berth,y+.62,.91,.89,.82,.39,gold)
+   }
    piece(drum,x,y,.26,1.1,1.1,.44,steel)
    piece(box,x,y,1.74,.65,.72,3.2,gold)
    piece(box,x+side*1.14,y,3.38,4.7,.45,.44,gold)
@@ -253,10 +313,10 @@ export async function makeView(canvas,budget){
  function point(x,y){
   const b=canvas.getBoundingClientRect()
   ray.setFromCamera({x:2*(x-b.left)/b.width-1,y:1-2*(y-b.top)/b.height},camera)
-  return ray.ray.intersectPlane(plane,new T.Vector3())
+  return ray.intersectObject(floor,false)[0]?.point||ray.ray.intersectPlane(plane,new T.Vector3())
  }
  function project(x,y,z=0){
-  const p=new T.Vector3(x,y,z).project(camera)
+  const p=new T.Vector3(x,y,z+altitude(terrain,x,y)).project(camera)
   return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2}
  }
  let shadowTime=-1
@@ -264,17 +324,42 @@ export async function makeView(canvas,budget){
   if(Math.abs(s.time-shadowTime)>.18){renderer.shadowMap.needsUpdate=true;shadowTime=s.time}
   update();detail();batch=moving
   for(const t of s.towns)piece(box,t.x+.46,t.y,1.74,.94,.08,.62,colors[t.owner]||ivory)
+  charTrees(s)
+  for(const i of s.ash||[]){
+   const x=i%W+.5,y=(i/W|0)+.5
+   piece(drum,x,y,.034,1.06,1.06,.06,0x483e30)
+   piece(drum,x,y,.28,.18,.18,.56,0x312c29)
+  }
+  for(const {x,y,r} of s.craters||[]){
+   piece(drum,x,y,.042,r*2,r*1.65,.095,0x96633f)
+   piece(drum,x,y,.092,r*1.63,r*1.32,.048,0x453531)
+   for(let j=0;j<6;j++)piece(rock,x+r*.9*Math.cos(j),y+r*.78*Math.sin(j),.13,.37,.31,.23,0x78523a,j)
+  }
+  for(const {i,age} of s.fires||[]){
+   const x=i%W+.5,y=(i/W|0)+.5
+   for(let j=0;j<4;j++){
+    const f=(age*1.6+j*.25)%1
+    piece(cone,x+.36*Math.sin(i+j),y+.32*Math.cos(i+j),.68+f,1-f*.68,1-f*.68,1.4+f,j%2?0xffcb35:0xff5414,0,flat)
+    piece(rock,x+f*.79,y,2+1.93*f,.48+f,.48+f,.6+f,0x554843,j+f)
+   }
+  }
   for(const p of s.scars){
    piece(drum,p.x,p.y,.04,1.75,1.35,.08,0x59362a)
    piece(rock,p.x,p.y,.13,.8,.53,.58,steel,p.x)
    piece(box,p.x+.42,p.y+.13,.15,.31,.68,.26,0x87452a,p.y)
   }
-  for(let i=0;i<4;i++){
-   const y=(s.time*1.35-i*1.65+50)%50
+  for(const x of [3.4,60.6])for(let i=0;i<4;i++){
+   const y=trainY(s.time,i)
    if(y>43.2)continue
-   piece(box,3.4,y,.61,.97,1.53,.81,i?0xac5338:steel)
-   piece(box,3.4,y,1.06,1.02,1.49,.14,i?0x654c42:ivory)
-   if(!i)piece(drum,3.4,y+.42,1.28,.36,.36,.61,steel)
+   piece(box,x,y,.61,.97,1.53,.81,i?0xac5338:steel)
+   piece(box,x,y,1.06,1.02,1.49,.14,i?0x654c42:ivory)
+   if(!i){
+    piece(drum,x,y+.42,1.28,.36,.36,.61,steel)
+    for(let j=0;j<4;j++){
+     const v=(s.time+j*.25)%1
+     piece(rock,x+v*.45,y+.42-v,1.66+v*1.28,.27+v*.57,.28+v*.57,.36+v*.58,ivory,v)
+    }
+   }
   }
   for(let i=0;i<52&&shallows.length;i++){
    const k=shallows[Math.floor(i*shallows.length/52)]

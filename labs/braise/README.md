@@ -1,4 +1,14 @@
-# Braise 3.1 · Les six fronts
+# Braise 3.2 · Les hauts de la vallée
+
+Le relief change la portée des armes terrestres. Sur un plateau de plus de 0,9 case de haut, sélectionne un blindé pour voir son bonus de 1,5 case. Les falaises rocheuses bloquent les troupes, les routes en pente restent praticables.
+
+**Ravitaillement** — Envoie une escouade au village et tiens la place quatre secondes. Quand la locomotive passe en gare, le propriétaire reçoit 60 crédits. Sur la Vallée et en Hiver atomique, le village ouest contrôle aussi le barrage du pont sud, marqué en jaune. Une frappe peut couper les 6 unités d’énergie qu’il fournit.
+
+**Feux de forêt** — Les explosions de zone creusent des cratères et enflamment les bois. Chaque foyer se propage aux arbres voisins après deux secondes et brûle six secondes. Les unités au sol des deux camps subissent des dégâts. Ouvre **Ordres → Éteindre** puis touche le feu pour sauver le couvert dans un rayon de 3,5 cases. Coût de 25 crédits. Les routes et l’eau stoppent le feu.
+
+Les sauvegardes 3.1 conservent leurs cases, leurs unités et leurs ressources. Les rues nouvelles apparaissent en relançant une carte. Les hauteurs sont recalculées au chargement. Les incendies, les cendres et les 64 derniers cratères sont enregistrés avec la partie.
+
+## Braise 3.1 · Les six fronts
 
 Lance une **nouvelle escarmouche** pour voir les cartes révisées. La Vallée garde ses trois ponts. Radium creuse un défilé sinueux. Au Port Mercure, deux chenaux encadrent les villages. En Hiver atomique, les fjords resserrent le front. Nouvelle Aurore suit un canal en escalier et le Complexe 47 se défend derrière une douve circulaire. Les positions des bases et du minerai changent aussi.
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Braise 3.1 · La vallée industrielle</title>
+<title>Braise 3.2 · La vallée industrielle</title>
 <link rel="stylesheet" href="quartier.css">
 <header><a href="../../" aria-label="Retour au Lab">←</a><strong>BRAISE</strong><span id="stock"></span><button id="stop" aria-label="Pause tactique">II</button><button id="pause" aria-label="Menu">☰</button></header>
 <main><canvas id="world" aria-label="Champ de bataille"></canvas><canvas id="marks"></canvas>
@@ -9,11 +9,13 @@
 <div id="tray" hidden></div>
 <div id="hint" role="status">Assemblage de la maquette…</div></main>
 <footer><button id="select">Troupes</button><button id="group">Groupe 1</button><button id="build">Bâtir</button><button id="train">Former</button><button id="orders">Ordres</button><button id="power">Charge</button></footer>
-<dialog id="menu"><h2>Braise · 3.1</h2><p id="objective"></p>
+<dialog id="menu"><h2>Braise · 3.2</h2><p id="objective"></p>
 <button id="resume">Reprendre</button> <button id="next" hidden>Mission suivante</button>
 <details open><summary>Nouvelle partie</summary><select id="level"></select><select id="faction"><option>Ligue d’Émeraude · mobilité et rayon</option><option>Directoire Vermillon · blindage et barrage</option></select>
 <button id="skirmish">Escarmouche</button> <button id="campaign">Campagne</button> <button id="edit">Éditeur</button></details>
 <details><summary>Commandes et économie</summary><p>Glisse le terrain pour explorer. Pince et tourne avec deux doigts. Sur ordinateur, utilise la molette et le bouton ↻. Touche une unité puis un point ou un ennemi. Appuie longuement pour bâtir sur place. Maintiens le doigt et trace un cadre pour grouper. Une pression longue sur Groupe mémorise la sélection.</p>
+<p>Sur les hauteurs, les unités terrestres gagnent 1,5 case de portée. Capture les villages avec l’infanterie pour gagner 60 ⚙ à chaque livraison. Dans la Vallée et en Hiver, le village ouest fournit aussi 6 ⚡ tant que le barrage jaune au sud tient.</p>
+<p>Les explosions embrasent les bois. Les routes coupent le feu. Utilise Ordres → Éteindre pour protéger tes troupes et conserver le couvert.</p>
 <p>II fige le temps et laisse les ordres actifs. Les collecteurs rapportent 78 crédits à la raffinerie. Les centrales évitent les pannes de production et de défense. Tiens la place d’un village quatre secondes avec une escouade pour gagner deux crédits par seconde.</p>
 <p>Les bois protègent des tirs. Seules les attaques de zone peuvent couper un pont. Le dernier passage reste ouvert. Pour le pouvoir de faction, bâtis un laboratoire et attends une charge complète.</p></details>
 <button id="fog"></button> <button id="view">Changer l’inclinaison</button>

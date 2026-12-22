@@ -1,3 +1,4 @@
+import {altitude,dam,douse} from './relief.mjs'
 import {W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
 import {makeView} from './maquette.mjs'
 const $=id=>document.getElementById(id),world=$('world'),menu=$('menu'),tray=$('tray'),map=$('map')
@@ -110,6 +111,7 @@ $('group').onclick=()=>{
  }else{ids=[...s.groups[group]];focus(selected()[0])}
 }
 $('orders').onclick=()=>sheet([
+ ['Éteindre','25 ⚙ · incendie',()=>setMode('water','Touche un incendie · rayon 3,5 cases')],
  ['Tenir','Feu libre',()=>{for(const u of selected()){u.path=[];u.hold=true;delete u.mark}}],
  ['Ralliement','Renforts',()=>setMode('rally','Touche la destination des renforts')],
  ['Autre groupe','1 ⇄ 2',()=>{group=1-group;$('group').textContent='Groupe '+(group+1)}],
@@ -143,6 +145,7 @@ function tap(x,y){
  if(action){
   let error
   if(action==='strike')error=strike(s,s.team,p.x,p.y)
+  else if(action==='water')error=douse(s,p.x,p.y)
   else if(action==='rally'){
    for(const u of own())if(!mobile(u))u.rally={x:p.x,y:p.y}
   }else error=build(s,action,s.team,p.x,p.y)
@@ -157,7 +160,7 @@ function tap(x,y){
   if(d<range){range=d;closest=u}
  }
  if(closest?.team===s.team){
-  ids=[closest.id];return tell(defs[closest.type][0]+' · '+Math.ceil(closest.hp)+' PV'+(closest.queue.length?' · file '+closest.queue.length:''))
+  ids=[closest.id];return tell(defs[closest.type][0]+' · '+Math.ceil(closest.hp)+' PV'+(altitude(s,closest.x,closest.y)>.9&&closest.type!=='air'&&defs[closest.type][4]?' · hauteur +1,5 portée':'')+(closest.queue.length?' · file '+closest.queue.length:''))
  }
  const troops=selected().filter(mobile)
  if(!troops.length)return tell('Choisis une unité ou touche Troupes')
@@ -324,12 +327,20 @@ function overlay(){
   const {x,y}=project(t.x,t.y,2.1)
   c.fillStyle='#153737';c.fillRect(x-21,y-6,42,6);c.fillStyle=ink[t.by];c.fillRect(x-20,y-5,10*t.timer,4)
  }
+ for(const t of s.towns)if(s.time-t.delivery<3){
+  const {x,y}=project(t.x,t.y,2.4)
+  c.fillStyle='#153737';c.fillRect(x-25,y-14,50,21)
+  c.fillStyle='#ffda65';c.font='bold 14px sans-serif';c.textAlign='center';c.fillText('+60 ⚙',x,y+1)
+ }
  if(drag?.b){
   c.strokeStyle='#fff6d0';c.strokeRect(drag.x,drag.y-world.getBoundingClientRect().top,drag.b.x-drag.x,drag.b.y-drag.y)
  }
  m.setTransform(5,0,0,-5,0,220)
  const palette={road:'#ceae7f',wood:'#38604a',hill:'#726045',water:'#298699',bridge:'#f2d394',block:'#66737a'}
  for(let i=0;i<s.tiles.length;i++){m.fillStyle=palette[s.tiles[i]]||'#86935e';m.fillRect(i%W,i/W|0,1,1)}
+ const hub=dam(s)
+ if(hub){m.fillStyle='#ffe161';m.fillRect(hub.x-1.6,hub.y-1,3.2,2)}
+ for(const f of s.fires||[]){m.fillStyle='#ff6900';m.fillRect(f.i%W,f.i/W|0,1.6,1.6)}
  for(const p of s.wells){m.fillStyle='#ffcb59';m.fillRect(p.x-1,p.y-1,2,2)}
  for(const u of s.units)if(!u.cargoOf&&(u.team===s.team||visible(s,u))){
   const r=u.type==='hq'?1.9:.92;m.fillStyle=ink[u.team];m.fillRect(u.x-r,u.y-r,r*2,r*2)

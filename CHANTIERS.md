@@ -1,5 +1,7 @@
 # Chantiers du Lab
 
+[Suivi des prochaines étapes](FEUILLE-DE-ROUTE.md)
+
 Les numéros cibles indiquent la direction des travaux. Les versions affichées sur l’accueil restent celles des derniers jalons complets.
 
 | Jeu | Premier changement à essayer | Jalon ou cible |

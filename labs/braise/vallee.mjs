@@ -1,3 +1,4 @@
+import {altitude,blast,burn,convoy,dam} from './relief.mjs'
 // One square is 20 old tactical units. North is positive Y.
 export const W=64,H=44, cell=(x,y)=>Math.floor(x)+W*Math.floor(y)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -65,6 +66,14 @@ export function terrain(id=0,seed=12,edits=[]){
   }
   tiles.push(kind)
  }
+ // Connect the market square to the nearest crossing without filling water.
+ for(const t of towns){
+  const lane=lanes.reduce((a,b)=>Math.abs(t.y-b)<Math.abs(t.y-a)?b:a)
+  for(let y=Math.min(lane,t.y);y<=Math.max(lane,t.y);y++)for(const x of [t.x-1,t.x]){
+   const i=cell(x,y)
+   if(!['bridge','water'].includes(tiles[i]))tiles[i]='road'
+  }
+ }
  for(const [i,t] of edits)if(Number.isInteger(i)&&tiles[i]&&['wood','hill','grass','road'].includes(t)&&!['bridge','water'].includes(tiles[i]))tiles[i]=t
  return {id,seed,tiles,wells,towns,lanes:[...lanes],edits}
 }
@@ -124,7 +133,7 @@ export function order(s,u,x,y){
  u.path=path;delete u.mark;delete u.hold;return true
 }
 export function energy(s,f){
- return s.units.reduce((n,u)=>n+(u.team===f&&ready(u)?defs[u.type][7]||0:0),0)
+ return s.units.reduce((n,u)=>n+(u.team===f&&ready(u)?defs[u.type][7]||0:0),dam(s)&&s.towns[0].owner===f?6:0)
 }
 export function build(s,type,f,x,y){
  const cost=defs[type][1]
@@ -186,6 +195,7 @@ function plan(s){
 export function step(s,dt,hit=()=>{}){
  if(s.end)return
  s.time+=dt
+ convoy(s,dt);burn(s,dt)
  if(s.time>=s.next){s.next+=s.campaign?21-s.id:18;plan(s)}
  const power=[energy(s,0),energy(s,1)]
  for(const f of [0,1]){
@@ -242,10 +252,11 @@ export function step(s,dt,hit=()=>{}){
   }
   if(!d[4]||(!on&&d[7]<0))continue
   u.cool-=dt
-  let enemy,range=d[4]
+  const reach=d[4]+(u.type!=="air"&&altitude(s,u.x,u.y)>.9?1.5:0)
+  let enemy,range=reach
   for(const v of s.units)if(v.team!==f&&ready(v)&&(u.type!=='aa'||v.type==='air')&&(v.type!=='air'||!['how','squad'].includes(u.type))){
    const r=dist(v,u)
-   if(r<=d[4]&&(r<range||v.id===u.mark)){enemy=v;range=r;if(v.id===u.mark)break}
+   if(r<=reach&&(r<range||v.id===u.mark)){enemy=v;range=r;if(v.id===u.mark)break}
   }
   if(!enemy){u.yaw=u.a;continue}
   u.yaw=Math.atan2(enemy.y-u.y,enemy.x-u.x)
@@ -264,7 +275,7 @@ export function step(s,dt,hit=()=>{}){
   }
   if(p.r){
    const i=cell(center.x,center.y)
-   if(s.tiles[i]==='wood'){s.tiles[i]='grass';p.terrainChanged=true}
+   blast(s,center.x,center.y,p.r)
    if(s.tiles[i]==='bridge'){
     const lane=s.lanes.find(n=>Math.abs(Math.floor(center.y)-n)<=1)
     const span=new Set([i])
