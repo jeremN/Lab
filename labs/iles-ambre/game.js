@@ -515,7 +515,7 @@ d.oncancel=e=>{if(end)e.preventDefault()};d.showModal()}
 $('#reset').onclick=()=>popup('Recommencer ?','La bataille en cours sera perdue.',true)
 $('#help').onclick=()=>popup('Guide du combat',`<p><b>Déplacement</b> · Clique sur une case bleue pour avancer de 3 cases maximum, puis choisis une action et clique sur une cible rouge. Retour annule le déplacement. Frapper depuis une hauteur ajoute 8 dégâts.</p><p><b>Temps</b> · Les portraits avancent vers la droite. À la zone orange, le temps se fige pour ton choix. L’attaque touche au bout de la barre, même si sa cible se déplace.</p><p><b>Rupture</b> · Inflige 14 dégâts à 5 cases. Si l’ennemi charge encore (!) à l’impact, son attaque est annulée et son portrait recule.</p><p><b>Garde</b> · Divise les dégâts reçus par deux jusqu’au prochain tour et réduit l’attente.</p>`)
 $('#sound').onclick=function(){muted=!muted;this.title=muted?'Activer le son':'Couper le son';this.classList.toggle('sel',!muted);beep(490)}
-onkeydown=e=>{if(!$('#modal').open&&['1','2','3','4'].includes(e.key))choose(+e.key-1)}
+onkeydown=e=>{if(!$('#voyage').open&&!$('#modal').open&&['1','2','3','4'].includes(e.key))choose(+e.key-1)}
 Promise.all([...sheets,scenery,sunset,stone].map(i=>i.decode())).then(()=>{
  styleUI();$("#style").disabled=false;$("#style").onclick=changeStyle;prepare();portraits();onresize=resize;start();resume();resize();requestAnimationFrame(frame)
 })
@@ -524,7 +524,7 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const coarse=matchMedia('(pointer:coarse)').matches
 function frame(now){
  requestAnimationFrame(frame)
- if(document.hidden||$('#modal').open){last=now;return}
+ if(document.hidden||$('#modal').open||$('#voyage').open){last=now;return}
  if(now-last<(active&&!walk?40:coarse?31:15))return
  tick(Math.min(.06,(now-last)/1000));last=now;draw(clock)
 }

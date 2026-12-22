@@ -60,7 +60,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Faubourgs 3.5 · Apprentissage familial, cinq métiers et enseignes de maison.
 - [x] Faubourgs 3.6 · Commandes, convois de domaine et suivi des livraisons.
 - [x] Faubourgs 3.7 · Cadrans des beffrois et fêtes saisonnières au château, au monastère et à l’hôtel de ville.
-- [ ] Îles d’Ambre · Rendu pictural, villages, navigation, écosystèmes, vestiges et vie des habitants.
+- [x] Îles d’Ambre · Escales 1.0, trois villages peints, traversées, activités des habitants au rythme des marées, restauration des rives et vestiges du phare.
 - [ ] Strates · Nuages multicouches, éclairs, diffusion, soleil et météo évolutive.
 
 ## En commun, au fil des étapes
