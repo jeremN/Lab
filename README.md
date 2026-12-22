@@ -26,13 +26,13 @@ Filon (aide), Braise (pause) et Veille (conseil de nuit, campagne de 30 nuits) p
 
 Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres, Émergence et Flottaison. Émergence et Flottaison continuent d’adapter le détail à la cadence mesurée.
 
-[Braise 0.7](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
+[Braise 0.8](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
 [Veille 2.5](labs/veille/campaign.html) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en trente nuits. [Partie courte](labs/veille/index.html)
 
-[Filon 2.5](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
+[Filon 2.6](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
 [Sillage 20.7](labs/sillage/index.html) · [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 

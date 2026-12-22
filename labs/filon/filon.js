@@ -216,7 +216,7 @@ function extract(x,y,bin){
  delete g.blocks[x+','+y];g.gone[x+','+y]=1
  if(bin)bin[type]++
  else scatter(x,y,type)
- for(let i=0;i<14;i++)particles.push({x,y,a:Math.random()*tau,l:1,color:colors[type]})
+ for(let i=0;i<14;i++)particles.push({x,y,a:Math.random()*tau,l:1,color:colors[type],chip:i%3===0})
 }
 function step(dt){
  const moving=drag?.moved||auto
@@ -289,10 +289,10 @@ function asteroid(type,n){
  const hue=[26,191,276][type],rand=i=>hash(n,i,512)
  // Split a tilted outcrop into irregular planes. The key light grazes its upper left.
  for(let j=0;j<9;j++){
-  const x=j?rand(13*j)*74-37:0,y=j?rand(13*j+1)*74-37:0,r=j?10+rand(13*j+2)*16:54
+  const x=j?rand(13*j)*74-37:0,y=j?rand(13*j+1)*74-37:0,r=j?10+rand(13*j+2)*16:57
   const ridge=[x-r*.28,y-r*.33],points=[]
   for(let i=0;i<8;i++){
-   const a=i*tau/8+n,l=r*(.78+rand(13*j+3+i)*.37)
+   const a=i*tau/8+n,l=r*(.78+rand(13*j+3+i)*.37)/Math.pow(Math.max(abs(cos(a)),abs(sin(a))),j?0:.48)
    points.push([x+cos(a)*l,y+sin(a)*l])
   }
   for(let i=0;i<8;i++){
@@ -300,7 +300,7 @@ function asteroid(type,n){
    const b=rand(j*79+i+235),ore=j&&b>.78
    ctx.beginPath();ctx.moveTo(...ridge);ctx.lineTo(...p);ctx.lineTo(...q);ctx.closePath()
    const face=ctx.createLinearGradient(...ridge,...q)
-   const value=7+light*25+b*6
+   const value=5+light*34+b*6
    face.addColorStop(0,ore?colors[type]:'hsl(205,19%,'+value+'%)')
    face.addColorStop(1,ore?'hsl('+hue+',80%,21%)':'hsl(229,24%,'+value*.48+'%)')
    ctx.fillStyle=face;ctx.fill()
@@ -315,7 +315,7 @@ function asteroid(type,n){
  if(budget.detail>=2){
   // Baked mineral seams stay inside the silhouette, including at the tile edges.
   ctx.globalCompositeOperation='source-atop'
-  const rim=ctx.createRadialGradient(14,15,28,14,15,76)
+  const rim=ctx.createRadialGradient(14,15,28,14,15,85)
   rim.addColorStop(0,'#00021866');rim.addColorStop(.8,'#fc913000');rim.addColorStop(1,'#ffd7a484')
   ctx.fillStyle=rim;ctx.fillRect(-56,-56,112,112)
   for(let i=0;i<450;i++){
@@ -342,7 +342,7 @@ function ship(){
  if(Object.keys(g.parts).length)c.scale(.55,.65)
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
-  const l=drag?.moved||auto?1.8+Math.random()*.55:.85
+  const l=.8+power()*(1.9+.3*sin(t*53))
   if(budget.detail>=2){
    glow(.41,l*.7,.6,'#ff55054d')
    for(let j=0;j<5;j++){
@@ -354,6 +354,13 @@ function ship(){
   poly('#ff8038',.29,.48,.41,l,.53,.48);poly('#fff4bb',.33,.48,.41,l*.78,.49,.48)
   line(.33,.51,.41,l*.89,'#ffda79',.062)
   line(.48,.51,.41,l*.89,'#ffe9a8',.062)
+  // Wing spars, steering jets and a recessed engine bell.
+  poly('#233744',.3,-.25,.84,-.06,.96,.29,.88,.49,.59,.31)
+  poly('#91aebe',.34,-.24,.81,-.045,.92,.19,.82,.22)
+  poly('#536b81',.59,.18,.94,.13,.86,.51,.73,.49)
+  line(.82,.05,.79,.32,'#172337',.065)
+  line(.77,.39,.87,.41,'#ffae43',.087)
+  glow(.82,.46,.31,'#ff641599')
   poly('#334f63',0,-.8,.26,-.33,.67,.22,.71,.51,0,.39)
   poly('#a0d4df',.06,-.73,.24,-.35,.58,.13,.16,.29)
   poly('#f7fcff',.37,-.36,.52,-.21,.57,.29,.26,.29)
@@ -369,7 +376,20 @@ function ship(){
   line(.71,.14,.68,.33,'#f88b43',.062)
   for(let k=0;k<3;k++)line(.31,.41+k*.047,.53,.41+k*.047,'#668098',.022)
   line(.54,.24,.63,.36,'#ff7445',.065)
-  circle(.41,.03,.095,'#182c3f');circle(.41,.03,.046,'#7cffff')
+  if(budget.detail){
+   for(let j=0;j<4;j++)line(.59,.005+j*.046,.68,.04+j*.046,'#273444',.02)
+   line(.24,-.34,.4,-.54,'#587589',.064)
+   line(.4,-.54,.4,-.7,'#d7e4eb',.035)
+   circle(.4,-.72,.036,side>0?'#64fdde':'#ff6238')
+   line(.32,.54,.51,.54,'#ffb231',.074)
+   for(let j=0;j<3;j++)circle(.16,-.21+j*.14,.021,'#435366')
+  }
+  circle(.41,.03,.14,'#83949f');circle(.41,.03,.117,'#0e1e2d')
+  circle(.41,.03,.084,'#366485',.022);circle(.41,.03,.033,'#7cffff')
+  if(budget.detail>=2)for(let j=0;j<6;j++){
+   const a=t*3+j*PI/3
+   line(.41+.04*cos(a),.03+.04*sin(a),.41+.09*cos(a+.5),.03+.09*sin(a+.5),'#84aebe',.018)
+  }
   c.restore()
  }
  poly('#dae6df',0,-.94,.2,-.4,.15,.4,-.15,.4,-.2,-.4)
@@ -377,7 +397,14 @@ function ship(){
  poly('#269bb3',0,-.61,.086,-.36,-.045,-.26,-.1,-.38)
  line(-.06,-.4,0,-.56,'#a8fdff',.033)
  line(0,-.12,0,.35,'#698494',.025)
- line(-.13,.14,.13,.14,'#ed662f',.1);glow(0,-.78,.6,'#12faffad');c.restore()
+ line(-.13,.14,.13,.14,'#ed662f',.1)
+ for(let j=0;j<3;j++)line(-.09,.24+j*.05,.09,.24+j*.05,'#34485b',.024)
+ glow(0,-.78,.6,'#12faffad')
+ if(beam){
+  line(0,-.84,0,-1.08,'#a5ffff',.12)
+  glow(0,-1.03,.82,'#10eaffaa')
+ }
+ c.restore()
 }
 const glyph={store:'▤',mill:'♨',base:'⌂',panel:'+',cell:'ϟ',relay:'◎',drill:'✣',lamp:'✦',gate:'◈'}
 function draw(dt){
@@ -395,7 +422,15 @@ function draw(dt){
   const a=x-g.x,b=y-g.y,k=x+','+y,p=g.blocks[k],r=rock(x,y)
   if(r>=0){
    const n=floor(hash(x,y,83)*12),idx=r*12+n
-   c.drawImage(sprites[idx]??=asteroid(r,n),a-.55,b-.55,1.1,1.1)
+   // Together the blocks form a single dark mass. Exposed seams catch light
+   // as the player removes their neighbours, without caching stale edges.
+   const size=1.08+.12*hash(x,y,212)
+   c.drawImage(sprites[idx]??=asteroid(r,n),a-size*.5,b-size*.5,size,size)
+   if(budget.detail&&rock(x,y-1)<0){
+    const edge=b-.37-.08*hash(x,y,921)
+    line(a-.33,edge+.07,a+.09,edge,colors[r]+'ce',.045)
+    line(a+.09,edge,a+.31,edge+.035,'#fff3ca85',.024)
+   }
    lighting(a,b,r,x,y)
   }else if(p){
    chassis(a,b,k,p)
@@ -431,7 +466,16 @@ function draw(dt){
  }
  particles=particles.filter(p=>{
   p.l-=dt*1.6;const d=1-p.l,x=p.x-g.x+cos(p.a)*d*1.6,y=p.y-g.y+sin(p.a)*d*1.6
-  circle(x,y,.066,p.color);return p.l>0
+  if(budget.detail&&p.chip){
+   c.save();c.translate(x,y);c.rotate(p.a+d*5)
+   const q=.095*p.l+.035
+   c.scale(q,q)
+   poly('#192431',-1,-1,.8,-1,1,.6,-.6,1)
+   poly(p.color,-1,-1,.8,-1,.4,-.46,-.75,-.16)
+   line(-1,-1,-.6,1,'#e1e2d0',.18)
+   c.restore()
+  }else circle(x,y,.066,p.color)
+  return p.l>0
  })
  if(beacon){
   const {x,y,r}=beacon,d=near(x,y)

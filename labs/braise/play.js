@@ -127,14 +127,27 @@ $('#pause').onclick=guide
 document.onvisibilitychange=()=>{if(document.hidden){save();if(!dialog.open)guide()}}
 onpagehide=save
 function burst(x,y,n){
- for(let j=0;j<Math.ceil(n*[.5,1,1.3,1.8][budget.detail]);j++)fx.push({x,y,vx:Math.random()*65-32,vy:-Math.random()*60,r:Math.random()*7+2,life:1})
+ const heavy=n>10,amount=Math.ceil(n*[.5,1,1.3,1.8][budget.detail])
+ fx.push({kind:'flash',x,y,vx:0,vy:0,r:heavy?49:23,life:1,rate:heavy?2.3:4})
+ for(let j=0;j<amount;j++){
+  const a=j*2.4+Math.random(),smoke=j%3===0,speed=(smoke?21:110)*(.45+Math.random())
+  fx.push({kind:smoke?'smoke':'spark',x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+   r:Math.random()*7+(heavy?8:4),life:1,rate:smoke?.7:1.9+Math.random()})
+ }
+ if(fx.length>440)fx.splice(0,fx.length-440)
 }
 function frame(now){
  const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now
  if(!dialog.open&&!document.hidden){
   budget.sample(elapsed,resize)
   dirty=true;advance(game,dt,burst)
-  fx=fx.filter(p=>{p.life-=dt*1.35;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0})
+  fx=fx.filter(p=>{
+   p.life-=dt*p.rate
+   const drift=p.kind==='smoke'?-32:p.kind==='spark'?56:0
+   p.x+=(p.vx*p.life-(portrait?drift:0))*dt
+   p.y+=(p.vy*p.life+(portrait?0:drift))*dt
+   return p.life>0
+  })
   const selection=drag?.b?inBox(game,drag):null
   paint(game,selection??ids,action,fx,selection?drag:null)
   if(Math.floor(game.time/4)!==Math.floor((game.time-dt)/4))save()

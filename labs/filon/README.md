@@ -1,3 +1,9 @@
+# Filon 2.6
+
+La poussée règle la longueur des jets. Les traînées persistent pendant les virages, les nacelles sont ventilées et chaque module de coque possède son propre habillage. Le forage détache des fragments et révèle de nouvelles arêtes.
+
+[Mobile en Max](apercu-2.6.webp) · [Bureau en Max](bureau-2.6.webp)
+
 # Filon 2.5
 
 Les filons affleurent sur les arêtes des roches. Des éclats jaillissent au contact du laser. Le vaisseau reçoit des nacelles blindées et la piste de recharge se repère au H lumineux.

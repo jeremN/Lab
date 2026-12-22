@@ -120,10 +120,6 @@ function cargo(){
  }
 }
 function equipment(){
- if(drag?.moved||auto)for(let i=0;i<42;i++){
-  const f=(t*1.9+hash(i,51))%1
-  circle((i%2?1:-1)*.41+(hash(i,28)-.5)*f*1.4,.6+f*4,.044*(1-f),'#ffc36d')
- }
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
   for(const p of modulesList){
@@ -143,24 +139,36 @@ function equipment(){
 
 // Short-lived embers stay in belt coordinates when the pilot turns.
 const wake=[]
+let plumeClock=0
+function power(){
+ return auto?1:drag?.moved?Math.min(1,hypot(drag.dx,drag.dy)/48):0
+}
 function exhaust(dt){
- const thrust=drag?.moved||auto
- const x=cos(angle),y=sin(angle)
+ const thrust=power(),x=cos(angle),y=sin(angle)
+ const modular=Object.keys(g.parts).length>0
+ const span=modular?.24:.44,back=modular?.36:.56
  c.save();c.globalCompositeOperation='lighter'
- glow(-1.6*x,-1.6*y,thrust?6:3,thrust?'#ff651c78':'#f964182f')
- if(thrust&&dt>0&&wake.length<[32,92,124,160][budget.detail]){
+ glow(-1.6*x,-1.6*y,thrust?6:3,thrust?'#ff76146e':'#f964182f')
+ // Fixed emission rate in world coordinates keeps the two wakes continuous in turns.
+ plumeClock=thrust?plumeClock+dt*[22,46,74,108][budget.detail]:0
+ const count=floor(plumeClock)
+ plumeClock-=count
+ for(let j=0;j<count&&wake.length<[38,90,140,200][budget.detail];j++){
   for(const s of [-1,1]){
-   const m=.44*s,v=3+Math.random()*5,lateral=m*(1+Math.random()*2)
-   wake.push({x:g.x-x-y*m,y:g.y-y+x*m,vx:-v*x-y*lateral,vy:-v*y+x*lateral,life:.27+Math.random()*.42})
+   const m=span*s,v=(4+Math.random()*6)*(.35+.65*thrust),lateral=m*(.5+Math.random()*2)
+   const age=dt*j/count,vx=-v*x-y*lateral,vy=-v*y+x*lateral
+   const life=.32+Math.random()*.54
+   wake.push({x:g.x-back*x-y*m+(vx-g.vx)*age,y:g.y-back*y+x*m+(vy-g.vy)*age,vx,vy,life,max:life})
   }
  }
  for(let i=wake.length-1;i>=0;i--){
   const q=wake[i];q.life-=dt
   if(q.life<=0){wake.splice(i,1);continue}
   q.x+=q.vx*dt;q.y+=q.vy*dt
-  const a=q.x-g.x,b=q.y-g.y
-  c.globalAlpha=Math.min(1,2*q.life)
-  line(a,b,a-q.vx*.027,b-q.vy*.027,q.life>.36?'#ffd966':'#ff7538',.045)
+  const a=q.x-g.x,b=q.y-g.y,f=q.life/q.max
+  c.globalAlpha=f
+  line(a,b,a-q.vx*.028,b-q.vy*.028,f>.72?'#fffbd0':f>.36?'#ffb32a':'#fe5518',.027+.044*f)
+  if(i%5===0&&budget.detail)glow(a,b,.72,'#ff63053f')
  }
  c.restore()
 }

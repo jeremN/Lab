@@ -41,9 +41,28 @@ function extensions(){
  for(const [k,id] of Object.entries(g.parts)){
   const x=(k%5-2)*.49,y=(Math.floor(k/5)-2)*.52
   c.fillStyle='#192e43';c.fillRect(x-.26,y-.26,.52,.52)
-  c.fillStyle=hullTypes[id][2];c.fillRect(x-.2,y-.2,.4,.4)
-  if(id==='solar')for(let j=-1;j<2;j++)line(x+j*.12,y-.2,x+j*.12,y+.2,'#244366',.045)
-  if(id==='jet'&&drag?.moved)poly('#ffdb87',x-.15,y+.18,x,y+.82,x+.15,y+.18)
+  const plate=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(x+dx,y+dy,w,h)}
+  plate(-.22,-.23,.44,.45,'#526776')
+  plate(-.21,-.22,.42,.04,'#f2eadc')
+  if(id==='solar'){
+   for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+    plate(-.19+i*.134,-.16+j*.095,.115,.076,j%2?'#4276ba':'#275083')
+   }
+   plate(-.2,.19,.4,.03,'#ffcd73')
+  }else if(id==='jet'){
+   plate(-.18,-.21,.36,.33,'#253142')
+   for(let j=0;j<4;j++)plate(-.15,-.17+j*.076,.3,.04,j%2?'#acbdc7':'#ce7440')
+   poly('#8198a9',x-.09,y+.09,x+.09,y+.09,x+.2,y+.24,x-.2,y+.24)
+   plate(-.15,.21,.3,.045,'#ffde84')
+   const l=.35+power()*(.65+.08*sin(t*48+x))
+   poly('#ff8c2c',x-.15,y+.24,x,y+l,x+.15,y+.24)
+   poly('#fffddd',x-.09,y+.24,x,y+l*.68+.08,x+.09,y+.24)
+   glow(x,y+.26,.47,'#ffa02991')
+  }else{
+   poly('#c4d2cc',x-.2,y-.18,x+.18,y-.18,x+.18,y+.08,x+.05,y+.17,x-.2,y+.17)
+   for(let j=0;j<3;j++)plate(-.13,-.11+j*.066,.2,.04,'#405668')
+   plate(.12,-.16,.045,.22,'#dd612b')
+  }
  }
 }
 function advanceShip(dt,active){

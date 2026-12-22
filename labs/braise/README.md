@@ -1,3 +1,9 @@
+# Braise 0.8
+
+Repère la fonderie à ses verrières, les extracteurs à leur volant et les bastions à leurs canons doubles. Les dirigeables ont des empennages aux couleurs de leur camp. Les impacts projettent des étincelles suivies de fumée.
+
+[Mobile en Max](apercu-0.8.webp) · [Bureau en Max](bureau-0.8.webp)
+
 # Braise 0.7
 
 Les fonderies ont des toitures en dents de scie et des fours incandescents. Les écluses tournent au fil du courant et les deux rives se couvrent de bosquets. Le terrain est mis en cache et recalculé au changement d’orientation ou de qualité.
