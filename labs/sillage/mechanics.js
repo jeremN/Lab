@@ -1,5 +1,6 @@
 // Port and starboard thermal cassettes. Local origin is the hinge line.
 const mount={
+ kite:[-1.026,.653,.274],
  dread:[-1.11,.66,.304],hangarship:[-1.11,.76,.35],hauler:[-1.11,.64,.34],
  destroyer:[-1.11,.43,.27],cruiser:[-.996,.674,.273],
  tender:[-1.11,.56,.31],lab:[-1.11,.36,.26],
@@ -146,5 +147,22 @@ export function slideBays({points,rig},amount){
   for(let i=start*10+2;i<end*10;i+=10)points[i]=rest[i-rig.offset]-shift
  }
  rig.openBays=value;rig.version++
+ return true
+}
+
+// Retract paired leaves into the shoulder, in sequence from stern to bow.
+export function openHold({points,rig},amount){
+ if(!rig?.doors)return false
+ const value=Math.round(Math.max(0,Math.min(1,amount))*100)/100
+ if(value===(rig.hold||0))return false
+ const rest=rig.rest??=points.slice(rig.offset)
+ for(const {start,end,id} of rig.doors){
+   const t=ease(value*1.6-.12*(Math.abs(id)-1))
+   for(let i=start*10;i<end*10;i+=10){
+     points[i+1]=rest[i+1-rig.offset]+Math.sign(id)*.241*t
+     points[i+2]=rest[i+2-rig.offset]-.075*ease(t*4)
+   }
+ }
+ rig.hold=value;rig.version++
  return true
 }

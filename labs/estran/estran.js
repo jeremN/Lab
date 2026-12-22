@@ -932,10 +932,31 @@ function waveControls(){
  $('#waveName').textContent=name
  $('#waveSize').setAttribute('aria-valuetext',name)
  const active=sea.pulse&&sea.pulse.tick<Shore.waveDuration(sea.pulse.size)
+ const chart=$('#waveProfile')
+ if(chart){
+  const shown=active?sea.pulse.size:size
+  const peak=Shore.wavePeak(shown)
+  const y=t=>43-peak*28*Math.sin(Math.PI*t)**2
+  if(chart.dataset.size!==String(shown)){
+   chart.dataset.size=shown
+   $('#surgeShape').setAttribute('d','M-2 56 '+Array.from({length:61},(_,i)=>'L'+i*5+' '+y(i/60)).join(' ')+' L302 56Z')
+  }
+  const clock=$('#waveClock')
+  clock.style.display=active?'':'none'
+  if(active){
+   const t=sea.pulse.tick/Shore.waveDuration(shown)
+   clock.setAttribute('cx',300*t);clock.setAttribute('cy',y(t))
+  }
+  const risk=active?!!sea.waveBase:$('#waveDamage').checked&&size>=3
+  const text=(active?'En cours':'Crête prévue')+' · +'+peak.toFixed(2).replace('.',',')+' · '+(risk?'Dégâts possibles':'Sans dégâts directs')
+  const note=$('#waveRisk')
+  if(note.textContent!==text){note.textContent=text;note.style.color=risk?'#933915':'#165c52'}
+ }
  $('#swell').disabled=!!active
  $('#swell span').textContent=active?(paused?'Vague en attente':'Vague en cours…'):paused?'Lancer à la reprise':'Lancer la vague'
 }
 $('#waveSize').oninput=waveControls
+$('#waveDamage').onchange=waveControls
 $('#swell').onclick=()=>{
  const before=snapshot()
  sea.launchWave(Number($('#waveSize').value),$('#waveDamage').checked)

@@ -56,8 +56,8 @@ function frontier(sector,seed,science){
   }
   return {objects,contacts,advance}
 }
-export const role=kind=>({dread:'frigate',hangarship:'flagship',hauler:'tanker',destroyer:'frigate',cruiser:'frigate',tender:'tanker',lab:'corvette',fork:'tanker',cistern:'tanker',carrier:'flagship',miner:'tanker',supply:'tanker',courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
-export const jobs={dread:'Blocus',hangarship:'Couverture',hauler:'Remorquage lourd',destroyer:'Interception',cruiser:'Protection',tender:'Transfert',lab:'Analyse',fork:'Remorquage',cistern:'Transport cryogénique',carrier:'Récupération par drones',miner:'Extraction',supply:'Ravitaillement',courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
+export const role=kind=>({kite:'frigate',dread:'frigate',hangarship:'flagship',hauler:'tanker',destroyer:'frigate',cruiser:'frigate',tender:'tanker',lab:'corvette',fork:'tanker',cistern:'tanker',carrier:'flagship',miner:'tanker',supply:'tanker',courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
+export const jobs={kite:'Patrouille',dread:'Blocus',hangarship:'Couverture',hauler:'Remorquage lourd',destroyer:'Interception',cruiser:'Protection',tender:'Transfert',lab:'Analyse',fork:'Remorquage',cistern:'Transport cryogénique',carrier:'Récupération par drones',miner:'Extraction',supply:'Ravitaillement',courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
 export function chart(opts={}){
   const number=(x,min,max,fallback)=>Number.isInteger(x)&&x>=min&&x<=max?x:fallback
   return {seed:number(opts.seed,1,999999,721),sector:Object.hasOwn(sectors,opts.sector)?opts.sector:'yard',

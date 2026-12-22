@@ -1,3 +1,7 @@
+# Estran Next 5.5 · Aperçu de vague
+
+Dans **Marée**, règle la taille de la vague ponctuelle. Le profil indique la surélévation à la source avant la propagation sur le relief. Les dégâts directs ne sont possibles qu’à partir de la vague moyenne, si la case est cochée. L’érosion et la fragilité des constructions restent indépendantes.
+
 # Estran Next 5.4 · Sillons
 
 Choisis **Sable → Râteau → Réglages** et règle l’écartement des dents et la profondeur des sillons. Touche le sable pour tracer des cercles ou glisse pour des courbes. L’eau efface le relief au passage des vagues.

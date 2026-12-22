@@ -1,3 +1,7 @@
+import {fracture as detachArmor} from './fracture.js'
+import {engine,wake} from './exhaust.js'
+import {ordnance} from './pulse-effects.js'
+import {armament,batteries} from './weapons.js'
 import {visit} from "./pont.js"
 import {decor,stones,scrap} from './decors.js'
 import {operate,flightPose} from './flottille.js'
@@ -5,7 +9,7 @@ import {aimBatteries} from './batteries.js'
 import {spinHabitat} from './habitat.js'
 import {prepareCapital} from './capital.js'
 import {equip} from './equipment.js'
-import {articulate,slideBays} from './mechanics.js'
+import {articulate,slideBays,openHold} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
@@ -13,7 +17,8 @@ import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {atlasCall,localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
+import {career,awards} from './career.js'
+import {flightState,resumeSpace,atlasCall,localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
 import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
@@ -240,15 +245,31 @@ function tone(freq,duration){
   g.gain.value=.075;g.gain.exponentialRampToValueAtTime(.0001,t+duration)
   o.connect(g).connect(audio.destination);o.start();o.stop(t+duration)
 }
+const shots=ordnance(ctx,X,Y,glow,line,ring)
 const splinters=[],flashes=[]
 let wingBlue,wingRed,shard,drawHaze
-function burstHull(o){
+function combatHull(o,base){
+  o.baseMesh=base
+  return o.torn||base
+}
+function burstHull(o,hit){
+ const source=o.torn||o.baseMesh
+ if(source&&!trip&&splinters.length<40&&(o.cuts||0)<3){
+   const c=Math.cos(o.a),s=Math.sin(o.a),dx=(hit.x-o.x)/o.size,dy=(hit.y-o.y)/o.size
+   const part=detachArmor(source,{side:c*dy-s*dx<0?-1:1,axial:c*dx+s*dy,born:world.time})
+   if(part.debris){
+     o.torn={...source,...part.body}
+     o.cuts=(o.cuts||0)+1
+     splinters.push({x:o.x+o.size*(c*part.x-s*part.y),y:o.y+o.size*(s*part.x+c*part.y),
+       vx:o.vx+dx*3,vy:o.vy+dy*3,a:o.a,spin:2.4,life:4,r:o.size,mesh:part.debris})
+   }
+ }
  const large=!o.hp
- flashes.push({x:o.x,y:o.y,age:0,r:large?6:2.4})
+ flashes.push({x:hit.x,y:hit.y,large,age:0,r:o.rupture?10:large?6:2.4})
  if(flashes.length>12)flashes.shift()
  for(let i=0;i<(large?14:3)&&splinters.length<(quality<.8?22:64);i++){
   const a=rand()*tau,v=1+rand()*5
-  splinters.push({x:o.x,y:o.y,vx:o.vx*.6+v*Math.cos(a),vy:o.vy*.6+v*Math.sin(a),a,spin:rand()*8-4,life:1+rand()*2,r:.1+rand()*.32})
+  splinters.push({x:hit.x,y:hit.y,vx:o.vx*.6+v*Math.cos(a),vy:o.vy*.6+v*Math.sin(a),a,spin:rand()*8-4,life:1+rand()*2,r:.1+rand()*.32})
  }
 }
 function driftShards(dt){
@@ -266,13 +287,19 @@ function driftShards(dt){
  }
 }
 function battleFX(){
- for(const s of splinters)model(shard??=ship([200,150,90],true,false,'shard'),X(s.x),Y(s.y),s.a,scale*s.r*Math.min(1,s.life*2),w,h,.57+.5*Math.sin(s.a))
+ for(const s of splinters)model(s.mesh??(shard??=ship([200,150,90],true,false,'shard')),X(s.x),Y(s.y),s.a,scale*s.r*Math.min(1,s.life*2),w,h,.57+.5*Math.sin(s.a))
  ctx.save()
  for(const b of flashes){
   const k=b.age/.85,x=X(b.x),y=Y(b.y),r=b.r*scale*(.25+Math.sqrt(k))
   ctx.globalAlpha=(1-k)**2
   glow(x,y,r,'#ff912e');glow(x,y,r*.54,'#fff2bb')
   ring(x,y,r,0,tau,'#ffcf88',1.2)
+  if(b.large){
+    const t=Math.max(0,(k-.16)/.84)
+    ctx.globalAlpha=Math.sin(Math.PI*t)*(1-t)
+    ring(x,y,r*1.7*Math.sqrt(t),0,tau,'#ffb344',scale*.28)
+    ring(x,y,r*1.7*Math.sqrt(t),0,tau,'#fff2bd',2)
+  }
   if(quality>.75)line(x-r*1.6,y,x+r*1.6,y,'#fff3cd',1)
  }
  ctx.restore()
@@ -283,10 +310,12 @@ function squadron(f){
  for(const o of [...f.defenders,...f.invaders]){
   if(!o.hp)continue
   const x=X(o.x),y=Y(o.y),r=scale*o.size,c=o.side===1?'#70eeff':'#ff8059'
-  model(o.heavy?rival:o.side===1?wingBlue:wingRed,x,y,o.a,r,w,h,.57,false,1-o.hp/o.maxHp)
+  model(combatHull(o,o.heavy?rival:o.side===1?wingBlue:wingRed),x,y,o.a,r,w,h,.57,false,1-o.hp/o.maxHp)
   ring(x,y,r*1.96,.28,2.86,c+'44',1)
   ring(x,y,r*1.96,.28,.28+2.58*o.hp/o.maxHp,c,2)
   if(o===world.bot)ring(x,y,r*2.15,3.8,5.6,c,1)
+    ventFuel(o)
+  if(o.burns?.length)glow(x,y,r*.79,'#65ffde')
   if(o.flash)glow(x,y,r*1.6,'#ff893c')
   glow(x-1.6*r*Math.cos(o.a),y-1.35*r*Math.sin(o.a),r*.5,c)
  }
@@ -294,7 +323,7 @@ function squadron(f){
  if(p.fault||f.repair){
   const x=X(p.x),y=Y(p.y),r=scale*p.size
   const a=p.a+({engine:Math.PI,bow:0,radiator:1.57}[p.fault]||0)
-  const text=f.repair?'Réparation · '+Math.ceil(f.repair)+' s':{engine:'Moteur',bow:'Proue',radiator:'Radiateur'}[p.fault]
+  const text=f.repair?'Réparation · '+Math.ceil(f.repair)+' s':p.leak?'Fuite moteur':{engine:'Moteur',bow:'Proue',radiator:'Radiateur'}[p.fault]
   const u=Math.max(68,Math.min(w-68,x)),v=y-2.5*r-12
   line(x+r*Math.cos(a),y+r*.84*Math.sin(a),u,v,'#ffd092',1)
   ctx.save();ctx.fillStyle='#061320ed';ctx.fillRect(u-66,v-17,132,19)
@@ -305,15 +334,28 @@ function squadron(f){
   $(id).disabled=disabled
  }
 }
-function effect(type,p){
-  if(type==='hit')burstHull(p)
+function effect(type,p,shot){
+  if(type==='prime'){tone(1240,.28);tone(175,.86);return}
+  if(shot||['parry','spark','deflect'].includes(type))shots.add(type,p,shot)
+  if(type==='deflect')return
+  if(type==='shield'){tone(1120,.22);return}
+  if(type==='pulse'){
+    const rail=shot.type==='rail'
+    tone(rail?230:shot.type==='ion'?960:690,rail?.32:.11)
+    return
+  }
+  if(type==='exit'){
+    shots.add(type,p)
+    for(let i=0;i<8;i++)particles.push({x:p.x,y:p.y,vx:p.vx*.32+rand()*7-3.5,vy:p.vy*.32+rand()*7-3.5,life:.32,color:'#ffca79'})
+    return
+  }
+  if(type==='hit'){burstHull(p,shot);if(p.rupture)tone(82,1.15)}
   tone({launch:630,dock:990,hit:120,dash:350,pulse:780,parry:1420,spark:210}[type],type==='pulse'?.13:.36)
   if(type==='parry'){
     parry=.8
     p.reflected=true
     p.bounce={x:p.x,y:p.y}
   }
-  if(type==='pulse')return
   for(let i=0;i<32;i++){
     const a=rand()*tau,v=rand()*10
     particles.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.2+rand()*.45,color:type==='dash'||type==='parry'?blue:'#ffba64'})
@@ -332,7 +374,34 @@ function launch(options){
   tug??=ship([255,176,81],false,false,'drone')
   hull.value=trip.kind;paint();reset();screen('run')
 }
-const report=campaign($,launch,home)
+const logbook={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
+const record=career(logbook)
+if(ledger(logbook))record.unlock('fleet')
+record.survey(resumeSpace()?.visited||[])
+const report=campaign($,launch,home,record)
+function recordLabel(){
+  $('pilotLog').textContent='Carnet de vol · '+record.earned.size+' / '+Object.keys(awards).length+'  ›'
+}
+$('pilotLog').disabled=false
+$('pilotLog').onclick=()=>{
+  const saved=resumeSpace()
+  $('continueFlight').hidden=!saved
+  if(saved){
+    $('continueFlight').querySelector('span').textContent=sectors[saved.sector]+' · '+saved.visited.length+(saved.visited.length===1?' secteur visité':' secteurs visités')
+    $('continueFlight').onclick=()=>{$('career').close();launch(saved)}
+  }
+  $('medals').replaceChildren(...Object.entries(awards).map(([id,[goal,reward]])=>{
+    const row=document.createElement('li'),detail=document.createElement('span')
+    const done=record.earned.has(id)
+    row.classList.toggle('earned',done)
+    row.textContent=(done?'✓ ':'○ ')+goal
+    detail.textContent=reward
+    row.append(detail)
+    return row
+  }))
+  $('careerNote').textContent=record.temporary?'Stockage indisponible · bonus temporaires':'Les bonus acquis restent actifs sur ce navigateur.'
+  $('career').showModal()
+}
 const arrival=navigation($,launch,home,done=>{
   finalWorld=world;replayEnd=done;replayStart=performance.now()
   mode='review'
@@ -458,14 +527,19 @@ function sectorSky(){
   paintSky(trip?.horizons?.refuge?'binary':world.route?.sector||skies7[world.front?.stage]||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
 }
 function storeSpace(){
-  if(trip?.space)LabSession.write('sillage-space',JSON.stringify(trip))
+  if(!trip?.space||world.route.failed||!world.player.hp)return
+  record.survey(trip.visited)
+  LabSession.write('sillage-space',JSON.stringify({...trip,entry:flightState(world.player),docked:!!world.route.docked}))
 }
 function reset(throughGate=false){
   if(!throughGate)offsetX=offsetY=entryDirection=0
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
   else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
+  if(!trip&&$('battery').value)world.weapon=$('battery').value
+  shots.clear()
   equip(world.player,world.kind)
+  record.outfit(world,trip)
   if(trip?.space){
     trip.horizons=manifest(trip.horizons)
     if(!trip.horizons.owned.includes(trip.kind))trip.horizons.owned.push(trip.kind)
@@ -485,12 +559,16 @@ function reset(throughGate=false){
       if(['ice','belt','yard'].includes(trip.sector)&&!trip.mined.includes(trip.sector))
         r.ore={x:-3,y:-5,progress:0}
     }
-    if(trip.entry)Object.assign(world.player,trip.entry)
+    if(trip.entry){
+      Object.assign(world.player,trip.entry)
+      world.player.hp=Math.min(world.player.hp,world.player.maxHp)
+      r.docked=!!trip.docked
+    }
     if(!trip.salvage.includes(trip.sector)&&['belt','wreck','ice'].includes(trip.sector)){
       world.route.cache={x:2,y:5}
       wreckHull??=ship([241,178,87],false,false,'wreck')
     }
-    world.player.shield=Math.max(world.player.shield,Math.min(1,trip.guilds[1]*.16))
+    if(!trip.entry||throughGate)world.player.shield=Math.max(world.player.shield,Math.min(1,trip.guilds[1]*.16))
     world.route.showerAt=20+(trip.seed+trip.visited.length*7)%17
     if(!trip.rescuedAt?.includes(trip.sector))world.route.distress=encounter(trip.seed,trip.sector,trip.visited.length)
     storeSpace()
@@ -505,6 +583,8 @@ function clear(){
   joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''
 }
 function screen(next){
+  if(next==='pause'&&mode==='run')storeSpace()
+  if(next==='intro')recordLabel()
   mode=next;clear();redraw=true
   $('panel').classList.toggle('lobby',mode==='intro')
   const run=mode==='run',paused=mode==='pause'
@@ -524,7 +604,7 @@ function screen(next){
     $('score').removeAttribute('role');$('score').removeAttribute('tabindex');$('score').title=''
   }
   $('menu').hidden=!paused&&mode!=='end'
-  $('fire').textContent=trip?'Guide':'Pulse'
+  $('fire').textContent=trip?'Guide':batteries[world.weapon].name
   $('level').parentElement.hidden=$('flight').parentElement.hidden=!!trip
   $('swap').hidden=!!trip
   if(trip)inspectRival=false
@@ -537,6 +617,7 @@ function screen(next){
   $('setup').hidden=paused
   $('setup').textContent='Réglages'
   $('title').textContent=paused?'En pause':mode==='end'?(world.player.hp?'Victoire':'Défaite'):'Duel orbital'
+  if(mode==='end'&&(world.player.rupture||world.bot.rupture))$('title').textContent=world.player.rupture?'Réacteur perdu':'Réacteur adverse détruit'
   if(paused&&trip)$('title').textContent='Escale en pause'
   $('start').textContent=paused?'Reprendre':mode==='end'?'Rejouer':'Lancer le duel'
   pilotTip()
@@ -567,7 +648,7 @@ function pilotTip(){
   $('autoOption').hidden=!thumb()
   const steer=thumb()?'Pose le pouce où tu veux et glisse pour piloter. ':
     pilot.value==='direct'?'Glisse depuis ton vaisseau ou juste en dessous. ':'Pilote avec le manche à gauche. '
-  const pulse=thumb()&&autoPulse.checked?'Pulse se déclenche au toucher. ':'Maintiens Pulse pour tirer. '
+  const pulse=thumb()&&autoPulse.checked?'Tir automatique au toucher. ':'Maintiens le bouton de tir. '
   const coast=flight.value==='orbit'?'La lune dévie ta trajectoire.':'Relâche pour garder ta vitesse.'
   if(touch)$('info').textContent=steer+pulse+(flight.value==='assist'?'Relâche pour ralentir.':coast+' Maintiens Freiner pour ralentir.')
   else $('info').textContent=flight.value!=='assist'?coast+' Maintiens Maj pour freiner.':'Vise à la souris. Esquive juste avant le contact pour renvoyer une impulsion.'
@@ -588,7 +669,30 @@ flight.onchange=()=>{
 }
 screen('intro')
 for(const button of $("expedition").children)button.disabled=false
-$('battles').onclick=()=>$('combatHub').showModal()
+const tactics={
+  burst:'Trois tirs alternés. Tourne pendant la salve pour balayer une zone.',
+  vector:'Correction de cap pendant 0,4 s. Vise à côté de la cible pour contourner un obstacle.',
+  rail:'Perce une coque et peut atteindre une seconde cible. Le bouclier arrête le tir.',
+  ion:'Brouille le tir ennemi dans un rayon de 4,5 unités autour de l’impact.',
+  swarm:'Six missiles à tête chercheuse. Garde de la place pour leur virage.',
+  beam:'Après la charge, maintiens la cible dans l’axe. Les rochers coupent le faisceau.',
+  plasma:'Brûle la coque après l’impact. Plusieurs brûlures peuvent se cumuler.'
+}
+$('battleHull').innerHTML=hull.innerHTML
+function loadout(){
+  const kind=$('battleHull').value,type=$('battery').value||armament(kind)
+  $('loadout').querySelector('strong').textContent=catalog[kind][0]+' · '+catalog[kind][1]+' m · '+batteries[type].name
+  $('loadout').querySelector('p').textContent=tactics[type]
+}
+$('battleHull').onchange=()=>{
+  hull.value=$('battleHull').value;hull.onchange();loadout()
+}
+$('battery').onchange=loadout
+$('battles').onclick=()=>{
+  $('battleHull').value=hull.value;loadout()
+  $('combatHub').showModal()
+}
+if(location.hash==='#combat')$('battles').click()
 $('hangars').onclick=()=>$('dockHub').showModal()
 $('quickDuel').onclick=()=>{$('combatHub').close();$('start').click()}
 $('setup').onclick=()=>{
@@ -608,7 +712,8 @@ function galleryGroup(label,ids){
  $('previewKind').append(group)
  return group
 }
-galleryGroup('Nouveautés 13.7 et 13.6',['carrier','lab','survey','courier'])
+galleryGroup('Patrouilleurs',['kite'])
+galleryGroup('Série 13.7 et 13.6',['carrier','lab','survey','courier'])
 galleryGroup('Série 13.5',['cistern','tender','supply'])
 galleryGroup('Série 13.4',['miner','salvager','fork'])
 galleryGroup('Série 13.3',['flagship','destroyer','corvette'])
@@ -668,7 +773,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
-const galleryLinks={'#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -680,7 +785,6 @@ else if(['#hangar','#cinema','#chantier','#inspection'].includes(location.hash))
   preview(true)
 }
 let selected=0,fromFleet=false
-const logbook={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 $('leadHull').innerHTML=hull.innerHTML
 function briefing(stage=Math.min(4,ledger(logbook))){
  const n=ledger(logbook)
@@ -708,6 +812,7 @@ $('sortie').onclick=()=>{
  $('theatre').close()
  reset()
  front(world,selected,effect)
+ record.outfit(world)
  sectorSky();screen('run');audio?.resume()
 }
 $('formation').onclick=()=>{const f=world.front;f.order=(f.order+1)%orders.length}
@@ -734,8 +839,8 @@ $('sound').onclick=()=>{
   $('mute').style.display=audio?'none':''
 }
 function leave(){
-  if(trip?.space)storeSpace()
   if(mode==='run'&&!photo)screen('pause')
+  else if(trip?.space)storeSpace()
   audio?.suspend()
 }
 addEventListener('blur',leave)
@@ -825,6 +930,12 @@ function steer(e){
 }
 hold($('stick'),steer,()=>{joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''})
 $('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))steer(e)}
+function advanceImpacts(dt){
+  shots.tick(dt)
+  driftShards(dt)
+  for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
+  particles=particles.filter(a=>a.life>0)
+}
 function step(dt){
   const key=(...codes)=>Number(codes.some(c=>keys.has(c)))
   input.x=joystick.x+key('KeyD','ArrowRight')-key('KeyA','KeyQ','ArrowLeft')
@@ -841,9 +952,7 @@ function step(dt){
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
   world.step({...input,fire:input.fire||keys.has('KeyF')||(thumb()&&!!grip&&autoPulse.checked)},dt)
   input.dash=input.launch=false
-  driftShards(dt)
-  for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
-  particles=particles.filter(a=>a.life>0)
+  advanceImpacts(dt)
   if(trip){
     const r=world.route
     if(p.thrust>.1&&Math.floor(world.time*5)!==Math.floor((world.time-dt)*5))tone(65+p.thrust*28,.32)
@@ -896,12 +1005,16 @@ function step(dt){
   const f=world.front
   if(f){
     if(!p.hp||f.won){
+      if(f.won)record.unlock('fleet')
       const saved=complete(logbook,f.stage,f.won)
       screen('end')
       $('info').textContent=sectors7[f.stage]+' · '+(saved?(f.won?(f.stage===4?'Ligne sécurisée':'Secteur sécurisé'):'Repliez la flotte'):'Sauvegarde indisponible')
       $('start').textContent='Retour à la flotte'
     }
-  }else if(!p.hp||!world.bot.hp)screen('end')
+  }else if(!p.hp||!world.bot.hp){
+    if(p.hp)record.unlock('duel')
+    screen('end')
+  }
 }
 function glow(x,y,r,c){
   if(x<-r||y<-r||x>w+r||y>h+r)return
@@ -930,6 +1043,20 @@ function drawSystems(p){
     glow(x(u,v),y(u,v),r*.11,'#ff9761')
   }
 }
+function ventFuel(p){
+  if(!p.leak)return
+  const c=Math.cos(p.a),s=Math.sin(p.a)
+  for(const side of [-1,1]){
+    if(!(p.leak&(side<0?1:2)))continue
+    for(let i=0;i<9;i++){
+      const t=(i/9+(reducedMotion.matches?0:world.time*1.35))%1
+      const u=-1.24-1.42*t,v=side*(p.span+t*(.56+.21*Math.sin(i*3)))
+      ctx.globalAlpha=.74*(1-t)
+      glow(X(p.x+p.size*(u*c-v*s)),Y(p.y+p.size*(u*s+v*c)),scale*(.18+t*.38),i%3?'#ffc068':'#e9faff')
+    }
+    ctx.globalAlpha=1
+  }
+}
 function hud(p,c,span){
   const x=X(p.x),y=Y(p.y),r=scale*p.size,co=Math.cos(p.a),si=Math.sin(p.a)
   ctx.shadowColor=c;ctx.shadowBlur=quality>.75?9:0
@@ -939,56 +1066,53 @@ function hud(p,c,span){
   }
   ring(x,y,r*2.08,3.43,6,c+'44',1)
   ring(x,y,r*2.08,3.43,3.43+p.charge*2.57,c,1.6)
+  ventFuel(p)
+  if(p.burns?.length)glow(x,y,r*.79,'#65ffde')
   if(p.guard||p.flash)ring(x,y,r*2.35,0,tau,p.guard?'#ffffff':red,4)
   ctx.shadowBlur=0
-  if(p.thrust>.05){
-    const lateral=-p.tx*si+p.ty*co,forward=p.tx*co+p.ty*si
-    const jet=(u,v,du,dv)=>{
-      const a=x+r*(u*co-v*si),b=y+r*.84*(u*si+v*co)
-      line(a,b,a+r*(du*co-dv*si),b+r*.84*(du*si+dv*co),'#ccfaffaa',Math.max(1,r*.047))
-      glow(a,b,r*.17,'#88dcff')
-    }
-    if(Math.abs(lateral)>.1)for(const u of [-.9,.61])jet(u,-Math.sign(lateral)*(u<0?.65:.31),0,-lateral*.41)
-    if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward*.45,v)
+  const kind=p===world.player?world.kind:'frigate',profile=engine(kind)
+  const dash=p.guard?p.dashVector:null
+  const dx=dash?.x??p.tx??0,dy=dash?.y??p.ty??0
+  const lateral=-dx*si+dy*co,forward=dx*co+dy*si
+  const gain=Math.max(0,forward)*(dash?1.4:1)
+  const jet=(u,v,du,dv)=>{
+    const a=x+r*(u*co-v*si),b=y+r*.84*(u*si+v*co)
+    const boost=dash?1.24:.58
+    const endX=a+r*(du*co-dv*si)*boost,endY=b+r*.84*(du*si+dv*co)*boost
+    line(a,b,endX,endY,'#66caff77',Math.max(2,r*(dash?.21:.09)))
+    line(a,b,(a+endX)/2,(b+endY)/2,'#eeffff',Math.max(1,r*.057))
+    glow(a,b,r*(dash?.65:.27),'#65caff')
   }
-  if(world.front&&!reducedMotion.matches&&quality>.75&&p===world.player){
-    const trail=p.wake??=[]
-    if(mode==='run'&&(!trail.length||world.time-trail.at(-1).time>.035)){
-      trail.push({x:p.x,y:p.y,a:p.a,time:world.time,gain:Math.max(p.guard?1:0,p.tx*co+p.ty*si,0)})
-      if(trail.length>17)trail.shift()
-    }
-    for(const side of [-1,1]){
-      const tx=o=>X(o.x)-r*(1.68*Math.cos(o.a)+side*span*Math.sin(o.a))
-      const ty=o=>Y(o.y)-.84*r*(1.68*Math.sin(o.a)-side*span*Math.cos(o.a))
-      ctx.save();ctx.globalCompositeOperation='lighter'
-      for(let i=1;i<trail.length;i++){
-        const a=trail[i-1],b=trail[i]
-        ctx.globalAlpha=.6*a.gain*i/trail.length
-        line(tx(a),ty(a),tx(b),ty(b),'#339aff',r*.18)
-      }
-      ctx.restore()
-    }
+  if(Math.abs(lateral)>.1){
+    const sign=-Math.sign(lateral)
+    if(kind==='kite'){
+      jet(-.964,sign*1.22,0,-lateral);jet(-.73,sign*1.16,0,-lateral);jet(.39,sign*.91,0,-lateral)
+    }else for(const u of [-.9,.61])jet(u,sign*(u<0?.65:.31),0,-lateral)
   }
-  if(world.inertial&&mode==='run'&&!p.guard&&p.tx*co+p.ty*si<=.01)return
+  if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward,v)
+  if(mode==='run'&&!reducedMotion.matches&&quality>.75&&!viewMode)wake(ctx,p,span,profile,world.time,X,Y,scale,gain)
+  if(mode==='run'&&gain<=.01)return
   for(const s of [-1,1]){
     const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
-    const power=Math.min(1.4,Math.max(0,(p.tx??.32)*co+(p.ty??0)*si)+(p.guard?.85:0))
-    const len=r*(.24+1.54*power)*(1+.038*Math.sin(clock*31+s))
+    if(p.leak&(s<0?1:2))continue
+    const len=r*(.24+profile.reach*gain)*(1+.038*Math.sin(clock*31+s))
+    const color=p===world.player?profile.color:c
     // Expanding exhaust envelope, with a shorter hot core at the nozzle.
     ctx.save()
     ctx.translate(a,b);ctx.scale(1,.84);ctx.rotate(p.a)
     ctx.globalCompositeOperation='lighter'
     const plume=ctx.createLinearGradient(0,0,-len,0)
-    plume.addColorStop(0,'#eaffff');plume.addColorStop(.21,c+'ab');plume.addColorStop(1,c+'00')
+    plume.addColorStop(0,'#eaffff');plume.addColorStop(.21,color+'ab');plume.addColorStop(1,color+'00')
     if(quality>.75){
-      const throat=r*.077,spread=throat+len*.145
+      const throat=r*.077,spread=throat+len*profile.spread
       ctx.fillStyle=plume
       ctx.beginPath();ctx.moveTo(0,-throat);ctx.lineTo(-len,-spread)
       ctx.lineTo(-len,spread);ctx.lineTo(0,throat);ctx.fill()
     }
     line(0,0,-len,0,plume,r*(quality>.75?.063:.135))
     ctx.restore()
-    glow(a,b,r*.33,c)
+    glow(a,b,r*.42,color)
+    if(quality>.75&&gain>.1)glow(a-len*.38*co,b-len*.32*si,r*(.27+profile.spread*2),color)
   }
 }
 function drawMoon(m,ctx){
@@ -1583,7 +1707,7 @@ function render(dt){
   }
   if(trip)drawRoute(world.route,p)
   if(p.panel)drawDecor('panneau',fragments[0],X(p.panel.x),Y(p.panel.y),p.panel.life*4,scale*.27,w,h)
-  drawSystems(p)
+  if(p.hp)drawSystems(p)
   if(!photo&&world.inertial&&mode==='run')forecast(world.moon,p)
   if(!photo)ring(X(0),Y(0),26*scale,0,tau,'#b3edff66',2)
   for(const [i,o] of [...world.rocks,...debris].entries()){
@@ -1609,6 +1733,16 @@ function render(dt){
       ?decor(stones[id%3],r,quality):null
     model(detailed||mesh,x,y,o.spin??(clock*.19+i*2.31),r,w,h,.57,trip?.sector==='ice')
     if(o.flash)glow(x,y,r*1.4,'#ffb36b')
+    if(o.split!=null&&r>8){
+      const a=o.spin+o.split
+      let u=x,v=y
+      for(let j=1;j<=5;j++){
+        const d=a+.13*Math.sin(j*4),tx=x+r*.18*j*Math.cos(d),ty=y+r*.15*j*Math.sin(d)
+        line(u,v,tx,ty,'#100e19cb',Math.max(1,r*.057))
+        if(o.flash)line(u,v,tx,ty,'#ffb979',1)
+        u=tx;v=ty
+      }
+    }
     if(!o.mesh&&!o.fragment&&r>18){
       for(let j=0;j<(quality<.8?6:14);j++){
         const a=i*53+j*2.4+clock*.014
@@ -1627,8 +1761,9 @@ function render(dt){
   battleFX()
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
-    if((trip||world.front)&&o===b)continue
-    const hullMesh=o===p&&(calls||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    if(!o.hp||(trip||world.front)&&o===b)continue
+    const baseMesh=o===p&&(calls||world.kind==='kite'&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh
       const demand=Math.max(p.radiator,Math.min(.4,(p.thrust||0)*.4))
@@ -1644,6 +1779,11 @@ function render(dt){
           p.fittingPose=reducedMotion.matches?0:pose
         }
         operate(hullMesh,p.fittingPose||0,world.time)
+      }
+      if(hullMesh.rig?.doors){
+        const desired=world.route?.docked?1:0
+        p.holdPose=(p.holdPose||0)+Math.max(-dt,Math.min(dt,desired-(p.holdPose||0)))
+        openHold(hullMesh,p.holdPose)
       }
       if(hullMesh.rig?.bays){
         const open=world.drones.some(d=>d.age<1.2||d.age>3.9)
@@ -1700,6 +1840,7 @@ function render(dt){
     ctx.restore()
   }
   ctx.globalCompositeOperation='lighter'
+  if(mode==='run'||mode==='pause')shots.beam(world,scale)
   for(const a of world.pulses){
     const c=a.owner===p||a.owner.side===1?blue:'#ff994a',x=X(a.x),y=Y(a.y)
     if(a.reflected){
@@ -1707,9 +1848,9 @@ function render(dt){
       line(u,v,x,y,'#61ddff55',4);line(u,v,x,y,'#efffffaa',1)
       glow(u,v,scale*.9,'#51bfff')
     }
-    line(x,y,X(a.x-a.vx*.085),Y(a.y-a.vy*.085),c,2)
-    glow(x,y,scale*.51,c)
+    if(!a.inside)shots.trace(a,c,scale,quality>.75&&!reducedMotion.matches)
   }
+  shots.draw(scale,quality>.75&&!reducedMotion.matches)
   for(const a of particles){
     ctx.globalAlpha=Math.min(1,a.life*3)
     line(X(a.x),Y(a.y),X(a.x-a.vx*.034),Y(a.y-a.vy*.034),a.color,1.6)
@@ -1726,7 +1867,7 @@ function render(dt){
     if(swarm.textContent!==label)swarm.textContent=label
   }
   const status=p.power===3&&trip?'Capteurs':circuits[p.power].name
-  const warning=p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
+  const warning=p.leak?'Fuite moteur':p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
   const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(trip?.horizons?.real?' · Ergols '+Math.ceil(trip.horizons.fuel)+'%':'')+(warning?' · '+warning:'')
   if($('power').textContent!==label)$('power').textContent=label
   const radioPanel=$('radio'),route=world.route
@@ -1749,6 +1890,11 @@ function frame(now){
     last=now;return
   }
   if(mode==='arrival'){last=now;return}
+  if(mode==='end'&&flashes.length&&!reducedMotion.matches){
+    const dt=Math.min(.08,(now-last)/1000)
+    advanceImpacts(dt)
+    redraw=true
+  }
   if(!redraw&&(mode==='pause'||mode==='end')){last=now;return}
   if(!redraw&&(mode==='intro'||!$('settings').hidden)){last=now;return}
   if(mode==='run'&&now-last<(graphics.value==='eco'?31:15))return

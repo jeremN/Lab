@@ -1,3 +1,4 @@
+import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
 import {cargoMass} from './horizons.js'
 import {systems,strike,rotateHull} from './systems.js'
 import {voyage} from './voyage.js'
@@ -15,6 +16,7 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ kite:{size:1.16,hp:7,drive:1.02,span:.68},
  dread:{size:1.55,hp:12,drive:.61,span:.66},
  hangarship:{size:1.42,hp:8,drive:.72,span:.76},
  hauler:{size:1.24,hp:9,drive:.83,span:.64},
@@ -75,6 +77,7 @@ function fracture(state,o,b,rand){
  const kick=.76/Math.max(.7,o.r**2)
  o.vx+=kick*b.vx/l;o.vy+=kick*b.vy/l
  o.rate+=(rand()-.5)*.51;o.flash=.18
+ o.split=Math.atan2(b.y-o.y,b.x-o.x)-o.spin
  const broken=--o.hp<=0
  if(broken)rocks.splice(rocks.indexOf(o),1)
  if(o.fragment)return
@@ -143,7 +146,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       p.vx=-(p.y-moon.y)*rate;p.vy=(p.x-moon.x)*rate
     }
   }
-  const state={player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  const state={weapon:armament(kind),player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
   if(trip)state.route=voyage(state,trip)
   const obstacles=trip?[...rocks,...state.route.contacts]:rocks
   bot.cd=1.2
@@ -157,16 +160,16 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     }
     else p.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*12*p.drive)
     p.guard=Math.max(0,p.guard-dt);p.flash=Math.max(0,p.flash-dt)
-    p.charge=Math.min(1,p.charge+dt*.49*(p.module==="capacitor"?1.3:1)*(p.rechargeFactor??1));p.cd-=dt
+    p.charge=Math.min(1,p.charge+dt*.49*(p.fastCharge?1.15:1)*(p.module==="capacitor"?1.3:1)*(p.rechargeFactor??1));p.cd-=dt
     if(dash&&p.charge>=1){
       if(!x&&!y){x=-Math.sin(p.a);y=Math.cos(p.a)}
       if(inertial){p.vx+=x*5.4;p.vy+=y*5.4}
       else {p.vx=x*21;p.vy=y*21}
-      p.guard=.27;p.charge=0
+      p.dashVector={x,y};p.guard=.27;p.charge=0
       event('dash',p)
     }
     if(inertial){
-      const acceleration=11*p.drive
+      const acceleration=11*p.drive*(p.leak&&p!==player?.66:1)
       if(brake){
         // Apply at most one tick of retrograde thrust. Never reverse at rest.
         const speed=Math.hypot(p.vx,p.vy),limit=acceleration*dt
@@ -193,13 +196,16 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
       if(speed*overlap<0){state.route?.impact(Math.abs(speed));if(trip&&Math.abs(speed)>4.5)strike(p,dx,dy);p.vx-=1.4*speed*dx;p.vy-=1.4*speed*dy}
     }
     if(p===player)p.fireBearing=angle
-    if(fire&&p.cd<=0){
+    if(p===player&&state.weapon==='beam')lance(state,p,fire,event,(o,b)=>fracture(state,o,b,rand))
+    else if(p===player)discharge(state,p,fire,event)
+    else if(fire&&p.cd<=0){
       p.firedAt=state.time
-      p.cd=p===player?.54/p.pulse/(p.rate||1):state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
-      if(p===player)p.heat=Math.min(1,p.heat+.105)
-      const speed=p===player?24:p.side===1?19:15+level*2
-      state.pulses.push({x:p.x,y:p.y,vx:Math.cos(p.a)*speed,vy:Math.sin(p.a)*speed,owner:p})
-      event('pulse',p)
+      p.cd=state.front?(p.side===1?1.38:2.1-level*.23)+rand()*.45:1.55-level*.28+rand()*.32
+      const speed=p.side===1?19:15+level*2
+      const c=Math.cos(p.a),s=Math.sin(p.a),x=p.x+c*p.size,y=p.y+s*p.size
+      const shot={x,y,ox:x,oy:y,vx:c*speed,vy:s*speed,owner:p,type:'pulse'}
+      state.pulses.push(shot)
+      event('pulse',p,shot)
     }
   }
   function step(input,dt){
@@ -233,24 +239,70 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     const damping=inertial ? .15 : 0
     const lead=inertial?d/(15+level*2):0
     if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
-    move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/24:0),-dx-aim.vx*(inertial?d/24:0)),dt,input.brake)
+    move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/batteries[state.weapon].speed:0),-dx-aim.vx*(inertial?d/batteries[state.weapon].speed:0)),dt,input.brake)
     if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
+    for(const o of f?[player,...f.invaders]:[player,bot]){
+      if(!o.hp||!o.burns?.length)continue
+      if(o.burns[0]<=state.time){
+        o.burns.shift()
+        o.hp--;o.flash=.2
+        event('hit',o,{x:o.x,y:o.y,vx:0,vy:0,type:'plasma'})
+      }
+    }
     state.pulses=state.pulses.filter(b=>{
+      if(b.vector&&!b.reflected&&!b.spent&&(b.age+=dt)<.41&&b.target.hp){
+        const delta=Math.atan2(b.target.y-b.y,b.target.x-b.x)-Math.atan2(b.vy,b.vx)
+        const a=Math.atan2(b.vy,b.vx)+Math.max(-1.3*dt,Math.min(1.3*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))
+        b.vx=32*Math.cos(a);b.vy=32*Math.sin(a)
+      }
+      if(b.type==='swarm'&&!guideMissile(b,state,dt))return false
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false
       const hit=rocks.find(o=>dist(b,o)<o.r)
-      if(hit){fracture(state,hit,b,rand);event('spark',b);return false}
+      if(hit){
+        fracture(state,hit,b,rand)
+        if(b.type==='ion')disrupt(state,b)
+        event('spark',b)
+        return false
+      }
+      if(b.inside){
+        if(dist(b,b.inside)<=1.12*b.inside.size)return true
+        event('exit',b)
+        b.inside=null;b.ox=b.x;b.oy=b.y
+      }
       const target=f?(b.owner.side===1?f.invaders:[player,...f.defenders]).find(t=>t.hp&&dist(b,t)<=(t.guard?2.45:1.12)*t.size):b.owner===player?bot:player
-      if(!target)return true
+      if(!target||!target.hp)return true
       if(dist(b,target)>(target.guard?2.45:1.12)*target.size)return true
       if(target.guard){
         const l=dist(b,b.owner)||1
         b.vx=(b.owner.x-b.x)*30/l;b.vy=(b.owner.y-b.y)*30/l
-        b.owner=target;state.slow=.24;event('parry',b);return true
+        b.reflected=true;b.ox=b.x;b.oy=b.y;b.owner=target;state.slow=.24;event('parry',b);return true
       }
-      if(target===player)strike(player,-b.vx/24,-b.vy/24)
-      else {target.hp=Math.max(0,target.hp-1);target.flash=.24}
-      event('hit',target)
+      if(b.type==='ion')disrupt(state,b)
+      if(target===player&&player.lock){
+        event('deflect',b)
+        return false
+      }
+      const before=target.hp
+      const absorbed=target===player&&player.shield>=1
+      const damage=b.type==='rail'&&!b.spent?2:1
+      if(target===player){
+        const speed=Math.hypot(b.vx,b.vy)||1
+        strike(player,-b.vx/speed,-b.vy/speed)
+        if(!absorbed)player.hp=Math.max(0,player.hp-damage+1)
+      }else {target.hp=Math.max(0,target.hp-damage);target.flash=.24}
+      if(!absorbed)reactorHit(target,b,before)
+      if(!absorbed&&b.type==='plasma'&&target.hp){
+        const burns=target.burns??=[]
+        if(burns.length<3)burns.push(state.time+1.45)
+      }
+      event(absorbed?'shield':'hit',target,b)
+      if(!absorbed&&damage===2){
+        b.inside=target
+        b.spent=true
+        b.vx*=.68;b.vy*=.68
+        return true
+      }
       return false
     })
   }

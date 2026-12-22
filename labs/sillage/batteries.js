@@ -2,7 +2,7 @@
 // Distinct spans let the bearing traverse without pitching the turret body.
 export function batteries(kind,built,detail,{vertices,panel,loft,shell,steel,coal,silver,paint}){
  const mounts=[],dread=kind==='dread'
- const seats=dread?(built?[[-.417,.705,.227],[.103,.529,.119]]:[[-.45,.61,.296],[.01,.489,.203]]):[[.317,.421,.15]]
+ const seats=kind==='kite'?[[.313,.481,.204]]:dread?(built?[[-.417,.705,.227],[.103,.529,.119]]:[[-.45,.61,.296],[.01,.489,.203]]):[[.317,.421,.15]]
  const tube=(x,y,z,end,r,color)=>loft(y,z,[[x,r,r],[end,r,r]],color,1)
  for(const side of [-1,1])for(const [x,width,floor] of seats){
   const y=width*side,z=floor+.105

@@ -52,7 +52,7 @@ Shore.prototype.oblique=function(i,first,end,crest){
  if(this.pulse&&this.onSide(i,this.pulse.side,first,end)){
   const {tick,size}=this.pulse
   const p=(tick/Shore.waveDuration(size)-Math.abs(incidence)/100-delay*.42)*1.12
-  if(p>0&&p<1)wave+=[0,.14,.31,.57,.91,1.35][size]*Math.sin(Math.PI*p)**2
+  if(p>0&&p<1)wave+=Shore.wavePeak(size)*Math.sin(Math.PI*p)**2
  }
  return wave*Shore.swell.propagate(1,shallow,.13)
 }

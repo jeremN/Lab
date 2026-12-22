@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 const code=readFileSync(new URL('../labs/havres/escadre.js',import.meta.url),'utf8')
 function start(){
  const ui={},p={x:2828,y:180,a:Math.PI/2}
- const ctx={t:3,p,H:1344,depth:()=>1,$:id=>ui[id]??={selectedIndex:0,showModal(){this.open=true}}}
+ const ctx={t:3,p,H:1344,depth:()=>1,$:id=>ui[id]??={selectedIndex:0,value:'ball',style:{setProperty(){},getPropertyValue(){}},classList:{toggle(){}},showModal(){this.open=true}}}
  vm.runInNewContext('const {hypot,min,max,round,cos,sin}=Math;'+code,ctx)
  const g=ctx.squadron()
  function step(n){

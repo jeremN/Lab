@@ -1,3 +1,7 @@
+# Havres 9.1 · Aide au tir
+
+En escadre, le bouton Salve indique les dégâts d’un boulet qui touche sa cible. Il passe au vert pour une pleine bordée. Le remplissage indique le rechargement. Les indications de portée et d’alignement tiennent compte de la côte en campagne.
+
 # Coques du Grand Large
 
 Les coques de navigation et de bataille viennent de `models/havres/chantier.py`. Depuis la racine, régénérer le fichier `borde.js` avec `blender -b -t 2 -P models/havres/chantier.py`. Le gréement, les équipements et les avaries sont animés en jeu.

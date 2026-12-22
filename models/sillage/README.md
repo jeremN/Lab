@@ -1,3 +1,14 @@
+## Milan
+
+Depuis la racine du Lab, reconstruire le modèle éditable, le maillage de jeu et les cartes de surface avec Blender 4.3 et les dépendances de bake.py.
+
+```sh
+blender -b --python-exit-code 1 -P models/sillage/milan.py -P models/sillage/export.py
+python models/sillage/bake.py milan
+```
+
+Les douze panneaux de soute utilisent les identifiants signés de 1 à 6. Les canons, les radiateurs et les tuyères sont complétés par le moteur de jeu.
+
 # Rempart et Zénith
 
 Ouvrir **Rempart.blend** ou **Zenith.blend** avec Blender 4.3. Les objets sont orientés suivant X vers la proue et Z vers le pont. Le modèle contient la structure fixe et les douze panneaux. Sillage ajoute les moteurs, les radiateurs mobiles et les éléments propres au chantier. Les indices de matériau correspondent à la palette de `labs/sillage/capital.js`.

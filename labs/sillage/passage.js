@@ -1,12 +1,13 @@
 import {chapters,endings,assignment,readLog,canSalvage,takeSalvage,resolveLeg} from './odyssey.js'
 import {sectors} from './voyage.js'
 
-export function campaign($,launch,home){
+export function campaign($,launch,home,pilotRecord){
   const key='sillage-passe-1',modal=$('story')
   let log=readLog(null)
   const persist=()=>LabSession.write(key,JSON.stringify(log))
   const prior=LabSession.read(key,s=>Array.isArray(s.journal)&&readLog(JSON.stringify(s)).journal.length===s.journal.length)
   if(prior)log=readLog(JSON.stringify(prior))
+  if(log.journal.some(e=>e.ok))pilotRecord?.unlock('campaign')
   function missionLabel(){
     const label=$('storyStart').querySelector('span')
     if(label)label.textContent=log.journal.length?(chapters[log.node]?'Reprendre · '+chapters[log.node][2]:'Épilogue'):'Les voix de la Passe'
@@ -44,6 +45,7 @@ export function campaign($,launch,home){
   return r=>{
     if(r.chapter==='salvage')log=takeSalvage(log)
     log=resolveLeg(log,!r.failed)
+    if(!r.failed)pilotRecord?.unlock('campaign')
     let report=r.failed|| (log.bonus?'Blindage chargé pour le départ':'Équipage à quai')
     if(!persist())report+=' · Sauvegarde indisponible'
     show(report)
@@ -53,16 +55,27 @@ export function campaign($,launch,home){
 export const passages=['yard','giant','orbit','wreck','flare','moon','well','comet','nebula','ice','relay','binary','pulsar','belt']
 export function crossing(options,direction,p){
   const sector=neighbour(options,direction)
-  return {...options,sector,visited:[...new Set([...options.visited,sector])],
+  return {...options,sector,docked:false,visited:[...new Set([...options.visited,sector])],
     entry:{x:-direction*12,y:0,vx:p.vx,vy:p.vy,a:p.a,omega:p.omega,hp:p.hp,shield:p.shield,
-      fault:p.fault,heat:p.heat,power:p.power}}
+      fault:p.fault,heat:p.heat,power:p.power,charge:p.charge??1,hot:p.hot===true}}
+}
+// Copy only simulation fields. A malformed position must not invalidate the voyage.
+export function flightState(p){
+  if(!p||![p.x,p.y,p.vx,p.vy,p.a,p.omega,p.hp,p.heat,p.shield].every(Number.isFinite)||
+     Math.hypot(p.x,p.y)>28||Math.hypot(p.vx,p.vy)>100||Math.abs(p.a)>1e8||
+     Math.abs(p.omega)>100||!Number.isInteger(p.hp)||p.hp<1||p.hp>100||
+     p.heat<0||p.heat>1||p.shield<0||p.shield>1.5)return
+  const {x,y,vx,vy,a,omega,hp,heat,shield,power,fault,charge}=p
+  return {x,y,vx,vy,a,omega,hp,heat,shield,power:[0,1,2,3].includes(power)?power:0,
+    fault:['engine','bow','radiator'].includes(fault)?fault:null,hot:p.hot===true,
+    charge:Number.isFinite(charge)&&charge>=0&&charge<=1?charge:1}
 }
 export function resumeSpace(){
   try{
-    const {horizons,atlasSkip,atlasStage,facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=globalThis.LabSession?LabSession.read('sillage-space',s=>passages.includes(s.sector)&&Array.isArray(s.visited)&&Number.isInteger(s.seed)):JSON.parse(localStorage.getItem('sillage-space'))
+    const {entry,docked,horizons,atlasSkip,atlasStage,facilities,sector,visited,kind,seed,rescuedAt,guilds,delivery,module,salvage,elapsed,course,mined,cargo,industry,commerce}=globalThis.LabSession?LabSession.read('sillage-space',s=>passages.includes(s.sector)&&Array.isArray(s.visited)&&Number.isInteger(s.seed)):JSON.parse(localStorage.getItem('sillage-space'))
     if(passages.includes(sector)&&Array.isArray(visited)&&visited.every(x=>passages.includes(x))&&
-      ['frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply','fork','carrier','cistern','destroyer','cruiser','tender','lab','dread','hangarship','hauler'].includes(kind)&&Number.isInteger(seed))
-      return {horizons,atlasSkip:atlasSkip===true,atlasStage:atlasStage===1||atlasStage===2?atlasStage:0,facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
+      ['kite','frigate','corvette','tanker','flagship','courier','salvager','survey','miner','supply','fork','carrier','cistern','destroyer','cruiser','tender','lab','dread','hangarship','hauler'].includes(kind)&&Number.isInteger(seed))
+      return {entry:flightState(entry),docked:docked===true,horizons,atlasSkip:atlasSkip===true,atlasStage:atlasStage===1||atlasStage===2?atlasStage:0,facilities:validateFacilities(facilities),sector,visited,kind,seed,commerce:commerce===true,course:passages.includes(course)?course:null,
        elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0,
        mined:Array.isArray(mined)?mined.filter(x=>passages.includes(x)):[],
        cargo:Number.isInteger(cargo)&&cargo>=0&&cargo<=3?cargo:0,

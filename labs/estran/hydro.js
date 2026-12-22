@@ -301,6 +301,7 @@ class Shore {
   const strength=[0,0,0,1.3,4,10][this.pulse.size]
   return strength*peak/(Math.sqrt(o.size)*(o.thick||1)*(o.face==='braced'?1.25:1))
  }
+ static wavePeak(size){return [0,.14,.31,.57,.91,1.35][size]}
  static waveDuration(size){return 48+size*15}
  // Fixed 1/60 s substep. Cap each donor's total flux before applying it so a
  // shallow puddle cannot send the same water to four neighbours at once.
@@ -327,7 +328,7 @@ class Shore {
    const duration=Shore.waveDuration(size)
    if(age<=duration){
     const t=age/duration
-    surge=[0,.14,.31,.57,.91,1.35][size]*Math.sin(Math.PI*t)**2
+    surge=Shore.wavePeak(size)*Math.sin(Math.PI*t)**2
    }else if(age>=duration+300)this.pulse=null
   }
   const level=this.level,first=this.margin*n,end=depth.length-first

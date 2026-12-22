@@ -40,11 +40,11 @@ export function navigation($,depart,home,review){
     $('brief').textContent=(plan.contract?mission[role(plan.kind)]+' Maintiens Guide ou G pour piloter avec assistance.':'Explore sans rival. Les balises sont facultatives. Maintiens Guide pour rejoindre la prochaine cible.')+(plan.sector==='moon'?' Gravité lunaire active.':'')
     $('density').parentElement.hidden=!!phenomena[plan.sector]
     if(phenomena[plan.sector])$('brief').textContent=phenomena[plan.sector]+' '+$('brief').textContent
-    if(plan.sector==='nebula'&&plan.kind==='frigate'&&plan.contract){
+    if(plan.sector==='nebula'&&role(plan.kind)==='frigate'&&plan.contract){
       $('mapTitle').textContent='SOS dans les Dentelles'
       $('brief').textContent='Secours les trois navettes avant la fin de leurs réserves. Passe sous 2,8 u/s à chaque signal. Contourne les filaments lumineux ou privilégie le bouclier pour limiter la chauffe.'
     }
-    if(plan.sector==='wreck'&&plan.kind==='frigate'&&plan.contract)
+    if(plan.sector==='wreck'&&role(plan.kind)==='frigate'&&plan.contract)
       $('brief').textContent='SOS à Vesta. Rejoins les trois navettes avant la fin de leurs réserves. Ralentis sous 2,8 u/s à chaque signal. Si une navette manque, le convoi doit rejoindre les docks.'
     if(plan.sector==='comet'&&role(plan.kind)==='corvette'&&plan.contract){
       $('mapTitle').textContent='Prélèvement · Éos'

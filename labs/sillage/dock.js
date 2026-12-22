@@ -1,3 +1,4 @@
+import {testJets} from './exhaust.js'
 import {operate,recoil} from './flottille.js'
 import {ship} from './render.js'
 import {broodDisplay,openHive} from './hive.js'
@@ -11,6 +12,7 @@ import {articulate,syncRig,slideBays} from './mechanics.js'
 import {flightCamera} from './cinema.js'
 import {orbitalWorks} from './orbital.js'
 import {exhibits} from './architecture.js'
+import {openHold} from './mechanics.js'
 import {fleet} from './sim.js'
 const $=id=>document.getElementById(id)
 let loading
@@ -56,6 +58,7 @@ function createDock(T){
  ramp.addColorStop(0,'#e3fbff');ramp.addColorStop(.14,'#72cfff88');ramp.addColorStop(.45,'#4e8dff29');ramp.addColorStop(1,'#072d6200')
  ctx.fillStyle=ramp;ctx.fillRect(0,0,128,128)
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(glow),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
+ const runJets=testJets(T,body)
  const engines=[-1,1,-1,1].map(()=>{const lamp=new T.Sprite(flare);body.add(lamp);return lamp})
  const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23],['stars',0x050810,0x88baff,1.03]]
  // Reflection probes are generated locally. A broad planetary limb, opposing
@@ -311,7 +314,7 @@ function createDock(T){
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
   $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
-  $('salute').textContent=data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
+  $('salute').textContent=data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
   if(swarm)swarm.visible=false
   canvas.dataset.drones='0'
@@ -410,6 +413,8 @@ function createDock(T){
   if(cycle>=duration)salute=-1
   const turn=salute<0?0:Math.min(1,cycle/.82,(duration-cycle)/.85)
   const opened=turn*turn*(3-2*turn)
+  runJets(shownKind,fleet[shownKind]?.span,elapsed.value,
+    fleet[shownKind]&&!tech.open&&!latch?opened*.74:0)
   if(source.rig?.petals){
    hatch.value=opened
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
@@ -446,7 +451,7 @@ function createDock(T){
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
   })
-  if(moved)renderer.shadowMap.needsUpdate=true
+  if(openHold(source,opened)||moved)renderer.shadowMap.needsUpdate=true
   canvas.dataset.batteries=salute<0?'rest':'active'
   syncRig(source,mesh.geometry)
   const f=1-deploy*deploy*(3-2*deploy)

@@ -1,3 +1,15 @@
+# Sillage 20.4 · Milan
+
+[Hangar du Milan](index.html#milan) · [Combat](index.html#combat) · [Capture du hangar](milan.webp) · [Nuée en vol](salve-milan.webp)
+
+Dans le hangar, ouvre **Réglages → Soute et batteries** pour déployer le magasin et tester les tourelles. En mode Économie, la coque simplifiée conserve les batteries. La soute détaillée nécessite le modèle Blender.
+
+Dans **Combat**, sélectionne le Milan et une arme, puis lance **Duel orbital** ou **Escadre**. La salve alterne les canons. La nuée disperse six missiles. Le plasma brûle la cible, la lance exige de garder le cap et les ions retardent la riposte. Le rail et sa variante à correction limitée traversent une coque sans bouclier et perdent de la puissance à la sortie.
+
+Une fuite orange indique un réacteur touché. Présente l’autre flanc ou répare en escadre. Un deuxième coup direct sur la même conduite peut détruire le navire. Sur une coque à 55 % ou moins, un perforant à pleine puissance peut déclencher la rupture au premier coup.
+
+Le carnet de vol conserve quatre distinctions et leurs bonus dans ce navigateur. Les sauvegardes des modes restent séparées. La reprise d’exploration continue conserve l’état de vol du pilote. Le trafic et les objets mobiles du secteur sont recréés.
+
 # Sillage 20.3 · Accueil
 
 **Campagne** ouvre Les voix de la Passe. **Explorer** réunit le vol libre et la traversée. **Combat** donne accès au duel, aux escadres, à Tactique (dont la démo Arsenal) et à Dominion. **Hangar** regroupe inspection, comparaison et décors. Les progressions restent indépendantes.

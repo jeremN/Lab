@@ -1278,6 +1278,32 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       rig:{offset:petals[0].start*10,version:0,petals}}
     return {points,faces}
   }
+  if(kind==='kite'){
+    const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}
+    const doors=detail&&capitalModel(kind,yard,api)
+    if(!doors){
+      loft(0,0,[[-1.38,.33,.15],[-.65,.96,.22],[.36,.71,.18],[1.68,.14,.08]],steel)
+      for(const s of [-1,1]){
+        loft(s*.68,0,[[-1.37,.25,.24],[-.92,.31,.266],[-.31,.26,.159]],shell)
+        plate(s,[[-1.21,.93],[-.32,.27],[1.64,.09],[1.3,.46],[-.7,1.15]],.07,.113,shell)
+      }
+    }
+    const ribs=3+Object.keys(yards).indexOf(yard)
+    for(const s of [-1,1]){
+      drive(.68*s,.25)
+      for(let j=0;j<ribs;j++)panel(-.36+j*.59/ribs,.37*s,-.175,.028,.1,.036,paint)
+    }
+    const rig=cassette(kind,{...api,lamp})
+    rig.mounts=batteries(kind,doors,detail,api)
+    if(doors){
+      rig.cassetteOffset=rig.offset
+      rig.offset=doors[0].start*10
+      rig.doors=doors
+    }
+    const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+    occlusion(points,faces)
+    return {points,faces,rig,uv:new Float32Array(api.uv),authored:doors?kind:null}
+  }
   if(kind==='cruiser'||kind==='dread'){
     const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}
     const built=detail&&capitalModel(kind,yard,api)

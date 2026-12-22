@@ -45,18 +45,24 @@ function squadron(campaign=null){
   const foes=living(false).concat(buildings.filter(b=>b.hp>0))
   target=foes[(foes.indexOf(target)+1)%foes.length]
  }
+ function volley(o,q){
+  if(o.fort)return o.damage
+  if(o!==p)return o.kind===2?2:1
+  if(campaign)return 2+Math.round(2*broadsidePower(q))
+  return Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))>.65?4:2
+ }
  function launch(o,q){
   if(done||!q||t<o.reload||range(o,q)>(o.reach||118)||campaign&&!clearShot(o,q))return
   const d=range(o,q),duration=.3+d/110
-  const flank=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
   if(o===p)p.fired=t
-  const damage=o.fort?o.damage:o===p?campaign?2+Math.round(2*broadsidePower(q)):flank>.65?4:2:o.kind===2?2:1
+  const damage=volley(o,q)
   const type=o===p?$('ammo').value:'ball'
   const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
   fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
   const damageDelay=(o.scars?.port||0)+(o.scars?.starboard||0)
   const salvo=o===p?(typeof gunDelay==='function'?gunDelay(1.9):1.9):4.7+o.kind*.8
   o.reload=t+(o.delay||salvo+damageDelay*.45)
+  if(o===p)p.loading=o.reload-t
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
@@ -180,9 +186,21 @@ function squadron(campaign=null){
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
-   b.disabled=t<at||far||!!blocked;b.textContent=blocked?'Masqué':far?'Approche':t<at?Math.ceil(at-t)+' s':label
+   const delay=id==='pump'?14:id==='evade'?6:p.loading||1.9
+   const percent=round(100*max(0,min(1,1-(at-t)/delay)))
+   if(b.style.getPropertyValue('--ready')!==percent+'%')b.style.setProperty('--ready',percent+'%')
+   b.classList.toggle('loading',t<at)
+   b.disabled=t<at||far||!!blocked
+   const count=id==='salvo'&&$('ammo').value==='ball'?' · '+volley(p,target):''
+   const text=blocked?'Masqué':far?'Approche':t<at?label+' '+Math.ceil(at-t)+' s':label+count
+   if(b.textContent!==text)b.textContent=text
+   b.classList.toggle('broadside',!b.disabled&&count!==''&&volley(p,target)===4)
   }
-  return 'Cible ↻ pour changer de navire · Présente ton flanc'
+  if(range(p,target)>118)return 'À portée dans '+Math.ceil(range(p,target)-118)+' m'
+  if(campaign&&!clearShot(p,target))return 'Ligne de tir bloquée · contourne la côte'
+  if($('ammo').value!=='ball')return {chain:'Chaînes · ralentir la cible',grape:'Mitraille · retarder la riposte',flame:'Incendiaires · embraser le pont'}[$('ammo').value]
+  if(campaign&&trip.log.mount)return (trip.log.mount===1?'Proue':'Poupe')+(firingArc(target)?' alignée':' à orienter vers la cible')
+  return volley(p,target)===4?'Pleine bordée · 4 dégâts':campaign?'Présente le flanc le mieux armé':'Présente ton flanc · jusqu’à 4 dégâts'
  }
  const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,flames:0,fx,haul(){}}
  function mark([x,y]){

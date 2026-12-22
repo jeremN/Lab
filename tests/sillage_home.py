@@ -22,7 +22,8 @@ with sync_playwright() as p:
     t.set_viewport_size({'width':390,'height':844})
     t.goto(url+'labs/sillage/index.html')
     t.wait_for_selector('#explore:enabled')
-    assert t.locator('#panel button:visible').count()==5
+    assert t.locator('#expedition button:visible').count()==4
+    assert t.locator('#panel button:visible').count()==6
     t.screenshot(path='/tmp/sighome.png')
     t.tap('#explore');t.select_option('#zone','moon');t.select_option('#vessel','corvette');t.tap('#contracts')
     assert 'Traversée' in t.locator('#leg').text_content()

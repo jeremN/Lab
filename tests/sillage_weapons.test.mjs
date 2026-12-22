@@ -1,0 +1,102 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {duel} from '../labs/sillage/sim.js'
+import {front} from '../labs/sillage/front.js'
+import {career} from '../labs/sillage/career.js'
+import {flightState} from '../labs/sillage/passage.js'
+import {reactorHit,batteries} from '../labs/sillage/weapons.js'
+
+const tick=1/120,idle={x:0,y:0}
+function arena(){
+ const g=duel(7,0,()=>{})
+ g.rocks.length=0
+ g.bot.cd=100
+ return g
+}
+test('Les deux réacteurs ont des conduites indépendantes et une proue protégée',()=>{
+ const p={...arena().player,a:0,x:0,y:0}
+ const hit={x:-.95,y:p.span,vx:12,vy:0}
+ reactorHit(p,{...hit,x:.9},5)
+ assert.ok(!p.leak)
+ reactorHit(p,hit,5)
+ assert.equal(p.leak,2)
+ reactorHit(p,{...hit,y:-p.span},4)
+ assert.equal(p.leak,3)
+ reactorHit(p,hit,3)
+ assert.equal(p.hp,0)
+ assert.ok(p.rupture)
+})
+test('Le bouclier arrête le rail et protège le moteur',()=>{
+ const g=arena(),p=g.player
+ p.a=0;p.shield=1
+ g.pulses.push({x:p.x-1.3,y:p.y+p.span,vx:54,vy:0,type:'rail',owner:g.bot})
+ g.step({...idle,angle:0},tick)
+ assert.equal(p.hp,p.maxHp)
+ assert.equal(g.pulses.length,0)
+ assert.ok(!p.leak)
+})
+test('Un rail touche deux coques alignées une seule fois chacune',()=>{
+ const g=arena(),f=front(g,0,()=>{})
+ f.tick=()=>{}
+ f.invaders.splice(2)
+ f.invaders.forEach((q,i)=>Object.assign(q,{x:4*i,y:0,hp:5,maxHp:5,a:0}))
+ g.pulses.push({x:-2,y:0,vx:54,vy:0,type:'rail',owner:g.player})
+ for(let i=0;i<30;i++)g.step(idle,tick)
+ assert.deepEqual(f.invaders.map(q=>q.hp),[3,4])
+ assert.equal(g.pulses.length,0)
+})
+test('Le faisceau est intercepté par la roche',()=>{
+ const g=duel(1,0,()=>{})
+ g.weapon='beam';g.bot.cd=99
+ g.rocks.splice(1)
+ Object.assign(g.rocks[0],{x:0,y:0,hp:12})
+ for(let i=0;i<102;i++)g.step({...idle,fire:true},tick)
+ assert.ok(g.rocks[0].hp<12)
+ assert.equal(g.bot.hp,5)
+})
+test('Le plasma chauffe la cible puis inflige un dégât différé',()=>{
+ const g=arena()
+ g.pulses.push({x:g.bot.x,y:g.bot.y,vx:10,vy:0,owner:g.player,type:'plasma'})
+ g.step(idle,tick)
+ assert.equal(g.bot.hp,4)
+ for(let i=0;i<180;i++)g.step(idle,tick)
+ assert.equal(g.bot.hp,3)
+})
+test('Chaque batterie est utilisable en escadre',()=>{
+ for(const weapon of Object.keys(batteries)){
+  const g=arena()
+  g.weapon=weapon
+  front(g,2,()=>{})
+  for(let i=0;i<320;i++)g.step({...idle,fire:true},tick)
+  assert.ok(Number.isFinite(g.player.heat+g.player.cd),weapon)
+  assert.ok(g.pulses.every(b=>Number.isFinite(b.x+b.y)),weapon)
+ }
+})
+test('La reprise filtre les coordonnées invalides et le carnet conserve les acquis',()=>{
+ const p=arena().player
+ assert.equal(flightState({...p,x:Infinity}),undefined)
+ assert.equal(flightState({...p,vx:-7}).vx,-7)
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}
+ const log=career(storage)
+ log.unlock('campaign');log.unlock('campaign')
+ log.survey(['moon','moon','well'])
+ assert.equal(log.earned.size,1)
+ log.survey(['moon','well','yard'])
+ const g=arena(),f=front(g,0,()=>{})
+ career(storage).outfit(g)
+ assert.deepEqual([f.kits,f.reserve],[2,2])
+})
+test('La réparation colmate les conduites, le rail peut détruire un réacteur fragile',()=>{
+ const g=arena(),f=front(g,0,()=>{}),p=g.player
+ Object.assign(p,{a:0,leak:1,fault:'engine',hp:2})
+ f.mend()
+ for(let n=0;n<370;n++)f.tick(tick,()=>{})
+ assert.equal(p.leak,0)
+ const shot={type:'rail',x:p.x-.95,y:p.y+p.span,vx:32,vy:0}
+ const fragile={...p,hp:1}
+ reactorHit(fragile,shot,2)
+ assert.equal(fragile.rupture,true)
+ reactorHit(p,shot,5)
+ assert.equal(p.leak,2)
+ assert.ok(p.hp>0)
+})

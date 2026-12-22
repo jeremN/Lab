@@ -51,7 +51,7 @@ export function front(state,stage,event){
  f.tick=(dt,move)=>{
   if(f.repair){
    f.repair=Math.max(0,f.repair-dt)
-   if(!f.repair){p.hp=Math.min(p.maxHp,p.hp+2);p.fault=null;event('dock',p)}
+   if(!f.repair){p.hp=Math.min(p.maxHp,p.hp+2);p.fault=null;p.leak=0;event('dock',p)}
   }
   for(const list of [defenders,invaders]){
    for(let i=list.length-1;i>=0;i--)if(!list[i].hp)list.splice(i,1)

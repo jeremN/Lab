@@ -28,7 +28,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Filon 2.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
-[Sillage 20.3](labs/sillage/index.html) · Campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
+[Sillage 20.4](labs/sillage/index.html) · Campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 
 [Sillage 20.2 · Flotte 3D](labs/sillage/flotte.html) · Compare les quatre coques du hangar, dont les prototypes Isthme et Vesper.
 
@@ -42,7 +42,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Émergence · ancienne carte du Val 3.0](labs/emergence/monde.html?continent) · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres 9.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres 9.1](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
 [Faubourgs](labs/faubourgs/index.html) 3.3 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
@@ -58,7 +58,7 @@ Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de
 
 ## Versions expérimentales Next
 
-[Clairière Next 5.4](labs/clairiere-next/index.html) · [Estran Next 5.4](labs/estran-next/index.html)
+[Clairière Next 5.4](labs/clairiere-next/index.html) · [Estran Next 5.5](labs/estran-next/index.html)
 
 Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 5.4](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
 
