@@ -15,7 +15,18 @@ test('Les moules arrondis gardent les dimensions des marches, créneaux et murs'
   const g=ctx.pressedBlock(profile),low=ctx.pressedBlock(profile,true)
   assert.ok(low.index.count<g.index.count)
   for(const geo of [g,low]){
-   for(const size of bounds(geo).toArray())assert.ok(size>=.92&&size<1.26,profile+' '+size)
+   const size=bounds(geo)
+   for(const axis of ['x','y','z']){
+    if(profile==='wall'&&axis==='z'){
+     // The slumped foot widens only between joints.
+     assert.ok(geo===low ? size.z>1.16&&size.z<1.26 : size.z>1.30&&size.z<1.40)
+     const p=geo.attributes.position
+     for(let i=0;i<p.count;i++){
+      if(Math.abs(p.getX(i))>.47)assert.ok(Math.abs(p.getZ(i))<.63)
+      if(Math.abs(p.getZ(i))>.63)assert.ok(p.getY(i)<0)
+     }
+    }else assert.ok(size[axis]>=.92&&size[axis]<1.26,profile+' '+size[axis])
+   }
    assert.ok(geo.attributes.normal.array.some(n=>n>.2&&n<.9))
   }
  }

@@ -1,3 +1,14 @@
+# Estran Next 5.6 · Le sable et l’eau
+
+L’humidité se diffuse entre les grains voisins. Les murs bloquent cette diffusion, la vase et le tassement la ralentissent. Avec l’érosion active, le courant peut saper une berge saturée et déposer le sable dans le chenal. Racines et tassement stabilisent les berges. Ce modèle simplifié opère à la surface du terrain.
+
+Ouvre **Commandes de la plage → Marée et érosion → Observer le sable**.
+
+- [Saturation sur mobile](saturation56.webp) va du jaune sec au bleu saturé.
+- [Variation du relief sur ordinateur](relief56.webp) compare le terrain à son état au moment de la sélection. Les pertes apparaissent en rouge et les dépôts en vert, avec une intensité maximale à 3 cm. Les coups de pinceau comptent aussi.
+
+Touche la légende pour revenir au rendu naturel. Les vues et le relief de référence restent temporaires. Le format de sauvegarde reste inchangé.
+
 # Estran Next 5.5 · Aperçu de vague
 
 Dans **Marée**, règle la taille de la vague ponctuelle. Le profil indique la surélévation à la source avant la propagation sur le relief. Les dégâts directs ne sont possibles qu’à partir de la vague moyenne, si la case est cochée. L’érosion et la fragilité des constructions restent indépendantes.

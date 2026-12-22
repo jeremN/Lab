@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../estran/three.min.js" fetchpriority="high">
-<title>Estran Next 5.5 · Atelier de sable</title>
+<title>Estran Next 5.6 · Le sable et l’eau</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script src="../session.js"></script>
 <script>const nextLab=true</script><style>
@@ -24,7 +24,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
 <canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.5</small></h1><span>Atelier du littoral</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.6</small></h1><span>Atelier du littoral</span></div>
  <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
@@ -84,9 +84,18 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="shoot" hidden>
  <button id="back">← Retour</button><button id="capture">Enregistrer le PNG</button>
 </div>
+<style>
+#sandKey{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(166px + env(safe-area-inset-bottom));background:#fff6dd;color:#15454a;font:600 13px system-ui;border-radius:20px;box-shadow:0 2px 9px #132e4055;white-space:nowrap;padding:9px 14px}
+#sandKey i{display:inline-block;width:66px;height:9px;border-radius:6px;margin:0 7px}
+.photo #sandKey{display:none}
+@media(min-width:781px),(max-height:490px){#sandKey{bottom:auto;top:82px}}
+</style>
+<button id="sandKey" hidden aria-label="Retrouver les couleurs naturelles du sable"></button>
 <dialog id="tides">
  <button id="closeTides" aria-label="Fermer">×</button>
  <h2>La marée</h2>
+ <label>Observer le sable<select id="sandView"><option value="">Naturel</option><option value="wet">Saturation</option><option value="delta">Variation du relief</option></select></label>
+ <small>La variation inclut les vagues et tes coups de pelle depuis l’activation. Touche la légende pour revenir au sable naturel.</small>
  <label>Provenance <select id="direction"><option value="all">Tous les bords</option><option value="north">Nord</option><option value="south">Sud</option><option value="east">Est</option><option value="west">Ouest</option></select></label>
  <div class="waveMaker">
   <label for="waveSize">Vague ponctuelle <output id="waveName" for="waveSize">Moyenne</output></label>
@@ -293,4 +302,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <p id="error" hidden>Le rendu 3D nécessite WebGL. Vérifie l’accélération graphique de ton navigateur.</p>
 <script src="../arrival.js"></script>
 <script defer src="../estran/three.min.js"></script><script defer src="../shared/swell-core.js"></script><script defer src="../estran/hydro.js"></script><script defer src="../estran/ambiance.js"></script><script defer src="../estran/terrain.js"></script><script defer src="../estran/library.js"></script><script defer src="../estran/quality.js"></script><script defer src="../estran/biomes.js"></script><script defer src="../estran/workshop.js"></script><script defer src="../estran/currents.js"></script><script defer src="../estran/sculpture.js"></script><script defer src="../estran/river.js"></script><script defer src="../estran/wildlife.js"></script><script defer src="../estran/architecture.js"></script><script defer src="../estran/immersion.js"></script><script defer src="../estran/simulation.js"></script><script defer src="../estran/strokes.js"></script><script defer src="../estran/sketches.js"></script><script defer src="../estran/coastline.js"></script><script defer src="../estran/remparts.js"></script><script defer src="../estran/sable.js"></script><script defer src="../estran/estran.js"></script>
-<script defer src="diorama.js"></script><script defer src="littoral.js"></script><script defer src="ages.js"></script><script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>
+<script defer src="sonde.js"></script><script defer src="diorama.js"></script><script defer src="littoral.js"></script><script defer src="ages.js"></script><script defer src="cycle.js"></script><script defer src="vaults.js"></script><script defer src="barrage.js"></script><script defer src="grains.js"></script><script defer src="breakers.js"></script><script defer src="ressac.js"></script><script defer src="lagon.js"></script><script defer src="../next.js"></script><script defer src="../placement.js"></script><script defer src="../gestures.js"></script><script defer src="../clairiere-next/panorama.js"></script><script defer src="../studio.js"></script><script defer src="../camera-next.js"></script><script defer src="../engine.js"></script><script src="../album.js"></script></body></html>

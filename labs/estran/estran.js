@@ -84,7 +84,7 @@ function updateWater(decay=0){
  waterBlendTime=decay
  water.material.uniforms.blend.value=decay?0:1
  const first=N*sea.margin,end=heights.length-first
- const depth=sea.depth
+ const depth=sea.depth,probe=window.sandProbe?.paint
  for(let i=first;i<end;i++){
   const h=heights[i],d=sea.depth[i]
   if((d>.002)!==(waterDepth.array[i]>.002))shorelineChanged=true
@@ -102,6 +102,7 @@ function updateWater(decay=0){
   const packed=sea.compaction[i]
   film.setX(i,d>.012?0:Math.max(sea.moisture[i],shore*.58))
   colors.setXYZ(i,c.r*(1-.18*packed),c.g*(1-.26*packed),c.b*(1-.3*packed))
+  if(probe)probe(i)
   const flow=Math.abs(sea.east[i])+Math.abs(sea.south[i])
   const surfaceY=h+(d>.002?d:-.035)
   const rise=decay?(d-waterDepth.array[i])/decay:0
@@ -879,6 +880,7 @@ function rebuild(animate=false){
  deposits.scatter();garden.sow();sandContacts();batchParts();follow()
 }
 function restore(state){
+ window.sandProbe?.reset()
  movingGroup=null
  froth.array.fill(0);froth.needsUpdate=true
  selected=null;anchor=null

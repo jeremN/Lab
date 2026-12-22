@@ -47,7 +47,10 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Clairière Next 5.5 · Toits et jonctions, charpentes partagées avec Faubourgs.
 - [x] Clairière Next 5.6 · Jardins, pavage et bordures saisonnières partagés avec Faubourgs.
 - [x] Clairière Next 6.0 · Promenade libre, seuils et pièces meublées partagés avec Faubourgs.
-- [ ] Estran · Humidité, érosion, tunnels, plages en diorama, sculpture et simulation locale autour du pinceau.
+- [x] Estran Next 5.6 · Humidité, érosion des berges et observation du relief.
+- [ ] Estran Next 5.7 · Tunnels et sculpture.
+- [ ] Estran Next 5.8 · Plages en diorama.
+- [ ] Estran Next 6.0 · Simulation locale autour du pinceau.
 - [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.
 - [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.
 - [ ] Îles d’Ambre · Rendu pictural, villages, navigation, écosystèmes, vestiges et vie des habitants.

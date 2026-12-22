@@ -144,3 +144,47 @@ test('Projection du rivage · bilan du sable, racines et séparation des bassins
  assert.equal(open[shore+4],m.bed[shore+4])
  assert.ok(Math.abs(sum(open)-base)<1e-4)
 })
+function soilPatch(){
+ class Beach extends Shore{}
+ const ctx={Shore:Beach,URL,location:{href:'https://example.org/'},fetch:async()=>{throw Error('offline')}}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../labs/estran-next/cycle.js','utf8'),ctx)
+ const n=19,m=new Beach(n,new Float32Array(n*n)),i=9*n+9
+ m.cellArea=Float32Array.from(m.bed,(_,j)=>j%2?.25:1)
+ return {n,m,i,mass:a=>a.reduce((s,v,j)=>s+v*m.cellArea[j],0)}
+}
+test('Capillarité · conservation des pores et mur étanche',()=>{
+ const {n,m,i,mass}=soilPatch()
+ for(let j=0;j<n;j++)m.blocked[j*n+10]=1
+ m.moisture[i]=1
+ const start=mass(m.moisture)
+ for(let t=0;t<45;t++)m.capillary()
+ assert.ok(m.moisture[i-2]>0)
+ assert.equal(m.moisture[i+2],0)
+ assert.ok(m.moisture.every(x=>x>=0&&x<=1))
+ assert.ok(Math.abs(start-mass(m.moisture))<1e-6)
+ assert.equal(m.depth.some(Boolean),false)
+})
+test('Capillarité · les sols tassés et argileux ralentissent le transfert',()=>{
+ const {m,i,n}=soilPatch()
+ m.moisture[i]=1;m.compaction[i+1]=1;m.mud[i-n]=1;m.bed[i+n]=.5
+ m.capillary()
+ assert.ok(m.moisture[i+1]<m.moisture[i-1])
+ assert.ok(m.moisture[i-n]<m.moisture[i-1])
+ assert.equal(m.moisture[i+n],0)
+})
+test('Berge · seuls les grains saturés non protégés rejoignent le courant',()=>{
+ const {m,i,mass}=soilPatch()
+ m.bed[i]=.085;m.depth[i+1]=.055
+ const start=mass(m.bed)
+ m.east[i+1]=.03
+ assert.equal(m.undercut(),false)
+ m.moisture[i]=1;m.blocked[i+1]=1
+ assert.equal(m.undercut(),false)
+ m.blocked[i+1]=0;m.roots=new Float32Array(m.bed.length);m.roots[i]=1
+ assert.equal(m.undercut(),false)
+ m.roots[i]=0;m.east[i+1]=0
+ assert.equal(m.undercut(),false)
+ m.east[i+1]=.03
+ assert.ok(m.undercut()&&m.bed[i+1]>0)
+ assert.ok(Math.abs(start-mass(m.bed))<1e-7)
+})

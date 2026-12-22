@@ -56,6 +56,59 @@ Shore.prototype.oblique=function(i,first,end,crest){
  }
  return wave*Shore.swell.propagate(1,shallow,.13)
 }
+// Exchange pore water on each face once, using the previous saturation.
+// The four outgoing transfers are bounded by 4 * .145 of available water.
+// Weight by the smaller cell area at coarse/fine transitions.
+Shore.prototype.capillary=function(){
+ const {n,margin,bed,moisture,mud,compaction,blocked,cellArea:area}=this
+ const delta=this.wickDelta??=new Float32Array(bed.length)
+ delta.fill(0)
+ const first=(margin+1)*n,last=bed.length-first
+ function exchange(i,j){
+  if(blocked[j])return
+  const difference=moisture[i]-moisture[j]
+  if(Math.abs(difference)<.001)return
+  const lift=Math.abs(bed[i]-bed[j])
+  if(lift>=.12)return
+  const permeability=(1-.84*Math.max(mud[i],mud[j]))*(1-.82*Math.max(compaction[i],compaction[j]))
+  const q=difference*.145*permeability*(1-lift/.12)
+  if(area){
+   const volume=q*Math.min(area[i],area[j])
+   delta[i]-=volume/area[i];delta[j]+=volume/area[j]
+  }else{delta[i]-=q;delta[j]+=q}
+ }
+ for(let row=first;row<last;row+=n)for(let i=row+1;i<row+n-1;i++){
+  if(blocked[i])continue
+  if(i<row+n-2)exchange(i,i+1)
+  if(row+n<last)exchange(i,i+n)
+ }
+ for(let i=first;i<last;i++)if(delta[i])moisture[i]+=delta[i]
+}
+
+// Saturated sand loses cohesion on a cut bank. Only running water
+// undercuts the face. Deposit the lost material into the adjacent channel.
+Shore.prototype.undercut=function(){
+ const {bed,depth,moisture,n,blocked,compaction,roots,east,south,cellArea:area}=this
+ const edge=(this.margin+2)*n
+ let changed=false
+ for(let i=edge;i<bed.length-edge;i++){
+  if(moisture[i]<.76||blocked[i]||depth[i]>.014||i%n<2||i%n>=n-2)continue
+  let k=i,stress=0
+  for(let f=0;f<4;f++){
+   const j=i+(f===0?-1:f===1?1:f===2?-n:n)
+   if(blocked[j]||depth[j]<.016||bed[i]-bed[j]<.045||bed[i]>bed[j]+depth[j]+.105)continue
+   const flow=Math.abs(east[j]+east[j-1])+Math.abs(south[j]+south[j-n])
+   if(flow>stress){stress=flow;k=j}
+  }
+  if(stress<=.002)continue
+  const exposed=(1-compaction[i])*(1-(roots?.[i]||0))
+  const ratio=area?area[i]/area[k]:1
+  const loss=Math.min(.006,(stress-.002)*.14,(bed[i]-bed[k]-.025)/(1+ratio))*exposed*(moisture[i]-.76)/.24
+  if(loss<=0)continue
+  bed[i]-=loss;bed[k]+=loss*ratio;changed=true
+ }
+ return changed
+}
 // A short bed-load step. Split sediment where fast flow enters calmer water.
 // Use the actual fine-cell area so a change of solver resolution preserves mass.
 {
@@ -67,6 +120,8 @@ Shore.prototype.oblique=function(i,first,end,crest){
   // Pore storage is 25 mm. Respect wall masks and unequal boundary areas.
   this.seepClock=((this.seepClock||0)+1)%5
   if(!this.seepClock){
+   if(active&&this.undercut()){changed=true;this.eroded=true}
+   this.capillary()
    const {n,margin,bed,depth,moisture,mud,compaction,blocked,cellArea}=this
    const edge=(margin+2)*n
    for(let i=edge;i<bed.length-edge;i++){
