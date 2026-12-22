@@ -36,6 +36,7 @@ function pixelVessel(o){
  ctx.restore()
  for(let j=0;j<n;j++){
   const off=(j-(n-1)/2)*10,u=round(dx*off),v=round(dy*off)
+  if(o.lost?.[own&&n<3?j+1:j]!=null){line(u,v,u,v-4,ink);continue}
   const h=(j===0?21:15)+n*2,w=(j===0?5:3)+n
   line(u,v,u,v-h,ink);line(u+1,v,u+1,v-h,'#b6773a')
   line(u,v-h+2,dx*half,dy*half,'#4b3546')

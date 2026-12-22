@@ -1,4 +1,34 @@
 'use strict'
+// Port and training fights share physical mast slots. On the flagship the
+// centre slot survives a change of class, while escorts use contiguous slots.
+function mastSlots(o){
+ if(o===p&&typeof rig!=='undefined')return rig==='sloop'?[1]:rig==='brig'?[1,2]:[0,1,2]
+ return o.kind===0?[0]:o.kind===1?[0,1]:[0,1,2]
+}
+function dismast(o,x,y){
+ if(o.fort||o.building)return false
+ const slots=mastSlots(o)
+ const along=(x-o.x)*cos(o.a)+(y-o.y)*sin(o.a)
+ let slot=-1,best=Infinity
+ for(const i of slots){
+  if(o.lost?.[i]!=null)continue
+  const distance=Math.abs(along-(o===p?(i-1)*11:(i-(slots.length-1)/2)*7))
+  if(distance<best){slot=i;best=distance}
+ }
+ if(slot<0)return false
+ o.lost??={}
+ o.lost[slot]=t;o.rigHits=Object.keys(o.lost).length
+ o.disabled=t+3
+ return true
+}
+function rigFactor(o){
+ return o.rigHits?1-.78*o.rigHits/mastSlots(o).length:1
+}
+function rigStatus(o){
+ if(!o.rigHits)return ''
+ const count=mastSlots(o).length
+ return ' · Mâts '+(count-o.rigHits)+'/'+count
+}
 // Training uses the northern lane. A sortie uses the saved campaign coast.
 function squadron(campaign=null){
  const ships=[],fx=[],centre=2880
@@ -12,7 +42,7 @@ function squadron(campaign=null){
    name:names[i],hp,maxHp:hp,reload:t+i*.57+2,disabled:0,burning:0})
  }
  const hull=2*(campaign?.armor||0)+(campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14)
- Object.assign(p,{ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
+ Object.assign(p,{lost:{},rigHits:0,ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
  const objective=campaign?deploy(campaign.sortie,ships,p):{x:centre,y:180}
  const guns=campaign?garrison(campaign.sortie,trip.ports):[]
  for(const gun of guns)gun.reload+=t
@@ -56,7 +86,9 @@ function squadron(campaign=null){
   const d=range(o,q),duration=.3+d/110
   if(o===p)p.fired=t
   const damage=volley(o,q)
-  const type=o===p?$('ammo').value:'ball'
+  const chain=!o.ally&&!o.fort&&o.kind===1&&q===p&&(o.salvos||0)%3===1
+  o.salvos=(o.salvos||0)+1
+  const type=o===p?$('ammo').value:chain?'chain':'ball'
   const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
   fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
   const damageDelay=(o.scars?.port||0)+(o.scars?.starboard||0)
@@ -66,7 +98,7 @@ function squadron(campaign=null){
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
- $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.rigHits=0;p.burning=0;p.hp=min(hull,p.hp+3);repair=t+14}}
+ $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.rigHits=0;p.lost={};p.disabled=0;p.burning=0;p.hp=min(hull,p.hp+3);repair=t+14}}
  if(campaign)$('landParty').onclick=()=>{
   if(party||living(false).length||range(p,objective)>85)return
   party=landingParty(p,objective)
@@ -109,8 +141,8 @@ function squadron(campaign=null){
      q.hp-=f.type==='ball'?f.damage:1
      if(f.type==='ball'&&!q.fort&&!q.building&&typeof scar==='function')scar(q,{x:f.from[0],y:f.from[1]})
      if(f.type==='chain'){
-       q.disabled=t+10
-       if(!q.fort&&!q.building)q.rigHits=min(3,(q.rigHits||0)+1)
+       if(q.fort)q.disabled=t+10
+       else dismast(q,f.x,f.y)
      }
      if(f.type==='flame')q.burning=t+6
      if(f.type==='grape'){q.reload+=4;q.panic=2}
@@ -195,12 +227,12 @@ function squadron(campaign=null){
      if(depth(o.x+14*cos(heading),o.y+14*sin(heading))>.22){a=heading;break}
     }
    }
-   o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2/(1+(o.scars?.stern||0)*.4)
-   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*(1-.18*(o.rigHits||0)))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
+   o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*(1+rigFactor(o))/(1+(o.scars?.stern||0)*.4)
+   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*rigFactor(o))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
-  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
+  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+rigStatus(p)+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV'+rigStatus(target)+' · '+round(range(p,target))+' m'
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
@@ -216,7 +248,7 @@ function squadron(campaign=null){
   }
   if(range(p,target)>118)return 'À portée dans '+Math.ceil(range(p,target)-118)+' m'
   if(campaign&&!clearShot(p,target))return 'Ligne de tir bloquée · contourne la côte'
-  if($('ammo').value!=='ball')return {chain:'Chaînes · ralentir la cible',grape:'Mitraille · retarder la riposte',flame:'Incendiaires · embraser le pont'}[$('ammo').value]
+  if($('ammo').value!=='ball')return {chain:target.fort?'Chaînes · neutraliser la batterie':rigFactor(target)<.3?'Cible démâtée':'Chaînes · briser un mât',grape:'Mitraille · retarder la riposte',flame:'Incendiaires · embraser le pont'}[$('ammo').value]
   if(campaign&&trip.log.mount)return (trip.log.mount===1?'Proue':'Poupe')+(firingArc(target)?' alignée':' à orienter vers la cible')
   return volley(p,target)===4?'Pleine bordée · 4 dégâts':campaign?'Présente le flanc le mieux armé':'Présente ton flanc · jusqu’à 4 dégâts'
  }

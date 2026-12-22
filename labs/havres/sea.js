@@ -294,7 +294,7 @@ function simulate(dt){
  if(ashore)return walk(dt,steering)
  if(steering){
   const turn=Math.atan2(steering[1],steering[0])-p.a
-  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn/(1+(p.scars?.stern||0)*.35)/(1+p.load*.1+fleet.battle.flood*.48)*(trip.log.crew&1?1.32:1))
+  p.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*rigs[rig].turn*(lineBattle?.5+.5*rigFactor(p):1)/(1+(p.scars?.stern||0)*.35)/(1+p.load*.1+fleet.battle.flood*.48)*(trip.log.crew&1?1.32:1))
  }
  const crest=wave(p.x,p.y),d=depth(p.x,p.y)
  const storm=trip.storm()
@@ -302,7 +302,7 @@ function simulate(dt){
  frontTick(dt)
  if($('hands').checked&&trip.log.crew&&fleet.battle.target){
   const b=fleet.battle
-  if(lineBattle?b.wear>=.24:b.flood>.23||b.flames>.15)$('pump').onclick()
+  if(lineBattle?b.wear>=.24||p.rigHits:b.flood>.23||b.flames>.15)$('pump').onclick()
  }
  const stroke=t%7.68
  $('lightning').style.opacity=storm>.62?.65*storm*max(0,1-stroke*2.7):0
@@ -321,7 +321,7 @@ function simulate(dt){
  if($('autoTrim').checked)efficiency=max(efficiency,.72*min(1,force+.23))
  efficiency*=(trip.log.plan===2?1.15:trip.log.plan===3?.91:1)*(1-.24*fleet.battle.wear)*(1-.42*fleet.battle.flood)
  efficiency*=trip.log.bowKit===1?.94:trip.log.bowKit===2?.97:1
- efficiency*=(trip.log.deck===1?.94:1)*(1-.09*(p.scars?.bow||0))*(p.disabled>t?.34:1)
+ efficiency*=(trip.log.deck===1?.94:1)*(1-.09*(p.scars?.bow||0))*(lineBattle?rigFactor(p)*(p.disabled>t?.58:1):1)
  const fit=outfit(trip.log.armor,trip.log.canvasRig)
  efficiency*=fit.speed*(trip.log.mount?1:1+.018*(6-gunCount(trip.log.guns)))
  if(full)efficiency*=1-.39*storm*storm

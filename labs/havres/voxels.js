@@ -44,7 +44,7 @@ function createArchipelago(canvas){
  })
  // One indexed hull design per distance class. Split corners for hard chines.
  const timbers=[wood,oak,dark,brass,0x65b9c9,0x852d28].map(c=>new T.Color(c))
- const shells=shipFrames.map(([vertices,triangles])=>{
+ const shells=shipFrames.concat(spars).map(([vertices,triangles])=>{
   const positions=[],colors=[]
   for(const [a,b,c,m] of triangles){
    for(const index of [a,b,c]){
@@ -145,15 +145,15 @@ function createArchipelago(canvas){
   }
  })]
  const masts=[[-11,19,7,7],[0,28,10,12],[11,22,7,10]].map(([x,h,r,rows])=>{
-  const mast=new T.Group();mast.position.x=x;hull.add(mast)
-  build(mast,b=>{
-   b(wood,0,h/2,0,1.1,h,1.1);b(brass,0,h,0,1.3,1.4,1.3)
-   b(dark,0,h-3,0,3.3,1,3.3)
-   for(const s of [-1,1]){
-    const len=h-7
-    b(0x513138,0,4+len/2,s*2.65,.3,hypot(len,5.3),.3,-s*Math.atan2(5.3,len))
-   }
-  })
+  const stump=new T.Mesh(shells[4],timber)
+  const pivot=x<0?10.9:5.5
+  stump.position.set(x,pivot-5.5,0);hull.add(stump)
+  const joint=new T.Group(),mast=new T.Group()
+  joint.position.set(x,pivot,0);mast.position.y=-pivot
+  joint.add(mast);hull.add(joint)
+  const spar=new T.Mesh(shells[2],timber)
+  spar.position.y=pivot;spar.scale.y=(h-pivot)/22.5
+  spar.castShadow=true;mast.add(spar)
   // Two sets of shrouds, ratlines and brass blocks at the chainplates.
   build(mast,b=>{
    for(const side of [-1,1]){
@@ -167,7 +167,8 @@ function createArchipelago(canvas){
    }
   })
   const sail=new T.Group();mast.add(sail)
-  build(sail,b=>b(dark,0,0,0,.76,.76,r*2+2))
+  const yard=new T.Mesh(shells[3],timber)
+  yard.scale.z=(r+1)/11;sail.add(yard)
   const cloth=new T.PlaneGeometry(2,1,16,12),points=cloth.attributes.position,colors=[]
   for(let i=0;i<points.count;i++){
    const k=points.getX(i),f=.5-points.getY(i)
@@ -187,7 +188,7 @@ function createArchipelago(canvas){
   cords.setAttribute('position',lines)
   const ropes=new T.LineSegments(cords,new T.LineBasicMaterial({color:0x402c23}))
   ropes.frustumCulled=false;mast.add(ropes)
-  return {intact:cloth.index.array.slice(),tear:0,mast,sail,cloth,canvasSail,points,rest,lines,h,r,rows}
+  return {intact:cloth.index.array.slice(),tear:0,joint,stump,mast,sail,cloth,canvasSail,points,rest,lines,h,r,rows}
  })
  const cabin=build(hull,b=>{
   b(wood,-13,9,0,6,4,10)
@@ -759,24 +760,31 @@ function createArchipelago(canvas){
    }
    g.userData.prevHp=o.hp
    const damage=o.maxHp?1-max(0,o.hp)/o.maxHp:o===fleet.battle.target?fleet.battle.damage:0
-   const rigLoss=o.maxHp?max(Number(o.disabled>t),(o.rigHits||0)*.62):o===fleet.battle.target?fleet.battle.rigDamage:0
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
-   const intact=o.ally?(ocean?4:0)+13*(1+o.kind):g.instanceMatrix.count
-   g.count=max(ocean?4:0,floor(intact*(1-damage*.34)-rigLoss*16))
-   // Animate broad cloth panels at reduced frequency on distant ships.
-   if(!o.ally&&Math.abs(o.x-p.x)<175&&Math.abs(o.y-p.y)<175){
-    const step=floor(t*(small?8:16))
-    if(g.userData.step!==step){
-     const a=g.instanceMatrix.array,rest=g.userData.rest??=a.slice()
-     for(let j=0;j<g.count;j++){
-      const k=j*16
-      if(rest[k+5]!==7||rest[k+13]<9)continue
+   const start=(ocean?4:0)+(o.ally?0:16)
+   const count=1+o.kind
+   g.count=o.ally?start+13*count:g.instanceMatrix.count
+   // Transform the thirteen instances belonging to each mast together.
+   // Rigging damage never hides a gun or removes part of the hull.
+   const step=floor(t*(small?8:16))
+   if(g.userData.step!==step){
+    const a=g.instanceMatrix.array,rest=g.userData.rest??=a.slice()
+    for(let j=0;j<count;j++){
+     const hit=o.lost?.[j]
+     const loss=lineBattle?(hit==null?0:min(1,(t-hit)/1.2)):
+      o===fleet.battle.target&&j<Math.round(fleet.battle.rigDamage*count)?1:0
+     for(let id=0;id<13;id++){
+      const k=(start+j*13+id)*16
       const edge=rest[k+14]/5
-      a[k+12]=rest[k+12]+(1-edge*edge)*(.58+sin(t*3+i+edge)*.33)
-      a[k+13]=rest[k+13]+.24*edge*sin(t*4+i)
+      a[k+5]=rest[k+5]*(loss===1?(id?0:.18):1-.74*loss*loss)
+      a[k+0]=id&&loss===1?0:rest[k]
+      a[k+10]=id&&loss===1?0:rest[k+10]
+      a[k+12]=rest[k+12]+(id&&id<12?(1-edge*edge)*(.58+sin(t*3+i+edge)*.33):0)
+      a[k+13]=3+(rest[k+13]-3)*(1-.82*loss*loss)
+      a[k+14]=rest[k+14]+(loss<1?loss*loss*(rest[k+13]-3):0)
      }
-     g.instanceMatrix.needsUpdate=true;g.userData.step=step
     }
+    g.instanceMatrix.needsUpdate=true;g.userData.step=step
    }
    const list=o===fleet.battle.target?fleet.battle.ingress:0
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6-list*4,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56+list*.65,-o.a,.06*cos(t+i),'YXZ')
@@ -827,12 +835,16 @@ function createArchipelago(canvas){
   }
   ram.visible=trip.log.bowKit===1;winch.visible=trip.log.bowKit===2
   cabin.visible=rig==='galleon'
-  masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
-   mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
-   if(!mast.visible)return
-   const loss=max(lineBattle&&p.rigHits>i?.48:0,fleet.battle.wear-(i===1?.7:.45))
-   mast.rotation.x=(i===0?-1:1)*min(1.34,loss*3)
-   mast.scale.y=[1,1.2,.77][trip.log.canvasRig]*(1-loss*.6)
+  masts.forEach(({joint,stump,mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
+   stump.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
+   const broken=lineBattle&&p.lost?.[i]!=null
+   const fall=broken?min(1,(t-p.lost[i])/1.45):0
+   joint.visible=stump.visible&&fall<1
+   if(!joint.visible)return
+   const loss=max(0,fleet.battle.wear-(i===1?.7:.45))
+   joint.rotation.x=(i===0?-1:1)*(broken?1.86*fall*fall:min(.38,loss))
+   joint.scale.y=[1,1.2,.77][trip.log.canvasRig]*(1-loss*.3)
+   joint.position.y=stump.position.y+5.5-8*fall**4
    const m=masts[i],tear=floor(fleet.battle.wear*9+fleet.battle.flames*3)
    if(tear!==m.tear){
     m.tear=tear
@@ -864,6 +876,8 @@ function createArchipelago(canvas){
    }
    lines.needsUpdate=true
   })
+  flag.visible=masts[1].joint.visible&&!(lineBattle&&p.lost?.[1]!=null)
+  flag.position.y=22.5*(masts[1].joint.scale.y-1)
   flag.rotation.y=p.a-wind+Math.PI+.14*sin(t*5)
   crew.forEach(({sailor,limbs},i)=>{
    sailor.visible=!!(trip.log.crew&1<<i)

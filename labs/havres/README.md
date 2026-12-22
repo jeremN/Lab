@@ -1,4 +1,12 @@
-# Havres 9.1 · Aide au tir
+# Havres 9.2 · Gréement destructible
+
+En [escadre](index.html#escadre), sélectionne **Chaînes** et touche **Salve**. Chaque impact sur un navire abat le mât intact le plus proche du point touché. Les bricks ennemis peuvent aussi tirer des chaînes. La perte d’un mât réduit la vitesse et la maniabilité jusqu’à la réparation. Même démâté, le navire conserve 22 % de sa vitesse de base après trois secondes. **Réparer** rétablit toute la mâture.
+
+Ce système s’applique aussi aux combats en escadre devant les ports. Les duels du Grand Large conservent une jauge globale de gréement. Les mâts, hunes, vergues et souches du navire joueur sont générés avec `blender -b -t 2 -P models/havres/mature.py`. Les autres navires gardent un gréement simplifié.
+
+[Mobile après impact](casse92.webp) · [Bureau après réparation](mature92.webp)
+
+## Havres 9.1 · Aide au tir
 
 En escadre, le bouton Salve indique les dégâts d’un boulet qui touche sa cible. Il passe au vert pour une pleine bordée. Le remplissage indique le rechargement. Les indications de portée et d’alignement tiennent compte de la côte en campagne.
 
