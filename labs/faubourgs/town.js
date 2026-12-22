@@ -139,7 +139,9 @@ const borough=(()=>{
  function advance(){
   if(action||filming)return
   const before=copy(),v=book(),list=houses(),port=has('Débarcadère'),market=has('Halle')
-  v.day++;country.calendar(v);v.heads=min(list.length,v.heads)
+  v.day++
+  const festival=almanac.settle(v,state.items)
+  country.calendar(v);v.heads=min(list.length,v.heads)
   const harvest=has('Blé')||has('Verger')||has('Potager')
   let sold=0
   const event=crisis(v,list.slice(0,v.heads))
@@ -170,6 +172,7 @@ const borough=(()=>{
   if(!v.heads&&list.length)v.heads=1
   if(report)v.news+=' '+report
   v.news+=event
+  if(festival)v.news=festival+' '+v.news
   terrain();light();rebuild();record(before);save();show()
  }
  const prior=garden,place=apply

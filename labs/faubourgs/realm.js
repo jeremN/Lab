@@ -35,6 +35,7 @@ const realm=(()=>{
    const n=src.borough[key]
    if(Number.isInteger(n)&&n>=0&&n<=7)v.borough[key]=n
   }
+  almanac.restore(v.borough,src.borough)
   convoy.restore(v.borough,src.borough)
   const stock=src.borough.neighbors
   if(Array.isArray(stock)&&stock.length===3&&stock.every(n=>Number.isInteger(n)&&n>=0&&n<=18))v.borough.neighbors=stock
@@ -187,6 +188,7 @@ const realm=(()=>{
    b.onclick=()=>{const before=copy();fn();rebuild();record(before);save();borough.show()}
    parent.append(b)
   }
+  almanac.panel(v,state.items,state.season,button,line)
   const stores=sites('Entrepôt').filter(o=>o.stage===3)
   line(panel,stores.reduce((n,o)=>n+(o.stock||0),0)+' / '+stores.length*18+' vivres en entrepôt')
   domains.forEach(([name,text,cost],i)=>{
@@ -298,6 +300,7 @@ const realm=(()=>{
    b(0x413334,0,1.325,1.69,.041,.37,.051)
   }
   if(depot)for(let i=0;i<Math.ceil((o.stock||0)/3);i++)b(0xcb864a,(i%3-1)*.52,.25+.48*Math.floor(i/3),1.52,.48,.46,.48)
+  almanac.draw(o,b,state.borough||{day:1},state.season)
   if(o.annex){b(0xe4c491,-1.92,.8,0,1.4,1.88,1.8);b(tile,-1.94,1.93,0,1.68,.22,2.2);b('lit',-2,.94,.92,.4,.58,.08)}
  }
  return {prices,families,advance,show,status,restore,draw,scaffold}

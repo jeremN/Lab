@@ -1,3 +1,20 @@
+# Faubourgs 3.7 · Les fêtes du beffroi
+
+Ouvre le conseil et construis une aile puis un beffroi dans **Chantiers et annexes**. Dans **Fêtes du beffroi**, choisis le monument qui accueillera les festivités. La scène du marché possède déjà un hôtel de ville équipé.
+
+Une fête coûte deux écus pour tout le bourg. Le cadran indique la saison et les sept repères sous le cadran suivent le jour de la semaine. Les fanions gardent la couleur de la saison d’ouverture pendant les trois jours de fête.
+
+| Saison d’ouverture | Bénéfice à chacun des trois prochains passages de jour |
+| --- | --- |
+| Printemps | 12 points de fertilité supplémentaires par champ, dans la limite de 100 |
+| Été | 2 écus |
+| Automne | 3 vivres |
+| Hiver | 2 bois avant le chauffage |
+
+À chaque versement, le château fournit aussi un bois, l’hôtel de ville ajoute deux points de moral ou le monastère donne huit points de soins aux enfants. Si le monument disparaît, le bourg perd les versements des jours où il est absent. Attends sept jours entre deux ouvertures. Les anciennes parties ne lancent aucune fête automatiquement.
+
+[Cadran sur ordinateur](beffroi37.webp) · [Conseil sur mobile](fetes37.webp)
+
 # Faubourgs 3.6 · Les caravanes
 
 Ouvre **Conseil → Domaines et échanges → Caravanes des domaines**. Relie une halle à un entrepôt achevé, acquiers le domaine et choisis **Commander une fois** ou le renouvellement des commandes. Le tarif affiché au départ est verrouillé et le paiement est immédiat. Chaque domaine peut avoir un chariot en route.

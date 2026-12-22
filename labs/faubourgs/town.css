@@ -32,3 +32,6 @@ body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display
 #estates .domainRow{background:#faf1db;padding:10px;border-radius:12px;line-height:1.5;font-size:14px}
 #estates .domainRow progress{display:block;width:100%;margin:7px 0;accent-color:#345c48}
 #estates .domainRow button{min-height:42px}
+#festivals .fairTitle{background:#365643;color:#fff4ce;padding:9px 11px;border-radius:10px;font-weight:bold}
+#festivals button{min-height:43px}
+#festivals p{font-size:14px}
