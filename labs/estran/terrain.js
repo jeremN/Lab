@@ -66,7 +66,7 @@ function customEditor(load){
   const h=landscape?landscape.h:kind==='image'?(image?reliefImage(image,margin,relief):new Float32Array(N*N)):makeBoard(kind,margin,seed,relief,Number(input('breadth').value)/100)
   const board={margin,tint:input('tint').value,background:input('backdrop').value}
   window.diorama?.sculpt(h,margin,kind)
-  const items=input('trees').checked?(landscape?.items??beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step)):[]
+  const items=input('trees').checked?(landscape?.decorate?.()??landscape?.items??beachDecor(h,seed+1).filter(o=>Math.abs(o.z)<7.6-margin*step)):[]
   if(landscape?.spring)items.push(landscape.spring)
   const water=terrainMatter(h,kind,input('soil').value,items,seed,margin)
   state={h,coast:input('habitat').value,board,items,water}
@@ -76,14 +76,15 @@ function customEditor(load){
    if(landscape.channel)water.channel=landscape.channel
    Object.assign(water,{mode:'hold',waves:.07,direction:'east',erosion:false})
   }
-  if(window.diorama?.preview(state))return
+  const wet=landscape?.connected?.()
+  if(window.diorama?.preview(state,wet))return
   const map=document.createElement('canvas')
   map.width=N;map.height=N-2*margin
   const ctx=map.getContext('2d')
   const base=new T.Color(sands[board.tint])
   for(let z=margin;z<N-margin;z++)for(let x=0;x<N;x++){
    const y=h[z*N+x]
-   ctx.fillStyle=landscape?.channel?.[z*N+x]>.85&&x>=14?'#439fa5':y<0?(y<-.48?'#168eae':y<-.1?'#36c1c1':'#a8f4e3'):base.clone().multiplyScalar(.69+y*.6).getStyle()
+   ctx.fillStyle=landscape?.channel?.[z*N+x]>.85&&x>=14?'#439fa5':y<0&&(!wet||wet[z*N+x])?(y<-.48?'#168eae':y<-.1?'#36c1c1':'#a8f4e3'):base.clone().multiplyScalar(Math.max(.32,.69+y*.6)).getStyle()
    ctx.fillRect(x,z-margin,1,1)
   }
   if(landscape)for(const [i] of state.vaults){

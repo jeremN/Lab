@@ -4,12 +4,85 @@ window.littoral=(()=>{
  controls=function(){oldControls();angle.value=String(sea.incidence||0)}
  angle.value=String(sea.incidence||0)
  angle.onchange=()=>{sea.incidence=+angle.value;physics.invalidate();queueSave();requestDraw()}
+ // The backshore is continuous at the west edge. Only the eastern edge
+ // feeds the sea. An uncut barrier must therefore leave a dry hollow.
+ function stage(kind,margin,seed,relief,width){
+  const h=new Float32Array(N*N),half=8-margin*step,phase=seed*2.39996
+  const spit=kind==='spit',opening=+$('#inlet').value/100
+  $('#inletName').textContent=opening?'Passe':'Passe fermée'
+  $('#basinNote').hidden=!spit
+  const bend=z=>.28*sin(z*1.35+phase)+.13*cos(z*2.6-phase)
+  const ramp=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+  for(let j=margin;j<N-margin;j++){
+   const z=j*step-8,v=z/half,sway=bend(z)
+   const beach=.7+sway+(width-.6)*3.2
+   for(let i=0;i<N;i++){
+    const x=i*step-8,u=x-beach
+    const grain=.045*sin(3*x+z+phase)+.035*cos(2.4*z-x)
+    const back=1-ramp((x+6.8+sway+.42*sin(z*.6))/2.1)
+    let top=.31+grain*.25+relief*back*(1.15+.22*cos(z*2)+grain)
+    let d
+    if(spit){
+     const bar=3.1+.44*cos(3*v+phase)+.24*sin(z+phase)
+     const end=4.4*ramp((Math.abs(v)-.59)/.32)
+     const hollow=Math.max(-u-.9,end+u-bar+.78)
+     const gap=Math.abs(z-.24*half*sin(phase)-.22*sin(u*1.6)) - opening*1.45
+     const bank=opening?Math.min(bar-u,gap):bar-u
+     d=Math.max(-u-.9,Math.min(bank,hollow))
+     top+=relief*.28*ramp(u-bar+1.6)
+    }else{
+     const flank=ramp((Math.abs(v)-.49)/.38)
+     d=beach-x+4.25*flank+.18*cos(z+phase)
+     const ledge=flank*ramp((d-.18)/1.28)
+     top+=relief*ledge*(1.12+.31*sin(x*1.5+phase)+grain)
+    }
+    h[j*N+i]=clamp(d*(spit?.66:.43),-.95,top)
+   }
+  }
+  // Compute props after editor strokes so a new channel clears its banks.
+  function decorate(){
+   const items=[],tree=coasts[$('#habitat').value].tree
+   const density=+$('#thicket').value/100
+   let state=(seed+733)>>>0
+   function random(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
+   for(let n=0;n<440*density&&items.length<96;n++){
+    const x=random()*14.6-7.3,z=(random()*2-1)*(half-.67)
+    const y=height(x,z,h),edge=Math.abs(z)/half
+    if(x>-4.7&&edge<.68||y<.14||items.some(o=>hypot(o.x-x,o.z-z)<.59))continue
+    const stone=edge>.71&&x>-3.6
+    const kind=stone?(spit?'granite':'sandstone'):random()<.29?tree:random()<.55?'scrub':'duneGrass'
+    const size=stone?.44+.49*random():.52+.4*random()
+    items.push({kind,x,z,size,angle:random()*TAU})
+   }
+   return items
+  }
+  // Share the solver's four-connected flood with both editor projections.
+  function connected(){
+   const wet=new Uint8Array(h.length),blocked=new Uint8Array(h.length),rim=[]
+   for(let j=margin;j<N-margin;j++)rim.push(j*N+N-1)
+   Shore.prototype.fromSea.call({n:N,rim,blocked},i=>{
+    if(wet[i]||h[i]>=0)return false
+    wet[i]=1;return true
+   })
+   if(spit){
+    const x=.7+bend(0)+(width-.6)*3.2+.65
+    const centre=80*N+Math.round((x+8)/step)
+    $('#basinNote').textContent=wet[centre]?'Bassin relié à la mer.':h[centre]<0?'Bassin à sec. Trace un chenal jusqu’à la mer pour le remplir.':'Centre du bassin comblé.'
+   }
+   return wet
+  }
+  return {h,decorate,connected,vaults:[]}
+ }
  function design(kind,margin,seed,relief,width){
   const falls=kind==='falls'
   $('#fallsOptions').hidden=!falls
   const enabled=['falls','estuary','stack','grotto'].includes(kind)
   $('#coastalOptions').hidden=!enabled
   $('#strandOptions').hidden=kind!=='strand'
+  const staged=kind==='spit'||kind==='amphitheatre'
+  $('#stageOptions').hidden=!staged
+  $('#inletRow').hidden=kind!=='spit'
+  if(staged)return stage(kind,margin,seed,relief,width)
   if(kind==='pool'){
    const h=new Float32Array(N*N),half=8-margin*step
    for(let j=margin;j<N-margin;j++)for(let i=0;i<N;i++){

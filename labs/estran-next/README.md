@@ -1,3 +1,14 @@
+# Estran Next 5.8 · Anses et cordons
+
+Ouvre **Paysages → Sur mesure** puis choisis un point de départ.
+
+- [Anse ocre sur mobile](anse58.webp) laisse un espace de construction entre deux pointes de grès et un rideau de palmiers.
+- [Cordon boréal sur ordinateur](cordon58.webp) abrite une cuvette derrière une bande de sable. Règle **Passe** au minimum pour partir à sec. Dans **Voir le plan**, choisis **Creuser une rivière** et relie la cuvette à la mer à droite. Le message indique si la mer atteint le centre du bassin.
+
+Les deux aperçus utilisent la même règle de connexion que le remplissage initial. Les décors sont placés après les coups de pinceau. Réduis leur densité ou décoche **Décors** pour aménager toi-même la plage.
+
+Le lien de graine reproduit les réglages, y compris l’ouverture et la densité. En présence de tracés manuels, crée la plage et sauvegarde-la dans la galerie pour garder ces modifications.
+
 # Estran Next 5.7 · Sous le sable
 
 Sélectionne **Creuser** ou **Ajouter**, puis **Réglages → Profil en volume**. Choisir une voûte ou une coupe droite active la sculpture en volume. Pour conserver le pinceau sphérique d’origine, coche **Sculpter en volume**. Décoche cette case pour retravailler le sol en surface.
