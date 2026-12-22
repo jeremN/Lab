@@ -368,30 +368,35 @@ class Shore {
   return side==='all'||(side==='north'&&i<first+n)||(side==='south'&&i>=end-n)||
    (side==='west'&&i%n===0)||(side==='east'&&i%n===n-1)
  }
- integrate(dt){
+ integrate(dt,box){
   const {n,bed,depth,east,south,scale}=this
-  const first=this.margin*n,end=depth.length-first
+  // Inclusive cell bounds. Leave the flux on each exterior face intact
+  // for the next global step, but never debit it from a local donor.
+  const x0=box?.x0??0,x1=box?.x1??n-1,z0=box?.z0??this.margin,z1=box?.z1??n-this.margin-1
   const drag=dt===1?this.drag:Math.sqrt(this.drag)
   const push=dt===1 ? .17:.17/(1+drag)
-  for(let y=this.margin;y<n-this.margin;y++)for(let x=0;x<n;x++){
+  for(let y=z0;y<=z1;y++)for(let x=x0;x<=x1;x++){
    const i=y*n+x
    // The dry stencil cannot donate water. Clear any residual momentum.
    if(!depth[i]&&!depth[i+1]&&!depth[i-1]&&!depth[i+n]&&!depth[i-n]){
-    east[i]=south[i]=0;scale[i]=1;continue
+    if(x<x1)east[i]=0
+    if(y<z1)south[i]=0
+    scale[i]=1;continue
    }
    const h=bed[i]+depth[i]
-   if(x<n-1)east[i]=this.flux(i,i+1,h,east[i],drag,push)
-   if(y<n-1)south[i]=this.flux(i,i+n,h,south[i],drag,push)
-   const demand=Math.max(0,east[i])+Math.max(0,south[i])
-      +(x?Math.max(0,-east[i-1]):0)+(y?Math.max(0,-south[i-n]):0)
+   if(x<x1)east[i]=this.flux(i,i+1,h,east[i],drag,push)
+   if(y<z1)south[i]=this.flux(i,i+n,h,south[i],drag,push)
+   const demand=(x<x1?Math.max(0,east[i]):0)+(y<z1?Math.max(0,south[i]):0)
+      +(x>x0?Math.max(0,-east[i-1]):0)+(y>z0?Math.max(0,-south[i-n]):0)
    scale[i]=demand*dt>depth[i]?depth[i]/(demand*dt):1
   }
-  for(let i=first;i<end;i++){
-   if(east[i]){
+  for(let y=z0;y<=z1;y++)for(let x=x0;x<=x1;x++){
+   const i=y*n+x
+   if(x<x1&&east[i]){
     const f=dt*(east[i]*=scale[east[i]>0?i:i+1])
     depth[i]-=f;depth[i+1]+=f
    }
-   if(south[i]){
+   if(y<z1&&south[i]){
     const f=dt*(south[i]*=scale[south[i]>0?i:i+n])
     depth[i]-=f;depth[i+n]+=f
    }

@@ -1,3 +1,13 @@
+# Estran Next 6.0 · Au fil du pinceau
+
+Creuse depuis le sable vers la mer et maintiens le pinceau au bord du chenal. L’eau commence à entrer pendant le geste. En pause, seul le relief change. L’annulation restaure aussi les profondeurs d’eau du début du geste.
+
+Le calcul suit le dernier segment du pinceau et conserve les échanges entre cellules, sans transfert au bord de la zone temporaire. Comme auparavant, les marées, les sources et la simulation distante attendent le relâchement. Le calcul global réconcilie alors les zones mouillées et les décors. Les scènes contenant des voûtes, la sculpture en volume et le laboratoire gardent le traitement complet.
+
+Le test Chromium `tests/pinceau.py` compare le rafraîchissement du terrain sur 25 appels par mode. Sur la plage de test au format paysage, le pinceau standard immobile couvre 729 cellules sur 19 481. Le coût du rendu GPU et la fréquence d’affichage sur téléphone ne sont pas mesurés.
+
+[Chenal en cours de creusement](pinceau60.webp) · [Râteau en vue mobile](rateau60.webp)
+
 # Estran Next 5.8 · Anses et cordons
 
 Ouvre **Paysages → Sur mesure** puis choisis un point de départ.

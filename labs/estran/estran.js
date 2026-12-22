@@ -71,10 +71,10 @@ function height(x,z,field=heights){
  return (field[idx]*(1-f)+field[idx+1]*f)*(1-g)+(field[idx+N]*(1-f)+field[idx+N+1]*f)*g
 }
 const clay=new T.Color(0x754838),wet=new T.Color('#b57c53'),dry=new T.Color('#f5cd91'),c=new T.Color()
-function updateWater(decay=0){
+function updateWater(decay=0,patch){
  seaSides();showCurrents();streams.collect()
  // A change in level alone does not affect the ocean connectivity.
- let shorelineChanged=!decay
+ let shorelineChanged=!decay&&!patch
  const retention=decay>0?Math.pow(.83,decay*10):.83
  const advanced=water.material.uniforms.tier.value>=2
  water.material.uniforms.seaLevel.value=sea.level
@@ -85,7 +85,9 @@ function updateWater(decay=0){
  water.material.uniforms.blend.value=decay?0:1
  const first=N*sea.margin,end=heights.length-first
  const depth=sea.depth,probe=window.sandProbe?.paint
- for(let i=first;i<end;i++){
+ const left=patch?.x0??0,right=patch?.x1??N-1
+ const top=patch?.z0??sea.margin,bottom=patch?.z1??N-sea.margin-1
+ for(let row=top;row<=bottom;row++)for(let i=row*N+left;i<=row*N+right;i++){
   const h=heights[i],d=sea.depth[i]
   if((d>.002)!==(waterDepth.array[i]>.002))shorelineChanged=true
   let shore=0
@@ -139,23 +141,25 @@ function updateWater(decay=0){
  }
  if(decay&&typeof surfNext!=='undefined')surfNext.breakers(decay)
  else if(!decay&&typeof rollers!=='undefined')rollers.reset()
- if(shorelineChanged){sea.oceanMask(ocean.array);ocean.needsUpdate=true}
+ if(shorelineChanged&&!patch){sea.oceanMask(ocean.array);ocean.needsUpdate=true}
  castBed.needsUpdate=true
- garden.refresh();deposits.refresh()
+ if(!patch){garden.refresh();deposits.refresh()}
  lab?.paint()
  if(advanced)fluxVector.needsUpdate=true
  if(decay)previousWave.needsUpdate=true
  swellShape.needsUpdate=froth.needsUpdate=true
  film.needsUpdate=current.needsUpdate=waterVertices.needsUpdate=waterDepth.needsUpdate=colors.needsUpdate=true
 }
-function updateGround(decay=0){
+function updateGround(decay=0,patch){
  sandSides()
- for(let i=sea.margin*N;i<heights.length-sea.margin*N;i++)verts.setY(i,heights[i])
+ const left=patch?.x0??0,right=patch?.x1??N-1
+ const top=patch?.z0??sea.margin,bottom=patch?.z1??N-sea.margin-1
+ for(let row=top;row<=bottom;row++)for(let i=row*N+left;i<=row*N+right;i++)verts.setY(i,heights[i])
  verts.needsUpdate=true
  // Central differences on the regular grid avoid iterating every triangle.
  const normals=groundGeom.attributes.normal
  const first=sea.margin*N,last=heights.length-first
- for(let i=first;i<last;i++){
+ for(let row=top;row<=bottom;row++)for(let i=row*N+left;i<=row*N+right;i++){
   const x=i%N
   const dx=heights[x?i-1:i]-heights[x===N-1?i:i+1]
   const dz=heights[i<first+N?i:i-N]-heights[i>=last-N?i:i+N]
@@ -169,7 +173,7 @@ function updateGround(decay=0){
  window.archSand?.blend(normals)
  normals.needsUpdate=true
  groundGeom.boundingSphere??=new T.Sphere(new T.Vector3(),18)
- updateWater(decay)
+ updateWater(decay,patch)
  renderer.shadowMap.needsUpdate=true
 }
 const water=new T.Mesh(surface,new T.ShaderMaterial({
@@ -1121,6 +1125,7 @@ function hit(e){
  if(board)return p&&Math.abs(p.x)<=8&&Math.abs(p.z)<=8-board.margin*step?p:null
  return p&&hypot(p.x,p.z)<6.65?p:null
 }
+let smoothingBuffer
 function brush(p,toolOverride=tool){
  const tool=toolOverride
  if(window.archSand&&$('#volumeBrush').checked&&(tool==='dig'||tool==='add')){
@@ -1131,7 +1136,17 @@ function brush(p,toolOverride=tool){
  const level=tool==='smooth'&&$('#finish').value==='level',square=$('#square').checked
  const hardness=tool==='tamp'?0:Number($('#hardness').value)/100
  const material=$('#mix').value,altitude=Number($('#altitude').value)/100,tiers=$('#rimShape').value==='tiers'
- const radius=(tool==='terrace'?1.15:.68)*size,copy=tool==='smooth'&&!level?heights.slice():heights
+ const radius=(tool==='terrace'?1.15:.68)*size
+ let copy=heights
+ if(tool==='smooth'&&!level){
+  // Read a stable stencil, reusing one buffer across interpolated dabs.
+  copy=smoothingBuffer??=new Float32Array(heights.length)
+  const left=Math.max(0,Math.floor((p.x+8-radius)/step)-2)
+  const right=Math.min(N,Math.ceil((p.x+8+radius)/step)+2)
+  const end=Math.min(N,Math.ceil((p.z+8+radius)/step)+2)
+  for(let row=Math.max(0,Math.floor((p.z+8-radius)/step)-2);row<end;row++)
+   copy.set(heights.subarray(row*N+left,row*N+right),row*N+left)
+ }
  const edge=board?board.margin:2,side=board?0:2
  for(let z=Math.max(edge,Math.floor((p.z+8-radius)/step));z<Math.min(N-edge,(p.z+8+radius)/step);z++){
   for(let x=Math.max(side,Math.floor((p.x+8-radius)/step));x<Math.min(N-side,(p.x+8+radius)/step);x++){
@@ -1209,7 +1224,11 @@ function sculpt(p){
  action.last=p;action.changed=true
  if(['add','dig','terrace'].includes(tool))effects.scatter(p)
  if(tool==='dig'&&window.archSand&&!$('#volumeBrush').checked)archSand.check()
- if(tool==='tamp')updateWater()
+ const volume=window.archSand&&(archSand.mesh||(['add','dig'].includes(tool)&&$('#volumeBrush').checked))
+ if(window.brushFlow&&!volume&&!lab){
+  action.local=brushFlow.bounds(a,p,size,tool,sea.margin,N,step)
+  updateGround(0,action.local.draw)
+ }else if(tool==='tamp')updateWater()
  else{updateGround();follow()}
 }
 function gesture(){
@@ -1326,6 +1345,7 @@ function end(e){
  }
  if(!a.camera){
   const p=hit(aimBeach(e))
+  if(a.local&&e.type!=='pointercancel'){updateGround();follow()}
   if(e.type==='pointercancel'){
    if(a.changed)restore(a.before)
   }else if(tool==='tamp'&&a.changed&&!a.packed)$('#hint').textContent='Humidifie le sable avec le seau'
@@ -1477,6 +1497,8 @@ function frame(t){
  ambiance.step(dt)
  if(!paused&&!window.forecasting&&!action?.changed&&!$('#help').open){
   physics.advance(dt)
+ }else if(!paused&&action?.local&&!$('#help').open&&!window.forecasting){
+  if(brushFlow.advance(sea,action,dt))updateWater(0,action.local.draw)
  }
  if(shoreView)shoreCamera()
  moveBridges(dt)
