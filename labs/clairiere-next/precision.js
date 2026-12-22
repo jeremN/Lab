@@ -114,6 +114,13 @@ window.precision=(()=>{
   base.setAttribute('aria-pressed',String(!!o.masonry))
   base.onclick=()=>{set('masonry',!o.masonry);settings()}
   el.append(base)
+  const door=window.hearth?.nearby(selected)
+  if(door){
+   const visit=document.createElement('button')
+   visit.textContent='Visiter'
+   visit.onclick=()=>window.hearth.enter(door)
+   el.append(visit)
+  }
   const prune=document.createElement('button')
   prune.textContent='Tailler le lierre';prune.disabled=!!o.noIvy
   prune.onclick=()=>set('ivy',0)

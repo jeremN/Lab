@@ -246,6 +246,7 @@ const painter=(()=>{
  }
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
  return function draw(){
+  if(walking&&window.hearth?.current)return window.hearth.current.draw()
   horizon.visible=walking
   reflectedScene()
   if(walking){

@@ -22,7 +22,7 @@ function drawHouse(item,id,parts){
    mesh.count+=count
   }
   smoke.push(...cached.stacks)
-  if(doors)doors.push(...cached.doors)
+  if(doors)for(const [x,z,,side,offset] of cached.doors)doors.push([x,z,id,side,offset])
   reuse.reused++
   return
  }

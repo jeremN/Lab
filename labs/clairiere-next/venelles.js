@@ -18,7 +18,7 @@ const venelles=(()=>{
  function door(o,x,z,side){
   if(o.onTop)return
   const [u,v]=worldAt(o,x,z+side*.69)
-  doors.push([u,v])
+  doors.push([u,v,o.id,side,x])
  }
  const key=(x,z)=>Math.floor(x)*256+Math.floor(z)
  function prepare(roads){

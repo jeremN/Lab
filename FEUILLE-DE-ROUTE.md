@@ -46,7 +46,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Havres 10.0 · Carte des tirs côtiers, choix de l’approche et prise de port par neutralisation.
 - [x] Clairière Next 5.5 · Toits et jonctions, charpentes partagées avec Faubourgs.
 - [x] Clairière Next 5.6 · Jardins, pavage et bordures saisonnières partagés avec Faubourgs.
-- [ ] Clairière Next 6.0 · Intérieurs et promenade libre.
+- [x] Clairière Next 6.0 · Promenade libre, seuils et pièces meublées partagés avec Faubourgs.
 - [ ] Estran · Humidité, érosion, tunnels, plages en diorama, sculpture et simulation locale autour du pinceau.
 - [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.
 - [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.

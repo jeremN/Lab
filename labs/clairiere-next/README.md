@@ -1,3 +1,13 @@
+# Clairière Next 6.0 · Au coin du feu
+
+Dans le carnet, choisis **Se promener**. Utilise les flèches à l’écran, les touches directionnelles ou ZQSD pour marcher et glisse sur la vue pour regarder autour de toi. À proximité d’un seuil, touche **Entrer**. Tu peux aussi sélectionner une maison dans **Ajuster → Façade → Visiter**. **Ressortir** ramène à la rue et **Atelier** ou Échap termine la promenade.
+
+Les portes accessibles donnent sur une pièce meublée. La largeur, la profondeur et la hauteur suivent celles de la maison dans des limites qui préservent la circulation. Le bois et les tentures reprennent les couleurs du bâtiment. La fenêtre suit l’heure et la météo. Les meubles bloquent le passage et le foyer reste animé, sauf si les animations sont réduites sur l’appareil.
+
+La pièce est générée séparément à chaque visite. Le jeu ne simule ni les étages ni la vue réelle du village à travers la fenêtre. La visite ne change pas la sauvegarde. Ces intérieurs sont aussi disponibles dans Faubourgs.
+
+[Mobile · le foyer](foyer60.webp) · [Bureau · la pièce au crépuscule](salon60.webp)
+
 # Clairière Next 5.6 · Les allées fleuries
 
 Dans **Tracer → Pavés**, choisis le calcaire, la brique ou l’ardoise et ajoute des rosiers, des buis ou de la lavande. Trace l’allée au doigt ou à la souris. Avec **Ajuster**, touche une allée existante pour changer la pierre, la largeur ou la bordure. **Sans bordure** retire les plantations du tracé.

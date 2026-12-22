@@ -1,4 +1,4 @@
-const revision='9a98807ff6850e1a'
+const revision='47fec27e8c9d1b96'
 const assets=[
  "../../lab.svg",
  "../album.js",
@@ -6,6 +6,7 @@ const assets=[
  "../atelier.css",
  "../atmosphere-grid.js",
  "../camera-next.js",
+ "../clairiere-next/foyer.js",
  "../clairiere-next/panorama.wgsl",
  "../clairiere-next/precision.css",
  "../clairiere-next/precision.js",
