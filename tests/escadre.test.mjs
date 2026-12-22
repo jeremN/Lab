@@ -19,9 +19,11 @@ test('Escadres · les boulets ont un temps de vol et le rechargement bloque le t
  const {ui,g,step}=start(),q=g.battle.target
  ui.ammo={value:'ball'}
  ui.salvo.onclick();ui.salvo.onclick()
- assert.equal(g.battle.fx.length,1)
+ assert.equal(g.battle.fx.length,4)
+ assert.equal(new Set(g.battle.fx.map(f=>f.start)).size,4)
+ assert.equal(g.battle.fx.reduce((sum,f)=>sum+f.damage,0),4)
  step(12);assert.equal(q.hp,q.maxHp)
- step(66);assert.equal(q.hp,q.maxHp-4)
+ step(78);assert.equal(q.hp,q.maxHp-4)
 })
 test('Escadres · la bataille peut se terminer sans intervention sur les points de vie',()=>{
  const {ui,g,step,p}=start()
@@ -50,4 +52,27 @@ test('Campagne · la prise est unique et la retraite préserve les possessions',
  assert.equal(loss.owners[3],2)
  assert.deepEqual(loss.p,s.p)
  assert.equal(loss.wins,4)
+})
+test('Ricochet · même double impact à 60 images par seconde et en une seule image',()=>{
+ for(const frames of [1,60]){
+  const ctx={t:0}
+  vm.runInNewContext('const {hypot,cos,sin}=Math;'+code,ctx)
+  const ships=[20,50,73,93].map(x=>({x,y:0,a:Math.PI/2,kind:1,hp:7,ally:x===20}))
+  const f={from:[0,0],to:[100,0],start:0,duration:1,struck:[],progress:0}
+  for(let i=1;i<=frames&&!f.hit;i++){
+   ctx.t=i/frames
+   ctx.skipStep(f,ships,()=>true)
+  }
+  assert.deepEqual(ships.map(o=>o.hp),[7,5,6,7])
+  assert.ok(f.hit&&f.x<74)
+ }
+})
+test('Ricochet · un haut-fond arrête le tir avant le deuxième navire',()=>{
+ const ctx={t:1}
+ vm.runInNewContext('const {hypot,cos,sin}=Math;'+code,ctx)
+ const ships=[52,81].map(x=>({x,y:0,a:0,kind:1,hp:7}))
+ const f={from:[0,0],to:[100,0],start:0,duration:1,struck:[],progress:0}
+ ctx.skipStep(f,ships,x=>x<63||x>66)
+ assert.deepEqual(ships.map(o=>o.hp),[5,7])
+ assert.ok(f.hit&&f.x>=63&&f.x<=66)
 })

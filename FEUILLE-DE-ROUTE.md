@@ -41,7 +41,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Filon 2.9 · Énergie, convoyeurs et automatisation.
 - [x] Filon 3.0 · Gravité et survie facultative.
 - [x] Havres 9.2 · Navires Blender et gréement destructible en escadre.
-- [ ] Havres 9.3 · Bordées et ricochets.
+- [x] Havres 9.3 · Bordées et ricochets.
 - [ ] Havres 9.4 · Abordage et convois.
 - [ ] Havres 10.0 · Batailles portuaires.
 - [ ] Clairière · Toits et jonctions, charpentes, jardins, pavage, végétation, intérieurs et promenade libre.

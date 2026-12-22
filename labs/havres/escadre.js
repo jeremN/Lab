@@ -30,7 +30,39 @@ function rigStatus(o){
  return ' · Mâts '+(count-o.rigHits)+'/'+count
 }
 // Training uses the northern lane. A sortie uses the saved campaign coast.
+// Sweep each travelled segment so a slow frame cannot skip a hull or a shoal.
+function skipStep(f,ships,wet){
+ const u=Math.min(1,(t-f.start)/f.duration)
+ const dx=f.to[0]-f.from[0],dy=f.to[1]-f.from[1],length=hypot(dx,dy)
+ const steps=Math.ceil((u-f.progress)*length/1.5)
+ const prev=f.progress
+ for(let i=1;i<=steps;i++){
+  const v=i===steps?u:prev+(u-prev)*i/steps
+  f.x=f.from[0]+v*dx;f.y=f.from[1]+v*dy
+  const stop=!wet(f.x,f.y)
+  if(!stop){
+   if(f.progress<.34&&v>=.34||f.progress<.81&&v>=.81)f.spray={x:f.x,y:f.y,at:t}
+   f.h=v<.34?5*(1-v/.34):v<.81?4*Math.sin(Math.PI*(v-.34)/.47):2*Math.sin(Math.PI*(v-.81)/.19)
+   if(f.h<4.5)for(const o of ships){
+    if(o.ally||o.hp<=0||f.struck.includes(o))continue
+    const x=f.x-o.x,y=f.y-o.y
+    if(((x*cos(o.a)+y*sin(o.a))/(9+o.kind))**2+((y*cos(o.a)-x*sin(o.a))/(4+o.kind))**2>1)continue
+    o.hp-=f.struck.length?1:2
+    f.struck.push(o)
+    f.spray={x:f.x,y:f.y,at:t}
+    break
+   }
+  }
+  f.progress=v
+  if(stop||f.struck.length===2||v>=1){
+   f.to=[f.x,f.y];f.hit=true;f.duration=t-f.start
+   return
+  }
+ }
+}
 function squadron(campaign=null){
+ const ammo=$('ammo')
+ if(ammo.add&&!ammo.querySelector('[value=skip]'))ammo.add(new Option('Ricochet','skip'))
  const ships=[],fx=[],centre=2880
  const names=['Aube','Noroît','Alizé','Sterne','Orage','Mistral']
  for(const side of [-1,1])for(let i=side<0?1:0;i<6;i++){
@@ -83,14 +115,30 @@ function squadron(campaign=null){
  }
  function launch(o,q){
   if(done||!q||t<o.reload||range(o,q)>(o.reach||118)||campaign&&!clearShot(o,q))return
-  const d=range(o,q),duration=.3+d/110
+  const d=range(o,q),skip=o===p&&$('ammo').value==='skip'
+  if(skip&&(q.fort||q.building||d<30))return
+  const duration=skip?d/125:.3+d/110
   if(o===p)p.fired=t
   const damage=volley(o,q)
   const chain=!o.ally&&!o.fort&&o.kind===1&&q===p&&(o.salvos||0)%3===1
   o.salvos=(o.salvos||0)+1
   const type=o===p?$('ammo').value:chain?'chain':'ball'
   const to=o===p&&typeof intercept==='function'?intercept(q,duration):[q.x,q.y]
-  fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
+  if(skip){
+   fx.push({from:[o.x,o.y],to:[o.x+(to[0]-o.x)*1.65,o.y+(to[1]-o.y)*1.65],
+    x:o.x,y:o.y,h:5,start:t,duration:duration*1.65,type,q,progress:0,struck:[]})
+  }else if(o===p&&type==='ball'){
+   const side=Math.sign((q.y-o.y)*cos(o.a)-(q.x-o.x)*sin(o.a))||1
+   const mount=campaign&&trip.log.mount
+   const salvo={scarred:false}
+   for(let j=0;j<damage;j++){
+    const offset=(j-(damage-1)/2)*5
+    const along=mount?(mount===1?15:-15):offset,across=mount?offset*.42:side*6
+    const x=o.x+along*cos(o.a)-across*sin(o.a),y=o.y+along*sin(o.a)+across*cos(o.a)
+    fx.push({from:[x,y],to:[to[0]+offset*.56*(mount?-sin(o.a):cos(o.a)),to[1]+offset*.56*(mount?cos(o.a):sin(o.a))],
+     x,y,h:5,start:t+j*.055,duration,damage:1,type,q,salvo})
+   }
+  }else fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
   const damageDelay=(o.scars?.port||0)+(o.scars?.starboard||0)
   const salvo=o===p?(typeof gunDelay==='function'?gunDelay(1.9):1.9):4.7+o.kind*.8
   o.reload=t+(o.delay||salvo+damageDelay*.45)
@@ -132,6 +180,12 @@ function squadron(campaign=null){
   if(done)return ''
   for(let i=fx.length-1;i>=0;i--){
    const f=fx[i],u=min(1,(t-f.start)/f.duration)
+   if(u<0)continue
+   if(f.type==='skip'){
+    if(!f.hit)skipStep(f,ships,(x,y)=>depth(x,y)>.04)
+    if(t-f.start>f.duration+.26)fx.splice(i,1)
+    continue
+   }
    f.x=f.from[0]+u*(f.to[0]-f.from[0]);f.y=f.from[1]+u*(f.to[1]-f.from[1]);f.h=5+(f.coastal?14*(1-u):0)+(f.q.fort||f.q.building?14*u:0)+16*u*(1-u)*4
    if(u===1&&!f.hit){
     f.hit=true
@@ -139,7 +193,10 @@ function squadron(campaign=null){
     if(q.hp>0&&range(f,q)<15&&(q!==p||t>dodge-4.8)){
      if(q.fort||q.building)q.smoke=t+12
      q.hp-=f.type==='ball'?f.damage:1
-     if(f.type==='ball'&&!q.fort&&!q.building&&typeof scar==='function')scar(q,{x:f.from[0],y:f.from[1]})
+     if(f.type==='ball'&&!q.fort&&!q.building&&typeof scar==='function'&&!f.salvo?.scarred){
+      scar(q,{x:f.from[0],y:f.from[1]})
+      if(f.salvo)f.salvo.scarred=true
+     }
      if(f.type==='chain'){
        if(q.fort)q.disabled=t+10
        else dismast(q,f.x,f.y)
@@ -232,7 +289,7 @@ function squadron(campaign=null){
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
-  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+rigStatus(p)+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV'+rigStatus(target)+' · '+round(range(p,target))+' m'
+  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+rigStatus(p)+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV'+rigStatus(target)+' · '+round(range(p,target))+' m'+($('ammo').value==='skip'?' · Ricochet 30–118 m':'')
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
@@ -240,14 +297,16 @@ function squadron(campaign=null){
    const percent=round(100*max(0,min(1,1-(at-t)/delay)))
    if(b.style.getPropertyValue('--ready')!==percent+'%')b.style.setProperty('--ready',percent+'%')
    b.classList.toggle('loading',t<at)
-   b.disabled=t<at||far||!!blocked
+   const invalid=id==='salvo'&&$('ammo').value==='skip'&&(target.fort||target.building||range(p,target)<30)
+   b.disabled=t<at||far||!!blocked||!!invalid
    const count=id==='salvo'&&$('ammo').value==='ball'?' · '+volley(p,target):''
-   const text=blocked?'Masqué':far?'Approche':t<at?label+' '+Math.ceil(at-t)+' s':label+count
+   const text=invalid?(range(p,target)<30?'Éloigne-toi':'Navires seuls'):blocked?'Masqué':far?'Approche':t<at?label+' '+Math.ceil(at-t)+' s':label+count
    if(b.textContent!==text)b.textContent=text
    b.classList.toggle('broadside',!b.disabled&&count!==''&&volley(p,target)===4)
   }
   if(range(p,target)>118)return 'À portée dans '+Math.ceil(range(p,target)-118)+' m'
   if(campaign&&!clearShot(p,target))return 'Ligne de tir bloquée · contourne la côte'
+  if($('ammo').value==='skip')return 'Ricochet · aligne deux coques à 30–118 m'
   if($('ammo').value!=='ball')return {chain:target.fort?'Chaînes · neutraliser la batterie':rigFactor(target)<.3?'Cible démâtée':'Chaînes · briser un mât',grape:'Mitraille · retarder la riposte',flame:'Incendiaires · embraser le pont'}[$('ammo').value]
   if(campaign&&trip.log.mount)return (trip.log.mount===1?'Proue':'Poupe')+(firingArc(target)?' alignée':' à orienter vers la cible')
   return volley(p,target)===4?'Pleine bordée · 4 dégâts':campaign?'Présente le flanc le mieux armé':'Présente ton flanc · jusqu’à 4 dégâts'

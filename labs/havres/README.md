@@ -1,4 +1,12 @@
-# Havres 9.2 · Gréement destructible
+# Havres 9.3 · Bordées et ricochets
+
+En [escadre](index.html#escadre), présente ton flanc et tire des **Boulets**. La salve lance deux à quatre projectiles décalés de 55 ms. Chacun inflige un point si la cible est encore sur sa trajectoire à l’arrivée. En campagne, les pièces de proue et de poupe tirent depuis leur extrémité du pont.
+
+Pour toucher deux ennemis dans la même file, choisis **Ricochet** et vise le premier à 30–118 m. Le boulet rase la surface et rebondit deux fois. Il peut atteindre deux coques ennemies sur 1,65 fois la distance visée. La première perd deux points et la seconde un. Un haut-fond interrompt la course. Les alliés sont épargnés et les ouvrages terrestres restent réservés aux autres munitions.
+
+[Mobile · tir rasant](ricochet93.webp) · [Bureau · pleine bordée](bordee93.webp)
+
+## Havres 9.2 · Gréement destructible
 
 En [escadre](index.html#escadre), sélectionne **Chaînes** et touche **Salve**. Chaque impact sur un navire abat le mât intact le plus proche du point touché. Les bricks ennemis peuvent aussi tirer des chaînes. La perte d’un mât réduit la vitesse et la maniabilité jusqu’à la réparation. Même démâté, le navire conserve 22 % de sa vitesse de base après trois secondes. **Réparer** rétablit toute la mâture.
 

@@ -461,7 +461,7 @@ function createArchipelago(canvas){
  sea.receiveShadow=true;scene.add(sea)
  const smoke=new T.InstancedMesh(cube,new T.MeshBasicMaterial({transparent:true,opacity:.76,depthWrite:false}),224)
  smoke.renderOrder=5;smoke.frustumCulled=false;scene.add(smoke)
- const sparks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffe399}),18)
+ const sparks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffe399}),32)
  sparks.frustumCulled=false;scene.add(sparks)
  const spray=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xd9ffff}),720)
  spray.frustumCulled=false;scene.add(spray)
@@ -905,10 +905,18 @@ function createArchipelago(canvas){
    }
   }
   for(const q of fleet.battle.fx){
-   if(sparks.count>=18)break
+   if(sparks.count>=32)break
    const age=t-q.start
    if(age<0)continue
-   for(let j=0;j<7;j++){
+   if(q.spray&&t-q.spray.at<.38){
+    const {x,y,at}=q.spray,v=(t-at)/.38
+    for(let j=0;j<10&&smoke.count<224;j++){
+     matrix.position.set(x+cos(j*2.4)*v*8,seaY(x,y)+1+v*(1-v)*(22+j*1.8),y+sin(j*2.4)*v*8)
+     matrix.scale.setScalar(2.4*(1-v));matrix.rotation.set(j,v,j*2);matrix.updateMatrix()
+     smoke.setMatrixAt(smoke.count,matrix.matrix);smoke.setColorAt(smoke.count++,color.set(j%2?0xa4ebfa:0xffffff))
+    }
+   }
+   for(let j=0;j<7&&smoke.count<224;j++){
     const splash=q.hit&&j>1,f=splash?age-(q.duration||.4):age
     const [a,b]=splash?q.to:q.from
     const radius=1+f*(splash?18:10)
