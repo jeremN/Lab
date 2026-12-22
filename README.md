@@ -40,7 +40,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Sillage 20.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
 
-[Flottaison 11.3](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
+[Flottaison 11.4](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
 [Émergence 20.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 

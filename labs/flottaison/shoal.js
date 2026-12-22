@@ -1,3 +1,5 @@
+import {garden} from './garden.js'
+import {equipped} from './sounder.js'
 import {site} from './society.js'
 import {sector} from './drift.js'
 
@@ -6,7 +8,6 @@ import {sector} from './drift.js'
 export function shoal(T,scene,models){
  const group=new T.Group()
  scene.add(group)
- group.visible=false
  const box=new T.BoxGeometry(1,1,1)
  function part(parent,geometry,c,x,y,z,sx,sy,sz){
   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color:c,roughness:.74}))
@@ -18,7 +19,7 @@ export function shoal(T,scene,models){
   const x=pos.getX(i),z=pos.getZ(i)
   const d=.12*Math.sin(x*1.6+z)+.21*Math.sin(z*.7+x*.2)
   pos.setY(i,d)
-  colors.push(...c.setHex(0x114353).lerp(new T.Color(0x469887),.48+d).toArray())
+  colors.push(...c.setHex(0x082538).lerp(new T.Color(0x28738a),.48+d).toArray())
  }
  bed.computeVertexNormals();bed.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  const floor=new T.Mesh(bed,new T.MeshStandardMaterial({vertexColors:true}))
@@ -38,6 +39,12 @@ export function shoal(T,scene,models){
   }`
  }))
  shimmer.position.y=-.48;group.add(shimmer)
+ const animateReef=garden(T,group)
+ const motes=new T.BufferGeometry(),dust=[]
+ for(let i=0;i<630;i++)dust.push(9*Math.cos(i*17.23),-3+((i*.177)%3),9*Math.sin(i*12.7))
+ motes.setAttribute('position',new T.Float32BufferAttribute(dust,3))
+ const plankton=new T.Points(motes,new T.PointsMaterial({color:0xbaffff,size:1.55,transparent:true,opacity:.44,depthWrite:false}))
+ group.add(plankton)
  const wreck=new T.Group()
  group.add(wreck);wreck.rotation.set(.11,-.62,.08);wreck.position.y=-3.2
  const hull=part(wreck,new T.CylinderGeometry(1,.7,.56,10),0x6d3e2f,0,0,0,3.8,1,1.22)
@@ -102,9 +109,9 @@ export function shoal(T,scene,models){
  const light=new T.PointLight(0xffe6a8,9,5)
  group.add(light)
  let last=-1
- return (g,t,r,show)=>{
-  group.visible=show
-  if(!show)return
+ return (g,t,r,target)=>{
+  animateReef(g,t)
+  plankton.rotation.y=t*.019
   const p=g.ocean.ports[g.sea.id]
   if(last!==sector(g).seed){
    last=sector(g).seed
@@ -131,9 +138,10 @@ export function shoal(T,scene,models){
   markers.visible=!g.society.sites.includes(g.sea.id)
   markers.position.set(-2.6,-2.62+.07*Math.sin(2*t),-1)
   const dSub=g.world.dive
-  sub.visible=g.ocean.ships.some(v=>v.kind===2&&!v.left)
+  sub.visible=equipped(g)
+  if(target)sub.rotation.y=Math.atan2(dSub.z-target.z,target.x-dSub.x)
   sub.position.set(dSub.x,dSub.y+.035*Math.sin(t),dSub.z)
-  diver.position.set(dSub.x+.82,dSub.y+.12*Math.sin(t),dSub.z+.32)
+  diver.position.set(dSub.x+(sub.visible?.94:0),dSub.y+.12*Math.sin(t),dSub.z+(sub.visible?.52:0))
   diver.rotation.y=.5*Math.sin(t)
   light.position.copy(diver.position)
   d.scale.setScalar(1)

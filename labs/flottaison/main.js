@@ -1,3 +1,4 @@
+import {stations,nearby,equipped,colony,surveyReef} from './sounder.js'
 import {forecastStorm} from './tempests.js'
 import {evolveCity,proposals,patterns,stages,quarter} from './quarters.js'
 import {watch,chart} from './watch.js'
@@ -426,27 +427,51 @@ $('#context').onclick=()=>{if(placing){placing='';render()}else open('pier')}
 $('#return').onclick=()=>lens('city')
 $('#marine').onclick=()=>open(g.world.skirmish?'defence':'horizon')
 $('#rotate').onclick=()=>{orientation=(orientation+1)%4;render();$('#feedback').textContent='Orientation '+orientation*90+'° · glisse pour placer'}
-function nearSite(d){
- return !g.society.sites.includes(g.sea.id)&&Math.hypot(d.x+2.6,d.z+1)<1.12
-}
-function diveInfo(d){
- const p=g.ocean.ports[g.sea.id],distance=Math.hypot(d.x-1.6,d.z-1)
- const ready=g.ocean.ships.some(v=>v.kind===2&&!v.left)
+const sonar=[...document.querySelectorAll('#sonar button')]
+sonar.forEach((button,i)=>button.onclick=()=>view.steer(stations[i]))
+function diveInfo(d,target){
+ const p=g.ocean.ports[g.sea.id],ready=equipped(g)
  const available=p.wreck>g.ocean.ships.filter(v=>v.kind===2&&v.left&&v.dest===g.sea.id).length
- const scan=nearSite(d)
- $('#extract').textContent=scan?'Explorer':'Extraire'
- $('#extract').disabled=scan?d.y> -1.9||!ready&&!free(g):!ready||!available||distance>.95||d.y> -1.9
- const msg=scan?(!ready&&!free(g)?'Bathyscaphe requis':d.y> -1.9?'Descends à 2 m':ruins[site(g)]):!ready?'Nage libre · bathyscaphe requis pour extraire':!available?'Gisement épuisé ou réservé':distance>.95?'Rejoins la caisse · '+distance.toFixed(1)+' m':d.y> -1.9?'Descends à 2 m':'Extraction possible'
+ const n=nearby(d),q=stations[n],reef=colony(g)
+ const visited=g.society.sites.includes(g.sea.id)
+ const done=[visited,!available,!!reef][n]
+ const deep=q&&-d.y>=q.depth
+ const action=$('#extract'),mine=$('#mine')
+ sonar.forEach((el,i)=>{
+  const active=q===stations[i]
+  if(el.classList.contains('active')!==active)el.classList.toggle('active',active)
+ })
+ const label=['Explorer','Extraire','Étudier'][n]||'Extraire'
+ if(action.textContent!==label)action.textContent=label
+ action.disabled=!ready||!deep||!!done||!!g.end
+ mine.hidden=n!==2||!!reef
+ mine.disabled=action.disabled||g.society.parts>36
+ $('#sink').disabled=d.y<=-2.6
+ $('#rise').disabled=d.y>=-.6
+ const route=target&&stations.find(r=>r.x===target.x&&r.z===target.z)
+ const msg=route?'Vers '+route.label+' · '+Math.hypot(d.x-route.x,d.z-route.z).toFixed(1)+' m':
+  !q?'Choisis un écho ou touche le fond':
+  done?['Ruines explorées','Épave vide ou réservée',reef==='study'?'Colonie préservée':'Filon exploité'][n]:
+  !ready?'Bathyscaphe requis':!deep?'Descends à '+q.depth.toFixed(1)+' m':
+  n===0?ruins[site(g)]:n===1?'Caisse · métal et savoir':mine.disabled?'Stock plein · étude +6 savoir':'Étude +6 savoir ou mine +4 pièces'
  const title=msg+' · '+(-d.y).toFixed(1)+' m'
  if($('#depth').textContent!==title)$('#depth').textContent=title
 }
+function reefAction(choice){
+ if(!surveyReef(g,choice))return
+ save()
+ $('#caption').textContent=choice==='study'?'Colonie préservée · +6 savoir':'Cristaux · +4 pièces'
+ diveInfo(g.world.dive);view.redraw()
+}
+$('#mine').onclick=()=>reefAction('mine')
 for(const [id,delta] of [['sink',-.4],['rise',.4]])$('#'+id).onclick=()=>{
  const d=g.world.dive
  d.y=Math.min(-.6,Math.max(-2.6,d.y+delta));diveInfo(d);view.redraw()
 }
 $('#extract').onclick=()=>{
  const d=g.world.dive
- if(nearSite(d)){
+ if(nearby(d)===2)return reefAction('study')
+ if(nearby(d)===0){
   if(d.y<=-1.9&&explore(g)){
    save();$('#caption').textContent=ruins[site(g)]+' · site exploré';diveInfo(d);view.redraw()
   }

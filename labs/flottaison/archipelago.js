@@ -1,3 +1,4 @@
+import {equipped,nearby,stations} from './sounder.js'
 import {connected,deliver,free,has,pay,pier,sector,weather} from './drift.js'
 
 export const basins=['Passage du levant','Détroit des glaces','Mer des moussons','Courant des cendres']
@@ -14,6 +15,9 @@ export function validWorld(g,int){
  const w=g.world
  if(!w)return w===undefined
  const range=(x,max)=>int(x)&&x<=max
+ if(w.reefs!==undefined&&(!Array.isArray(w.reefs)||w.reefs.length>cells||
+  !w.reefs.every(q=>q&&range(q.id,cells-1)&&['mine','study'].includes(q.choice))||
+  new Set(w.reefs.map(q=>q.id)).size!==w.reefs.length))return false
  const ship=v=>v&&range(v.side,3)&&range(v.hp,6)&&range(v.range,5)
  const f=w.firing
  if(f!==null&&(!f||!int(f.turn)||!Array.isArray(f.shots)||f.shots.length>83||
@@ -183,7 +187,7 @@ export function reload(g){
 export function sample(g){
  const p=g.ocean.ports[g.sea.id],d=g.world.dive
  const reserved=g.ocean.ships.filter(v=>v.left&&v.kind===2&&v.dest===g.sea.id).length
- if(p.wreck<=reserved||!g.ocean.ships.some(v=>v.kind===2&&!v.left)||d.y> -1.9||Math.hypot(d.x-1.6,d.z-1)>.95)return false
+ if(p.wreck<=reserved||!equipped(g)||-d.y<stations[1].depth||nearby(d)!==1)return false
  if(!p.visits)g.ocean.depths++
  p.visits++;p.wreck--;g.knowledge+=g.ocean.law===2?7:4
  deliver(g,1,3)

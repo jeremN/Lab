@@ -1,4 +1,15 @@
-# Flottaison 11.3 · Marché du quai
+# Flottaison 11.4 · Les jardins de verre
+
+Dans le [bac à sable](index.html#libre), ouvre **Menu → Plongée**. Un bathyscaphe est prêté pendant la plongée. En campagne et en survie, garde un bathyscaphe disponible pour exploiter les sites. Touche le fond pour piloter ou choisis une destination. Avec la réduction des animations, le déplacement est immédiat.
+
+- **Ruines** et **Épave** se visitent à partir de 1,9 m. Les cargaisons réservées par des missions restent indisponibles.
+- **Récif** demande au moins 2,5 m. Depuis la profondeur initiale, touche trois fois **Descendre**. Étudier préserve la colonie et apporte six points de savoir. Miner donne quatre pièces, consomme les cristaux et disperse la plupart des méduses. Il faut quatre places libres dans le stock de pièces.
+
+Chaque secteur conserve le choix effectué, y compris au rechargement. Les sauvegardes antérieures commencent avec des récifs intacts. Le pilotage assisté suit une ligne droite sans collision avec le relief. La scène sous-marine est chargée à la première plongée, puis réutilisée.
+
+[Mobile](reef114m.webp) · [Bureau](reef114.webp)
+
+## Flottaison 11.3 · Marché du quai
 
 Dans le [bac à sable](index.html#libre), ouvre **Cité → Marché du quai** ou **Marché de nuit**. Le marché s’installe sur un quai relié, en état et dégagé vers le large. Il privilégie un quai en service. Jusqu’à six membres du quart tiennent les postes de vente et de manutention. La navette rejoint le portique, le treuil dépose la caisse et repart à vide. Dans **Flotte**, la consigne « À quai » suspend le trajet de ce bateau. Le cycle visuel ne produit aucune ressource supplémentaire.
 

@@ -53,7 +53,14 @@ export function city(canvas,onPick,still,onPilot){
   const mesh=model.getObjectByName(part)
   if(mesh)pieces.push({key:model.name+'.'+part,mesh})
  }
- const dive=shoal(T,scene,models)
+ // Keep the entire surface simulation out of the dive render pass.
+ const seabed=new T.Scene()
+ seabed.background=new T.Color(0x062237)
+ seabed.fog=new T.Fog(0x053650,41,50)
+ const shafts=new T.DirectionalLight(0xbde9ff,1.56)
+ shafts.position.set(-5,12,4)
+ seabed.add(shafts,new T.HemisphereLight(0xa6e5ff,0x265d7a,1.26))
+ let dive
  let mode='city',allowWater=false,follow=0,evening=false
  const trail=new V()
  const pipes=new T.InstancedMesh(new T.CylinderGeometry(.036,.036,1,6).rotateZ(Math.PI/2),new T.MeshStandardMaterial(),972)
@@ -83,13 +90,15 @@ export function city(canvas,onPick,still,onPilot){
   pin.material.color.setHex(preview.valid?0x74ffcc:0xff4626)
   dirty=true
  }
+ function steer({x,z}){
+  courseTarget={x,z}
+  if(still){Object.assign(current.world.dive,courseTarget);courseTarget=null}
+  dirty=true
+ }
  function pilot(e){
   const v=waterPoint(e,divePlane)
   if(!v)return
-  const d=current.world.dive
-  courseTarget={x:Math.min(10,Math.max(-10,v.x)),z:Math.min(10,Math.max(-10,v.z-radius-8))}
-  if(still){Object.assign(d,courseTarget);courseTarget=null}
-  dirty=true
+  steer({x:Math.min(10,Math.max(-10,v.x)),z:Math.min(10,Math.max(-10,v.z-radius-8))})
  }
  const option=new T.Mesh(new T.CircleGeometry(1.59,32).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x91ead2,transparent:true,opacity:.55,side:T.DoubleSide}))
  const plus=new T.Mesh(new T.BoxGeometry(1.14,.09,.19),new T.MeshBasicMaterial({color:0xfff9d1}))
@@ -239,7 +248,7 @@ export function city(canvas,onPick,still,onPilot){
   if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio)
   renderer.setSize(w,h,false)
   const aspect=w/h
-  const size=mode==='market'?Math.max(1.95,2.38/aspect)/zoom:mode==='gallery'?Math.max(1.76,1.52/aspect)/zoom:mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
+  const size=mode==='market'?Math.max(1.95,2.38/aspect)/zoom:mode==='gallery'?Math.max(1.76,1.52/aspect)/zoom:mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(3.9,3.8/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
   camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
   camera.updateProjectionMatrix();dirty=true
  }
@@ -381,9 +390,7 @@ export function city(canvas,onPick,still,onPilot){
   const gap=now-last
   last=now;dirty=false
   const t=still?0:now/1000,storm=Math.max(w.swell/6,Math.min(1,(g.storm.wave?.height||0)/22))
-  citizens.setLevel(quality.level);citizens.begin()
   const depth=mode==='dive'
-  u.dive.value=depth?1:0
   const d=g.world.dive
   if(depth&&courseTarget){
    const dx=courseTarget.x-d.x,dz=courseTarget.z-d.z,len=Math.hypot(dx,dz)
@@ -391,8 +398,18 @@ export function city(canvas,onPick,still,onPilot){
    d.x+=dx*f;d.z+=dz*f
    if(f===1)courseTarget=null
   }
-  if(depth)onPilot(d)
-  dive(g,t,radius,depth)
+  if(depth){
+   onPilot(d,courseTarget)
+   dive??=shoal(T,seabed,models)
+   dive(g,t,radius,courseTarget)
+   point.set(d.x*.95,-2.16,radius+8+d.z*.95)
+   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
+   camera.lookAt(point)
+   expose(seabed,camera,false)
+   if(quality.frame(now,still?0:cpu?5:small?20:24))resize()
+   return
+  }
+  citizens.setLevel(quality.level);citizens.begin()
   selection.visible=mode==='city'
   u.time.value=t;u.swell.value=.72+storm*1.14;u.storm.value=storm
   u.surge.value=(w.surge?.82:0)+.16*Math.abs(w.tidal);u.night.value=depth?0:(evening||w.night)?1:0;u.mist.value=w.fog?.91:.06
@@ -411,7 +428,6 @@ export function city(canvas,onPick,still,onPilot){
   point.copy(focus.position);point.y=selected===1?2:1.4
   if(mode!=='section')point.lerp(center,1-Math.min(1,Math.max(0,(zoom-1)*1.25)))
   if(mode==='section')point.y=focus.position.y+1.35
-  if(depth)point.set(d.x*.78,-1.7,radius+8+d.z*.78)
   if(mode==='walk')point.copy(trail)
   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
   camera.lookAt(point)
@@ -558,5 +574,5 @@ export function city(canvas,onPick,still,onPilot){
   if(quality.frame(now,still?0:cpu?5:small?20:24))resize()
  }
  resize()
- return {refresh,draw,magnify,lens,hasGallery:()=>galleries.length>0,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}
+ return {refresh,draw,magnify,lens,steer,hasGallery:()=>galleries.length>0,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}
 }
