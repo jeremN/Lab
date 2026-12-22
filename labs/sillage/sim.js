@@ -1,3 +1,4 @@
+import {nefs} from './nefs.js'
 import {curve} from './coursiers.js'
 import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
 import {battery,defend,approach as launchWave} from './defense.js'
@@ -19,6 +20,7 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ ...nefs,
  dard:{size:.93,hp:5,drive:1.28,span:.39},
  orque:{size:1.31,hp:9,drive:.81,span:.57},
  kite:{size:1.16,hp:7,drive:1.02,span:.68},

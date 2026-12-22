@@ -1,4 +1,12 @@
-# Sillage 21.0 · Les coursiers
+# Sillage 21.1 · Nefs traversantes
+
+Ouvre [Bastide](index.html#bastide), [Mante](index.html#mante) ou [Cathédrale](index.html#cathedrale). Dans **Réglages**, arrête la rotation et touche **Blindage** pour écarter les douze panneaux et inspecter les membrures. **Transit et poussée** fait traverser le hangar par une navette et oriente les tuyères. La navette suit un trajet de démonstration, sans collision simulée.
+
+Dans le [champ de tir](index.html#demo), choisis une nef comme appareil ou comme cible. Les tuyères du pilote suivent les commandes de rotation. Le profil Éco en vol utilise une géométrie simplifiée. Les identifiants des anciens vaisseaux et le format des sauvegardes restent inchangés.
+
+[Bastide ouverte sur bureau](bastide-ouverte.webp) · [Mante sur mobile](mante-hangar.webp)
+
+## Sillage 21.0 · Les coursiers
 
 Observe [Dard](index.html#dard) et [Orque](index.html#orque) au hangar. Les deux coques Blender ont douze plaques détachables chacune et des cartes de relief en trois résolutions.
 

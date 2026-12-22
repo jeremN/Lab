@@ -2,7 +2,7 @@ const needle={reach:2.8,spread:.063,color:'#60dfff',wake:.84}
 const torch={reach:1.75,spread:.19,color:'#559dff',wake:.48}
 const furnace={reach:1.38,spread:.26,color:'#ffa063',wake:.32}
 export function engine(kind){
- if(['kite','corvette','courier','destroyer','survey'].includes(kind))return needle
+ if(['mante','kite','corvette','courier','destroyer','survey'].includes(kind))return needle
  if(['hauler','supply','tanker','cistern','miner','salvager'].includes(kind))return furnace
  return torch
 }
@@ -52,14 +52,15 @@ export function testJets(T,body){
    const jet=new T.Mesh(geometry,mat)
    body.add(jet);jets.push({jet,side,core})
  }
- return (kind,span,t,power)=>{
+ return (kind,span,t,power,angle=0)=>{
    const profile=engine(kind)
    mat.uniforms.tint.value.set(profile.color)
    mat.uniforms.phase.value=t*19
    for(const {jet,side,core} of jets){
      jet.visible=power>.01
      if(!jet.visible)continue
-     jet.position.set(-1.63,span*side,0)
+     jet.rotation.z=angle
+     jet.position.set(-1.19-.44*Math.cos(angle),span*side-.44*Math.sin(angle),0)
      const width=core?.38:1+profile.spread*5
      jet.scale.set(profile.reach*power*(core?.64:1.12),width,width)
    }

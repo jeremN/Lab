@@ -1,3 +1,4 @@
+import {nefs} from './nefs.js'
 import {fittings} from './flottille.js'
 import {carrier} from './habitat.js'
 import {batteries} from './batteries.js'
@@ -1277,6 +1278,27 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     if(petals)return {points,faces,authored:kind,uv:new Float32Array(api.uv),
       rig:{offset:petals[0].start*10,version:0,petals}}
     return {points,faces}
+  }
+  if(nefs[kind]){
+    const {span,deck}=nefs[kind]
+    const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}
+    const armor=detail&&capitalModel(kind,yard,api)
+    for(const s of [-1,1]){
+      if(!armor){
+        loft(span*s,0,[[-1.28,.19,.16],[-.65,.3,deck],[.6,.18,deck*.68],[1.61,.12,.08]],shell)
+        panel(0,s*.19,-.18,2.52,.38,.045,steel)
+      }
+      const ribs=3+Object.keys(yards).indexOf(yard)
+      for(let j=0;j<ribs;j++)panel(-.68+.54*j/ribs,span*s,-deck*.72,.031,.18,.057,silver)
+    }
+    const rig=cassette(kind,{...api,lamp})
+    if(armor){
+      rig.cassetteOffset=rig.offset
+      rig.offset=Math.min(...armor.map(p=>p.start))*10
+    }
+    const points=new Float32Array(vertices),faces=new Uint32Array(indices)
+    occlusion(points,faces)
+    return {points,faces,rig,armor:armor||[],uv:new Float32Array(api.uv),authored:armor?kind:null}
   }
   if(kind==='dard'||kind==='orque'){
     const wide=kind==='orque',span=wide?.57:.39

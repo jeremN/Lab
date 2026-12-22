@@ -21,7 +21,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 
 ## Sillage
 
-- [ ] 21.1 · Bastide, Mante et Cathédrale sous Blender. Structures internes, moteurs orientables et hangars traversants.
+- [x] 21.1 · Bastide, Mante et Cathédrale sous Blender. Structures internes, moteurs orientables et hangars traversants.
 - [ ] 21.2 · Coque pressurisée, perforations, incendies, dépressurisation, poussée asymétrique et ruptures avec inertie.
 - [ ] 21.3 · Étages de missiles, dispersion et convergence, interceptions anticipées, projectiles persistants, leurres, brouillage et boucliers déformables.
 - [ ] 21.4 · Caméras embarquées, ralenti optionnel, relecture et photo.

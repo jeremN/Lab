@@ -1,3 +1,4 @@
+import {nefs,vectorAngle} from './nefs.js'
 import {fracture as detachArmor} from './fracture.js'
 import {engine,wake} from './exhaust.js'
 import {drawDefense} from './defense.js'
@@ -801,6 +802,7 @@ function galleryGroup(label,ids){
  $('previewKind').append(group)
  return group
 }
+galleryGroup('Nefs traversantes',['bastide','mante','cathedrale'])
 galleryGroup('Coursiers',['dard','orque'])
 galleryGroup('Patrouilleurs',['kite'])
 galleryGroup('Série 13.7 et 13.6',['carrier','lab','survey','courier'])
@@ -863,7 +865,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
-const galleryLinks={'#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#bastide':'bastide','#mante':'mante','#cathedrale':'cathedrale','#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -1186,13 +1188,15 @@ function hud(p,c,span){
   if(mode==='run'&&!reducedMotion.matches&&quality>.75&&!viewMode)wake(ctx,p,span,profile,world.time,X,Y,scale,gain)
   if(mode==='run'&&gain<=.01)return
   for(const s of [-1,1]){
-    const a=x+r*(-1.66*co-s*span*si),b=y+r*(-1.66*si+s*span*co)*.84
+    const turn=nefs[kind]?vectorAngle(p):0
+    const u=-1.19-.47*Math.cos(turn),v=s*span-.47*Math.sin(turn)
+    const a=x+r*(u*co-v*si),b=y+r*(u*si+v*co)*.84
     if(p.leak&(s<0?1:2))continue
     const len=r*(.24+profile.reach*gain)*(1+.038*Math.sin(clock*31+s))
     const color=p===world.player?profile.color:c
     // Expanding exhaust envelope, with a shorter hot core at the nozzle.
     ctx.save()
-    ctx.translate(a,b);ctx.scale(1,.84);ctx.rotate(p.a)
+    ctx.translate(a,b);ctx.scale(1,.84);ctx.rotate(p.a+turn)
     ctx.globalCompositeOperation='lighter'
     const plume=ctx.createLinearGradient(0,0,-len,0)
     plume.addColorStop(0,'#eaffff');plume.addColorStop(.21,color+'ab');plume.addColorStop(1,color+'00')
@@ -1855,14 +1859,14 @@ function render(dt){
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(!o.hp||(trip||world.front)&&o===b)continue
-    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||['kite','dard','orque'].includes(world.kind)&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||(nefs[world.kind]||['kite','dard','orque'].includes(world.kind))&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
     const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh
       const demand=Math.max(p.radiator,Math.min(.4,(p.thrust||0)*.4))
       const prev=p.coolantPose||0
       if(!photo&&mode==='run')p.coolantPose=reducedMotion.matches?Number(demand>.5):prev+Math.max(-dt*.64,Math.min(dt*.84,demand-prev))
-      articulate(hullMesh,p.coolantPose||0)
+      articulate(hullMesh,p.coolantPose||0,undefined,nefs[world.kind]?vectorAngle(p)/.22:0)
       if(hullMesh.rig?.fitting){
         const target=flightPose(hullMesh.authored,p,world.route,world.time,world.drones,world.rocks,world.moon)
         const from=p.fittingPose||0

@@ -1,3 +1,17 @@
+## Nefs traversantes
+
+Depuis la racine du Lab, régénérer les trois scènes Blender, les maillages avec UV et les cartes couleur et relief en 1024, 2048 et 4096 pixels.
+
+```sh
+cd models/sillage
+for ship in Bastide Mante Cathedrale; do
+  blender -b --python-exit-code 1 -P nefs.py -- "$ship" || exit 1
+done
+python bake.py bastide mante cathedrale
+```
+
+Le test `node tests/nefs.test.mjs` depuis la racine contrôle le passage de la navette, les douze plaques par coque et le retour des moteurs au repos.
+
 ## Milan
 
 Depuis la racine du Lab, reconstruire le modèle éditable, le maillage de jeu et les cartes de surface avec Blender 4.3 et les dépendances de bake.py.

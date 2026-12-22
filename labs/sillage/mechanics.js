@@ -1,3 +1,4 @@
+import {nefs} from './nefs.js'
 // Port and starboard thermal cassettes. Local origin is the hinge line.
 const mount={
  dard:[-.91,.46,.244],orque:[-.91,.65,.31],
@@ -15,7 +16,9 @@ function ease(t){
  return x*x*(3-2*x)
 }
 export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive},anchor=mount[kind]){
- if(!Object.hasOwn(mount,kind))return
+ const nef=nefs[kind]
+ if(nef)anchor=[-.88,nef.span,nef.deck]
+ else if(!Object.hasOwn(mount,kind))return
  const [x,y,z]=anchor,parts=[]
  const at=()=>vertices.length
  for(const s of [-1,1]){
@@ -31,6 +34,7 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
    parts.push({type,j,s,start,end:at()})
   }
   const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
+  if(nef)part('nozzle',0,()=>drive(s*nef.span,nef.radius))
   if(kind==='fork'){
    // Opposed sliding pads run inside the yellow guide at the tip of each fork.
    part('nozzle',0,()=>drive(s*.59,.235*.84))
@@ -62,7 +66,7 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
   part('rail',0,()=>block(-.23,0,.031,.062,.133,.012,steel))
   part('hub',0,()=>block(-.23,0,.043,.081,.069,.032,silver))
  }
- return {offset,parts,x,y,z,version:0,pose:0}
+ return {offset,parts,x,y,z,version:0,pose:0,passage:nef}
 }
 
 // Work from the rest pose each time, so reversing mid-stroke never accumulates drift.
@@ -84,12 +88,13 @@ export function articulate(data,amount,grip=amount,steer=0){
  }
  for(const {start,end,type,j,s} of rig.parts){
   if(type==='jaw'||type==='nozzle'){
+   const span=rig.passage?.span??.59
    const co=Math.cos(turn*.22),si=Math.sin(turn*.22)
    for(let i=start;i<end;i+=10){
     const k=i-offset
     if(type==='jaw'){a[i+1]=rest[k+1]-s*.126*jaw;continue}
-    const u=rest[k]+1.19,v=rest[k+1]-s*.59
-    a[i]=-1.19+co*u-si*v;a[i+1]=s*.59+si*u+co*v
+    const u=rest[k]+1.19,v=rest[k+1]-s*span
+    a[i]=-1.19+co*u-si*v;a[i+1]=s*span+si*u+co*v
     a[i+3]=co*rest[k+3]-si*rest[k+4];a[i+4]=si*rest[k+3]+co*rest[k+4]
    }
    continue

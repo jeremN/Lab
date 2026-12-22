@@ -1,3 +1,4 @@
+import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
 import {operate,recoil} from './flottille.js'
 import {ship} from './render.js'
@@ -129,6 +130,16 @@ function createDock(T){
  const dark=new T.MeshStandardMaterial({color:0x17232f,metalness:.45,roughness:.46})
  const amber=new T.MeshStandardMaterial({color:0xe98e36,metalness:.32})
  const strip=new T.MeshBasicMaterial({color:0xbceaff,toneMapped:false})
+ const shuttle=new T.Group()
+ body.add(shuttle);shuttle.visible=false
+ const capsule=new T.Mesh(new T.CapsuleGeometry(.048,.146,4,10),amber)
+ capsule.rotation.z=Math.PI/2;shuttle.add(capsule)
+ for(const side of [-1,1]){
+  const skid=new T.Mesh(cube,grey)
+  skid.scale.set(.142,.026,.046);skid.position.set(-.023,.052*side,0);shuttle.add(skid)
+  const light=new T.Mesh(cube,strip)
+  light.scale.set(.036,.024,.024);light.position.set(-.108,.052*side,0);shuttle.add(light)
+ }
  const red=new T.MeshBasicMaterial({color:0xff8247,toneMapped:false})
  // Cut away only the near side of the building when orbiting.
  const cutaway=new T.Plane()
@@ -313,8 +324,10 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  $('salute').hidden=!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
-  $('salute').textContent=data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
+  shuttle.visible=false
+  $('deploy').textContent=data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
+  $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
+  $('salute').textContent=data.rig?.passage?'Transit et poussée':data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
   if(swarm)swarm.visible=false
   canvas.dataset.drones='0'
@@ -402,7 +415,7 @@ function createDock(T){
    spinHabitat(source,elapsed.value*.19)
    renderer.shadowMap.needsUpdate=true
   }
-  articulate(source,deploy)
+  if(!source.rig?.passage)articulate(source,deploy)
   // Shader compilation can stall a frame on mobile. Preserve the release phase.
   if(salute<0)cycle=0
   else{
@@ -413,8 +426,21 @@ function createDock(T){
   if(cycle>=duration)salute=-1
   const turn=salute<0?0:Math.min(1,cycle/.82,(duration-cycle)/.85)
   const opened=turn*turn*(3-2*turn)
+  let angleJet=0
+  if(source.rig?.passage){
+   const steer=opened*Math.sin(cycle*2.9)
+   articulate(source,deploy,undefined,steer)
+   expose(source,deploy)
+   angleJet=source.rig.turn*.22||0
+   engines.slice(0,2).forEach((lamp,i)=>lamp.position.set(-1.19-.5*Math.cos(angleJet),
+    (i?1:-1)*source.rig.passage.span-.5*Math.sin(angleJet),0))
+   shuttle.visible=salute>=0&&!tech.open
+   shuttle.position.x=-2.32+4.64*cycle/duration
+   canvas.dataset.transit=shuttle.visible?String(shuttle.position.x):''
+   renderer.shadowMap.needsUpdate=true
+  }else canvas.dataset.transit=''
   runJets(shownKind,fleet[shownKind]?.span,elapsed.value,
-    fleet[shownKind]&&!tech.open&&!latch?opened*.74:0)
+    fleet[shownKind]&&!tech.open&&!latch?opened*.74:0,angleJet)
   if(source.rig?.petals){
    hatch.value=opened
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))

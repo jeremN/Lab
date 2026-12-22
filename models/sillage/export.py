@@ -5,7 +5,7 @@ from pathlib import Path
 
 name=Path(bpy.data.filepath).stem.lower()
 scenery={'anneau','relais','convoi','epave','tuyere','panneau','breche','fer','carbone','silice'}
-assert name in scenery or name in ('dard','orque','milan','rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue','soute','nourrice','noria','spectre','prisme','fleche','essaim','drone')
+assert name in scenery or name in ('bastide','mante','cathedrale','dard','orque','milan','rempart','zenith','chrysalide','halo','alveole','cabestan','vigie','atlas','citadelle','foudre','epervier','basalte','etau','elingue','soute','nourrice','noria','spectre','prisme','fleche','essaim','drone')
 target=Path(__file__).resolve().parents[2]/'labs/sillage'/(name+'.bin')
 tmp=target.with_suffix('.tmp')
 plates=[]

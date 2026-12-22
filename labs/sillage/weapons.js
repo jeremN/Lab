@@ -10,7 +10,9 @@ export const batteries={
   ion:{name:'Ions',speed:18,delay:.82,heat:.14}
 }
 export function armament(kind){
-  if(kind==='dard'||kind==='orque')return 'vector'
+  if(kind==='cathedrale')return 'swarm'
+  if(kind==='bastide')return 'rail'
+  if(kind==='mante'||kind==='dard'||kind==='orque')return 'vector'
   if(['cruiser','destroyer','dread','miner'].includes(kind))return 'rail'
   if(['lab','survey','flagship','carrier','hangarship'].includes(kind))return 'ion'
   return 'burst'
