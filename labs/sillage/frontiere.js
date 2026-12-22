@@ -66,7 +66,7 @@ function takePhoto(){
 const stars=Array.from({length:680},()=>[rng(),rng(),rng()])
 const background=document.createElement('canvas')
 function resize(){
- const d=profile.value*Math.min(2,devicePixelRatio,Math.sqrt((quality==='film'?3200000:2000000)/innerWidth/innerHeight))
+ const d=profile.value*Math.min(quality==='film'?3.5:2,devicePixelRatio,Math.sqrt((quality==='film'?3200000:2000000)/innerWidth/innerHeight))
  w=background.width=canvas.width=sky.width=innerWidth*d
  h=background.height=canvas.height=sky.height=innerHeight*d
  portrait=w<h;r=portrait?Math.min(w/20,h/40):Math.min(w/34,h/24)

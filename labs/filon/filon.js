@@ -80,7 +80,7 @@ let w,h,u,t=0,mode='mine',plan,drag,target,beam,work=0,angle=-1.57,auto=false,pa
 const budget=canvasBudget()
 function resize(){
  w=innerWidth;h=innerHeight;u=Math.max(22,Math.min(w/14,h/18,54))
- const r=budget.ratio();canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';c.setTransform(r,0,0,r,0,0);drag=null
+ const r=budget.ratio(w,h);canvas.width=w*r;canvas.height=h*r;canvas.style.width=w+'px';canvas.style.height=h+'px';c.setTransform(r,0,0,r,0,0);drag=null
 }
 onresize=resize;resize()
 function say(msg){notice=msg;until=t+2.6}
@@ -115,7 +115,9 @@ function shop(craft){
  ['Atterrir sur une plateforme<small>Charge et collecte les stocks reliés</small>',landing]
  ]:[]))
 }
-$('#info').onclick=()=>menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
+$('#info').onclick=()=>{menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
+ budget.panel(dialog,canvas,()=>{globe=null;sprites.length=0;resize();draw(0)})
+}
 $('#build').onclick=()=>shop(false);$('#craft').onclick=()=>shop(true)
 $('#mine').onclick=()=>{g.vx=g.vy=0;select()};$('#home').onclick=()=>{if(auto&&near(0,2)>3)return;select();auto=true}
 function network(){
@@ -282,8 +284,8 @@ function circle(x,y,r,color,width=0){
 }
 const sprites=[]
 function asteroid(type,n){
- const s=document.createElement('canvas');s.width=s.height=112
- const ctx=s.getContext('2d');ctx.translate(56,56)
+ const s=document.createElement('canvas');s.width=s.height=budget.detail>=2?224:112
+ const ctx=s.getContext('2d');ctx.scale(s.width/112,s.width/112);ctx.translate(56,56)
  const hue=[26,191,276][type],rand=i=>hash(n,i,512)
  for(let j=0;j<13;j++){
   const x=j?rand(13*j)*78-39:0,y=j?rand(13*j+1)*78-39:0,r=j?8+rand(13*j+2)*16:54
@@ -303,6 +305,28 @@ function asteroid(type,n){
    last=p
   }
  }
+ if(budget.detail>=2){
+  // Baked mineral seams stay inside the silhouette, including at the tile edges.
+  ctx.globalCompositeOperation='source-atop'
+  const rim=ctx.createRadialGradient(14,15,28,14,15,76)
+  rim.addColorStop(0,'#00021866');rim.addColorStop(.8,'#fc913000');rim.addColorStop(1,'#ffd7a484')
+  ctx.fillStyle=rim;ctx.fillRect(-56,-56,112,112)
+  for(let i=0;i<450;i++){
+   ctx.fillStyle=i%2?'#ffffff30':'#08091988'
+   ctx.fillRect(rand(600+i)*112-56,rand(1100+i)*112-56,rand(1600+i)*2,.65)
+  }
+  if(budget.detail===3)for(let i=0;i<3;i++){
+   let x=rand(2300+i)*56-28,y=rand(2310+i)*56-28
+   ctx.beginPath();ctx.moveTo(x,y)
+   for(let j=0;j<9;j++){
+    x+=rand(2400+i*10+j)*14-7;y+=i%2?4:-4
+    ctx.lineTo(x,y)
+   }
+   for(const [width,alpha] of [[7,'24'],[3,'60'],[1,'e8']]){
+    ctx.lineWidth=width;ctx.strokeStyle=colors[type]+alpha;ctx.stroke()
+   }
+  }
+ }
  return s
 }
 function ship(){
@@ -312,6 +336,13 @@ function ship(){
  for(const side of [-1,1]){
   c.save();c.scale(side,1)
   const l=drag?.moved||auto?1.8+Math.random()*.55:.85
+  if(budget.detail>=2){
+   glow(.41,l*.7,.6,'#ff55054d')
+   for(let j=0;j<5;j++){
+    const y=.53+(l-.53)*j*.17
+    poly('#ffeba5aa',.41,y,.47-j*.01,y+.065,.41,y+.14,.35+j*.01,y+.065)
+   }
+  }
   glow(.41,.6,1.2,'#ff630599')
   poly('#ff8038',.29,.48,.41,l,.53,.48);poly('#fff4bb',.33,.48,.41,l*.78,.49,.48)
   line(.33,.51,.41,l*.89,'#ffda79',.062)

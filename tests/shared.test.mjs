@@ -183,3 +183,22 @@ test('Vieillissement · cinq finitions, contrôle des bornes sans recompiler',()
  assert.equal(colors.size,5)
  assert.equal(wearMaterial(new T.MeshBasicMaterial(),{age:1}),false)
 })
+
+test('Ultra · conserve la densité du téléphone et borne les grandes surfaces',()=>{
+ const keys=['devicePixelRatio','innerWidth','innerHeight']
+ const previous=keys.map(key=>Object.getOwnPropertyDescriptor(globalThis,key))
+ try {
+  Object.assign(globalThis,{devicePixelRatio:2.75,innerWidth:390,innerHeight:844})
+  const q=adaptiveQuality(renderer(),{small:true,mode:'ultra'})
+  assert.equal(q.ratio,2.75)
+  Object.assign(globalThis,{innerWidth:2560,innerHeight:1440})
+  assert.ok(q.ratio**2*2560*1440<=5200001)
+  q.lower()
+  assert.ok(q.ratio**2*2560*1440<5200000)
+ } finally {
+  keys.forEach((key,i)=>{
+   if(previous[i])Object.defineProperty(globalThis,key,previous[i])
+   else delete globalThis[key]
+  })
+ }
+})

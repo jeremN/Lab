@@ -24,7 +24,7 @@ function graphicsProfile(){
  let scale=1,level=-1,count=0,time=0,slow=0,fast=0
  function resize(){
   const p=profiles[level]
-  renderer.setPixelRatio(Math.min(p.ratio,devicePixelRatio*(level===3?1.35:1),p.edge/Math.max(innerWidth,innerHeight))*scale)
+  renderer.setPixelRatio(Math.min(select.value==='4'?3:p.ratio,devicePixelRatio*(level===3?1.35:1),p.edge/Math.max(innerWidth,innerHeight))*scale)
   renderer.setSize(innerWidth,innerHeight,false)
  }
  function apply(next,factor=1){

@@ -6,8 +6,9 @@ function sky(){
  glow(x,y,R*1.65,color+'49')
  if(!globe||globeSeed!==g.seed){
   globeSeed=g.seed
-  globe=document.createElement('canvas');globe.width=globe.height=512
+  globe=document.createElement('canvas');globe.width=globe.height=budget.detail>=2?1024:512
   const p=globe.getContext('2d')
+  p.scale(globe.width/512,globe.width/512)
   p.translate(256,256);p.beginPath();p.arc(0,0,254,0,tau);p.clip();p.rotate(-.43)
   p.fillStyle='hsl('+hue+',65%,34%)';p.fillRect(-256,-256,512,512)
   for(let i=0;i<3200;i++){
@@ -21,7 +22,19 @@ function sky(){
   p.strokeStyle=color+'88';p.lineWidth=4
   p.beginPath();p.arc(0,0,254,0,tau);p.stroke()
  }
+ function rings(start){
+  c.save();c.translate(x,y);c.rotate(-.43)
+  for(let j=0;j<24;j++){
+   const r=R*(1.17+j*.028)
+   c.strokeStyle=color+(j<4||j===16?'62':j===12||j===13?'08':'27')
+   c.lineWidth=R*(.002+.008*hash(j,52))
+   c.beginPath();c.ellipse(0,0,r,r*.19,0,start,start+Math.PI);c.stroke()
+  }
+  c.restore()
+ }
+ if(budget.detail>=2)rings(Math.PI)
  c.drawImage(globe,x-R,y-R,2*R,2*R)
+ if(budget.detail>=2)rings(0)
 }
 function shadows(X,Y){
  glow(0,0,9,'#2083ac48')
@@ -124,7 +137,7 @@ function exhaust(dt){
  const x=cos(angle),y=sin(angle)
  c.save();c.globalCompositeOperation='lighter'
  glow(-1.6*x,-1.6*y,thrust?6:3,thrust?'#ff651c78':'#f964182f')
- if(thrust&&dt>0&&wake.length<92){
+ if(thrust&&dt>0&&wake.length<[32,92,124,160][budget.detail]){
   for(const s of [-1,1]){
    const m=.44*s,v=3+Math.random()*5,lateral=m*(1+Math.random()*2)
    wake.push({x:g.x-x-y*m,y:g.y-y+x*m,vx:-v*x-y*lateral,vy:-v*y+x*lateral,life:.27+Math.random()*.42})

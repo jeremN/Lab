@@ -7,7 +7,7 @@ const presets = {
  mobile: ['Mobile', 1, 1.25],
  balanced: ['Équilibré', 2, 1.5],
  high: ['Élevé', 2, 1.75],
- ultra: ['Ultra', 3, 2.25]
+ ultra: ['Ultra', 3, 3.5]
 }
 const profileKey = 'lab-quality-v2'
 function preference() {
@@ -58,7 +58,10 @@ export function adaptiveQuality(renderer, options = {}) {
   return result
  }
  function ratio() {
-  return ceiling * [1, .82, .67, .55][maxLevel-level] * (1-trim*.06)
+  // Keep the Ultra render target bounded on tablets and high-density monitors.
+  const pixels=(globalThis.innerWidth||1)*(globalThis.innerHeight||1)
+  const base=mode==='ultra'?Math.min(ceiling,Math.sqrt(5200000/pixels)):ceiling
+  return base * [1, .82, .67, .55][maxLevel-level] * (1-trim*.06)
  }
  function setMode(name, persist = true) {
   mode = Object.hasOwn(presets, name) ? name : 'auto'

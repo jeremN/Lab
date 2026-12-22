@@ -20,6 +20,12 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Sillage · Cale](labs/sillage/dominion.html#cale) · Observe les propulseurs et la coupe des vaisseaux à quai.
 
+**Réglages graphiques sur mobile**
+
+Filon (aide), Braise (pause) et Veille (conseil de nuit, campagne de 30 nuits) partagent le choix **Éco, Auto, Élevé ou Max** sur ce navigateur. Auto ajuste la résolution à la cadence du jeu. Max maintient la densité de l’écran dans la limite de 8,4 millions de pixels et active les détails supplémentaires. Choisis Élevé si le téléphone chauffe.
+
+Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres, Émergence et Flottaison. Émergence et Flottaison continuent d’adapter le détail à la cadence mesurée.
+
 [Braise 0.6](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.

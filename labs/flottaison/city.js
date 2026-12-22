@@ -213,6 +213,7 @@ export function city(canvas,onPick,still,onPilot){
  const fingers=new Map()
  function resize(){
   const {clientWidth:w,clientHeight:h}=canvas
+  if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio)
   renderer.setSize(w,h,false)
   const aspect=w/h
   const size=mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
@@ -445,7 +446,7 @@ export function city(canvas,onPick,still,onPilot){
   expose(scene,camera,quality.level>=2&&(mode==='walk'||mode==='deck'))
 
 
-  if(quality.frame(now,still?0:cpu?5:small?20:24)){renderer.setPixelRatio(quality.ratio);resize()}
+  if(quality.frame(now,still?0:cpu?5:small?20:24))resize()
  }
  resize()
  return {refresh,draw,magnify,lens,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}

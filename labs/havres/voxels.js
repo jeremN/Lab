@@ -479,7 +479,7 @@ function createArchipelago(canvas){
   renderer.shadowMap.enabled=settings.quality!=='eco'
   mist.visible=settings.quality!=='eco'
   if(settings.quality!=='auto')resolution=1
-  const factor=min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
+  const factor=min(devicePixelRatio,settings.quality==='film'?3.5:2,Math.sqrt(budget/(innerWidth*innerHeight)))
   renderer.setSize(round(innerWidth*factor*resolution),round(innerHeight*factor*resolution),false)
   width=(lineBattle?max(305,min(530,250*ratio)):max(145,min(395,166*ratio)))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})

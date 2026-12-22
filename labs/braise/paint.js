@@ -11,11 +11,13 @@ function stroke(points,color,width){
  c.stroke()
 }
 const field=document.createElement('canvas')
-field.width=W*2;field.height=H*2
-let fieldPortrait
+let fieldPortrait,fieldDetail
 function landscape(){
  seed=314;fieldPortrait=portrait
- c=field.getContext('2d');c.setTransform(2,0,0,2,0,0)
+ fieldDetail=budget.detail
+ const k=fieldDetail+1
+ field.width=W*k;field.height=H*k
+ c=field.getContext('2d');c.setTransform(k,0,0,k,0,0)
  rect(0,0,W,H,'#798149')
  for(let i=0;i<1300;i++){
   const x=random()*W,y=random()*H
@@ -26,6 +28,26 @@ function landscape(){
   const w=29+4*Math.sin(y*.08)+3*random(),x=320+6*Math.cos(y*.055)
   for(const [r,col] of [[11,'#645846'],[7,'#ad9265'],[4,'#a4c3a3'],[2,'#55958a'],[-4,'#34797a'],[-11,'#25636e']])rect(x-w-r,y,2*(w+r),1,col)
  }
+ if(fieldDetail>=2){
+  // Bake grass clusters and worn stone banks once per orientation.
+  const saved=seed
+  for(let i=0;i<(fieldDetail===3?3800:1900);i++){
+   const x=random()*W,y=random()*H
+   if(Math.abs(x-320)<43)continue
+   const h=1+random()*3
+   oval(x+1,y,2.4,.74,'#21342a55')
+   for(let j=-1;j<2;j++)stroke([[x,y],[x+j*1.6,y-h+Math.abs(j)]],j===-1?'#e7d37b99':'#40572ac9',.65)
+  }
+  for(let i=0;i<320;i++){
+   const y=random()*H,side=i%2?1:-1,x=320+6*Math.cos(y*.055)+side*(29+4*Math.sin(y*.08)+random()*10)
+   const r=.7+random()*3
+   oval(x+1,y+1,r*1.35,r,'#0e242885')
+   oval(x,y,r,r*.86,'#575856')
+   oval(x-.3,y-.65,r*.93,r*.61,'#989071')
+   rect(x-r*.61,y-r*.83,r,.56,'#eedca8')
+  }
+  seed=saved
+ }
  for(const y of bridges){
   const road=[[0,220],[89,220],[212,y],[428,y],[551,220],[640,220]]
   for(const [width,col] of [[30,'#6054396b'],[22,'#977858'],[17,'#b39065'],[3,'#856a4260']])stroke(road,col,width)
@@ -35,6 +57,10 @@ function landscape(){
   for(let i=0;i<19;i++){
    rect(263+i*6,y-14,6,28,'#372e2c')
    rect(263+i*6,y-13,5,26,i%2?'#b47a48':'#98663f')
+  }
+  if(fieldDetail>=2)for(let x=264;x<375;x+=6){
+   rect(x,y-12,.6,24,'#edc786')
+   for(const dy of [-9,9]){oval(x+2,y+dy,1,1,ink);rect(x+1.6,y+dy-.6,.8,.8,light)}
   }
   for(const side of [-13,13]){
    rect(261,y+side,118,4,'#292f34')
@@ -82,6 +108,15 @@ const ink='#282328',brass='#cf8645',light='#ffcf73',metal='#536061'
 function boiler(x,y,r,col){
  for(const [offset,scale,tint] of [[2,1.14,ink],[0,1,col],[-2,.78,brass],[-3,.61,ink],[-3,.46,col],[-5,.21,'#fff6b8']])
   oval(x,y+offset,r*scale,r*scale,tint)
+ if(budget.detail>=2){
+  const sheen=c.createLinearGradient(x-r,y-r,x+r,y+r)
+  for(const [t,col] of [[0,'#ffecacb0'],[.32,'#ffffff28'],[.6,'#29143622'],[.89,'#190e27d0'],[1,'#ff981482']])sheen.addColorStop(t,col)
+  oval(x,y,r,r,sheen)
+  for(let j=0;j<10;j++){
+   const a=j*Math.PI/5,u=x+.88*r*Math.cos(a),v=y+.88*r*Math.sin(a)
+   oval(u,v,r*.083,r*.083,ink);oval(u-.18,v-.25,r*.053,r*.053,light)
+  }
+ }
 }
 function drawUnit(u,s,selected){
  const {x,y,type,team}=u,color=team?'#df4936':'#22cabb',a=stats[type]
@@ -226,11 +261,11 @@ function lockWheel(q,y,time){
 }
 function paint(s,ids,action,fx,box){
  if(action!=='gun')gridTime=-1
- if(fieldPortrait!==portrait)landscape()
+ if(fieldPortrait!==portrait||fieldDetail!==budget.detail)landscape()
  c.save()
  if(portrait){c.translate(0,W);c.rotate(-Math.PI/2)}
  c.drawImage(field,0,0,W,H)
- for(let i=0;i<88;i++){
+ for(let i=0;i<[36,88,132,180][budget.detail];i++){
   const y=(i*131+s.time*24)%H
   if(bridges.every(b=>Math.abs(y-b)>16))rect(291+(i*37)%47+Math.cos(y*.055)*6,y,3+i%7,1,'#bef0db80')
  }
@@ -309,4 +344,3 @@ function paint(s,ids,action,fx,box){
  }
  c.restore()
 }
-landscape()

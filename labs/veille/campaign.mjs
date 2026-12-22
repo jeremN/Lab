@@ -89,7 +89,12 @@ $('forecast').onclick=()=>{
 $('switch').onclick=()=>{s.wards[focus].on=!s.wards[focus].on;render()}
 $('job').onchange=e=>{s.wards[focus].job=e.target.selectedIndex;render()}
 $('build').onclick=()=>{if(place){place=null;render()}else $('tools').showModal()}
-$('menu').onclick=()=>$('council').showModal()
+$('menu').onclick=()=>{
+ const panel=$('council')
+ panel.querySelector('#quality')?.closest('label').remove()
+ city.settings(panel,()=>city.update(s,buttons,place))
+ panel.showModal()
+}
 $('resume').onclick=()=>$('council').close()
 $('law').onchange=e=>{s.law=e.target.selectedIndex;render()}
 $('tech').onclick=()=>{s.wood-=6;s.tech=1;s.news='Les lentilles amplifient la lumière du phare.';render()}

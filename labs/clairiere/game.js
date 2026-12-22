@@ -46,7 +46,7 @@ function resize(){
  ultra=level!=null?level>=3:$('#quality').value==='ultra'
  low=level!=null?level===0:$('#quality').value==='low'||($('#quality').value==='auto'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||w<700))
  if($('#quality').value!=='auto')budget=1
- renderer.setPixelRatio(budget*(level===4?1.13:level===1?.9:1)*min(devicePixelRatio*(ultra?1.35:1),low?1:ultra?2.25:1.75,Math.sqrt((low?1100000:ultra?5200000:3200000)/(w*h))))
+ renderer.setPixelRatio(budget*(level===4?1.13:level===1?.9:1)*min(devicePixelRatio*(ultra?1.35:1),low?1:$('#quality').value==='cinema'?3:ultra?2.25:1.75,Math.sqrt((low?1100000:ultra?5200000:3200000)/(w*h))))
  renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=!low
  if(eco!==low||level!=null&&ultra!==wasUltra){borderCounts=null;rebuild()}

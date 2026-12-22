@@ -194,7 +194,7 @@ const X=x=>w/2+(x-cx)*scale,Y=y=>top+(y-cy)*scale*.84
 function resize(){
   if(w!==innerWidth||h!==innerHeight)grip=null
   w=innerWidth;h=innerHeight;redraw=true
-  dpr=Math.min(devicePixelRatio,graphics.value==='eco'?1.25:2,Math.sqrt(2200000/(w*h)))
+  dpr=Math.min(devicePixelRatio,graphics.value==='eco'?1.25:graphics.value==='film'?3.5:2,Math.sqrt((graphics.value==='film'?3200000:2200000)/(w*h)))
   if(world)sectorSky()
   canvas.width=w*dpr;canvas.height=h*dpr
   sizeScene()
@@ -204,7 +204,7 @@ function sizeScene(){
   // Supersample static inspection views without raising the duel's pixel budget.
   const budget=graphics.value==='eco'?580000:(cinematic()||graphics.value==='high')?3200000:touch?1300000:2200000
   const ratio=$('settings').hidden?Math.min(Math.max(1,dpr*quality),Math.sqrt(budget/(w*h))):
-    Math.min(2,2600/Math.max(w,h),Math.sqrt(3200000/(w*h)))
+    Math.min(graphics.value==='film'?Math.max(2,dpr):2,2600/Math.max(w,h),Math.sqrt(3200000/(w*h)))
   scene.width=w*ratio;scene.height=h*ratio
 }
 resize();addEventListener('resize',resize)

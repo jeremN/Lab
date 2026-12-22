@@ -5,7 +5,7 @@ export function view(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-20,20,20,-20,.1,160)
  camera.position.set(0,44,32);camera.lookAt(0,0,0);camera.updateMatrixWorld()
- const budget=canvasBudget(),rays=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
+ const budget=canvasBudget(30),rays=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  const bank=mistLayer(T,90,32/44)
  scene.add(bank.layer)
  renderer.shadowMap.enabled=true
@@ -21,6 +21,10 @@ export function view(canvas){
  const sun=new T.PointLight(0xff991e,4,14);sun.position.set(0,6,0);scene.add(sun)
  const lit=new T.MeshLambertMaterial(),flat=new T.MeshBasicMaterial()
  const box=new T.BoxGeometry(),spire=new T.ConeGeometry(1,1,5),drum=new T.CylinderGeometry(1,1,1,32)
+ // Ridge along the depth of the house. Use one mesh for every pitched roof.
+ const end=new T.Shape()
+ end.moveTo(-.5,0);end.lineTo(.5,0);end.lineTo(0,1);end.closePath()
+ const roof=new T.ExtrudeGeometry(end,{depth:1,bevelEnabled:false}).translate(0,0,-.5)
  const m=new T.Object3D(),color=new T.Color(),groups=new Map()
  function add(shape,x,y,z,w,h,d,col,a=0,glow=false){
   const key=shape.id+'-'+glow
@@ -55,7 +59,7 @@ export function view(canvas){
  beacon.add(fan)
  const sweep=new T.PointLight(0xffaf55,23,11)
  sweep.position.set(0,4,-10);beacon.add(sweep)
- const snowGeo=new T.BufferGeometry(),flakes=new Float32Array(680*3)
+ const snowGeo=new T.BufferGeometry(),flakes=new Float32Array(1280*3)
  for(let i=0;i<flakes.length;i+=3){
   flakes[i]=Math.sin(i*17.73)*21;flakes[i+1]=(i*.137)%17;flakes[i+2]=Math.cos(i*13.53)*22
  }
@@ -66,6 +70,12 @@ export function view(canvas){
  let width,height,scale,labels,last=0,seed=1
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function update(s,buttons,place){
+  const shadowSize=[512,1024,1536,2048][budget.detail]
+  if(moon.shadow.mapSize.x!==shadowSize){
+   moon.shadow.map?.dispose()
+   moon.shadow.map=null
+   moon.shadow.mapSize.set(shadowSize,shadowSize)
+  }
   beamIndex=s.beam
   labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
@@ -118,7 +128,21 @@ export function view(canvas){
       drift.push([sprite(fog,cx,h+2.42,cz,1.4,2.1),cx,.2])
      }
     }
-    add(spire,x,h+.68,z,w*.86,1.6,1.25,litHere?0x683222:0x1d263b,-b)
+    if(budget.detail>=2&&j%3!==0){
+     const peak=.46+w*.26
+     add(roof,x,h,z,w+.14,peak,1.76,litHere?0x633f36:0x252d40,-b)
+     add(roof,x,h+.09,z,w+.16,peak,1.7,0xbfd2db,-b)
+     add(box,x,h+peak+.09,z,.09,.09,1.81,0xd39860,-b)
+     for(const side of [-1,1]){
+      const [px,pz]=offset(w*.49*side,0)
+      add(box,px,h*.5,pz,.085,h,1.62,0x342f39,-b)
+     }
+     if(budget.detail===3){
+      add(box,x,h+.26,z,w*.26,.24,1.78,light,-b,true)
+      add(box,x,h+.26,z,.045,.27,1.8,0x453747,-b)
+      for(let y=.22;y<h;y+=.64)add(box,x,y,z,w+.08,.075,1.64,0x433d48,-b)
+     }
+    }else add(spire,x,h+.68,z,w*.86,1.6,1.25,litHere?0x683222:0x1d263b,-b)
     if(j%3===0)add(box,x,h+1.6,z,.07,1.2,.07,0xd59d62)
     for(let k=.47;k<h;k+=.64)for(const d of [-1,1]){
      const [fx,fz]=offset(d*w*.23,0)
@@ -224,7 +248,7 @@ export function view(canvas){
   width=city.clientWidth;height=city.clientHeight
   const w=placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
   Object.assign(camera,{left:-w,right:w,top:h,bottom:-h});camera.updateProjectionMatrix()
-  scale=Math.min(1.7,budget.ratio(),Math.sqrt(1050000/(width*height)))
+  scale=budget.ratio(width,height)
   renderer.setSize(width*scale,height*scale,false)
   labels.forEach((b,i)=>{
    const a=i*tau/6
@@ -238,14 +262,14 @@ export function view(canvas){
   budget.sample((now-last)/1000,resize);last=now
   const t=now/1000
   bank.time.value=t
-  bank.layer.visible=budget.ratio()>1.1&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  bank.layer.visible=(budget.detail>=2||budget.ratio()>1.1)&&!calm.matches
   if(marks.count)marks.material.opacity=calm.matches?.88:.8+.17*Math.sin(t*3)
   if(beamIndex!=null)beacon.rotation.y=-beamIndex*tau/6
   else if(!calm.matches)beacon.rotation.y=t*.27
   fan.material.opacity=beamIndex!=null?.78:.32
   sweep.intensity=beamIndex!=null?75:23
   snow.visible=!calm.matches
-  snowGeo.setDrawRange(0,eclipse?680:280)
+  snowGeo.setDrawRange(0,(eclipse?[240,680,960,1280]:[100,280,420,600])[budget.detail])
   if(snow.visible){
    for(let i=0;i<snowGeo.drawRange.count*3;i+=3){
     flakes[i+1]=(17+(i*.137)%17-t*(eclipse?4:1.15)*(1+(i%7)*.09)%17)%17
@@ -265,7 +289,9 @@ export function view(canvas){
   renderer.render(scene,camera)
  }
  requestAnimationFrame(loop);new ResizeObserver(resize).observe(city)
- return {update,point(e){
+ return {update,settings(dialog,refresh){
+  budget.panel(dialog,canvas,refresh)
+ },point(e){
   const rect=canvas.getBoundingClientRect()
   rays.setFromCamera({x:(e.clientX-rect.left)/width*2-1,y:1-(e.clientY-rect.top)/height*2},camera)
   return rays.ray.intersectPlane(plane,new T.Vector3())

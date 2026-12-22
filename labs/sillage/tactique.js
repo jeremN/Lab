@@ -10,13 +10,14 @@ const {sin,cos,hypot,min,max,PI,round,exp}=Math
 const small=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4
 let quality='auto'
 try{quality=localStorage.getItem('sillage-graphics')||quality}catch{}
-if(!small&&['high','film'].includes(quality)){
+const reduced=small&&quality!=='film'
+if(!reduced&&['high','film'].includes(quality)){
  // Keep the tactical briefing responsive when the optional mesh is slow.
  await Promise.race([prepareCapital('dread',quality),new Promise(resolve=>setTimeout(resolve,1500))])
 }
 const profile=graphicsProfile(quality,small)
 let renderer,after=0,accumulator=0
-try{renderer=theatre($('models'),small||quality==='eco',quality)}catch(e){console.warn(e)}
+try{renderer=theatre($('models'),reduced||quality==='eco',quality)}catch(e){console.warn(e)}
 let focusZ=0,tilt=.48
 let tracked=null,free=false,scale=1,panX=50,panY=30
 let mode=location.hash==='#arsenal'?'arsenal':location.hash==='#orbite'?'orbite':location.hash==='#exode'?'exode':'rempart',g,v,state,clock=0,draft,custom=null,stick,last=0,audio,sound=false
@@ -42,7 +43,8 @@ function clear(){
  for(const key in controls)delete controls[key]
 }
 function layout(){
- const d=min(devicePixelRatio*1.35*profile.value,Math.sqrt((small?1400000:2600000)/innerWidth/innerHeight)*profile.value)
+ const d=quality==='film'?min(max(1.35,devicePixelRatio),3.5,Math.sqrt(3200000/innerWidth/innerHeight)):
+  min(devicePixelRatio*1.35*profile.value,Math.sqrt((small?1400000:2600000)/innerWidth/innerHeight)*profile.value)
  const w=round(innerWidth*d),h=round(innerHeight*d)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const portrait=h>w*1.05,preview=state==='brief'&&g.ark
@@ -136,7 +138,7 @@ function setup(next='brief'){
   $('manualView').hidden=true
   shot=null;hold=0
  }
- if(g.wing&&!small)for(const kind of ['halo','hangarship','hive'])prepareCapital(kind,quality)
+ if(g.wing&&!reduced)for(const kind of ['halo','hangarship','hive'])prepareCapital(kind,quality)
  $('power').selectedIndex=0;clock=after=accumulator=0
  change(next)
 }

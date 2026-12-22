@@ -11,7 +11,7 @@ function resize(){
  portrait=h>w
  const x=portrait?H:W,y=portrait?W:H,k=Math.min(w/x,h/y)
  canvas.style.width=x*k+'px';canvas.style.height=y*k+'px'
- const scale=k*budget.ratio()
+ const scale=k*budget.ratio(x*k,y*k)
  canvas.width=x*scale;canvas.height=y*scale
  ctx.setTransform(scale,0,0,scale,0,0)
  paint(game,ids,action,fx)
@@ -114,6 +114,7 @@ function guide(){
  drag=null
  save()
  dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Touche la roue de cuivre près d’un pont pour y envoyer les blindés sélectionnés. Tiens quatre secondes sans blindé adverse pour gagner un engrenage par seconde, même après ton départ. Une contestation ou une prise adverse suspend le revenu.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ budget.panel(dialog,canvas,resize)
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
   game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
@@ -126,7 +127,7 @@ $('#pause').onclick=guide
 document.onvisibilitychange=()=>{if(document.hidden){save();if(!dialog.open)guide()}}
 onpagehide=save
 function burst(x,y,n){
- for(let j=0;j<n;j++)fx.push({x,y,vx:Math.random()*65-32,vy:-Math.random()*60,r:Math.random()*7+2,life:1})
+ for(let j=0;j<Math.ceil(n*[.5,1,1.3,1.8][budget.detail]);j++)fx.push({x,y,vx:Math.random()*65-32,vy:-Math.random()*60,r:Math.random()*7+2,life:1})
 }
 function frame(now){
  const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now

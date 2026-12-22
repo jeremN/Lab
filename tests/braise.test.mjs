@@ -103,3 +103,18 @@ test('Écluses · seuls les blindés prennent le pont, un duel gèle la prise et
  assert.equal(s.locks[0].owner,1)
  assert.equal(locks(undefined)[0].owner,null)
 })
+
+test('Veille · cadence à 30 Hz, baisse réelle et profils fixes sur écran dense',()=>{
+ const q=runInNewContext(read('shared/canvas-budget.js')+';canvasBudget(30)',{devicePixelRatio:2.75})
+ const frames=(n,fps)=>{for(let i=0;i<n;i++)q.sample(1/fps,()=>{})}
+ frames(330,30)
+ assert.equal(q.ratio(),2)
+ frames(70,15)
+ assert.ok(q.ratio()<2)
+ for(const [mode,ratio] of [['max',2.75],['eco',1],['high',2.5]]){
+  q.choose(mode)
+  frames(300,12)
+  assert.equal(q.ratio(390,844),ratio)
+  assert.ok(q.ratio(4096,4096)**2*4096**2<=8388609)
+ }
+})
