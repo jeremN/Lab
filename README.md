@@ -32,7 +32,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Veille 5.0](labs/veille/campaign.html) · [Le journal](labs/veille/campaign.html#journal) · [Les cinq tours](labs/veille/campaign.html#soleil) · [Visiter les guildes](labs/veille/campaign.html#quartiers) · [Les cinq nuits](labs/veille/campaign.html#ombres) · [Essayer les miroirs](labs/veille/campaign.html#optique) · Transforme le brasier en cathédrale solaire et défends six quartiers pendant trente nuits. [Partie courte](labs/veille/index.html)
 
-[Filon 2.8](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
+[Filon 2.9](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
 [Sillage 22.0](labs/sillage/index.html) · [Contrats Atlas](labs/sillage/index.html#escale), [Bastide](labs/sillage/index.html#bastide), [Mante](labs/sillage/index.html#mante), [Cathédrale](labs/sillage/index.html#cathedrale), [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 

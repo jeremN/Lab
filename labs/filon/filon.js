@@ -9,8 +9,9 @@ const plans={
  tractor:['Tracteur',[4,3,0,1],'Double le rayon de collecte à 10 cases'],
  hangar:['Hangar',[4,1,1,2],'Deux drones récupèrent les fragments à 24 cases'],
  engine:['Turbines',[5,2,1,3],'Vitesse maximale + 40 %'],
- panel:['Panneau',[1,0,0],'Prolonge une plateforme'],
- cell:['Pile',[3,1,0],'Recharge à proximité'],
+ panel:['Panneau',[1,0,0],'Prolonge une plateforme · +1 énergie'],
+ belt:['Convoyeur',[1,1,0],'Relie une machine à l’entrepôt par convoyeurs pour deux passages par cycle'],
+ cell:['Pile',[3,1,0],'Recharge à proximité · +4 énergie'],
  relay:['Relais',[6,3,0],'Recharge et étend le réseau'],
  drill:['Foreuse',[5,2,1],'Mine les blocs voisins, dans un rayon de 3 cases'],
  lamp:['Balise',[1,0,1],'Éclaire la roche'],
@@ -63,9 +64,10 @@ function rock(x,y){
 function travel(stage){
  g.berthed=null;g.vx=g.vy=0
  const worlds=g.worlds??={}
- worlds[g.stage]={blocks:g.blocks,gone:g.gone,seed:g.seed,terrain:g.terrain||0,stock:g.stock,loot:g.loot,salvaged:g.salvaged}
+ worlds[g.stage]={blocks:g.blocks,gone:g.gone,seed:g.seed,terrain:g.terrain||0,stock:g.stock,rules:g.rules,loot:g.loot,salvaged:g.salvaged}
  const dest=worlds[stage]||{blocks:{'0,2':'base'},gone:{},seed:g.seed+78931}
- Object.assign(g,{stock:{},loot:[],salvaged:{},terrain:worlds[stage]?0:1},dest,{stage,x:0,y:0,power:100})
+ signals.clear()
+ Object.assign(g,{stock:{},rules:{},loot:[],salvaged:{},terrain:worlds[stage]?0:1},dest,{stage,x:0,y:0,power:100})
  delete worlds[stage]
  initWorld();for(const drone of g.drones)drone.x=drone.y=0
  beacon=null;wake.length=0;transfers.length=0;chargeSites=null;cache.clear();particles=[];select();beam=null;save()
@@ -181,7 +183,7 @@ function tap(x,y){
  const k=x+','+y,p=g.blocks[k]
  if(near(x,y)>6)return say('Approche-toi de cette case')
  if(mode==='mine'){
-  if(['store','mill','drill'].includes(p))return station(k)
+  if(['store','mill','drill','belt','cell'].includes(p))return station(k)
   if(wreck(x,y)&&!p)return salvage(x,y)
   if(p==='relay')return network()
   if(p==='gate'||p==='base'&&Object.keys(g.worlds||{}).length)return portals(p==='gate')
@@ -192,13 +194,16 @@ function tap(x,y){
  const issue=buildIssue(x,y)
  if(issue)return say(issue)
  if(plan==='remove'){
-  emptyBin(k);pay(p,-1);delete g.blocks[k]
+  emptyBin(k);delete g.rules[k];pay(p,-1);delete g.blocks[k]
  }else{
   pay(plan);g.blocks[k]=plan
-  if(!afford(plan)||plan!=='panel'&&!plan.startsWith('ore'))select()
+  if(!afford(plan)||plan!=='panel'&&plan!=='belt'&&!plan.startsWith('ore'))select()
  }
- transfers.length=0;chargeSites=null;save()
+ signals.clear();transfers.length=0;chargeSites=null;save()
 }
+// The pointer-up action may open a dialog under the finger. Suppress the
+// compatibility click that would otherwise activate a freshly added button.
+canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false})
 canvas.onpointerdown=e=>{
  if(drag||auto||stale)return
  canvas.setPointerCapture(e.pointerId);auto=false;target=null
@@ -231,8 +236,8 @@ function closest(x,y,r,natural=false){
 function extract(x,y,bin){
  const type=rock(x,y);if(type<0)return
  delete g.blocks[x+','+y];g.gone[x+','+y]=1
- if(bin)bin[type]++
- else scatter(x,y,type)
+ if(bin===undefined)scatter(x,y,type)
+ else if(bin)bin[type]++
  for(let i=0;i<14;i++)particles.push({x,y,a:Math.random()*tau,l:1,color:colors[type],chip:i%3===0})
 }
 function step(dt){
@@ -475,6 +480,11 @@ function draw(dt){
    const col=p==='gate'?'#dca3ff':'#8affec'
    if(p!=='panel')glow(a,b,p==='lamp'?4:2,col+'50')
    deck(a,b,k,p)
+   const lamp=signals.get(k)
+   if(lamp){
+    circle(a+.33,b-.33,.139,'#0b1528')
+    circle(a+.33,b-.33,.092,lamp.runs?'#86ffaf':lamp.reason==='Pause'?'#abc0c8':'#ff995c')
+   }
   }
   else if(wreck(x,y))derelict(a,b)
   if(mode==='build'&&near(x,y)<=6&&!buildIssue(x,y)){

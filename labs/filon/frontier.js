@@ -10,6 +10,7 @@ function initWorld(){
  g.bag[3]??=0
  g.loot??=[]
  g.stock??={}
+ g.rules??={}
  g.salvaged??={}
  g.drones??=[]
  g.discovered??=0
@@ -102,7 +103,7 @@ function components(){
 // One breadth-first traversal per active station, rooted at its actual stock bin.
 const transfers=[]
 let pathsVisible=true
-function routesToBin(net){
+function routesToBin(net,beltsOnly=false){
  const root=net.keys.find(k=>g.blocks[k]==='store')
  const remaining=new Set(net.keys),queue=[root],links=new Map()
  remaining.delete(root)
@@ -110,70 +111,17 @@ function routesToBin(net){
   const k=queue[j],[x,y]=k.split(',').map(Number)
   for(const neighbour of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
    const n=neighbour.join()
+   if(beltsOnly&&!["belt","drill","mill"].includes(g.blocks[n]))continue
    if(!remaining.delete(n))continue
-   links.set(n,k);queue.push(n)
+   links.set(n,k);if(!beltsOnly||g.blocks[n]==='belt')queue.push(n)
   }
  }
  return links
-}
-function produce(){
- transfers.length=0
- for(const net of components()){
-  const bin=net.bins[0]
-  let routes
-  function track(key,type,source){
-   if(!pathsVisible||transfers.length>=48)return
-   const path=[]
-   if(bin)routes??=routesToBin(net)
-   for(let k=key;k;k=routes?.get(k))path.push(k.split(',').map(Number))
-   transfers.push({path,type,source,start:t})
-  }
-  for(const extra of net.bins.slice(1))extra.forEach((n,i)=>{bin[i]+=n;extra[i]=0})
-  for(const k of net.drills){
-   const [x,y]=k.split(',').map(Number)
-   if(near(x,y)>36)continue
-   const v=closest(x,y,3,true)
-   if(v){track(k,rock(...v),v);extract(...v,bin)}
-  }
-  if(!bin)continue
-  for(const k of net.mills){
-   if(near(...k.split(',').map(Number))>36)continue
-   if(bin[0]>=2&&bin[1]){bin[0]-=2;bin[1]--;bin[3]++;track(k,3)}
-  }
- }
 }
 function emptyBin(k){
  g.stock[k]?.forEach((n,i)=>g.bag[i]+=n)
  delete g.stock[k]
 }
-function station(k){
- const net=components().find(n=>n.keys.includes(k))
- const bin=net.bins[0]
- const options=[]
- if(bin){
-  options.push(['Charger la soute',()=>{net.keys.forEach(emptyBin);save()}],
-   ['Déposer 2 cuivre et 1 glace',()=>{
-    if(g.bag[0]<2||!g.bag[1])return say('Réserves insuffisantes')
-    g.bag[0]-=2;g.bag[1]--;bin[0]+=2;bin[1]++;save()
-   }])
- }
- options.push([pathsVisible?'Masquer les flux':'Afficher les flux',()=>{
-  pathsVisible=!pathsVisible;transfers.length=0
-  say(pathsVisible?'Flux visibles à la prochaine production':'Flux masqués')
- }])
- const stalled=net.drills.filter(k=>!closest(...k.split(',').map(Number),3,true)).length
- const stock=ores.map((_,i)=>net.bins.reduce((sum,b)=>sum+b[i],0))
- const batches=Math.min(net.mills.length,Math.floor(stock[0]/2),stock[1])
- const report=[]
- if(stalled)report.push(stalled+' foreuse(s) sans minerai à portée.')
- if(net.drills.length&&!bin)report.push('Sans entrepôt, les minerais restent en vol.')
- if(net.mills.length&&bin)report.push(batches?'Stock disponible pour '+batches+' alliage(s) au prochain cycle.':'Raffinage en attente de cuivre ou de glace.')
- if(net.drills.length||net.mills.length)report.push('Les machines à plus de 36 blocs se mettent en veille.')
- const status=report.length?'<p>'+report.join(' ')+'</p>':''
- menu('Station · '+net.keys.length+' modules',status+'<p>'+net.drills.length+' foreuse(s) · '+net.mills.length+' raffinerie(s) · '+net.bins.length+' entrepôt(s)</p><p>'+
- (bin?ores.map((name,i)=>name+' × '+stock[i]).join(' · '):'Relie un entrepôt par des panneaux pour stocker la production.')+'</p><p>Une raffinerie transforme 2 cuivre et 1 glace en 1 alliage toutes les 3 secondes.</p>',options)
-}
-
 // A hardpoint is a mirrored pair. Moving into an occupied row swaps both pairs.
 const sockets=['Nez','Épaules','Flancs','Ailerons','Poupe']
 function refit(index){

@@ -196,8 +196,26 @@ function fissures(a,b,x,y){
 function deck(a,b,k,p){
  c.save();c.translate(a,b)
  const steel='#94adbd',dark='#102032',amber='#ffb853',lit='#91fff5'
+ if(p==='belt'){
+  const [x,y]=k.split(',').map(Number)
+  c.fillStyle=dark;c.fillRect(-.44,-.44,.88,.88)
+  for(const [i,j] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   const next=g.blocks[[x+i,y+j]]
+   if(!next||next.startsWith('ore'))continue
+   c.save();c.rotate(atan2(j,i))
+   for(const side of [-1,1]){
+    line(0,side*.35,.51,side*.35,steel,.09)
+    line(.12,side*.35,.32,side*.35,amber,.06)
+   }
+   for(let n=0;n<3;n++)line(.15+n*.15,-.29,.15+n*.15,.29,'#536a79',.08)
+   c.restore()
+  }
+  circle(0,0,.24,'#0e1a2c')
+  circle(0,0,.15,amber,.048)
+  c.restore();return
+ }
  if(rendered&&(p==='base'||p==='drill'||p==='mill'||p==='cell'||p==='panel')){
-  if(p==='drill')c.rotate(t*2.4)
+  if(p==='drill'&&(!signals.has(k)||signals.get(k).runs))c.rotate(t*2.4)
   miniature({base:4,drill:5,mill:6,cell:7,panel:1}[p],0,0,p==='base'?1.43:1.04)
   if(p==='base'){
    c.rotate(t*.55)
@@ -271,9 +289,10 @@ function deck(a,b,k,p){
 function drawTransfers(){
  c.save()
  c.globalCompositeOperation='lighter'
- for(const {path,type,source,start} of transfers){
+ for(const {path,type,source,start,belt} of transfers){
   const elapsed=t-start,col=colors[type]
-  if(elapsed>=2.7)continue
+  const duration=belt?1.95:2.7
+  if(elapsed<0||elapsed>=duration)continue
   const [x,y]=path[0]
   if(source&&elapsed<.64){
    c.globalAlpha=1-elapsed/.64
@@ -281,8 +300,8 @@ function drawTransfers(){
    glow(source[0]-g.x,source[1]-g.y,1,col+'bd')
   }
   if(path.length<2)continue
-  c.globalAlpha=Math.min(1,(2.7-elapsed)*3)
-  const phase=elapsed/2.7*(path.length-1)
+  c.globalAlpha=Math.min(1,(duration-elapsed)*3)
+  const phase=elapsed/duration*(path.length-1)
   c.globalCompositeOperation='source-over'
   // Bound the drawing cost even for long chains of panels.
   for(let i=Math.max(1,Math.floor(phase)-6);i<Math.min(path.length,phase+8);i++){

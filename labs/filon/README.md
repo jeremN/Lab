@@ -1,4 +1,14 @@
-# Filon 2.8 · Galeries et châssis
+# Filon 2.9 · Stations automatisées
+
+Dans **Bâtir**, place un entrepôt, puis relie une foreuse ou une raffinerie en alignant des convoyeurs sur les cases voisines. Les panneaux ordinaires fonctionnent toujours. Le convoyeur permet un deuxième passage si la machine dispose d’un trajet continu par convoyeurs jusqu’à l’entrepôt principal. Les stocks d’un même réseau restent partagés.
+
+En mode **Miner**, touche une machine pour consulter les stocks et la prévision du prochain cycle de trois secondes. Choisis ensuite une machine de la liste pour régler la priorité, la mettre en pause, filtrer le minerai d’une foreuse ou limiter le stock d’alliage visé par une raffinerie. Les règles sont enregistrées par ceinture et disparaissent au démontage.
+
+Chaque réseau dispose de deux unités d’énergie par cycle. La base en ajoute cinq, une pile quatre, un relais deux et un panneau une. Une extraction coûte deux unités, un raffinage trois. À chaque passage les machines prioritaires travaillent en premier. Les seconds passages utilisent le solde. Les machines au-delà de 36 blocs se mettent en veille. Le bilan ne tient pas compte de tes déplacements ou de ton propre forage après fermeture du panneau.
+
+[Commandes mobiles](station-2.9.webp) · [Convoyeurs sur bureau](convoyeurs-2.9.webp)
+
+## Filon 2.8 · Galeries et châssis
 
 **Tracé** immobilise le vaisseau. Glisse sur la roche dans le cercle de six blocs. Les numéros indiquent l’ordre de forage, y compris les obstacles entre la cible et le laser. Relâche pour creuser. Un nouveau tracé remplace le précédent. **Miner** rend la main au pilote et réactive le forage automatique.
 
