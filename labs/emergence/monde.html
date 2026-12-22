@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>20.1</small></div>
+  <div id="brand">ÉMERGENCE <small>20.2</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -70,6 +70,19 @@
    <div id="discover"></div><div id="treaties"></div>
   </div>
   <div id="gridTab" hidden>
+   <section id="manifest">
+    <strong id="haulTitle"></strong>
+    <div id="haulTrip">
+     <select id="haulPick" aria-label="Convoi de pièces"></select>
+     <div id="haulStops"></div>
+     <progress id="haulBar" aria-label="Progression du tronçon"></progress>
+     <div id="haulEta"></div>
+    </div>
+    <div id="relayPolicy" hidden>
+     <div id="relayTotals"></div><button id="relaySwitch"></button>
+     <small>Un convoi à la fois. Jusqu’à 1 crédit par pièce livrée. Une fermeture laisse finir les trajets engagés.</small>
+    </div>
+   </section>
    <div id="mobility"><select id="railSelect" aria-label="Ligne ferroviaire"></select><button id="ride">Suivre un train</button><button id="wharf">Voir le port</button><button id="street">Au niveau de la rue</button></div>
    <div id="regions"></div><div id="grids"></div><div id="materials"></div>
    <fieldset id="strategy"><legend>Priorité locale</legend><button>Auto</button><button>Eau</button><button>Réserve</button><button>Solaire</button><button>Restaurer</button></fieldset>

@@ -4,12 +4,19 @@ import {delta} from './freight.js'
 const {min,max,floor,ceil,hypot}=Math
 const makeStore=()=>({parts:0,produced:0,used:0,sent:0,received:0,misses:0,workshop:false,hubs:0,arrivals:0,departures:0,crises:0})
 export function validSupply(g){
+ if(g.cities.some(({storehouse:s})=>s&&(
+  s.closed!==undefined&&typeof s.closed!=='boolean'||
+  [s.handled,s.fees].some(n=>n!==undefined&&(!Number.isSafeInteger(n)||n<0)))))return false
  if(g.haul==null)return true
  const keys=new Set(g.cities.map(c=>c.k))
  const clean=n=>Number.isSafeInteger(n)&&n>=0
  return Array.isArray(g.haul)&&g.haul.length<=120&&g.haul.every(load=>load&&keys.has(load.from)&&keys.has(load.to)&&
   load.from!==load.to&&clean(load.n)&&load.n>=1&&load.n<=6&&clean(load.duration)&&load.duration>0&&load.duration<=6&&
-  clean(load.elapsed)&&load.elapsed<load.duration)&&g.cities.every(c=>!c.storehouse||Object.entries(makeStore()).every(([k,v])=>
+  clean(load.elapsed)&&load.elapsed<load.duration&&
+  (load.destination===undefined?load.nextDuration===undefined&&
+    (load.origin===undefined||keys.has(load.origin)&&load.origin!==load.from&&load.origin!==load.to):
+    load.origin===undefined&&keys.has(load.destination)&&load.destination!==load.to&&load.destination!==load.from&&
+    clean(load.nextDuration)&&load.nextDuration>=1&&load.nextDuration<=6))&&g.cities.every(c=>!c.storehouse||Object.entries(makeStore()).every(([k,v])=>
    typeof v==='boolean'?typeof c.storehouse[k]==='boolean':clean(c.storehouse[k])))
 }
 function process(c,w){
@@ -42,15 +49,75 @@ function process(c,w){
  s.crisis=s.misses>=3&&!s.parts
  if(s.crisis&&c.firm)c.firm.fund=max(0,c.firm.fund-4)
 }
-function dispatch(a,b,l,g){
- const x=a.storehouse,y=b.storehouse
- const n=min(l.level===3?6:l.level+1,x.parts-3,6-y.parts)
- if(n<=0)return
+const capacity=l=>l.level===3?6:l.level+1
+function travel(a,b,l){
  const distance=hypot(delta(a.k%96,b.k%96),floor(a.k/96)-floor(b.k/96))
  const delay=max(a.urban?.delay||0,b.urban?.delay||0)
- const duration=min(6,max(1,ceil(distance/[2,3,5,9][l.level]))+floor(delay/2))
+ return min(6,max(1,ceil(distance/[2,3,5,9][l.level]))+floor(delay/2))
+}
+function dispatch(a,b,l,g,via,last){
+ const x=a.storehouse,y=b.storehouse
+ const n=min(capacity(l),last?capacity(last):6,x.parts-3,6-y.parts)
+ if(n<=0)return
+ const load={from:a.k,to:(via||b).k,n,duration:travel(a,via||b,l),elapsed:0}
+ if(via){
+  load.destination=b.k
+  load.nextDuration=travel(via,b,last)
+ }
  x.parts-=n;x.sent+=n
- g.haul.push({from:a.k,to:b.k,n,duration,elapsed:0})
+ g.haul.push(load)
+}
+// Keep from/to on the active leg for the map, rail camera and traffic.
+// Reserve the final destination and intermediary until handover is complete.
+function relay(g,network,planned){
+ const busy=new Set(g.haul.filter(l=>l.destination!=null||l.origin!=null).map(l=>l.origin!=null?l.from:l.to))
+ const demand=g.cities.filter(c=>c.pop&&c.storehouse.parts<=2&&!planned.has(c.k))
+ demand.sort((a,b)=>b.storehouse.misses-a.storehouse.misses||a.k-b.k)
+ for(const buyer of demand){
+  let best
+  for(const [via,last] of network.get(buyer)||[]){
+   if(busy.has(via.k)||via.storehouse.closed||via.storehouse.crisis)continue
+   for(const [seller,first] of network.get(via)){
+    if(seller===buyer||seller.storehouse.parts<=3||affinity(g,seller,buyer)<=-12)continue
+    const time=travel(seller,via,first)+travel(via,buyer,last)
+    const n=min(capacity(first),capacity(last),seller.storehouse.parts-3,6-buyer.storehouse.parts)
+    if(!best||time<best.time||time===best.time&&n>best.n)best={seller,via,first,last,time,n}
+   }
+  }
+  if(best){
+   dispatch(best.seller,buyer,best.first,g,best.via,best.last)
+   busy.add(best.via.k)
+  }
+ }
+}
+function deliver(load,map){
+ if(++load.elapsed<load.duration)return true
+ if(load.destination!=null){
+  load.origin=load.from;load.from=load.to;load.to=load.destination
+  load.duration=load.nextDuration;load.elapsed=0
+  delete load.destination;delete load.nextDuration
+  return true
+ }
+ const buyer=map.get(load.to),seller=map.get(load.origin??load.from)
+ const via=load.origin!=null?map.get(load.from):null
+ const s=buyer.storehouse
+ s.parts+=load.n;s.received+=load.n
+ if(via)via.storehouse.handled=(via.storehouse.handled||0)+load.n
+ if(buyer.firm&&seller.firm){
+  const amount=min(buyer.firm.fund,load.n*6)
+  const fee=via?.firm?min(floor(amount/6),max(0,20000-via.firm.fund)):0
+  const payment=min(amount-fee,max(0,20000-seller.firm.fund))
+  buyer.firm.fund-=payment+fee;seller.firm.fund+=payment
+  if(fee){
+   via.firm.fund+=fee
+   via.storehouse.fees=(via.storehouse.fees||0)+fee
+  }
+ }
+ return false
+}
+export function consignment(l){
+ const via=l.destination!=null?l.to:l.origin!=null?l.from:null
+ return {seller:l.origin??l.from,buyer:l.destination??l.to,via,eta:l.duration-l.elapsed+(l.nextDuration||0)}
 }
 function relocate(w,c,dest){
  const s=c.storehouse
@@ -69,23 +136,15 @@ export function supplySeason(w){
  }
  // Delivered stock belongs to the destination even if a settlement falls
  // vacant. Its successor can recover the warehouse upon recolonisation.
- g.haul=g.haul.filter(load=>{
-  if(++load.elapsed<load.duration)return true
-  const to=map.get(load.to),from=map.get(load.from)
-  const s=to.storehouse
-  s.parts+=load.n;s.received+=load.n
-  if(to.firm&&from.firm){
-   const amount=min(to.firm.fund,load.n*6)
-   to.firm.fund-=amount;from.firm.fund=min(20000,from.firm.fund+amount)
-  }
-  return false
- })
+ g.haul=g.haul.filter(load=>deliver(load,map))
  for(const c of g.cities)process(c,w)
- const planned=new Set(g.haul.map(l=>l.to)),moved=new Set()
+ const planned=new Set(g.haul.map(l=>l.destination??l.to)),moved=new Set()
+ const network=new Map(g.cities.map(c=>[c,[]]))
  for(const l of Object.values(g.roads)){
   if(!l.level||l.kind==='mer')continue
   const a=map.get(l.a),b=map.get(l.b)
   if(!a?.pop||!b?.pop||affinity(g,a,b)<=-12)continue
+  network.get(a).push([b,l]);network.get(b).push([a,l])
   const [donor,buyer]=a.storehouse.parts>b.storehouse.parts?[a,b]:[b,a]
   if(!planned.has(buyer.k)&&buyer.storehouse.parts<=2&&donor.storehouse.parts>3){
    dispatch(donor,buyer,l,g);planned.add(buyer.k)
@@ -102,4 +161,5 @@ export function supplySeason(w){
    donor.firm.fund-=160;donor.storehouse.hubs++;l.level=3
   }
  }
+ relay(g,network,planned)
 }

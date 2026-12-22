@@ -70,3 +70,57 @@ test('Piétons · mouvement sur la voie, effectif borné',()=>{
  assert.ok(poses.every(p=>p.every(Number.isFinite)))
  assert.ok(poses[0][0]<start[0])
 })
+
+function chain(){
+ const {w,g,a,b,road}=setup()
+ const hub=structuredClone(b)
+ hub.k=107
+ g.cities.push(hub)
+ road.b=107
+ g.roads.last={a:107,b:113,kind:'terre',level:3,flow:1}
+ a.storehouse.parts=9;hub.storehouse.parts=3
+ w.turn=2
+ return {w,g,a,b,hub}
+}
+test('Un seul transbordement, frais à destination et fermeture en route',()=>{
+ const {w,g,a,b,hub}=chain()
+ supplySeason(w)
+ assert.equal(a.storehouse.parts,6)
+ assert.equal(g.haul.length,1)
+ assert.deepEqual(g.haul[0],{from:101,to:107,n:3,elapsed:0,duration:2,destination:113,nextDuration:1})
+ assert.ok(validSupply(g))
+ hub.storehouse.closed=true
+ w.turn=3;supplySeason(w)
+ w.turn=4;supplySeason(w)
+ assert.equal(hub.storehouse.parts,3)
+ assert.equal(hub.firm.fund,100)
+ assert.equal(b.storehouse.received,0)
+ assert.deepEqual(g.haul[0],{from:107,to:113,n:3,elapsed:0,duration:1,origin:101})
+ assert.ok(validSupply(g))
+ const saved=JSON.parse(JSON.stringify(w))
+ for(const world of [w,saved]){world.turn++;supplySeason(world)}
+ assert.deepEqual(saved,w)
+ assert.equal(b.storehouse.received,3)
+ assert.equal(b.firm.fund,82)
+ assert.equal(a.firm.fund,127)
+ assert.equal(hub.firm.fund,115)
+ assert.equal(hub.storehouse.fees,3)
+ assert.equal(hub.storehouse.handled,3)
+})
+test('Pas de relais fermé, maritime ou sous embargo',()=>{
+ for(const cause of ['closed','sea','embargo']){
+  const {w,g,b,hub}=chain()
+  if(cause==='closed')hub.storehouse.closed=true
+  if(cause==='sea')g.roads.last.kind='mer'
+  if(cause==='embargo'){b.nation=1;g.relations=Array(100).fill(-20)}
+  supplySeason(w)
+  assert.equal(g.haul.length,0,cause)
+ }
+})
+test('Un convoi ne peut pas boucler ou sauter une étape en rechargeant',()=>{
+ const {w,g}=chain()
+ supplySeason(w)
+ for(const mod of [{destination:101},{destination:666},{origin:107},{nextDuration:0},{nextDuration:7}]){
+  assert.ok(!validSupply({...g,haul:[{...g.haul[0],...mod}]}))
+ }
+})

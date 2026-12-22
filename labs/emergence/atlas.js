@@ -1,3 +1,5 @@
+import {manifest} from './manifest.js'
+import {consignment} from './supply.js'
 import {planning} from './planning.js'
 import {commercialMap,commerce,embassies} from './embassies.js'
 import {traditions} from './promenades.js'
@@ -338,10 +340,9 @@ export function atlas(w,g,h,temp,save,step){
     'Cumul · '+stock.sent+' expédiées · '+stock.received+' reçues',
     stock.crises?'Crises '+stock.crises+' · Départs '+stock.departures+' · Arrivées '+stock.arrivals:'',
     stock.hubs?stock.hubs+' terminaux ferroviaires financés':'',
-    ...(g.haul||[]).filter(l=>l.to===c.k||l.from===c.k).slice(0,3).map(l=>{
-     const target=l.to===c.k?l.from:l.to
-     const city=g.cities.find(q=>q.k===target)
-     return l.n+' pièces '+(l.to===c.k?'depuis ':'vers ')+city?.name+' · arrivée G'+(w.turn+l.duration-l.elapsed)
+    ...(g.haul||[]).map(consignment).filter(l=>[l.seller,l.via,l.buyer].includes(c.k)).slice(0,3).map(l=>{
+     const names=[l.seller,l.via,l.buyer].filter(k=>k!=null).map(k=>g.cities.find(q=>q.k===k).name)
+     return names.join(' → ')+' · arrivée G'+(w.turn+l.eta)
     })
    ].filter(Boolean).join('\n'):''
   }
@@ -391,10 +392,12 @@ export function atlas(w,g,h,temp,save,step){
    }
   }
  }
+ const drawManifest=manifest($,w,focus,save,panel)
  function panel(){
   planner.draw()
   const c=g.cities.find(q=>q.k===chosen)
   tours(c)
+  drawManifest(c)
   regionReport(c)
   city.value=String(chosen)
   if(city.selectedIndex<0)city.value=''

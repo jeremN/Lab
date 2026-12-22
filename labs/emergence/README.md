@@ -1,3 +1,13 @@
+# Émergence 20.2 · Relais de fret
+
+Dans **Détails → Réseaux**, sélectionne un convoi de pièces. Le trajet indique le tronçon en cours, le véhicule et la saison prévue d’arrivée chez le destinataire. Touche une étape pour recentrer le globe sur la cité. Le bouton de relais concerne la ville sélectionnée. La fermeture empêche les nouveaux transbordements sans bloquer les livraisons en cours ou les ventes directes.
+
+Les ateliers servent d’abord leurs voisins. Une cité avec deux pièces ou moins peut ensuite recevoir une livraison via une autre ville. Les pénuries les plus anciennes passent en premier. Les embargos, les crises des relais, les capacités et les retards de chaque tronçon sont pris en compte. Le relais accepte un seul convoi indirect à la fois. Il est ouvert par défaut, y compris dans les sauvegardes antérieures.
+
+Le destinataire paie à réception, dans la limite de ses fonds et de la capacité des caisses. Sur six crédits par pièce, un au maximum revient au relais. Les pièces ne rejoignent le stock que chez le destinataire final. Le trajet est fixé au départ sur deux liaisons terrestres au maximum. Le fret maritime et aérien conserve son fonctionnement antérieur.
+
+[Relais sur ordinateur](relais202.webp) · [Convoi sur mobile](fret202.webp)
+
 # Émergence 20.1 · Balcons solaires
 
 Dans **Cinéma → Atelier**, sélectionne **Balcons solaires** en fin de liste. Les trois premières résidences entourent une cour en croissant. Les trois suivantes opposent deux ailes reliées par une galerie. Les panneaux photovoltaïques sont décoratifs.

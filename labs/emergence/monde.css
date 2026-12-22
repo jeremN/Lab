@@ -284,3 +284,20 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
  #planet:not(.filming):has(#info[aria-expanded=true]) #sky{bottom:42%;top:5%}
  #planet:has(#info[aria-expanded=true]) #summary{display:none}
 }
+
+#manifest{background:#102738;border:1px solid #335569;padding:10px;border-radius:12px;margin-bottom:9px;font-size:12px;line-height:1.55}
+#haulTitle,#haulEta{color:var(--aqua)}
+#haulPick,#haulBar{display:block;width:100%;margin:6px 0;accent-color:var(--aqua)}
+#haulBar{height:6px}
+#haulStops{display:flex;align-items:stretch;gap:4px}
+#planet #haulStops button{flex:1;min-width:0;min-height:42px;padding:4px;font-size:12px;overflow-wrap:anywhere}
+#planet #haulStops button.activeLeg{border-color:var(--aqua);color:var(--aqua)}
+#relayPolicy{border-top:1px solid #ffffff24;padding-top:7px;margin-top:8px}
+#planet #relaySwitch{width:100%;min-height:42px;margin:5px 0}
+#relayPolicy small{font-size:11px;letter-spacing:normal;color:#bccfde;display:block}
+@media(max-width:850px){
+ #planet #inspector[data-page="3"] :is(#conditions,#production){display:none}
+ #manifest{padding:7px;line-height:1.35;scroll-margin-top:88px}
+ #planet #haulPick{min-height:38px}
+ #haulTitle{scroll-margin-top:88px}
+}
