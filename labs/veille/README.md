@@ -1,4 +1,12 @@
-# Veille 4.3 · Les guildes
+# Veille 4.4 · La cathédrale solaire
+
+[Les cinq tours sans sauvegarde](campaign.html#soleil) · [Campagne](campaign.html) · [Portrait](cathedrale.webp) · [Bureau](soleil.webp)
+
+La visite commence face à la cathédrale. Utilise les flèches pour comparer les cinq mécanismes. Reviens à la cathédrale, touche son nom puis **Aurore** et **Retour à la cité**. Compare les brèches prévues en vue générale et passe la nuit pour dépenser les deux charges.
+
+En campagne, touche la tour puis **Observer la tour** pour voir son mécanisme de près. Chaque amélioration remplace le niveau précédent. La cathédrale conserve le balayage et la direction du phare. Le [guide des Fournaises](FOURNAISES.md) détaille les coûts et les capacités.
+
+## Veille 4.3 · Les guildes
 
 [Visite sans sauvegarde](campaign.html#quartiers) · [Vue mobile](guildes-mobile.webp) · [Vue bureau](guildes.webp)
 

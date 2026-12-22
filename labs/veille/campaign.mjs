@@ -1,6 +1,6 @@
 import {night,nights} from './nights.mjs'
 import {trace,street} from './optics.mjs'
-import {solidarity,ranks,shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
+import {sunrise,solidarity,ranks,shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
@@ -10,8 +10,9 @@ try{
 }catch{}
 const drill=location.hash==='#ombres'
 const tour=location.hash==='#quartiers'
-let inspecting=tour
-const demo=tour||location.hash==='#optique'||drill
+const gallery=location.hash==="#soleil"
+let inspecting=gallery?"tower":tour
+const demo=gallery||tour||location.hash==='#optique'||drill
 if(demo){
  s=fresh(71);s.day=10;s.tower=2;s.oil=25;s.wood=16
  for(const [i,id] of [[0,'spot'],[1,'mirror'],[3,'spot'],[4,'mirror']]){
@@ -31,6 +32,11 @@ if(tour){
  construct(s,0,'mill',-2,-9)
  construct(s,0,'home',2,-9)
  s.news='Exercice sans sauvegarde · utilise les flèches pour comparer les quartiers.'
+}
+if(gallery){
+ s=fresh(71);s.day=25;s.oil=32;s.wood=38
+ s.tower=5;s.sun=2;s.heat=1
+ s.news='Visite sans sauvegarde · compare les cinq tours avec les flèches.'
 }
 restoreTower(s)
 if(!Number.isInteger(s.beam)||!risks(s).includes(s.beam))delete s.beam
@@ -58,17 +64,22 @@ function strength(fronts){
 function controls(fronts){
  const {heat,oil}=budget(s),req=upgrades[s.tower],locked=!!s.lock
  const mode=s.tower===2?s.split:s.sweep
- const focusable=s.tower>1&&!(s.tower===4&&mode)
+ const focusable=s.tower>1&&!(s.tower>=4&&mode)
  $('furnace').disabled=!!place
- $('level').textContent=stages[s.tower]+' '+['','I','II','III','IV'][s.tower]
+ $('level').textContent=stages[s.tower]+' '+['','I','II','III','IV','V'][s.tower]
  $('furnace').style.setProperty('--heat',['#ff431e','#ff922f','#ffca58','#fff6cf'][heat])
  $('stage').textContent=$('level').textContent
  $('ability').textContent=['','La vapeur chauffe les six rues. Les lampes éclairent les rues reliées. Prépare du bois pour la chaufferie.',
   'Les chaudières ajoutent 2 de portée dans deux rues opposées ou 4 dans une seule.',
   locked?'Couronne immobilisée pour cette nuit. Les réflecteurs se réarment.':'Vise une rue pour deux nuits. Elle gagne 5 de portée et ses voisines 2.',
-  'Le balayage ajoute 3 partout. Le faisceau fixe ajoute 8 dans une rue et 3 chez ses voisines.'][s.tower]
+  'Le balayage ajoute 3 partout. Le faisceau fixe ajoute 8 dans une rue et 3 chez ses voisines.',
+  'La cathédrale garde les réglages du phare. Fournaise ou Incandescence donne une charge par nuit hors éclipse. Deux charges protègent toutes les rues et ajoutent un degré de chaleur pendant une nuit.'][s.tower]
+ $('solar').hidden=s.tower!==5
+ $('solar').textContent=s.dawn?'Annuler l’aurore':('Aurore · '+(s.sun||0)+'/2 charges')
+ $('solar').disabled=s.sun!==2||!!ending(s)
+ $('solar').setAttribute('aria-pressed',String(!!s.dawn))
  $('heat').selectedIndex=s.heat
- $('routing').hidden=s.tower!==2&&s.tower!==4
+ $('routing').hidden=s.tower!==2&&s.tower<4
  $('spread').replaceChildren(new Option(s.tower===2?'Deux rues opposées':'Balayage circulaire'),new Option('Concentrer sur une rue'))
  $('spread').selectedIndex=mode?0:1
  $('steering').hidden=!focusable
@@ -81,8 +92,10 @@ function controls(fronts){
   (vulnerable.length?'Brèches prévues à '+vulnerable.join(', ')+'.':'Toutes les attaques sont couvertes.')+
   (focusable?' Portée vers '+names[s.aim]+' · '+fronts[s.aim].reach+'.':'')
  $('upgrade').disabled=!req||!!ending(s)||s.day<req[0]||s.wood<req[1]
- $('upgrade').textContent=req?stages[s.tower+1]+' · '+req[1]+' bois · dès la nuit '+req[0]:'Phare achevé'
+ $('upgrade').textContent=req?stages[s.tower+1]+' · '+req[1]+' bois · dès la nuit '+req[0]:'Cathédrale achevée'
 }
+$('solar').onclick=()=>{if(sunrise(s))render()}
+$('observe').onclick=()=>{inspecting='tower';$('works').close();render()}
 $('furnace').onclick=()=>$('works').showModal()
 $('heat').onchange=e=>{s.heat=e.target.selectedIndex;render()}
 $('aim').onchange=e=>{if(direct(s,e.target.selectedIndex))render()}
@@ -113,8 +126,16 @@ function panel(fronts,live){
 }
 $('visit').onclick=()=>{inspecting=true;$('optics').close();render()}
 $('wide').onclick=()=>{inspecting=false;render()}
-$('prev').onclick=()=>{focus=(focus+5)%6;render()}
-$('after').onclick=()=>{focus=(focus+1)%6;render()}
+function browse(dir){
+ if(inspecting==='tower'){
+  if(!gallery)return
+  s.tower=(s.tower-1+dir+5)%5+1;s.lock=0;s.dawn=false
+ }else focus=(focus+dir+6)%6
+ render()
+}
+$('prev').onclick=()=>browse(-1)
+$('after').onclick=()=>browse(1)
+const detail=()=>inspecting==='tower'?-1:inspecting?focus:null
 $('network').onclick=()=>$('optics').showModal()
 $('direction').onchange=e=>{s.wards[focus].direction=Number(e.target.value);render()}
 function render(){
@@ -138,6 +159,10 @@ function render(){
  $('forecast').textContent=end||'Prévoir › '+nights[night(s)][0]+' '+strength(fronts)+' · '+(breaches?breaches+' brèche'+(breaches>1?'s':''):warning)
  $('name').textContent=names[focus]
  $('inspect').hidden=!inspecting||!!place
+ for(const id of ['prev','after']){
+  $(id).hidden=inspecting==='tower'&&!gallery
+  $(id).setAttribute('aria-label',(inspecting==='tower'?'Modèle':'Quartier')+(id==='prev'?' précédent':' suivant'))
+ }
  $('stats').textContent=(inspecting?ranks[solidarity(w)]+' · ':'')+w.n+'/'+cap(w)+' · '+(fronts[focus].cold?'Froid':'Chaud')+' · '+fronts[focus].reach+'/'+fronts[focus].power
  $('notice').textContent=place?'Place '+buildings[place][0]+' sur un cercle turquoise ou une zone libre entre les anneaux.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
  $('job').selectedIndex=w.job;$('law').selectedIndex=s.law
@@ -152,7 +177,7 @@ function render(){
  $('scout').textContent=s.scouts?'Étapes restantes · '+s.scouts:'Explorer les ruines · 3 huiles'
  for(const [b,c] of recipes)b.disabled=s.wood<c
  if(!demo)try{localStorage.setItem(key,JSON.stringify(s))}catch{$('notice').textContent+=' Sauvegarde indisponible.'}
- city.update(s,buttons,place,inspecting?focus:null)
+ city.update(s,buttons,place,detail())
 }
 canvas.onclick=e=>{
  if(inspecting&&!place)return
@@ -212,7 +237,7 @@ $('build').onclick=()=>{if(place){place=null;render()}else $('tools').showModal(
 $('menu').onclick=()=>{
  const panel=$('council')
  panel.querySelector('#quality')?.closest('label').remove()
- city.settings(panel,()=>city.update(s,buttons,place,inspecting?focus:null))
+ city.settings(panel,()=>city.update(s,buttons,place,detail()))
  panel.showModal()
 }
 $('resume').onclick=()=>$('council').close()

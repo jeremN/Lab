@@ -126,7 +126,8 @@ export function view(canvas){
   function building(name,x,z,w,h,d,a,on){
    // Instanced batches have one bounding box for the whole city. Skip distant
    // buildings in close-up, retaining a margin for roofs and shadows.
-   if(close!==null){
+   if(close===-1&&city.clientWidth<city.clientHeight&&Math.hypot(x,z)>12)return
+   if(close!==null&&close!==-1){
     const aspect=city.clientWidth/city.clientHeight
     const extent=Math.max(6.6,6*aspect)
     const angle=close*tau/6
@@ -149,7 +150,7 @@ export function view(canvas){
   }
   const fronts=wave(s)
   heat=supplies(s).heat
-  beamIndex=s.tower===3||s.tower===4&&!s.sweep?s.aim:null
+  beamIndex=s.tower===3||s.tower>=4&&!s.sweep?s.aim:null
   labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
   placing=!!place
@@ -378,6 +379,14 @@ export function view(canvas){
     const [x,z]=xy(7+rand()*7,a+(rand()-.5)*.74)
     if(litHere)sprite(fire,x,1.8,z,4.7,4.7)
    }
+   if(s.tower===5&&s.dawn){
+    for(let j=0;j<20;j++){
+     const b=a+(j-9.5)*tau/120
+     const [x,z]=xy(15.95,b)
+     add(box,x,.68,z,.82,.16,.13,0x95fbff,-b,true)
+     if(j%5===0)sprite(arc,x,1,z,4,3)
+    }
+   }
    if(s.beam===i){
     for(const r of [9,13.5,15.7]){
      for(let j=-12;j<=12;j++){
@@ -402,16 +411,16 @@ export function view(canvas){
     drift.push([sprite(fog,x,1+rand()*4,z,10,7),x])
    }
   })
-  const {h,hot}=tower.update(s,fronts,heat,place)
-  sun.color.set(hot);sun.position.y=h+.5
+  const {h,hot}=tower.update(s,fronts,heat,place||close===-1)
+  sun.color.set(s.dawn?0x9feaff:hot);sun.position.y=h+.5
   sun.distance=10+heat*3
-  const glowSize=close===null?7+heat*2:5
+  const glowSize=close===-1?2:close===null?7+heat*2:5
   const halo=sprite(fire,0,h+1,0,glowSize,glowSize)
   halo.scale.x*=1.22
   sprite(ember,0,h+.25,0,3+heat,3+heat)
-  fan.visible=s.tower>=3
+  fan.visible=s.tower>=3&&close!==-1
   sweep.visible=fan.visible
-  raysMesh.attributes.position.setY(0,s.tower===4?h+1:h-.5)
+  raysMesh.attributes.position.setY(0,s.tower>=4?h+1:h-.5)
   raysMesh.attributes.position.needsUpdate=true
   for(const {shape,glow,blocks} of groups.values()){
    const mesh=new T.InstancedMesh(shape,shape.userData.architecture?painted:glow?flat:lit,blocks.length)
@@ -424,10 +433,16 @@ export function view(canvas){
  function resize(){
   width=city.clientWidth;height=city.clientHeight
   const zoom=close!==null
+  const central=close===-1
   const az=close*tau/6
   camera.position.set(zoom?11.6*Math.sin(az):0,44,32-(zoom?11.6*Math.cos(az):0))
+  if(central){
+   const y=2.2+latest.args[0].tower*.86
+   camera.position.set(13,25+y,45)
+   camera.lookAt(0,y,0)
+  }else camera.lookAt(camera.position.x,0,camera.position.z-32)
   camera.updateMatrixWorld()
-  const w=zoom?Math.max(6.6,6*width/height):placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
+  const w=central?Math.max(5.3,(5.5+latest.args[0].tower*.78)*width/height):zoom?Math.max(6.6,6*width/height):placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
   Object.assign(camera,{left:-w,right:w,top:h,bottom:-h});camera.updateProjectionMatrix()
   scale=budget.ratio(width,height)
   renderer.setSize(width*scale,height*scale,false)

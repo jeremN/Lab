@@ -1,6 +1,8 @@
+import {mechanism} from './mechanism.mjs'
 // The map is orthographic. A translucent veil above the rooftops projects
 // each approaching front onto the same ground coordinates as the streets.
 export function furnace(T,scene,add,box,drum,spire,calm){
+ const moving=mechanism(T,scene)
  const tau=2*Math.PI
  const sectors=Array.from({length:6},()=>new T.Vector3())
  const clock={value:0}
@@ -88,9 +90,10 @@ export function furnace(T,scene,add,box,drum,spire,calm){
  crown.add(teeth)
  let current,previous,start=-Infinity,heat=1
  function update(s,fronts,power,place){
+  moving.update(s)
   current=fronts;heat=power;start=-Infinity
   dusk.visible=!place
-  const tier=s.tower,h=[0,3.8,5.6,7.2,8.75][tier]
+  const tier=s.tower,h=[0,3.8,5.6,7.2,8.75,10.5][tier]
   const hot=[0xff3710,0xff8325,0xffbd3b,0xffefb4][heat]
   const band=(y,r,d,col,lit=false)=>add(drum,0,y,0,r,d,r,col,0,lit)
   band(.42,3,.75,iron)
@@ -107,6 +110,18 @@ export function furnace(T,scene,add,box,drum,spire,calm){
    for(let j=0;j<12;j++){
     const a=tau*j/12
     add(drum,r*Math.sin(a),y+.86,r*Math.cos(a),.1,1.68,.1,brass)
+   }
+  }
+  // Copper skirt, service steps and riveted access hatches.
+  for(let i=0;i<12;i++){
+   const a=tau*(i+.5)/12
+   const radial=(r,y,w,d,h,c,glow=false)=>add(box,r*Math.sin(a),y,r*Math.cos(a),w,h,d,c,a,glow)
+   radial(2.83,.77,.24,.53,1.41,iron)
+   radial(2.89,1.49,.33,.57,.13,brass)
+   radial(3.12,.87,.09,.04,.62,brass)
+   if(i%2===0){
+    radial(2.25,2.47,.76,.19,1.19,iron)
+    for(const dy of [-.28,0,.28])radial(2.36,2.47+dy,.56,.05,.125,hot,true)
    }
   }
   if(tier>=2)for(const x of [-2.34,2.34]){
@@ -132,12 +147,40 @@ export function furnace(T,scene,add,box,drum,spire,calm){
    add(spire,0,h+3.26,0,2,1.52,2,copper)
    band(h+4,.08,1.54,brass)
   }
+  if(tier===5){
+   for(let j=0;j<6;j++){
+    const b=tau*(j+.5)/6
+    for(const n of [-1,0,1]){
+     const a=b+n*.091
+     add(drum,2.06*Math.sin(a),3.48,2.06*Math.cos(a),.067,2.3-Math.abs(n)*.42,.067,hot,0,true)
+    }
+    const a=tau*j/6,x=2.38*Math.sin(a),z=2.38*Math.cos(a)
+    const peak=j%2?7.2:8.5
+    add(drum,x,peak/2,z,.49,peak,.49,iron)
+    for(const y of [2.4,peak-2.6,peak])add(drum,x,y,z,.58,.21,.58,brass)
+    add(spire,x,peak+1.38,z,.71,2.76,.71,copper)
+    add(drum,x,peak+2.86,z,.052,1.5,.052,brass)
+    for(const side of [-1,1]){
+     const angle=a+side*.36
+     add(drum,x+.47*Math.sin(angle),peak-1.42,z+.47*Math.cos(angle),.098,1.93,.098,hot,0,true)
+    }
+    for(let n=0;n<3;n++){
+     const y=3.45+n*1.72
+     add(box,1.97*Math.sin(a),y,1.97*Math.cos(a),.28,.19,1.2,brass,a)
+    }
+   }
+   for(let j=0;j<12;j++){
+    const a=tau*j/12
+    add(drum,1.36*Math.sin(a),9.35,1.36*Math.cos(a),.115,1.88,.115,s.dawn?0x92fbff:hot,0,true)
+   }
+  }
   return {h,hot}
  }
  function tick(t,detail=1){
   dusk.material.uniforms.layers.value=[1,2,4,6][detail]||2
   if(!current)return
   clock.value=calm.matches?0:t
+  moving.tick(clock.value)
   crown.rotation.y=calm.matches?0:t*.18
   const phase=calm.matches?1:Math.min(1,(t-start)/2.4)
   const fronts=phase<1?previous:current

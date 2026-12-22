@@ -121,7 +121,7 @@ test('Distribution, verrouillage pendant deux nuits et modes du phare',()=>{
  assert.equal(wave(s)[0].reach,11)
 })
 
-test('Les quatre niveaux sont accessibles sur une campagne sans modifier les ressources',()=>{
+test('Les cinq niveaux sont accessibles sur une campagne sans modifier les ressources',()=>{
  const s=fresh(42)
  for(let i=0;i<30;i++){
   s.wards.forEach((w,j)=>w.job=j<4?1:2)
@@ -129,6 +129,45 @@ test('Les quatre niveaux sont accessibles sur une campagne sans modifier les res
   s.heat=s.day%5===0?3:1
   assert.ok(advance(s),'nuit '+s.day)
  }
- assert.equal(s.tower,4)
+ assert.equal(s.tower,5)
  assert.equal(ending(s),'L’aube est revenue')
+})
+
+import {sunrise} from '../labs/veille/vigil.mjs'
+test('Cathédrale · conserver les réglages du phare et financer deux charges',()=>{
+ const s=fresh(71)
+ Object.assign(s,{tower:4,day:21,wood:12,oil:40,heat:2,sweep:false,aim:3})
+ assert.equal(upgrade(s),false)
+ s.day=22;s.wood=11
+ assert.equal(upgrade(s),false)
+ s.wood=12
+ assert.ok(upgrade(s))
+ assert.deepEqual([s.tower,s.wood,s.sun,s.sweep,s.aim],[5,0,1,false,3])
+ assert.equal(sunrise(s),false)
+ advance(s)
+ assert.equal(s.sun,2)
+ s.day=25;s.heat=1
+ assert.ok(wave(s).some(f=>f.hit))
+ assert.ok(sunrise(s))
+ assert.ok(wave(s).every(f=>!f.hit&&!f.cold))
+ assert.ok(sunrise(s));assert.equal(s.sun,2)
+ sunrise(s)
+ const loaded=restoreTower(JSON.parse(JSON.stringify(s)))
+ const next=outlook(loaded)
+ assert.ok(advance(s));assert.deepEqual(next,s)
+ assert.equal(s.sun,0);assert.equal(s.dawn,false)
+})
+test('Pas de recharge pendant une éclipse ou si la chaleur réellement financée est insuffisante',()=>{
+ const s=fresh(32)
+ Object.assign(s,{tower:5,day:25,sun:0,heat:3,oil:40})
+ advance(s)
+ assert.equal(s.sun,0)
+ s.wards.forEach(w=>{w.on=false})
+ s.oil=0
+ s.wards[0].on=true;s.wards[0].job=0
+ s.wards[3].on=true;s.wards[3].job=0
+ assert.ok(budget(s).heat<2)
+ assert.ok(advance(s))
+ assert.equal(s.sun,0)
+ assert.equal(restoreTower({...s,sun:7,dawn:true}).dawn,false)
 })

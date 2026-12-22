@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.3 · Les guildes</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.4 · La cathédrale solaire</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#ffe9bb;background:#0a101d;font:15px Georgia,serif}main{height:100dvh;min-height:570px;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding: max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 header,nav,section,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{letter-spacing:5px;font-size:21px}button,a,select{background:#152237;color:#fce5b3;border:1px solid #47556a;border-radius:9px;font:inherit;min-height:42px;padding:8px;cursor:pointer;text-decoration:none}a{display:grid;place-items:center}header a,header button{width:44px;font-size:21px;letter-spacing:0}button:disabled{opacity:.5;cursor:default}
@@ -40,6 +40,9 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 #map #inspect button{position:static;transform:none;min-height:44px;min-width:44px;color:#ffdc94;margin:2px}
 #map #prev,#map #after{font-size:22px}
 #visit{background:#713e27;border-color:#ffc987}
+#solar{border-color:#e3ba68;color:#ffe8a6}
+#solar[aria-pressed=true]{background:#215562;color:#c5ffff}
+#level{overflow-wrap:anywhere}
 </style></head>
 <body><main><header><a href="../../" aria-label="Lab">←</a>VEILLE<button id="menu" aria-label="Conseil">☰</button></header>
 <section><span id="date"></span><span id="stock"></span><span id="souls"></span><span id="fear"></span></section>
@@ -53,12 +56,12 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 <small>Une façade sur l’axe de la rue arrête la lumière. Place les bâtiments sur les côtés. Un projecteur coûte une huile par nuit et apporte 6 de portée. Un miroir renvoie 4 de portée vers la rue suivante.</small>
 <form method="dialog"><button>Retour à la cité</button></form></dialog>
 <dialog id="works"  aria-labelledby="stage"><h2 id="stage"></h2>
-<img src="fournaises.webp" alt="Du brasier au phare en quatre étapes">
+<button id="observe">Observer la tour</button>
 <p id="ability"></p>
 <label>Puissance souhaitée<select id="heat"><option>Braises · +1 huile</option><option>Feu vif · coût normal</option><option>Fournaise · −1 huile</option><option>Incandescence · −2 huiles</option></select></label>
 <label id="routing">Distribution<select id="spread"></select></label>
 <label id="steering">Direction<select id="aim"></select></label>
-<output id="report" aria-live="polite"></output>
+<button hidden id="solar"></button><output id="report" aria-live="polite"></output>
 <small>La bordure dorée indique la portée. Une vague plus forte que la lumière ouvre une brèche, sauf si un bastion, un relais ou les secours la bloquent.</small>
 <button id="upgrade"></button><form method="dialog"><button>Retour à la cité</button></form></dialog>
 <dialog id="outlook"  aria-labelledby="forecastTitle"><h2 id="forecastTitle">À l’aube</h2><p id="omen"></p><small id="tomorrow"></small><p id="balance"></p><button id="wardLight"></button><small id="lightHint"></small><div id="districts"></div><label>Accueil prioritaire <select id="refuge"></select></label><p id="routes"></p><p id="outcome"></p><form method="dialog"><button>Retour</button></form></dialog>

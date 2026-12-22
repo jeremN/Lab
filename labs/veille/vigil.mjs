@@ -42,15 +42,19 @@ export function focusLight(s,i){
  s.beam=i
  return true
 }
-export const stages=['','Brasier','Chaufferie','Couronne','Phare']
+export const stages=['','Brasier','Chaufferie','Couronne','Phare','Cathédrale solaire']
 export const fires=['Braises','Feu vif','Fournaise','Incandescence']
-export const upgrades=[null,[3,4],[8,6],[15,9]]
+export const upgrades=[null,[3,4],[8,6],[15,9],[22,12]]
 export function restoreTower(s){
  // 2.x saves retain the one-night protection and all existing construction.
  if(!Number.isInteger(s.tower)||!stages[s.tower])s.tower=1
  if(!Number.isInteger(s.heat)||!fires[s.heat])s.heat=1
  if(!Number.isInteger(s.aim)||!names[s.aim])s.aim=0
  s.split=s.split!==false;s.sweep=s.sweep!==false
+ if(s.tower===5){
+  if(![0,1,2].includes(s.sun))s.sun=0
+  s.dawn=s.sun===2&&s.dawn===true
+ }
  s.lock=s.tower===3&&s.lock===1?1:0
  return s
 }
@@ -58,7 +62,13 @@ export function upgrade(s){
  const req=upgrades[s.tower]
  if(!req||ending(s)||s.day<req[0]||s.wood<req[1])return false
  s.wood-=req[1];s.tower++;s.lock=0
+ if(s.tower===5){s.sun=1;s.dawn=false}
  s.news=stages[s.tower]+' en service.'
+ return true
+}
+export function sunrise(s){
+ if(s.tower!==5||s.sun!==2||ending(s))return false
+ s.dawn=!s.dawn
  return true
 }
 export function direct(s,i){
@@ -91,6 +101,7 @@ export function budget(s){
 export function wave(s){
  const {live,heat,storm}=budget(s),targets=risks(s)
  const {streets}=trace(s,live)
+ const solar=s.tower===5&&s.sun===2&&s.dawn
  const kind=night(s)
  const basePower=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
  return s.wards.map((w,i)=>{
@@ -98,9 +109,9 @@ export function wave(s){
   let reach=8+heat*3
   if(s.tower===2)reach+=s.split?(distance===0||distance===3?2:0):distance===0?4:0
   if(s.tower===3)reach+=distance===0?5:distance===1?2:0
-  if(s.tower===4)reach+=s.sweep?3:distance===0?8:distance===1?3:0
+  if(s.tower>=4)reach+=s.sweep?3:distance===0?8:distance===1?3:0
   const {limit,shade,light}=streets[i]
-  const warmth=heat+(count(w,'home')?1:0)
+  const warmth=heat+(solar?1:0)+(count(w,'home')?1:0)
   const cold=!!w.n&&warmth<(storm?2:1)
   reach=Math.min(18,(live[i]?Math.min(limit,reach-w.rot):3)+light)
   const danger=targets.includes(i),wall=count(w,'wall')>0&&w.n>=3
@@ -108,7 +119,7 @@ export function wave(s){
   const power=basePower+(watched?2:0)
   const mist=kind===1&&danger&&live[i]&&!light&&!count(w,'lamp')
   if(mist)reach=Math.max(3,reach-(s.tower>=3?1:2))
-  const guard=s.beam===i?'secours':wall?'bastion':reach>=power?'lumière':count(w,'lamp')?'relais':null
+  const guard=solar?'aurore':s.beam===i?'secours':wall?'bastion':reach>=power?'lumière':count(w,'lamp')?'relais':null
   return {kind,watched,mist,danger,reach,power,guard,cold,warmth,shade,light,hit:danger&&!guard}
  })
 }
@@ -138,7 +149,7 @@ export function outlook(s){
  return advance(next)?next:null
 }
 export function advance(s){
- const {live,oil,wood}=budget(s)
+ const {live,oil,wood,heat,storm}=budget(s)
  if(ending(s)||s.oil+oil<0||s.wood+wood<0)return false
  const fronts=wave(s),before=population(s),messages=[]
  let moved=0,unrest=0
@@ -191,6 +202,13 @@ export function advance(s){
  if(cold)messages.push('Froid · +'+2*cold+' peur.')
  const breaches=fronts.filter(f=>f.hit).length
  messages.unshift(nights[kind][0]+' · '+(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.'))
+ if(s.tower===5){
+  if(s.sun===2&&s.dawn){
+   s.sun=0;s.dawn=false;messages.push('Aurore libérée.')
+  }else if(!storm&&heat>=2&&s.sun<2){
+   s.sun++;messages.push('Réserve solaire '+s.sun+'/2.')
+  }
+ }
  if(s.tower===3)s.lock=1-s.lock
  s.day++
  s.news=[moved+' déplacés, '+lost+' disparus.',...messages].join(' ')
