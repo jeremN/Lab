@@ -1,3 +1,4 @@
+import {convoy} from './convoy.js'
 import {stations,nearby,equipped,colony,surveyReef} from './sounder.js'
 import {forecastStorm} from './tempests.js'
 import {evolveCity,proposals,patterns,stages,quarter} from './quarters.js'
@@ -206,9 +207,11 @@ function open(tab,vessel){
   html=council(g,tab,{head,row,card,act,open,finish,lens,fallback})
  }else if(['climate','colonies','found','defence'].includes(tab)){
   html=management(g,tab,{head,act,card,row,open,ok,finish,tick})
+ }else if(tab==='migration'){
+  html=convoy(g,vessel??0,{act,head,open,save,render})
  }else if(['horizon','senate','orders'].includes(tab)){
   html=admiralty(g,{act,card,row,head,finish,open,ok,lens,fallback},tab,vessel)
-  if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>')
+  if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>'+act('Routes des cités',()=>open('migration'),false,'card'))
  }else if(tab==='forecast'){
   html=head('Prévisions')+'<p>Jusqu’à douze relèves à cap constant, sans intervention. La projection s’arrête à la prochaine décision.</p><div id="outlook">Calcul en cours…</div>'
  }else if(tab==='guide'){
@@ -380,7 +383,8 @@ function open(tab,vessel){
   html=head(zones[zone(g)][0])+'<p>'+zones[zone(g)][1]+' · '+(12-g.miles%12)+' milles avant '+zones[sector(g,destination(g)).region][0]+'.</p>'
   html+=act('Carte des courants',()=>open('chart'))+(s.contact?act(signals[s.contact],()=>open('signal')):'')
   html+=act(g.world.anchored?'Lever l’ancre':'Jeter l’ancre',()=>{g.world.anchored=!g.world.anchored;finish('course')},!!g.world.skirmish)
-  html+=act('Archipel',()=>open('colonies'))
+  const visitor=g.society.cities.findIndex(c=>c.id===s.id)
+  html+=act('Routes des cités'+(visitor>=0?' · Rencontre':''),()=>open('migration',Math.max(0,visitor)))+act('Archipel',()=>open('colonies'))
   html+='<div class="route">'
   for(let i=5;i>=0;i--)for(let j=0;j<3;j++){
    const here=i===Math.floor(progress(g)*6)&&g.lane===j

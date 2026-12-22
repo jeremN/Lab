@@ -144,7 +144,7 @@ export function landing(g){
  }
  return null
 }
-function take(g,k,n){
+export function take(g,k,n){
  const list=connected(g).sort((a,b)=>b.stock[k]-a.stock[k])
  for(const p of list){const qty=Math.min(p.stock[k],n);p.stock[k]-=qty;n-=qty}
  return n
@@ -214,7 +214,7 @@ export function course(g){
  return {step,lane,hit}
 }
 function record(g,text){g.logs=[text,...g.logs].slice(0,8)}
-function rescue(g,n){
+export function rescue(g,n){
  const saved=Math.min(n,Math.max(0,homes(g)-g.people))
  g.people+=saved;census(g);init(g);g.rescued+=saved;g.morale=Math.min(100,g.morale+saved)
  return saved

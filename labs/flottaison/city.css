@@ -124,3 +124,11 @@ details{padding:10px 0}summary{cursor:pointer;color:var(--gold)}
 #pilot button{min-height:36px;margin:0 1px}
 #pilot button[hidden]{display:none}
 @media(max-width:440px){#pilot button{font-size:12px;padding:6px}#depth{font-size:12px}}
+#body .convoys{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#body .convoys button{margin:0;font-size:13px}
+.landfall{display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:var(--mint);font-size:13px}
+.landfall strong{color:var(--gold);font:italic bold 21px Georgia}
+.passage{height:auto;aspect-ratio:282/224;width:min(100%,40vh);display:block;margin:10px auto 0;background:#082634;border-radius:14px;stroke:none;stroke-width:0}
+.meeting{border:1px solid #599691;border-radius:14px;padding:10px;font-size:14px;color:var(--mint)}
+#body .meeting button{display:block;width:100%;margin:5px 0 0}
+.meeting small{display:block;margin-top:4px}

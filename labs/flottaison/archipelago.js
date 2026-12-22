@@ -49,11 +49,11 @@ export function weld(g,e){
  if(!e.welded&&(a.flood||b.flood||!connected(g).includes(a)||!pay(g,0,1)))return false
  e.welded=!e.welded;return true
 }
-export function climate(g){
- const id=g.sea.id,basin=Math.floor(id/36),biome=sector(g).region
- const front=(Math.floor(g.turn/9)+basin+1)%4
- const wind=(g.turn*.077+(sector(g).seed%96)*.065)
- const temperature=Math.round([16,11,26,-11,19,13][biome]+[0,-16,7,2][basin]+[-7,1,6,-3][front]+4*Math.sin(g.turn*.57))
+export function climate(g,id=g.sea.id,turn=g.turn){
+ const basin=Math.floor(id/36),biome=sector(g,id).region
+ const front=(Math.floor(turn/9)+basin+1)%4
+ const wind=(turn*.077+(sector(g,id).seed%96)*.065)
+ const temperature=Math.round([16,11,26,-11,19,13][biome]+[0,-16,7,2][basin]+[-7,1,6,-3][front]+4*Math.sin(turn*.57))
  const ice=Math.min(1,Math.max(0,(2-temperature)/19))
  return {temperature,wind,ice,front}
 }

@@ -1,4 +1,18 @@
-# Flottaison 11.4 · Les jardins de verre
+# Flottaison 12.0 · Routes des cités
+
+Ouvre **Cap → Routes des cités**. Sélectionne une cité pour voir son passage prévu vers le bassin voisin. La carte montre les températures actuelles. La ligne dorée suit la route estimée en fonction des températures à l’arrivée, des cyclones et du temps de traversée. Chaque cité progresse d’une case toutes les trois relèves et recalcule son itinéraire à chaque déplacement. Les conditions extrêmes entament ses réserves.
+
+Dans le [bac à sable](index.html#libre), rejoins directement Nacre. En campagne et en survie, utilise la carte des courants pour rejoindre le même secteur. Les rencontres sont suspendues pendant les combats.
+
+- Échange un métal contre trois vivres ou trois bois, selon la cité. Le troc améliore l’affinité et partage le délai de trois relèves de la radio.
+- À partir de trois points d’affinité ou avec un pacte, une cité de 24 habitants ou plus peut céder une tour et douze habitants. Il faut une place libre pour la tour. Chaque cité peut intégrer un seul quartier et poursuit sa route avec ses autres habitants.
+- En cas de météo dangereuse ou de réserves basses, accueille jusqu’à six rescapés par relève dans tes couchettes libres. Douze personnes au moins restent dans la cité de départ.
+
+Les sauvegardes antérieures conservent leurs cités et leurs stocks. Leur cap initial est choisi au premier déplacement.
+
+[Carte mobile](atlas120.webp) · [Rencontre sur bureau](meeting120.webp)
+
+## Flottaison 11.4 · Les jardins de verre
 
 Dans le [bac à sable](index.html#libre), ouvre **Menu → Plongée**. Un bathyscaphe est prêté pendant la plongée. En campagne et en survie, garde un bathyscaphe disponible pour exploiter les sites. Touche le fond pour piloter ou choisis une destination. Avec la réduction des animations, le déplacement est immédiat.
 

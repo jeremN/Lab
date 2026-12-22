@@ -1,3 +1,4 @@
+import {migrate,hazard} from './migration.js'
 import {berths,connected,deliver,free,pay,resident,sector} from './drift.js'
 import {cells} from './archipelago.js'
 
@@ -52,7 +53,8 @@ export function validSociety(g,int){
   Array.isArray(s.shelters)&&s.shelters.length<=81&&s.shelters.every(v=>int(v)&&v>1)&&
   Array.isArray(s.choices)&&s.choices.length<=3&&s.choices.every(v=>within(v,1))&&
   Array.isArray(s.cities)&&s.cities.length===4&&s.cities.every(c=>c&&within(c.id,cells-1)&&within(c.stock,30)&&
-   within(c.people,240)&&within(c.relation,10)&&int(c.due)&&typeof c.ally==='boolean')
+   (c.heading===undefined||[-1,1].includes(c.heading))&&(c.joined===undefined||typeof c.joined==='boolean')&&
+   (c.helped===undefined||within(c.helped,g.turn))&&within(c.people,240)&&within(c.relation,10)&&int(c.due)&&typeof c.ally==='boolean')
 }
 export const decision=g=>g.mode==='campaign'&&g.society.choices.length<3&&g.turn>=[2,7,12][g.society.choices.length]
 export function choose(g,k){
@@ -118,8 +120,8 @@ export function evacuate(g,p){
 export function societyTick(g,notes){
  const s=g.society
  for(const [i,c] of s.cities.entries()){
-  if((g.turn+i)%3===0)c.id=(c.id+(i%2?cells-1:1))%cells
-  const storm=sector(g,c.id).cyclone
+  migrate(g,i,notes)
+  const storm=hazard(g,c.id).severity>=2
   c.stock=clamp(c.stock+(storm?-3:2)-Math.floor(c.people/90),30)
   if(g.turn%4===0)c.people=Math.max(12,clamp(c.people+(c.stock?1:-2),240))
   if(!c.stock&&!c.ally)c.relation=Math.max(0,c.relation-1)
