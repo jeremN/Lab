@@ -15,6 +15,7 @@ with sync_playwright() as pw:
             path=root / r.request.url.split('localhost/')[1].split('?')[0]))
         page.add_init_script("localStorage.setItem('lab-graphics-v1','max')")
         page.goto(f'http://localhost/labs/{game}/index.html')
+        page.wait_for_function('rendered')
         if game == 'filon':
             page.evaluate("g.parts={11:'jet',13:'jet',6:'plate',8:'solar'}")
             page.mouse.move(110, 510)
@@ -29,11 +30,12 @@ with sync_playwright() as pw:
             assert page.evaluate('power()===0')
         else:
             assert page.evaluate("""()=>{
+                paint(game,[],null,fx)
                 const prev=Array.from(factories.values())
                 spawn(game,'air',0,320,220)
                 for(let i=0;i<20;i++)burst(300,220,22)
                 paint(game,[],null,fx)
-                return prev.length===6 && prev.every(v=>Array.from(factories.values()).includes(v))
+                return prev.length===6 && prev.every(Number.isInteger) && prev.every(v=>Array.from(factories.values()).includes(v))
                     && fx.length<=440 && new Set(fx.map(p=>p.kind)).size===3
             }""")
             page.set_viewport_size(dict(width=844, height=390))

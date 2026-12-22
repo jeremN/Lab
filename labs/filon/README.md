@@ -1,3 +1,11 @@
+# Filon 2.7
+
+Le vaisseau, les modules de coque, la plateforme, la foreuse, la raffinerie et les réserves sont modélisés dans Blender. Les trois minerais ont chacun huit variantes de roche. Les jets, les éclats et les lumières restent animés en jeu.
+
+Les vues sont précalculées avec Cycles. Le dessin Canvas prend le relais pendant le chargement ou en cas d’échec. Pour régénérer la [planche](miniatures.webp) depuis la racine avec Blender 4.3, lance `blender -b -t 4 -P tools/miniatures.py -- filon`.
+
+[Mobile en Max](apercu-2.7.webp) · [Bureau en Max](bureau-2.7.webp)
+
 # Filon 2.6
 
 La poussée règle la longueur des jets. Les traînées persistent pendant les virages, les nacelles sont ventilées et chaque module de coque possède son propre habillage. Le forage détache des fragments et révèle de nouvelles arêtes.

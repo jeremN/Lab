@@ -283,6 +283,13 @@ function circle(x,y,r,color,width=0){
  if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke()}else{c.fillStyle=color;c.fill()}
 }
 const sprites=[]
+const atlas=new Image()
+let rendered=false
+atlas.onload=()=>{rendered=atlas.naturalWidth===2048&&atlas.naturalHeight===1024}
+atlas.src='miniatures.webp'
+function miniature(index,x,y,size){
+ c.drawImage(atlas,index%8*256,floor(index/8)*256,256,256,x-size/2,y-size/2,size,size)
+}
 function asteroid(type,n){
  const s=document.createElement('canvas');s.width=s.height=budget.detail>=2?224:112
  const ctx=s.getContext('2d');ctx.scale(s.width/112,s.width/112);ctx.translate(56,56)
@@ -354,6 +361,11 @@ function ship(){
   poly('#ff8038',.29,.48,.41,l,.53,.48);poly('#fff4bb',.33,.48,.41,l*.78,.49,.48)
   line(.33,.51,.41,l*.89,'#ffda79',.062)
   line(.48,.51,.41,l*.89,'#ffe9a8',.062)
+  if(rendered){
+   glow(.74,.52,.33,'#ff8b38a0')
+   c.restore()
+   continue
+  }
   // Wing spars, steering jets and a recessed engine bell.
   poly('#233744',.3,-.25,.84,-.06,.96,.29,.88,.49,.59,.31)
   poly('#91aebe',.34,-.24,.81,-.045,.92,.19,.82,.22)
@@ -392,6 +404,11 @@ function ship(){
   }
   c.restore()
  }
+ if(rendered){
+  miniature(0,0,0,2.19)
+  glow(0,-.94,.5,'#24deff94')
+  for(const s of [-1,1])glow(s*.42,.54,.27,'#ffb527d9')
+ }else{
  poly('#dae6df',0,-.94,.2,-.4,.15,.4,-.15,.4,-.2,-.4)
  poly('#11425a',0,-.68,.125,-.33,0,-.17,-.125,-.33)
  poly('#269bb3',0,-.61,.086,-.36,-.045,-.26,-.1,-.38)
@@ -400,6 +417,7 @@ function ship(){
  line(-.13,.14,.13,.14,'#ed662f',.1)
  for(let j=0;j<3;j++)line(-.09,.24+j*.05,.09,.24+j*.05,'#34485b',.024)
  glow(0,-.78,.6,'#12faffad')
+ }
  if(beam){
   line(0,-.84,0,-1.08,'#a5ffff',.12)
   glow(0,-1.03,.82,'#10eaffaa')
@@ -425,7 +443,8 @@ function draw(dt){
    // Together the blocks form a single dark mass. Exposed seams catch light
    // as the player removes their neighbours, without caching stale edges.
    const size=1.08+.12*hash(x,y,212)
-   c.drawImage(sprites[idx]??=asteroid(r,n),a-size*.5,b-size*.5,size,size)
+   if(rendered&&r<3)miniature(8+r*8+n%8,a,b,size*1.19)
+   else c.drawImage(sprites[idx]??=asteroid(r,n),a-size*.5,b-size*.5,size,size)
    if(budget.detail&&rock(x,y-1)<0){
     const edge=b-.37-.08*hash(x,y,921)
     line(a-.33,edge+.07,a+.09,edge,colors[r]+'ce',.045)

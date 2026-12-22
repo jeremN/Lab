@@ -196,6 +196,20 @@ function fissures(a,b,x,y){
 function deck(a,b,k,p){
  c.save();c.translate(a,b)
  const steel='#94adbd',dark='#102032',amber='#ffb853',lit='#91fff5'
+ if(rendered&&(p==='base'||p==='drill'||p==='mill'||p==='cell'||p==='panel')){
+  if(p==='drill')c.rotate(t*2.4)
+  miniature({base:4,drill:5,mill:6,cell:7,panel:1}[p],0,0,p==='base'?1.43:1.04)
+  if(p==='base'){
+   c.rotate(t*.55)
+   for(const s of [-1,1]){
+    circle(0,s*.65,.063,lit);glow(0,s*.65,.32,'#71ecffbb')
+   }
+  }else if(p==='mill'||p==='cell'){
+   for(const x of [-.21,.21])glow(x,.18*sin(t*4),.37,p==='mill'?'#ff8b2da0':'#65fffba0')
+  }
+  c.restore()
+  return
+ }
  const slab=(x,y,w,h,tint)=>{c.fillStyle=tint;c.fillRect(x,y,w,h)}
  slab(-.47,-.46,.94,.94,dark)
  slab(-.43,-.43,.86,.08,steel);slab(-.43,.36,.86,.06,'#587386')

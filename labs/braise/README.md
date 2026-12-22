@@ -1,3 +1,11 @@
+# Braise 0.9
+
+Les deux camps disposent de bâtiments et de véhicules modélisés dans Blender. Les blindés, les dirigeables et les tourelles utilisent seize vues par camp. La visée reste continue entre les vues. Les arbres utilisent cinq silhouettes.
+
+Les vues sont précalculées avec Cycles. Le dessin Canvas prend le relais pendant le chargement ou en cas d’échec. Pour régénérer la [planche](miniatures.webp) depuis la racine avec Blender 4.3, lance `blender -b -t 4 -P tools/miniatures.py -- braise`.
+
+[Mobile en Max](apercu-0.9.webp) · [Bureau en Max](bureau-0.9.webp)
+
 # Braise 0.8
 
 Repère la fonderie à ses verrières, les extracteurs à leur volant et les bastions à leurs canons doubles. Les dirigeables ont des empennages aux couleurs de leur camp. Les impacts projettent des étincelles suivies de fumée.

@@ -92,6 +92,11 @@ function landscape(){
   c.scale(.55+random()*.55,.6+random()*.64)
   oval(9,5,16,6,'#16222659')
   oval(5,2,12,5,'#1826258a')
+  if(rendered){
+   miniature(i%7===0?6+i%2:3+i%3,40,-9)
+   c.restore()
+   continue
+  }
   rect(-1,-6,3,9,'#36291f')
   if(i%7===0){
    for(let j=0;j<21;j++){
@@ -146,9 +151,48 @@ function steel(x,y,w,h){
 }
 // Bake a small oblique model per team, leaving the moving machinery live.
 const factories=new Map()
+const atlas=new Image()
+let rendered=false
+atlas.onload=()=>{
+ rendered=atlas.naturalWidth===1536&&atlas.naturalHeight===2688
+ factories.clear();fieldDetail=-1
+}
+atlas.src='miniatures.webp'
+function miniature(index,size,y=0){
+ c.drawImage(atlas,index%8*192,Math.floor(index/8)*192,192,192,-size/2,y-size/2,size,size)
+}
+// Preserve continuous aiming between the sixteen baked headings.
+function vehicle(type,team,angle,kick,time){
+ const step=Math.PI/8,frame=Math.round(angle/step)
+ const base=type==='tank'?8:type==='air'?24:40
+ c.save()
+ c.rotate(angle-frame*step)
+ const size=type==='tank'?46:type==='gun'?52:63
+ miniature(team*56+base+(frame%16+16)%16,size)
+ c.restore()
+ c.rotate(angle)
+ if(type==='air'){
+  for(const s of [-1,1]){
+   const y=s*9
+   oval(-7,y,1.3,5,'#fff6bb44')
+   rect(-7.6,y-5*Math.abs(Math.sin(time*28)),1.3,10*Math.abs(Math.sin(time*28)),light)
+  }
+ }else if(kick>0){
+  for(const y of type==='gun'?[-3,3]:[0]){
+   const x=size*.42
+   oval(x,y,10*kick,5*kick,'#ff912a88')
+   oval(x,y,6*kick,2.4*kick,'#fff5b4')
+  }
+ }
+}
 function factory(type,color){
  const key=type+color
  if(factories.has(key))return factories.get(key)
+ if(rendered){
+  const cell=(color==='#df4936'?56:0)+['hq','mine','gun'].indexOf(type)
+  factories.set(key,cell)
+  return cell
+ }
  const page=document.createElement('canvas'),prev=c
  page.width=page.height=384
  c=page.getContext('2d');c.setTransform(4,0,0,4,192,232)
@@ -224,7 +268,28 @@ function factory(type,color){
 }
 function plant(type,color,time){
  const main=type==='hq'
- c.drawImage(factory(type,color),-48,-58,96,96)
+ const model=factory(type,color)
+ if(rendered){
+  miniature(model,main?105:type==='mine'?78:68,main?-10:type==='mine'?-6:0)
+  if(type==='gun')return
+  const stacks=main?[[-14,-49],[-.2,-41]]:[[-10.3,-35]]
+  for(const [x,y] of stacks){
+   for(let i=0;i<6;i++){
+    const f=(time*.52+i/6)%1
+    oval(x+f*10+Math.sin(i+time)*2*f,y-f*22,2+f*6,2+f*4,'rgba(239,227,208,'+(.55*(1-f))+')')
+   }
+  }
+  if(main){
+   rect(8,-43,1,25,ink)
+   for(let i=0;i<16;i++)rect(i+9,-43+Math.sin(time*4-i*.28)*1.6,1.2,8-i*.23,color)
+  }else{
+   c.save();c.translate(-6,2);c.rotate(time*1.6)
+   for(let i=0;i<10;i++){c.rotate(Math.PI/5);rect(-1.3,-9,2.6,4,light)}
+   boiler(0,0,6,color);c.restore()
+  }
+  return
+ }
+ c.drawImage(model,-48,-58,96,96)
  if(main||type==='mine'){
   for(const [x,y] of main?[[-13,-38],[4,-42]]:[[8,-29]]){
    for(let i=0;i<6;i++){
@@ -261,7 +326,11 @@ function drawUnit(u,s,selected){
  }
  c.save()
  if(type==='gun')c.translate(0,-8)
- c.rotate(u.angle+(portrait?-Math.PI/2:0))
+ const heading=u.angle+(portrait?-Math.PI/2:0)
+ if(rendered){
+  if(type==='gun'||a.speed)vehicle(type,team,heading,Math.max(0,1-(a.delay-u.cool)*6),s.time)
+ }else{
+ c.rotate(heading)
  if(type==='tank'){
   for(const j of [-9,4]){
    rect(-12,j,24,6,ink)
@@ -316,6 +385,7 @@ function drawUnit(u,s,selected){
    rect(17,y-2.6,4,5,ink);rect(17,y-2.1,3,2.2,brass)
   }
   boiler(0,0,type==='gun'?10:7,color)
+ }
  }
  c.restore()
  if(u.hp<a.hp*.55){

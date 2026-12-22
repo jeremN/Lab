@@ -40,6 +40,18 @@ function hullMenu(piece='plate',text=''){
 function extensions(){
  for(const [k,id] of Object.entries(g.parts)){
   const x=(k%5-2)*.49,y=(Math.floor(k/5)-2)*.52
+  if(rendered){
+   miniature({solar:1,jet:2,plate:3}[id],x,y,.56)
+   if(id==='jet'){
+    const l=.34+power()*(.61+.07*sin(t*47+x))
+    for(const s of [-1,1]){
+     const a=x+s*.105
+     poly('#ff9d23',a-.081,y+.22,a,y+l,a+.081,y+.22)
+     glow(a,y+.23,.2,'#ffd680cd')
+    }
+   }
+   continue
+  }
   c.fillStyle='#192e43';c.fillRect(x-.26,y-.26,.52,.52)
   const plate=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(x+dx,y+dy,w,h)}
   plate(-.22,-.23,.44,.45,'#526776')
