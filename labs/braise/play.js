@@ -1,6 +1,8 @@
 const budget=canvasBudget()
 const $=q=>document.querySelector(q),dialog=$('dialog'),saveKey='braise-1'
 let game=LabSession.read(saveKey,s=>Array.isArray(s.units)&&Array.isArray(s.shots)&&Array.isArray(s.money))||start()
+if(game.rally&&!(Number.isFinite(game.rally.x)&&game.rally.x>=0&&game.rally.x<=W&&
+ Number.isFinite(game.rally.y)&&game.rally.y>=0&&game.rally.y<=H))delete game.rally
 let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
 function resize(){
  const box=$('main'),w=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)-4,h=box.clientHeight-4
@@ -27,10 +29,10 @@ function command(kind){
   tell('Position tenue · tir automatique')
  }else if(stats[kind].speed){
   const u=train(game,kind,0)
-  if(u){ids=[u.id];tell('Renfort prêt · touche sa destination')}
+  if(u){ids=[u.id];tell(game.rally?'Renfort en route vers le drapeau':'Renfort prêt · touche sa destination')}
   else tell('Fonds insuffisants ou effectif complet')
  }else if(game.money[0]>=stats[kind].cost){
-  action=kind;tell(kind==='mine'?'Touche un gisement libre':'Choisis un site proche de tes troupes')
+  action=kind;tell(kind==='mine'?'Vise un anneau turquoise':'Les points turquoise indiquent les sites libres')
  }else tell('Engrenages insuffisants')
  dirty=true
 }
@@ -39,10 +41,24 @@ canvas.onclick=e=>{
  const box=canvas.getBoundingClientRect(),a=(e.clientX-box.left)/box.width,b=(e.clientY-box.top)/box.height
  const x=(portrait?1-b:a)*W,y=(portrait?a:b)*H
  dirty=true
+ const base=game.units.find(u=>!u.team&&u.type==='hq')
+ if(action==='rally'){
+  action=''
+  if(base&&dist(base,{x,y})<30){
+   delete game.rally
+   return tell('Ralliement annulé')
+  }
+  game.rally={x:Math.max(14,Math.min(W-14,x)),y:Math.max(14,Math.min(H-14,y))}
+  return tell('Drapeau posé · les renforts le rejoindront')
+ }
  if(action){
   const problem=build(game,action,x,y)
   if(problem)return tell(problem)
   action='';return tell('Installation en service')
+ }
+ if(base&&dist(base,{x,y})<26){
+  action='rally'
+  return tell('Touche le terrain ou la citadelle pour annuler')
  }
  const enemy=game.units.find(u=>u.team&&dist(u,{x,y})<21)
  if(enemy){
@@ -62,7 +78,7 @@ $('#steam').onclick=()=>{
 }
 function guide(){
  save()
- dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
   game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
@@ -89,7 +105,7 @@ function frame(now){
   $('#steam').textContent=game.boost?'×2 · '+Math.ceil(game.boost)+' s':'Vapeur '+Math.floor(game.steam)+'%'
   $('#steam').className=game.steam>=50||game.boost?'on':''
   for(const b of document.querySelectorAll('footer button'))b.classList.toggle('on',b.dataset.action===action)
-  $('#hint').textContent=until>game.time?note:action?'Choisis un emplacement · Escadre pour annuler':selected().length+' sélectionné(s) · touche la rive rouge pour attaquer'
+  $('#hint').textContent=until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · touche ta citadelle pour le ralliement'
   if(game.end)guide()
  }
  requestAnimationFrame(frame)

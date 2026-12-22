@@ -1,4 +1,4 @@
-import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance} from './vigil.mjs'
+import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
@@ -32,7 +32,9 @@ function render(){
   b.textContent=names[i]+' '+s.wards[i].n
   b.className=[live[i]?'lit':'',i===focus?'focus':'',threat.includes(i)?'danger':''].join(' ')
  })
- $('forecast').textContent=end||(storm?'Éclipse · ':'◆ ')+(threat.length===6?'Toute la cité':threat.map(i=>names[i]).join(' · '))
+ $('forecast').disabled=!!place||!!end
+ const warning=threat.length===6?'Toute la cité':threat.length>3?threat.length+' quartiers':threat.map(i=>names[i]).join(' · ')
+ $('forecast').textContent=end||'Prévoir › '+(storm?'Éclipse · ':'◆ ')+warning
  $('name').textContent=names[focus]
  $('stats').textContent=w.n+'/'+cap(w)+' · fatigue '+w.fatigue+'/3 · corruption '+w.rot
  $('notice').textContent=place?'Place '+buildings[place][0]+' entre les deux anneaux extérieurs.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
@@ -57,6 +59,25 @@ canvas.onclick=e=>{
   s.news=buildings[place][0]+' construit · '+names[i];place=null
  }
  focus=i;render()
+}
+$('forecast').onclick=()=>{
+ const next=outlook(s),{live,oil,wood}=budget(s)
+ const threats=risks(s)
+ $('balance').textContent=next?population(next)+' âmes · '+next.oil+' huile · '+next.wood+' bois · peur '+next.fear+' %':
+  'Il manque '+[s.oil+oil<0&&-(s.oil+oil)+' huile',s.wood+wood<0&&-(s.wood+wood)+' bois'].filter(Boolean).join(' et ')+'.'
+ $('outcome').textContent=next?[next.news,ending(next)].filter(Boolean).join(' '):'Modifie les métiers ou le décret avant la nuit.'
+ $('districts').replaceChildren()
+ s.wards.forEach((w,i)=>{
+  const b=document.createElement('button'),label=document.createElement('small'),v=next?.wards[i]
+  const exposed=threats.includes(i)
+  b.textContent=names[i]
+  if(!live[i]||v?.n<w.n)b.className='risk'
+  label.textContent=(exposed?'◆ ':'')+(live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
+  b.append(label)
+  b.onclick=()=>{focus=i;$('outlook').close();render()}
+  $('districts').append(b)
+ })
+ $('outlook').showModal()
 }
 $('switch').onclick=()=>{s.wards[focus].on=!s.wards[focus].on;render()}
 $('job').onchange=e=>{s.wards[focus].job=e.target.selectedIndex;render()}

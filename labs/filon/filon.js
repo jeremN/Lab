@@ -68,7 +68,7 @@ function travel(stage){
  Object.assign(g,{stock:{},loot:[],salvaged:{},terrain:worlds[stage]?0:1},dest,{stage,x:0,y:0,power:100})
  delete worlds[stage]
  initWorld();for(const drone of g.drones)drone.x=drone.y=0
- chargeSites=null;cache.clear();particles=[];select();beam=null;save()
+ beacon=null;wake.length=0;chargeSites=null;cache.clear();particles=[];select();beam=null;save()
 }
 function portals(unlocked){
  const options=Object.keys(g.worlds||{}).map(i=>['Revenir · ceinture '+i,()=>travel(+i)])
@@ -126,6 +126,37 @@ function network(){
    g.berthed=null;g.vx=g.vy=0;g.x=x;g.y=y;target=beam=null;g.power=100;save()
   }]
  }))
+}
+let beacon=null
+$('#bag').onclick=()=>{
+ const cells=[],nearest=[null,null,null],radius=18
+ for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++){
+  const x=round(g.x)+i,y=round(g.y)+j,d=near(x,y)
+  if(d>radius||g.blocks[x+','+y])continue
+  const r=rock(x,y)
+  if(r<0)continue
+  const cell={x,y,r,d}
+  cells.push(cell)
+  if(!nearest[r]||nearest[r].d>d)nearest[r]=cell
+ }
+ const choices=nearest.map((q,i)=>q&&['<span style="color:'+colors[i]+'">◆ '+ores[i]+'</span> · '+Math.ceil(q.d)+' blocs',()=>{beacon=q;say('Balise · '+ores[i])}]).filter(Boolean)
+ if(!choices.length)say('Aucun filon à proximité')
+ if(beacon)choices.push(['Retirer la balise',()=>beacon=null])
+ menu('Prospection','<canvas id="sweep" width="380" height="380" aria-label="Gisements dans un rayon de 18 blocs"></canvas><p>'+(cells.length?'Choisis un minerai pour baliser son bloc naturel le plus proche.':'Aucun minerai naturel détecté.')+' Rayon de 18 blocs.</p>',choices)
+ const radar=$('#sweep').getContext('2d')
+ radar.translate(190,190)
+ radar.strokeStyle='#326078'
+ for(const r of [60,120,180]){
+  radar.beginPath();radar.arc(0,0,r,0,tau);radar.stroke()
+ }
+ for(const q of cells){
+  const x=(q.x-g.x)*10,y=(q.y-g.y)*10
+  radar.fillStyle=colors[q.r];radar.fillRect(x-4,y-4,8,8)
+ }
+ radar.strokeStyle='white';radar.lineWidth=2
+ for(const q of nearest)if(q)radar.strokeRect((q.x-g.x)*10-7,(q.y-g.y)*10-7,14,14)
+ radar.rotate(angle);radar.fillStyle='white';radar.beginPath()
+ radar.moveTo(9,0);radar.lineTo(-6,-6);radar.lineTo(-6,6);radar.fill()
 }
 function tap(x,y){
  const k=x+','+y,p=g.blocks[k]
@@ -337,6 +368,15 @@ function draw(dt){
   p.l-=dt*1.6;const d=1-p.l,x=p.x-g.x+cos(p.a)*d*1.6,y=p.y-g.y+sin(p.a)*d*1.6
   circle(x,y,.066,p.color);return p.l>0
  })
+ if(beacon){
+  const {x,y,r}=beacon,d=near(x,y)
+  if(rock(x,y)!==r||g.blocks[x+','+y])beacon=null
+  else if(d<Math.min(w,h)/u*.32)circle(x-g.x,y-g.y,.69+.08*sin(5*t),colors[r],.08)
+  else{
+   c.save();c.rotate(atan2(y-g.y,x-g.x))
+   poly(colors[r],4.4,0,3.83,.3,3.94,0,3.83,-.3);c.restore()
+  }
+ }
  if(!g.discovered&&near(8,-8)>5){
   c.save();c.rotate(atan2(-8-g.y,8-g.x));poly('#ff9b43',3.6,0,3.2,.18,3.28,0,3.2,-.18);c.restore()
  }
@@ -363,7 +403,7 @@ function hud(){
  $('#bag').innerHTML=g.bag.map((n,i)=>'<span style="color:'+colors[i]+'">◆'+n+'</span>').join('')
  $('progress').value=g.power
  $('#goal').textContent=planet().name+' '+g.stage+'   /   '+objective
- $('#tip').textContent=t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
+ $('#tip').textContent=t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':beacon?ores[beacon.r]+' · '+Math.ceil(near(beacon.x,beacon.y))+' blocs':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
 }
 let last=0
 function frame(now){

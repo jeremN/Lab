@@ -13,6 +13,12 @@ with sync_playwright() as pw:
  p.wait_for_timeout(1200)
  assert not errors,errors
  p.screenshot(path='/tmp/campaign.png')
+ before=p.evaluate("localStorage.getItem('veille-long-1')")
+ p.tap('#forecast')
+ assert p.locator('#districts button').count()==6
+ assert p.evaluate("localStorage.getItem('veille-long-1')")==before
+ p.locator('#districts button').nth(4).tap()
+ assert p.inner_text('#name')=='Halles'
  p.tap('#switch')
  p.tap('#switch')
  p.select_option('#job',index=2)

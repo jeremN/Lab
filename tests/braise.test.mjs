@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {create,valid} from '../labs/flottaison/drift.js'
 import {relief} from '../labs/flottaison/society.js'
 const read=path=>readFileSync(new URL('../labs/'+path,import.meta.url),'utf8')
-const {start,train,build,advance,order,stats}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats})')
+const {start,train,build,advance,order,stats,route,site,steer}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats,route,site,steer})')
 for(const attack of [false,true])test(attack?'Braise · assaut groupé':'Braise · base abandonnée',()=>{
  const s=start()
  if(attack){
@@ -44,4 +44,28 @@ test('Budget de pixels · réduction et reprise progressive',()=>{
  assert.equal(budget.ratio(),1.75)
  for(let i=0;i<500;i++)budget.sample(1/60,()=>{})
  assert.equal(budget.ratio(),2)
+})
+
+test('Braise · ralliement sauvegardé et itinéraire passant par le pont',()=>{
+ const game=start()
+ game.rally={x:452,y:338}
+ const s=JSON.parse(JSON.stringify(game))
+ const tank=train(s,'tank',0)
+ assert.deepEqual({...tank.to},s.rally)
+ const path=route(tank)
+ assert.deepEqual(Array.from(path,p=>Array.from(p)),[[110,220],[276,315],[364,315],[452,338]])
+ order(tank,320,277)
+ assert.deepEqual(Array.from(route(tank).at(-1)),[320,315])
+ for(let i=0;i<350;i++)steer(tank,.05)
+ assert.equal(tank.to,undefined)
+ assert.equal(tank.x,320)
+ assert.equal(tank.y,315)
+ assert.notEqual(train(s,'tank',1)?.to.x,452)
+})
+test('Braise · le repérage est sans coût et correspond au verdict de construction',()=>{
+ const s=start(),initial=structuredClone(s)
+ assert.deepEqual({...site(s,'mine',166,344)},{x:165,y:345})
+ assert.deepEqual(structuredClone(s),initial)
+ assert.equal(build(s,'mine',166,344),undefined)
+ assert.equal(typeof site(s,'mine',166,344),'string')
 })

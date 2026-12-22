@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,advance,construct,grid,ending,population} from '../labs/veille/vigil.mjs'
+import {fresh,advance,construct,grid,ending,population,outlook} from '../labs/veille/vigil.mjs'
 test('Une coupure isole un secteur, un relais le reconnecte',()=>{
  const s=fresh()
  s.wards[0].on=s.wards[2].on=false
@@ -31,4 +31,17 @@ test('Une extinction prolongée entraîne la défaite',()=>{
  for(const w of s.wards)w.on=false
  while(!ending(s)&&s.day<10)advance(s)
  assert.equal(ending(s),'La dernière flamme s’éteint')
+})
+
+test('Prévision · une éclipse et un retour de mission sans modifier la sauvegarde',()=>{
+ const s=fresh(35);s.day=10;s.scouts=1
+ assert.ok(construct(s,0,'lamp',0,-10))
+ const before=structuredClone(s),next=outlook(s)
+ assert.deepEqual(s,before)
+ assert.equal(next.wards[0].sites.length,0)
+ assert.equal(next.outposts,1)
+ advance(s)
+ assert.deepEqual(s,next)
+ s.oil=0;s.wards.forEach(w=>{w.on=true;w.job=0})
+ assert.equal(outlook(s),null)
 })

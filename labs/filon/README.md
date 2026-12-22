@@ -1,3 +1,9 @@
+# Filon 2.2
+
+Touche les minerais en haut pour ouvrir le radar. Choisis cuivre, glace ou prisme pour baliser le bloc naturel le plus proche dans un rayon de 18 blocs. La balise est temporaire et disparaît après extraction, changement de ceinture ou rechargement.
+
+[Aperçu mobile](apercu-2.2.webp)
+
 # Filon 2.1
 
 Le laser chauffe les veines de minerai et fait apparaître des fissures. Les étincelles des tuyères restent dans le sillage du vaisseau.

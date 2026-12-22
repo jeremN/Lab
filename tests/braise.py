@@ -16,10 +16,17 @@ with sync_playwright() as pw:
     p.wait_for_function('game.time>0')
     if os.getenv('CAPTURE'):
         p.screenshot(path='/tmp/braise-mobile.png')
+    def order_at(x,y):
+        box=p.locator('canvas').bounding_box()
+        p.touchscreen.tap(box['x']+box['width']*y/440,box['y']+box['height']*(1-x/640))
+    order_at(80,220)
+    order_at(445,310)
+    assert p.evaluate('Math.abs(game.rally.x-445)<2')
     p.tap('[data-action=mine]')
     p.locator('canvas').tap(position=dict(x=345/440*386,y=(640-165)/640*562))
     assert p.evaluate("game.units.filter(u=>!u.team&&u.type==='mine').length===2")
     p.tap('[data-action=tank]')
+    assert p.evaluate('selected()[0].to.x===game.rally.x')
     p.tap('[data-action=all]')
     p.locator('canvas').tap(position=dict(x=190,y=75))
     assert p.evaluate('selected().every(u=>u.to.x>500)')
@@ -27,6 +34,10 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_function('game.time>0')
     assert p.evaluate("game.units.filter(u=>!u.team&&u.type==='tank').length===3")
+    assert p.evaluate('!!game.rally')
+    order_at(80,220)
+    order_at(80,220)
+    assert p.evaluate('!game.rally')
     for w,h in [(812,390),(320,640),(1100,800)]:
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(250)

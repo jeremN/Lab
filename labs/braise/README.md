@@ -1,3 +1,9 @@
+# Braise 0.4
+
+Touche la citadelle turquoise puis la carte pour fixer le ralliement des prochains renforts. Touche la citadelle deux fois pour retirer le drapeau. Les blindés affichent le trajet par les ponts. Les anneaux turquoise signalent les filons exploitables et les points turquoise indiquent où construire un bastion.
+
+[Aperçu mobile](apercu-0.4.webp)
+
 # Braise 0.3
 
 Les cercles indiquent la portée des troupes sélectionnées. Un panache de fumée signale une unité sous 55 % de résistance.

@@ -1,3 +1,9 @@
+# Veille 2.2
+
+Touche **Prévoir** pour simuler la nuit sans avancer la partie. Le bilan inclut les déplacements, la perte de relais et les retours des éclaireurs. Touche un quartier pour le sélectionner et ajuster ses métiers avant la nuit.
+
+[Aperçu mobile](apercu-2.2.webp)
+
 # Veille 2.1
 
 Le phare balaie les toits des six quartiers. Les chutes de neige deviennent plus intenses pendant les éclipses.

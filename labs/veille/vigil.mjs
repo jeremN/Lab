@@ -54,6 +54,11 @@ export function construct(s,i,id,x,z){
  if(r<8||r>15||Math.cos(a)<.89||s.wards.some(v=>v.sites.some(b=>Math.hypot(b.x-x,b.z-z)<2.2)))return false
  s.wood-=piece[1];w.sites.push({x,z,id});return true
 }
+// Run the actual night on an independent copy, including lost relays and scout returns.
+export function outlook(s){
+ const next=structuredClone(s)
+ return advance(next)?next:null
+}
 export function advance(s){
  const {live,oil,wood}=budget(s)
  if(ending(s)||s.oil+oil<0||s.wood+wood<0)return false

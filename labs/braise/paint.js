@@ -118,6 +118,16 @@ function drawUnit(u,s,selected){
    for(let i=0;i<4;i++){c.rotate(Math.PI/2);rect(-1,-10,2,6,ink)}
    c.restore()
   }else if(type==='hq'){
+   for(const side of [-1,1]){
+    rect(side*23-7,-24,14,47,ink)
+    rect(side*23-6,-23,12,44,metal)
+    for(let n=-20;n<21;n+=7){
+     rect(side*23-5,n,10,4,brass)
+     rect(side*23-5,n,9,1,light)
+    }
+    boiler(side*23,-22,7,color)
+    oval(side*23,-22,3,3,'#fff2ac')
+   }
    rect(-30,-10,60,21,ink);rect(-29,-9,58,18,color)
    for(const side of [-1,1]){
     boiler(side*22,0,9,light)
@@ -126,7 +136,14 @@ function drawUnit(u,s,selected){
    boiler(0,0,17,color)
    rect(-1,-41,2,29,ink)
    for(let i=0;i<19;i++)rect(i,-41+Math.sin(s.time*4-i*.25)*1.6,1,11-i*.3,color)
-  }else boiler(0,0,r*.63,color)
+  }else{
+   for(let j=0;j<8;j++){
+    c.save();c.rotate(j*Math.PI/4)
+    rect(-4,-19,8,7,ink);rect(-3,-18,6,4,metal);rect(-3,-18,6,1,light)
+    c.restore()
+   }
+   boiler(0,0,r*.63,color)
+  }
   for(let j=-1;j<2;j++)rect(j*7-2,r-5,4,4,light)
  }
  c.save();c.rotate(u.angle+(portrait?-Math.PI/2:0))
@@ -181,7 +198,10 @@ function drawUnit(u,s,selected){
  }
  c.restore()
 }
+// Sample the build overlay at 8 Hz. A tap always runs the live placement check.
+let gridTime=-1,buildDots=[]
 function paint(s,ids,action,fx){
+ if(action!=='gun')gridTime=-1
  if(fieldPortrait!==portrait)landscape()
  c.save()
  if(portrait){c.translate(0,W);c.rotate(-Math.PI/2)}
@@ -190,14 +210,62 @@ function paint(s,ids,action,fx){
   const y=(i*131+s.time*24)%H
   if(bridges.every(b=>Math.abs(y-b)>16))rect(291+(i*37)%47+Math.cos(y*.055)*6,y,3+i%7,1,'#bef0db80')
  }
- if(action==='mine')for(const [x,y] of wells)oval(x,y,26,26,'#ffdc7860')
- for(const u of s.units)if(ids.includes(u.id)&&stats[u.type].range){
+ if(action==='mine'||action==='gun'){
+  c.save()
+  rect(0,0,W,H,'#0e1e285e')
+  if(action==='mine'){
+   for(const [x,y] of wells){
+    const free=typeof site(s,action,x,y)!=='string'
+    c.strokeStyle=free?'#7ffff0':'#ff8369';c.lineWidth=2.4
+    c.beginPath();c.arc(x,y,33+Math.sin(5*s.time)*2,0,7);c.stroke()
+    if(free)oval(x,y,31,31,'#89ffe743')
+   }
+  }else{
+   if(s.time-gridTime>=.125||s.time<gridTime){
+    gridTime=s.time;buildDots=[]
+    for(let x=8;x<W;x+=16)for(let y=8;y<H;y+=16){
+     if(typeof site(s,action,x,y)!=='string')buildDots.push([x,y])
+    }
+   }
+   for(const [x,y] of buildDots)rect(x-2,y-2,4,4,'#8dffe5bb')
+  }
+  c.restore()
+ }
+ if(action==='rally'){
+  const base=s.units.find(u=>!u.team&&u.type==='hq')
+  if(base)oval(base.x,base.y,42,42,'#66ffda66')
+ }
+ if(!action)for(const u of s.units)if(ids.includes(u.id)&&stats[u.type].range){
   c.save();c.setLineDash([4,6]);c.lineWidth=1.2;c.strokeStyle='#c2ffdf88'
   c.beginPath();c.arc(u.x,u.y,stats[u.type].range,0,Math.PI*2);c.stroke();c.restore()
  }
- for(const u of s.units)if(ids.includes(u.id)&&u.to)stroke([[u.x,u.y],[u.to.x,u.to.y]],'#fff4b1a0',1.5)
+ if(!action)for(const u of s.units)if(ids.includes(u.id)&&u.to){
+  const path=route(u),col=u.priority?'#ff916b':'#fff2ae'
+  c.save()
+  stroke(path,'#1c222490',3)
+  c.setLineDash([6,5]);c.lineDashOffset=-s.time*17;stroke(path,col,1.55)
+  c.restore()
+  for(const [x,y] of path.slice(1)){oval(x,y,3,3,ink);oval(x,y,2,2,col)}
+ }
+ if(s.rally){
+  const {x,y}=s.rally
+  c.save();c.translate(x,y);if(portrait)c.rotate(Math.PI/2)
+  oval(0,0,9,4,'#172622be');oval(0,0,5,2,'#aafff4')
+  rect(-2,-30,4,30,ink);rect(-1,-30,1.6,30,light)
+  for(let i=0;i<19;i++){
+   const wave=Math.sin(i*.33-s.time*5)*1.8
+   rect(i,-29+wave,1.2,12-i*.28,ink);rect(i,-28+wave,1.2,10-i*.28,'#45ffda')
+  }
+  c.restore()
+ }
  for(const u of s.units)drawUnit(u,s,ids.includes(u.id))
- for(const p of s.shots){oval(p.x,p.y,5,5,'#ff852c77');oval(p.x,p.y,2,2,'#fff79a')}
+ for(const p of s.shots){
+  const target=s.units.find(u=>u.id===p.id)
+  if(target){
+   const a=Math.atan2(target.y-p.y,target.x-p.x)
+   stroke([[p.x-15*Math.cos(a),p.y-15*Math.sin(a)],[p.x,p.y]],p.team?'#ff995e':'#86fff6',1.8)
+  }
+  oval(p.x,p.y,5,5,'#ff852c77');oval(p.x,p.y,2,2,'#fff79a')}
  for(const p of fx){
   c.globalAlpha=p.life
   oval(p.x,p.y,p.r,p.r,p.life>.6?'#ffbf45':'#382e2a')

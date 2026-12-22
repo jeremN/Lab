@@ -32,7 +32,7 @@ function order(u,x,y){
   u.to.y=y<220?125:315
  }
 }
-function steer(u,dt){
+function waypoint(u){
  const to=u.to
  if(!to)return
  let p=to
@@ -45,11 +45,27 @@ function steer(u,dt){
   }else if((to.x-320)*side<44){
    const score=y=>Math.abs(u.y-y)+Math.abs(to.y-y)
    const y=Math.abs(to.x-320)<44?to.y:score(125)<=score(315)?125:315
-   p=Math.abs(u.y-y)>.01?{x:320+side*44,y}:{x:320-side*44,y}
+   p=Math.abs(u.y-y)>.01?{x:320+side*44,y}:Math.abs(to.x-320)<44?to:{x:320-side*44,y}
   }
  }
+ return p
+}
+// Reuse the movement rules for the preview, including a tank already on a bridge.
+function route(u){
+ const points=[[u.x,u.y]],cursor={...u}
+ for(let i=0;i<5&&cursor.to;i++){
+  const next=waypoint(cursor)
+  points.push([next.x,next.y])
+  if(next===cursor.to)break
+  cursor.x=next.x;cursor.y=next.y
+ }
+ return points
+}
+function steer(u,dt){
+ const p=waypoint(u)
+ if(!p)return
  const d=dist(u,p)
- if(d<.01){if(p===to)delete u.to;return}
+ if(d<.01){if(p===u.to)delete u.to;return}
  u.angle=Math.atan2(p.y-u.y,p.x-u.x)
  const k=Math.min(1,stats[u.type].speed*dt/d)
  u.x+=(p.x-u.x)*k;u.y+=(p.y-u.y)*k
@@ -60,10 +76,11 @@ function train(s,type,side){
  if(!h||s.money[side]<cost||s.units.filter(u=>u.team===side).length>=30)return
  s.money[side]-=cost
  const u=spawn(s,type,side,h.x+(side?-30:30),h.y)
- order(u,side?490:150,100+(s.uid*47)%240)
+ if(!side&&s.rally)order(u,s.rally.x,s.rally.y)
+ else order(u,side?490:150,100+(s.uid*47)%240)
  return u
 }
-function build(s,type,x,y){
+function site(s,type,x,y){
  const cost=stats[type].cost
  if(s.money[0]<cost)return 'Engrenages insuffisants'
  if(type==='mine'){
@@ -73,7 +90,12 @@ function build(s,type,x,y){
  }
  if(Math.abs(x-320)<50||!s.units.some(u=>!u.team&&dist(u,{x,y})<152))return 'Approche une unité du site'
  if(s.units.some(u=>!stats[u.type].speed&&dist(u,{x,y})<48))return 'Emplacement occupé'
- spawn(s,type,0,x,y);s.money[0]-=cost
+ return {x,y}
+}
+function build(s,type,x,y){
+ const point=site(s,type,x,y)
+ if(typeof point==='string')return point
+ spawn(s,type,0,point.x,point.y);s.money[0]-=stats[type].cost
 }
 function advance(s,dt,burst){
  if(s.end)return
