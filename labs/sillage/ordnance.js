@@ -6,7 +6,7 @@ export function engineSample(m,time){
 }
 
 // Revolved sections and swept stabilisers share one vertex-coloured mesh.
-function casing(T,heavy){
+export function casing(T,heavy){
  const xyz=[],rgb=[],paint=new T.Color()
  const graphite=0x202534,steel=0x647387,ceramic=0xe6e1d3,band=heavy?0x0fa7da:0xf35c13
  const profile=heavy?

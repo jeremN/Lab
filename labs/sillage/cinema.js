@@ -1,3 +1,4 @@
+import {rushes} from './rushes.js'
 import {mineralFinish,paintedFinish,plated} from './decors.js'
 import {turbulence} from './front.js'
 import {syncRig} from './mechanics.js'
@@ -26,6 +27,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   shader.vertexShader=shader.vertexShader.replace('plateUV=uv;', 'plateUV=vec2(-1.);')
  }
  const lamps=[0,1,2,3].map(()=>{const s=new T.Sprite(flare.clone());scene.add(s);return s})
+ const drawRushes=rushes(T,scene,flare)
  // Integrate an animated field along each viewing ray on the far plane.
  const still=matchMedia('(prefers-reduced-motion: reduce)')
  function volume(){
@@ -79,8 +81,9 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  cloud.frustumCulled=false;cloud.renderOrder=-2;scene.add(cloud)
  const focus=new T.Vector3(),eye=new T.Vector3()
  let previous=0,width,height,res
- return ({calls,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth})=>{
+ return ({calls,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth,recording,framing})=>{
   scene.environment=env
+  drawRushes(recording)
   const ratio=Math.min(devicePixelRatio,Math.sqrt((quality>.8?2100000:840000)/innerWidth/innerHeight))
   if(width!==innerWidth||height!==innerHeight||res!==ratio){
    width=innerWidth;height=innerHeight;res=ratio
@@ -130,6 +133,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   previous=now
   focus.set(follow?1.7*Math.cos(angle.a):0,.12,follow?1.7*Math.sin(angle.a):0)
   if(!follow)focus.set(angle.x,angle.y,angle.z)
+  if(framing){camera.position.set(...framing.eye);focus.set(...framing.look)}
   camera.lookAt(focus)
   cloud.visible=sector==='nebula'
   if(cloud.visible){

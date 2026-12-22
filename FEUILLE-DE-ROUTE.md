@@ -24,7 +24,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] 21.1 · Bastide, Mante et Cathédrale sous Blender. Structures internes, moteurs orientables et hangars traversants.
 - [x] 21.2 · Coque pressurisée, perforations, incendies, dépressurisation, poussée asymétrique et ruptures avec inertie.
 - [x] 21.3 · Étages de missiles, dispersion et convergence, interceptions anticipées, projectiles persistants, leurres, brouillage et boucliers déformables.
-- [ ] 21.4 · Caméras embarquées, ralenti optionnel, relecture et photo.
+- [x] 21.4 · Caméras embarquées, ralenti optionnel, relecture et photo.
 - [ ] 22.0 · Relier stations, contrats, rencontres, récupération et retour au chantier. Garder hangar et champ de tir accessibles.
 
 ## Flottaison

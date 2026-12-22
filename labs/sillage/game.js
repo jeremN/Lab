@@ -1,3 +1,5 @@
+import {remember,tape} from './recorder.js'
+import {projector} from './projection.js'
 import {paintEchoes} from './echoes.js'
 import {fragmentMotion,report as pressureReport} from './pressure.js'
 import {nefs,vectorAngle} from './nefs.js'
@@ -488,6 +490,24 @@ $('photo').onclick=()=>{
   compose()
 }
 let originalScale,viewMode=0
+const openRush=projector(async()=>{
+ showroom??=await loadDock()
+ return (f,camera,zoom)=>{
+  const p=f.p,mesh=p.mesh||hero,calls=[[mesh,0,0,p.a,p.size]]
+  for(const o of f.others)calls.push([o.mesh||rival,o.x-p.x,o.y-p.y,o.a,o.size])
+  for(const o of f.rocks)calls.push([o.mesh||rocks[o.id]||rocks[0],o.x-p.x,o.y-p.y,o.a,o.r])
+  for(const o of f.plates)calls.push([o.mesh,o.x-p.x,o.y-p.y,o.a,o.r])
+  return showroom.flight({calls,player:mesh,angle:{a:p.a,span:p.span,thrust:p.thrust||0},
+   position:p,time:f.time,light:illumination(),sector:'duel',follow:true,near:0,
+   wear:1-p.hp/p.maxHp,exposure:1,quality,zoom,depth:0,recording:f,framing:camera})
+ }
+})
+$('rushOpen').onclick=()=>{
+ if(trip||!['run','end'].includes(mode))return
+ clear();closePower()
+ remember(world,flashes,splinters,true)
+ openRush()
+}
 const orbitTouches=new Map()
 const cameraOrbit={yaw:-.75,pitch:.6,distance:7,x:0,y:0,z:0}
 function panOrbit(dx,dy){
@@ -569,6 +589,7 @@ function storeSpace(){
 let dummyMesh
 function reset(throughGate=false,targetKind=null){
   dummyMesh=null
+  tape.clear()
   if(!throughGate)offsetX=offsetY=entryDirection=0
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
@@ -633,6 +654,7 @@ function screen(next){
   $('reactor').hidden=!run
   closePower()
   $('photo').hidden=!run||!trip
+  $('rushOpen').hidden=!!trip||(!run&&mode!=='end')
   $('cameraMode').hidden=!run||!trip?.space
   if(!trip){viewMode=0;$('cameraMode').textContent='Vue 3D'}
   scene.style.visibility=''
@@ -786,7 +808,7 @@ $('pointDefense').onchange=()=>world.range.defense=$('pointDefense').checked
 $('heading').onchange=()=>world.range.heading=$('heading').value
 $('forceField').onchange=()=>world.range.shield=$('forceField').checked
 $('repairTarget').onclick=()=>{
-  world.range.reset();shots.clear();particles=[];vapor.clear();splinters.length=flashes.length=0
+  world.range.reset();tape.clear();shots.clear();particles=[];vapor.clear();splinters.length=flashes.length=0
   $('rangeOptions').close()
 }
 $('changeHull').onclick=()=>{$('rangeOptions').close();setupRange()}
@@ -940,7 +962,7 @@ $('sound').onclick=()=>{
   $('mute').style.display=audio?'none':''
 }
 function leave(){
-  if(mode==='run'&&!photo)screen('pause')
+  if(mode==='run'&&!photo&&!$('rush').open)screen('pause')
   else if(trip?.space)storeSpace()
   audio?.suspend()
 }
@@ -1055,6 +1077,7 @@ function step(dt){
   world.step({...input,fire:input.fire||keys.has('KeyF')||(thumb()&&!!grip&&autoPulse.checked)},dt)
   input.dash=input.launch=false
   advanceImpacts(dt)
+  if(!trip)remember(world,flashes,splinters)
   if(trip){
     const r=world.route
     if(p.thrust>.1&&Math.floor(world.time*5)!==Math.floor((world.time-dt)*5))tone(65+p.thrust*28,.32)
@@ -2017,7 +2040,7 @@ function render(dt){
 let last=performance.now(),acc=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(document.hidden||photo||$('rangeOptions').open||$('rangeMenu').open){last=now;return}
+  if(document.hidden||photo||$('rush').open||$('rangeOptions').open||$('rangeMenu').open){last=now;return}
   if(paintSky.update(now)&&!gravity.hidden)redraw=true
   if(mode==='review'){
     const snap=historyFrames[Math.floor((now-replayStart)*.015)]

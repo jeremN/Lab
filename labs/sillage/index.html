@@ -2,15 +2,16 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 21.3 · Lab</title>
+<title>Sillage 21.4 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=21.3">
+<link rel="stylesheet" href="style.css?v=21.4">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
 <a href="../../" aria-label="Retour au Lab"><svg viewBox="0 0 42 36" width="42" fill="currentColor"><path d="M0 32 23 2h7L12 26zm15 0L34 7l7 25-11-8z"/></svg>SILLAGE</a>
 <div id="score" hidden></div>
 <nav>
+<button id="rushOpen" hidden aria-label="Relecture et photo" title="Relecture et photo"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M10 8l6 4-6 4z"/></svg></button>
 <button id="sound" aria-label="Son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12"/><path id="mute" d="M3 3l18 18"/></svg></button>
 <button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
@@ -131,6 +132,16 @@
 <button id="embark">Décoller</button> <button id="exitStory">Accueil</button>
 </dialog>
 <output id="radio" hidden aria-live="polite"></output>
+<dialog id="rush" aria-label="Relecture du combat">
+<canvas id="rushCanvas" aria-label="Glisse pour tourner autour du vaisseau"></canvas>
+<div class="rushHead"><output id="rushStatus"></output><button id="rushReturn">Retour</button></div>
+<div class="rushDeck">
+<div><button id="roll">Lire</button><input id="seek" type="range" min="0" step="1" aria-label="Instant du combat">
+<select id="rate" aria-label="Vitesse"><option value=".25">× ¼</option><option value=".5" selected>× ½</option><option value="1">× 1</option></select></div>
+<div><select id="mount" aria-label="Caméra"><option value="chase">Poursuite</option><option value="deck">Pont</option><option value="missile">Missile</option><option value="orbit">Orbite</option></select>
+<input type="range" id="focal" aria-label="Focale" min="70" max="170" value="100">
+<button id="rushAlbum">Album</button><button id="rushSave">PNG</button></div>
+</div></dialog>
 <div id="reactor" hidden><button id="power" aria-expanded="false"></button>
 <div id="circuit" hidden>
 <button>1 · Équilibre</button><button>2 · Moteurs</button><button>3 · Bouclier</button><button>4 · Impulsions</button>
@@ -189,5 +200,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=21.3"></script>
+<script type="module" src="game.js?v=21.4"></script>
 <script src="../album.js"></script></body></html>

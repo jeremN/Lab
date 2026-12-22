@@ -1,4 +1,14 @@
-# Sillage 21.3 · Échos
+# Sillage 21.4 · À bord
+
+Dans le [champ de tir](index.html#demo), choisis Mante, Bastide et Nuée. Tire une salve, puis touche la flèche circulaire à côté du son. Recule d’environ une demi-seconde, choisis **Missile** et appuie sur **Lire**. La caméra suit le premier missile en vol ou revient en poursuite si aucun missile n’est présent.
+
+En duel, en escadre et au champ de tir, la relecture suspend la partie. Les huit dernières secondes restent en mémoire à 24 échantillons par seconde. Choisis la vitesse normale, la moitié ou le quart. La vue **Pont** se place au-dessus de la coque. Glisse sur l’image pour passer en orbite. Le curseur du bas règle la focale. **Album** et **PNG** enregistrent l’image sans interface. **Retour** reprend le combat. Restaurer la cible ou lancer une nouvelle partie efface la séquence.
+
+La relecture WebGL reconstruit les positions en 3D à partir du combat sur plan. Elle réutilise les modèles disponibles et ne conserve ni le son ni tous les effets tactiques ou poses mécaniques. La sauvegarde ne contient aucune séquence.
+
+[Poursuite sur mobile](poursuite-mobile.webp) · [Photo depuis la caméra missile](camera-missile.webp)
+
+## Sillage 21.3 · Échos
 
 Dans le [champ de tir](index.html#demo), pilote Mante face à Bastide avec **Nuée**. Ouvre **Cible ∞**, active le ralenti et le bouclier permanent. Compare une salve sans défense aux options **Leurres** puis **Brouillage**. Restaure la cible entre les essais pour effacer les projectiles, réinitialiser les défenses et comparer les compteurs.
 
