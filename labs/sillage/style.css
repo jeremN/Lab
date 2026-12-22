@@ -311,3 +311,4 @@ body:has(#rangeBar:not([hidden])) #score{letter-spacing:.03em}
 #orderSteps span{flex:1;padding-top:5px;border-top:3px solid #617584;color:#a1bccd;font-size:12px}
 #orderSteps .past{border-color:#66efcb;color:#66efcb}
 #orderSteps .current{border-color:#ffcc87;color:#ffcc87}
+#titanTour{position:fixed;top:172px;right:3vw;background:#091622dd;font:12px system-ui}body:has(#lens[open]) #titanTour{visibility:hidden}

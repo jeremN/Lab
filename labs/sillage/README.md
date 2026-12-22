@@ -1,4 +1,23 @@
-# Sillage 22.1 · Profondeur de champ
+# Sillage 23.0 · Titan
+
+[Survoler Titan](index.html#titan) ouvre le plan de vol du chantier. Choisis **Décoller** pour suivre Isthme. Les balises s’allument le long de la cale, les bras pivotent, les remorqueurs s’écartent et le porte-escadre allume ses moteurs. **Retour au vol** ou une poussée redonne la caméra au pilote. La démo ne remplace pas la sauvegarde de vol libre.
+
+Dans une partie normale, rejoins le secteur du chantier Atlas, sélectionne **Vue 3D** puis **Titan · Survol**. L’anneau de 3,96 km de diamètre se situe en contrebas du plan de vol. Le chantier et ses navires constituent un décor animé. Les contrats et l’accostage se gèrent toujours à la station Atlas.
+
+## Quatre architectures
+
+- [Isthme](flotte.html#isthme) porte un pont de lancement longitudinal entre deux hangars de longueurs différentes, avec un îlot de commandement décalé à bâbord.
+- [Vesper](flotte.html#vesper) présente un anneau ouvert, des bobines segmentées et deux épaules qui se prolongent jusqu’aux moteurs.
+- [Écarlate](flotte.html#ecarlate) aligne deux rails autour du canon axial et superpose trois moteurs à la poupe.
+- [Salve](flotte.html#salve) porte seize silos répartis sur deux magasins latéraux courts et deux canons en avant de la passerelle.
+
+Le bouton **Volume** du comparateur neutralise les matériaux. Les deux dernières coques se pilotent aussi dans [Dominion](dominion.html). Les longueurs et les équipements sont fictifs.
+
+[Comparaison avant à gauche et après à droite](flotte23.webp) · [Sortie de cale](titan23.webp) · [Vue mobile](titan23-mobile.webp)
+
+Depuis la racine du dépôt, `blender -b -t 3 -P models/sillage/dominion.py` produit les quatre coques et le secteur de chantier. Le moteur instancie ce dernier 24 fois. Les groupes destructibles de Dominion restent séparés lors de l’export.
+
+## Sillage 22.1 · Profondeur de champ
 
 En [vol libre](index.html#escale), décolle puis touche **Vue 3D**. La caméra suit la coque et indique la distance au prochain objectif. Touche **Vue libre** pour tourner autour du vaisseau et pince ou utilise la molette pour prendre du recul.
 

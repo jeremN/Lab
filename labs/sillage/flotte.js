@@ -1,4 +1,4 @@
-import {alloy} from './alloy.js'
+import {buildHull} from './dockyard.js'
 const ships=[
  ['isthme','Isthme','Porte-escadre','Union',624,18,'8 canons doubles','Deux hangars latéraux'],
  ['vesper','Vesper','Interdicteur','Essaim',392,7,'Bombe à singularité','Réacteur annulaire'],
@@ -30,23 +30,6 @@ stars.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const starField=new T.Points(stars,new T.PointsMaterial({color:0xbacdee,size:.18}))
 scene.add(starField)
 const cache=new Map()
-async function model(i){
- const response=await fetch(ships[i][0]+'.json')
- if(!response.ok)throw Error(response.status)
- const palette=(i===1?[0x21172e,0x372551,0xa04379,0x37ffda,0xa158cf,0x59477d]:
- [0x18202c,i===0?0x16737a:0xbf2234,0xc3894c,0x97eaff,0xd1cdc0,0x8293a4]).map(alloy)
- const root=new T.Group()
- for(const [tag,m,v,f] of await response.json()){
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(v,3))
-  g.setIndex(f);g.computeVertexNormals()
-  const mesh=new T.Mesh(g,palette[m]);mesh.castShadow=mesh.receiveShadow=true;mesh.name=tag;root.add(mesh)
- }
- const bounds=new T.Box3().setFromObject(root)
- root.position.copy(bounds.getCenter(new T.Vector3())).negate()
- root.userData.length=bounds.max.y-bounds.min.y
- return root
-}
 let roots=[]
 function draw(){
  if(!renderer)return
@@ -59,12 +42,15 @@ function draw(){
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
  camera.aspect=width/height;camera.updateProjectionMatrix()
+ const metres=i=>ships[i?other:selected][4]
+ const fov=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
+ const fit=Math.max(...roots.map((r,i)=>metres(i)*r.userData.radius/r.userData.length))
  roots.forEach((root,i)=>{
   const x=vertical?0:i*width,y=vertical?(1-i)*height:0
   renderer.setViewport(x,y,width,height);renderer.setScissor(x,y,width,height)
   // Equal metres per pixel in both viewports, independent of authoring units.
-  const length=ships[i?other:selected][4]
-  const distance=root.userData.length*(dual?2.16*Math.max(ships[selected][4],ships[other][4])/length:1.88)/Math.min(1,camera.aspect)/zoom
+  const length=metres(i)
+  const distance=fit*root.userData.length/length*(dual?1.26:1.16)/Math.sin(fov)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   camera.lookAt(0,0,0)
   scene.add(root);renderer.render(scene,camera);scene.remove(root)
@@ -92,7 +78,7 @@ async function show(){
  try{
   if(!renderer)throw Error('WebGL')
   const result=await Promise.all(ids.map(i=>{
-   if(!cache.has(i))cache.set(i,model(i).catch(e=>{cache.delete(i);throw e}))
+   if(!cache.has(i))cache.set(i,buildHull(ships[i][0]).catch(e=>{cache.delete(i);throw e}))
    return cache.get(i)
   }))
   if(ticket!==revision)return
@@ -147,6 +133,8 @@ try{
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.setClearColor(0,0);renderer.autoClear=false
 }catch{}
+const initial=ships.findIndex(([id])=>location.hash==='#'+id)
+if(initial>=0){selected=initial;other=initial?0:1}
 reset();show()
 new ResizeObserver(draw).observe(canvas)
 canvas.addEventListener('webglcontextrestored',draw)

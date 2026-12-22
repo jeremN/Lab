@@ -1,3 +1,4 @@
+import {sections} from './dockyard.js'
 import {alloy} from "./alloy.js"
 import {dryDock} from './cale.js'
 const T=THREE,V=T.Vector3,$=id=>document.getElementById(id)
@@ -47,10 +48,7 @@ const fragments=fragmentPool(96)
 const metal=new T.InstancedMesh(new T.BoxGeometry(.14,.46,.25),new T.MeshStandardMaterial({color:0xb8a095}),96)
 metal.frustumCulled=false;metal.count=0;scene.add(metal)
 const tumble=new T.Object3D()
-const templates=await Promise.all(['ecarlate','salve'].map(async name=>(await (await fetch(name+'.json')).json()).map(([tag,m,v,i])=>{
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(i);geo.computeVertexNormals()
- return {tag,m,geo}
-})))
+const templates=await Promise.all(['ecarlate','salve'].map(sections))
 const mats=paint.map(color=>[0x273342,color,0xc3894c,0x93edff,0xd1cdc0,0x8293a4].map(alloy))
 const spar=new T.BoxGeometry(),pod=new T.IcosahedronGeometry(1,1)
 function vessel(type,faction){

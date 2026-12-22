@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 22.1 · Lab</title>
+<title>Sillage 23.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=22.1">
+<link rel="stylesheet" href="style.css?v=23.0">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -36,7 +36,7 @@
 </div>
 <div id="expedition">
 <button disabled id="storyStart">Campagne<span>Les voix de la Passe</span></button>
-<button disabled id="explore">Explorer<span>Vol libre et traversée</span></button>
+<button disabled id="explore">Explorer<span>Vol libre · Titan en vue 3D</span></button>
 <button disabled id="battles">Combat<span>Duel et escadres</span></button>
 <button disabled id="hangars">Hangar<span>Voir et comparer</span></button>
 </div>
@@ -185,7 +185,7 @@
 <button id="hangar" hidden>Inspecter la coque</button>
 <button id="replay" hidden>Revoir</button>
 </dialog>
-<button id="cameraMode" hidden>Vue 3D</button>
+<button id="cameraMode" hidden>Vue 3D</button><button id="titanTour" hidden>Titan · Survol</button>
 <button id="photo" hidden>Photo</button>
 <div id="spec" hidden><small id="maker"></small><strong id="callsign"></strong><span id="dimensions"></span><small id="scaleInfo" hidden>Anneau 1,2 km · Cargo 400 m</small></div>
 <div id="tech" hidden><select id="slot" aria-label="Système"><option value="0">Propulsion</option><option value="1">Protection</option><option value="2">Armement</option></select><button id="exitTech">Fermer</button><button id="explode">Vue éclatée</button><small id="component" aria-live="polite"></small><div id="part"></div><button id="replace"></button><small id="result" role="status"></small></div>
@@ -206,5 +206,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=22.1"></script>
+<script type="module" src="game.js?v=23.0"></script>
 <script src="../album.js"></script></body></html>

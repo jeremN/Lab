@@ -412,6 +412,9 @@ function launch(options){
   station??=ship([120,235,255],false,false,'station')
   tug??=ship([255,176,81],false,false,'drone')
   hull.value=trip.kind;paint();reset();screen('run')
+  if(trip.titanPreview&&!viewMode){
+   $('cameraMode').onclick().then(()=>{if(viewMode===1)titanTour=true})
+  }
 }
 const logbook={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 const record=career(logbook)
@@ -491,7 +494,10 @@ $('photo').onclick=()=>{
   $('lens').showModal()
   compose()
 }
-let originalScale,viewMode=0
+let originalScale,viewMode=0,titanTour=false
+$('titanTour').onclick=()=>{
+ titanTour=!titanTour;redraw=true
+}
 const openRush=projector(async()=>{
  showroom??=await loadDock()
  return (f,camera,zoom)=>{
@@ -523,6 +529,7 @@ $('cameraMode').onclick=async()=>{
  if(!showroom){
   try{showroom=await loadDock()}catch{radio('Vue 3D indisponible');return}
  }
+ titanTour=false
  viewMode=(viewMode+1)%3
  if(viewMode===2)Object.assign(cameraOrbit,{x:0,y:0,z:0,distance:chaseDistance(catalog[world.kind][1])*1.5})
  $('cameraMode').textContent=['Vue 3D','Vue libre','Vue tactique'][viewMode]
@@ -536,6 +543,8 @@ canvas.addEventListener('wheel',e=>{
 const flybyModels=new Map()
 function cinemaFrame(calls,p,hullMesh,dock){
  const [name,length]=catalog[world.kind]
+ if(trip.sector!=='yard'||p.thrust>.05||viewMode!==1)titanTour=false
+ $('titanTour').textContent=titanTour?'Retour au vol':'Titan · Survol'
  for(const call of calls){
   const m=call[0]
   if(m===hullMesh)call[4]=length
@@ -559,7 +568,7 @@ function cinemaFrame(calls,p,hullMesh,dock){
   calls.push([decor(stones[i%3],r*280/d,quality)||rocks[4+i%14],d*Math.cos(a)-p.x,d*Math.sin(a)-p.y,a+t*.006,r,
     (i%3?-1:1)*(r+7+i%9)])
  }
- const result=showroom.flight({calls,length,player:hullMesh,angle:{...cameraOrbit,a:p.a,span:p.span,thrust:p.thrust||0},
+ const result=showroom.flight({calls,length,tug,tour:titanTour,player:hullMesh,angle:{...cameraOrbit,a:p.a,span:p.span,thrust:p.thrust||0},
   time:world.time,sector:trip.sector,position:p,light:illumination(),near:dock,wear:1-p.hp/p.maxHp,follow:viewMode===1,
   exposure:1,quality,zoom:photo?+$('zoom').value/100:1,depth:photo?+$('depth').value:0})
  ctx.clearRect(0,0,w,h)
@@ -567,7 +576,7 @@ function cinemaFrame(calls,p,hullMesh,dock){
  if(!photo){
   const target=world.route.next
   const distance=metres*Math.hypot(target.x-p.x,target.y-p.y)
-  const label=name+' · '+length+' m   /   Objectif '+(distance>=1000?(distance/1000).toFixed(2).replace('.',',')+' km':Math.round(distance)+' m')
+  const label=titanTour?'TITAN   /   Isthme · 624 m':name+' · '+length+' m   /   Objectif '+(distance>=1000?(distance/1000).toFixed(2).replace('.',',')+' km':Math.round(distance)+' m')
   ctx.save();ctx.font='12px system-ui';ctx.textAlign='center'
   ctx.fillStyle='#061022b0';const width=ctx.measureText(label).width+24
   ctx.fillRect((w-width)/2,h*.72-16,width,23)
@@ -619,7 +628,7 @@ function sectorSky(){
   paintSky(trip?.horizons?.refuge?'binary':world.route?.sector||skies7[world.front?.stage]||'duel',trip?.seed||72,w/h,graphics.value==='eco'||(touch&&graphics.value==='auto'))
 }
 function storeSpace(){
-  if(!trip?.space||world.route.failed||!world.player.hp)return
+  if(!trip?.space||trip.titanPreview||world.route.failed||!world.player.hp)return
   record.survey(trip.visited)
   LabSession.write('sillage-space',JSON.stringify({...trip,entry:flightState(world.player),docked:!!world.route.docked}))
 }
@@ -696,6 +705,8 @@ function screen(next){
   $('photo').hidden=!run||!trip
   $('rushOpen').hidden=!!trip||(!run&&mode!=='end')
   $('cameraMode').hidden=!run||!trip?.space
+  $('titanTour').hidden=true
+  if(!run&&mode!=='pause')titanTour=false
   if(!trip){viewMode=0;$('cameraMode').textContent='Vue 3D'}
   scene.style.visibility=''
   if(trip?.space&&run){
@@ -1899,6 +1910,7 @@ function render(dt){
   const calls=viewMode&&trip?.space&&mode==='run'?[]:null
   let cameraHull
   scene.style.visibility=calls?'hidden':''
+  $('titanTour').hidden=!(calls&&viewMode===1&&trip.sector==='yard'&&!photo)
   if(calls)recordModels((m,x,y,a,r)=>calls.push([m,(x-X(p.x))/scale,(y-Y(p.y))/(scale*.84),a,r/scale]))
   if(!trip&&mode==='run')(drawHaze??=haze())(ctx,world,X,Y,scale,reducedMotion.matches,quality,flashes)
   if(trip)atmosphere(ctx,world.route,world.time,X,Y,scale,quality,cinematic(),world.rocks)

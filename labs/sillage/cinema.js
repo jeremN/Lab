@@ -1,3 +1,4 @@
+import {titan} from './titan.js'
 import {metricScale,approach,metres} from './distances.js'
 import {rushes} from './rushes.js'
 import {mineralFinish,paintedFinish,plated} from './decors.js'
@@ -86,8 +87,42 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  }))
  cloud.frustumCulled=false;cloud.renderOrder=-2;scene.add(cloud)
  const focus=new T.Vector3(),eye=new T.Vector3()
- let previous=0,width,height,res
- return ({calls,length,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth,recording,framing})=>{
+ let previous=0,width,height,res,works,loading,startTime=0,lastTour
+ return ({calls,length,tug,tour,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth,recording,framing})=>{
+  const atYard=sector==='yard'&&!!length
+  if(atYard&&loading===undefined){
+   loading=titan(T,quality<.85||innerWidth<700).then(asset=>{
+    works=asset;scene.add(asset.yard);asset.yard.visible=false
+   }).catch(error=>{console.warn('Titan',error);loading=false})
+  }
+  let elapsed=0
+  if(works){
+   if(atYard&&(!works.yard.visible||tour&&!lastTour||time<startTime))startTime=time
+   lastTour=tour
+   works.yard.visible=atYard
+   if(atYard){
+    elapsed=Math.max(0,time-startTime)
+    works.animate(position,elapsed)
+   }
+  }
+  const showTour=atYard&&works&&tour
+  if(showTour){
+   calls=[]
+   lamps.forEach(o=>o.visible=false)
+  }
+  if(atYard&&works&&tug){
+   // Harbour tugs clear the catapult before thrust. Positions are relative
+   // to the berth, so changing camera does not move the escort.
+   const origin=works.yard.position
+   const release=Math.min(1,Math.max(0,(elapsed-2)/5))
+   const separation=release*release*(3-2*release)
+   for(const side of [-1,1]){
+    const x=origin.x+8+side*(3.25+3*separation)
+    const z=origin.z-2+side*(3.6+separation*2.7)
+    const altitude=-5.6+separation*1.1+.08*Math.sin(elapsed+side)
+    calls.push([tug,x,z,side>0?-.3:Math.PI-.3,32,altitude,true])
+   }
+  }
   scene.environment=env
   scene.fog=length?haze:null
   drawRushes(recording)
@@ -144,6 +179,11 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   focus.set(follow?lead*Math.cos(angle.a):0,.12,follow?lead*Math.sin(angle.a):0)
   if(!follow)focus.set(angle.x,angle.y,angle.z)
   if(framing){camera.position.set(...framing.eye);focus.set(...framing.look)}
+  if(showTour){
+   const f=Math.min(1,elapsed/19),aspect=Math.max(1,.88/camera.aspect)
+   focus.copy(works.carrier.position).add(works.yard.position)
+   camera.position.set(7.6-18*f,5.6-2*f,15.2+6*f).multiplyScalar(aspect).add(focus)
+  }
   camera.lookAt(focus)
   cloud.visible=!!length||sector==='nebula'
   if(cloud.visible){
@@ -158,7 +198,7 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    u.lens.value.set(camera.aspect,1).multiplyScalar(Math.tan(Math.PI*camera.fov/360))
   }
   // During a still capture blur the distant layer, then draw the focused ship.
-  if(depth>0){
+  if(depth>0&&!showTour){
    const far=pool.slice(0,count).filter(o=>o.position.length()>3.5)
    for(let i=0;i<count;i++)pool[i].visible=false
    far.forEach(o=>o.visible=true);lamps.forEach(o=>o.visible=false)
@@ -169,7 +209,9 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
    c.filter='blur('+depth+'px)';c.drawImage(canvas,0,0)
    for(let i=0;i<count;i++)pool[i].visible=true
    far.forEach(o=>o.visible=false);lamps.forEach((o,i)=>o.visible=i<2||player.authored==='flagship')
+   if(works)works.yard.visible=false
    renderer.render(scene,camera)
+   if(works)works.yard.visible=atYard
    c.filter='none';c.drawImage(canvas,0,0)
    return bg
   }

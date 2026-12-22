@@ -76,7 +76,9 @@ export function navigation($,depart,home,review){
        'Maintiens Guide ou G pour prendre un conteneur au cargo de 400 m, puis livre-le à la station Atlas de 1,2 km. La carte permet de rejoindre directement le quai.':
        'Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
     }
-    if(plan.space)$('brief').textContent+=' Ouvre la carte en vol pour accepter un contrat Atlas.'
+    if(plan.space&&plan.sector==='yard'&&plan.titanPreview)$('brief').textContent='Titan · Décolle pour suivre la sortie du porte-escadre Isthme. Pousse la commande pour reprendre le vol.'
+    if(plan.titanPreview&&plan.space&&plan.sector==='yard')$('brief').textContent+=' Démo sans sauvegarde.'
+    else if(plan.space)$('brief').textContent+=' Ouvre la carte en vol pour accepter un contrat Atlas.'
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
     plot([plan.sector])
@@ -85,7 +87,7 @@ export function navigation($,depart,home,review){
     $('space').checked=!!preset.space
     $('commerce').checked=!!preset.commerce
     arrived=false
-    plan={contract,path:[],damage:0}
+    plan={contract,path:[],damage:0,titanPreview:!!preset.titanPreview}
     $('vessel').value=contract?'tanker':$('hull').value
     $('motor').value=$('flight').value==='assist'?'assist':'inertia'
     $('zone').value=preset.sector
@@ -103,7 +105,7 @@ export function navigation($,depart,home,review){
       plan.sector=sector
       if(sector==='yard')plan.damage=0
     }
-    depart({...plan,seed:(plan.seed-1+plan.path.length)%999999+1,record:$('record').checked})
+    depart({...plan,titanPreview:!!plan.titanPreview&&plan.space&&plan.sector==='yard',seed:(plan.seed-1+plan.path.length)%999999+1,record:$('record').checked})
   }
   function arrival(route,canReview,resuming=false){
     arrived=true
@@ -179,7 +181,7 @@ export function navigation($,depart,home,review){
   }
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
-  if(location.hash==='#escale')open(false,{...chart({sector:'yard'}),space:true})
+  if(['#escale','#titan'].includes(location.hash))open(false,{...chart({sector:'yard'}),space:true,titanPreview:location.hash==='#titan'})
   if(location.hash==='#routes')open(false,{...chart({sector:'belt'}),space:true,commerce:true})
   if(location.hash==='#atlas')open(false,{...chart({sector:'binary'}),space:true})
   if(location.hash==='#eos'){
