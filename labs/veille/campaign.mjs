@@ -1,6 +1,6 @@
 import {night,nights} from './nights.mjs'
 import {trace,street} from './optics.mjs'
-import {shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
+import {solidarity,ranks,shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
@@ -9,7 +9,9 @@ try{
  if(v?.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36)s=v
 }catch{}
 const drill=location.hash==='#ombres'
-const demo=location.hash==='#optique'||drill
+const tour=location.hash==='#quartiers'
+let inspecting=tour
+const demo=tour||location.hash==='#optique'||drill
 if(demo){
  s=fresh(71);s.day=10;s.tower=2;s.oil=25;s.wood=16
  for(const [i,id] of [[0,'spot'],[1,'mirror'],[3,'spot'],[4,'mirror']]){
@@ -22,6 +24,13 @@ if(drill){
  s.day=21;s.tower=2;s.oil=40;s.scouts=0
  s.wards.forEach(w=>{w.sites=[];w.job=1})
  s.news='Exercice sans sauvegarde · passe cinq nuits pour découvrir les menaces.'
+}
+if(tour){
+ s=fresh(71);s.tower=3;s.day=12;s.oil=25;s.wood=16;s.heat=2
+ s.wards.forEach((w,i)=>{w.bond=[3,2,1,0,2,3][i]})
+ construct(s,0,'mill',-2,-9)
+ construct(s,0,'home',2,-9)
+ s.news='Exercice sans sauvegarde · utilise les flèches pour comparer les quartiers.'
 }
 restoreTower(s)
 if(!Number.isInteger(s.beam)||!risks(s).includes(s.beam))delete s.beam
@@ -89,6 +98,7 @@ function panel(fronts,live){
   b.onclick=()=>{focus=i;render()}
   $('lines').append(b)
  })
+ $('bond').textContent=ranks[solidarity(w)]+' · Cohésion '+solidarity(w)+'/3. Gagne un palier par nuit avec au moins 3 habitants, une rue reliée, sans froid ni brèche. Sinon, perds un palier. Une guilde réduit la peur de 1, sauf durant le Silence.'
  const n=w.sites.filter(q=>q.id==='spot').length
  $('turn').hidden=!n
  const select=$('direction')
@@ -101,6 +111,10 @@ function panel(fronts,live){
  for(const p of paths.filter(p=>p.from===focus))labels.push((p.reflected?'Reflet':'Rayon')+' vers '+names[p.to]+(p.block?' bloqué par '+buildings[p.block][0]:''))
  $('signal').textContent=labels.join(' · ')
 }
+$('visit').onclick=()=>{inspecting=true;$('optics').close();render()}
+$('wide').onclick=()=>{inspecting=false;render()}
+$('prev').onclick=()=>{focus=(focus+5)%6;render()}
+$('after').onclick=()=>{focus=(focus+1)%6;render()}
 $('network').onclick=()=>$('optics').showModal()
 $('direction').onchange=e=>{s.wards[focus].direction=Number(e.target.value);render()}
 function render(){
@@ -123,7 +137,8 @@ function render(){
  const breaches=fronts.filter(f=>f.hit).length
  $('forecast').textContent=end||'Prévoir › '+nights[night(s)][0]+' '+strength(fronts)+' · '+(breaches?breaches+' brèche'+(breaches>1?'s':''):warning)
  $('name').textContent=names[focus]
- $('stats').textContent=w.n+'/'+cap(w)+' · '+(fronts[focus].cold?'Froid':'Chaud')+' · '+fronts[focus].reach+'/'+fronts[focus].power
+ $('inspect').hidden=!inspecting||!!place
+ $('stats').textContent=(inspecting?ranks[solidarity(w)]+' · ':'')+w.n+'/'+cap(w)+' · '+(fronts[focus].cold?'Froid':'Chaud')+' · '+fronts[focus].reach+'/'+fronts[focus].power
  $('notice').textContent=place?'Place '+buildings[place][0]+' sur un cercle turquoise ou une zone libre entre les anneaux.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
  $('job').selectedIndex=w.job;$('law').selectedIndex=s.law
  $('switch').textContent=w.on?'Éteindre':'Allumer'
@@ -137,9 +152,10 @@ function render(){
  $('scout').textContent=s.scouts?'Étapes restantes · '+s.scouts:'Explorer les ruines · 3 huiles'
  for(const [b,c] of recipes)b.disabled=s.wood<c
  if(!demo)try{localStorage.setItem(key,JSON.stringify(s))}catch{$('notice').textContent+=' Sauvegarde indisponible.'}
- city.update(s,buttons,place)
+ city.update(s,buttons,place,inspecting?focus:null)
 }
 canvas.onclick=e=>{
+ if(inspecting&&!place)return
  const {x,z}=city.point(e),i=(Math.round(Math.atan2(x,-z)*3/Math.PI)+6)%6
  if(!place&&Math.hypot(x,z)<3.2){$('works').showModal();return}
  if(place){
@@ -196,7 +212,7 @@ $('build').onclick=()=>{if(place){place=null;render()}else $('tools').showModal(
 $('menu').onclick=()=>{
  const panel=$('council')
  panel.querySelector('#quality')?.closest('label').remove()
- city.settings(panel,()=>city.update(s,buttons,place))
+ city.settings(panel,()=>city.update(s,buttons,place,inspecting?focus:null))
  panel.showModal()
 }
 $('resume').onclick=()=>$('council').close()
@@ -206,7 +222,7 @@ $('scout').onclick=()=>{s.oil-=3;s.scouts=3;render()}
 function restart(infinite){
  if(demo){location.replace('campaign.html');location.reload();return}
  if(!ending(s)&&!confirm('Remplacer la partie en cours ?'))return
- s=fresh(Date.now()>>>0,infinite);place=null;focus=0;$('council').close();render()
+ inspecting=false;s=fresh(Date.now()>>>0,infinite);place=null;focus=0;$('council').close();render()
 }
 $('night').onclick=()=>{if(ending(s))return restart(s.infinite);const fronts=wave(s);if(advance(s)){render();city.surge(fronts)}}
 $('restart').onclick=()=>restart(false)

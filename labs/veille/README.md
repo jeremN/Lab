@@ -1,4 +1,21 @@
-# Veille 4.2 · Les cinq nuits
+# Veille 4.3 · Les guildes
+
+[Visite sans sauvegarde](campaign.html#quartiers) · [Vue mobile](guildes-mobile.webp) · [Vue bureau](guildes.webp)
+
+Dans la [campagne](campaign.html), sélectionne un quartier, ouvre **Réseau** et touche **Observer ce quartier**. Les flèches passent d’une rue à l’autre. **Vue générale** retrouve la ville entière. Pendant un chantier, la caméra revient au-dessus du plan pour placer les bâtiments.
+
+Chaque nuit, un quartier relié, sans froid ni brèche et comptant au moins trois habitants gagne un palier de cohésion. Sinon, il en perd un. Les anciennes villes démarrent au palier zéro sans perdre leurs bâtiments.
+
+| Palier | Évolution |
+| --- | --- |
+| 0 · Campement | Maisons mansardées et ateliers à sheds |
+| 1 · Voisinage | Première nuit stable |
+| 2 · Atelier | Passerelles sur l’anneau extérieur |
+| 3 · Guilde | Maisons à tourelle, remparts et −1 de peur par nuit sauf pendant le Silence |
+
+Les remparts signalent une guilde ou un bastion construit. Seul le bastion occupé arrête la Marée noire. Les distilleries et hospices utilisent les nouveaux modèles. Les deux bibliothèques se régénèrent depuis la racine avec `blender -b -t 4 -P tools/rues.py -- atelier`. Éco garde les maillages légers. Auto utilise les modèles détaillés en visite. Élevé et Max les chargent aussi en vue générale.
+
+## Veille 4.2 · Les cinq nuits
 
 [Campagne](campaign.html) · [Exercice sans sauvegarde](campaign.html#ombres) · [Prévision mobile](menace.webp) · [Marée noire sur bureau](maree.webp)
 

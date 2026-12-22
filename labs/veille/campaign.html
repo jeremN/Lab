@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.2 · Les cinq nuits</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.3 · Les guildes</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#ffe9bb;background:#0a101d;font:15px Georgia,serif}main{height:100dvh;min-height:570px;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding: max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 header,nav,section,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{letter-spacing:5px;font-size:21px}button,a,select{background:#152237;color:#fce5b3;border:1px solid #47556a;border-radius:9px;font:inherit;min-height:42px;padding:8px;cursor:pointer;text-decoration:none}a{display:grid;place-items:center}header a,header button{width:44px;font-size:21px;letter-spacing:0}button:disabled{opacity:.5;cursor:default}
@@ -36,16 +36,20 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 #omen{color:#ffdc94;border-left:2px solid #bc8053;padding-left:10px}
 #tomorrow{color:#99d9e8}
 #districts small{text-align:right;max-width:70%}
+#map #inspect{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#map #inspect button{position:static;transform:none;min-height:44px;min-width:44px;color:#ffdc94;margin:2px}
+#map #prev,#map #after{font-size:22px}
+#visit{background:#713e27;border-color:#ffc987}
 </style></head>
 <body><main><header><a href="../../" aria-label="Lab">←</a>VEILLE<button id="menu" aria-label="Conseil">☰</button></header>
 <section><span id="date"></span><span id="stock"></span><span id="souls"></span><span id="fear"></span></section>
-<div id="map"><canvas></canvas></div><article><div class="row" id="readings"><button id="furnace" aria-haspopup="dialog"><i></i><span id="level"></span></button><button id="forecast" aria-haspopup="dialog"></button></div><div class="row"><button id="network" aria-haspopup="dialog"><span id="name"></span> · Réseau ›</button><small id="stats"></small></div>
+<div id="map"><canvas></canvas><aside hidden id="inspect"><button id="prev" aria-label="Quartier précédent">‹</button><button id="wide">Vue générale</button><button id="after" aria-label="Quartier suivant">›</button></aside></div><article><div class="row" id="readings"><button id="furnace" aria-haspopup="dialog"><i></i><span id="level"></span></button><button id="forecast" aria-haspopup="dialog"></button></div><div class="row"><button id="network" aria-haspopup="dialog"><span id="name"></span> · Réseau ›</button><small id="stats"></small></div>
 <p id="notice" aria-live="polite"></p><nav><button id="switch"></button><select id="job" aria-label="Métier"><option>Repos</option><option>Huile</option><option>Bois</option></select><button id="build">Bâtir</button></nav><button id="night"></button></article></main>
 <dialog id="optics"><h2>Les rues de verre</h2>
 <small>La vapeur chauffe même les rues éteintes. Le froid ajoute 2 de peur par quartier habité. Un hospice apporte un degré de chaleur.</small>
 <div id="lines"></div>
 <label id="turn">Projecteurs du quartier<select id="direction"></select></label>
-<output id="signal" aria-live="polite"></output>
+<button id="visit">Observer ce quartier</button><small id="bond"></small><output id="signal"  aria-live="polite"></output>
 <small>Une façade sur l’axe de la rue arrête la lumière. Place les bâtiments sur les côtés. Un projecteur coûte une huile par nuit et apporte 6 de portée. Un miroir renvoie 4 de portée vers la rue suivante.</small>
 <form method="dialog"><button>Retour à la cité</button></form></dialog>
 <dialog id="works"  aria-labelledby="stage"><h2 id="stage"></h2>
@@ -64,4 +68,4 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 <label>Décret<select id="law"><option>Charte libre</option><option>Rationnement · +1 huile, +4 peur</option><option>Veillée commune · −3 peur, −1 bois</option></select></label>
 <p>Les éclaireurs reviennent après trois nuits de marche, hors Silence, avec cinq bois et trois huiles. À partir de la huitième nuit, ils peuvent fonder deux colonies fournissant chacune une huile par nuit.</p><button id="scout"></button><button id="tech">Lentilles · 6 bois · +1 huile par nuit</button>
 <button id="resume">Retour</button><a href="index.html">Partie courte · huit nuits</a><nav><button id="restart">Nouvelle cité</button><button id="endless">Survie infinie</button></nav></dialog>
-<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script type="module" src="campaign.mjs"></script></body></html>
+<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script src="../braise/pieces.js"></script><script type="module" src="campaign.mjs"></script></body></html>

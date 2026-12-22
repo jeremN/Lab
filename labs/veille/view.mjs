@@ -1,7 +1,8 @@
+import {architecture} from '../shared/architecture.mjs'
 import {trace} from './optics.mjs'
 import {mistLayer} from '../shared/mist.mjs'
 import {furnace} from './furnace.mjs'
-import {grid,risks,canBuild,wave,budget as supplies} from './vigil.mjs'
+import {solidarity,grid,risks,canBuild,wave,budget as supplies} from './vigil.mjs'
 const T=window.THREE,tau=Math.PI*2
 export function view(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -22,6 +23,22 @@ export function view(canvas){
  moon.position.set(-10,16,-14);scene.add(moon)
  const sun=new T.PointLight(0xff991e,4,14);sun.position.set(0,6,0);scene.add(sun)
  const lit=new T.MeshLambertMaterial(),flat=new T.MeshBasicMaterial()
+ const painted=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
+ // The shared importer reserves a red value above 2 for lit panes.
+ painted.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   'if(diffuseColor.r>2.) outgoingLight=vec3(1.,.51,.115);\n#include <opaque_fragment>')
+ }
+ const cache=new Map()
+ let latest
+ function load(file){
+  if(cache.has(file))return cache.get(file)
+  cache.set(file,null)
+  architecture(T,file).then(models=>{
+   cache.set(file,models)
+   if(latest.file===file)update(...latest.args)
+  }).catch(()=>console.warn('Architecture simplifiée conservée'))
+ }
  const box=new T.BoxGeometry(),spire=new T.ConeGeometry(1,1,5),drum=new T.CylinderGeometry(1,1,1,32)
  // Ridge along the depth of the house. Use one mesh for every pitched roof.
  const end=new T.Shape()
@@ -61,6 +78,7 @@ export function view(canvas){
  ctx.fillStyle=g;ctx.fillRect(0,0,96,96)
  const map=new T.CanvasTexture(halo)
  function mist(color,opacity){return new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})}
+ const vapor=mist(0xd0e7f2,.45)
  const arc=mist(0x74edff,.58)
  const fire=mist(0xff8c20,.68),fog=mist(0x514b9c,.27),ember=mist(0xffc475,.95)
  const sprite=(mat,x,y,z,w,h)=>{const v=new T.Sprite(mat);v.position.set(x,y,z);v.scale.set(w,h,1);floor.add(v);return v}
@@ -96,7 +114,33 @@ export function view(canvas){
  let eclipse=false,heat=1
  let width,height,scale,labels,last=0,seed=1
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- function update(s,buttons,place){
+ let close=null
+ const steam=[]
+ function update(s,buttons,place,detail=null){
+  close=place?null:detail
+  const file=budget.detail>=2||close!==null&&budget.detail===1?'rues.bin':'rues-mini.bin'
+  latest={file,args:[s,buttons,place,detail]}
+  const kit=load(file)||cache.get('rues-mini.bin')
+  canvas.dataset.architecture=kit?file:'base'
+  steam.length=0
+  function building(name,x,z,w,h,d,a,on){
+   // Instanced batches have one bounding box for the whole city. Skip distant
+   // buildings in close-up, retaining a margin for roofs and shadows.
+   if(close!==null){
+    const aspect=city.clientWidth/city.clientHeight
+    const extent=Math.max(6.6,6*aspect)
+    const angle=close*tau/6
+    if(Math.abs(x-11.6*Math.sin(angle))>extent+4||Math.abs(z+11.6*Math.cos(angle))>extent/aspect*1.25+6)return
+   }
+   add(kit[name+(on?'':'Dark')],x,.06,z,w,h,d,on?0xffffff:0x869cc9,a)
+   if(name==='works'&&on){
+    for(const side of [-1,1]){
+     const dx=side*.29*w,dz=-.44*d
+     const px=x+dx*Math.cos(a)+dz*Math.sin(a),pz=z-dx*Math.sin(a)+dz*Math.cos(a)
+     steam.push([sprite(vapor,px,h*2.76,pz,1,1),px,h*2.76])
+    }
+   }
+  }
   const shadowSize=[512,1024,1536,2048][budget.detail]
   if(moon.shadow.mapSize.x!==shadowSize){
    moon.shadow.map?.dispose()
@@ -201,11 +245,44 @@ export function view(canvas){
     const from=incoming[j]
     walk.push({a,r:4+j%10*1.08,on:litHere,delta:from==null?0:((from-i+9)%6-3)*tau/6,delay:j*.17})
    }
+   const bond=solidarity(ward)
+   // Riveted walkways over the outer ring, then a gated curtain wall.
+   if(bond>=2){
+    for(const side of [-1,1]){
+     const b=a+side*.263,[x,z]=xy(11.45,b)
+     add(box,x,1.38,z,4.62,.21,.76,0x775645,-b)
+     for(const edge of [-.34,.34]){
+      const [rx,rz]=xy(11.45+edge,b)
+      add(box,rx,1.84,rz,4.6,.062,.07,0xd39860,-b)
+     }
+     for(const step of [-.17,0,.17]){
+      const [px,pz]=xy(11.32,b+step)
+      add(box,px,.91,pz,.16,1.82,.81,0x343542,-b)
+      add(box,px,1.94,pz,.16,.19,.16,light,-b,true)
+     }
+    }
+   }
+   if(bond===3||ward.sites.some(q=>q.id==='wall')){
+    for(let n=-8;n<=8;n++){
+     if(!n)continue
+     const b=a+n*.059,[x,z]=xy(15.85,b),h=Math.abs(n)===1?2.45:1.55
+     add(box,x,h/2,z,1,h,.62,0x414655,-b)
+     add(box,x,h,z,1,.14,.71,0xa8967e,-b)
+     add(box,x,h+.19,z,.52,.33,.62,0x616d80,-b)
+     add(box,x,h-.43,z,.126,.31,.64,light,-b,true)
+    }
+   }
    for(let j=0;j<17;j++){
     const b=a+((j%6)-2.5)*.148,r=[5.55,9.3,13.4][Math.floor(j/6)]+rand()*.65
     const [x,z]=xy(r,b),h=.9+rand()*1.7+(i===5?.65:0)
     if(ward.sites.some(q=>Math.hypot(x-q.x,z-q.z)<1.9))continue
     const w=Math.min(r*.125,1.32)
+    if(kit){
+     const factory=(i===0||i===2||ward.job!==0)&&j%4===0
+     const name=factory?'works':bond===3&&j%2?'guild':'house'
+     building(name,x,z,w,.61+h*.21,.98,-b,litHere)
+     continue
+    }
     const facade=litHere?[0x894637,0x557180,0x705349,0xa3704b,0x94613a,0x6f5364][i]:0x30374d
     add(box,x,h/2,z,w,h,1.55,facade,-b)
     add(box,x,h,z,w+.14,.14,1.69,0xb0beca,-b)
@@ -244,7 +321,9 @@ export function view(canvas){
    for(const q of ward.sites){
     const {x,z,id}=q,h={lamp:4,home:2,mill:3,wall:2.6,chapel:4.7}[id]
     add(drum,x,.15,z,1.06,.3,1.06,0x575163)
-    if(id==='spot'||id==='mirror'){
+    if(kit&&(id==='home'||id==='mill')){
+     building(id==='mill'?'works':'guild',x,z,1.62,1.48,1.16,-a,litHere)
+    }else if(id==='spot'||id==='mirror'){
      const ray=paths.find(p=>p.a===q)
      const angle=ray?Math.atan2(ray.b.x-x,ray.b.z-z):-a
      add(drum,x,1.5,z,.18,3,.18,0x71452f)
@@ -326,7 +405,8 @@ export function view(canvas){
   const {h,hot}=tower.update(s,fronts,heat,place)
   sun.color.set(hot);sun.position.y=h+.5
   sun.distance=10+heat*3
-  const halo=sprite(fire,0,h+1,0,7+heat*2,7+heat*2)
+  const glowSize=close===null?7+heat*2:5
+  const halo=sprite(fire,0,h+1,0,glowSize,glowSize)
   halo.scale.x*=1.22
   sprite(ember,0,h+.25,0,3+heat,3+heat)
   fan.visible=s.tower>=3
@@ -334,7 +414,7 @@ export function view(canvas){
   raysMesh.attributes.position.setY(0,s.tower===4?h+1:h-.5)
   raysMesh.attributes.position.needsUpdate=true
   for(const {shape,glow,blocks} of groups.values()){
-   const mesh=new T.InstancedMesh(shape,glow?flat:lit,blocks.length)
+   const mesh=new T.InstancedMesh(shape,shape.userData.architecture?painted:glow?flat:lit,blocks.length)
    blocks.forEach(([matrix,col],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(col))})
    mesh.castShadow=mesh.receiveShadow=!glow;floor.add(mesh)
   }
@@ -343,12 +423,17 @@ export function view(canvas){
  }
  function resize(){
   width=city.clientWidth;height=city.clientHeight
-  const w=placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
+  const zoom=close!==null
+  const az=close*tau/6
+  camera.position.set(zoom?11.6*Math.sin(az):0,44,32-(zoom?11.6*Math.cos(az):0))
+  camera.updateMatrixWorld()
+  const w=zoom?Math.max(6.6,6*width/height):placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
   Object.assign(camera,{left:-w,right:w,top:h,bottom:-h});camera.updateProjectionMatrix()
   scale=budget.ratio(width,height)
   renderer.setSize(width*scale,height*scale,false)
   labels.forEach((b,i)=>{
    const a=i*tau/6
+   b.hidden=zoom
    b.style.left=Math.max(46,Math.min(width-46,width/2+width*.5*19*Math.sin(a)/w))+'px'
    b.style.top=height/2-height*.5*16*Math.cos(a)/h+'px'
   })
@@ -363,8 +448,8 @@ export function view(canvas){
   if(marks.count)marks.material.opacity=calm.matches?.88:.8+.17*Math.sin(t*3)
   if(beamIndex!=null)beacon.rotation.y=-beamIndex*tau/6
   else if(!calm.matches)beacon.rotation.y=t*.27
-  fan.material.opacity=beamIndex!=null?.78:.32
-  sweep.intensity=beamIndex!=null?75:23
+  fan.material.opacity=(beamIndex!=null?.78:.32)*(close===null?1:.3)
+  sweep.intensity=(beamIndex!=null?75:23)*(close===null?1:.13)
   snow.visible=!calm.matches
   snowGeo.setDrawRange(0,(eclipse?[240,680,960,1280]:[100,280,420,600])[budget.detail])
   if(snow.visible){
@@ -375,8 +460,14 @@ export function view(canvas){
    snowGeo.attributes.position.needsUpdate=true
   }
   tower.tick(t,budget.detail)
-  sun.intensity=16+heat*12+(calm.matches?0:2*Math.sin(t*7))
+  sun.intensity=(16+heat*12+(calm.matches?0:2*Math.sin(t*7)))*(close===null?1:.57)
   drift.forEach(([v,x,width=1.6],i)=>v.position.x=x+Math.sin(t*.36+i)*width)
+  steam.forEach(([v,x,y],i)=>{
+   const u=calm.matches?.4:(t*.36+i*.31)%1
+   v.position.x=x+u*.88
+   v.position.y=y+u*2.15
+   v.scale.setScalar(.6+1.6*Math.sin(u*Math.PI))
+  })
   people.count=0
   m.rotation.set(0,0,0)
   walk.forEach(({a,r,on,delta,delay},i)=>{
@@ -396,7 +487,10 @@ export function view(canvas){
   if(people.count)people.instanceMatrix.needsUpdate=people.instanceColor.needsUpdate=true
   renderer.render(scene,camera)
  }
- requestAnimationFrame(loop);new ResizeObserver(resize).observe(city)
+ requestAnimationFrame(loop);new ResizeObserver(()=>{
+  if(close!==null&&latest)update(...latest.args)
+  else resize()
+ }).observe(city)
  return {update,surge(fronts){departure=performance.now()/1000;tower.surge(fronts)},settings(dialog,refresh){
   budget.panel(dialog,canvas,refresh)
  },point(e){

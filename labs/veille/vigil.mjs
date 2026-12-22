@@ -15,6 +15,8 @@ export function fresh(seed=1,infinite=false){
  wards:names.map((_,i)=>({on:true,n:6,rot:0,fatigue:0,job:i===0?1:0,sites:[]})),
  news:'Touche le Brasier pour régler le feu. Les losanges annoncent les vagues.'}
 }
+export const solidarity=w=>Number.isInteger(w.bond)&&w.bond>=0&&w.bond<=3?w.bond:0
+export const ranks=['Campement','Voisinage','Atelier','Guilde']
 export const population=s=>s.wards.reduce((a,w)=>a+w.n,0)
 export const count=(w,id)=>w.sites.filter(b=>b.id===id).length
 export const cap=w=>8+4*count(w,'home')
@@ -155,6 +157,9 @@ export function advance(s){
   }
   w.rot=Math.min(3,Math.max(0,w.rot+(hit?(kind===2?2:1):live[i]&&!spill[i]?-1:0)+Number(spill[i])))
   if(live[i])unrest-=count(w,'chapel')+(kind!==3&&w.job===0&&w.n?1:0)
+  const stable=live[i]&&w.n>=3&&!hit&&!fronts[i].cold
+  w.bond=Math.max(0,Math.min(3,solidarity(w)+(stable?1:-1)))
+  if(w.bond===3&&kind!==3)unrest--
   if(fronts[i].cold)unrest+=2
   if(hit)unrest+=3
   let flee=s.beam===i?0:Math.min(w.n,hit?(live[i]?2:w.n):live[i]?0:1)
