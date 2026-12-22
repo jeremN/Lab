@@ -1,6 +1,7 @@
+import {surge,validTracks} from './surge.js'
 import {runoff} from './secours.js'
 import {propagate} from '../shared/swell.js'
-import {free,pay,connected,pier,deliver} from './drift.js'
+import {free,pay,connected,pier,deliver,strength} from './drift.js'
 import {buoyancy} from './stabilite.js'
 import {scuttle} from './horizon.js'
 export const directions=['Est','Sud-est','Sud','Sud-ouest','Ouest','Nord-ouest','Nord','Nord-est']
@@ -31,7 +32,7 @@ export function validStorm(g,int){
  return !!s&&[s.next,s.index,s.serial].every(int)&&range(s.step,5)&&range(s.bearing,7)&&range(s.scrap,99)&&
   [s.closed,s.cinema,s.damage].every(x=>typeof x==='boolean')&&g.docks.every(p=>range(p.defense??0,6)&&range(p.wash??0,12)&&range(p.scars??0,99))&&
   (w===null||w&&Number.isFinite(w.angle)&&Math.abs(w.angle)<=7&&range(w.height,28)&&range(w.speed,20)&&int(w.turn)&&range(w.kind,3)&&
-   Array.isArray(w.hits)&&w.hits.length<=81&&w.hits.every(q=>q&&int(q.id)&&Number.isFinite(q.energy)&&q.energy>=0&&q.energy<=1.4))
+   validTracks(w.debris)&&Array.isArray(w.hits)&&w.hits.length<=81&&w.hits.every(q=>q&&int(q.id)&&Number.isFinite(q.energy)&&q.energy>=0&&q.energy<=1.4))
 }
 export function equip(g,p,k){
  if(!g.docks.includes(p)||p.away||p.flood||!Number.isInteger(k)||!upgrades[k]||(p.defense||0)===k)return false
@@ -78,26 +79,21 @@ export function exposure(g,angle){
 }
 export function riskReport(g,height,bearing){
  const angle=mod(bearing-g.storm.bearing)*Math.PI/4
- const shocks=new Map(),risk=[]
+ const risk=[]
  for(const {id,factor} of exposure(g,angle)){
   const p=pier(g,id),energy=Math.min(1.4,factor*height/20)
   const force=energy*10+Math.max(0,.35-buoyancy(g,p).freeboard)*2-(p.reinforced?2:0)
   const loss=Math.max(0,Math.floor(force-(id===1?4:2)))
-  shocks.set(id,force)
   risk.push({id,energy,force,loss,sinks:id!==1&&loss>0&&p.damage+loss>=10})
  }
- const failures=g.links.filter(e=>{
-  const a=shocks.get(e.a)||0,b=shocks.get(e.b)||0
-  return !e.broken&&Math.max(a,b)+.6*Math.abs(a-b)>(e.welded?14:10)
- })
- return {risk,failures}
+ return surge(g,risk,angle,strength)
 }
 export function strike(g,height,bearing,kind=3,damage=false){
  if(!Number.isInteger(height)||height<1||height>28||!Number.isInteger(bearing)||bearing<0||bearing>7||!Number.isInteger(kind)||kind<0||kind>3)return false
  const s=g.storm,angle=mod(bearing-s.bearing)*Math.PI/4
- const {risk,failures}=riskReport(g,height,bearing)
+ const {risk,failures,debris,cascades}=riskReport(g,height,bearing)
  const hits=risk.map(({id,energy})=>({id,energy}))
- s.wave={height,angle,speed:Math.min(20,6+Math.round(height*.52)),turn:++s.serial,kind,hits}
+ s.wave={height,angle,speed:Math.min(20,6+Math.round(height*.52)),turn:++s.serial,kind,hits,debris}
  if(!damage)return 'Vague de '+height+' m · essai sans dégâts'
  let struck=0,lost=0,broken=0
  for(const {id,force,loss} of risk){
@@ -112,9 +108,9 @@ export function strike(g,height,bearing,kind=3,damage=false){
   if(p.damage===10&&scuttle(g,p)){lost++;s.scrap=Math.min(99,s.scrap+2)}
  }
  for(const e of failures){
-  if(!e.broken){e.broken=true;broken++;s.scrap=Math.min(99,s.scrap+1)}
+  e.broken=true;broken++;s.scrap=Math.min(99,s.scrap+1)
  }
- return height+' m · '+struck+' touchés · '+lost+' épaves · '+broken+' ruptures'
+ return height+' m · '+struck+' touchés · '+lost+' épaves · '+broken+' ruptures dont '+cascades+' en cascade'
 }
 export function stormTick(g,notes){
  const s=g.storm

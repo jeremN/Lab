@@ -114,3 +114,6 @@ details{padding:10px 0}summary{cursor:pointer;color:var(--gold)}
 #year{width:100%;accent-color:var(--mint);height:34px}
 .grid.layout7{grid-template-columns:repeat(4,1fr)}
 #tour{display:none}.quai #tour{display:flex;position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);align-items:center;gap:12px;background:#102633e8;color:white;border-radius:22px;white-space:nowrap}.quai #camera{display:none}#tour button{width:44px;height:44px;font-size:23px}
+.strain{background:#092633;border:1px solid #39616b;border-radius:16px;text-align:center;padding:10px;line-height:1.55}
+.strain svg{display:block;width:100%;height:min(19vh,166px);stroke:none;stroke-width:0;background:radial-gradient(ellipse,#174358,transparent 71%)}
+.strain b{color:#65d6c3}.strain b+b{color:#ff7164}.strain b+b+b{color:#ffbf57}

@@ -1,3 +1,4 @@
+import {flotsam} from './flotsam.js'
 import {waveGLSL,foam as dissipate,propagate} from '../shared/swell.js'
 import {weatherFX,waveHeight,shields} from './breaker.js'
 import {edgeBit} from './archipelago.js'
@@ -191,6 +192,7 @@ function spray(T,scene,small){
 export function createMotion(T,scene,small){
  let tracks=new WeakMap()
  const rotation=new T.Euler(),offset=new T.Vector3()
+ const fragments=flotsam(T,scene,small,step)
  const particles=spray(T,scene,small),states=new Map(),lines=new Map()
  const weatherEffects=weatherFX(T,scene,small,waveGLSL)
  function update(g,objects,boats,u,t,dt,still){
@@ -276,6 +278,10 @@ export function createMotion(T,scene,small){
    if(steps)integrate(bodies,lines.values(),elapsed/steps)
    for(const group of islands.values())project(group,rotation,offset)
   }
+  if(front.w)for(const line of lines.values()){
+   const {a,b}=line
+   line.tension=Math.max(line.tension,Math.min(1,Math.max(a.impact,b.impact)*.8+Math.abs(a.impact-b.impact)*.35))
+  }
   // Keep the harbour crisp when zoomed in but include distant expeditions.
   for(const b of bodies)reach=Math.max(reach,Math.abs(b.x),Math.abs(b.z))
   for(const boat of boats)if(boat.visible)reach=Math.max(reach,Math.abs(boat.position.x),Math.abs(boat.position.z))
@@ -291,6 +297,11 @@ export function createMotion(T,scene,small){
    if(contact)stamp(field.image,span,b.x,b.z,b.weldMask?4.82:b.shape?4.22:3.4,0,contact,b.shape||b.weldMask?b:null)
    if(b.id===1)stamp(field.image,span,b.x,b.z,2.4,2,1.34)
    if(b.impact>.02){
+    const wash=Math.min(1,Math.max(0,b.surface-b.y-.32))
+    if(wash){
+     b.splash=Math.max(b.splash,wash)
+     stamp(field.image,span,b.x+front.x,b.z+front.y,2.2,3,wash)
+    }
     const r=edge(b,front.x,front.y)
     stamp(field.image,span,b.x-r*front.x,b.z-r*front.y,1.44+b.impact,3,1.7*b.impact)
    }
@@ -301,6 +312,8 @@ export function createMotion(T,scene,small){
   }
   if(still||dt>1)tracks=new WeakMap()
   for(const boat of boats)if(boat.visible)wake(field.image,span,boat,tracks,t,still)
+  fragments(still?null:g.storm.wave,front,(x,z)=>level(x,z,t,swell,surge,wind,front),
+   (x,z,r,k)=>stamp(field.image,span,x,z,r,3,k))
   field.needsUpdate=true
   particles(bodies,t,storm*(1-.65*ice),still,wind)
  }

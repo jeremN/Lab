@@ -16,6 +16,38 @@ export function chart(g,layer,frame,angle=0){
  }
  return html+'</svg>'
 }
+function tensions(g,{lines,debris,cascades,risk},angle){
+ if(!lines.length)return ''
+ const docks=new Map(g.docks.map(p=>[p.id,p]))
+ const dx=Math.cos(angle),dz=Math.sin(angle)
+ let paths='',nodes=''
+ const hits=debris.filter(q=>q.target)
+ const hottest=lines.reduce((a,b)=>a.load/a.limit>b.load/b.limit?a:b)
+ for(const {e,round} of lines){
+  const a=docks.get(e.a),b=docks.get(e.b)
+  paths+='<path d="M'+a.x+' '+a.z+'L'+b.x+' '+b.z+'" stroke="'+(round===null?'#65d6c3':round?'#ffbf57':'#ff7164')+'" stroke-width=".102"/>'
+ }
+ for(const q of risk){
+  const {x,z}=docks.get(q.id)
+  nodes+='<circle cx="'+x+'" cy="'+z+'" r=".24" fill="'+(q.sinks?'#ff8065':q.loss?'#ffd383':'#bdeddf')+'"/><text x="'+x+'" y="'+(z+.074)+'" text-anchor="middle" fill="#062732" font-size=".24">'+q.id+'</text>'
+ }
+ for(const q of debris){
+  const d=q.target?q.travel:Math.min(.94,q.travel)
+  paths+='<g transform="translate('+q.x+' '+q.z+') rotate('+(angle*180/Math.PI)+')" fill="#fff"><path d="M0 -.27H'+d+'" stroke="#fff" stroke-dasharray=".09 .05" stroke-width=".035"/><path d="M'+d+' -.27l-.16 -.08v.16Z"/></g>'
+ }
+ const points=risk.map(q=>docks.get(q.id))
+ for(const q of debris){
+  const d=q.target?q.travel:Math.min(.94,q.travel)
+  points.push({x:q.x+d*dx,z:q.z+d*dz})
+ }
+ const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+ const x=Math.min(...xs)-.46,z=Math.min(...zs)-.46
+ const bounds=[x,z,Math.max(...xs)+.46-x,Math.max(...zs)+.46-z]
+ const label=(n,word)=>n+' '+word+(n===1?'':'s')
+ return '<div class="strain"><strong>'+label(hits.length,'impact')+' · '+label(cascades,'rupture')+' en cascade</strong>'+
+ '<svg role="img" aria-label="Trajectoires des débris et tensions" viewBox="'+bounds.join(' ')+'">'+paths+nodes+'</svg>'+
+ '<small><b>Stable</b> · <b>Rupture</b> · <b>Cascade</b><br>→ Débris · Amarre '+hottest.e.a+'–'+hottest.e.b+' à '+Math.round(100*hottest.load/hottest.limit)+' % de sa limite</small></div>'
+}
 export function watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,select},state){
  const s=g.storm,f=forecastStorm(g),u=g.urban
  const group=items=>'<div class="grid">'+items.join('')+'</div>'
@@ -50,10 +82,11 @@ export function watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,se
  html+='<p>Courant de marée '+(Math.abs(tide)>.95?'fort':Math.abs(tide)>.4?'modéré':'faible')+' · Oriente les murs vers le '+directions[face].toLowerCase()+' sur le plan.'+'</p>'
  if(f?.height||free(g)){
   const height=f?.height||state.testHeight||16
-  if(!f)html+='<h3>Prévision sans dégâts</h3>'+group([8,16,28].map(h=>act('Simuler '+h+' m',()=>{state.testHeight=h;open(tab)},false,h===height?'active':'')))
+  if(!f)html+='<h3>Prévision sans dégâts</h3>'+group([8,16,20,28].map(h=>act('Simuler '+h+' m',()=>{state.testHeight=h;open(tab)},false,h===height?'active':'')))
   const report=riskReport(g,height,f?.bearing??state.angle)
   const exposed=report.risk.filter(q=>q.loss).sort((a,b)=>Number(b.sinks)-Number(a.sinks)||b.loss-a.loss)
   html+='<p>À '+height+' m · '+exposed.length+' pontons exposés · '+report.failures.length+' liaisons menacées</p>'
+  html+=tensions(g,report,local)
   for(const q of exposed.slice(0,3))html+=row('Ponton nº '+q.id,q.sinks?'Risque de naufrage':q.id===1?'Moral −'+q.loss:'Dégâts +'+q.loss,act('Voir',()=>select(q.id)))
  }
  html+=row('Portes étanches','Toutes les passes équipées',act(s.closed?'Ouvrir':'Fermer',()=>{s.closed=!s.closed;finish(tab)}))

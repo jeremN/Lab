@@ -1,4 +1,12 @@
-# Flottaison 11.1 · Coursives
+# Flottaison 11.2 · Ruptures en chaîne
+
+Dans le [bac à sable](index.html#libre), ouvre **Haute mer → Vagues → Simuler 28 m**. La carte montre la liaison la plus sollicitée en pourcentage de sa résistance. Les traits rouges annoncent les premières ruptures, les orange les ruptures suivantes, les flèches blanches le sens des débris. Modifie la direction dans le bassin d’essai, puis compare les prévisions. Le bouton **28 m** lance la vague. La destruction reste facultative.
+
+Une amarre qui cède reporte une partie de sa charge sur les voisines. Un débris peut frapper la première coque rencontrée et augmenter la tension de ses attaches. Un renfort, un mur ou une porte fermée absorbe le choc du débris. Les dégâts sont calculés dès le lancement sur des empreintes circulaires, puis animés au passage de la crête. Les débris ne rebondissent pas. La réduction des animations conserve le plan et fige la vague sans animer les fragments.
+
+[Prévision mobile](prevision112.webp) · [Impact sur bureau](impact112.webp)
+
+## Flottaison 11.1 · Coursives
 
 Dans le [bac à sable](index.html#libre), ouvre **Menu → Coursives**. Les flèches passent d’une façade à l’autre. Glisse pour tourner autour du logement et pince pour zoomer. Les coursives s’ajoutent sur les faces disponibles des quais et des quartiers habités en laissant libres les directions des passerelles. Le menu désactive la visite si aucune façade ne convient.
 
