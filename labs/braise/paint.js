@@ -12,8 +12,10 @@ function stroke(points,color,width){
 }
 const field=document.createElement('canvas')
 field.width=W*2;field.height=H*2
+let fieldPortrait
 function landscape(){
- c=field.getContext('2d');c.scale(2,2)
+ seed=314;fieldPortrait=portrait
+ c=field.getContext('2d');c.setTransform(2,0,0,2,0,0)
  rect(0,0,W,H,'#798149')
  for(let i=0;i<1300;i++){
   const x=random()*W,y=random()*H
@@ -27,6 +29,8 @@ function landscape(){
  for(const y of bridges){
   const road=[[0,220],[89,220],[212,y],[428,y],[551,220],[640,220]]
   for(const [width,col] of [[30,'#6054396b'],[22,'#977858'],[17,'#b39065'],[3,'#856a4260']])stroke(road,col,width)
+  stroke(road,'#373338',14)
+  c.setLineDash([6,7]);stroke(road,'#d7ad62',1.25);c.setLineDash([])
   rect(263,y-12,114,33,'#151c2299')
   for(let i=0;i<19;i++){
    rect(263+i*6,y-14,6,28,'#372e2c')
@@ -41,11 +45,31 @@ function landscape(){
  for(let i=0;i<430;i++){
   const x=random()*W,y=random()*H
   if(Math.abs(x-320)<48||y>39&&y<399&&x>30&&x<610&&!(Math.abs(y-220)<48&&Math.abs(x-320)<95))continue
-  oval(x+4,y+3,10,5,'#2c302477')
-  for(let j=0;j<4;j++){
-   oval(x,y-j*4,9-j,7-j*.6,['#263d34','#345443','#4f7146','#80964c'][j])
-   oval(x-2,y-j*4-2,4,2,'#d4cb7255')
+  c.save();c.translate(x,y)
+  if(portrait)c.rotate(Math.PI/2)
+  c.scale(.55+random()*.55,.6+random()*.64)
+  oval(5,2,12,5,'#1826258a')
+  rect(-1,-6,3,9,'#36291f')
+  if(i%7===0){
+   for(let j=0;j<21;j++){
+    const dx=random()*14-7,dy=random()*10-15
+    oval(dx,dy,4,4,dy>-9?'#733e44':dx>2?'#b65958':'#ffb998')
+    rect(dx-2,dy-3,2,1.5,'#ffded1')
+   }
+  }else for(let j=0;j<4;j++){
+   const w=10-1.6*j,y=-3-j*5
+   c.fillStyle=['#122f2a','#214e39','#3a6940','#63934a'][j]
+   c.beginPath();c.moveTo(0,y-11);c.lineTo(w,y);c.lineTo(1,y+2);c.lineTo(-w,y);c.fill()
+   stroke([[-w+1,y],[-1,y-9]],'#adbe6977',1)
+   rect(-2,y,2,1,'#bad575')
   }
+  c.restore()
+ }
+ for(let i=0;i<250;i++){
+  const x=random()*W,y=random()*H
+  if(Math.abs(x-320)<48||bridges.some(b=>Math.abs(y-b)<24))continue
+  oval(x,y,2+random()*3,1.6,'#312a2c6e')
+  rect(x-1,y-2,3,2,i%2?'#ded0a1':'#889075')
  }
  for(const [x,y] of wells)for(let i=0;i<90;i++){
   const a=random()*6.28,d=random()*30
@@ -112,23 +136,53 @@ function drawUnit(u,s,selected){
    for(let i=-11;i<12;i+=4)rect(i,j+1,2,4,metal)
   }
   rect(-10,-6,20,13,color);rect(-9,-5,4,11,brass)
+  for(const side of [-1,1]){
+   rect(-13,side*7-1,24,2,'#d4b68f')
+   for(let j=0;j<5;j++)rect(-11+j*5,side*7-1,2,2,ink)
+   rect(-14,side*4-1,6,3,metal)
+   rect(-14,side*4-1,2,2,'#ff9927')
+   rect(8,side*4-1,2,2,'#fff4bd')
+  }
  }
  if(type==='air'){
   rect(-11,-11,6,22,ink);rect(-10,-10,4,20,color)
   oval(0,0,22,10,ink);oval(0,0,20,8,'#efd09a')
-  for(const i of [-10,0,10])rect(i-2,-7,4,14,color)
+  for(let i=-15;i<=15;i+=5){
+   const h=7*Math.sqrt(1-i*i/400)
+   rect(i-1,-h,2,h*2,i%10?brass:color)
+  }
+  for(const side of [-1,1]){
+   rect(-7,side*9-1,10,3,ink)
+   rect(-6,side*9-1,7,2,brass)
+   const f=Math.abs(Math.sin(s.time*25))*5
+   rect(-9,side*10-f,2,2*f,light)
+  }
   oval(2,-4,14,2,'#fff4bc9e')
  }else if(type==='tank'||type==='gun'){
+  const kick=Math.max(0,1-(a.delay-u.cool)*6)
+  if(kick){
+   oval(22,0,9*kick,6*kick,'#ff8728aa')
+   oval(21,0,6*kick,3*kick,'#fffbd8')
+  }
+  c.translate(-3*kick,0)
   rect(0,-3,20,6,ink);rect(0,-2,19,3,light);rect(16,-3,4,6,metal)
   boiler(0,0,type==='gun'?10:7,color)
  }
  c.restore()
+ if(u.hp<a.hp*.55){
+  for(let j=0;j<6;j++){
+   const f=(s.time*.75+j/6)%1
+   oval(f*12+Math.sin(j*3)*3,-f*31,3+f*6,4+f*7,'rgba(39,31,34,'+(.73-f*.73)+')')
+  }
+  oval(1,-2,3,4+2*Math.sin(s.time*21),'#ff8125')
+ }
  if(u.hp<a.hp){
   rect(-r,r+7,r*2,4,ink);rect(-r,r+7,r*2*u.hp/a.hp,3,color)
  }
  c.restore()
 }
 function paint(s,ids,action,fx){
+ if(fieldPortrait!==portrait)landscape()
  c.save()
  if(portrait){c.translate(0,W);c.rotate(-Math.PI/2)}
  c.drawImage(field,0,0,W,H)
@@ -137,6 +191,10 @@ function paint(s,ids,action,fx){
   if(bridges.every(b=>Math.abs(y-b)>16))rect(291+(i*37)%47+Math.cos(y*.055)*6,y,3+i%7,1,'#bef0db80')
  }
  if(action==='mine')for(const [x,y] of wells)oval(x,y,26,26,'#ffdc7860')
+ for(const u of s.units)if(ids.includes(u.id)&&stats[u.type].range){
+  c.save();c.setLineDash([4,6]);c.lineWidth=1.2;c.strokeStyle='#c2ffdf88'
+  c.beginPath();c.arc(u.x,u.y,stats[u.type].range,0,Math.PI*2);c.stroke();c.restore()
+ }
  for(const u of s.units)if(ids.includes(u.id)&&u.to)stroke([[u.x,u.y],[u.to.x,u.to.y]],'#fff4b1a0',1.5)
  for(const u of s.units)drawUnit(u,s,ids.includes(u.id))
  for(const p of s.shots){oval(p.x,p.y,5,5,'#ff852c77');oval(p.x,p.y,2,2,'#fff79a')}

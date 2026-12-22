@@ -20,15 +20,15 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 [Sillage · Cale](labs/sillage/dominion.html#cale) · Observe les propulseurs et la coupe des vaisseaux à quai.
 
-[Braise 0.2](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
+[Braise 0.3](labs/braise/) · Lance un assaut blindé, franchis les écluses en aéronef et protège tes extracteurs. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
-[Veille 2.0](labs/veille/campaign.html) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en trente nuits. [Partie courte](labs/veille/index.html)
+[Veille 2.1](labs/veille/campaign.html) · Gère l’huile et les refuges de six quartiers pour sauver au moins 24 habitants en trente nuits. [Partie courte](labs/veille/index.html)
 
-[Filon 2.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
+[Filon 2.1](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
-[Sillage 20.6](labs/sillage/index.html) · [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
+[Sillage 20.7](labs/sillage/index.html) · [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 
 [Sillage 20.2 · Flotte 3D](labs/sillage/flotte.html) · Compare les quatre coques du hangar, dont les prototypes Isthme et Vesper.
 

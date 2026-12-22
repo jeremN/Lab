@@ -24,7 +24,8 @@ function sky(){
  c.drawImage(globe,x-R,y-R,2*R,2*R)
 }
 function shadows(X,Y){
- glow(0,0,7,'#2cbad837')
+ glow(0,0,9,'#2083ac48')
+ if(beam)glow(beam[0]-g.x,beam[1]-g.y,6,'#ff612b63')
  glow(-cos(angle),-sin(angle),drag?.moved?5:3,'#ff691951')
  c.beginPath()
  for(let x=floor(g.x-X);x<=g.x+X;x++)for(let y=floor(g.y-Y);y<=g.y+Y;y++){
@@ -35,13 +36,13 @@ function shadows(X,Y){
   c.moveTo(a-.54*dy,b+.54*dx);c.lineTo(a+.54*dy,b-.54*dx)
   c.lineTo((a+.54*dy)*l,(b-.54*dx)*l);c.lineTo((a-.54*dy)*l,(b+.54*dx)*l);c.closePath()
  }
- const shade=c.createRadialGradient(0,0,1,0,0,10)
+ const shade=c.createRadialGradient(0,0,1,0,0,12)
  shade.addColorStop(0,'#00020af0');shade.addColorStop(1,'#01030a00')
  c.fillStyle=shade;c.fill()
 }
 function lighting(a,b,r,x,y){
  const d=hypot(a,b)
- if(d>5){circle(a,b,.54,'#02081866');return}
+ if(d>5)return
  if(d<.1)return
  const dx=a/d,dy=b/d
  if(rock(round(x-dx),round(y-dy))>=0)return
@@ -114,4 +115,47 @@ function equipment(){
   }
   c.restore()
  }
+}
+
+// Short-lived embers stay in belt coordinates when the pilot turns.
+const wake=[]
+function exhaust(dt){
+ const thrust=drag?.moved||auto
+ const x=cos(angle),y=sin(angle)
+ c.save();c.globalCompositeOperation='lighter'
+ glow(-1.6*x,-1.6*y,thrust?6:3,thrust?'#ff651c78':'#f964182f')
+ if(thrust&&dt>0&&wake.length<92){
+  for(const s of [-1,1]){
+   const m=.44*s,v=3+Math.random()*5,lateral=m*(1+Math.random()*2)
+   wake.push({x:g.x-x-y*m,y:g.y-y+x*m,vx:-v*x-y*lateral,vy:-v*y+x*lateral,life:.27+Math.random()*.42})
+  }
+ }
+ for(let i=wake.length-1;i>=0;i--){
+  const q=wake[i];q.life-=dt
+  if(q.life<=0){wake.splice(i,1);continue}
+  q.x+=q.vx*dt;q.y+=q.vy*dt
+  const a=q.x-g.x,b=q.y-g.y
+  c.globalAlpha=Math.min(1,2*q.life)
+  line(a,b,a-q.vx*.027,b-q.vy*.027,q.life>.36?'#ffd966':'#ff7538',.045)
+ }
+ c.restore()
+}
+function fissures(a,b,x,y){
+ const heat=Math.min(1,work)
+ c.save();c.translate(a,b);c.globalCompositeOperation='lighter'
+ glow(0,0,2.4,'#ff421c55')
+ for(let j=0;j<7;j++){
+  const phi=hash(x+j,y,43)*tau
+  let px=0,py=0
+  for(let n=1;n<5;n++){
+   const k=phi+(hash(n,j,91)-.5)*.8,r=n*.14*(.35+heat*.65)
+   const dx=r*cos(k),dy=r*sin(k)
+   line(px,py,dx,dy,'#ff501b88',.075)
+   line(px,py,dx,dy,'#ffce60',.023)
+   px=dx;py=dy
+  }
+  const f=(t*2+j*.37)%1
+  line(px+f*cos(phi),py+f*sin(phi),px+(f+.1)*cos(phi),py+(f+.1)*sin(phi),'#ffbd47',.03)
+ }
+ c.restore()
 }

@@ -1,4 +1,5 @@
 import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
+import {battery,defend,approach as launchWave} from './defense.js'
 import {rangeSession} from './range.js'
 import {cargoMass} from './horizons.js'
 import {systems,strike,rotateHull} from './systems.js'
@@ -148,6 +149,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     }
   }
   const state={weapon:armament(kind),player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  if(!trip){state.pdc=battery();state.nextWave=6}
   if(!trip&&Object.hasOwn(fleet,targetKind)){
     const range=rangeSession(state,targetKind,fleet[targetKind])
     const emit=event
@@ -260,7 +262,18 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
         event('hit',o,{x:o.x,y:o.y,vx:0,vy:0,type:'plasma'})
       }
     }
+    const range=state.range,source=state.bot
+    if(source.hp&&state.time>=state.nextWave&&(range?range.incoming:f||level>0)){
+      launchWave(state,source,range?6:f||level===2?4:2)
+      state.nextWave=state.time+(range?4:9)
+    }
+    defend(state.pdc,player,state.pulses,dt,event)
+    if(range?.defense){
+      defend(range.bank,bot,state.pulses,dt,event)
+      range.stops=range.bank.stops
+    }
     state.pulses=state.pulses.filter(b=>{
+      if(b.dead)return false
       if(b.vector&&!b.reflected&&!b.spent&&(b.age+=dt)<.41&&b.target.hp){
         const delta=Math.atan2(b.target.y-b.y,b.target.x-b.x)-Math.atan2(b.vy,b.vx)
         const a=Math.atan2(b.vy,b.vx)+Math.max(-1.3*dt,Math.min(1.3*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))
@@ -268,7 +281,6 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       }
       if(b.type==='swarm'){
         if(!guideMissile(b,state,dt,event))return false
-        if(state.range?.intercept(b)){event('spark',b);return false}
       }
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false
@@ -287,6 +299,11 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       const target=f?(b.owner.side===1?f.invaders:[player,...f.defenders]).find(t=>t.hp&&dist(b,t)<=(t.guard?2.45:1.12)*t.size):b.owner===player?bot:player
       if(!target||!target.hp)return true
       if(dist(b,target)>(target.guard?2.45:1.12)*target.size)return true
+      if(range&&target===player){
+        range.through++
+        event('shield',player,b)
+        return false
+      }
       if(target.guard){
         const l=dist(b,b.owner)||1
         b.vx=(b.owner.x-b.x)*30/l;b.vy=(b.owner.y-b.y)*30/l

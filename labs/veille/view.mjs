@@ -39,10 +39,29 @@ export function view(canvas){
  const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36)
  scene.add(people)
  const drift=[],walk=[]
+ const calm=matchMedia('(prefers-reduced-motion: reduce)')
+ // The beacon rotates with its fan of light, above the inhabited rings.
+ const beacon=new T.Group()
+ scene.add(beacon)
+ const raysMesh=new T.BufferGeometry()
+ raysMesh.setAttribute('position',new T.Float32BufferAttribute([0,8,0, -3,.3,-17, 3,.3,-17],3))
+ raysMesh.setAttribute('color',new T.Float32BufferAttribute([1,.65,.2, 0,0,0, 0,0,0],3))
+ const fan=new T.Mesh(raysMesh,new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.32,vertexColors:true,depthWrite:false,blending:T.AdditiveBlending}))
+ beacon.add(fan)
+ const sweep=new T.PointLight(0xffaf55,23,11)
+ sweep.position.set(0,4,-10);beacon.add(sweep)
+ const snowGeo=new T.BufferGeometry(),flakes=new Float32Array(680*3)
+ for(let i=0;i<flakes.length;i+=3){
+  flakes[i]=Math.sin(i*17.73)*21;flakes[i+1]=(i*.137)%17;flakes[i+2]=Math.cos(i*13.53)*22
+ }
+ snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
+ const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xc9e7ff,size:.084,opacity:.62,transparent:true,depthWrite:false}))
+ snow.frustumCulled=false;scene.add(snow)
+ let eclipse=false
  let width,height,scale,labels,last=0,seed=1
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function update(s,buttons,place){
-  labels=buttons
+  labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
   groups.clear();walk.length=drift.length=0;seed=s.seed
   const on=grid(s),targets=risks(s)
@@ -71,12 +90,25 @@ export function view(canvas){
     const [x,z]=xy(r,b),h=.9+rand()*1.7+(i===5?.65:0)
     if(ward.sites.some(q=>Math.hypot(x-q.x,z-q.z)<1.9))continue
     const w=Math.min(r*.125,1.32)
-    add(box,x,h/2,z,w,h,1.55,litHere?0x945738:0x30374d,-b)
+    const facade=litHere?[0x894637,0x557180,0x705349,0xa3704b,0x94613a,0x6f5364][i]:0x30374d
+    add(box,x,h/2,z,w,h,1.55,facade,-b)
+    add(box,x,h,z,w+.14,.14,1.69,0xb0beca,-b)
+    const offset=(u,v)=>[x+u*Math.cos(b)-v*Math.sin(b),z+u*Math.sin(b)+v*Math.cos(b)]
+    if(i===0||i===2||j%4===0){
+     const [cx,cz]=offset(w*.29,-.47)
+     add(drum,cx,h+.85,cz,.124,1.95,.124,0x46363a)
+     add(drum,cx,h+1.79,cz,.17,.12,.17,0xc88b50)
+     if(litHere){
+      add(drum,cx,h+1.87,cz,.1,.07,.1,0xff9836,0,true)
+      drift.push([sprite(fog,cx,h+2.42,cz,1.4,2.1),cx,.2])
+     }
+    }
     add(spire,x,h+.68,z,w*.86,1.6,1.25,litHere?0x683222:0x1d263b,-b)
     if(j%3===0)add(box,x,h+1.6,z,.07,1.2,.07,0xd59d62)
     for(let k=.47;k<h;k+=.64)for(const d of [-1,1]){
-     add(box,x+d*w*.21,k,z+.71,.16,.28,.16,light,0,true)
-     add(box,x,k,z,.22,.21,1.63,light,-b,true)
+     const [fx,fz]=offset(d*w*.23,0)
+     add(box,fx,k,fz,.14,.29,1.59,light,-b,true)
+     if(d===1)add(box,x,k,z,w+.035,.21,.23,light,-b,true)
     }
    }
    for(const q of ward.sites){
@@ -109,6 +141,15 @@ export function view(canvas){
    add(spire,2*x,3,2*z,.52,6,.52,0x38252c)
    add(box,x,8,z,.12,2.8,.12,0x6d4424)
   }
+  for(const y of [2.4,4.9,7.15,8.94]){
+   const r=y<3?2.45:y<6?1.84:1.41
+   add(drum,0,y,0,r,.18,r,0x452a29)
+   add(drum,0,y+.12,0,r,.055,r,0xffa442,0,true)
+   for(let j=0;j<20;j++){
+    const a=j*tau/20
+    add(box,r*Math.cos(a),y+.32,r*Math.sin(a),.068,.54,.068,0xcd945c)
+   }
+  }
   add(drum,0,8,0,.88,2,.88,0xffefa4,0,true);add(spire,0,10,0,1.5,2.4,1.5,0x8c4a2b)
   add(box,0,11.2,0,.08,2,.08,0xffd896)
   sprite(fire,0,8,0,10,10);sprite(ember,0,8,0,4,4)
@@ -128,8 +169,8 @@ export function view(canvas){
   renderer.setSize(width*scale,height*scale,false)
   labels.forEach((b,i)=>{
    const a=i*tau/6
-   b.style.left=Math.max(44,Math.min(width-44,width/2+width*.5*18*Math.sin(a)/w))+'px'
-   b.style.top=height/2-height*.5*14.5*Math.cos(a)/h+'px'
+   b.style.left=Math.max(46,Math.min(width-46,width/2+width*.5*19*Math.sin(a)/w))+'px'
+   b.style.top=height/2-height*.5*16*Math.cos(a)/h+'px'
   })
  }
  function loop(now){
@@ -139,8 +180,18 @@ export function view(canvas){
   const t=now/1000
   bank.time.value=t
   bank.layer.visible=budget.ratio()>1.1&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-  sun.intensity=4+.28*Math.sin(t*7)
-  drift.forEach(([v,x],i)=>v.position.x=x+Math.sin(t*.36+i)*1.6)
+  if(!calm.matches)beacon.rotation.y=t*.27
+  snow.visible=!calm.matches
+  snowGeo.setDrawRange(0,eclipse?680:280)
+  if(snow.visible){
+   for(let i=0;i<snowGeo.drawRange.count*3;i+=3){
+    flakes[i+1]=(17+(i*.137)%17-t*(eclipse?4:1.15)*(1+(i%7)*.09)%17)%17
+    flakes[i]=Math.sin(i*17.73)*21+Math.sin(t+i)*.65-flakes[i+1]*(eclipse?.58:.1)
+   }
+   snowGeo.attributes.position.needsUpdate=true
+  }
+  sun.intensity=30+2*Math.sin(t*7)
+  drift.forEach(([v,x,width=1.6],i)=>v.position.x=x+Math.sin(t*.36+i)*width)
   people.count=walk.length
   walk.forEach(({a,r,on},i)=>{
    const d=r+.8*Math.sin(t+i)

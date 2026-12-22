@@ -253,10 +253,14 @@ function asteroid(type,n){
   for(let i=0;i<=7;i++){
    const a=(i%7)*tau/7+n,l=r*(.76+rand(13*j+3+i%7)*.4),p=[x+cos(a)*l,y+sin(a)*l]
    if(i){
-    const light=Math.max(0,cos(a+1.6)),b=rand(313*j+i)
+    const light=Math.max(0,cos(a+1.6)),b=rand(313*j+i),ore=j&&b>.69
     ctx.beginPath();ctx.moveTo(x+r*.16,y-r*.25);ctx.lineTo(...last);ctx.lineTo(...p);ctx.closePath()
-    ctx.fillStyle='hsl('+hue+', '+(j?66:34)+'%, '+(6+light*(j?48:19)+b*b*23)+'%)';ctx.fill()
-    ctx.strokeStyle=b>.72?colors[type]+'bb':'#10172555';ctx.lineWidth=1.5;ctx.stroke()
+    ctx.fillStyle=ore?'hsl('+hue+',70%,'+(14+light*40)+'%)':'hsl(220,22%,'+(5+light*15+b*6)+'%)';ctx.fill()
+    ctx.strokeStyle=ore?colors[type]+'94':'#12152199';ctx.lineWidth=ore?1.8:1;ctx.stroke()
+    if(b>.9){
+     ctx.strokeStyle=colors[type];ctx.lineWidth=2
+     ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...p);ctx.stroke()
+    }
    }
    last=p
   }
@@ -272,11 +276,15 @@ function ship(){
   const l=drag?.moved||auto?1.8+Math.random()*.55:.85
   glow(.41,.6,1.2,'#ff630599')
   poly('#ff8038',.29,.48,.41,l,.53,.48);poly('#fff4bb',.33,.48,.41,l*.78,.49,.48)
+  line(.33,.51,.41,l*.89,'#ffda79',.062)
+  line(.48,.51,.41,l*.89,'#ffe9a8',.062)
   poly('#334f63',0,-.8,.26,-.33,.67,.22,.71,.51,0,.39)
   poly('#a0d4df',.06,-.73,.24,-.35,.58,.13,.16,.29)
   poly('#f7fcff',.37,-.36,.52,-.21,.57,.29,.26,.29)
   poly('#497593',.37,-.36,.37,.25,.26,.29)
   c.fillStyle='#192e43';c.fillRect(.26,.26,.3,.25);c.fillStyle='#ffae52';c.fillRect(.26,.31,.3,.09)
+  for(let j=0;j<4;j++)line(.39,-.17+j*.07,.51,-.14+j*.07,'#364c64',.034)
+  line(.54,.24,.63,.36,'#ff7445',.065)
   circle(.41,.03,.095,'#182c3f');circle(.41,.03,.046,'#7cffff')
   c.restore()
  }
@@ -294,6 +302,7 @@ function draw(dt){
  }
  c.save();c.translate(w/2,h/2);c.scale(u,u)
  const X=w/(2*u)+1,Y=h/(2*u)+1
+ exhaust(dt)
  shadows(X,Y)
  for(let x=floor(g.x-X);x<=g.x+X;x++)for(let y=floor(g.y-Y);y<=g.y+Y;y++){
   const a=x-g.x,b=y-g.y,k=x+','+y,p=g.blocks[k],r=rock(x,y)
@@ -315,12 +324,13 @@ function draw(dt){
  }
  if(beam){
   const [x,y]=beam,a=x-g.x,b=y-g.y
+  fissures(a,b,x,y)
   if(g.laser){
    const [x,y]=mount('laser')
    for(const side of [-1,1])line(-side*sin(angle)*x-(y-.34)*cos(angle),side*cos(angle)*x-(y-.34)*sin(angle),a,b,'#ff9944',.055)
   }
-  line(0,0,a,b,'#1ad9ff66',.18);line(0,0,a,b,'#cfffff',.043)
-  glow(a,b,1.25,'#4defffbd');circle(a,b,.12+Math.random()*.09,'#fff')
+  line(0,0,a,b,'#fe203623',.53);line(0,0,a,b,'#ff163dbb',.17);line(0,0,a,b,'#ffe9df',.045)
+  glow(a,b,.72,'#ff8b23cd');circle(a,b,.12+Math.random()*.09,'#fff')
   c.beginPath();c.arc(a,b,.56,-PI/2,tau*work-PI/2);c.strokeStyle='#fff';c.lineWidth=.065;c.stroke()
  }
  particles=particles.filter(p=>{

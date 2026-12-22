@@ -1,3 +1,7 @@
+# Veille 2.1
+
+Le phare balaie les toits des six quartiers. Les chutes de neige deviennent plus intenses pendant les éclipses.
+
 # Veille · Les trente nuits
 
 [Campagne 3D](campaign.html) · [Partie courte](index.html)

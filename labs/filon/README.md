@@ -1,3 +1,7 @@
+# Filon 2.1
+
+Le laser chauffe les veines de minerai et fait apparaître des fissures. Les étincelles des tuyères restent dans le sillage du vaisseau.
+
 # Filon 2.0 · Châssis libre
 
 Dans **Atelier**, choisis une pièce et touche une case de la grille 5 × 5. Chaque plaque augmente la masse. Les tuyères augmentent la vitesse limite et les panneaux produisent du courant. Touche une pièce pour la retirer contre remboursement. Garde une liaison par les côtés jusqu’au cockpit.

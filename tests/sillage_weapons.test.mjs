@@ -174,3 +174,14 @@ test('Mitrailleuse · cadence, traçantes, arrêt immédiat et coupure thermique
  g.step({...idle,fire:true},tick)
  assert.equal(shots.length,count+1)
 })
+test('Les deux tourelles couvrent la coque sans viser les missiles amis',()=>{
+ const g=duel(7,1,()=>{},'inertia','kite',null,'cruiser')
+ g.range.arm('swarm');g.range.incoming=true
+ for(let i=0;i<320;i++)g.step({...idle,fire:i===0},tick)
+ assert.equal(g.range.hits,6)
+ assert.ok(g.pdc.stops>0&&g.range.through>0)
+ assert.equal(g.pdc.stops+g.range.through,6)
+ assert.equal(g.player.hp,g.player.maxHp)
+ g.range.reset()
+ assert.equal(g.pdc.stops+g.range.through,0)
+})

@@ -1,5 +1,6 @@
 import {fracture as detachArmor} from './fracture.js'
 import {engine,wake} from './exhaust.js'
+import {drawDefense} from './defense.js'
 import {ordnance} from './pulse-effects.js'
 import {armament,batteries} from './weapons.js'
 import {visit} from "./pont.js"
@@ -348,6 +349,7 @@ function squadron(f){
  }
 }
 function effect(type,p,shot){
+  if(type==='rattle'){tone(330,.07);return}
   if(type==='booster'){
     for(const side of [-1,1])particles.push({x:p.x,y:p.y,vx:p.vx*.24-side*p.vy*.14,vy:p.vy*.24+side*p.vx*.14,life:.45,color:'#ffa751'})
     return
@@ -743,6 +745,7 @@ $('launchRange').onclick=()=>{
   reset(false,id)
   const session=world.range
   session.part=Number($('aimPart').value)
+  session.incoming=$('incoming').checked
   session.defense=$('pointDefense').checked
   session.heading=$('heading').value
   session.shield=$('forceField').checked
@@ -758,6 +761,11 @@ $('liveWeapon').onchange=()=>{
 }
 $('targetOptions').onclick=()=>{clear();$('rangeOptions').showModal()}
 $('aimPart').onchange=()=>world.range.part=Number($('aimPart').value)
+$('incoming').onchange=()=>{
+  world.range.incoming=$('incoming').checked
+  world.nextWave=world.time+.65
+  world.pulses=world.pulses.filter(m=>m.target!==world.player)
+}
 $('pointDefense').onchange=()=>world.range.defense=$('pointDefense').checked
 $('heading').onchange=()=>world.range.heading=$('heading').value
 $('forceField').onchange=()=>world.range.shield=$('forceField').checked
@@ -1918,9 +1926,9 @@ function render(dt){
     ctx.restore()
   }
   ctx.globalCompositeOperation='lighter'
+  if(mode==='run'||mode==='pause')drawDefense(world.pdc,ctx,X,Y,scale,line,glow)
   if(world.range){
-    const t=world.range.tracer
-    if(t&&t.until>world.time)line(X(b.x),Y(b.y),X(t.x),Y(t.y),'#ffdf95',1.8)
+    if(world.range.defense)drawDefense(world.range.bank,ctx,X,Y,scale,line,glow)
     if(world.range.part){
       const m=world.range.aim()
       ring(X(m.x),Y(m.y),6,0,tau,'#ffec9d',1.4)
@@ -1960,7 +1968,7 @@ function render(dt){
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
   if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const fleetHUD=world.front
-  const score=world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
+  const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
 }

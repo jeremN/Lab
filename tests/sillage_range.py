@@ -45,6 +45,8 @@ with sync_playwright() as p:
     t.wait_for_function("document.querySelector('#score').textContent.includes('3 impacts')")
     t.keyboard.up('f')
     assert '0 dégâts' in t.text_content('#score')
+    t.tap('#targetOptions'); t.check('#incoming'); t.tap('#repairTarget')
+    t.wait_for_function("/Tourelles · [1-9]/.test(document.querySelector('#score').textContent)")
     t.tap('#pause');t.tap('#menu')
     assert not t.is_visible('#rangeBar')
     t.tap('#battles');t.tap('#tryRange')

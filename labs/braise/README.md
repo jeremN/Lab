@@ -1,3 +1,7 @@
+# Braise 0.3
+
+Les cercles indiquent la portée des troupes sélectionnées. Un panache de fumée signale une unité sous 55 % de résistance.
+
 # Braise 0.2 · Feu concentré
 
 Touche un ennemi pour le désigner à la sélection. Tes troupes le poursuivent jusqu’à portée de tir. **Tenir** annule cette priorité.

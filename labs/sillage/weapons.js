@@ -108,7 +108,7 @@ export function guideMissile(b,state,dt,event){
   if(b.reflected||b.age<.12)return true
   const target=b.target.hp?b.target:state.bot
   if(!target.hp)return true
-  const mark=state.range?.aim()||target
+  const mark=target===state.bot&&state.range?state.range.aim():target
   const desired=Math.atan2(mark.y-b.y,mark.x-b.x)
   const a=Math.atan2(b.vy,b.vx),d=desired-a
   const turn=Math.min(4.5*dt,Math.max(-4.5*dt,Math.atan2(Math.sin(d),Math.cos(d))))

@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 20.6 · Lab</title>
+<title>Sillage 20.7 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=20.6">
+<link rel="stylesheet" href="style.css?v=20.7">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -77,7 +77,7 @@
 <label class="battery">Cible ∞<select id="targetHull"></select></label>
 <label class="battery">Arme<select id="rangeWeapon"></select></label>
 <p id="rangeTip"></p>
-<button id="launchRange">Décoller<span>La cible ne riposte pas. Change d’arme en vol.</span></button>
+<button id="launchRange">Décoller<span>Teste tes tourelles avec « Cible ∞ → Nuées vers moi ».</span></button>
 <form method="dialog"><button>Retour</button></form></dialog>
 <div id="rangeBar" hidden>
 <select id="liveWeapon" aria-label="Arme en vol"></select>
@@ -87,7 +87,8 @@
 <h2>Cible ∞</h2>
 <label class="battery">Orientation<select id="heading"><option value="side">Flanc</option><option value="stern">Moteurs</option><option value="bow">Proue</option><option value="spin">Rotation lente</option></select></label>
 <label class="battery">Visée auto<select id="aimPart"><option value="0">Centre</option><option value="-1">Moteur 1</option><option value="1">Moteur 2</option></select></label>
-<label class="battery">Défense antimissile<input type="checkbox" id="pointDefense"></label>
+<label class="battery">Tourelles de la cible<input type="checkbox" id="pointDefense"></label>
+<label class="battery">Nuées vers moi<input type="checkbox" id="incoming"></label>
 <label class="battery">Ralenti × ¼<input type="checkbox" id="slowRange"></label>
 <label class="battery">Bouclier permanent<input type="checkbox" id="forceField"></label>
 <button id="repairTarget">Restaurer la cible<span>Réparer et remettre les compteurs à zéro</span></button>
@@ -185,5 +186,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=20.6"></script>
+<script type="module" src="game.js?v=20.7"></script>
 <script src="../album.js"></script></body></html>
