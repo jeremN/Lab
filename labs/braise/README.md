@@ -1,3 +1,21 @@
+# Braise 2.0 · L’atelier des écluses
+
+[Scène de référence sous Blender](atelier.webp) · [Jouer](index.html)
+
+Sélectionne un blindé puis touche **2×** pour examiner sa peinture et son mécanisme autour de sa position actuelle. **1×** rend la vue d’ensemble. En pause, choisis **Pause tactique** pour garder les commandes et arrêter le temps. Touche ▶ pour relancer la bataille.
+
+Le menu de pause propose trois missions sur le même plateau. Les deux écluses conservent les règles de la version 1.0. Dans Le blocus, garde les deux ponts sans interruption pendant 20 secondes. Dans Convoi de nuit, résiste 120 secondes à des renforts plus fréquents. Détruire la citadelle rouge fonctionne aussi pour ces deux missions. La sauvegarde reste commune aux trois missions. Changer de mission remplace la bataille en cours après confirmation.
+
+Le terrain, les bosquets et la résine sont précalculés sous Cycles. Les sept assemblages mobiles et bâtiments utilisent les maillages Blender dans une scène Three.js orthographique. Le relief des figurines est projeté au-dessus du plan tactique. La peinture, les reflets et les ombres de contact sont simulés en jeu. Le mode Éco ou une indisponibilité de WebGL réutilisent les figurines précalculées de la version 1.0.
+
+Depuis la racine du dépôt avec Blender 4.3, ces commandes régénèrent respectivement la scène de référence et le fichier .blend dans le dossier parent du dépôt, le terrain et les maillages.
+
+```sh
+blender -b -t 4 -P tools/atelier.py -- atelier
+PLATE=1 blender -b -t 4 -P tools/atelier.py -- atelier
+KIT=1 blender -b -t 4 -P tools/atelier.py -- atelier
+```
+
 # Braise 1.0
 
 Le champ de bataille repose sur un socle en coupe avec des berges en relief et des ponts à treillis. Le plateau est incliné en paysage et vu de dessus en portrait. Ouvre la pause pour changer de vue. Le jeu mémorise ce choix et corrige la visée tactile selon la perspective.

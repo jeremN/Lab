@@ -1,0 +1,190 @@
+"""blender -b -t 4 -P tools/atelier.py -- atelier
+Set PLATE=1 for the orthographic terrain bake or KIT=1 for runtime meshes."""
+import os, json, struct
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).parent))
+sys.dont_write_bytecode=True
+import miniatures as kit
+from miniatures import *
+out=Path.cwd()/'labs/braise'
+rng=random.Random(813)
+R=rng.uniform
+def finish(m,scale,grain,rough):
+    tree=m.node_tree
+    sh=tree.nodes.get('Principled BSDF')
+    sh.inputs['Roughness'].default_value=rough
+    sh.inputs['Coat Weight'].default_value=.21 if rough<.5 else 0
+    def node(t):return tree.nodes.new('ShaderNode'+t)
+    def link(a,x,d,y):tree.links.new(a.outputs[x],d.inputs[y])
+    n=node('TexNoise')
+    n.inputs['Scale'].default_value=scale
+    n.inputs['Detail'].default_value=4
+    n.inputs['Roughness'].default_value=.72
+    vec=node('VectorMath');vec.operation='MULTIPLY'
+    vec.inputs[1].default_value=(1,3,1.8) if rough<.5 else (1,1,1)
+    link(node('TexCoord'),'Object',vec,0);link(vec,0,n,0)
+    bump=node('Bump')
+    bump.inputs['Strength'].default_value=grain
+    bump.inputs['Distance'].default_value=.035
+    link(n,0,bump,'Height');link(bump,0,sh,'Normal')
+    ramp=node('ValToRGB')
+    col=sh.inputs[0].default_value[:3]
+    for e,k in zip(ramp.color_ramp.elements,[.54,1.46]):
+        e.position=.25 if k<1 else .75
+        e.color=(*[x*k for x in col],1)
+    link(n,0,ramp,0);link(ramp,0,sh,0)
+for m in teams+[white,iron,gold]:finish(m,9,.19,.33)
+def tank():
+    # Separate running gear, turret ring and recoil slide.
+    box(-.32,0,.91,5.68,3.8,1.42,paint,.52)
+    for s in (-1,1):
+        y=s*1.94
+        box(-.42,y,.62,5.94,1.06,1.23,black,.3)
+        for i in range(13):box(i*.434-3,y,1.2,.31,1.04,.16,steel)
+        for x in (-2.47,-1.1,.26,1.63):
+            for d,r,m in [(2.46,.57,iron),(2.54,.43,paint),(2.59,.23,gold),(2.65,.115,black)]:
+                drum(x,s*d,.63,r,.12,m,1,(pi/2,0,0))
+        box(-.36,y,1.41,4.95,1.22,.47,paint,.2)
+        box(-.36,y,1.59,4.69,.13,.14,white)
+        for x in (-1.84,1.16):box(x,y,1.62,.29,1.16,.11,white)
+        for i in range(8):drum(i*.56-2.36,s*2.35,1.65,.055,.05,gold)
+        for x,r,m in [(2.49,.33,iron),(2.61,.22,amber)]:drum(x,s*1.22,1.16,r,.22,m,1,(0,pi/2,0))
+        drum(-2.51,s*1.28,1.97,.23,.96,iron)
+        drum(-2.51,s*1.28,2.38,.26,.1,gold)
+    for i in range(5):box(-2.77+i*.23,0,1.67,.14,1.61,.13,iron)
+def turret():
+    drum(0,0,1.74,1.69,.28,iron)
+    ball(0,0,2.2,3.54,3.29,2.39,paint)
+    drum(0,0,2.18,1.71,.16,white,.99)
+    drum(0,0,2.07,1.71,.065,gold)
+    for i in range(16):ball(1.63*cos(i*pi/8),1.54*sin(i*pi/8),2.44,.14,.14,.14,gold)
+    drum(-.32,0,3.28,.65,.16,gold)
+    drum(-.32,0,3.4,.51,.1,iron)
+    ball(-.32,0,3.46,.89,.89,.5,glass)
+    drum(-.94,.76,3.85,.044,2.33,iron)
+    ball(-.94,.76,5,.24,.24,.24,amber)
+    for x,r,l,m in [(1.52,.48,1.2,iron),(2,.44,.28,gold),(2.92,.28,2,white),(3.8,.46,.96,paint),(4.26,.49,.21,gold),(4.39,.33,.11,black)]:
+        drum(x,0,2.47,r,l,m,1,(0,pi/2,0))
+    for j in range(3):drum(2.36+j*.24,0,2.47,.34,.11,iron,1,(0,pi/2,0))
+def model(name):
+    parts.clear()
+    if name=='tank':tank()
+    elif name=='turret':turret()
+    elif name=='air':vehicle(1)
+    elif name=='gunner':vehicle(2)
+    else:works(['hq','mine','gun'].index(name))
+def place(x=0,y=0,z=0,k=1,a=0):
+    move=Matrix.Translation((x,y,z))@Matrix.Rotation(a,4,'Z')@Matrix.Scale(k,4)
+    for mesh,local in parts:
+        o=b.data.objects.new(mesh.name,mesh)
+        scene.collection.objects.link(o);o.matrix_world=move@local
+    parts.clear()
+paint=kit.paint=teams[0]
+if os.getenv('KIT'):
+    library={};meshes={};binary=bytearray()
+    for name in ['tank','turret','air','hq','mine','gun','gunner']:
+        model(name)
+        group=library[name]=[]
+        for mesh,mat in parts:
+            if mesh not in meshes:
+                mesh.calc_loop_triangles()
+                material=mesh.materials[0]
+                rgb=material.node_tree.nodes.get('Principled BSDF').inputs[0].default_value[:3]
+                meshes[mesh]=[len(binary),len(mesh.vertices),len(mesh.loop_triangles)*3,material.name,list(rgb)]
+                for v in mesh.vertices:binary.extend(struct.pack('<3f',*v.co))
+                for f in mesh.loop_triangles:binary.extend(struct.pack('<3H',*f.vertices))
+            group.append([meshes[mesh][0],*[round(v,5) for row in mat for v in row]])
+    data=json.dumps([list(meshes.values()),library],separators=(',',':')).encode()
+    (out/'kit.bin').write_bytes(struct.pack('<I',len(data))+data+binary)
+    raise SystemExit
+plate=os.getenv('PLATE')
+grass=material('Flocage',(.31,.48,.09),0)
+soil=material('Liège',(.36,.15,.046),0)
+wood=material('Noyer',(.16,.047,.016),0)
+road=material('Piste',(.53,.36,.19),0)
+water=material('Résine',(.015,.42,.49),.22)
+for m,f,g,r in [(grass,7,.98,.89),(soil,4,.83,.76),(road,6,.56,.67),(wood,2,.34,.37),(water,1,.28,.16)]:finish(m,f,g,r)
+moss=[material('Mousse',col,0) for col in [(.033,.23,.094),(.14,.37,.036),(.62,.27,.021),(.19,.51,.23)]]
+for m in moss:finish(m,6,1,.87)
+def tree(x,y,h):
+    drum(x,y,.72,.19,1.67,wood,.64)
+    m=rng.choice(moss)
+    for i in range(14):
+        a=i*2.4;r=R(.38,.72);s=R(.76,1.39)
+        ball(x+cos(a)*r,y+sin(a)*r,h+R(-.66,.47),s,s,s*1.22,m)
+    ball(x,y,h+.5,1.64,1.64,1.76,m)
+def bridge(y):
+    box(0,y,-.09,9,3.53,.48,iron)
+    for j in range(19):box((j-9)*.47,y,.18,.45,3.42,.14,road)
+    for sign in (-1,1):
+        t=y+sign*1.8
+        for z in [.3,1.33]:box(0,t,z,8.94,.21,.23,paint)
+        for i in range(8):
+            box(i*1.08-3.78,t,.81,1.55,.14,.16,white,.04,(0,(-1)**i*.76,0))
+        for x in [-4.3,-2.16,0,2.16,4.3]:
+            drum(x,t,.85,.153,1.42,iron)
+            ball(x,t,1.58,.42,.42,.4,gold)
+        for x in [-4.33,4.33]:
+            box(x,t,.42,.78,.79,1.72,paint,.15)
+            ball(x,t,1.37,.64,.64,.64,amber)
+w,d=(64,44) if plate else (24,16)
+box(0,0,-1.65,w+.42,d+.42,1.12,wood,.3)
+box(0,0,-1.25,w+.3,d+.3,.11,gold)
+box(0,0,-.8,w,d,.73,water)
+for s in (-1,1):
+    x=s*(w/4+1.6)
+    box(x,0,-.64,w/2-3.2,d,1,soil,.18)
+    box(x,0,-.12,w/2-3.2,d,.32,grass,.14)
+    for i in range(int(d*4)):
+        y=R(.4-d/2,d/2-.4)
+        r=R(.23,.72)
+        ball(s*R(2.97,3.71),y,-.18,r*1.42,r,.82*r,rng.choice([grass,soil,road,moss[0]]))
+    for i in range(int(w*d*.52)):
+        x=R(3.36,w/2-.13)*s;y=R(.2-d/2,d/2-.2)
+        r=R(.06,.32)
+        ball(x,y,.04,r,r*.75,r*.46,rng.choice([grass,grass,moss[1],road]))
+    for y in ([-9.5,9.5] if plate else [0]):
+        length=14 if plate else 7.6
+        box(s*(4.25+length/2),y,.042,length,3.5,.15,road)
+        if plate:
+            box(s*21,y/2,.048,11.44,3.48,.15,road,.045,(0,0,-s*y/9.5*1.012))
+        for i in range(int(length)):box(s*(4.71+i),y,.129,.56,.104,.026,white)
+    if plate:
+        for i in range(32):
+            x,y=rng.choice([(R(5,30),R(17.6,20.6)),(R(28.3,30.5),R(6,18)),(R(6,10),R(0,5))])
+            tree(s*x,y*rng.choice([-1,1]),R(1.5,2.28))
+    else:
+        for x,y in [(10,-5),(8,-5.7),(5,5),(10,4),(7,4.6)]:
+            if s==1 or y<0:tree(x*s,y,R(1.74,2.48))
+for i in range(int(d*3)):
+    box(R(-2.3,2.3),R(.25-d/2,d/2-.25),-.427,R(.07,.17),R(.23,.86),.026,white)
+for y in ([-9.5,9.5] if plate else [0]):bridge(y)
+if plate:
+    for x,y in [(-22.5,14),(-15.5,-12.5),(22.5,-14),(15.5,12.5)]:
+        for j in range(17):ball(x+R(-1.7,1.7),y+R(-1.2,1.2),.27,.85,.65,R(.47,1.12),gold)
+else:
+    box(0,0,-2.37,180,180,.32,material('Studio',(.024,.043,.057),0))
+place()
+if not plate:
+    model('hq');place(-8.1,4.45,0,1.07,-.15)
+    for i,s in enumerate([-1,1]):
+        paint=kit.paint=teams[i]
+        for name in ['tank','turret']:
+            model(name);place(5.28*s,-.68,.22,.85,pi*i+.18*s)
+    b.ops.object.text_add(location=(0,-8.25,-1.94),rotation=(pi/2,0,0))
+    text=b.context.object.data;text.body='B R A I S E    •    N° 02';text.align_x='CENTER';text.size=.71;text.extrude=.016;text.materials.append(gold)
+    cam=scene.camera
+    cam.location=(12,-36,27)
+    cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.shift_y=.026
+    cam.data.dof.use_dof=True;cam.data.dof.focus_distance=cam.location.length-1
+    cam.data.dof.aperture_fstop=1.5
+scene.camera.data.ortho_scale=64 if plate else 34
+scene.render.resolution_x,scene.render.resolution_y=(2048,1408) if plate else (1440,960)
+scene.cycles.samples=8 if plate else 48
+scene.cycles.use_denoising=False
+scene.view_settings.exposure=-.08
+scene.render.filepath=str(out/('plateau.webp' if plate else 'atelier.webp'))
+if not plate:b.context.preferences.filepaths.save_version=0;b.ops.wm.save_as_mainfile(filepath=str(Path.cwd().parent/"Braise-2.0.blend"),compress=True)
+b.ops.render.render(write_still=True)

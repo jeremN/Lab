@@ -30,6 +30,7 @@ with sync_playwright() as pw:
             assert page.evaluate('power()===0')
         else:
             assert page.evaluate("""()=>{
+                budget.choose("eco") // Explicitly exercise the baked sprite fallback.
                 paint(game,[],null,fx)
                 const prev=Array.from(factories.values())
                 spawn(game,'air',0,320,220)

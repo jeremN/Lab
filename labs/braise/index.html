@@ -21,7 +21,7 @@ dialog::backdrop{background:#051016aa}
 h2{font:24px Georgia;color:#ffca81;margin:0}
 @media(max-width:620px){footer{grid-template-columns:repeat(3,1fr)}button{padding:4px}#hint{font-size:12px}b{font-size:16px}}
 @media(max-height:500px){body{display:grid;grid-template-columns:auto 110px;grid-template-rows:1fr auto}header{position:absolute;top:6px;left:6px;width:86px;display:grid}header b{display:none}header span{text-align:center}footer{display:flex;flex-direction:column;gap:3px}footer button{width:100%;min-height:38px;padding:2px}main{height:100%;padding-left:88px}#hint{grid-area:2/1/3/3}}
-#pause{min-width:42px}
+#pause{min-width:42px;font:bold 18px monospace}
 @media(max-width:380px){header span{font-size:12px}header b{font-size:13px;letter-spacing:1px}}
  @media(max-width:350px){header b{font-size:12px;letter-spacing:1px}header{gap:3px}header button,header span{font-size:12px}}
 body{background:radial-gradient(ellipse at 48% 42%,#4c5241 0,#22312b 50%,#0a1417 85%)}
@@ -38,8 +38,38 @@ main{isolation:isolate;grid-template:minmax(0,1fr) / minmax(0,1fr)}
 @media(max-height:500px){#table{margin-bottom:20px}}
 #table.inclined{box-shadow:0 12px 0 #38281f,0 17px 0 #bc8248,0 22px 0 #241e19,0 25px 20px 3px #030707b8}
 #incline{width:100%}
+
+/* Printed enamel control panel */
+body{background:radial-gradient(ellipse at center,#38695f,#173b39 73%,#10292d);color:#fff3ce}
+header,footer{background:#ffedc5;border-radius:12px;border:2px solid #ba8747;box-shadow:0 3px #643f29,0 6px 12px #0005;padding:4px;gap:4px}
+header{margin-bottom:5px}
+header span{color:#144d50;padding-right:4px;font-variant-numeric:tabular-nums}
+b{color:#b63824;font:900 italic 23px Georgia;letter-spacing:1px}
+button,a{background:linear-gradient(#21686a,#10464c);border:1px solid #163b3b;border-radius:8px;box-shadow:inset 0 2px #fff3,inset 0 -3px #081e2655;color:#fff4d6}
+button:active{transform:translateY(1px)}
+.on,#pause{background:linear-gradient(#e75f37,#b33823);border-color:#882b1f}
+footer{margin-bottom:4px}
+footer button{padding-left:41px;position:relative}
+footer button:before{content:'';position:absolute;left:2px;top:50%;width:42px;height:42px;transform:translateY(-50%);background:url(miniatures.webp) 0 0/800% 1400%;filter:drop-shadow(0 2px 1px #0006)}
+[data-action=tank]:before{background-position:0 7.692%}
+[data-action=air]:before{background-position:0 23.077%}
+[data-action=mine]:before{background-position:14.286% 0}
+[data-action=gun]:before{background-position:28.571% 0}
+[data-action=hold]:before{background-position:0 38.462%}
+#hint{font-size:13px;font-weight:600}
+dialog{background:#123d3d;max-height:90dvh}
+dialog img{width:100%;border-radius:8px;margin:9px 0}
+dialog button{margin:3px 0}
+@media(max-width:850px){footer button{font-size:12px;padding:2px 2px 2px 30px}footer button:before{width:32px;height:32px;left:0}b{font-size:17px}}
+@media(max-width:370px),(max-height:500px){footer button:before{display:none}footer button{padding:1px}b{font-size:14px}header{font-size:12px}header button{font-size:12px}}
+@media(max-height:500px){header{left:2px}footer{gap:2px}footer button{min-height:34px}}
+#zoom{min-width:36px}
+@media(max-width:420px){header{gap:3px}header b{font-size:14px}header button{padding:3px;font-size:12px}#pause{min-width:32px}}
+@media(max-width:350px){header b{display:none}}
+@media(max-height:500px){header button,header a{min-height:34px}}
+#campaign{display:grid;gap:4px;margin:8px 0}
 </style>
-<header><a href="../../" aria-label="Lab">←</a><b>BRAISE</b><span></span><button id="steam">Vapeur</button><button id="pause" aria-label="Pause et guide">II</button></header>
+<header><a href="../../" aria-label="Lab">←</a><b>BRAISE</b><span></span><button id="steam">Vapeur</button><button id="zoom" aria-label="Gros plan sur la sélection" aria-pressed="false">2×</button><button id="pause" aria-label="Pause et guide">II</button></header>
 <main><div id="table"><canvas aria-label="Les deux écluses"></canvas><div id="cut"></div></div></main>
 <div id="hint" role="status"></div>
 <footer>
@@ -51,4 +81,4 @@ main{isolation:isolate;grid-template:minmax(0,1fr) / minmax(0,1fr)}
 <button data-action="hold">Tenir<small>Position</small></button>
 </footer>
 <dialog></dialog>
-<script src="../shared/canvas-budget.js"></script><script src="../session.js"></script><script src="war.js"></script><script src="paint.js"></script><script src="play.js"></script></html>
+<script src="../shared/canvas-budget.js"></script><script src="../session.js"></script><script src="war.js"></script><script src="paint.js"></script><script src="../clairiere/three.min.js"></script><script src="atelier.js"></script><script src="play.js"></script></html>

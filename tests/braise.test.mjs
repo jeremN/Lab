@@ -118,3 +118,38 @@ test('Veille · cadence à 30 Hz, baisse réelle et profils fixes sur écran den
   assert.ok(q.ratio(4096,4096)**2*4096**2<=8388609)
  }
 })
+
+test('Braise · blocus interrompu et reprise de campagne',()=>{
+ const s=start(1)
+ for(const q of s.locks)q.owner=0
+ s.held=19.9
+ const foe=s.units.find(u=>u.team&&u.type==='tank')
+ foe.x=320;foe.y=125
+ advance(s,.05,()=>{})
+ assert.equal(s.held,0)
+ foe.x=480
+ const resumed=JSON.parse(JSON.stringify(s))
+ resumed.next=40
+ for(let i=0;i<400;i++)advance(resumed,.05,()=>{})
+ assert.equal(resumed.end,'Victoire')
+})
+test('Braise · défense de la base et priorité de la défaite à la dernière seconde',()=>{
+ for(const lost of [false,true]){
+  const game=start(2)
+  game.time=119.95
+  if(lost)game.units[0].hp=0
+  advance(game,.05,()=>{})
+  assert.equal(game.end,lost?'Défaite':'Victoire')
+  if(lost)assert.equal(game.scars.length,1)
+ }
+})
+test('Braise · châssis et tourelle indépendants',()=>{
+ const s=start()
+ const u=s.units.find(v=>!v.team&&v.type==='tank')
+ const enemy=s.units.find(v=>v.team&&v.type==='tank')
+ enemy.x=u.x;enemy.y=u.y-55
+ order(u,220,u.y)
+ advance(s,.05,()=>{})
+ assert.equal(u.hull,0)
+ assert.equal(u.aim,Math.atan2(enemy.y-u.y,enemy.x-u.x))
+})

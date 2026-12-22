@@ -8,7 +8,7 @@ from pathlib import Path
 
 b.ops.wm.read_factory_settings(use_empty=True)
 game=sys.argv[-1]
-assert game in ('filon','braise','veille')
+assert game in ('filon','braise','veille','atelier')
 battle=game=='braise'
 scene=b.context.scene
 scene.render.engine='CYCLES'

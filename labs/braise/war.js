@@ -37,14 +37,27 @@ function control(s,dt){
   if(lock.owner!==null)s.money[lock.owner]+=dt
  }
 }
-function start(){
- const s={uid:0,locks:locks(),time:0,units:[],money:[115,40],steam:45,boost:0,shots:[],next:13}
+const missions=[
+ ['Les deux écluses','Détruis la citadelle rouge.'],
+ ['Le blocus','Contrôle les deux ponts sans interruption pendant 20 secondes ou détruis la citadelle rouge.'],
+ ['Convoi de nuit','Défends la citadelle pendant 120 secondes ou détruis la citadelle rouge.']
+]
+function start(mission=0){
+ const s={mission,held:0,uid:0,locks:locks(),time:0,units:[],money:[115,40],steam:45,boost:0,shots:[],next:13}
  for(let i=0;i<2;i++){
   const x=i?560:80
   spawn(s,'hq',i,x,220)
   spawn(s,'mine',i,...wells[i*2])
   spawn(s,'gun',i,i?460:180,i?315:125)
   for(const y of [170,265])spawn(s,'tank',i,i?510:130,y)
+ }
+ if(mission===1){
+  s.money[0]+=65
+  spawn(s,'gun',1,457,125)
+ }else if(mission===2){
+  s.money[0]+=100
+  s.next=5
+  spawn(s,'air',1,490,180)
  }
  return s
 }
@@ -97,6 +110,7 @@ function steer(u,dt){
  const d=dist(u,p)
  if(d<.01){if(p===u.to)delete u.to;return}
  u.angle=Math.atan2(p.y-u.y,p.x-u.x)
+ u.hull=u.angle
  const k=Math.min(1,stats[u.type].speed*dt/d)
  u.x+=(p.x-u.x)*k;u.y+=(p.y-u.y)*k
 }
@@ -134,13 +148,19 @@ function advance(s,dt,burst){
  s.steam=Math.min(100,s.steam+dt*2.7)
  for(let i=0;i<2;i++)s.money[i]+=dt*(.65+s.units.filter(u=>u.type==='mine'&&u.team===i).length*2)
  if(s.time>=s.next){
-  s.next+=17
+  s.next+=s.mission===2?10:17
+  if(s.mission===2){
+   s.money[1]+=60
+   train(s,'tank',1)
+  }
   train(s,s.money[1]>=80?'air':'tank',1)
-  const objective=s.locks.findIndex(q=>q.owner!==1)
+  const objective=s.mission===2?-1:s.locks.findIndex(q=>q.owner!==1)
   let sent=false
   for(const u of s.units)if(u.team&&stats[u.type].speed){
    if(!sent&&objective>=0&&u.type==='tank'){
     sent=true;u.objective=objective;order(u,320,bridges[objective])
+   }else if(s.mission===1&&u.type==='tank'&&objective>=0){
+    u.objective=objective;order(u,320,bridges[objective])
    }else{delete u.objective;order(u,80,u.id%2?175:265)}
   }
  }
@@ -150,6 +170,7 @@ function advance(s,dt,burst){
   if(u.team&&u.objective!=null&&s.locks[u.objective]?.owner===1){
    delete u.objective;order(u,80,u.id%2?175:265)
   }
+  u.hull??=u.angle
   let enemy,range=a.range
   for(const v of s.units)if(v.team!==u.team&&dist(u,v)<range){enemy=v;range=dist(u,v)}
   if(u.priority){
@@ -165,6 +186,7 @@ function advance(s,dt,burst){
   }
   if(enemy)u.angle=Math.atan2(enemy.y-u.y,enemy.x-u.x)
   if(a.speed&&!u.hold&&(!enemy||u.objective!=null||(!u.team&&u.to&&dist(u,u.to)>30)))steer(u,dt)
+  u.aim=enemy?Math.atan2(enemy.y-u.y,enemy.x-u.x):u.angle
  }
  s.shots=s.shots.filter(p=>{
   const v=s.units.find(u=>u.id===p.id)
@@ -177,7 +199,16 @@ function advance(s,dt,burst){
  s.units=s.units.filter(u=>{
   if(u.hp>0)return true
   burst(u.x,u.y,22)
+  s.scars??=[]
+  if(s.scars.length>=32)s.scars.shift()
+  s.scars.push({x:u.x,y:u.y,r:stats[u.type].speed?9:18})
   if(u.type==='hq')s.end=u.team?'Victoire':'Défaite'
   return false
  })
+ if(s.end)return
+ if(s.mission===1){
+  s.held=s.locks.every(q=>q.owner===0&&!q.contested&&!q.progress)?s.held+dt:0
+  if(s.held>=20-1e-8)s.end='Victoire'
+ }
+ if(s.mission===2&&s.time>=120-1e-8)s.end='Victoire'
 }

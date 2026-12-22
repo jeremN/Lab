@@ -2,6 +2,16 @@ const budget=canvasBudget()
 const $=q=>document.querySelector(q),dialog=$('dialog'),saveKey='braise-1'
 let game=LabSession.read(saveKey,s=>Array.isArray(s.units)&&Array.isArray(s.shots)&&Array.isArray(s.money))||start()
 game.locks=locks(game.locks)
+game.mission??=0
+game.held??=0
+let tactical=false,zoom=null
+function magnify(enabled){
+ const unit=selected()[0]||game.units.find(u=>!u.team)
+ zoom=enabled&&unit?{x:Math.min(W*.75,Math.max(W*.25,unit.x)),y:Math.min(H*.75,Math.max(H*.25,unit.y))}:null
+ $('#zoom').textContent=zoom?'1×':'2×'
+ $('#zoom').setAttribute('aria-pressed',String(!!zoom))
+}
+$('#zoom').onclick=()=>magnify(!zoom)
 if(game.rally&&!(Number.isFinite(game.rally.x)&&game.rally.x>=0&&game.rally.x<=W&&
  Number.isFinite(game.rally.y)&&game.rally.y>=0&&game.rally.y<=H))delete game.rally
 let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
@@ -62,7 +72,8 @@ function position(e){
  // Undo perspective division before converting to landscape/portrait map coordinates.
  const b=py*(1+perspective*.5)/(1+perspective*(py-.5))
  const a=.5+(px-.5)*(1-perspective*(b-.5))/(1-perspective*.5)
- return {x:(portrait?1-b:a)*W,y:(portrait?a:b)*H}
+ const x=(portrait?1-b:a)*W,y=(portrait?a:b)*H
+ return zoom?{x:zoom.x+(x-W/2)/2,y:zoom.y+(y-H/2)/2}:{x,y}
 }
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0||drag||dialog.open)return
@@ -134,6 +145,30 @@ function guide(){
  drag=null
  save()
  dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Touche la roue de cuivre près d’un pont pour y envoyer les blindés sélectionnés. Tiens quatre secondes sans blindé adverse pour gagner un engrenage par seconde, même après ton départ. Une contestation ou une prise adverse suspend le revenu.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ const panel=document.createElement('div')
+ panel.id='campaign'
+ const [title,goal]=missions[game.mission]
+ dialog.querySelector('h2').textContent=game.end||title
+ panel.innerHTML='<img src="atelier.webp" alt="Maquette Blender des écluses"><strong>'+goal+'</strong>'
+ const button=(label,fn)=>{
+  const b=document.createElement('button')
+  b.textContent=label;b.onclick=fn;panel.append(b)
+ }
+ if(!game.end)button(tactical?'Relancer le temps':'Pause tactique · donner des ordres',()=>{
+  tactical=!tactical;dialog.close()
+ })
+ missions.forEach(([name],i)=>{
+  if(i===game.mission)return
+  button((i+1)+' · '+name,()=>{
+   if(!game.end&&!confirm('Remplacer la bataille par « '+name+' » ?'))return
+   resetBattle(i)
+  })
+ })
+ function resetBattle(i){
+  game=start(i);all();action='';fx=[];until=0;tactical=false;magnify(false)
+  dirty=true;save();dialog.close();tell(missions[i][1])
+ }
+ dialog.querySelector('h2').after(panel)
  const angle=document.createElement('button')
  angle.id='incline'
  const label=()=>{angle.textContent=perspective?'Vue de dessus':'Incliner le diorama'}
@@ -146,13 +181,13 @@ function guide(){
  budget.panel(dialog,canvas,resize)
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
-  game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
+  resetBattle(game.mission)
  }
  if(!game.end)$('#resume').onclick=()=>dialog.close()
  dialog.showModal()
 }
 dialog.oncancel=e=>{if(game.end)e.preventDefault()}
-$('#pause').onclick=guide
+$('#pause').onclick=()=>{if(tactical)tactical=false;else guide()}
 document.onvisibilitychange=()=>{if(document.hidden){save();if(!dialog.open)guide()}}
 onpagehide=save
 function burst(x,y,n){
@@ -169,7 +204,7 @@ function frame(now){
  const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now
  if(!dialog.open&&!document.hidden){
   budget.sample(elapsed,resize)
-  dirty=true;advance(game,dt,burst)
+  dirty=true;if(!tactical)advance(game,dt,burst)
   fx=fx.filter(p=>{
    p.life-=dt*p.rate
    const drift=p.kind==='smoke'?-32:p.kind==='spark'?56:0
@@ -186,6 +221,12 @@ function frame(now){
   $('#steam').className=game.steam>=50||game.boost?'on':''
   for(const b of document.querySelectorAll('footer button'))b.classList.toggle('on',b.dataset.action===action)
   $('#hint').textContent=selection?selection.length+' dans le cadre · relâche pour sélectionner':until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · touche une roue pour prendre le pont'
+  $('#pause').textContent=tactical?'▶':'II'
+  $('#pause').setAttribute('aria-label',tactical?'Relancer le temps':'Pause et guide')
+  if(tactical)$('#hint').textContent='Temps arrêté · donne tes ordres puis touche ▶'
+  else if(until<=game.time&&!action&&!selection&&game.mission){
+   $('#hint').textContent=game.mission===1?'Deux ponts à tenir · '+Math.floor(game.held)+' / 20 s':'Défends la base · '+Math.ceil(120-game.time)+' s'
+  }
   if(game.end)guide()
  }
  requestAnimationFrame(frame)
