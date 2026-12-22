@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="../clairiere-next/app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../clairiere/three.min.js" fetchpriority="high">
-<title>Faubourgs 3.5 · Les apprentis</title>
+<title>Faubourgs 3.6 · Les caravanes</title>
 <link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="../clairiere/style.css">
 <script src="../session.js"></script>
 <script>const nextLab=true,faubourgsLab=true</script><style>
@@ -18,7 +18,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 </style><link rel="stylesheet" href="../studio.css"><link rel="stylesheet" href="../atelier.css"><link rel="stylesheet" href="../clairiere-next/precision.css"></head><body class="village">
 <div id="arrival" role="status"><b>Faubourgs</b><i></i><small>Préparation du paysage…</small></div>
 <canvas aria-label="Village en trois dimensions"></canvas>
-<header><a href="../../index.html" title="Retour au Lab">‹ <i>Faubourgs <small class="badge">3.5</small></i></a>
+<header><a href="../../index.html" title="Retour au Lab">‹ <i>Faubourgs <small class="badge">3.6</small></i></a>
 <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <nav><button id="undo" aria-label="Annuler"></button><button id="redo" aria-label="Rétablir"></button><button id="center" aria-label="Recentrer"></button><button id="sky" aria-label="Saisons et lumière"></button><button id="menu" aria-label="Carnet"></button></nav></header>
 <div id="handles"></div>
@@ -126,7 +126,9 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <label><input id="autonomy" type="checkbox"> Vie autonome · 1 jour en 30 s</label>
 <label><input id="calendar" type="checkbox"> Saisons de sept jours</label><label><input id="hazards" type="checkbox"> Incendies et maladies</label>
 <small>Les puits protègent des incendies à proximité. Le monastère soigne les foyers malades.</small><label><input id="haulDays" type="checkbox"> Transport en plusieurs jours</label><small>Les chariots entre halle et entrepôt couvrent huit unités par jour. Une route coupée suspend la livraison.</small><p id="forecast"></p><button id="nextDay">Passer un jour</button>
-<details id="province"><summary>Domaines et échanges</summary><div id="estates"></div>
+<details id="province"><summary>Domaines et échanges</summary><label><input id="caravans" type="checkbox"> Caravanes des domaines</label>
+<small>Le prix est fixé au départ. Le chariot avance de huit unités par jour. Suspendre les commandes laisse arriver les convois en route.</small>
+<div id="estates"></div>
 <small>Une halle et un entrepôt reliés par voie terrestre permettent le négoce. Affecte un foyer au transport pour y stocker jusqu’à 3 vivres par jour. En cas de pénurie, il rapporte les réserves.</small></details>
 <details><summary>Chantiers et annexes</summary><div id="annexes"></div></details>
 <h3>Terres du bourg</h3><div id="zoning"></div><small>Peins au sol en glissant. Une parcelle d’habitat dégagée coûte 4 bois à la construction. Les passages répétés créent des chemins.</small>
@@ -134,4 +136,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <h3>Travaux publics</h3><div id="works"></div><small>Choisis un ouvrage puis touche le terrain dans le village. Le bois et les pièces sont débités à la pose.</small>
 <h3>Foyers et apprentis</h3><small>Après quatre jours avec de l’eau et des repas, la famille peut transmettre un métier. Quatre jours de pratique sur un site accessible donnent une enseigne dorée.</small><div id="households"></div>
 <details><summary>Scène de marché</summary><p>Charge un bourg en activité à la place du village courant. Utilise Annuler pour revenir avant de quitter la page.</p><button id="marketScene">Charger le marché du Val</button></details><h3>Chronique</h3><p id="chronicle"></p></dialog>
-<script defer src="guild.js"></script><script defer src="streets.js"></script><script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="country.js"></script><script defer src="town.js"></script><script src="../album.js"></script></body></html>
+<script defer src="convoy.js"></script><script defer src="guild.js"></script><script defer src="streets.js"></script><script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="country.js"></script><script defer src="town.js"></script><script src="../album.js"></script></body></html>

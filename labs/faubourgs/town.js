@@ -116,6 +116,7 @@ const borough=(()=>{
  }
  $('#reserveDays').onchange=e=>{book().reserveDays=Number(e.target.value);save();show()}
  $('#streets').onchange=e=>{const before=copy();book().streets=e.target.checked;record(before);save();show()}
+ $('#caravans').onchange=e=>{const before=copy();book().caravans=e.target.checked;rebuild();record(before);save();show()}
  $('#haulDays').onchange=e=>{book().haulDays=e.target.checked;save();show()}
  $('#hazards').onchange=e=>{book().hazards=e.target.checked;save();show()}
  function crisis(v,occupied){

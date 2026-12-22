@@ -29,3 +29,6 @@ body:has(dialog[open]) #ledger,body:has(#stopFilm:not([hidden])) #ledger{display
 #households progress{display:block;width:100%;margin:8px 0;accent-color:#345c48}
 #households details button,#households summary{min-height:40px}
 #households label select{max-width:48%;min-height:40px}
+#estates .domainRow{background:#faf1db;padding:10px;border-radius:12px;line-height:1.5;font-size:14px}
+#estates .domainRow progress{display:block;width:100%;margin:7px 0;accent-color:#345c48}
+#estates .domainRow button{min-height:42px}

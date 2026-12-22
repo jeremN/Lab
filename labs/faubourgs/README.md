@@ -1,3 +1,19 @@
+# Faubourgs 3.6 · Les caravanes
+
+Ouvre **Conseil → Domaines et échanges → Caravanes des domaines**. Relie une halle à un entrepôt achevé, acquiers le domaine et choisis **Commander une fois** ou le renouvellement des commandes. Le tarif affiché au départ est verrouillé et le paiement est immédiat. Chaque domaine peut avoir un chariot en route.
+
+**Voir le chariot** cadre le chargement. Sa position change à chaque passage de jour. Les détours sur terre contournent les obstacles quand un passage est disponible à proximité. Les franchissements suivent les ponts existants. Une coupure suspend la progression. Si la halle disparaît, le convoi peut rejoindre une autre halle accessible. Les vivres attendent cinq places libres dans un entrepôt à destination.
+
+Suspendre les commandes ou désactiver les caravanes laisse arriver les cargaisons déjà payées. Les anciennes sauvegardes gardent les échanges instantanés par défaut.
+
+[Chariot sur ordinateur](chariot36.webp) · [Commande sur mobile](commande36.webp)
+
+## Essai visuel du marché
+
+[Vue actuelle](valavant.webp) · [Étude aquarelle](valapres.webp)
+
+Ce prototype reste séparé du rendu jouable. Dans le fragment du compositeur orthographique de `clairiere/painting.js`, insérer [les fonctions de lavis](../../models/faubourgs/lavis.glsl) avant le main et remplacer la dernière ligne de grain par [la passe de pigments](../../models/faubourgs/pigments.glsl). L’essai utilise la profondeur pour projeter les touches dans l’espace de la scène. Les bords de papier sont fixes dans le cadre. Les détails des objets mobiles et le coût sur téléphone restent à étudier.
+
 # Faubourgs 3.5 · Les apprentis
 
 Ouvre le conseil, descends jusqu’à **Foyers et apprentis**, puis déplie une famille. Quand le foyer compte trois personnes, choisis son métier et touche **Transmettre**. L’inscription coûte deux écus et engage le foyer dans une seule spécialité. **Voir la maison** cadre son enseigne. Les quatre marques sous le panneau indiquent les jours de pratique. La bordure devient dorée à la maîtrise.

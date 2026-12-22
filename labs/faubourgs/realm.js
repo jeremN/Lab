@@ -35,6 +35,7 @@ const realm=(()=>{
    const n=src.borough[key]
    if(Number.isInteger(n)&&n>=0&&n<=7)v.borough[key]=n
   }
+  convoy.restore(v.borough,src.borough)
   const stock=src.borough.neighbors
   if(Array.isArray(stock)&&stock.length===3&&stock.every(n=>Number.isInteger(n)&&n>=0&&n<=18))v.borough.neighbors=stock
   v.items.forEach((o,i)=>{
@@ -145,6 +146,15 @@ const realm=(()=>{
   domains.forEach(([name,deal],i)=>{
    v.neighbors[i]=min(18,v.neighbors[i]+Number(!!(v.outposts&1<<i))+[2,state.season===3?0:3,4][i])
    const [buy,sell]=country.deal(v,i),cost=sell
+   if(v.cargo?.[i]){
+    const q=v.cargo[i]
+    if(convoy.travel(v,i,convoy.inspect(v,i,state.items,lands.route)))events.push(name+' · livraison de '+q.qty+' '+convoy.units[i]+'.')
+    return
+   }
+   if(v.caravans){
+    if(v.orders&1<<i)convoy.dispatch(v,i,convoy.inspect(v,i,state.items,lands.route),[buy,sell])
+    return
+   }
    if(v.neighbors[i]<cost)return
    if(!(v.claims&v.orders&(1<<i)))return
    const n=i===1?sell:buy,link=routes.find(({store})=>i===1?v.coins>=buy&&(store.stock||0)<=13:store.stock>=n)
@@ -158,6 +168,7 @@ const realm=(()=>{
   return events.join(' ').slice(0,155)
  }
  function show(v){
+  $('#caravans').checked=!!v.caravans
   $('#league').checked=!!v.league
   const blocks=[[],[],[],[]]
   sites('Maison').slice(0,v.heads).forEach(o=>blocks[Number(o.x>=0)+2*Number(o.z>=0)].push(o))
@@ -188,7 +199,27 @@ const realm=(()=>{
    }
    const available=(v.neighbors||[9,10,12])[i]
    line(row,neighbors[i]+' dispose de '+available+[' bois',' vivres',' écus'][i]+(stores.some(o=>sites('Halle').some(h=>lands.route(o,h)))?'':' · Liaison manquante'))
-   button(row,!owned?'Acquérir · '+cost+' écus':v.orders&bit?'Suspendre':'Échanger chaque jour',!owned&&v.coins<cost,()=>{
+   if(owned&&(v.caravans||v.cargo?.[i])){
+    const link=convoy.inspect(v,i,state.items,lands.route),q=v.cargo?.[i]
+    row.className='domainRow'
+    if(q){
+     const eta=link?Math.ceil(link.path.length*(1-q.done)/convoy.speed):0
+     line(row,q.paid+(i===1?' écus':' vivres')+' versés · '+q.qty+' '+convoy.units[i]+' en route')
+     const bar=document.createElement('progress')
+     bar.max=1;bar.value=q.done;bar.setAttribute('aria-label','Progression depuis '+name)
+     row.append(bar)
+     line(row,!link?'Convoi en attente · liaison coupée':!eta?'Déchargement en attente · dépôt plein ou occupé':'Arrivée prévue au jour '+(v.day+eta))
+     if(link)button(row,'Voir le chariot',false,()=>{
+      const [x,z,a]=convoy.position(link.path,q.done)
+      cx=x;cz=z;yaw=a+.62;pitch=1.18;zoom=6;view();$('#council').close()
+     })
+    }else{
+     const offer=convoy.offer(v,i,link,[buy,sell])
+     if(typeof offer==='string')line(row,offer)
+     else if(!(v.orders&bit))button(row,'Commander une fois',false,()=>convoy.dispatch(v,i,link,[buy,sell]))
+    }
+   }
+   button(row,!owned?'Acquérir · '+cost+' écus':v.orders&bit?'Suspendre':v.caravans?'Renouveler à chaque retour':'Échanger chaque jour',!owned&&v.coins<cost,()=>{
     if(!owned){v.coins-=cost;v.claims|=bit}else v.orders^=bit
    })
   })

@@ -1,0 +1,29 @@
+   vec3 surf=(worldRay*vec4(st*2.-1.,(z-.1)/89.95-1.,1.)).xyz;
+   vec2 plane=vec2(surf.x+.41*surf.z+surf.y*.26,surf.z-.49*surf.x-.88*surf.y);
+   float mass=wash(plane*2.);
+   float mark=wash((plane+mass*.16)*vec2(4.,24.));
+   float dry=wash(plane*vec2(13.,55.)+mark);
+   vec2 dir=vec2(cos(4.*mass),sin(4.*mass));
+   vec3 pools=vec3(0.);
+   float wsum=0.;
+   for(int k=0;k<8;k++){
+    vec2 uv=st+px*(dir*(float(k)-3.5+3.*(mark-.5))*.89+vec2(-dir.y,dir.x)*(dry-.5)*2.)*(1.+fuzz);
+    vec3 other=texture2D(picture,uv).rgb;
+    float wgt=1.-.86*smoothstep(.15,.83,abs(depth(uv)-z));
+    pools+=wgt*other;wsum+=wgt;
+   }
+   vec3 paint=mix(col,pools/wsum,.59+.31*fuzz);
+   paint=sqrt(max(paint,vec3(0.)));
+   float light=dot(paint,vec3(.25,.65,.1));
+   float bands=floor(light*8.+mark*.75+dry*.22)/8.;
+   paint+=(bands-light)*.48+(mark-.5)*.084+(mass-.5)*.072+(dry-.5)*.044;
+   paint=mix(vec3(.11,.155,.19),paint,.91)+smoothstep(.49,.95,light)*vec3(.09,.063,.021);
+   paint*=vec3(1.02,1.005,.94);
+   vec2 v=abs(st*2.-1.);
+   float rim=pow(pow(v.x,5.)+pow(v.y,5.),.2);
+   float bleed=wash(st*vec2(28.,36.))*.07+wash(st*vec2(62.,180.))*.045+wash(st*vec2(140.,284.))*.031;
+   float maskInk=1.-smoothstep(.936,.982,rim+bleed);
+   vec3 sheet=vec3(.971,.946,.859)+.022*(wash(st*9.)-.5);
+   vec3 art=mix(sheet,paint,maskInk);
+   art+=.037*(noise-.5)+.028*(wash(gl_FragCoord.xy*.45)-.5);
+   gl_FragColor=vec4(art,1.);

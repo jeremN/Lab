@@ -1,6 +1,6 @@
 'use strict'
 const country=(()=>{
- const districts=[[-21,0],[0,-21],[21,0]]
+ const districts=convoy.districts
  const careers=Object.fromEntries(Object.entries(guild.crafts).map(([k,a])=>[k,a.slice(2)]))
  const jobs=new WeakMap()
  let trips=[],start=0,now=0
@@ -120,9 +120,11 @@ const country=(()=>{
   const hall=state.items.find(o=>o.kind==='Halle')
   for(const [i,[x,z]] of districts.entries()){
    if(!(v.claims&1<<i)||!hall)continue
-   const path=lands.route(hall,{x:x*.85,z:z*.85})
-   if(!path)continue
-   path.push([x,z])
+   const cargo=v.cargo?.[i]
+   const pathInfo=cargo||v.caravans?convoy.inspect(v,i,state.items,lands.route)?.path:convoy.road(i,hall,lands.route)
+   if(!pathInfo)continue
+   const path=pathInfo.points
+   if(cargo)convoy.wagon(pathInfo,cargo,i)
    for(let j=1;j<path.length;j++){
     const [u,w]=path[j-1],[a,b]=path[j],n=Math.ceil(hypot(a-u,b-w)*2)
     for(let k=0;k<n;k++){
@@ -131,7 +133,7 @@ const country=(()=>{
      box(0xbc945e,0,0,0,.58,.045,.58)
     }
    }
-   if(v.orders&1<<i)trips.unshift({path,market:true})
+   if(!cargo&&!v.caravans&&v.orders&1<<i)trips.unshift({path:path.slice().reverse(),market:true})
   }
  }
  const house=drawHouse
