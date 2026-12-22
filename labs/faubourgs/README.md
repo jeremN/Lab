@@ -1,3 +1,21 @@
+# Faubourgs 3.5 · Les apprentis
+
+Ouvre le conseil, descends jusqu’à **Foyers et apprentis**, puis déplie une famille. Quand le foyer compte trois personnes, choisis son métier et touche **Transmettre**. L’inscription coûte deux écus et engage le foyer dans une seule spécialité. **Voir la maison** cadre son enseigne. Les quatre marques sous le panneau indiquent les jours de pratique. La bordure devient dorée à la maîtrise.
+
+L’apprentissage demande quatre jours de pratique, même non consécutifs. Un autre métier, une convalescence, un besoin sous 25 % ou la perte de l’accès au lieu de travail suspendent la progression et le bonus. Les cultures s’arrêtent aussi en hiver. Une réaffectation conserve la spécialité. Si la famille quitte le logement, son savoir-faire part avec elle.
+
+| Métier | Lieu de pratique | Gain dès le quatrième jour |
+| --- | --- | --- |
+| Culture | Cultures, blé, verger ou potager | 1 vivre par jour |
+| Pêche | Débarcadère ou roseaux | 1 vivre par jour |
+| Bois | Forêt ou arbre | 1 bois par jour |
+| Commerce | Halle | 1 écu par jour |
+| Transport | Entrepôt | 1 écu par chargement effectué |
+
+Les villages antérieurs conservent leurs foyers et ne paient aucune formation automatiquement.
+
+[Enseigne sur ordinateur](metier35.webp) · [Conseil sur mobile](famille35.webp)
+
 # Faubourgs 3.4 · Les rues habitées
 
 Ouvre le conseil en touchant les ressources, puis coche **Bâtir le long des rues**. Les chemins tracés à la main, les pavés et les sentiers créés par les trajets répétés peuvent accueillir de nouvelles maisons. Les parcelles **Habitat** accessibles gardent la priorité. L’option est désactivée par défaut, y compris dans les anciennes parties.

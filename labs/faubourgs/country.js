@@ -1,7 +1,7 @@
 'use strict'
 const country=(()=>{
  const districts=[[-21,0],[0,-21],[21,0]]
- const careers={Culture:['Cultures','Blé','Verger','Potager'],Transport:['Entrepôt'],Commerce:['Halle'],Bois:['Forêt','Arbre'],Pêche:['Débarcadère','Roseaux']}
+ const careers=Object.fromEntries(Object.entries(guild.crafts).map(([k,a])=>[k,a.slice(2)]))
  const jobs=new WeakMap()
  let trips=[],start=0,now=0
  function plan(){
@@ -13,12 +13,13 @@ const country=(()=>{
   const targets=state.items.filter(o=>o.x!=null)
   homes.slice(0,32).forEach((o,i)=>{
    const work=borough.job(o,i)
+   if(v.hazards&&o.ill){jobs.delete(o);return}
    const options=targets.filter(q=>careers[work]?.includes(q.kind)&&!(q.stage<3))
    options.sort((a,b)=>hypot(a.x-o.x,a.z-o.z)-hypot(b.x-o.x,b.z-o.z))
    for(const q of [...sites.slice(i,i+1),...options.slice(0,5)]){
     const path=lands.route(o,q)
     if(!path)continue
-    trips.push({path,site:q.stage<3})
+    trips.push({path,site:q.stage<3,work,child:o.lesson?.work===work&&!(q.stage<3)})
     jobs.set(o,q.kind);return
    }
    jobs.delete(o)
@@ -136,7 +137,12 @@ const country=(()=>{
  const house=drawHouse
  drawHouse=function(o,id,parts){
   house(o,id,parts)
-  if(o.kind!=='Maison'||!(o.days>=4)||!parts.length)return
+  if(o.kind!=='Maison'||!parts.length)return
+  if(o.lesson){
+   origin(o.x,parts[0].floor,o.z,o.a);owner=id
+   guild.badge(o)
+  }
+  if(!(o.days>=4))return
   origin(o.x,parts[0].floor,o.z,o.a);owner=id
   for(const s of [-1,1]){
    const x=s*o.w*.41,z=(o.d||o.w)*.5+.15
@@ -156,13 +162,13 @@ const country=(()=>{
    ambient.intensity*=.89;sun.color.lerp(color.set(0xffda9b),.33)
   }
  }
- const people=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),36*10)
+ const people=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),36*14)
  people.count=0;people.frustumCulled=false;life.add(people)
  const m=new T.Object3D(),c=new T.Color(),old=animate
  animate=function(t){
   old(t);now=t;people.count=0
   if(state.time<6||state.time>21)return
-  for(const [j,{path,site,market}] of trips.entries()){
+  for(const [j,{path,site,market,work,child}] of trips.entries()){
    const phase=state.cycle?clamp((state.time-6-j%4*.18)/14,0,1):((t-start+j*.37)%30)/30
    const f=min(1,phase*3,(1-phase)*3)
    const at=f*(path.length-1),k=min(path.length-2,Math.floor(at)),[x,z]=path[k],[u,w]=path[k+1]
@@ -177,12 +183,18 @@ const country=(()=>{
    }
    if(f<.08)continue
    const off=idle?-1.31:0
-   piece(0,.35,off,.22,.28,.16,site?0xb54c26:market?0x845d93:0x376458)
+   piece(0,.35,off,.22,.28,.16,site?0xb54c26:market?0x845d93:guild.crafts[work][0])
    piece(0,.59,off,.18,.2,.17,0xffc698)
    piece(0,.71,off,.32,.06,.27,0xcda04f)
    for(const s of [-1,1]){
     piece(.063*s,.13,off+stride*s*.075,.083,.24,.1,0x54382a)
     piece(.135*s,.39+(idle?.1*sin(t*6):0),off+.09,.07,.08,.23,0xf2bc87)
+   }
+   if(child){
+    piece(.33,.24,off,.16,.21,.14,guild.crafts[work][0])
+    piece(.33,.41,off,.14,.14,.14,0xffcb98)
+    piece(.33,.49,off,.19,.05,.17,0x793f2a)
+    for(const s of [-1,1])piece(.33+s*.045,.075,off-stride*s*.06,.064,.15,.077,0x523020)
    }
    if(site||market)piece(0,.44,off+.24,site?.66:.36,.18,.2,0x975832)
   }

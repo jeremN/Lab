@@ -50,7 +50,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Havres 10.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
-[Faubourgs](labs/faubourgs/index.html) 3.4 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
+[Faubourgs](labs/faubourgs/index.html) 3.5 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
 [Sillage 15.7 · Démo Arsenal](labs/sillage/tactique.html#arsenal) fait combattre deux flottes en boucle. Choisis une arme, suis un missile ou observe un impact au ralenti. [Exploration de la station](labs/sillage/index.html#escale).
 

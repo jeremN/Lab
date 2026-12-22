@@ -62,6 +62,7 @@ const borough=(()=>{
   $('#reserveDays').value=days
   $('#fairNotice').textContent='Caravane dans '+(3-v.day%3)+' j · '+days*v.heads+' vivres réservés · '+min(12,max(0,v.food-days*v.heads))+' vendables aujourd’hui.'
   $('#chronicle').textContent=v.news
+  const opened=new Set([...$('#households').querySelectorAll('details[open]')].map(el=>el.dataset.home))
   $('#households').replaceChildren()
   list.forEach((o,i)=>{
    const label=document.createElement('label')
@@ -69,11 +70,44 @@ const borough=(()=>{
    const select=document.createElement('select')
    for(const t of trades)select.add(new Option(t==='Libre'?'Auto · '+job({...o,trade:null},i):t,t))
    select.value=o.trade||'Libre'
-   select.onchange=()=>{o.trade=select.value;rebuild();save()}
+   select.onchange=()=>{const before=copy();o.trade=select.value;rebuild();record(before);save();show()}
    if(v.hazards&&o.ill)label.append(' · Convalescence '+o.ill+' j')
    if(i<v.heads)label.append(' · '+realm.status(o)+(country.jobs.has(o)?' · '+country.jobs.get(o):''))
    label.append(select);$('#households').append(label)
-   if(i<v.heads)$('#households').append(realm.families(o,i))
+   if(i>=v.heads)return
+   const fold=realm.families(o,i)
+   fold.dataset.home=String(i)
+   fold.open=opened.has(String(i))
+   const work=job(o,i),lesson=o.lesson
+   const title=fold.querySelector('summary')
+   title.textContent+=' · '+(lesson?lesson.work+' '+lesson.progress+'/4':o.family?.length===3?'Apprentissage':'Installation')
+   const note=document.createElement('p'),visit=document.createElement('button')
+   visit.textContent='Voir la maison'
+   visit.onclick=()=>{cx=o.x;cz=o.z;zoom=innerWidth<600?6:7;yaw=(o.a||0)+.27;pitch=.47;view();$('#council').close()}
+   fold.append(note)
+   if(o.family?.length===3){
+    const site=guild.workplace(o,work,state.items,lands.route)
+    const pause=guild.reason(o,work,v,state.season,site)
+    const skill=lesson?.work||work
+    note.textContent=(pause||'Lieu de travail · '+site.kind)+' · '+(lesson?.progress===4?'Maîtrise':'Après formation')+' · +'+guild.crafts[skill][1]
+    if(lesson){
+     const bar=document.createElement('progress')
+     bar.max=4;bar.value=lesson.progress;bar.setAttribute('aria-label','Jours de pratique')
+     fold.append(bar)
+    }else{
+     const start=document.createElement('button')
+     start.textContent='Transmettre · '+work+' · 2 écus'
+     start.disabled=v.coins<2||!!pause
+     start.onclick=()=>{
+      const before=copy()
+      if(!guild.enroll(o,v,work))return
+      rebuild();record(before);save();show()
+     }
+     fold.append(start)
+    }
+   }else note.textContent='Installation · '+(o.days||0)+'/4 jours'
+   fold.append(visit)
+   $('#households').append(fold)
   })
   for(const b of $('#works').children){
    const [wood,cost]=prices[b.dataset.site]
@@ -108,7 +142,7 @@ const borough=(()=>{
   const harvest=has('Blé')||has('Verger')||has('Potager')
   let sold=0
   const event=crisis(v,list.slice(0,v.heads))
-  const workers=[]
+  const workers=[],trained=new Set()
   list.slice(0,v.heads).forEach((o,i)=>{
    if(v.hazards&&o.ill){workers.push('Repos');return}
    const work=job(o,i);workers.push(work)
@@ -116,11 +150,12 @@ const borough=(()=>{
    if(work==='Pêche')v.food+=port?4:2
    if(work==='Bois')v.wood+=2
    if(work==='Commerce')v.coins+=market?3:1
+   if(o.lesson&&guild.practice(o,work,v,state.season,guild.workplace(o,work,state.items,lands.route)))trained.add(o)
    o.age=min(.87,(o.age??.12)+.006)
   })
   for(const o of state.items)if(o.kind==='Arbre'&&o.w<1.46)o.w+=.012
   lands.advance(v,workers)
-  const report=realm.advance(v,list,workers)
+  const report=realm.advance(v,list,workers,trained)
   v.food-=v.heads
   const feast=market&&v.day%7===0&&v.food>v.heads
   if(feast)v.food-=v.heads

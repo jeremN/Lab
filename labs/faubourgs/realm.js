@@ -43,6 +43,7 @@ const realm=(()=>{
     o.inTransit={qty:load.qty,left:load.left}
    const f=src.items[i].family
    if(o.kind==='Maison'&&Array.isArray(f)&&[2,3].includes(f.length)&&f.every(n=>Number.isInteger(n)&&n>=0&&n<=100))o.family=f
+   guild.restore(o,src.items[i].lesson)
    for(const [k,limit] of Object.entries({soil:100,stage:3,days:99,need:2,annex:2})){
     const n=src.items[i][k]
     if(Number.isInteger(n)&&n>=0&&n<=limit)o[k]=n
@@ -68,7 +69,7 @@ const realm=(()=>{
   }
   v.bulletin=news.join(' / ')||'Réserves suffisantes ou surplus épuisés.'
  }
- function advance(v,homes,workers){
+ function advance(v,homes,workers,trained=new Set()){
   const events=[],halls=sites('Halle'),stores=sites('Entrepôt')
   let care=0,tax=0
   for(const o of state.items){
@@ -96,7 +97,7 @@ const realm=(()=>{
    if(o.days>=8&&tax>0){tax--;v.coins++}
   }
   if(hardship)v.joy=max(0,v.joy-Math.ceil(5*hardship/workers.length))
-  for(const o of homes.slice(workers.length)){o.days=0;delete o.family;delete o.need}
+  for(const o of homes.slice(workers.length)){o.days=0;delete o.family;delete o.need;delete o.lesson}
   const routes=[]
   for(const store of stores){
    if(store.stage!==3)continue
@@ -121,7 +122,7 @@ const realm=(()=>{
    }
    routes.push(shortest)
   }
-  for(const job of workers){
+  for(const [i,job] of workers.entries()){
    if(job!=='Transport')continue
    const deficit=v.food<v.heads
    const link=routes.find(({store})=>!store.inTransit&&(deficit?store.stock:(store.stock||0)<18))
@@ -129,6 +130,7 @@ const realm=(()=>{
    const {store,path}=link
    store.stock??=0
    const amount=deficit?-min(3,store.stock,v.heads-v.food):min(3,18-store.stock,max(0,v.food-v.heads*2))
+   if(amount&&trained.has(homes[i]))v.coins++
    if(v.haulDays&&amount){
     store.inTransit={qty:amount,left:link.distance}
     if(amount>0)v.food-=amount
