@@ -1,3 +1,4 @@
+import {night,nights} from './nights.mjs'
 import {trace,street} from './optics.mjs'
 import {shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
 import {view} from './view.mjs'
@@ -7,7 +8,8 @@ try{
  const v=JSON.parse(localStorage.getItem(key))
  if(v?.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36)s=v
 }catch{}
-const demo=location.hash==='#optique'
+const drill=location.hash==='#ombres'
+const demo=location.hash==='#optique'||drill
 if(demo){
  s=fresh(71);s.day=10;s.tower=2;s.oil=25;s.wood=16
  for(const [i,id] of [[0,'spot'],[1,'mirror'],[3,'spot'],[4,'mirror']]){
@@ -15,6 +17,11 @@ if(demo){
   construct(s,i,id,x,z)
  }
  s.news='Exercice sans sauvegarde · ouvre Réseau pour dévier les rayons.'
+}
+if(drill){
+ s.day=21;s.tower=2;s.oil=40;s.scouts=0
+ s.wards.forEach(w=>{w.sites=[];w.job=1})
+ s.news='Exercice sans sauvegarde · passe cinq nuits pour découvrir les menaces.'
 }
 restoreTower(s)
 if(!Number.isInteger(s.beam)||!risks(s).includes(s.beam))delete s.beam
@@ -34,6 +41,11 @@ const recipes=Object.entries(buildings).map(([id,[label,cost,desc]])=>{
  $('plans').append(b);return [b,cost]
 })
 names.forEach(name=>$('aim').add(new Option(name)))
+function strength(fronts){
+ const powers=fronts.filter(f=>f.danger).map(f=>f.power)
+ const low=Math.min(...powers),high=Math.max(...powers)
+ return low===high?String(low):low+'–'+high
+}
 function controls(fronts){
  const {heat,oil}=budget(s),req=upgrades[s.tower],locked=!!s.lock
  const mode=s.tower===2?s.split:s.sweep
@@ -56,7 +68,7 @@ function controls(fronts){
  $('heat').disabled=$('spread').disabled=!!ending(s)
  const vulnerable=fronts.flatMap((f,i)=>f.hit?[names[i]]:[])
  const underfed=heat!==s.heat?' · limité par la réserve':''
- $('report').textContent=fires[heat]+underfed+' · '+(oil>=0?'+':'')+oil+' huile au total. Vague de force '+fronts[0].power+'. '+
+ $('report').textContent=fires[heat]+underfed+' · '+(oil>=0?'+':'')+oil+' huile au total. Vague de force '+strength(fronts)+'. '+
   (vulnerable.length?'Brèches prévues à '+vulnerable.join(', ')+'.':'Toutes les attaques sont couvertes.')+
   (focusable?' Portée vers '+names[s.aim]+' · '+fronts[s.aim].reach+'.':'')
  $('upgrade').disabled=!req||!!ending(s)||s.day<req[0]||s.wood<req[1]
@@ -109,7 +121,7 @@ function render(){
  $('forecast').disabled=!!place||!!end
  const warning=threat.length===6?'Toute la cité':threat.length>3?threat.length+' quartiers':threat.map(i=>names[i]).join(' · ')
  const breaches=fronts.filter(f=>f.hit).length
- $('forecast').textContent=end||'Prévoir › '+(storm?'Éclipse':'Vague')+' '+fronts[0].power+' · '+(breaches?breaches+' brèche'+(breaches>1?'s':''):warning)
+ $('forecast').textContent=end||'Prévoir › '+nights[night(s)][0]+' '+strength(fronts)+' · '+(breaches?breaches+' brèche'+(breaches>1?'s':''):warning)
  $('name').textContent=names[focus]
  $('stats').textContent=w.n+'/'+cap(w)+' · '+(fronts[focus].cold?'Froid':'Chaud')+' · '+fronts[focus].reach+'/'+fronts[focus].power
  $('notice').textContent=place?'Place '+buildings[place][0]+' sur un cercle turquoise ou une zone libre entre les anneaux.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
@@ -122,7 +134,7 @@ function render(){
  $('build').disabled=$('law').disabled=!!end
  $('tech').disabled=!!end||!!s.tech||s.wood<6
  $('scout').disabled=!!end||!!s.scouts||s.oil<3
- $('scout').textContent=s.scouts?'Retour dans '+s.scouts+' nuits':'Explorer les ruines · 3 huiles'
+ $('scout').textContent=s.scouts?'Étapes restantes · '+s.scouts:'Explorer les ruines · 3 huiles'
  for(const [b,c] of recipes)b.disabled=s.wood<c
  if(!demo)try{localStorage.setItem(key,JSON.stringify(s))}catch{$('notice').textContent+=' Sauvegarde indisponible.'}
  city.update(s,buttons,place)
@@ -149,6 +161,9 @@ $('forecast').onclick=()=>{
  $('refuge').value=s.refuge??-1
  const next=outlook(s),{live,oil,wood}=budget(s)
  const threats=risks(s),fronts=wave(s)
+ const [title,tip]=nights[night(s)]
+ $('omen').textContent=title+' · '+tip
+ $('tomorrow').textContent=!s.infinite&&s.day>=30?'Dernière nuit':'Nuit suivante · '+nights[night({...s,day:s.day+1})][0]
  $('balance').textContent=next?population(next)+' âmes · '+next.oil+' huile · '+next.wood+' bois · peur '+next.fear+' %':
   'Il manque '+[s.oil+oil<0&&-(s.oil+oil)+' huile',s.wood+wood<0&&-(s.wood+wood)+' bois'].filter(Boolean).join(' et ')+'.'
  $('outcome').textContent=next?[next.news,ending(next)].filter(Boolean).join(' '):'Modifie les métiers ou le décret avant la nuit.'
@@ -165,12 +180,15 @@ $('forecast').onclick=()=>{
   if(s.beam===i)b.className='protected'
   else if(fronts[i].hit||!live[i]||v?.n<w.n)b.className='risk'
   label.textContent=(fronts[i].cold?'❄ ':'')+(s.beam===i?'☀ ':exposed?'◆ ':'')+(exposed?(fronts[i].guard||'brèche')+' '+fronts[i].reach+'/'+fronts[i].power:live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
+  if(v&&v.rot!==w.rot)label.textContent+=' · corruption '+w.rot+' → '+v.rot
+  if(fronts[i].watched)label.textContent+=' · travail +2'
+  if(fronts[i].mist)label.textContent+=' · brume'
   b.append(label)
   b.onclick=()=>{focus=i;$('outlook').close();render()}
   $('districts').append(b)
  })
  $('routes').textContent=next?.convoys.length?next.convoys.map(c=>names[c.from]+' → '+names[c.to]+' × '+c.count).join(' · '):'Aucun convoi prévu'
- if(!$('outlook').open)$('outlook').showModal()
+ if(!$('outlook').open){$('outlook').showModal();$('outlook').scrollTop=0}
 }
 $('switch').onclick=()=>{s.wards[focus].on=!s.wards[focus].on;render()}
 $('job').onchange=e=>{s.wards[focus].job=e.target.selectedIndex;render()}

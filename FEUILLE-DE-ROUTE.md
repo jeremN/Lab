@@ -14,7 +14,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 ## Veille
 
 - [x] 4.1 · Réseau de lampes, occlusion par les rues, projecteurs, miroirs et combustible. Séparer chaleur et sécurité.
-- [ ] 4.2 · Brume, Marée noire, Veilleurs, Éclipse et Silence avec comportements distincts.
+- [x] 4.2 · Brume, Marée noire, Veilleurs, Éclipse et Silence avec comportements distincts.
 - [ ] 4.3 · Maisons et industries Blender, vapeur, passerelles, remparts et évolution sociale.
 - [ ] 4.4 · Cinq modèles animés du foyer à la cathédrale solaire avec capacités propres.
 - [ ] 5.0 · Enrichir les trente nuits avec récit, expéditions, dilemmes et fins multiples.

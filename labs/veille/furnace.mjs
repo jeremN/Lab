@@ -6,16 +6,19 @@ export function furnace(T,scene,add,box,drum,spire,calm){
  const clock={value:0}
  const dusk=new T.Mesh(new T.PlaneGeometry(61,61).rotateX(-Math.PI/2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,
-  uniforms:{layers:{value:2},sectors:{value:sectors},clock},
+  uniforms:{kind:{value:0},layers:{value:2},sectors:{value:sectors},clock},
   vertexShader:`varying vec2 p;
    void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 p;uniform vec3 sectors[6];uniform int layers;uniform float clock;
+  fragmentShader:`varying vec2 p;uniform vec3 sectors[6];uniform int layers;uniform int kind;uniform float clock;
    void main(){
     float a=atan(p.x,-p.y)*.95492966+6.5;
     float r=length(p),edge=abs(fract(a)-.5);
     int i=int(mod(floor(a),6.));
     vec3 sector=sectors[i];
     float ripple=.35*sin(21.*a+clock*2.)+.17*sin(a*47.-clock*4.)+.18*sin(p.y*2.+clock);
+    if(kind==1)ripple=1.6*sin(a*7.+clock*.6)+.4*sin(19.*a-clock);
+    if(kind==2)ripple+=.9*sin(a*5.+clock*2.);
+    if(kind==3)ripple=0.;
     float contour=1.-smoothstep(.09,.21,abs(r-sector.x));
     float rim=contour*step(.34,fract(a*15.))*.96;
     float d=r-sector.y-ripple-3.8*edge*edge;
@@ -33,6 +36,20 @@ export function furnace(T,scene,add,box,drum,spire,calm){
     }
     float tip=darkness*exp(-abs(d-.54)*1.5);
     vec3 col=mix(vec3(.015,.006,.062)+fog*vec3(.23,.095,.34),vec3(.76,.27,1.),tip);
+    if(darkness>.001){
+     if(kind==0){
+      float eye=length(vec2((edge-.087)*13.,(d-1.6)*2.));
+      col=mix(vec3(.09,.021,.09)+fog*vec3(.31,.09,.06),vec3(1.,.51,.19),max(tip,1.-smoothstep(.15,.55,eye)));
+     }else if(kind==1){
+      col=mix(vec3(.12,.22,.38),vec3(.65,.93,1.),fog*.72+tip*.25);
+      darkness*=.78;
+     }else if(kind==2){
+      float foam=smoothstep(.86,1.,sin(d*5.+clock*3.+fog*4.));
+      col=vec3(.01,.02,.055)+vec3(.13,.74,.67)*(tip+.33*foam*exp(-abs(d)*.42));
+     }else if(kind==3){
+      col=vec3(.13,.16,.22)+vec3(.65,.74,.89)*exp(-abs(d-.68)*8.);
+     }
+    }
     gl_FragColor=vec4(mix(col,vec3(1.,.79,.38),rim),max(rim,darkness*.9));
    }`
  }))
@@ -124,6 +141,7 @@ export function furnace(T,scene,add,box,drum,spire,calm){
   crown.rotation.y=calm.matches?0:t*.18
   const phase=calm.matches?1:Math.min(1,(t-start)/2.4)
   const fronts=phase<1?previous:current
+  dusk.material.uniforms.kind.value=fronts[0].kind
   fronts.forEach(({reach,danger,guard,hit},i)=>{
    const stop=hit?Math.max(4,reach-1):guard==='lumière'?reach:16
    const radius=phase<1?22-(22-stop)*Math.min(1,phase*1.55):17.2

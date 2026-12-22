@@ -1,3 +1,4 @@
+import {night,nights} from './nights.mjs'
 import {trace} from './optics.mjs'
 export const names=['Forges','Verrière','Canal','Faubourg','Halles','Abbaye']
 export const buildings={
@@ -88,7 +89,8 @@ export function budget(s){
 export function wave(s){
  const {live,heat,storm}=budget(s),targets=risks(s)
  const {streets}=trace(s,live)
- const power=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
+ const kind=night(s)
+ const basePower=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
  return s.wards.map((w,i)=>{
   const distance=Math.min(Math.abs(i-s.aim),6-Math.abs(i-s.aim))
   let reach=8+heat*3
@@ -100,8 +102,12 @@ export function wave(s){
   const cold=!!w.n&&warmth<(storm?2:1)
   reach=Math.min(18,(live[i]?Math.min(limit,reach-w.rot):3)+light)
   const danger=targets.includes(i),wall=count(w,'wall')>0&&w.n>=3
+  const watched=kind===0&&danger&&live[i]&&w.n>=3&&w.job!==0&&w.fatigue<3
+  const power=basePower+(watched?2:0)
+  const mist=kind===1&&danger&&live[i]&&!light&&!count(w,'lamp')
+  if(mist)reach=Math.max(3,reach-(s.tower>=3?1:2))
   const guard=s.beam===i?'secours':wall?'bastion':reach>=power?'lumière':count(w,'lamp')?'relais':null
-  return {danger,reach,power,guard,cold,warmth,shade,light,hit:danger&&!guard}
+  return {kind,watched,mist,danger,reach,power,guard,cold,warmth,shade,light,hit:danger&&!guard}
  })
 }
 export function canBuild(s,i,id,x,z){
@@ -135,7 +141,10 @@ export function advance(s){
  const fronts=wave(s),before=population(s),messages=[]
  let moved=0,unrest=0
  s.oil=Math.min(40,s.oil+oil);s.wood+=wood
- const refugees=[]
+ const kind=night(s),refugees=[]
+ const spill=fronts.map((f,i)=>kind===2&&fronts[(i+5)%6].hit&&!['bastion','secours'].includes(f.guard))
+ if(spill.some(Boolean))messages.push('Marée vers '+names.filter((_,i)=>spill[i]).join(', ')+'.')
+ if(kind===3&&s.scouts)messages.push('Expédition suspendue.')
  s.wards.forEach((w,i)=>{
   const working=live[i]&&w.n>=3&&w.job&&w.fatigue<3
   w.fatigue=working?w.fatigue+1:Math.max(0,w.fatigue-2)
@@ -144,8 +153,8 @@ export function advance(s){
    w.sites.splice(w.sites.findIndex(b=>b.id==='lamp'),1)
    messages.push(names[i]+' perd son relais.')
   }
-  w.rot=Math.min(3,Math.max(0,w.rot+(hit?1:live[i]?-1:0)))
-  if(live[i])unrest-=count(w,'chapel')+(w.job===0&&w.n?1:0)
+  w.rot=Math.min(3,Math.max(0,w.rot+(hit?(kind===2?2:1):live[i]&&!spill[i]?-1:0)+Number(spill[i])))
+  if(live[i])unrest-=count(w,'chapel')+(kind!==3&&w.job===0&&w.n?1:0)
   if(fronts[i].cold)unrest+=2
   if(hit)unrest+=3
   let flee=s.beam===i?0:Math.min(w.n,hit?(live[i]?2:w.n):live[i]?0:1)
@@ -164,7 +173,7 @@ export function advance(s){
    v.n+=take;flee-=take;moved+=take
   }
  })
- if(s.scouts&&--s.scouts===0){
+ if(kind!==3&&s.scouts&&--s.scouts===0){
   s.wood+=5;s.oil+=3
   if(s.day>=8&&s.outposts<2){s.outposts++;messages.push('Colonie fondée · +1 huile par nuit.')}
   else messages.push('Ruines fouillées · +5 bois et +3 huiles.')
@@ -176,7 +185,7 @@ export function advance(s){
  const cold=fronts.filter(f=>f.cold).length
  if(cold)messages.push('Froid · +'+2*cold+' peur.')
  const breaches=fronts.filter(f=>f.hit).length
- messages.unshift(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.')
+ messages.unshift(nights[kind][0]+' · '+(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.'))
  if(s.tower===3)s.lock=1-s.lock
  s.day++
  s.news=[moved+' déplacés, '+lost+' disparus.',...messages].join(' ')

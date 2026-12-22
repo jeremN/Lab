@@ -1,4 +1,20 @@
-# Veille 4.1 · Les rues de verre
+# Veille 4.2 · Les cinq nuits
+
+[Campagne](campaign.html) · [Exercice sans sauvegarde](campaign.html#ombres) · [Prévision mobile](menace.webp) · [Marée noire sur bureau](maree.webp)
+
+L’exercice commence à la nuit 21. Ouvre **Prévoir**, regarde quelles équipes attirent les Veilleurs puis touche la Verrière et passe ses ouvriers au repos. Compare les brèches et les arrivées prévues avant de valider la nuit.
+
+| Menace | Effet | Parade |
+| --- | --- | --- |
+| Veilleurs | +2 de force dans une rue attaquée dont les ouvriers travaillent | Donner une nuit de repos |
+| Brume | −2 de portée dans une rue alimentée attaquée, −1 dès la Couronne | Relais ou lumière d’un projecteur, même réfléchie |
+| Marée noire | +2 de corruption par brèche, +1 dans la rue suivante, dans le sens horaire | Un bastion occupé ou les secours bloquent la propagation |
+| Silence | Les éclaireurs n’avancent pas et le repos ne réduit plus la peur | Sanctuaires et veillée commune |
+| Éclipse | Le foyer perd ses deux huiles de production et le besoin de chaleur double | Stocker l’huile et chauffer davantage |
+
+Le cycle se renouvelle toutes les cinq nuits. L’ordre des quatre premières manifestations dépend de la graine et du cycle. L’éclipse revient toujours en dernier. Les six quartiers sont attaqués toutes les dix nuits. La prévision annonce aussi la menace suivante. Les anciennes villes conservent leurs ressources et leur jour, avec les nouvelles règles dès la prochaine nuit. La partie courte reste indépendante.
+
+## Veille 4.1 · Les rues de verre
 
 [Campagne](campaign.html) · [Exercice sans sauvegarde](campaign.html#optique) · [Portrait](optique-mobile.webp) · [Bureau](optique-bureau.webp)
 
