@@ -319,6 +319,67 @@ export async function makeView(canvas,budget){
   const p=new T.Vector3(x,y,z+altitude(terrain,x,y)).project(camera)
   return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2}
  }
+ function wreck(p,time){
+  const {x,y,a=0}=p,age=time-(p.at??-9)
+  const size=p.building?1.52:1
+  piece(drum,x,y,.04,size*1.98,size*1.67,.08,0x51372a)
+  if(p.building){
+   // The roof falls first, leaving split beams and the lower courses standing.
+   const drop=Math.max(0,1-age/1.35)**2
+   for(let j=0;j<7;j++){
+    const angle=j*2.4,r=.63+j*.104
+    piece(rock,x+r*Math.cos(angle),y+r*Math.sin(angle),.22+j*.045,.93,.87,.61,steel,angle)
+   }
+   for(const side of [-1,1]){
+    piece(box,x+side*.94,y,.57,.22,1.76,1.12,0x824e35,.08*side)
+    piece(box,x+side*.59,y,.69+drop*1.52,1.23,1.75,.14,0x3c474a,.29*side,satin,side*(.4+drop*.27))
+   }
+  }else if(['twin','tank','how','bus','rig','truck'].includes(p.type)){
+   const chassis=['bus','rig','truck'].includes(p.type)?p.type:'tank'
+   miniature(chassis,0x5e493d,x,y,-.15,.236,a)
+   if(chassis==='tank')miniature(p.type==='twin'?'twin':'turret',0x56372e,x+.46,y-.31,-.23,.19,a+1.94)
+   piece(rock,x-.24,y,.39,.85,.82,.62,0x302a25)
+  }else{
+   piece(rock,x,y,.13,.8,.53,.58,steel,x)
+   piece(box,x+.42,y+.13,.15,.31,.68,.26,0x87452a,y)
+  }
+  if(age<7)smoulder(x,y,age,size)
+ }
+ function smoulder(x,y,t,k){
+  for(let i=0;i<4;i++){
+   const f=(t*.59+i*.25)%1
+   const r=(.24+f*.42)*k
+   piece(rock,x+f*.68,y+.14*Math.sin(i),k*(.69+f*1.94),r,r,r,f<.28?0xff932d:0x514b44,f*3)
+  }
+ }
+ function mechanics(u,z,time,loaded){
+  const {x,y,a,type:t}=u
+  if(['tank','twin','how'].includes(t)){
+   const scale=t==='twin'?1.13:1
+   for(const side of [-1,1])for(let i=0;i<9;i++){
+    const dx=((i*.164+(u.travel||0)/scale)%1.476-.8)*scale,dy=side*.516*scale
+    piece(box,x+Math.cos(a)*dx-Math.sin(a)*dy,y+Math.sin(a)*dx+Math.cos(a)*dy,z+.17*scale,.078,.34*scale,.264*scale,i%3?0x383e41:0x705f4b,a)
+   }
+  }
+  if(t==='bus'){
+   const f=Math.max(0,(u.ramp||0)-time)/1.25
+   if(f)piece(box,x-Math.cos(a)*1.04,y-Math.sin(a)*1.04,z+.14,.77,.8,.1,gold,a)
+   if(loaded)piece(box,x,y,z+.84,.42,.42,.06,gold,a)
+  }
+  if(u.fired==null||!['tank','twin','how','gun','aa','walker'].includes(t))return
+  const b=u.fireYaw,c=Math.cos(b),v=Math.sin(b)
+  for(const side of t==='twin'?[-1,1]:[0]){
+   const age=time-u.fired-(side===1?.13:0)
+   if(age<0||age>1.3)continue
+   const span=t==='twin'?1.49:t==='walker'?.74:1.16
+   if(age<.13){
+    const r=.34-age*1.6
+    piece(ball,x+c*span-v*side*.21,y+v*span+c*side*.21,z+(t==='walker'?1.08:.69),r*1.8,r,r,0xffed95,b,flat)
+   }
+   const f=Math.min(1,age/.6),d=(side||1)*(.37+f*.81)
+   piece(drum,x-v*d-c*f*.26,y+c*d-v*f*.26,z+.06+(1-f)*(.73+2.35*f),.094,.094,.24,gold,b+f*8,satin,f*7.85)
+  }
+ }
  let shadowTime=-1
  function draw(s,ids,effects){
   if(Math.abs(s.time-shadowTime)>.18){renderer.shadowMap.needsUpdate=true;shadowTime=s.time}
@@ -343,10 +404,22 @@ export async function makeView(canvas,budget){
     piece(rock,x+f*.79,y,2+1.93*f,.48+f,.48+f,.6+f,0x554843,j+f)
    }
   }
-  for(const p of s.scars){
-   piece(drum,p.x,p.y,.04,1.75,1.35,.08,0x59362a)
-   piece(rock,p.x,p.y,.13,.8,.53,.58,steel,p.x)
-   piece(box,p.x+.42,p.y+.13,.15,.31,.68,.26,0x87452a,p.y)
+  for(const p of s.scars)wreck(p,s.time)
+  for(const g of s.gaps||[]){
+   const center=g.cells.filter(i=>(i/W|0)===(g.y|0))
+   const left=center[0]%W,right=center.at(-1)%W
+   for(const side of [-1,1]){
+    const x=side<0?left:right+1
+    for(const dy of [-1,1]){
+     piece(drum,x,g.y+dy,.38,.28,.28,.74,steel)
+     piece(drum,x,g.y+dy,.78,.31,.31,.18,gold)
+    }
+   }
+   for(let j=0;j<Math.ceil((right-left+1)*g.work*3/8);j++){
+    const x=g.east?right+1-(j+.5)/3:left+(j+.5)/3
+    piece(box,x,g.y,.11,.305,2.77,.16,0xb77942)
+    for(const dy of [-1,1])piece(box,x,g.y+dy,.21,.33,.13,.07,steel)
+   }
   }
   for(const x of [3.4,60.6])for(let i=0;i<4;i++){
    const y=trainY(s.time,i)
@@ -372,9 +445,17 @@ export async function makeView(canvas,budget){
    const pad=4*Math.min(canvas.clientWidth,canvas.clientHeight)/cam.span
    if(q.x < -pad||q.y < -pad||q.x>canvas.clientWidth+pad||q.y>canvas.clientHeight+pad)continue
    const {x,y,a,type:t}=u,C=colors[u.team],z=s.tiles[cell(x,y)]==='bridge'?.22:0
-   const k=u.build?Math.max(.15,1-u.build/5):1
+   let k=u.build?Math.max(.15,1-u.build/5):1
+   if(!defs[t][3]&&u.hp<u.max*.65){
+    smoulder(x+.37,y,s.time,u.hp<u.max*.32?1.32:.76)
+    if(u.hp<u.max*.32){
+     k*=.81
+     for(let j=0;j<6;j++)piece(rock,x+Math.cos(j)*1.25,y+Math.sin(j)*1.25,.25,.6,.62,.48,0x714939,j)
+    }
+   }
+   mechanics(u,z,s.time,t==='bus'&&s.units.some(v=>v.cargoOf===u.id))
    const yaw=u.yaw??a
-   const kick=.22*Math.max(0,1-(defs[t][6]-u.cool)*6)
+   const kick=.19*Math.max(0,1-(s.time-(u.fired??-8))*4)
    if(ids.includes(u.id))piece(ring,x,y,z+.09,1,1,1,0xf5ffda,0,flat)
    if(t==='hq'||t==='factory'||t==='power'){
     for(let i=0;i<4;i++){
@@ -382,7 +463,15 @@ export async function makeView(canvas,budget){
      piece(rock,x+(t==='power'?-.45:-1.9*k*(t==='hq'?.61:.47))+v*.93,y+(t==='power'?0:.72),k*(t==='power'?2:t==='hq'?3.26:2.6)+v*1.52,r,r,r,0xccc8b9,v)
     }
    }
-   if(t==='walker'){
+   if(t==='engineer'){
+    for(const side of [-1,1]){
+     const px=x-.29*side*Math.sin(a),py=y+.29*side*Math.cos(a)
+     miniature('trooper',C,px,py,z,.21,a)
+     piece(drum,px,py,z+.74,.46,.46,.13,gold)
+     piece(box,px+.23*Math.cos(a),py+.23*Math.sin(a),z+.29,.37,.11,.13,steel,a)
+    }
+    if(u.job!=null&&!u.path.length)piece(ball,x,y,1,.29,.29,.29,gold,0,flat)
+   }else if(t==='walker'){
     const stride=u.path.length?Math.sin(s.time*9):0
     for(const side of [-1,1]){
      const ahead=side*stride*.18

@@ -86,6 +86,7 @@ export const defs={
  tank:['Blindé',48,135,2.1,5,18,1.3,0,'factory'],air:['Aéronef',85,84,3.8,6,12,.8,0,'port'],
  squad:['Escouade',24,68,1.85,4,6,.65,0,'camp'],how:['Artillerie',85,90,1.45,10,42,3.4,0,'factory'],
  bus:['Transport',40,145,3.1,0,0,0,0,'factory'],truck:['Collecteur',35,95,2.35,0,0,0,0,'mine'],
+ engineer:['Génie',55,86,2.1,0,0,0,0,'camp'],
  twin:['Bison',98,206,1.52,6,17,1.85,0,'factory'],
  walker:['Échasse',82,124,2.4,4.6,15,.88,0,'factory'],
  zeppelin:['Argonaute',145,175,1.33,6.8,38,3.8,0,'port'],
@@ -133,7 +134,7 @@ export function order(s,u,x,y){
  if(x<0||y<0||x>=W||y>=H)return false
  const path=route(s,u,{x,y})
  if(!path.length)return false
- u.path=path;delete u.mark;delete u.hold;return true
+ u.path=path;delete u.job;delete u.mark;delete u.hold;return true
 }
 export function energy(s,f){
  return s.units.reduce((n,u)=>n+(u.team===f&&ready(u)?defs[u.type][7]||0:0),dam(s)&&s.towns[0].owner===f?6:0)
@@ -161,6 +162,86 @@ export function train(s,type,f){
  if(base.queue.length>=5||s.units.filter(u=>u.team===f).length>=50)return 'Capacité atteinte'
  if(s.money[f]<d[1])return 'Fonds insuffisants'
  s.money[f]-=d[1];base.queue.push({type,left:Math.max(3,d[1]/11)})
+}
+// Preserve the actual footprint, including separate spans over two channels.
+function crossing(tiles,i,id,lanes){
+ const lane=lanes.find(n=>Math.abs(Math.floor(i/W)-n)<=1)
+ const span=new Set([i])
+ for(const k of span)for(const j of [k-1,k+1,k-W,k+W]){
+  if(tiles[j]==='bridge'&&Math.abs(k%W-j%W)<=1)span.add(j)
+ }
+ const cells=[...span].sort((a,b)=>a-b)
+ const key=id===2||id===5?lane+'-'+cells[0]:lane
+ const row=cells.filter(k=>Math.floor(k/W)===lane)
+ const x=(row[0]%W+row.at(-1)%W+1)/2
+ return {cells,key,x,y:lane+.5,work:0}
+}
+export function gaps(s){
+ if(s.gaps)return s.gaps
+ s.gaps=[]
+ if(!Object.values(s.bridges).some(n=>n>=210))return s.gaps
+ // Recover missing bridge footprints in 3.1–3.3 saves without resetting the map.
+ const {tiles}=terrain(s.id,s.seed,s.edits)
+ tiles.forEach((v,i)=>{
+  if(v!=='bridge'||s.tiles[i]!=='water')return
+  const gap=crossing(tiles,i,s.id,s.lanes)
+  for(const k of gap.cells)tiles[k]='water'
+  if(gap.cells.every(k=>s.tiles[k]==='water'))s.gaps.push(gap)
+ })
+ return s.gaps
+}
+export function rebuildBridge(s,p){
+ const gap=gaps(s).find(g=>g.cells.some(k=>Math.hypot(k%W+.5-p.x,(k/W|0)+.5-p.y)<1.6))
+ if(!gap)return 'Touche un pont détruit marqué ×'
+ const engineers=s.units.filter(u=>u.type==='engineer'&&u.team===s.team&&ready(u))
+ if(!engineers.length)return 'Forme le Génie à la caserne'
+ const banks=new Set()
+ for(const k of gap.cells)for(const j of [k-1,k+1])if(s.tiles[j]==='road')banks.add(j)
+ const jobs=[]
+ for(const engineer of engineers)for(const k of banks){
+  const bank={x:k%W+.5,y:(k/W|0)+.5}
+  const path=route(s,engineer,bank)
+  if(!path.length)continue
+  let last=engineer,d=0
+  for(const point of path){d+=dist(last,point);last=point}
+  jobs.push({engineer,bank,d})
+ }
+ const job=jobs.sort((a,b)=>a.d-b.d).find(j=>j.engineer.job==null||j.engineer.job===gap.key)
+ if(!job)return 'Génie occupé ou rive inaccessible'
+ for(const u of engineers)if(u.job===gap.key)delete u.job
+ const {engineer,bank}=job
+ order(s,engineer,bank.x,bank.y)
+ engineer.job=gap.key
+ if(!gap.work)gap.east=bank.x>gap.x
+}
+function works(s,dt,hit){
+ for(const gap of gaps(s)){
+  const crew=s.units.find(u=>u.job===gap.key&&u.type==='engineer'&&ready(u))
+  if(!crew||crew.path.length||!gap.cells.some(k=>Math.hypot(k%W+.5-crew.x,(k/W|0)+.5-crew.y)<1.6))continue
+  gap.work+=dt
+  if(gap.work<8)continue
+  for(const k of gap.cells)s.tiles[k]='bridge'
+  delete s.bridges[gap.key];delete crew.job
+  s.gaps=s.gaps.filter(g=>g!==gap)
+  repath(s);hit({x:gap.x,y:gap.y,terrainChanged:true,restored:true},1)
+ }
+}
+export function embark(s,bus){
+ if(bus?.type!=='bus'||!ready(bus)||bus.team!==s.team)return 'Sélectionne un transport'
+ if(s.units.some(u=>u.cargoOf===bus.id))return 'Transport déjà occupé'
+ const troop=s.units.find(u=>u.type==='squad'&&ready(u)&&u.team===bus.team&&dist(u,bus)<3)
+ if(!troop)return 'Approche une escouade à moins de 3 cases'
+ troop.cargoOf=bus.id;troop.path=[];delete troop.mark
+}
+export function land(s,bus,p){
+ const troop=bus?.type==='bus'&&bus.team===s.team&&s.units.find(u=>u.cargoOf===bus.id)
+ if(!troop)return 'Choisis un transport chargé'
+ if(dist(bus,p)>4)return 'Touche une rive à moins de 4 cases'
+ const path=route(s,bus,p)
+ if(!path.length||path.reduce((d,q,i)=>d+dist(path[i-1]||bus,q),0)>5)return 'Accès bloqué'
+ delete troop.cargoOf
+ Object.assign(troop,{x:bus.x,y:bus.y,a:bus.a,path})
+ bus.ramp=s.time+1.25
 }
 function repath(s){
  for(const u of s.units)if(u.path.length)u.path=route(s,u,u.path.at(-1))
@@ -198,7 +279,7 @@ function plan(s){
 export function step(s,dt,hit=()=>{}){
  if(s.end)return
  s.time+=dt
- convoy(s,dt);burn(s,dt)
+ convoy(s,dt);burn(s,dt);works(s,dt,hit)
  if(s.time>=s.next){s.next+=s.campaign?21-s.id:18;plan(s)}
  const power=[energy(s,0),energy(s,1)]
  for(const f of [0,1]){
@@ -250,6 +331,7 @@ export function step(s,dt,hit=()=>{}){
    const k=Math.min(1,dt*speed*(flying(u)?1:t==='wood'&&u.type!=='walker'?.65:t==='road'?1.2:1)/(delta||.001))
    const a=Math.atan2(p.y-u.y,p.x-u.x)
    u.a+=Math.atan2(Math.sin(a-u.a),Math.cos(a-u.a))*Math.min(1,dt*7)
+   u.travel=(u.travel||0)+k*delta
    u.x+=(p.x-u.x)*k;u.y+=(p.y-u.y)*k
    if(k===1)u.path.shift()
   }
@@ -261,11 +343,15 @@ export function step(s,dt,hit=()=>{}){
    const r=dist(v,u)
    if(r<=reach&&(r<range||v.id===u.mark)){enemy=v;range=r;if(v.id===u.mark)break}
   }
-  if(!enemy){u.yaw=u.a;continue}
-  u.yaw=Math.atan2(enemy.y-u.y,enemy.x-u.x)
+  const bearing=enemy?Math.atan2(enemy.y-u.y,enemy.x-u.x):u.a
+  const yaw=u.yaw??u.a
+  const turn=Math.atan2(Math.sin(bearing-yaw),Math.cos(bearing-yaw))
+  const limit=dt*(u.type==='twin'?2.8:u.type==='aa'?10:5.2)
+  u.yaw=yaw+Math.max(-limit,Math.min(limit,turn))
+  if(!enemy)continue
   if(u.mark===enemy.id)u.path=[]
-  if(u.cool>0)continue
-  u.cool=d[6]
+  if(u.cool>0||Math.abs(turn)>limit+.08)continue
+  u.cool=d[6];u.fired=s.time;u.fireYaw=u.yaw
   const total=Math.max(.15,range/(u.type==='how'?8:17))
   const radius=u.type==='how'?2:u.type==='zeppelin'?1.65:0
   for(const side of u.type==='twin'?[-1,1]:[0]){
@@ -285,10 +371,7 @@ export function step(s,dt,hit=()=>{}){
    const i=cell(center.x,center.y)
    blast(s,center.x,center.y,p.r)
    if(s.tiles[i]==='bridge'){
-    const lane=s.lanes.find(n=>Math.abs(Math.floor(center.y)-n)<=1)
-    const span=new Set([i])
-    for(const k of span)for(const j of [k-1,k+1,k-W,k+W])if(s.tiles[j]==='bridge')span.add(j)
-    const key=s.id===2||s.id===5?lane+'-'+Math.min(...span):lane
+    const gap=crossing(s.tiles,i,s.id,s.lanes),{key,cells:span}=gap
     s.bridges[key]=(s.bridges[key]||0)+p.damage
     if(s.bridges[key]>=210){
      for(const j of span)s.tiles[j]='water'
@@ -297,8 +380,12 @@ export function step(s,dt,hit=()=>{}){
      const isolated=[...s.towns,...s.wells,...s.units.filter(u=>u.type==='hq')].some(p=>!route(s,tank,p).length&&cell(p.x,p.y)!==cell(tank.x,tank.y))
      if(isolated){for(const j of span)s.tiles[j]='bridge'}
      else{
-     for(const v of s.units)if(!flying(v)&&s.tiles[cell(v.x,v.y)]==='water')v.hp=0
-     p.terrainChanged=true;repath(s)
+      s.gaps.push(gap)
+      for(const v of s.units)if(!flying(v)&&!v.cargoOf&&span.includes(cell(v.x,v.y)))v.hp=0
+      for(const v of s.units)if(v.cargoOf&&s.units.some(carrier=>carrier.id===v.cargoOf&&carrier.hp<=0&&span.includes(cell(carrier.x,carrier.y)))){
+       v.hp=0
+      }
+      p.terrainChanged=true;repath(s)
      }
     }
    }
@@ -308,8 +395,9 @@ export function step(s,dt,hit=()=>{}){
  })
  for(const u of s.units)if(u.hp<=0){
   if(s.campaign&&s.id===4&&u.team!==s.team)s.score++
-  hit(u,2);s.scars.push({x:u.x,y:u.y});if(s.scars.length>48)s.scars.shift()
-  for(const v of s.units)if(v.cargoOf===u.id){delete v.cargoOf;v.x=u.x;v.y=u.y}
+  if(u.cargoOf)continue
+  hit(u,2);s.scars.push({x:u.x,y:u.y,a:u.a,type:u.type,at:s.time,building:!mobile(u)});if(s.scars.length>48)s.scars.shift()
+  for(const v of s.units)if(v.cargoOf===u.id&&v.hp>0){delete v.cargoOf;v.x=u.x;v.y=u.y}
  }
  s.units=s.units.filter(u=>u.hp>0)
  if(s.campaign){

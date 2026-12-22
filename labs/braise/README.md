@@ -1,4 +1,18 @@
-# Braise 3.3 · Les manœuvres
+# Braise 3.4 · Reprendre le pont
+
+[Exercice du Génie](index.html#pont) · [Capture mobile](pont-mobile.webp) · [Capture bureau](pont.webp)
+
+Le Génie est déjà en route dans cet exercice sans sauvegarde. Attends que les planches rejoignent l’autre rive, puis envoie le Bison contre le blindé rouge. Une escouade attend dans le transport. Le bouton **Retour** recharge la partie normale.
+
+- **Reconstruire** — En bataille, forme le Génie à la caserne pour 55 crédits. Dans **Ordres → Reconstruire**, touche la croix jaune. Une équipe disponible rejoint la berge et travaille huit secondes. Un ordre de déplacement ou la perte de l’équipe interrompt le travail. Relance le chantier pour conserver la progression. Le barrage réparé alimente de nouveau son village.
+- **Débarquer** — Place une escouade à moins de trois cases d’un transport. Sélectionne le véhicule puis **Ordres → Embarquer**. Pour sortir, choisis **Débarquer** puis touche une case accessible à quatre cases maximum. L’escouade rejoint sa destination à pied. Un transport qui tombe avec le pont entraîne ses passagers.
+- **Combattre** — La tourelle pivote indépendamment de la caisse et attend d’être alignée. Les maillons suivent la distance parcourue. Les bâtiments fument sous 65 % de vie et perdent des éléments sous 32 %. Après destruction, leurs ruines et les carcasses restent franchissables. La partie conserve les 48 dernières destructions.
+
+Les anciennes sauvegardes gardent leur terrain. Les ponts manquants sont retrouvés à partir des cases d’eau et du tracé initial. Les anciennes marques de destruction restent génériques.
+
+![Le Bison tire, le toit bascule et la charpente tombe](effondrement.webp)
+
+## Braise 3.3 · Les manœuvres
 
 [Essayer les figurines](index.html#revue) · [Vue sur téléphone](revue-mobile.webp) · [Vue sur bureau](revue.webp)
 

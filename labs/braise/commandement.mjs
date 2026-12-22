@@ -1,11 +1,11 @@
 import {flying,altitude,dam,douse} from './relief.mjs'
-import {W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
+import {gaps,rebuildBridge,embark,land,W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
 import {makeView} from './maquette.mjs'
 const $=id=>document.getElementById(id),world=$('world'),menu=$('menu'),tray=$('tray'),map=$('map')
 const budget=canvasBudget(30),key='braise-vallee-3',hud=$('marks'),c=hud.getContext('2d'),m=map.getContext('2d')
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let s=LabSession.read(key,v=>v.tiles?.length===W*H&&maps[v.id]&&Array.isArray(v.units)&&v.units.every(u=>defs[u.type]&&u.queue&&u.path))||start()
-const revue=location.hash==='#revue'
+const exercise=location.hash==='#pont',revue=exercise||location.hash==='#revue'
 if(revue){
  s=start()
  s.fog=false;s.next=1e9
@@ -16,6 +16,19 @@ if(revue){
  }
  for(let x=12;x<=15;x++)for(let y=18;y<=21;y++){
   if(s.tiles[cell(x,y)]==='wood')s.tiles[cell(x,y)]='grass'
+ }
+ if(exercise){
+  s.units=s.units.filter(u=>u.type==='hq')
+  spawn(s,'engineer',0,26,22.5)
+  spawn(s,'twin',0,25,20)
+  const bus=spawn(s,'bus',0,26,25)
+  spawn(s,'squad',0,25,25);embark(s,bus)
+  spawn(s,'tank',1,38,22)
+  spawn(s,'factory',1,39,26).hp=86
+  s.scars.push({type:'tank',a:.35,x:27.5,y:20,at:-2})
+  s.shots.push({x:32,y:22.5,left:0,total:1,damage:240,team:0,special:true,r:3})
+  step(s,.01)
+  rebuildBridge(s,{x:32,y:22.5})
  }
  s.money[0]=900
 }
@@ -42,7 +55,8 @@ let portrait=null
 function frameBase(){
  portrait=world.clientHeight>world.clientWidth
  if(revue){
-  Object.assign(cam,{x:12,y:22,angle:0,tilt:.68,span:portrait?8.6:8})
+  if(exercise)Object.assign(cam,{x:32,y:22,angle:portrait?-Math.PI/2:0,tilt:.82,span:portrait?12:14})
+  else Object.assign(cam,{x:12,y:22,angle:0,tilt:.68,span:portrait?8.6:8})
   view.update();return
  }
  const aspect=world.clientWidth/world.clientHeight
@@ -129,20 +143,25 @@ $('group').onclick=()=>{
  }else{ids=[...s.groups[group]];focus(selected()[0])}
 }
 $('orders').onclick=()=>sheet([
+ ['Reconstruire','Génie · 8 s',()=>{
+  if(!gaps(s).length)return tell('Tous les ponts sont intacts')
+  if(!own().some(u=>u.type==='engineer'))return tell('Former → Génie à la caserne')
+  setMode('bridge','Touche la croix jaune du pont à rétablir')
+ }],
  ['Éteindre','25 ⚙ · incendie',()=>setMode('water','Touche un incendie · rayon 3,5 cases')],
- ['Tenir','Feu libre',()=>{for(const u of selected()){u.path=[];u.hold=true;delete u.mark}}],
+ ['Tenir','Feu libre',()=>{for(const u of selected()){u.path=[];u.hold=true;delete u.job;delete u.mark}}],
  ['Ralliement','Renforts',()=>setMode('rally','Touche la destination des renforts')],
  ['Autre groupe','1 ⇄ 2',()=>{group=1-group;$('group').textContent='Groupe '+(group+1)}],
  ['Embarquer','Transport',()=>{
   const v=selected().find(u=>u.type==='bus')
-  const troop=v&&own().find(u=>u.type==='squad'&&dist(u,v)<3)
-  if(!troop)return tell('Sélectionne un transport près d’une escouade')
-  troop.cargoOf=v.id;troop.path=[];ids=[v.id];tell('Escouade embarquée')
+  const error=embark(s,v)
+  if(error)return tell(error)
+  ids=[v.id];tell('Escouade embarquée')
  }],
- ['Débarquer','Transport',()=>{for(const u of s.units)if(u.cargoOf&&ids.includes(u.cargoOf)){
-  const v=selected().find(v=>v.id===u.cargoOf)
-  if(v){delete u.cargoOf;u.x=v.x;u.y=v.y}
- }}],
+ ['Débarquer','Transport',()=>{
+  if(!selected().some(v=>v.type==='bus'&&s.units.some(u=>u.cargoOf===v.id)))return tell('Choisis un transport chargé')
+  setMode('land','Touche le sol à moins de 4 cases du transport')
+ }],
  ['Déployer','Convoi QG',()=>{
   const v=selected().find(u=>u.type==='rig')
   if(!v||s.tiles[cell(v.x,v.y)]==='bridge')return tell('Choisis un convoi hors des ponts')
@@ -163,6 +182,8 @@ function tap(x,y){
  if(action){
   let error
   if(action==='strike')error=strike(s,s.team,p.x,p.y)
+  else if(action==='bridge')error=rebuildBridge(s,p)
+  else if(action==='land')error=land(s,selected().find(v=>v.type==='bus'&&s.units.some(u=>u.cargoOf===v.id)),p)
   else if(action==='water')error=douse(s,p.x,p.y)
   else if(action==='rally'){
    for(const u of own())if(!mobile(u))u.rally={x:p.x,y:p.y}
@@ -341,6 +362,13 @@ function overlay(){
    if(u.queue.length){c.fillStyle='#153737';c.fillRect(x-28,y-16,56,15);c.fillStyle='white';c.textAlign='center';c.fillText(u.queue.length+' · '+Math.ceil(u.queue[0].left)+' s',x,y-5)}
   }
  }
+ for(const gap of gaps(s)){
+  const {x,y}=project(gap.x,gap.y,.5)
+  c.fillStyle='#153737';c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fill()
+  c.font='bold 17px sans-serif';c.fillStyle='#ffda65';c.textAlign='center'
+  c.fillText(gap.work?Math.ceil(8-gap.work):'×',x,y+6)
+  c.strokeStyle=c.fillStyle;c.lineWidth=3;c.beginPath();c.arc(x,y,13,-Math.PI/2,Math.PI*gap.work/4-Math.PI/2);c.stroke()
+ }
  for(const t of s.towns)if(t.timer){
   const {x,y}=project(t.x,t.y,2.1)
   c.fillStyle='#153737';c.fillRect(x-21,y-6,42,6);c.fillStyle=ink[t.by];c.fillRect(x-20,y-5,10*t.timer,4)
@@ -356,6 +384,7 @@ function overlay(){
  m.setTransform(5,0,0,-5,0,220)
  const palette={road:'#ceae7f',wood:'#38604a',hill:'#726045',water:'#298699',bridge:'#f2d394',block:'#66737a'}
  for(let i=0;i<s.tiles.length;i++){m.fillStyle=palette[s.tiles[i]]||'#86935e';m.fillRect(i%W,i/W|0,1,1)}
+ for(const gap of gaps(s)){m.fillStyle='#ffe161';m.fillRect(gap.x-1,gap.y-1,2,2)}
  const hub=dam(s)
  if(hub){m.fillStyle='#ffe161';m.fillRect(hub.x-1.6,hub.y-1,3.2,2)}
  for(const f of s.fires||[]){m.fillStyle='#ff6900';m.fillRect(f.i%W,f.i/W|0,1.6,1.6)}
@@ -397,6 +426,6 @@ if(revue){
  $('pause').textContent='Retour'
  $('pause').onclick=()=>{history.replaceState(null,'','index.html');location.reload()}
  $('pause').setAttribute('aria-label','Revenir à la partie')
- tell('Manœuvres libres · sans sauvegarde')
+ tell(exercise?'Le Génie rétablit le pont · protège le chantier':'Manœuvres libres · sans sauvegarde')
 }
 requestAnimationFrame(frame)
