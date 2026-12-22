@@ -287,22 +287,29 @@ function asteroid(type,n){
  const s=document.createElement('canvas');s.width=s.height=budget.detail>=2?224:112
  const ctx=s.getContext('2d');ctx.scale(s.width/112,s.width/112);ctx.translate(56,56)
  const hue=[26,191,276][type],rand=i=>hash(n,i,512)
- for(let j=0;j<13;j++){
-  const x=j?rand(13*j)*78-39:0,y=j?rand(13*j+1)*78-39:0,r=j?8+rand(13*j+2)*16:54
-  let last
-  for(let i=0;i<=7;i++){
-   const a=(i%7)*tau/7+n,l=r*(.76+rand(13*j+3+i%7)*.4),p=[x+cos(a)*l,y+sin(a)*l]
-   if(i){
-    const light=Math.max(0,cos(a+1.6)),b=rand(313*j+i),ore=j&&b>.69
-    ctx.beginPath();ctx.moveTo(x+r*.16,y-r*.25);ctx.lineTo(...last);ctx.lineTo(...p);ctx.closePath()
-    ctx.fillStyle=ore?'hsl('+hue+',70%,'+(14+light*40)+'%)':'hsl(220,22%,'+(5+light*15+b*6)+'%)';ctx.fill()
-    ctx.strokeStyle=ore?colors[type]+'94':'#12152199';ctx.lineWidth=ore?1.8:1;ctx.stroke()
-    if(b>.9){
-     ctx.strokeStyle=colors[type];ctx.lineWidth=2
-     ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...p);ctx.stroke()
-    }
+ // Split a tilted outcrop into irregular planes. The key light grazes its upper left.
+ for(let j=0;j<9;j++){
+  const x=j?rand(13*j)*74-37:0,y=j?rand(13*j+1)*74-37:0,r=j?10+rand(13*j+2)*16:54
+  const ridge=[x-r*.28,y-r*.33],points=[]
+  for(let i=0;i<8;i++){
+   const a=i*tau/8+n,l=r*(.78+rand(13*j+3+i)*.37)
+   points.push([x+cos(a)*l,y+sin(a)*l])
+  }
+  for(let i=0;i<8;i++){
+   const p=points[i],q=points[(i+1)%8],light=Math.max(0,cos((i+.5)*tau/8+n+2.35))
+   const b=rand(j*79+i+235),ore=j&&b>.78
+   ctx.beginPath();ctx.moveTo(...ridge);ctx.lineTo(...p);ctx.lineTo(...q);ctx.closePath()
+   const face=ctx.createLinearGradient(...ridge,...q)
+   const value=7+light*25+b*6
+   face.addColorStop(0,ore?colors[type]:'hsl(205,19%,'+value+'%)')
+   face.addColorStop(1,ore?'hsl('+hue+',80%,21%)':'hsl(229,24%,'+value*.48+'%)')
+   ctx.fillStyle=face;ctx.fill()
+   ctx.strokeStyle='#050910a1';ctx.lineWidth=.85;ctx.stroke()
+   if(light>.41||ore){
+    ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q)
+    ctx.strokeStyle=ore?colors[type]:light>.86?'#d4ecedac':'#82afba68'
+    ctx.lineWidth=ore?2.45:1.55;ctx.stroke()
    }
-   last=p
   }
  }
  if(budget.detail>=2){
@@ -353,12 +360,23 @@ function ship(){
   poly('#497593',.37,-.36,.37,.25,.26,.29)
   c.fillStyle='#192e43';c.fillRect(.26,.26,.3,.25);c.fillStyle='#ffae52';c.fillRect(.26,.31,.3,.09)
   for(let j=0;j<4;j++)line(.39,-.17+j*.07,.51,-.14+j*.07,'#364c64',.034)
+  // Swept titanium outriggers, recessed conduits and ceramic armour.
+  poly('#172836',.18,-.54,.34,-.32,.36,.25,.19,.32)
+  poly('#648da3',.21,-.5,.28,-.35,.27,.15,.22,.23)
+  line(.23,-.27,.23,.05,'#fdb054',.038)
+  poly('#223847',.53,-.25,.78,.09,.75,.41,.57,.45)
+  poly('#e3d5b1',.55,-.19,.73,.11,.61,.18)
+  line(.71,.14,.68,.33,'#f88b43',.062)
+  for(let k=0;k<3;k++)line(.31,.41+k*.047,.53,.41+k*.047,'#668098',.022)
   line(.54,.24,.63,.36,'#ff7445',.065)
   circle(.41,.03,.095,'#182c3f');circle(.41,.03,.046,'#7cffff')
   c.restore()
  }
  poly('#dae6df',0,-.94,.2,-.4,.15,.4,-.15,.4,-.2,-.4)
  poly('#11425a',0,-.68,.125,-.33,0,-.17,-.125,-.33)
+ poly('#269bb3',0,-.61,.086,-.36,-.045,-.26,-.1,-.38)
+ line(-.06,-.4,0,-.56,'#a8fdff',.033)
+ line(0,-.12,0,.35,'#698494',.025)
  line(-.13,.14,.13,.14,'#ed662f',.1);glow(0,-.78,.6,'#12faffad');c.restore()
 }
 const glyph={store:'▤',mill:'♨',base:'⌂',panel:'+',cell:'ϟ',relay:'◎',drill:'✣',lamp:'✦',gate:'◈'}
@@ -399,6 +417,15 @@ function draw(dt){
    for(const side of [-1,1])line(-side*sin(angle)*x-(y-.34)*cos(angle),side*cos(angle)*x-(y-.34)*sin(angle),a,b,'#ff9944',.055)
   }
   line(0,0,a,b,'#fe203623',.53);line(0,0,a,b,'#ff163dbb',.17);line(0,0,a,b,'#ffe9df',.045)
+  if(budget.detail){
+   // Scatter hot chips away from the contact while the cutter is engaged.
+   for(let j=0;j<6+budget.detail*4;j++){
+    const f=(t*2.9+j*.618)%1,theta=j*2.4+floor(t*2.9+j*.618)*.77
+    const l=f*(.48+hash(j,93)*.94),dx=cos(theta)*l,dy=sin(theta)*l
+    line(a+dx*.83,b+dy*.83,a+dx,b+dy,f<.43?'#fffad4':'#ff9b40a8',.054*(1-f))
+   }
+   line(a-1,b,a+1,b,'#ffb14877',.034)
+  }
   glow(a,b,.72,'#ff8b23cd');circle(a,b,.12+Math.random()*.09,'#fff')
   c.beginPath();c.arc(a,b,.56,-PI/2,tau*work-PI/2);c.strokeStyle='#fff';c.lineWidth=.065;c.stroke()
  }

@@ -1,3 +1,9 @@
+# Braise 0.7
+
+Les fonderies ont des toitures en dents de scie et des fours incandescents. Les écluses tournent au fil du courant et les deux rives se couvrent de bosquets. Le terrain est mis en cache et recalculé au changement d’orientation ou de qualité.
+
+[Mobile en Max](apercu-0.7.webp) · [Bureau en Max](bureau-0.7.webp)
+
 # Braise 0.6
 
 Sélectionne des blindés puis touche la roue près du pont. Quatre secondes de présence sans blindé ennemi suffisent à prendre l’écluse. Elle rapporte un engrenage par seconde même si tu repars. La présence des deux camps bloque la capture et le revenu. Si un ennemi commence à reprendre le pont, le revenu reste suspendu. Les aéronefs ne peuvent pas capturer une écluse.

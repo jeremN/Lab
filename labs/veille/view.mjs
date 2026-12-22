@@ -25,6 +25,27 @@ export function view(canvas){
  const end=new T.Shape()
  end.moveTo(-.5,0);end.lineTo(.5,0);end.lineTo(0,1);end.closePath()
  const roof=new T.ExtrudeGeometry(end,{depth:1,bevelEnabled:false}).translate(0,0,-.5)
+ // A single, faceted glacial basin beneath the city. Keep its central pad flat
+ // so the ground plane used for placement remains aligned with the buildings.
+ const spruce=new T.LatheGeometry([[0,-.44],[1,-.44],[.44,-.13],[.83,-.2],[.33,.09],[.61,.03],[0,.54]]
+  .map(([r,y])=>new T.Vector2(r,y)),6)
+ const basin=new T.PlaneGeometry(84,84,156,156).rotateX(-Math.PI/2)
+ const pos=basin.attributes.position,ice=[]
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i),r=Math.hypot(x,z),a=Math.atan2(x,z)
+  const noise=Math.sin(i*168.37)*.5+.5
+  const rim=20+1.4*Math.cos(6*a)+Math.sin(a*13)+noise
+  const ridge=Math.max(0,1-Math.abs(r-rim)/4)
+  const height=ridge*ridge*(1.9+noise*1.25+Math.cos(9*a))
+  pos.setY(i,height-.18+noise*.09)
+  const snow=Math.max(0,Math.min(1,.12+height*.45+noise*.22+.08*Math.sin(x*2+z)+.1*Math.cos(r*3)-(r>23?.15:0)))
+  const tint=new T.Color(0x182338).lerp(new T.Color(0x96bad1),snow)
+  ice.push(tint.r,tint.g,tint.b)
+ }
+ basin.setAttribute('color',new T.Float32BufferAttribute(ice,3))
+ basin.computeVertexNormals()
+ const glacier=new T.Mesh(basin,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}))
+ glacier.receiveShadow=true;scene.add(glacier)
  const m=new T.Object3D(),color=new T.Color(),groups=new Map()
  function add(shape,x,y,z,w,h,d,col,a=0,glow=false){
   const key=shape.id+'-'+glow
@@ -90,23 +111,54 @@ export function view(canvas){
   }
   groups.clear();walk.length=drift.length=0;seed=s.seed
   const on=grid(s),targets=risks(s)
+  glacier.visible=budget.detail>0
   add(drum,0,-1.3,0,42,2,42,0x101928)
   for(let i=0;i<760;i++){
    const a=rand()*tau,r=16+rand()*20,h=1+rand()*6
-   add(spire,r*Math.sin(a),h*.35,-r*Math.cos(a),.3+h*.11,h,.3+h*.11,i%2?0x16243c:0x0b152a)
+   const x=r*Math.sin(a),z=-r*Math.cos(a),w=.23+h*.09
+   add(budget.detail?spruce:spire,x,h*.35,z,w,h,w,i%2?0x1d3242:0x101a2d,a)
+   if(budget.detail&&i%3===0){
+    add(spire,x,h*.69,z,w*.57,h*.42,w*.57,0x89a6bf,a)
+   }
   }
   for(const r of [3.3,7.3,11.3,15.4]){
    for(let j=0;j<144;j++){
     const a=j*tau/144
-    add(box,r*Math.sin(a),0,-r*Math.cos(a),r*.045,.19,.33,0x6f6057,-a)
+    const x=r*Math.sin(a),z=-r*Math.cos(a)
+    add(box,x,0,z,r*.045,.19,.56,0x453e40,-a)
+    if(budget.detail&&j%3===0){
+     add(box,x,.11,z,.11,.08,.61,0x92745d,-a)
+     if(j%9===0){
+      add(drum,x,.38,z,.055,.69,.055,0x2a2330)
+      add(box,x,.78,z,.15,.22,.15,0xffcb70,0,true)
+     }
+    }
    }
   }
   s.wards.forEach((ward,i)=>{
    const a=i*tau/6,litHere=on[i],light=litHere?0xffbe61:0x58638a
    const xy=(r,b=a)=>[r*Math.sin(b),-r*Math.cos(b)]
+   if(budget.detail){
+    // Steam mains, retaining collars and paired arc lamps.
+    for(const side of [-1,1]){
+     const dx=side*.37*Math.cos(a),dz=side*.37*Math.sin(a)
+     const [mx,mz]=xy(9)
+     add(box,mx+dx,.23,mz+dz,.14,.16,13,0x84472c,-a)
+     add(box,mx+dx,.32,mz+dz,.055,.045,13,litHere?0xff932d:0x673c33,-a,litHere)
+     for(let r=3;r<=15;r++){
+      const [x,z]=xy(r)
+      add(box,x+dx,.24,z+dz,.22,.24,.14,0x39333b,-a)
+      if(r%4!==0)continue
+      add(drum,x+dx,.71,z+dz,.06,1.36,.06,0x332935)
+      add(box,x+dx,1.47,z+dz,.19,.34,.19,light,-a,true)
+      add(spire,x+dx,1.75,z+dz,.22,.26,.22,0x332935)
+      if(litHere&&side===1)sprite(fire,x,1.45,z,2.4,2.4)
+     }
+    }
+   }
    for(let r=3;r<16;r+=.62){
     const [x,z]=xy(r)
-    add(box,x,.11,z,.58,.18,.66,place?0xffd36b:light,-a,true)
+    add(box,x,.11,z,.58,.18,.59,place?0xffd36b:litHere?0xc37840:0x4c5265,-a,true)
     if(Math.round(r*10)%3===0)add(box,x,.42,z,.14,.67,.14,light,0,true)
    }
    for(let j=0;j<ward.n;j++)walk.push({a,r:4+j*1.1,on:litHere})
@@ -128,7 +180,7 @@ export function view(canvas){
       drift.push([sprite(fog,cx,h+2.42,cz,1.4,2.1),cx,.2])
      }
     }
-    if(budget.detail>=2&&j%3!==0){
+    if(budget.detail&&j%3!==0){
      const peak=.46+w*.26
      add(roof,x,h,z,w+.14,peak,1.76,litHere?0x633f36:0x252d40,-b)
      add(roof,x,h+.09,z,w+.16,peak,1.7,0xbfd2db,-b)
@@ -222,6 +274,12 @@ export function view(canvas){
   for(let j=0;j<10;j++){
    const a=j*tau/10,x=Math.sin(a),z=Math.cos(a)
    add(spire,2*x,3,2*z,.52,6,.52,0x38252c)
+   if(budget.detail){
+    add(drum,x*2.5,2.45,z*2.5,.18,4.7,.18,0x664737)
+    for(const y of [1.2,3.8,4.8])add(drum,x*2.5,y,z*2.5,.22,.14,.22,0xc0864a)
+    add(box,x*1.69,5.9,z*1.69,.2,1.48,.21,0xff8118,a,true)
+    add(box,x*1.5,7.77,z*1.5,.09,1.15,.09,0x493333)
+   }
    add(box,x,8,z,.12,2.8,.12,0x6d4424)
   }
   for(const y of [2.4,4.9,7.15,8.94]){

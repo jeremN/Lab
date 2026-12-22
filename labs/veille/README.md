@@ -1,3 +1,9 @@
+# Veille 2.5
+
+Le phare domine une cuvette glaciaire bordée de sapins. Les conduites de vapeur relient les quartiers au cœur de la cité. Observe les lampes le long des axes pour distinguer les rues alimentées des rues éteintes.
+
+[Mobile en Max](apercu-2.5.webp) · [Bureau en Max](bureau-2.5.webp)
+
 # Veille 2.4
 
 Dans **Prévoir**, choisis un quartier marqué ◆, puis rouvre la prévision et touche **Protéger**. Le phare réserve deux huiles pour couvrir ce quartier pendant la prochaine nuit, même durant une éclipse. Le faisceau empêche les attaques et les départs, sans rétablir le réseau des lampes. Une seule cible à la fois. Ouvre **Prévoir** pour libérer le faisceau avant la nuit. La décision est enregistrée avec ta partie.

@@ -1,9 +1,20 @@
 let globe,globeSeed
 function sky(){
  const {color,hue}=planet()
- glow(w*.2,h*.45,w*.72,'#0c496355')
+ glow(w*.2,h*.45,w*.72,'#0c405333')
+ if(budget.detail){
+  // A distant belt drifts more slowly than the playable mining grid.
+  const span=w+180
+  for(let i=0;i<55;i++){
+   const x=((hash(i,337)*span-g.x*u*.085)%span+span)%span-90
+   const y=h*.68-x*.31+(hash(i,338)-.5)*h*.29-g.y*u*.06
+   const r=1+hash(i,339)**4*13
+   poly('#14243299',x-r,y,x-r*.35,y-r*.7,x+r*.67,y-r*.5,x+r,y+r*.3,x,y+r*.56)
+   line(x-r,y,x-r*.35,y-r*.7,'#49758480',.55)
+  }
+ }
  const R=Math.min(w*.37,h*.23),x=w*.88-g.x*u*.025,y=h*.23-g.y*u*.025
- glow(x,y,R*1.65,color+'49')
+ glow(x,y,R*1.65,color+'36')
  if(!globe||globeSeed!==g.seed){
   globeSeed=g.seed
   globe=document.createElement('canvas');globe.width=globe.height=budget.detail>=2?1024:512
@@ -184,7 +195,23 @@ function deck(a,b,k,p){
   slab(.37*s-.04,-.31,.08,.62,'#405973')
   slab(.37*s-.04,-.27,.08,.12,amber)
  }
- if(p==='store'){
+ if(p==='base'){
+  circle(0,0,.61,dark);circle(0,0,.57,steel,.06)
+  for(let j=0;j<8;j++){
+   c.rotate(PI/4)
+   slab(-.12,-.59,.24,.14,j%2?'#6289a3':'#d6e0d9')
+   slab(-.07,-.56,.14,.045,amber)
+  }
+  circle(0,0,.4,'#203c55')
+  circle(0,0,.36,lit,.035)
+  line(-.19,-.19,-.19,.19,'#eef4db',.07)
+  line(.19,-.19,.19,.19,'#eef4db',.07)
+  line(-.19,0,.19,0,'#eef4db',.07)
+  c.rotate(t*.55)
+  for(const s of [-1,1]){
+   circle(0,s*.65,.063,lit);glow(0,s*.65,.32,'#71ecffbb')
+  }
+ }else if(p==='store'){
   const load=g.stock[k]?.reduce((sum,n)=>sum+n,0)||0
   for(let i=0;i<3;i++){
    slab(-.28,-.3+i*.21,.56,.18,i<load?amber:'#485970')

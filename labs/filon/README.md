@@ -1,3 +1,9 @@
+# Filon 2.5
+
+Les filons affleurent sur les arêtes des roches. Des éclats jaillissent au contact du laser. Le vaisseau reçoit des nacelles blindées et la piste de recharge se repère au H lumineux.
+
+[Mobile en Max](apercu-2.5.webp) · [Bureau en Max](bureau-2.5.webp)
+
 # Filon 2.4
 
 Chaque cycle de production montre les transferts des foreuses et raffineries vers leur entrepôt. Les marqueurs empruntent les modules reliés par les côtés. Les ressources sont créditées dès la production. Touche une machine pour vérifier les stocks, repérer les foreuses sans minerai à portée ou masquer les flux pour la session.
