@@ -47,12 +47,16 @@ export function budget(s){
  if(s.law===2)wood--
  return {live,oil,wood,storm}
 }
-export function construct(s,i,id,x,z){
+export function canBuild(s,i,id,x,z){
  const w=s.wards[i],piece=buildings[id]
- if(!piece||s.wood<piece[1]||w.sites.length>=4||!Number.isFinite(x+z))return false
+ if(!w||!piece||s.wood<piece[1]||w.sites.length>=4||!Number.isFinite(x+z))return false
  const r=Math.hypot(x,z),a=Math.atan2(x,-z)-i*Math.PI/3
  if(r<8||r>15||Math.cos(a)<.89||s.wards.some(v=>v.sites.some(b=>Math.hypot(b.x-x,b.z-z)<2.2)))return false
- s.wood-=piece[1];w.sites.push({x,z,id});return true
+ return true
+}
+export function construct(s,i,id,x,z){
+ if(!canBuild(s,i,id,x,z))return false
+ s.wood-=buildings[id][1];s.wards[i].sites.push({x,z,id});return true
 }
 // Run the actual night on an independent copy, including lost relays and scout returns.
 export function outlook(s){

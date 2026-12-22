@@ -4,6 +4,7 @@ let game=LabSession.read(saveKey,s=>Array.isArray(s.units)&&Array.isArray(s.shot
 if(game.rally&&!(Number.isFinite(game.rally.x)&&game.rally.x>=0&&game.rally.x<=W&&
  Number.isFinite(game.rally.y)&&game.rally.y>=0&&game.rally.y<=H))delete game.rally
 let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
+let drag=null
 function resize(){
  const box=$('main'),w=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)-4,h=box.clientHeight-4
  portrait=h>w
@@ -14,7 +15,7 @@ function resize(){
  ctx.setTransform(scale,0,0,scale,0,0)
  paint(game,ids,action,fx)
 }
-onresize=resize
+onresize=()=>{drag=null;resize()}
 function save(){
  if(dirty&&LabSession.write(saveKey,JSON.stringify(game)))dirty=false
 }
@@ -22,6 +23,7 @@ function tell(msg){note=msg;until=game.time+3}
 function all(){ids=game.units.filter(u=>!u.team&&stats[u.type].speed).map(u=>u.id)}
 function selected(){return game.units.filter(u=>ids.includes(u.id))}
 function command(kind){
+ drag=null
  action=''
  if(kind==='all'){all();tell('Escadre sélectionnée · touche une destination')}
  else if(kind==='hold'){
@@ -37,9 +39,32 @@ function command(kind){
  dirty=true
 }
 for(const b of document.querySelectorAll('footer button'))b.onclick=()=>command(b.dataset.action)
-canvas.onclick=e=>{
+function position(e){
  const box=canvas.getBoundingClientRect(),a=(e.clientX-box.left)/box.width,b=(e.clientY-box.top)/box.height
- const x=(portrait?1-b:a)*W,y=(portrait?a:b)*H
+ return {x:(portrait?1-b:a)*W,y:(portrait?a:b)*H}
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||drag||dialog.open)return
+ canvas.setPointerCapture(e.pointerId)
+ drag={a:position(e),sx:e.clientX,sy:e.clientY,id:e.pointerId}
+}
+canvas.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId||action)return
+ if(drag.b||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>9)drag.b=position(e)
+}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+canvas.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const box=drag
+ drag=null
+ if(box.b){
+  const group=inBox(game,{a:box.a,b:position(e)})
+  if(!group.length)return tell('Aucune troupe alliée ici · sélection conservée')
+  ids=group
+  return tell(group.length+' en sélection · touche la destination')
+ }
+ const {x,y}=position(e)
+ if(x<0||y<0||x>W||y>H)return
  dirty=true
  const base=game.units.find(u=>!u.team&&u.type==='hq')
  if(action==='rally'){
@@ -77,8 +102,9 @@ $('#steam').onclick=()=>{
  game.steam-=50;game.boost=7;dirty=true;tell('Cadence doublée pendant 7 s')
 }
 function guide(){
+ drag=null
  save()
- dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
   game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
@@ -99,13 +125,14 @@ function frame(now){
   budget.sample(elapsed,resize)
   dirty=true;advance(game,dt,burst)
   fx=fx.filter(p=>{p.life-=dt*1.35;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0})
-  paint(game,ids,action,fx)
+  const selection=drag?.b?inBox(game,drag):null
+  paint(game,selection??ids,action,fx,selection?drag:null)
   if(Math.floor(game.time/4)!==Math.floor((game.time-dt)/4))save()
   $('header span').textContent=Math.floor(game.money[0])+' ⚙'
   $('#steam').textContent=game.boost?'×2 · '+Math.ceil(game.boost)+' s':'Vapeur '+Math.floor(game.steam)+'%'
   $('#steam').className=game.steam>=50||game.boost?'on':''
   for(const b of document.querySelectorAll('footer button'))b.classList.toggle('on',b.dataset.action===action)
-  $('#hint').textContent=until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · touche ta citadelle pour le ralliement'
+  $('#hint').textContent=selection?selection.length+' dans le cadre · relâche pour sélectionner':until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · glisse pour sélectionner'
   if(game.end)guide()
  }
  requestAnimationFrame(frame)

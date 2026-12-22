@@ -159,3 +159,49 @@ function fissures(a,b,x,y){
  }
  c.restore()
 }
+
+// Industrial decks use the same one-cell footprint as the construction grid.
+function deck(a,b,k,p){
+ c.save();c.translate(a,b)
+ const steel='#94adbd',dark='#102032',amber='#ffb853',lit='#91fff5'
+ const slab=(x,y,w,h,tint)=>{c.fillStyle=tint;c.fillRect(x,y,w,h)}
+ slab(-.47,-.46,.94,.94,dark)
+ slab(-.43,-.43,.86,.08,steel);slab(-.43,.36,.86,.06,'#587386')
+ for(const s of [-1,1]){
+  slab(.37*s-.04,-.31,.08,.62,'#405973')
+  slab(.37*s-.04,-.27,.08,.12,amber)
+ }
+ if(p==='store'){
+  const load=g.stock[k]?.reduce((sum,n)=>sum+n,0)||0
+  for(let i=0;i<3;i++){
+   slab(-.28,-.3+i*.21,.56,.18,i<load?amber:'#485970')
+   slab(-.24,-.27+i*.21,.48,.04,i<load?'#fff09c':steel)
+  }
+ }else if(p==='drill'){
+  circle(0,0,.35,steel,.06)
+  c.rotate(t*2.4)
+  for(let i=0;i<6;i++){
+   c.rotate(PI/3);slab(.11,-.06,.22,.12,amber)
+  }
+  circle(0,0,.135,dark);circle(0,0,.07,lit)
+ }else if(p==='mill'){
+  for(const x of [-.16,.16]){
+   slab(x-.105,-.34,.21,.64,'#b76b35')
+   for(let j=0;j<4;j++)slab(x-.105,-.26+.14*j,.21,.06,steel)
+   glow(x,.15,.38,'#ff6912bb')
+   circle(x,.15,.072,'#ffe0a2')
+  }
+ }else if(p==='panel'){
+  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+   slab(-.32+i*.22,-.31+j*.16,.19,.13,'#3b68b6')
+   slab(-.32+i*.22,-.31+j*.16,.19,.025,'#8ba9ff')
+  }
+ }else if(p==='gate'||p==='relay'){
+  const color=p==='gate'?'#d099ff':lit
+  circle(0,0,.32,color,.06);circle(0,0,.19+.05*sin(t*4),color,.032)
+  c.rotate(t);slab(-.055,-.39,.11,.16,'white');slab(-.055,.23,.11,.16,'white')
+ }else{
+  c.fillStyle=lit;c.font='bold .62px sans-serif';c.textAlign='center';c.fillText(glyph[p],0,.21)
+ }
+ c.restore()
+}

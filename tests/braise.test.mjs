@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {create,valid} from '../labs/flottaison/drift.js'
 import {relief} from '../labs/flottaison/society.js'
 const read=path=>readFileSync(new URL('../labs/'+path,import.meta.url),'utf8')
-const {start,train,build,advance,order,stats,route,site,steer}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats,route,site,steer})')
+const {start,train,build,advance,order,stats,route,site,steer,inBox}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats,route,site,steer,inBox})')
 for(const attack of [false,true])test(attack?'Braise · assaut groupé':'Braise · base abandonnée',()=>{
  const s=start()
  if(attack){
@@ -68,4 +68,11 @@ test('Braise · le repérage est sans coût et correspond au verdict de construc
  assert.deepEqual(structuredClone(s),initial)
  assert.equal(build(s,'mine',166,344),undefined)
  assert.equal(typeof site(s,'mine',166,344),'string')
+})
+
+test('Braise · le cadre dans les deux sens ne sélectionne que les troupes alliées mobiles',()=>{
+ const s=start(),a={x:0,y:0},b={x:640,y:440}
+ const ids=s.units.filter(u=>!u.team&&u.type==='tank').map(u=>u.id)
+ for(const box of [{a,b},{a:b,b:a}])assert.deepEqual([...inBox(s,box)],[...ids])
+ assert.deepEqual([...inBox(s,{a,b:{x:160,y:180}})],[ids[0]])
 })

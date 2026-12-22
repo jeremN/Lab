@@ -1,5 +1,5 @@
 import {mistLayer} from '../shared/mist.mjs'
-import {grid,risks} from './vigil.mjs'
+import {grid,risks,canBuild} from './vigil.mjs'
 const T=window.THREE,tau=Math.PI*2
 export function view(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -39,6 +39,11 @@ export function view(canvas){
  const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36)
  scene.add(people)
  const drift=[],walk=[]
+ let placing=false
+ const marks=new T.InstancedMesh(new T.RingGeometry(.55,.72,24).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({color:0x9dfde2,depthTest:false,depthWrite:false,transparent:true}),48)
+ marks.renderOrder=10;marks.frustumCulled=false
+ scene.add(marks)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
  // The beacon rotates with its fan of light, above the inhabited rings.
  const beacon=new T.Group()
@@ -63,6 +68,15 @@ export function view(canvas){
  function update(s,buttons,place){
   labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
+  placing=!!place
+  marks.count=0
+  if(place){
+   for(let i=0;i<6;i++)for(const radius of [9,13.5])for(const step of [-1.5,-.5,.5,1.5]){
+    const a=i*tau/6+step*.263,x=radius*Math.sin(a),z=-radius*Math.cos(a)
+    if(canBuild(s,i,place,x,z))marks.setMatrixAt(marks.count++,new T.Matrix4().makeTranslation(x,0,z))
+   }
+   marks.instanceMatrix.needsUpdate=true
+  }
   groups.clear();walk.length=drift.length=0;seed=s.seed
   const on=grid(s),targets=risks(s)
   add(drum,0,-1.3,0,42,2,42,0x101928)
@@ -113,11 +127,43 @@ export function view(canvas){
    }
    for(const q of ward.sites){
     const {x,z,id}=q,h={lamp:4,home:2,mill:3,wall:2.6,chapel:4.7}[id]
-    add(drum,x,h/2,z,id==='lamp'?.27:1,h,id==='lamp'?.27:1,0x9b8270)
-    add(id==='wall'?drum:spire,x,h+.76,z,1.22,1.6,1.22,id==='home'?0xb0523e:0x354e6e)
-    add(drum,x,h,z,1.05,.32,1.05,light,0,true)
-    if(id==='mill')for(const v of [-1,1])add(box,x+v*.45,h+1,z,.4,3,.4,0x52444c)
-    if(id==='lamp')sprite(fire,x,h,z,5,5)
+    add(drum,x,.15,z,1.06,.3,1.06,0x575163)
+    if(id==='wall'){
+     add(drum,x,h*.5,z,.96,h,.96,0x626981)
+     for(const y of [.45,h-.48,h])add(drum,x,y,z,1.04,.21,1.04,0x353747)
+     for(let j=0;j<10;j++){
+      const a=tau*j/10
+      add(box,x+.86*Math.cos(a),h+.33,z+.86*Math.sin(a),.33,.61,.32,0xb0a698,-a)
+      add(box,x+.97*Math.cos(a),h-.81,z+.97*Math.sin(a),.1,.36,.14,light,-a,true)
+     }
+     add(drum,x,h+.12,z,.57,.1,.57,litHere?0xff803c:0x332934,0,true)
+    }else if(id==='lamp'){
+     add(drum,x,h/2,z,.22,h,.22,0x705345)
+     add(drum,x,h,z,.44,1.05,.44,light,0,true)
+     for(const y of [h-.6,h+.6])add(drum,x,y,z,.69,.19,.69,0x864422)
+     add(spire,x,h+1.12,z,.73,1,.73,0x483349)
+     if(litHere)sprite(fire,x,h,z,5,5)
+    }else if(id==='mill'){
+     add(box,x,h*.42,z,1.65,h*.84,1.35,0x6b4240)
+     for(const v of [-1,1]){
+      const top=h+1.52+.45*v
+      add(drum,x+v*.43,top/2,z,.26,top,.26,0x48343d)
+      for(const y of [h,top])add(drum,x+v*.43,y,z,.31,.2,.31,0xb67c4f)
+      add(box,x+v*.42,1.2,z,.4,1,1.42,light,0,true)
+      if(litHere&&ward.n>=3)drift.push([sprite(fog,x+v*.43,top+.8,z,2.4,3),x+v*.43,.36])
+     }
+    }else{
+     add(box,x,h/2,z,1.45,h,1.53,id==='home'?0x955a44:0x65657a)
+     add(spire,x,h+.77,z,1.19,1.79,1.19,id==='home'?0xab4837:0x354e6e)
+     for(const v of [-1,1])for(let y=.7;y<h;y+=.8){
+      add(box,x+.34*v,y,z,.21,.4,1.56,light,0,true)
+      add(box,x,y,z+.34*v,1.5,.4,.21,light,0,true)
+     }
+     if(id==='chapel'){
+      add(drum,x,h+1.6,z,.075,1.88,.075,0xe8c58b)
+      add(box,x,h+2.14,z,.88,.11,.11,0xffebbd,0,true)
+     }
+    }
    }
    for(let j=0;j<6;j++){
     const [x,z]=xy(7+rand()*7,a+(rand()-.5)*.74)
@@ -163,7 +209,7 @@ export function view(canvas){
  }
  function resize(){
   width=city.clientWidth;height=city.clientHeight
-  const w=Math.max(21,18*width/height),h=w*height/width
+  const w=placing?Math.max(16.3,13.4*width/height):Math.max(21,18*width/height),h=w*height/width
   Object.assign(camera,{left:-w,right:w,top:h,bottom:-h});camera.updateProjectionMatrix()
   scale=Math.min(1.7,budget.ratio(),Math.sqrt(1050000/(width*height)))
   renderer.setSize(width*scale,height*scale,false)
@@ -180,6 +226,7 @@ export function view(canvas){
   const t=now/1000
   bank.time.value=t
   bank.layer.visible=budget.ratio()>1.1&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(marks.count)marks.material.opacity=calm.matches?.88:.8+.17*Math.sin(t*3)
   if(!calm.matches)beacon.rotation.y=t*.27
   snow.visible=!calm.matches
   snowGeo.setDrawRange(0,eclipse?680:280)

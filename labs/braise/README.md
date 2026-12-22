@@ -1,3 +1,9 @@
+# Braise 0.5
+
+Glisse un cadre autour des blindés et aéronefs alliés, puis relâche pour les sélectionner. Touche ensuite un point de destination ou un ennemi. Un cadre vide conserve la sélection. Les bâtiments et les troupes adverses restent exclus.
+
+[Aperçu mobile](apercu-0.5.webp) · [Aperçu bureau](bureau-0.5.webp)
+
 # Braise 0.4
 
 Touche la citadelle turquoise puis la carte pour fixer le ralliement des prochains renforts. Touche la citadelle deux fois pour retirer le drapeau. Les blindés affichent le trajet par les ponts. Les anneaux turquoise signalent les filons exploitables et les points turquoise indiquent où construire un bastion.

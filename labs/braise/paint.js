@@ -200,7 +200,7 @@ function drawUnit(u,s,selected){
 }
 // Sample the build overlay at 8 Hz. A tap always runs the live placement check.
 let gridTime=-1,buildDots=[]
-function paint(s,ids,action,fx){
+function paint(s,ids,action,fx,box){
  if(action!=='gun')gridTime=-1
  if(fieldPortrait!==portrait)landscape()
  c.save()
@@ -235,11 +235,11 @@ function paint(s,ids,action,fx){
   const base=s.units.find(u=>!u.team&&u.type==='hq')
   if(base)oval(base.x,base.y,42,42,'#66ffda66')
  }
- if(!action)for(const u of s.units)if(ids.includes(u.id)&&stats[u.type].range){
+ if(!action&&!box)for(const u of s.units)if(ids.includes(u.id)&&stats[u.type].range){
   c.save();c.setLineDash([4,6]);c.lineWidth=1.2;c.strokeStyle='#c2ffdf88'
   c.beginPath();c.arc(u.x,u.y,stats[u.type].range,0,Math.PI*2);c.stroke();c.restore()
  }
- if(!action)for(const u of s.units)if(ids.includes(u.id)&&u.to){
+ if(!action&&!box)for(const u of s.units)if(ids.includes(u.id)&&u.to){
   const path=route(u),col=u.priority?'#ff916b':'#fff2ae'
   c.save()
   stroke(path,'#1c222490',3)
@@ -259,6 +259,18 @@ function paint(s,ids,action,fx){
   c.restore()
  }
  for(const u of s.units)drawUnit(u,s,ids.includes(u.id))
+ if(box){
+  const x=Math.min(box.a.x,box.b.x),y=Math.min(box.a.y,box.b.y)
+  const w=Math.abs(box.b.x-box.a.x),h=Math.abs(box.b.y-box.a.y)
+  c.save()
+  rect(x,y,w,h,'#43fbdf26')
+  c.strokeStyle='#b9fff0';c.lineWidth=1.5;c.strokeRect(x,y,w,h)
+  for(const a of [0,1])for(const b of [0,1]){
+   const u=x+a*w,v=y+b*h
+   stroke([[u+(a?-10:10),v],[u,v],[u,v+(b?-10:10)]],'#ffffff',3)
+  }
+  c.restore()
+ }
  for(const p of s.shots){
   const target=s.units.find(u=>u.id===p.id)
   if(target){

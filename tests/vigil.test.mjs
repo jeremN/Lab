@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,advance,construct,grid,ending,population,outlook} from '../labs/veille/vigil.mjs'
+import {fresh,advance,construct,grid,ending,population,outlook,canBuild} from '../labs/veille/vigil.mjs'
 test('Une coupure isole un secteur, un relais le reconnecte',()=>{
  const s=fresh()
  s.wards[0].on=s.wards[2].on=false
@@ -44,4 +44,15 @@ test('Prévision · une éclipse et un retour de mission sans modifier la sauveg
  assert.deepEqual(s,next)
  s.oil=0;s.wards.forEach(w=>{w.on=true;w.job=0})
  assert.equal(outlook(s),null)
+})
+
+test('Les repères de chantier ne dépensent rien et disparaissent après la pose',()=>{
+ const s=fresh(),before=structuredClone(s)
+ assert.equal(canBuild(s,0,'wall',0,-11),true)
+ assert.equal(canBuild(s,0,'wall',0,-7),false)
+ assert.deepEqual(s,before)
+ assert.ok(construct(s,0,'wall',0,-11))
+ assert.equal(canBuild(s,0,'wall',0,-11),false)
+ assert.equal(canBuild(s,0,'lamp',1,-11),false)
+ assert.equal(s.wood,4)
 })

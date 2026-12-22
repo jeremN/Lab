@@ -1,3 +1,9 @@
+# Veille 2.3
+
+Dans Bâtir, choisis un plan pour rapprocher la caméra. Les cercles turquoise suggèrent des emplacements libres. Tu peux aussi toucher tout autre emplacement valide entre les anneaux. Après la pose, la caméra revient à la vue de la cité. Les cinq bâtiments disposent de silhouettes distinctes.
+
+[Aperçu mobile](apercu-2.3.webp) · [Aperçu bureau](bureau-2.3.webp)
+
 # Veille 2.2
 
 Touche **Prévoir** pour simuler la nuit sans avancer la partie. Le bilan inclut les déplacements, la perte de relais et les retours des éclaireurs. Touche un quartier pour le sélectionner et ajuster ses métiers avant la nuit.

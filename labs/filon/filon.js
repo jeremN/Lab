@@ -158,6 +158,13 @@ $('#bag').onclick=()=>{
  radar.rotate(angle);radar.fillStyle='white';radar.beginPath()
  radar.moveTo(9,0);radar.lineTo(-6,-6);radar.lineTo(-6,6);radar.fill()
 }
+function buildIssue(x,y){
+ const p=g.blocks[x+','+y]
+ if(near(x,y)>6)return 'Hors de portée'
+ if(plan==='remove')return !p||p==='base'?'Indémontable':''
+ if(p||wreck(x,y)||rock(x,y)>=0||near(x,y)<.85||x===0&&y===0)return 'Case occupée'
+ return afford(plan)?'':'Réserves insuffisantes'
+}
 function tap(x,y){
  const k=x+','+y,p=g.blocks[k]
  if(near(x,y)>6)return say('Approche-toi de cette case')
@@ -170,11 +177,11 @@ function tap(x,y){
   if(p==='base')return say('Base · recharge à moins de 3 blocs')
   target=rock(x,y)>=0?[x,y]:null;return
  }
+ const issue=buildIssue(x,y)
+ if(issue)return say(issue)
  if(plan==='remove'){
-  if(p&&p!=='base'){emptyBin(k);pay(p,-1);delete g.blocks[k]}
+  emptyBin(k);pay(p,-1);delete g.blocks[k]
  }else{
-  if(p||wreck(x,y)||rock(x,y)>=0||near(x,y)<.85||x===0&&y===0)return say('Case occupée')
-  if(!afford(plan))return say('Réserves insuffisantes')
   pay(plan);g.blocks[k]=plan
   if(!afford(plan)||plan!=='panel'&&!plan.startsWith('ore'))select()
  }
@@ -186,13 +193,13 @@ canvas.onpointerdown=e=>{
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
 }
 canvas.onpointermove=e=>{if(drag?.id===e.pointerId){
- if(mode==='build'&&drag.y<h*.72&&hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.preview=[round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y-2)];return}
+ if(mode==='build'&&drag.y<h*.72&&(drag.preview||hypot(e.clientX-drag.x,e.clientY-drag.y)>6)){drag.preview=[round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y-2)];return}
  drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;if(hypot(drag.dx,drag.dy)>8)drag.moved=true
 }}
 canvas.onpointerup=e=>{if(drag?.id===e.pointerId){
  if(drag.preview)tap(...drag.preview);else if(!drag.moved)tap(round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y));drag=null
 }}
-canvas.onpointercancel=()=>drag=null
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 document.onvisibilitychange=()=>{drag=null;if(document.hidden)save()}
 function closest(x,y,r,natural=false){
  let hit
@@ -345,11 +352,10 @@ function draw(dt){
    chassis(a,b,k,p)
    const col=p==='gate'?'#dca3ff':'#8affec'
    if(p!=='panel')glow(a,b,p==='lamp'?4:2,col+'50')
-   c.fillStyle='#1f4052';c.fillRect(a-.47,b-.47,.94,.94);c.strokeStyle=col;c.lineWidth=.035;c.strokeRect(a-.42,b-.42,.84,.84)
-   c.fillStyle=col;c.font='bold .67px sans-serif';c.textAlign='center';c.fillText(glyph[p],a,b+.23)
+   deck(a,b,k,p)
   }
   else if(wreck(x,y))derelict(a,b)
-  if(mode==='build'&&!wreck(x,y)&&near(x,y)<=6&&(plan==='remove'?p:r<0&&!p&&near(x,y)>.85&&(x!==0||y!==0))){
+  if(mode==='build'&&near(x,y)<=6&&!buildIssue(x,y)){
    c.strokeStyle='#77ffe577';c.lineWidth=.025;c.strokeRect(a-.47,b-.47,.94,.94)
   }
  }
@@ -385,7 +391,17 @@ function draw(dt){
  }
  if(t<until&&notice.startsWith('Batterie'))circle(0,0,1.15,'#ff815e',.05)
  if(drag?.preview){
-  c.strokeStyle='#fff';c.lineWidth=.09;c.strokeRect(drag.preview[0]-g.x-.5,drag.preview[1]-g.y-.5,1,1)
+  const [x,y]=drag.preview,a=x-g.x,b=y-g.y,issue=buildIssue(x,y)
+  if(!issue&&plan!=='remove'&&!plan.startsWith('ore'))deck(a,b,x+','+y,plan)
+  if(!issue&&plan==='drill'){
+   const vein=closest(x,y,3,true)
+   circle(a,b,3,vein?'#89ffe5':'#ffb352',.045)
+   if(vein){
+    line(a,b,vein[0]-g.x,vein[1]-g.y,'#89ffe5',.06)
+    circle(vein[0]-g.x,vein[1]-g.y,.62,'#fff',.055)
+   }
+  }
+  c.strokeStyle=issue?'#ff684c':'#fff';c.lineWidth=.09;c.strokeRect(a-.5,b-.5,1,1)
  }
  cargo();ship();c.restore()
  if(drag?.moved){
@@ -403,7 +419,9 @@ function hud(){
  $('#bag').innerHTML=g.bag.map((n,i)=>'<span style="color:'+colors[i]+'">◆'+n+'</span>').join('')
  $('progress').value=g.power
  $('#goal').textContent=planet().name+' '+g.stage+'   /   '+objective
- $('#tip').textContent=t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · touche une case':g.power<20?'Batterie faible · rejoins la base':beacon?ores[beacon.r]+' · '+Math.ceil(near(beacon.x,beacon.y))+' blocs':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs'
+ const preview=drag?.preview
+ const guide=preview&&(buildIssue(...preview)||(plan==='drill'?(closest(...preview,3,true)?'Minerai accessible':'Aucun minerai à trois blocs'):'Relâche pour confirmer'))
+ $('#tip').textContent=guide|| (t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · glisse pour viser':g.power<20?'Batterie faible · rejoins la base':beacon?ores[beacon.r]+' · '+Math.ceil(near(beacon.x,beacon.y))+' blocs':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs')
 }
 let last=0
 function frame(now){

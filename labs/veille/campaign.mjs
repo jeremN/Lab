@@ -37,7 +37,7 @@ function render(){
  $('forecast').textContent=end||'Prévoir › '+(storm?'Éclipse · ':'◆ ')+warning
  $('name').textContent=names[focus]
  $('stats').textContent=w.n+'/'+cap(w)+' · fatigue '+w.fatigue+'/3 · corruption '+w.rot
- $('notice').textContent=place?'Place '+buildings[place][0]+' entre les deux anneaux extérieurs.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
+ $('notice').textContent=place?'Place '+buildings[place][0]+' sur un cercle turquoise ou une zone libre entre les anneaux.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
  $('job').selectedIndex=w.job;$('law').selectedIndex=s.law
  $('switch').textContent=w.on?'Éteindre':'Allumer'
  $('build').textContent=place?'Annuler':'Bâtir'

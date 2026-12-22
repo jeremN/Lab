@@ -1,3 +1,9 @@
+# Filon 2.3
+
+Dans Bâtir, choisis une pièce et glisse dans les deux tiers supérieurs pour la voir au-dessus du doigt. Un contour rouge indique un emplacement refusé. Pour une foreuse, le cercle indique la portée de trois blocs. Un trait rejoint le minerai exploitable le plus proche. Un cercle orange signale une zone sans minerai. Relâche pour poser la pièce.
+
+[Aperçu mobile](apercu-2.3.webp) · [Aperçu bureau](bureau-2.3.webp)
+
 # Filon 2.2
 
 Touche les minerais en haut pour ouvrir le radar. Choisis cuivre, glace ou prisme pour baliser le bloc naturel le plus proche dans un rayon de 18 blocs. La balise est temporaire et disparaît après extraction, changement de ceinture ou rechargement.

@@ -24,6 +24,12 @@ function start(){
  }
  return s
 }
+function inBox(s,box){
+ const {a,b}=box
+ return s.units.filter(u=>!u.team&&stats[u.type].speed&&u.hp>0&&
+  u.x>=Math.min(a.x,b.x)&&u.x<=Math.max(a.x,b.x)&&
+  u.y>=Math.min(a.y,b.y)&&u.y<=Math.max(a.y,b.y)).map(u=>u.id)
+}
 function order(u,x,y){
  u.hold=false;delete u.priority
  u.to={x,y}
