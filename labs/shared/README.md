@@ -1,8 +1,10 @@
+# Bibliothèque commune du Lab
+
 ## Effets
 
 Havres et Dominion utilisent le tampon circulaire de fragments de `fragments.js`. L’appelant fournit la gravité et, en mer, la hauteur locale des vagues. Veille utilise le budget de pixels et la brume orthographique de `mist.mjs`.
 
-# Bibliothèque commune du Lab · 4.0
+## Rendu 3D
 
 Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instance de Three.js ne sont nécessaires.
 
@@ -22,6 +24,18 @@ Les jeux importent directement `lab.js`. Aucun paquet externe ni seconde instanc
 
 Après modification du noyau de houle ou des fichiers Estran, lancer `python3 offline.py` pour actualiser les versions de cache.
 
+## Habitants et bâtiments
+
+Dans Émergence et Flottaison, `gait.js` fait avancer le pas selon la distance parcourue. Le personnage pivote par le chemin angulaire le plus court et les mouvements de ses bras et de ses jambes s’atténuent à l’arrêt. Chaque jeu garde ses propres unités, emplois et trajets. La pose reste en mémoire pendant la visite et ne change pas la sauvegarde.
+
+Braise et Veille partagent le lecteur de maquettes Blender [pieces.js](../braise/pieces.js). L’adaptateur `architecture.mjs` prépare les états allumé et éteint de Veille. Les deux villes 3D partagent `stream.js` pour charger leurs modèles à proximité et `light.js` pour les matériaux et l’éclairage.
+
+## Graphismes de Filon, Braise et Veille
+
+`canvas-budget.js` conserve le choix dans `lab-graphics-v1`. Les profils fixes Éco, Équilibré, Élevé, Ultra et Max plafonnent respectivement le rendu à 1,5, 3, 5, 6,5 et 8,4 millions de pixels. Ultra et Max partagent les détails les plus fins. Leur différence de résolution dépend de l’écran. Auto démarre à une densité maximale de 1,5 sur les appareils déclarant au plus quatre processeurs logiques ou 2 Go de mémoire, et 2 ailleurs. Après deux secondes sous 63 % de la cible, la densité baisse par quarts. Elle remonte après quatre périodes au-dessus de 90 %.
+
+Le menu indique les images par seconde et le P95, durée sous laquelle tombent 95 % des intervalles mesurés. Une cible reste affichée en attente de données. Le diagnostic utilise la boucle du jeu et ignore les interruptions supérieures à 300 ms. La cible vaut 60 i/s pour Filon et Braise classique, 30 pour Braise 4 et Veille.
+
 ## Profils et instanciation
 
 `quality.mount(element)` ajoute le menu des profils et la case FPS. Le choix reste enregistré sur l’appareil quand le stockage est autorisé. Un paramètre d’URL permet de tester un profil au démarrage sans l’enregistrer. Les limites manuelles remplacent celles du mode automatique, avec adaptation active sous le plafond.
@@ -33,9 +47,10 @@ Après modification du noyau de houle ou des fichiers Estran, lancer `python3 of
 | Mobile | `?quality=mobile` | 1 | 1,25 | × 0,55 | × 0,78 |
 | Équilibré | `?quality=balanced` | 2 | 1,5 | × 0,75 | × 0,90 |
 | Élevé | `?quality=high` | 2 | 1,75 | × 1 | × 1 |
-| Ultra | `?quality=ultra` | 3 | 2,25 | × 1,25 | × 1,24 |
+| Ultra | `?quality=ultra` | 3 | 3,5 | × 1,25 | × 1,24 |
+| Max | `?quality=max` | 3 | 4 | × 1,50 | × 1,48 |
 
-La densité dépend aussi de l’écran. Seul Ultra peut dépasser la densité native sur écran 1×, jusqu’à 1,25×. Les paramètres fixés à la création de la scène, comme la taille des cartes d’ombres, prennent effet à la prochaine ouverture.
+La densité dépend aussi de l’écran. Sur écran 1×, Ultra vise 1,25× et Max 1,5×. Les budgets respectifs sont de 5,2 et 8,4 millions de pixels. Max conserve plus de modèles détaillés en mémoire et les affiche de plus loin au niveau 3. La préférence `lab-quality-v2` est commune à Émergence et Flottaison. Les paramètres fixés à la création de la scène, comme la taille des cartes d’ombres, prennent effet à la prochaine ouverture.
 
 Les mesures portent sur des fenêtres d’environ une seconde. Sous 90 % de la cadence cible, la résolution diminue par paliers de 6 %, jusqu’à trois fois avant de simplifier la géométrie. Sous 75 %, le niveau de détail baisse directement si possible. La remontée demande six fenêtres consécutives à 94 % ou plus. Les pauses de plus d’une demi-seconde sont exclues. Une cadence cible de zéro suspend l’adaptation durant une pause ou un affichage à la demande.
 
@@ -153,3 +168,15 @@ Les parcours Playwright dans `tests/archipel.py` et `tests/territoires.py` couvr
 ## Ombres
 
 `cascades(THREE, scene, sun)` équipe une scène orthographique avec un seul soleil directionnel. Appeler `prepare(group)` pour les matériaux standard puis `update(focus, centre, rayon, actif)` avant le rendu. Flottaison superpose une carte de proximité centrée sur la sélection et une carte couvrant la cité. Le mélange en bord de carte limite la démarcation. Si les ombres sont désactivées ou si la version de Three.js est incompatible, le moteur conserve son éclairage habituel.
+
+## Captures des profils Max
+
+Captures de Chromium. Les vues mobiles de Filon, Braise et Veille sont réduites à 660 pixels de large pour la consultation. Le menu de Flottaison et le panneau d’Émergence montrent le diagnostic en fonctionnement.
+
+| Jeu | Téléphone simulé | Bureau |
+| --- | --- | --- |
+| Filon | [Vol](captures/filon-mobile.webp) | [Vol](captures/filon-bureau.webp) |
+| Braise | [Vallée](captures/braise-mobile.webp) | [Vallée](captures/braise-bureau.webp) |
+| Veille | [Foyer](captures/veille-mobile.webp) | [Foyer](captures/veille-bureau.webp) |
+| Flottaison | [Menu](captures/flottaison-mobile.webp) | [Menu](captures/flottaison-bureau.webp) |
+| Émergence | [Globe](captures/emergence-mobile.webp) | [Globe](captures/emergence-bureau.webp) |

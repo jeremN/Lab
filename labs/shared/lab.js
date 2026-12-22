@@ -7,7 +7,8 @@ const presets = {
  mobile: ['Mobile', 1, 1.25],
  balanced: ['Équilibré', 2, 1.5],
  high: ['Élevé', 2, 1.75],
- ultra: ['Ultra', 3, 3.5]
+ ultra: ['Ultra', 3, 3.5],
+ max: ['Max', 3, 4]
 }
 const profileKey = 'lab-quality-v2'
 function preference() {
@@ -42,6 +43,7 @@ export function adaptiveQuality(renderer, options = {}) {
   return () => streams.delete(stream)
  }
  function detailFactor() {
+  if(mode==='max'&&level===3)return 1.48
   return mode === 'balanced' && level === 2 ? .9 : [.58, .78, 1, 1.24][level]
  }
  function stats() {
@@ -58,16 +60,19 @@ export function adaptiveQuality(renderer, options = {}) {
   return result
  }
  function ratio() {
-  // Keep the Ultra render target bounded on tablets and high-density monitors.
+  // Keep the render target bounded on tablets and high-density monitors.
   const pixels=(globalThis.innerWidth||1)*(globalThis.innerHeight||1)
-  const base=mode==='ultra'?Math.min(ceiling,Math.sqrt(5200000/pixels)):ceiling
+  const size=Math.max(1,globalThis.innerWidth||1,globalThis.innerHeight||1)
+  const budget=mode==='max'?8388608:mode==='ultra'?5200000:Infinity
+  const base=Math.min(ceiling,Math.sqrt(budget/pixels),8192/size)
   return base * [1, .82, .67, .55][maxLevel-level] * (1-trim*.06)
  }
  function setMode(name, persist = true) {
   mode = Object.hasOwn(presets, name) ? name : 'auto'
   maxLevel = presets[mode][1] ?? hardware.maxLevel
+  const floor = mode==='max' ? 1.5 : mode==='ultra' ? 1.25 : 0
   ceiling = mode === 'auto' ? hardware.ceiling : Math.min(
-   presets[mode][2], mode === 'ultra' ? Math.max(1.25, globalThis.devicePixelRatio || 1) : globalThis.devicePixelRatio || 1)
+   presets[mode][2], Math.max(floor,globalThis.devicePixelRatio || 1))
   level = maxLevel
   trim = 0
   reset()
@@ -84,7 +89,7 @@ export function adaptiveQuality(renderer, options = {}) {
   const s = stats()
   const mb = n => (n/1048576).toFixed(1)
   const cadence = sampled ? Math.round(s.fps) + ' FPS' : (s.target ? 'Mesure…' : 'Sur demande')
-  const latency = sampled ? 'P95 ' + Math.round(s.p95) + ' ms' : presets[mode][0]
+  const latency = presets[mode][0] + (sampled ? ' · P95 ' + Math.round(s.p95) + ' ms' : '')
   overlay.textContent = cadence + ' · ' + s.width + '×' + s.height +
     ' · L' + level + (s.calls == null ? '' : ' · ' + s.calls + ' appels') +
     '\n' + latency + (s.triangles == null ? '' : ' · ' + Math.round(s.triangles/1000) + 'k triangles') +
@@ -98,7 +103,8 @@ export function adaptiveQuality(renderer, options = {}) {
    const node = renderer.domElement
    overlay = document.createElement('span')
    overlay.setAttribute('aria-hidden', 'true')
-   overlay.style.cssText = 'position:fixed;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:#071821df;color:#dbfafa;border-radius:6px;padding:4px 8px;max-width:95vw;box-sizing:border-box;text-align:center;white-space:pre-line;font:11px/1.35 monospace'
+   overlay.className='lab-performance'
+   overlay.style.cssText = 'position:fixed;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:#071821df;color:#dbfafa;border-radius:6px;padding:4px 8px;width:max-content;max-width:95vw;box-sizing:border-box;text-align:center;white-space:pre-line;font:11px/1.35 monospace'
    const host = node.closest('dialog') || node.parentElement || document.body
    host.append(overlay)
    report(measured.fps > 0)
@@ -187,7 +193,7 @@ export function adaptiveQuality(renderer, options = {}) {
   get ceiling() { return ceiling }, get level() { return level },
   get ratio() { return ratio() },
   get distanceScale() { return detailFactor() },
-  get budgetScale() { return mode==='balanced' && level===2 ? .75 : [.35, .55, 1, 1.25][level] },
+  get budgetScale() { return mode==='max'&&level===3 ? 1.5 : mode==='balanced' && level===2 ? .75 : [.35, .55, 1, 1.25][level] },
   stats, trackStream,
   frame, lower, toggle, setMode, mount,
   dispose() { toggle(false); streams.clear(); controls?.remove(); controls = undefined }}

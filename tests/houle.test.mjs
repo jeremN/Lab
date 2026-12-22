@@ -60,7 +60,7 @@ test('Écume, sillages et embruns restent bornés, mouvements réduits stables',
  frame(1,.1,false,[boat])
  const field=u.field.value.image.data
  assert.ok(field.some((v,i)=>i%4===1&&v>0))
- const cloud=scene.children[0]
+ const cloud=scene.getObjectByName('spray')
  assert.ok(cloud.visible&&cloud.geometry.drawRange.count<=96)
  for(let i=1;i<=240;i++)frame(i/5,.2)
  assert.ok(deck(3).matrixWorld.elements.every(Number.isFinite))

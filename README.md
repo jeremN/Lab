@@ -24,9 +24,9 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 **Réglages graphiques sur mobile**
 
-Filon (aide), Braise (pause) et Veille (conseil de nuit, campagne de 30 nuits) partagent le choix **Éco, Auto, Élevé ou Max** sur ce navigateur. Auto ajuste la résolution à la cadence du jeu. Max maintient la densité de l’écran dans la limite de 8,4 millions de pixels et active les détails supplémentaires. Choisis Élevé si le téléphone chauffe.
+Filon (aide), Braise (menu ☰) et Veille (conseil de nuit, campagne de 30 nuits) partagent le choix **Auto, Éco, Équilibré, Élevé, Ultra ou Max** sur ce navigateur. Auto ajuste la résolution à la cadence du jeu. Max maintient la densité de l’écran dans la limite de 8,4 millions de pixels et active les détails supplémentaires. Le menu indique la cadence et le temps P95 après deux secondes de mesure en jeu. Choisis Auto ou Équilibré si le téléphone chauffe.
 
-Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres, Émergence et Flottaison. Émergence et Flottaison continuent d’adapter le détail à la cadence mesurée.
+Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres ou **Max** dans Émergence et Flottaison. Ces deux derniers partagent un réglage indépendant et adaptent le détail à la cadence mesurée. Coche **FPS** pour voir la résolution et les modèles chargés.
 
 [Braise 4.0](labs/braise/) · [Campagne](labs/braise/index.html#front) · [Ligue](labs/braise/index.html#ligue) · [Directoire](labs/braise/index.html#directoire) · [Reprendre le pont](labs/braise/index.html#pont) · [Essayer les figurines](labs/braise/index.html#revue) · Développe une base atompunk, prends les villages et coupe les ponts de la vallée industrielle. [Commandes](labs/braise/README.md)
 

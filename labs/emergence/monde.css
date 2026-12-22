@@ -320,3 +320,6 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #megaSite progress{display:block;width:100%;accent-color:var(--aqua)}
 #megaSite button{min-height:42px;padding:6px 10px;margin-top:6px}
 #megaSite small{display:block}
+@media(max-width:700px){
+ #planet .lab-performance{top:calc(60px + env(safe-area-inset-top))!important}
+}

@@ -65,5 +65,10 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 
 ## En commun, au fil des étapes
 
-- [ ] Mutualiser eau, destruction, éclairage, architecture, population, particules et chargement progressif des modèles lorsque plusieurs jeux en ont besoin.
-- [ ] Profils Éco, Équilibré, Élevé, Ultra et Max, diagnostic de performance et adaptation au matériel.
+- [x] Houle commune à Estran, Havres et Flottaison. Débris de destruction et particules partagés entre Havres et Sillage.
+- [x] Lecture des maquettes Blender de Braise et Veille. Éclairage, chargement progressif des modèles et marche des habitants en commun dans Émergence et Flottaison. Les règles de population restent propres à chaque jeu.
+- [x] Profils Auto, Éco, Équilibré, Élevé, Ultra et Max dans Filon, Braise, Veille, Émergence et Flottaison. Cadence et P95, adaptation au matériel et conservation des deux clés de préférence. [Détails et limites](labs/shared/README.md).
+
+### Vérifications finales
+
+Les tests de profils couvrent les commandes sur téléphone simulé et sur bureau (`tests/graphics.py`, `tests/profils.py`), la sauvegarde et le retour en promenade (`tests/quais.py`), la reprise du globe et la perte du contexte WebGL (`tests/orbite.py`). Les comparaisons de maillages utilisent `tests/shared_visual.py`. Chromium utilise un rendu logiciel pour ces tests. Les mesures de cadence et de consommation sur appareil physique restent à faire.

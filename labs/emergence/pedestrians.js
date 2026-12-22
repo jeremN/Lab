@@ -1,3 +1,4 @@
+import {gait,walk} from '../shared/gait.js'
 // Distances use the same local metres as the street centreline. Keep a
 // separate instanced batch so a crowd cannot evict rail or vehicle geometry.
 const {sin,cos,min,ceil,atan2,PI}=Math
@@ -7,15 +8,21 @@ export function walkers(c,loop,side,small,add,crowd,heads){
  const u=c.urban,s=c.storehouse
  const n=min(small?6:14,ceil((c.pop+(u?.riders||0)*.4+(u?.retail.length||0)*4)/8))
  const seed=(c.k%101)*.009
+ const poses=[]
+ let previous
  return time=>{
+  const dt=time-(previous??time)
+  previous=time
   for(let i=0;i<n;i++){
    const sign=i%2?1:-1,speed=.000143+.000018*(i%4)
    const arc=loop.length*((i+seed)/n)+time*speed*sign
    const p=loop.sample(arc),q=loop.sample(arc+.00013)
-   const yaw=atan2(q.y-p.y,q.x-p.x)+(sign<0?PI:0)
+   const tangent=atan2(q.y-p.y,q.x-p.x),heading=tangent+(sign<0?PI:0)
+   const pose=poses[i]??=gait(i+seed,heading)
+   const {yaw,swing:step}=walk(pose,dt,speed*dt,heading,.000079)
    const dx=cos(yaw),dy=sin(yaw)
-   const curb=side*.000604,step=sin(time*6.7+i*2.7)
-   const x=p.x-dy*curb,y=p.y+dx*curb,z=.000328+.000005*step*step
+   const curb=side*.000604
+   const x=p.x-sin(tangent)*curb,y=p.y+cos(tangent)*curb,z=.000328+.000005*step*step
    const coat=coats[(i+c.k)%coats.length]
    add(crowd,x,y,z+.000071,.000045,.000073,.000056,coat,yaw)
    add(heads,x,y,z+.000143,.000042,.000045,.000041,skins[(c.k+i)%4],yaw)

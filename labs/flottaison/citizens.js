@@ -1,3 +1,4 @@
+import {gait,walk} from '../shared/gait.js'
 import {crew,palette,paintStart} from './assets.js'
 import {geometryFromCatalog} from './shipyard.js'
 
@@ -61,24 +62,16 @@ export function createCitizens(T,scene){
   if(body.count>=capacity)return
   let pose=history.get(r.id)
   if(!pose){
-   pose={x,z,t,yaw:0,stride:r.id*.7,speed:0}
+   pose={x,z,t,...gait(r.id)}
    history.set(r.id,pose)
   }
   const dx=x-pose.x,dz=z-pose.z,span=Math.hypot(dx,dz),dt=t-pose.t
-  if(dt>0){
-   const moving=!r.working&&span>.045*dt&&span<2
-   const response=Math.min(1,dt*11)
-   if(moving){
-    const turn=Math.atan2(-dz,dx)-pose.yaw
-    pose.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*response
-    pose.stride+=Math.min(.13,span)*17
-   }
-   pose.speed+=((moving?1:0)-pose.speed)*response
-  }
+  // Ignore relocations across disconnected docks and stationary jobs.
+  walk(pose,dt,!r.working&&span<2?span:0,Math.atan2(-dz,dx),Math.PI/17)
   pose.x=x;pose.z=z;pose.t=t;pose.serial=serial
   const working=r.working??pose.speed<.17
   const rhythm=Math.sin(t*5+r.id)
-  const swing=Math.sin(pose.stride)*pose.speed
+  const swing=pose.swing
   const coat=watched?highlight:coats[r.job]||coats[4]
   const rise=.007*Math.abs(swing)+.002*rhythm
   rig.makeRotationY(r.facing??pose.yaw).setPosition(x,y+rise,z)

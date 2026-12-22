@@ -165,7 +165,7 @@ function spray(T,scene,small){
  const geo=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(limit*3),3)
  geo.setAttribute('position',positions)
  const cloud=new T.Points(geo,new T.PointsMaterial({color:0xe1faf7,size:small?1.65:2.2,sizeAttenuation:false,transparent:true,opacity:.68,depthWrite:false}))
- cloud.frustumCulled=false;scene.add(cloud)
+ cloud.name='spray';cloud.frustumCulled=false;scene.add(cloud)
  return (bodies,t,storm,still,wind)=>{
   let n=0
   if(!still)for(const b of bodies){
