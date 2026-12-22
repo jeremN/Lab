@@ -671,6 +671,8 @@ function leaveSiege(result){
  fleet=cruising;campaign=null;lineBattle=false
  goal=helm=null;trail=[]
  for(const restore of controlsBefore)restore()
+ const skip=$('ammo').querySelector('[value=skip]')
+ if(skip){if($('ammo').value==='skip')$('ammo').value='ball';skip.remove()}
  $('landParty').hidden=true
  $('afterLine').close()
  $('sail').textContent=full?'Réduire la voile':'Hisser la voile'

@@ -35,18 +35,18 @@ function harbourSpace(x,y,r){
  }
  return true
 }
-function deploy(port,ships,player){
+function deploy(port,ships,player,flank=0){
  const [x,y]=trip.ports[port],bearing=harbours[port][1]*Math.PI/180
  const centre={x,y},used=[]
  function place(o,d,side,ally){
   const u=x+d*cos(bearing)-side*sin(bearing),v=y+d*sin(bearing)+side*cos(bearing)
   // Prefer a line abreast. Move individual ships into the nearest clear patch.
-  for(let r=0;r<=210;r+=5){
+  for(const wide of [false,true])for(let r=0;r<=(wide?350:210);r+=5){
    const n=r?Math.ceil(r*1.3):1
    for(let j=0;j<n;j++){
     const a=2*Math.PI*j/n,X=u+r*cos(a),Y=v+r*sin(a)
     const forward=(X-x)*cos(bearing)+(Y-y)*sin(bearing)
-    if(forward<(ally?100:10)||forward>(ally?190:95)||hypot(X-x,Y-y)>217)continue
+    if(forward<(ally?100:wide?-25:10)||forward>(ally?(wide?230:190):95)||hypot(X-x,Y-y)>(wide?245:217))continue
     if(used.some(q=>hypot(X-q.x,Y-q.y)<(q===player?35:25)))continue
     if(!harbourSpace(X,Y,o===player?14:10))continue
     Object.assign(o,{x:X,y:Y,a:bearing+(ally?Math.PI:0)})
@@ -54,11 +54,11 @@ function deploy(port,ships,player){
     return
    }
   }
-  throw Error('Aucun mouillage pour '+trip.names[port])
+  throw Error('flanc '+flank+' navire '+used.length+' Aucun mouillage pour '+trip.names[port])
  }
  // Keep the helm and heading when engaging directly from the approach.
  if(hypot(player.x-x,player.y-y)<=190&&depth(player.x,player.y)>.36)used.push(player)
- else place(player,132,0,true)
+ else place(player,132,flank===1?78:flank===-1?-78:0,true)
  let ally=0,enemy=0
  for(const o of ships){
   const i=o.ally?++ally:enemy++
@@ -110,4 +110,44 @@ function troopPosition(party,i){
  const u=party.progress,boat=min(1,u/.62),walk=max(0,(u-.62)/.38)
  return [party.x+(party.end.x-party.x)*boat+(i%2?2:-2),
   party.y+(party.end.y-party.y)*boat+floor(i/2)*3-38*walk,walk]
+}
+
+// Preview the same seabed, coastal line of sight and rally point as the assault.
+function raidPlan(port,flank){
+ const canvas=$('raidMap'),ctx=canvas.getContext('2d')
+ const [x,y]=trip.ports[port],guns=garrison(port,trip.ports)
+ const lead={x:p.x,y:p.y,a:p.a}
+ deploy(port,[],lead,flank)
+ const local=lead.x===p.x&&lead.y===p.y
+ $('flank').disabled=local
+ const left=x-265,top=Math.min(y-99,Math.floor(lead.y)-18)
+ const threat=q=>guns.filter(g=>hypot(g.x-q.x,g.y-q.y)<=g.reach&&clearShot(g,q)).length
+ ctx.save()
+ ctx.translate(-left,-top)
+ for(let v=top;v<top+canvas.height;v+=5)for(let u=left;u<left+canvas.width;u+=5){
+  const h=depth(u,v)
+  const risk=h>0?threat({x:u,y:v}):0
+  ctx.fillStyle=u<0||u>=W||v<0||v>=H?'#08252c':h<-.26?'#567e56':h<=0?'#e7c68b':
+   risk>1?'#bf543c':risk?'#a56b51':h<.38?'#429e93':'#104756'
+  ctx.fillRect(u,v,5,5)
+ }
+ ctx.strokeStyle='#ffdf95';ctx.lineWidth=2;ctx.setLineDash([6,5])
+ ctx.beginPath();ctx.arc(x,y,85,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])
+ ctx.fillStyle='#ffedb9';ctx.fillRect(x-5,y-12,10,19)
+ for(const gun of guns){
+  ctx.fillStyle='#431f25';ctx.fillRect(gun.x-10,gun.y-10,20,20)
+  ctx.strokeStyle='#ffba72';ctx.strokeRect(gun.x-10,gun.y-10,20,20)
+  ctx.fillStyle='#fff5cd';ctx.font='bold 17px sans-serif';ctx.textAlign='center'
+  ctx.fillText(gun.type==='lourd'?'B':gun.type==='rapide'?'R':'C',gun.x,gun.y+6)
+ }
+ ctx.translate(lead.x,lead.y);ctx.rotate(lead.a)
+ ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,10);ctx.lineTo(-5,0);ctx.lineTo(-10,-10);ctx.closePath()
+ ctx.fillStyle='#f9ffff';ctx.fill();ctx.strokeStyle='#082a32';ctx.stroke();ctx.restore()
+ const n=threat(lead)
+ $('raidRisk').textContent=(local?'Position actuelle':round(hypot(lead.x-x,lead.y-y))+' m du quai')+' · '+(n?n+' batterie'+(n>1?'s':'')+' à portée':'Hors des tirs côtiers')
+}
+function landingWindow(guns,now){
+ let span=Infinity
+ for(const gun of guns)if(gun.hp>0)span=Math.min(span,gun.disabled-now)
+ return Math.max(0,span)
 }

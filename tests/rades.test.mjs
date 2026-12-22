@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 const script=name=>readFileSync(new URL('../labs/havres/'+name+'.js',import.meta.url),'utf8')
 const world=new Function('window','document','localStorage','addEventListener','LabSession',
  script('horizon')+script('voyages')+script('rades')+script('escadre')+script('sea').split('const cruising=fleetAtSea')[0]+
- ';return {trip,campaign:pending,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
+ ';return {trip,campaign:pending,p,squadron,depth,clearShot,harbourSpace,deploy,time:n=>t=n}')
 for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur la carte '+seed,()=>{
  const s={coin:15,level:2,seed,t:25,p:{x:2400,y:232},rig:'galleon',captured:[],owners:Array(13).fill(1),banner:0,renown:[0,0,0],sortie:3}
  const ui={},doc={getElementById:id=>ui[id]??={style:{getPropertyValue(){return ""},setProperty(){}},classList:{toggle(){}},append(){},showModal(){this.open=true}},createElement:()=>({}),querySelector(){},addEventListener(){}}
@@ -15,6 +15,15 @@ for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur l
   const name=w.trip.names[port]
   w.time(25)
   const fleet=w.squadron({...w.campaign,sortie:port})
+  const leads=[]
+  for(const flank of [-1,0,1]){
+   const lead={x:0,y:0},others=fleet.ships.map(({ally})=>({ally}))
+   w.deploy(port,others,lead,flank)
+   assert.ok(w.harbourSpace(lead.x,lead.y,14),name)
+   assert.ok(others.every(o=>Math.hypot(o.x-lead.x,o.y-lead.y)>=35),name)
+   leads.push(lead)
+  }
+  assert.ok(Math.hypot(leads[0].x-leads[2].x,leads[0].y-leads[2].y)>30,name)
   const boats=[w.p,...fleet.ships]
   assert.deepEqual([fleet.objective.x,fleet.objective.y],w.trip.ports[port])
   for(const a of boats){
@@ -70,4 +79,12 @@ test('Débarquement · la chaloupe accoste avant la progression à pied',()=>{
  assert.ok(troopPosition(party,0)[1]<10)
  assert.equal(advanceLanding(party,2.1),true)
  assert.deepEqual(troopPosition(party,0),[18,-28,1])
+})
+test('Débarquement · la première batterie réarmée ferme la fenêtre',()=>{
+ const windowLeft=new Function(script('rades')+';return landingWindow')()
+ const guns=[{hp:0,disabled:0},{hp:4,disabled:18},{hp:2,disabled:14}]
+ assert.equal(windowLeft(guns,7),7)
+ assert.ok(windowLeft(guns,7.1)<7)
+ assert.equal(windowLeft(guns,16),0)
+ assert.equal(windowLeft([],50),Infinity)
 })

@@ -139,6 +139,7 @@ function firingArc(q){
 }
 function autoGuns(){
  const b=fleet.battle,q=b.target
+ if(lineBattle&&$('lineOrder').selectedIndex===5)return
  if(!q||b.boarding||q.building||q===fleet.objective||!$('autoGuns').checked)return
  if(firingArc(q))$('salvo').onclick()
 }

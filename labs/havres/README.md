@@ -1,4 +1,14 @@
-# Havres 9.4 · Le Courrier du Bastion
+# Havres 10.0 · Les approches du port
+
+Dans [le Grand Large](index.html#large), ouvre **Batailles** et choisis un port rival. La flèche blanche montre ta position de départ. Tu peux entrer dans l’axe, par bâbord ou par tribord. Si tu es déjà à moins de 190 m du quai en eau suffisamment profonde, tu conserves ta position et ton cap.
+
+La carte utilise le relief et la marée actuels. Les secteurs rouges indiquent les tirs possibles des batteries, avec une teinte plus vive là où leurs tirs se croisent. B indique une bombarde, C un canon et R une couleuvrine rapide. En mer, un anneau rouge signale une batterie qui peut t’atteindre. Il clignote quand elle est prête à tirer. Le turquoise signale un canon neutralisé.
+
+Pour prendre le port, élimine ou capture les six navires puis approche à 85 m avec un passage dégagé vers le quai. Tu peux détruire les batteries ou les faire taire 14 secondes avec les **Chaînes**. Choisis **Cessez le feu** pour suspendre les tirs alliés et automatiques tout en gardant la main sur tes salves. Dès que toutes les batteries sont neutralisées pour au moins sept secondes, touche **Débarquer**. Les dégâts infligés déterminent les réparations après la conquête.
+
+[Mobile · préparation](plan100.webp) · [Bureau · débarquement à Sirocco](rade100.webp)
+
+## Havres 9.4 · Le Courrier du Bastion
 
 Dans [le Grand Large](index.html#large), ouvre **Carte → Secourir le Courrier**. Suis le compas vers le cercle doré au sud de Sentinelle. À moins de 37 m, touche **Aborder le Courrier**. Après une première manœuvre réussie, tu peux détacher deux marins pour libérer les captifs. En cas de repli, tu peux revenir à bord.
 

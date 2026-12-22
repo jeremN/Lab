@@ -291,6 +291,11 @@ function createArchipelago(canvas){
    return {g,tower,barrel,port,index}
   })
  })
+ const batterySignals=Array.from({length:3},()=>{
+  const ring=new T.Mesh(new T.RingGeometry(8,10,28),new T.MeshBasicMaterial({transparent:true,opacity:.88,depthWrite:false,depthTest:false}))
+  ring.rotation.x=-Math.PI/2;ring.renderOrder=9;scene.add(ring)
+  return ring
+ })
  const marines=Array.from({length:6},()=>build(scene,b=>{
   b(0x235983,0,1.4,0,2.4,3,2)
   b(cream,0,3.8,0,2,2,2)
@@ -931,6 +936,16 @@ function createArchipelago(canvas){
    matrix.scale.setScalar(q.hit?3.5:1.8);matrix.rotation.set(t*9,0,t*3);matrix.updateMatrix()
    sparks.setMatrixAt(sparks.count++,matrix.matrix)
   }
+  batterySignals.forEach((ring,i)=>{
+   const gun=campaign&&fleet.guns[i]
+   ring.visible=!!gun&&gun.hp>0
+   if(!ring.visible)return
+   const live=gun.disabled<=t
+   const exposed=live&&hypot(gun.x-p.x,gun.y-p.y)<=gun.reach&&clearShot(gun,p)
+   ring.position.set(gun.x,19,gun.y)
+   ring.material.color.set(!live?0x4afad8:exposed?0xff5842:0xffeaae)
+   ring.scale.setScalar(exposed&&gun.reload-t<2?1+.18*sin(9*t):1)
+  })
   for(const {g,tower,barrel,port,index} of batteries){
    const site=campaign?.sortie===port?fleet.sites[index]:null
    const record=trip.log.repairs[port]

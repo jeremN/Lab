@@ -75,7 +75,7 @@ function squadron(campaign=null){
  }
  const hull=2*(campaign?.armor||0)+(campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14)
  Object.assign(p,{lost:{},rigHits:0,ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
- const objective=campaign?deploy(campaign.sortie,ships,p):{x:centre,y:180}
+ const objective=campaign?deploy(campaign.sortie,ships,p,campaign.flank):{x:centre,y:180}
  const guns=campaign?garrison(campaign.sortie,trip.ports):[]
  for(const gun of guns)gun.reload+=t
  const buildings=campaign?waterfront(campaign.sortie,trip.ports):[]
@@ -148,7 +148,7 @@ function squadron(campaign=null){
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
  $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.rigHits=0;p.lost={};p.disabled=0;p.burning=0;p.hp=min(hull,p.hp+3);repair=t+14}}
  if(campaign)$('landParty').onclick=()=>{
-  if(party||living(false).length||range(p,objective)>85)return
+  if(party||living(false).some(o=>!o.fort)||landingWindow(guns,t)<7||range(p,objective)>85||!clearShot(p,objective))return
   party=landingParty(p,objective)
   goal=null;p.v=0
  }
@@ -198,7 +198,7 @@ function squadron(campaign=null){
       if(f.salvo)f.salvo.scarred=true
      }
      if(f.type==='chain'){
-       if(q.fort)q.disabled=t+10
+       if(q.fort)q.disabled=t+14
        else dismast(q,f.x,f.y)
      }
      if(f.type==='flame')q.burning=t+6
@@ -235,6 +235,7 @@ function squadron(campaign=null){
   }
   const foes=living(false),allies=living(true)
   const towers=foes.filter(o=>o.fort).length,enemyShips=foes.length-towers
+  const windowLeft=campaign?landingWindow(guns,t):0
   const landed=party&&advanceLanding(party,dt)
   const won=p.hp>0&&(!campaign?!foes.length:landed)
   if(won||p.hp<=0||range(p,objective)>290){
@@ -245,12 +246,20 @@ function squadron(campaign=null){
    $('afterLine').showModal()
    return ''
   }
-  if(campaign&&!foes.length){
+  if(campaign&&!enemyShips){
+   const landing=$('landParty'),close=range(p,objective)<=85
+   const clear=close&&clearShot(p,objective)
+   landing.hidden=!!party
+   landing.disabled=!clear||windowLeft<7
+   landing.textContent=!close?'Quai à '+round(range(p,objective))+' m':!clear?'Côte bloquée':
+    windowLeft<7?'Neutralise les canons':'Débarquer'+(towers?' · '+floor(windowLeft)+' s':'')
+  }
+  if(campaign&&(!foes.length||party)){
    board.hidden=true
    const distance=round(range(p,objective)),button=$('landParty')
-   button.hidden=!!party;button.disabled=range(p,objective)>85
+   button.hidden=!!party
    $('battleStatus').textContent=party?'Débarquement · '+floor(party.progress*100)+' %':
-    'Quai à '+distance+' m · '+(button.disabled?'Approche à 85 m':'Rade sécurisée')
+    'Quai à '+distance+' m · '+(distance>85?'Approche à 85 m':button.disabled?'Contourne la côte':'Rade sécurisée')
    for(const id of ['lineOrder','salvo','evade','ordnance'])$(id).hidden=true
    target=objective
    return ''
@@ -287,9 +296,9 @@ function squadron(campaign=null){
    o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*(1+rigFactor(o))/(1+(o.scars?.stern||0)*.4)
    const speed=(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*rigFactor(o))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
-   launch(o,q)
+   if(!o.ally||order.selectedIndex!==5)launch(o,q)
   }
-  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+rigStatus(p)+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV'+rigStatus(target)+' · '+round(range(p,target))+' m'+($('ammo').value==='skip'?' · Ricochet 30–118 m':'')
+  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+rigStatus(p)+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV'+(target.fort?(target.disabled>t?' · Muet '+Math.ceil(target.disabled-t)+' s':range(p,target)<=target.reach&&clearShot(target,p)?' · Tir '+max(0,Math.ceil(target.reload-t))+' s':' · À couvert'):'')+rigStatus(target)+' · '+round(range(p,target))+' m'+($('ammo').value==='skip'?' · Ricochet 30–118 m':'')
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
@@ -352,14 +361,18 @@ function campaignPanel(){
  if([...list.options].some(o=>o.value===selected))list.value=selected
  $('dispatch').disabled=!list.length||!!fleet.battle.target||ashore!==null
  list.onchange=()=>{
+  $('raidPlan').hidden=!list.length
   if(!list.length){$('fleetInfo').textContent='Tous les ports sont alliés.';return}
   const [name,,guns]=harbours[list.value]
+  raidPlan(Number(list.value),Number($('flank').value))
   $('fleetInfo').textContent=name+' · '+guns.map(([,type])=>coastGuns[type].name+' '+coastGuns[type].reach+' m').join(' · ')+
-   '. Coule les 6 navires et détruis les batteries ⚑. Approche à 85 m puis débarque. Les bâtiments sont des cibles facultatives. +5 de renom en cas de victoire. Repli à 290 m du quai · perte de 5 écus maximum.'
+   '. Élimine les six navires. Détruis les canons ou neutralise-les avec les chaînes. Il faut 7 s sans tir côtier pour débarquer. Repli à 290 m · perte de 5 écus maximum.'
  }
+ $('flank').onchange=list.onchange
  list.onchange()
  $('dispatch').onclick=()=>{
   if(!list.value||fleet.battle.target||ashore)return
+  log.flank=Number($('flank').value)
   log.sortie=Number(list.value)
   if(save())enterSiege(state())
   else delete log.sortie
