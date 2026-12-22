@@ -186,3 +186,30 @@ test('Les six défenses suivent leur pivot et la fermeture du port',()=>{
  evolve(T,model,{stage:0})
  assert.equal(model.getObjectByName('exterior').children.length,1)
 })
+
+import {gallery,liftHeight,services} from '../../labs/flottaison/shipyard.js'
+test('Coursives · géométries partagées, cages indépendantes et course bornée',()=>{
+ for(const id of ['dock','home','tower','clinic','harbour','kitchen'])for(let i=0;i<3;i++){
+  const a=gallery(models[id],i),b=gallery(models[id].clone(),i)
+  const lift=a.getObjectByName('cage')
+  assert.equal(a.geometry,b.geometry)
+  assert.equal(a.material,models[id].children[0].material)
+  assert.ok((a.geometry.attributes.position.count+lift.geometry.attributes.position.count)/3<3200)
+  assert.equal(lift.position.y,.127)
+  for(let k=0;k<200;k++){
+   lift.position.y=liftHeight(k*.05,i,true)
+   assert.ok(lift.position.y>=.127&&lift.position.y<=.982)
+  }
+  assert.equal(b.getObjectByName('cage').position.y,.127)
+  assert.equal(liftHeight(3,i,false),.127)
+ }
+})
+test('Coursives · câbles et conduites réagissent aux pannes et aux réserves',()=>{
+ const dock={damage:0},grid={generation:4,demand:2}
+ assert.deepEqual(services(dock,true,grid,2),{live:true,water:true})
+ assert.deepEqual(services(dock,false,grid,2),{live:false,water:false})
+ assert.deepEqual(services(dock,true,grid,0),{live:true,water:false})
+ assert.deepEqual(services(dock,true,{...grid,demand:6},2),{live:false,water:true})
+ for(const state of [{damage:8},{fire:1},{flood:2}])
+  assert.deepEqual(services({...dock,...state},true,grid,2),{live:false,water:false})
+})

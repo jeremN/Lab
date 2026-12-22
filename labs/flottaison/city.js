@@ -12,11 +12,11 @@ import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
 import {createMotion} from './motion.js'
 import {iceberg} from './encounters.js'
 import {shoal} from './shoal.js'
-import {evolve,cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
+import {services,gallery,liftHeight,evolve,cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
 import {scenery} from './regions.js'
-import {anchors,sector,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
+import {network,anchors,sector,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
 
 export const paints=[0xc74a2e,0x218b88,0xe9a337,0x3973af,0xe8dec9,0x77476f]
 export function city(canvas,onPick,still,onPilot){
@@ -46,6 +46,7 @@ export function city(canvas,onPick,still,onPilot){
  const district=districtKit(T,scene,small)
  const traffic=flotilla(T,scene,models)
  const air=atmosphere(T,scene)
+ const galleries=[]
  const pieces=[],stream=modelStream(T,{quality,budgetMB:small?4:14,invalidate:()=>dirty=true,enabled:!!document.querySelector('script[src="../session.js"]')})
  function detail(model,part){
   const mesh=model.getObjectByName(part)
@@ -56,6 +57,8 @@ export function city(canvas,onPick,still,onPilot){
  const trail=new V()
  const pipes=new T.InstancedMesh(new T.CylinderGeometry(.036,.036,1,6).rotateZ(Math.PI/2),new T.MeshStandardMaterial(),972)
  pipes.frustumCulled=false;scene.add(pipes)
+ const signals=new T.InstancedMesh(new T.SphereGeometry(.03,7,5),new T.MeshBasicMaterial(),486)
+ signals.frustumCulled=false;scene.add(signals)
  const selection=new T.Mesh(new T.RingGeometry(2.08,2.18,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffe6a3,side:T.DoubleSide}))
  const cursor=new T.Group(),pin=new T.Mesh(new T.RingGeometry(1.95,2.1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x74ffcc,side:T.DoubleSide}))
  cursor.visible=false;scene.add(cursor)
@@ -160,7 +163,7 @@ export function city(canvas,onPick,still,onPilot){
   }
   const masks=weldMasks(g)
   for(const {mesh} of pieces)stream.release(mesh)
-  pieces.length=0
+  galleries.length=pieces.length=0
   dirty=true;selected=id;allowWater=!!(construction&&g.openWater)
   town.clear();ghosts.clear();fleetGroup.clear();objects.clear();picks.length=connections.length=0
   const bounds=new T.Box3()
@@ -179,18 +182,21 @@ export function city(canvas,onPick,still,onPilot){
    bounds.expandByPoint(deck.position)
    deck.userData.id=p.id
    deck.add(building)
-   if(mode!=='section'&&['home','tower','kitchen','clinic','harbour'].includes(p.type)){
+   if(mode!=='section'&&['home','tower','kitchen','clinic','harbour','dock'].includes(p.type)){
     const stage=g.urban.blocks[p.id]?.stage||0
     const nearby=g.docks.filter(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)<1.4)
     for(let i=0,count=0;i<4&&count<1+Math.floor(stage/2);i++){
-     const a=(p.id+i*2)*Math.PI/4
+     const a=i*Math.PI/2
      if(g.links.some(l=>{
       if(l.broken||l.a!==p.id&&l.b!==p.id)return false
       const q=pier(g,l.a===p.id?l.b:l.a)
       return Math.cos(Math.atan2(q.x-p.x,q.z-p.z)-a)>.72
      }))continue
      const houses=kit.terrace(Math.min(4,stage+Number(nearby.length>1)),(i+p.id)%3)
-     houses.rotation.y=a;deck.add(houses);count++
+     const group=gallery(building,(i+p.id)%3)
+     group.rotation.y=houses.rotation.y=a;deck.add(houses,group)
+     galleries.push({p,a,group,houses,cage:group.getObjectByName('cage')})
+     count++
     }
    }
    if(p.reinforced){const band=kit.band(p.shape||0,mask);band.position.y=-.12;deck.add(band)}
@@ -230,7 +236,7 @@ export function city(canvas,onPick,still,onPilot){
   if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio)
   renderer.setSize(w,h,false)
   const aspect=w/h
-  const size=mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
+  const size=mode==='gallery'?Math.max(1.76,1.52/aspect)/zoom:mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
   camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
   camera.updateProjectionMatrix();dirty=true
  }
@@ -285,6 +291,14 @@ export function city(canvas,onPick,still,onPilot){
  let tour=[],leg=0,elapsed=0
  const label=document.querySelector('#pierName')
  function changeLeg(n){
+  if(mode==='gallery'&&galleries.length){
+   leg=(leg+n+galleries.length)%galleries.length
+   const {p,a}=galleries[leg]
+   yaw=a+.34;pitch=.31;dirty=true
+   const {live,water}=galleries[leg].supply
+   label.textContent='Îlot '+p.id+' · '+(live?'⚡':'Hors tension')+' · '+(water?'Eau':'À sec')
+   return
+  }
   leg=(leg+n+tour.length)%Math.max(1,tour.length);elapsed=0;dirty=true
   label.textContent=tour.length?'Quai '+tour[leg].a+' → '+tour[leg].b:'Quai central'
  }
@@ -313,6 +327,7 @@ export function city(canvas,onPick,still,onPilot){
    yaw=(pier(current,selected).orientation||0)*Math.PI/2+.11
    pitch=.26
   }
+  if(mode==='gallery')leg=0
   if(mode==='quai'){yaw=0;pitch=.21;leg=elapsed=0}
   if(mode==='tempest'){yaw=1.1-g.storm.wave.angle;pitch=.34}
   trail.copy(objects.get(selected).deck.position)
@@ -339,6 +354,12 @@ export function city(canvas,onPick,still,onPilot){
     }
    }
    visit(1);changeLeg(0)
+  }
+  const grid=network(g)
+  for(const item of galleries)item.supply=services(item.p,active.includes(item.p),grid,g.sea.water)
+  if(mode==='gallery'){
+   galleries.sort((a,b)=>Number(b.p.type==='home')-Number(a.p.type==='home'))
+   changeLeg(0)
   }
   commuters=journeys(g,connections)
   boats=fleetGroup.children
@@ -446,6 +467,20 @@ export function city(canvas,onPick,still,onPilot){
     instance(cargo,point.x,point.y,point.z,[0xdb9239,0xa7c3c4,0xacc250][k])
    }
   }
+  signals.count=0
+  for(const item of galleries){
+   const {p,cage,group,houses,supply}=item
+   const show=mode==='gallery'?galleries[leg]===item:
+     p.id===selected||((mode==='quai'||mode==='walk'||mode==='deck')&&galleries.length<=20)||
+     (quality.level>0&&galleries.length<18)||g.docks.length<=6
+   group.visible=show;houses.visible=!show
+   if(!show)continue
+   cage.position.y=liftHeight(t,p.id,supply.live)
+   for(let i=0;i<2;i++){
+    group.localToWorld(point.set(.804+i*.086,1.54,1.773))
+    instance(signals,point.x,point.y,point.z,(i?supply.water:supply.live)?(i?0x46efff:0xffe480):0xff3820)
+   }
+  }
   pipes.count=0
   for(const edge of connections){
    const {link,node,danger}=edge
@@ -479,11 +514,17 @@ export function city(canvas,onPick,still,onPilot){
    mesh.getWorldPosition(marker)
    stream.update(key,mesh,camera.top+marker.distanceTo(focus.position)*.35,{near:12,far:17,visible:!depth&&quality.level>=1})
   }
+  if(mode==='gallery'&&galleries[leg]){
+   const {group}=galleries[leg]
+   group.localToWorld(point.set(0,1.04,1.46))
+   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
+   camera.lookAt(point)
+  }
   if(mode==='walk'){
    camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(trail)
    camera.lookAt(trail)
   }
-  for(const m of [cargo,flames,pipes]){
+  for(const m of [cargo,flames,pipes,signals]){
    m.instanceMatrix.needsUpdate=true
    if(m.instanceColor)m.instanceColor.needsUpdate=true
   }
@@ -503,5 +544,5 @@ export function city(canvas,onPick,still,onPilot){
   if(quality.frame(now,still?0:cpu?5:small?20:24))resize()
  }
  resize()
- return {refresh,draw,magnify,lens,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}
+ return {refresh,draw,magnify,lens,hasGallery:()=>galleries.length>0,redraw:()=>{dirty=true},controls:host=>{quality.mount(host);host.onchange=()=>{dirty=true}},canFollow:id=>commuters.some(r=>r.id===id),pending:()=>dirty,perf:()=>quality.toggle(),dispose:()=>{citizens.dispose();stream.dispose();air.dispose();quality.dispose()}}
 }

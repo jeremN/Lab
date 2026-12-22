@@ -350,3 +350,20 @@ export function animateBuilding(object,time){
   case 'radar':part.rotation.y=time*.61;break
  }
 }
+
+// A rigid gallery and one moving lift share the building's livery and lighting.
+export function gallery(building,variant){
+ const root=building.children[0]
+ const balcony=districts.get(root.geometry)['gallery'+variant].clone()
+ balcony.traverse(part=>{if(part.isMesh)part.material=root.material})
+ return balcony
+}
+export function liftHeight(time,id,live){
+ if(!live)return .127
+ const phase=Math.cos(time*1.05+id*2.39)
+ return .127+.427*Math.max(0,Math.min(2,1+phase*1.33))
+}
+export function services(p,connected,grid,water){
+ const intact=connected&&!p.fire&&!p.flood&&p.damage<8
+ return {live:intact&&grid.generation>=grid.demand,water:intact&&water>0}
+}

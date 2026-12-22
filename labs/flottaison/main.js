@@ -55,11 +55,11 @@ let orientation=0,shape=0,worker
 function lens(mode,id=0,night=false){
  stop();placing='';dialog.close()
  view.lens?.(mode,id,night)
- document.body.classList.toggle('quai',mode==='quai')
+ document.body.classList.toggle('quai',mode==='quai'||mode==='gallery')
  document.body.classList.toggle('diving',mode==='dive')
  if(mode==='city')save()
  document.body.classList.toggle('cinema',mode!=='city')
- $('#caption').textContent=mode==='quai'?'Promenade':mode==='tempest'?'Impact · '+g.storm.wave.height+' m':mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
+ $('#caption').textContent=mode==='gallery'?'Coursives':mode==='quai'?'Promenade':mode==='tempest'?'Impact · '+g.storm.wave.height+' m':mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
  render()
 }
 async function archiveAction(restore){
@@ -196,7 +196,7 @@ function open(tab,vessel){
   html+=card('Comment jouer','Commandes et premières décisions',()=>open('guide'))
   html+=card(free(g)?'Survie infinie':'Bac à sable','Sauvegarde distincte · '+(free(g)?'Gérer l’équipage et les pénuries':'Construction gratuite, technologies acquises'),()=>{dialog.close();resume(alternate)})
   html+=g.mode==='campaign'?card('Survie infinie','Reprendre ta partie classique',()=>{dialog.close();resume('survival')}):card('Campagne · Le dernier phare','Cinq chapitres et trois fins · sauvegarde distincte',()=>{dialog.close();resume('campaign')})
-  if(!fallback)html+='<div id="quality"></div>'+act('Promenade',()=>lens('quai'))+act('Diorama',()=>lens('deck'))+act('Nuit',()=>lens('deck',0,true))+act('Plongée',()=>lens('dive'))
+  if(!fallback)html+='<div id="quality"></div>'+act('Coursives',()=>lens('gallery'),!view.hasGallery())+act('Promenade',()=>lens('quai'))+act('Diorama',()=>lens('deck'))+act('Nuit',()=>lens('deck',0,true))+act('Plongée',()=>lens('dive'))
   html+='<h3>Instantané local</h3><p>Une copie compressée indépendante par mode.</p>'+act('Créer une copie',()=>archiveAction(false))+act('Retrouver',()=>archiveAction(true))+'<div id="archiveResult"></div>'
   html+=card('Sauvegarder et continuer','Reprise automatique sur ce navigateur',()=>{if(session.write(key(g.mode),JSON.stringify(g))){notice='Partie sauvegardée';render()}dialog.close()})
   html+=card('Recommencer','Remplacer uniquement cette partie',()=>open('restart'))

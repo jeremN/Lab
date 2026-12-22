@@ -1,4 +1,20 @@
-# Flottaison 11.0 · La ville à hauteur de quai
+# Flottaison 11.1 · Coursives
+
+Dans le [bac à sable](index.html#libre), ouvre **Menu → Coursives**. Les flèches passent d’une façade à l’autre. Glisse pour tourner autour du logement et pince pour zoomer. Les coursives s’ajoutent sur les faces disponibles des quais et des quartiers habités en laissant libres les directions des passerelles. Le menu désactive la visite si aucune façade ne convient.
+
+Sur les montants à côté de la cabine, le témoin jaune indique que le réseau peut alimenter l’ascenseur. Le bleu indique qu’il reste de l’eau. Le rouge signale une coupure. Un ponton isolé, inondé, en feu ou très endommagé perd ses deux services. La cabine reste en bas lorsque l’électricité manque. Ces indicateurs lisent la simulation existante et ne consomment aucune ressource supplémentaire.
+
+[Portrait](coursives-mobile.webp) · [Bureau](coursives.webp) · [Scène Blender](../../models/flottaison/Coursives.blend)
+
+Les trois variantes ont chacune un maillage fixe et une cabine mobile. Les clones partagent leurs géométries. Pour les grandes villes, les vues générales utilisent aussi les annexes simplifiées. Le réglage de réduction des animations fige la cabine.
+
+Pour reconstruire la scène et le catalogue depuis la racine du dépôt avec Blender 4.3.2, utilise la commande suivante.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P models/flottaison/shipyard.py -- /tmp/Quais.blend --galleries
+```
+
+## Flottaison 11.0 · La ville à hauteur de quai
 
 Dans **Bâtir → Rivage**, les sites proposés privilégient deux points d’ancrage proches. Les maisons annexes s’étagent autour des bâtiments habités selon la densité et l’âge du quartier. Les axes des passerelles restent libres.
 

@@ -674,6 +674,8 @@ new=Path(__file__).with_name('sections.py')
 exec(compile(new.read_text(),str(new),'exec'))
 new=Path(__file__).with_name('metropolis.py')
 exec(compile(new.read_text(),str(new),'exec'))
+new=Path(__file__).with_name('gallery.py')
+exec(compile(new.read_text(),str(new),'exec'))
 path=Path('labs/flottaison/assets.js')
 write_catalog(path,'models/flottaison/shipyard.py',paintStart=paint_start,palette=list(palette.values()),assets=asset,crew=crew)
 for name,parts in asset.items():
@@ -685,3 +687,17 @@ for area in bpy.context.screen.areas:
         view.region_3d.view_location=(5,21,1.67)
         view.region_3d.view_distance=48
 if '--' in sys.argv:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+1],compress=True)
+
+if '--galleries' in sys.argv:
+    for obj in list(bpy.context.scene.objects):
+        if not obj.name.startswith(':gallery'):
+            bpy.data.objects.remove(obj,do_unlink=True)
+        elif not obj.parent:
+            obj.location=(3*int(obj.name[8])-3,0,0)
+    bpy.context.scene.name='Coursives'
+    for area in bpy.context.screen.areas:
+        if area.type=='VIEW_3D':
+            view=area.spaces.active.region_3d
+            view.view_location=(0,-1.5,1)
+            view.view_distance=9
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path(__file__).with_name('Coursives.blend')),compress=True)
