@@ -1,3 +1,4 @@
+import {puncture} from './pressure.js'
 import {bend} from './coursiers.js'
 export const batteries={
   beam:{name:'Lance',speed:Infinity},
@@ -124,6 +125,7 @@ export function guideMissile(b,state,dt,event){
 
 // Resolve the hit in hull coordinates. Each engine has a separate fuel line.
 export function reactorHit(p,b,previousHp){
+  puncture(p,b)
   const c=Math.cos(p.a),s=Math.sin(p.a)
   const x=(b.x-p.x)/p.size,y=(b.y-p.y)/p.size
   const side=y*c-x*s

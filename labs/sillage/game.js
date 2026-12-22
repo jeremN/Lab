@@ -1,3 +1,4 @@
+import {fragmentMotion,report as pressureReport} from './pressure.js'
 import {nefs,vectorAngle} from './nefs.js'
 import {fracture as detachArmor} from './fracture.js'
 import {engine,wake} from './exhaust.js'
@@ -257,17 +258,21 @@ function combatHull(o,base){
   return o.torn||base
 }
 function burstHull(o,hit){
- const source=o.torn||o.baseMesh
- if(source&&!trip&&splinters.length<40&&(o.cuts||0)<(world.range&&source?.armor?.length?12:3)){
+ for(let n=0;n<(o.rupture?3:1);n++){
+   const source=o.torn||o.baseMesh
+   if(!source||trip||splinters.length>=40)break
+   if(!o.rupture&&(o.cuts||0)>=(world.range&&source.armor?.length?12:3))break
    const c=Math.cos(o.a),s=Math.sin(o.a),dx=(hit.x-o.x)/o.size,dy=(hit.y-o.y)/o.size
    const zone={side:c*dy-s*dx<0?-1:1,axial:c*dx+s*dy}
+   if(n===1)zone.type='engine'
+   if(n===2){zone.side*=-1;zone.axial=-.86}
    const part=detachArmor(source,{...zone,born:world.time})
    if(part.debris){
-     if(world.range&&o===world.bot)world.range.last=(zone.side<0?'Bâbord':'Tribord')+' · '+(part.x<-.55?'poupe':part.x>.42?'proue':'centre')
+     if(!n&&world.range&&o===world.bot)world.range.last=(zone.side<0?'Bâbord':'Tribord')+' · '+(part.x<-.55?'poupe':part.x>.42?'proue':'centre')
      o.torn={...source,...part.body}
      o.cuts=(o.cuts||0)+1
      splinters.push({x:o.x+o.size*(c*part.x-s*part.y),y:o.y+o.size*(s*part.x+c*part.y),
-       vx:o.vx+dx*3,vy:o.vy+dy*3,a:o.a,spin:2.4,life:4,r:o.size,mesh:part.debris})
+       ...fragmentMotion(o,o.size*(c*part.x-s*part.y),o.size*(s*part.x+c*part.y),hit),a:o.a,life:4,r:o.size,mesh:part.debris})
    }
  }
  const large=!o.hp||o.rupture
@@ -276,7 +281,7 @@ function burstHull(o,hit){
  if(flashes.length>12)flashes.shift()
  for(let i=0;i<(large?14:3)&&splinters.length<(quality<.8?22:64);i++){
   const a=rand()*tau,v=1+rand()*5
-  splinters.push({x:hit.x,y:hit.y,vx:o.vx*.6+v*Math.cos(a),vy:o.vy*.6+v*Math.sin(a),a,spin:rand()*8-4,life:1+rand()*2,r:.1+rand()*.32})
+  splinters.push({x:hit.x,y:hit.y,vx:o.vx+v*Math.cos(a),vy:o.vy+v*Math.sin(a),a,spin:rand()*8-4,life:1+rand()*2,r:.1+rand()*.32})
  }
 }
 function driftShards(dt){
@@ -671,7 +676,7 @@ $('power').onclick=()=>{
   $('power').setAttribute('aria-expanded',String(open))
   Array.from($('circuit').children).forEach((el,i)=>{
     el.setAttribute('aria-pressed',String(input.power===i))
-    if(i===2)el.textContent=world.player.fault||world.player.leak?'3 · Réparer au repos (4 s)':'3 · Bouclier'
+    if(i===2)el.textContent=world.player.fault||world.player.leak||world.player.cells?'3 · Réparer au repos (4 s)':'3 · Bouclier'
     if(i===3)el.textContent=trip?'4 · Capteurs':'4 · Impulsions'
     el.onclick=()=>allocate(i)
   })
@@ -1138,6 +1143,25 @@ function drawSystems(p){
   }
 }
 function ventFuel(p){
+  if(p.cells){
+    const c=Math.cos(p.a),s=Math.sin(p.a)
+    for(const h of p.cells){
+      if(!h?.air)continue
+      const x=p.x+p.size*(c*h.u-s*h.side*p.span),y=p.y+p.size*(s*h.u+c*h.side*p.span)
+      const radius=scale*p.size
+      ctx.save()
+      ctx.globalCompositeOperation='lighter'
+      for(let i=0;i<(quality>.75?13:6);i++){
+        const t=(i*.382+(reducedMotion.matches?0:world.time*1.1))%1
+        const reach=t*(1.1+h.hole)*h.side,spread=.32*t*Math.sin(i*17)
+        ctx.globalAlpha=Math.sqrt(h.air)*(1-t)*.72
+        glow(X(x)+radius*(c*spread-s*reach),Y(y)+.84*radius*(s*spread+c*reach),
+          radius*(.15+.34*t),h.fire?(t<.22?'#fff5b4':'#ff601c'):'#9eeaff')
+      }
+      glow(X(x),Y(y),radius*.29,h.fire?'#ff6432':'#cdffff')
+      ctx.restore()
+    }
+  }
   if(!p.leak)return
   const c=Math.cos(p.a),s=Math.sin(p.a)
   for(const side of [-1,1]){
@@ -1972,14 +1996,15 @@ function render(dt){
     if(swarm.textContent!==label)swarm.textContent=label
   }
   const status=p.power===3&&trip?'Capteurs':circuits[p.power].name
-  const warning=p.service?'Isolation '+Math.floor(p.service*25)+'%':p.leak?'Fuite moteur':p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
+  const warning=p.service?'Isolation '+Math.floor(p.service*25)+'%':p.leak?'Fuite moteur':pressureReport(p)?pressureReport(p):p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
   const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(trip?.horizons?.real?' · Ergols '+Math.ceil(trip.horizons.fuel)+'%':'')+(warning?' · '+warning:'')
   if($('power').textContent!==label)$('power').textContent=label
   const radioPanel=$('radio'),route=world.route
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
   if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const fleetHUD=world.front
-  const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.last?' · '+world.range.last:'')+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
+  const condition=world.range?(pressureReport(b)||world.range.last):''
+  const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(condition?' · '+condition:'')+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
 }

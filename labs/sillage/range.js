@@ -14,7 +14,7 @@ export function rangeSession(state,kind,spec,heading='side'){
  }
  range.reset=()=>{
    range.last=''
-   Object.assign(b,{hp:b.maxHp,flash:0,pitting:0,leak:0,rupture:false,fault:null,cuts:0,torn:null,burns:[],scars:[]})
+   Object.assign(b,{hp:b.maxHp,flash:0,pitting:0,cells:null,leak:0,rupture:false,fault:null,cuts:0,torn:null,burns:[],scars:[]})
    range.hits=range.damage=range.stops=range.through=0
    range.bank=battery();state.pdc=battery();state.nextWave=state.time+1
    state.pulses.length=0

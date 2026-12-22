@@ -21,10 +21,10 @@ export function systems(p,input,dt,route){
   if(p.heat>=1)p.hot=true
   if(p.heat<.58)p.hot=false
   // The shield bus powers emergency isolation valves. No hull points recovered.
-  if(p.fault||p.leak){
+  if(p.fault||p.leak||p.cells){
     const safe=p.power===2&&!input.fire&&!input.dash&&!p.lock&&!p.hot&&(p.thrust||0)<.12
     p.service=safe?Math.min(4,(p.service||0)+dt):0
-    if(p.service>=4){p.service=0;p.leak=0;p.fault=null}
+    if(p.service>=4){p.service=0;p.leak=0;p.fault=null;p.cells=null;p.burns=[]}
   }else p.service=0
   p.drive=p.baseDrive*c.engine*(1-.18*load)*(p.hot?.53:1)*(p.fault==='engine'?.66:1)
   p.pulse=c.pulse*(p.hot?.55:1)

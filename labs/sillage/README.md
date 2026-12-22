@@ -1,4 +1,14 @@
-# Sillage 21.1 · Nefs traversantes
+# Sillage 21.2 · Sous pression
+
+Au [champ de tir](index.html#demo), choisis Bastide comme cible. Essaie le plasma de flanc, puis le rail après avoir restauré la cible. Dans **Cible ∞**, choisis **Moteurs** et vise deux fois le même moteur pour provoquer une rupture. La cible reste ancrée et récupère ses points de coque pour prolonger les essais.
+
+En duel et en escadre, chaque flanc possède trois compartiments. L’alerte indique la pression restante dans un compartiment touché, en priorité celui en feu. AR, MIL et AV désignent l’arrière, le milieu et l’avant. G et D indiquent le côté du vaisseau. Une fuite de gaz produit un recul et le feu s’éteint sous 16 % de pression. Le rail peut percer un deuxième compartiment en sortie. Un seul moteur en panne dévie la poussée. Les plaques arrachées héritent du mouvement du vaisseau.
+
+Pour isoler les brèches, sélectionne **Bouclier** et relâche les commandes pendant quatre secondes hors surchauffe et à l’abri des tirs. Les points de coque perdus ne reviennent pas. La simulation utilise six réserves d’air indépendantes, sans circulation de gaz entre les pièces. Les avaries restent propres à la sortie en cours.
+
+[Plasma sur mobile](plasma-mobile.webp) · [Rail sur bureau](rail-bureau.webp) · [Rupture du réacteur](rupture-bureau.webp)
+
+## Sillage 21.1 · Nefs traversantes
 
 Ouvre [Bastide](index.html#bastide), [Mante](index.html#mante) ou [Cathédrale](index.html#cathedrale). Dans **Réglages**, arrête la rotation et touche **Blindage** pour écarter les douze panneaux et inspecter les membrures. **Transit et poussée** fait traverser le hangar par une navette et oriente les tuyères. La navette suit un trajet de démonstration, sans collision simulée.
 

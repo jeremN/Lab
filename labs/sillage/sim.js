@@ -1,3 +1,4 @@
+import {puncture,depressurize,unbalance} from './pressure.js'
 import {nefs} from './nefs.js'
 import {curve} from './coursiers.js'
 import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
@@ -201,6 +202,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       p.vx=p.vx*drag+x*dt*22*p.drive;p.vy=p.vy*drag+y*dt*22*p.drive
       p.x+=p.vx*dt;p.y+=p.vy*dt
     }
+    unbalance(p,x,y,dt)
     p.tx=x;p.ty=y;p.thrust=Math.hypot(x,y)
     for(const o of [...obstacles,other,{x:0,y:0,r:-26}]){
       if((trip&&o===bot)||(state.front&&o===other&&!other.hp))continue
@@ -259,8 +261,10 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     else if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
     move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/batteries[state.weapon].speed:0),-dx-aim.vx*(inertial?d/batteries[state.weapon].speed:0)),dt,input.brake)
     if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
-    for(const o of f?[player,...f.invaders]:[player,bot]){
-      if(!o.hp||!o.burns?.length)continue
+    for(const o of f?[player,...f.invaders,...f.defenders]:[player,bot]){
+      if(!o.hp)continue
+      depressurize(o,dt,!!state.range&&o===bot)
+      if(!o.burns?.length)continue
       if(o.burns[0]<=state.time){
         o.burns.shift()
         o.hp--;o.flash=.2
@@ -299,6 +303,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       }
       if(b.inside){
         if(dist(b,b.inside)<=1.12*b.inside.size)return true
+        puncture(b.inside,b,true)
         event('exit',b)
         b.inside=null;b.ox=b.x;b.oy=b.y
       }
