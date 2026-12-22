@@ -1,3 +1,4 @@
+import {kits as megaKits} from './megas.js'
 import {works as projects} from './charter.js'
 import {furnishings,frontage,vernacular} from './promenades.js'
 import {walkers} from './pedestrians.js'
@@ -234,7 +235,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
       const yaw=Math.atan2(next.y-p.y,next.x-p.x)
       const a=p.x-sin(yaw)*direction*.000183,b=p.y+cos(yaw)*direction*.000183
       if(closeUp&&daylight<.64){
-       const wet=Math.min(1,g.rain[c.k]/80)
+       const wet=Math.min(1,(world?.rain?.[c.k]||0)/80)
        const length=.00055+.00045*wet
        const offset=direction*(.00032+length*.5)
        add(beams,a+offset*cos(yaw),b+offset*sin(yaw),.00037,length,.000019,.00026+.00013*wet,0xa9d7ff,yaw)
@@ -394,7 +395,11 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   }
   // Civic square. Different towns have a covered market, clock tower or dome.
   add(round,0,0,-.001,.0087,.00145,.0071,0xc0ad8e)
-  if(c.pop>=16){
+  if(c.mega){
+   for(let level=1;level<=c.mega.stage;level++){
+    add(towers3D[megaKits[c.mega.kind]+level],0,0,.00048,.008,.016,.008,0xffffff)
+   }
+  }else if(c.pop>=16){
    if(closeUp&&world?.space?.elevator===c.k){
     add(towers3D.anchor,0,0,.00048,.007,.009,.006,finish)
     add(block,0,0,.0139,.00013,.19,.00013,0x94bbcf)

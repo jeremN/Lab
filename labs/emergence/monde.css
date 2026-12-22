@@ -314,3 +314,9 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #airStock{color:#ffda89;margin-top:8px}
 #airPanel button{width:100%;margin:6px 0 0;min-height:42px;padding:5px;font-size:12px;white-space:normal}
 #airLinks{display:flex;gap:6px}
+
+#megaSite{scroll-margin-top:86px;padding:10px;border:1px solid #f8cb7f55;border-radius:14px;background:#1a2938;margin-top:8px;font-size:13px;line-height:1.55}
+#megaSite label,#megaStatus{color:#ffda89}
+#megaSite progress{display:block;width:100%;accent-color:var(--aqua)}
+#megaSite button{min-height:42px;padding:6px 10px;margin-top:6px}
+#megaSite small{display:block}

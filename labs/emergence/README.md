@@ -1,3 +1,16 @@
+# Émergence 21.0 · Mégastructures
+
+Dans **Détails → Territoires**, sélectionne une cité habitée et choisis son ouvrage avant de poser les fondations. La place centrale accueille un seul ouvrage permanent. Elle doit rester libre si tu veux y accueillir un ascenseur orbital.
+
+- Les **Jardins en spirale** ajoutent jusqu’à huit sacs par saison, selon la place en réserve.
+- La **Tour des vents** retire douze points de pollution sur place et six sur la case sous le vent avant le bilan agricole. Les émissions des machines peuvent ensuite faire remonter l’indice.
+
+Les fondations coûtent trois aciers. Les deux étapes suivantes prélèvent chacune trois aciers au début des travaux régionaux, à raison d’une étape par saison. Le chantier attend en cas de pénurie et reprend automatiquement. Tu peux aussi le suspendre manuellement. Un incendie interrompt la construction et le fonctionnement. Les effets commencent dès la dernière étape.
+
+**Visiter** cadre l’ouvrage en cours de construction sur le globe 3D. **Atelier** permet de faire tourner les modèles terminés. Les anciennes sauvegardes gardent leurs villes sans lancer de chantier.
+
+[Jardins sur ordinateur](spirale210.webp) · [Tour sur mobile](vents210.webp) · [Source Blender](../../models/emergence/grands.py)
+
 # Émergence 20.4 · La qualité de l’air
 
 Sur le globe, choisis une cité habitée dans **Détails → Territoires**. Le graphique indique l’indice local de pollution sur les huit dernières saisons, de gauche à droite. Le trait marque le seuil de 30 sur 100. **Carte des fumées** montre le panache et **Pic** rejoint la cité habitée la plus exposée.

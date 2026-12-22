@@ -1,3 +1,4 @@
+import {validMega} from './megas.js'
 import {validCharter} from './charter.js'
 import {validLegations} from './diplomacy.js'
 import {validSupply} from './supply.js'
@@ -63,7 +64,7 @@ export async function readArchive(file,valid){
    !Number.isInteger(g.site)||g.site<0||g.site>=4608||
    (g.societies&&(!Array.isArray(g.societies)||g.societies.length!==6))||
    (g.orbit&&(!Array.isArray(g.orbit.history)||!g.orbit.history.every(Number.isFinite)))||
-   !validLegations(g)||!validCharter(g)||!validEpoch(g,state.turn)||!validSupply(g)||!validLogistics(g.logistics)||!g.cities.every(c=>c&&validUrban(c.urban)&&validRegion(c)&&Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
+   !validLegations(g)||!validCharter(g)||!validEpoch(g,state.turn)||!validSupply(g)||!validLogistics(g.logistics)||!g.cities.every(c=>c&&validUrban(c.urban)&&validRegion(c)&&validMega(c.mega)&&(!c.mega||c.k!==g.space?.elevator)&&Number.isInteger(c.k)&&c.k>=0&&c.k<4608&&Number.isFinite(c.pop)&&c.pop>=0&&c.pop<=500&&typeof c.name==='string')||
    ![g.vapor,g.rain].every(a=>Array.isArray(a)&&a.length===4608&&a.every(Number.isFinite)))throw Error('Partie incompatible.')
  return state
 }

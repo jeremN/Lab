@@ -1,3 +1,4 @@
+import {grands} from './grands.js'
 import {publicWorks} from './public-works.js'
 import {assemble} from './blueprints.js'
 import {urban} from './urban.js'
@@ -91,7 +92,7 @@ export function metropolis(T,batch,variants){
   shape.computeVertexNormals()
   return shape
  }
- for(const [name,mesh] of Object.entries({...catalog,...atelier,...infrastructure,...urban,...publicWorks})){
+ for(const [name,mesh] of Object.entries({...grands,...catalog,...atelier,...infrastructure,...urban,...publicWorks})){
   models[name]=batch(geometry(mesh),name.startsWith('garden')?24:12,material)
  }
  models.avenue=(family,i)=>{

@@ -1,3 +1,4 @@
+import {worksSeason,garden} from './megas.js'
 import {harvestLoss} from './air.js'
 import {affinity,nation} from './commonwealth.js'
 const {min,max,floor}=Math
@@ -40,6 +41,12 @@ export function territoriesSeason(w,g){
   r.air=c.pop>=30&&blocks>=4&&c.skill>=2&&!r.fire&&!c.storm
   r.metro=c.pop>=75&&blocks>=9&&c.skill>=3
   if(r.air)total.airports++
+ }
+ worksSeason(g,active)
+ for(const c of active){
+  const k=c.k,d=c.depot,r=c.region,choice=r.policy||0
+  const spent=cost=>{if(d.steel<cost)return false;d.steel-=cost;return true}
+  const blocks=d.blocks-d.damage,drought=c.water<24||c.desert
   const clean=choice===2&&g.currents&&g.waterways&&spent(1)
   if(clean){
    g.currents.haze[k]=max(0,g.currents.haze[k]-14)
@@ -56,7 +63,7 @@ export function territoriesSeason(w,g){
   if(g.currents&&!clean)g.currents.haze[k]=min(100,g.currents.haze[k]+r.machines)
   const farms=r.machines*(drought?1:2)
   const lost=harvestLoss(r,g.currents?.haze[k]||0,farms)
-  r.yield=min(500-c.grain,farms-lost+(c.storm?0:r.sea*2))
+  r.yield=min(500-c.grain,farms-lost+garden(c)+(c.storm?0:r.sea*2))
   c.grain+=r.yield;total.harvest+=r.yield
   r.silo=r.silo||0
   r.milled=min(max(0,c.grain-2*c.pop),r.machines*2,24-r.silo)

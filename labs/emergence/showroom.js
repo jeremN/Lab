@@ -1,6 +1,7 @@
 import {districtsList,families} from './blueprints.js'
 import {monuments} from './regions.js'
 import {metropolis} from './metropolis.js'
+import {projects,kits} from './megas.js'
 const exhibits=[
  ['Complexe sidérurgique','works'],['Centrale thermique','thermal'],['Réacteurs à fusion','fusion'],
  ['Terminal portuaire','terminalHD','jib'],['Cargo côtier','freighter'],['Arcologie','arcology'],
@@ -9,7 +10,8 @@ const exhibits=[
  ...Array.from({length:6},(_,i)=>['Résidence '+(i+1),'court'+i]),
  ...monuments.map((name,i)=>[name,'civic'+i]),
  ['Aéroport','airport'],['Avion-cargo','airliner'],['Moissonneuse','harvester'],
- ['Coopérative agricole','elevatorFarm'],['Colonie océanique','oceanLab']
+ ['Coopérative agricole','elevatorFarm'],['Colonie océanique','oceanLab'],
+ ...projects.map((title,i)=>[title,...[1,2,3].map(n=>kits[i]+n)])
 ]
 export function inspectModels(){
  const T=window.THREE,box=document.querySelector('#showroom'),holder=box.querySelector('section')
@@ -49,10 +51,10 @@ export function inspectModels(){
  function change(){
   if(kit){scene.remove(kit);kit.geometry.dispose();kit.dispose();kit=null}
   const index=select.selectedIndex
-  const [,main,addon]=exhibits[index]||[]
+  const [,...parts]=exhibits[index]||[]
   for(const m of Object.values(models))if(m.isMesh)m.visible=false
   const bounds=new T.Box3()
-  for(const name of [main,addon].filter(Boolean)){
+  for(const name of parts){
    const m=models[name]
    m.visible=true
    if(name==='jib')m.position.set(.27,.596,.225)

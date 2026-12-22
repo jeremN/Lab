@@ -98,7 +98,7 @@ export function govern(w,links){
    if(hub)hub.depot.steel+=phase
   }
   if(phase===2&&space.elevator==null&&g.orbit.fleet?.some(o=>o.station)){
-   const site=towns.find(c=>Math.abs(Math.floor(c.k/96)-23.5)<2&&c.power.balance>=0&&c.depot.steel>=12)
+   const site=towns.find(c=>!c.mega&&Math.abs(Math.floor(c.k/96)-23.5)<2&&c.power.balance>=0&&c.depot.steel>=12)
    if(site){
     site.depot.steel-=12;space.elevator=site.k
     chronicleEvent(w,site.name+' · ascenseur orbital en service')

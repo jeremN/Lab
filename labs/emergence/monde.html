@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>20.4</small></div>
+  <div id="brand">ÉMERGENCE <small>21.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -43,6 +43,14 @@
   </div>
   <div id="territoryTab" hidden>
    <div id="visits"><button id="runway">Aéroport</button><button id="offshore">Colonie</button><button id="capital">Monument</button></div>
+   <section id="megaSite" hidden>
+    <label for="megaChoice">Mégastructure</label>
+    <select id="megaChoice"><option>Jardins en spirale</option><option>Tour des vents</option></select>
+    <div id="megaBenefit"></div><strong id="megaStatus"></strong>
+    <progress id="megaStage" max="3" value="0" aria-label="Étapes achevées"></progress>
+    <small id="megaHint"></small>
+    <div><button id="megaBuild"></button> <button id="megaVisit">Visiter</button></div>
+   </section>
    <section id="airPanel" hidden>
     <div><strong id="airCity"></strong> <b id="airIndex"></b></div>
     <div id="airTrend" role="group" aria-label="Huit dernières saisons, de gauche à droite"></div>

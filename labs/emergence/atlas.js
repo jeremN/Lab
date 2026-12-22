@@ -10,6 +10,7 @@ import {streetTour} from './streets.js'
 import {bindHistory} from './chronicle.js'
 import {portTraffic,prosperity,tier} from './links.js'
 import {cameraMode,orbitStep} from './camera.js'
+import {sitePanel} from './megas.js'
 import {retrofit,airReport} from './air.js'
 import {winds} from './currents.js'
 import {spaceView} from './beyond.js'
@@ -384,6 +385,13 @@ export function atlas(w,g,h,temp,save,step){
     })
    ].filter(Boolean).join('\n'):''
   }
+  sitePanel($,g,c,()=>{save();engine.update();dirty=true;panel()},engine.spatial?(q,title)=>{
+   $('cinematic').click()
+   flight=null
+   s.lat=latitude(q.k);s.lon=longitude(q.k)
+   s.zoom=68;s.pitch=.77;s.bearing=-plan(q,random).axis+.42
+   s.inPort=true;transportControl(title+' · '+q.name)
+  }:null)
   airReport($,g,c,()=>{
    if(retrofit(c)){save();panel()}
   },(key,layer)=>{

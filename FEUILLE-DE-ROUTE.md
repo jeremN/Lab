@@ -55,7 +55,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Émergence 20.2 · Relais terrestres, frais de livraison et suivi des convois de pièces.
 - [x] Émergence 20.3 · Descente du globe à la rue, réglage tactile de la hauteur et promenade.
 - [x] Émergence 20.4 · Filtres industriels, suivi des fumées sur huit saisons et pertes agricoles.
-- [ ] Émergence 21.0 · Mégastructures.
+- [x] Émergence 21.0 · Jardins en spirale et Tour des vents, chantiers en trois étapes et visites 3D.
 - [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.
 - [ ] Îles d’Ambre · Rendu pictural, villages, navigation, écosystèmes, vestiges et vie des habitants.
 - [ ] Strates · Nuages multicouches, éclairs, diffusion, soleil et météo évolutive.
