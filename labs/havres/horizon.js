@@ -144,16 +144,24 @@ function autoGuns(){
 }
 // Deck combat is a short, paused tactical encounter. Defenders telegraph
 // their next action. The fight ends at the quarterdeck or on retreat.
-function boardingAction(kind,panic,complete){
+function boardingAction(kind,panic,complete,rescue=false){
  const modal=$('deckFight')
  if(modal.open)return
  releaseHelm();keys.clear();goal=null;p.v=0
+ let freed=false
+ const release=$('freeCrew')
+ release.onclick=()=>{
+  if(!rescue||freed||!position||men<=2)return
+  men-=2;freed=true;draw()
+ }
  let men=4+Number(!!(trip.log.crew&1))+Number(!!(trip.log.crew&2))+(trip.log.deck===2?2:0)
  let foes=max(2,4+kind*2-panic),turn=0,position=0
  const actions=['Feu de mousquets','Contre-charge','Repli derrière les caisses']
  function draw(){
+  release.hidden=!rescue||freed||!position
+  release.disabled=men<=2
   const threat=(turn+kind)%3
-  $('deckStatus').textContent='Marins '+men+' · Défenseurs '+foes+' · '+actions[threat]
+  $('deckStatus').textContent='Marins '+men+' · Défenseurs '+foes+' · '+actions[threat]+(freed?' · Captifs à l’abri':'')
   modal.classList.toggle('closeup',!!voxel)
   if(voxel){deckScene={men,foes,position,threat};voxel.board(deckScene)}
   $('deckMap').replaceChildren()
@@ -166,7 +174,7 @@ function boardingAction(kind,panic,complete){
   }
   $('deckOrder').textContent=['Abrite tes hommes avant la salve.','Brise la charge avec les mousquets.','Avance avant que la défense se reforme.'][threat]
  }
- function finish(win){deckScene=null;modal.close();complete(win)}
+ function finish(win){deckScene=null;modal.close();complete(win,freed)}
  $('deckFight').oncancel=e=>{e.preventDefault();finish(false)}
  $('retreatDeck').onclick=()=>finish(false)
  ;['shelter','volley','push'].forEach((id,i)=>$(id).onclick=()=>{

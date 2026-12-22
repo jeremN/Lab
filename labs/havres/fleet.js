@@ -16,7 +16,7 @@ function fleetAtSea(s){
  // Keep the original local captains in their chart slots.
  ships.push(...ships.splice(2,3))
  // The mail boat and its guard share a circuit with a staggered departure.
- const route=[trip.ports[6],[1276,240],[1276,539],trip.ports[7]]
+ const route=[trip.ports[6],...mailRoute.slice(0,-1),trip.ports[7]]
  routes.push(route)
  const convoy=[0,1].map(i=>({path:route,convoy:true,dir:1,leg:1,x:1240,y:210,a:.7,kind:i?1:2,flag:0,name:i?'Garde':'Courrier',speed:14}))
  ships.push(...convoy)
@@ -51,6 +51,8 @@ function fleetAtSea(s){
  let escort=0
  const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
  const battle=seaBattle([...ships,guard],safe,log,escorts)
+ const mail=ocean&&!lineBattle?mailContract(s,log,convoy,battle):null
+ $('mailJob').hidden=!mail
  const factions=['Opale','Sirocco','Ébène']
  const nearPort=()=>trip.ports.findIndex(([x,y],i)=>i>=3&&hypot(p.x-x,p.y-y)<44)
  function admiralty(){
@@ -133,8 +135,11 @@ function fleetAtSea(s){
   }
   battle.update()
   const chase=log.raids&&(p.load||log.lot>=0)&&t>=log.truce&&!safe()
-  let warning=''
+  const reserved=mail?.active()
+  let warning=mail?.step(dt)||''
+  if(reserved)escort=0
   for(const [i,o] of ships.entries()){
+   if(reserved&&o.convoy)continue
    let target,alert=false
    if(o===convoy[1]&&hypot(o.x-convoy[0].x,o.y-convoy[0].y)<25&&o.dir===convoy[0].dir&&o.leg===convoy[0].leg)continue
    if(o===convoy[0]&&log.raids&&hypot(o.x-p.x,o.y-p.y)<72)escort+=dt
@@ -181,13 +186,13 @@ function fleetAtSea(s){
     if(depth(x,y)>.085||depth(x,y)>depth(o.x,o.y)){o.x=x;o.y=y;o.a=a;break}
    }
   }
-  if(!warning&&log.raids&&hypot(convoy[0].x-p.x,convoy[0].y)<72)warning='Escorte · '+min(16,floor(escort))+'/16 s · Prime à quai'
+  if(!reserved&&!warning&&log.raids&&hypot(convoy[0].x-p.x,convoy[0].y)<72)warning='Escorte · '+min(16,floor(escort))+'/16 s · Prime à quai'
   return warning
  }
  function chart(){
-  return routes.map(path=>'<polyline points="'+path.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#fff9cd" stroke-width="2" stroke-dasharray="6 6"/>').join('')+
+  return (mail?.chart()||'')+routes.map(path=>'<polyline points="'+path.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#fff9cd" stroke-width="2" stroke-dasharray="6 6"/>').join('')+
    ships.filter(o=>!o.base||log.raids&&!(o.away>t)).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
    log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
  }
- return {freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
+ return {mail,freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
 }

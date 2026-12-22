@@ -399,7 +399,8 @@ function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),round(w)
 function paint(){
  const opponent=fleet.battle.target
  const target=p.load?(delivery?trade:home):crates.reduce((a,b)=>hypot(a.x-p.x,a.y-p.y)<hypot(b.x-p.x,b.y-p.y)?a:b)
- const pin=opponent?[opponent.x,opponent.y]:trip.ports[trip.log.pin]||(shoalPin?[1420,335]:null)
+ const mail=fleet.mail?.mark
+ const pin=opponent?[opponent.x,opponent.y]:mail?[mail.x,mail.y]:trip.ports[trip.log.pin]||(shoalPin?[1420,335]:null)
  const dir=pin?Math.atan2(pin[1]-p.y,pin[0]-p.x):Math.atan2((p.load?target[1]:target.y)-p.y,(p.load?target[0]:target.x)-p.x)
  if(voxel)return voxel.draw(dir)
  const w=canvas.width,h=canvas.height

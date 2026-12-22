@@ -742,8 +742,9 @@ function createArchipelago(canvas){
    if(!i)launchBoat.position.set(u+2,1,v+38*walk)
   })
   if(targetRing){
-   const q=fleet.battle.target
-   targetRing.visible=lineBattle&&!!q
+   const q=lineBattle?fleet.battle.target:fleet.mail?.mark
+   targetRing.visible=!!q
+   targetRing.material.color.set(lineBattle?0xff9a50:0xffdf68)
    if(targetRing.visible)targetRing.position.set(q.x,q.fort||q.building?16:seaY(q.x,q.y)+1,q.y)
   }
   const activeTraffic=lineBattle?combatMeshes:traffic

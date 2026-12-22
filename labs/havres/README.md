@@ -1,4 +1,12 @@
-# Havres 9.3 · Bordées et ricochets
+# Havres 9.4 · Le Courrier du Bastion
+
+Dans [le Grand Large](index.html#large), ouvre **Carte → Secourir le Courrier**. Suis le compas vers le cercle doré au sud de Sentinelle. À moins de 37 m, touche **Aborder le Courrier**. Après une première manœuvre réussie, tu peux détacher deux marins pour libérer les captifs. En cas de repli, tu peux revenir à bord.
+
+Après la victoire, reste à moins de 72 m du Courrier. Le convoi attend pendant les combats ou si tu t’éloignes. L’itinéraire passe par le chenal ouest. La prime unique au Bastion est de 24 écus, ou 32 avec les captifs. Les deux unités de fret livrées rejoignent le stock du port dans la limite de sa capacité. Tu peux reprendre la traversée après rechargement. **Quitter le suivi** libère le compas et garde la mission en cours.
+
+[Mobile · pont du Courrier](pont94.webp) · [Bureau · escorte](convoi94.webp)
+
+## Havres 9.3 · Bordées et ricochets
 
 En [escadre](index.html#escadre), présente ton flanc et tire des **Boulets**. La salve lance deux à quatre projectiles décalés de 55 ms. Chacun inflige un point si la cible est encore sur sa trajectoire à l’arrivée. En campagne, les pièces de proue et de poupe tirent depuis leur extrémité du pont.
 
