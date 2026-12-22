@@ -1,3 +1,4 @@
+import {radius as freeRadius} from './distances.js'
 import {catalog} from './architecture.js'
 import {readOrders} from './mandates.js'
 import {chapters,endings,assignment,readLog,canSalvage,takeSalvage,resolveLeg} from './odyssey.js'
@@ -64,7 +65,7 @@ export function crossing(options,direction,p){
 // Copy only simulation fields. A malformed position must not invalidate the voyage.
 export function flightState(p){
   if(!p||![p.x,p.y,p.vx,p.vy,p.a,p.omega,p.hp,p.heat,p.shield].every(Number.isFinite)||
-     Math.hypot(p.x,p.y)>28||Math.hypot(p.vx,p.vy)>100||Math.abs(p.a)>1e8||
+     Math.hypot(p.x,p.y)>freeRadius+.001||Math.hypot(p.vx,p.vy)>100||Math.abs(p.a)>1e8||
      Math.abs(p.omega)>100||!Number.isInteger(p.hp)||p.hp<1||p.hp>100||
      p.heat<0||p.heat>1||p.shield<0||p.shield>1.5)return
   const {x,y,vx,vy,a,omega,hp,heat,shield,power,fault,charge}=p

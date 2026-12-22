@@ -29,7 +29,7 @@ export function approach(r,p){
 
 export function gateMotion(p,time,entry){
   if(entry&&time<1.35)return entry*(1-time/1.35)**2
-  if(Math.abs(p.x)<=14||p.x*p.vx<=0||Math.abs(p.y)>=4)return 0
+  if(Math.abs(p.x)>19||Math.abs(p.x)<=14||p.x*p.vx<=0||Math.abs(p.y)>=4)return 0
   const k=Math.max(0,Math.min(1,(Math.abs(p.x)-14)/5))
   return Math.sign(p.x)*k*k
 }

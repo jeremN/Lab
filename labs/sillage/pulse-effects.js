@@ -139,7 +139,7 @@ export function ordnance(ctx,X,Y,glow,line,ring){
         line(X(a.x),Y(a.y),X(d.x),Y(d.y),k>.67?'#ffc989ab':'#bbc4cd68',.65+k)
       }
       const x=X(b.x),y=Y(b.y)
-      const r=Math.max(11,scale),len=b.separated?.57:.83
+      const r=Math.max(9,scale*.35),len=b.separated?.57:.83
       const color=b.echo?'#ff3e99':b.noise>0?'#ab73ff':b.separated?'#54cbff':'#ff922d'
       ctx.save()
       ctx.translate(x,y);ctx.rotate(Math.atan2(.84*b.vy,b.vx));ctx.scale(r,r)

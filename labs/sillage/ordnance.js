@@ -1,5 +1,7 @@
 const {sin,cos,min,max,hypot,PI}=Math
-export const roundScale=m=>m.swarm?.84:1.19
+// Measure the entire casing, nose to nozzle. Tactical scale is calibrated
+// against the ~15-unit Zénith flagship. The range uses free-flight metres.
+export const roundScale=(m,metresPerUnit=32)=>m.swarm?6/(2.13*metresPerUnit):20/(2.02*metresPerUnit)
 export function engineSample(m,time){
  const r=roundScale(m)
  return {x:m.x-r*cos(m.a)*cos(m.pitch),y:m.y-r*sin(m.a)*cos(m.pitch),z:m.z-r*sin(m.pitch),time,phase:m.phase,angle:Math.atan2(m.vy,m.vx),pitch:Math.atan2(m.vz,hypot(m.vx,m.vy)),hot:m.swarm}
@@ -140,10 +142,10 @@ export function ordnance(T,scene,small){
    if(small&&wake.skip&&age>.85)continue
    const [u,v]=screen(wake),f=age/1.65,s=wake.phase+wake.time*12
    const x=u+sin(s)*(.08+f*.42),y=v+cos(s)*(.08+f*.42)
-   const size=(wake.hot?.84:1.16)+f*2.7
+   const size=(wake.hot?.26:.56)+f*1.65
    const a=-wake.angle-(portrait?PI/2:0)+.16*sin(s)
-   emit(smoke,x,y,wake.z,a,size+1.92,size,(1-f)*.83,age<.13?(wake.hot?0x914625:0x406d8d):0x241d24,wake.pitch)
-   if(age<.27)emit(glow,x,y,0.1+wake.z,a,3.8,1.4,.28*(1-age/.27),wake.hot?0xff731a:0x50caff,wake.pitch)
+   emit(smoke,x,y,wake.z,a,size+.86,size,(1-f)*.83,age<.13?(wake.hot?0x914625:0x406d8d):0x241d24,wake.pitch)
+   if(age<.27)emit(glow,x,y,0.1+wake.z,a,1.4,.48,.28*(1-age/.27),wake.hot?0xff731a:0x50caff,wake.pitch)
   }
   // Embers light up the irregular knots of debris before they cool.
   for(const e of g.events){

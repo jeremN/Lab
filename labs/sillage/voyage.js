@@ -117,6 +117,14 @@ export function voyage(world,options){
     if(atlas&&Math.hypot(o.x-port.x,o.y-(port.y-14.25))<13+o.r)continue
     rocks.push(o)
   }
+  // Three broken belts outside the original shipping lanes. Preserve mission RNG.
+  if(options.space)for(let i=0;i<24;i++){
+    const a=6.283*(i%8+.5)/8+Math.sin(seed+i*47)*.19
+    const d=42+21*Math.floor(i/8)+4*Math.cos(seed+i)
+    const r=(sector==='belt'?1:.53)*(1.6+3.1*Math.sin(i+seed)**2)
+    rocks.push({x:d*Math.cos(a),y:d*Math.sin(a),r,vx:0,vy:0,spin:a,rate:.012,
+      meshId:i%18,hp:Math.ceil(r*1.6),flash:0})
+  }
   Object.assign(p,{vx:0,vy:0,a:0})
   if(options.chapter)prepareLeg(route,options,p)
   if(sector==='flare')for(const [i,x] of [-7,1,7].entries())Object.assign(rocks[i],{x,y:-4,r:1.55})

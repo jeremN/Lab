@@ -9,6 +9,19 @@ def serve(route):
     if path.name=='tactique.js':
         route.fulfill(content_type='application/javascript',
                       body=path.read_text()+'\nwindow.pilot=()=>g.p;window.volley=()=>g.shots.filter(m=>m.swarm).length;')
+    elif path.name=='ark.js':
+        probe="""if(!v.cinema){
+          const hull=models.get(g.p).children[0]
+          hull.onAfterRender=()=>{
+            const point=hull.getWorldPosition(new T.Vector3()).project(camera)
+            const [x,y]=v.flat(g.p)
+            window.hullAligned=Math.abs(point.x)<1 && Math.abs(point.y)<1 &&
+              Math.hypot((1+point.x)*w/2-x,(1-point.y)*h/2-y)<1
+          }
+        }
+        """
+        draw='renderer.render(scene,v.cinema?lens:camera)'
+        route.fulfill(content_type='application/javascript',body=path.read_text().replace(draw,probe+draw))
     elif path.is_file():
         route.fulfill(path=path)
     else:
@@ -66,6 +79,7 @@ with sync_playwright() as p:
     t.wait_for_function('pilot().x<70')
     t.tap('#fire')
     t.wait_for_function('volley()>=15')
+    t.wait_for_function('window.hullAligned===true',timeout=8000)
     t.screenshot(path='/tmp/nuee.png')
     t.keyboard.down('ArrowLeft')
     t.wait_for_timeout(200)

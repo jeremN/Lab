@@ -1,10 +1,12 @@
+import {metricScale,approach,metres} from './distances.js'
 import {rushes} from './rushes.js'
 import {mineralFinish,paintedFinish,plated} from './decors.js'
 import {turbulence} from './front.js'
 import {syncRig} from './mechanics.js'
 // Reconstruct the flight plane from the same model calls as the tactical view.
 export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.08,180)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.04,380)
+ const haze=new T.FogExp2(0x243452,.0085)
  const sun=new T.DirectionalLight(0xffefd6,4)
  const fill=new T.HemisphereLight(0xd0eeff,0xd78f66,.8)
  const bounce=new T.PointLight(0x79deff,14,9,2)
@@ -44,25 +46,25 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
  }
  const cloud=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{dust:{value:null},basis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},lens:{value:new T.Vector2()},steps:{value:12},clock:{value:0}},
+  uniforms:{dust:{value:null},basis:{value:new T.Matrix3()},origin:{value:new T.Vector3()},lens:{value:new T.Vector2()},veil:{value:1},steps:{value:12},clock:{value:0}},
   vertexShader:`varying vec2 screen;
   void main(){screen=position.xy;gl_Position=vec4(screen,.99999,1.);}`,
   fragmentShader:`uniform mat3 basis;
   uniform highp sampler3D dust;
   uniform vec3 origin;
   uniform vec2 lens;
-  uniform float clock;
+  uniform float clock,veil;
   uniform int steps;
   varying vec2 screen;
   void main(){
    vec3 ray=basis*normalize(vec3(screen*lens,-1.));
    vec4 gas=vec4(0.);
-   float ds=26./float(steps);
+   float ds=mix(85.,26.,veil)/float(steps);
    vec3 sunDir=normalize(vec3(6.,5.,-4.));
    float phase=.66+1.65*pow(max(dot(ray,sunDir),0.),6.);
    for(int i=0;i<32;i++){
     if(i>=steps||gas.a>.97)break;
-    vec3 p=(origin+ray*(3.+ds*(float(i)+.5)))*.023;
+    vec3 p=(origin+ray*(3.+ds*(float(i)+.5)))*mix(.007,.023,veil);
     p+=vec3(.0015,0.,-.0012)*clock;
     float base=texture(dust,p).r;
     float detail=texture(dust,p.zxy*2.83+vec3(.3,clock*.002,.2)).r;
@@ -70,19 +72,24 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
     if(rho<.01)continue;
     float cover=texture(dust,p+sunDir*.064).r;
     float edge=clamp(.65+2.7*(base-cover),.08,1.35);
-    float a=1.-exp(-rho*ds*.112);
+    float a=1.-exp(-rho*ds*mix(.006,.112,veil));
     vec3 c=mix(vec3(.056,.16,.29),vec3(.35,.085,.16),detail);
     c+=vec3(.31,.63,.79)*edge*phase;
     gas+=(1.-gas.a)*vec4(c*a,a);
    }
-   gl_FragColor=vec4(gas.rgb/max(gas.a,.001),gas.a);
+   float mu=max(dot(ray,normalize(vec3(1.,.04,-.23))),0.);
+   float halo=.23*pow(mu,14.)+.62*pow(mu,180.)+1.6*pow(mu,6800.);
+   vec3 light=vec3(1.,.77,.45)*halo*(1.-gas.a);
+   float alpha=min(1.,gas.a+halo);
+   gl_FragColor=vec4((gas.rgb+light)/max(alpha,.001),alpha);
   }`
  }))
  cloud.frustumCulled=false;cloud.renderOrder=-2;scene.add(cloud)
  const focus=new T.Vector3(),eye=new T.Vector3()
  let previous=0,width,height,res
- return ({calls,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth,recording,framing})=>{
+ return ({calls,length,player,angle,light,env,time,position,sector,exposure,follow,quality,near,zoom,depth,recording,framing})=>{
   scene.environment=env
+  scene.fog=length?haze:null
   drawRushes(recording)
   const ratio=Math.min(devicePixelRatio,Math.sqrt((quality>.8?2100000:840000)/innerWidth/innerHeight))
   if(width!==innerWidth||height!==innerHeight||res!==ratio){
@@ -92,17 +99,19 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   }
   camera.fov=45/zoom;camera.updateProjectionMatrix()
   let count=0,best=9
-  for(const [data,x,z,a,r] of calls){
+  for(const [data,x,z,a,size,alt,metric] of calls){
    const hero=data===player
-   if(!hero&&r<.18&&quality<.92)continue
+   if(!metric&&!hero&&size<.18&&quality<.92)continue
    if(!geometries.has(data))geometries.set(data,geometry(data))
    const geo=geometries.get(data)
+   if(metric&&!geo.boundingBox)geo.computeBoundingBox()
+   const r=metric?metricScale(size,geo.boundingBox.max.x-geo.boundingBox.min.x):size
    if(hero||data.rig?.habitat)syncRig(data,geo)
    let o=pool[count++]
    if(!o){o=new T.Mesh(geo,material);scene.add(o);pool.push(o)}
    o.geometry=geo;o.material=hero?material:surface(data)
    o.visible=true;o.scale.setScalar(r)
-   o.position.set(x,data.layer?-2.6:0,z)
+   o.position.set(x,alt??(data.layer?-2.6:0),z)
    o.rotation.set(-Math.PI/2,-a,0,'YXZ')
    if(hero){
     lamps.forEach((lamp,i)=>{
@@ -124,23 +133,26 @@ export function flightCamera(T,renderer,canvas,hullMaterial,geometry,flare){
   sun.intensity=1+5*Math.max(...light)
   renderer.toneMappingExposure=exposure*1.22
   const yaw=follow?-Math.PI/2-angle.a:angle.yaw
-  const pitch=follow?.31+near*.49:angle.pitch
-  const d=(follow?6.6+near*4:angle.distance)*Math.max(1,.82/camera.aspect)
+  const pitch=follow?(length ? .18:.31)+near*.49:angle.pitch
+  const d=(follow?(length?approach(length):6.6)+near*4:angle.distance)*Math.max(1,.82/camera.aspect)
   eye.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d)
   if(!follow){eye.x+=angle.x;eye.y+=angle.y;eye.z+=angle.z}
   const now=performance.now()
   camera.position.lerp(eye,now-previous>300||!follow?1:1-Math.exp((previous-now)/95))
   previous=now
-  focus.set(follow?1.7*Math.cos(angle.a):0,.12,follow?1.7*Math.sin(angle.a):0)
+  const lead=length ? .43*length/metres:1.7
+  focus.set(follow?lead*Math.cos(angle.a):0,.12,follow?lead*Math.sin(angle.a):0)
   if(!follow)focus.set(angle.x,angle.y,angle.z)
   if(framing){camera.position.set(...framing.eye);focus.set(...framing.look)}
   camera.lookAt(focus)
-  cloud.visible=sector==='nebula'
+  cloud.visible=!!length||sector==='nebula'
   if(cloud.visible){
    camera.updateMatrixWorld()
    const u=cloud.material.uniforms
    u.dust.value??=volume()
-   u.clock.value=still.matches?0:time;u.steps.value=quality<.76?8:quality>.94?32:16
+   u.veil.value=sector==='nebula'?1:0
+   u.clock.value=still.matches?0:time
+   u.steps.value=quality<.76?6:quality>.94?(u.veil.value?32:16):10
    u.origin.value.set(position.x,0,position.y).add(camera.position)
    u.basis.value.setFromMatrix4(camera.matrixWorld)
    u.lens.value.set(camera.aspect,1).multiplyScalar(Math.tan(Math.PI*camera.fov/360))

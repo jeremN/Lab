@@ -20,6 +20,7 @@ import {articulate,slideBays,openHold} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
 import {loadDock} from './dock.js'
+import {throughGate as crossedGate,approach as chaseDistance,metres} from './distances.js'
 import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
@@ -494,8 +495,8 @@ let originalScale,viewMode=0
 const openRush=projector(async()=>{
  showroom??=await loadDock()
  return (f,camera,zoom)=>{
-  const p=f.p,mesh=p.mesh||hero,calls=[[mesh,0,0,p.a,p.size]]
-  for(const o of f.others)calls.push([o.mesh||rival,o.x-p.x,o.y-p.y,o.a,o.size])
+  const p=f.p,mesh=p.mesh||hero,calls=[[mesh,0,0,p.a,p.length||p.size,0,!!p.length]]
+  for(const o of f.others)calls.push([o.mesh||rival,o.x-p.x,o.y-p.y,o.a,o.length||o.size,0,!!o.length])
   for(const o of f.rocks)calls.push([o.mesh||rocks[o.id]||rocks[0],o.x-p.x,o.y-p.y,o.a,o.r])
   for(const o of f.plates)calls.push([o.mesh,o.x-p.x,o.y-p.y,o.a,o.r])
   return showroom.flight({calls,player:mesh,angle:{a:p.a,span:p.span,thrust:p.thrust||0},
@@ -523,20 +524,55 @@ $('cameraMode').onclick=async()=>{
   try{showroom=await loadDock()}catch{radio('Vue 3D indisponible');return}
  }
  viewMode=(viewMode+1)%3
- if(viewMode===2)Object.assign(cameraOrbit,{x:0,y:0,z:0})
+ if(viewMode===2)Object.assign(cameraOrbit,{x:0,y:0,z:0,distance:chaseDistance(catalog[world.kind][1])*1.5})
  $('cameraMode').textContent=['Vue 3D','Vue libre','Vue tactique'][viewMode]
  clear();redraw=true
 }
 canvas.addEventListener('wheel',e=>{
- if(viewMode===2)cameraOrbit.distance=Math.max(4,Math.min(32,cameraOrbit.distance*Math.exp(e.deltaY*.001)))
+ if(viewMode===2)cameraOrbit.distance=Math.max(4,Math.min(96,cameraOrbit.distance*Math.exp(e.deltaY*.001)))
 })
+// Ambient traffic crosses above/below the navigable plane. Absolute positions
+// keep the formation in place when the pilot turns or moves the orbit camera.
+const flybyModels=new Map()
 function cinemaFrame(calls,p,hullMesh,dock){
- const result=showroom.flight({calls,player:hullMesh,angle:{...cameraOrbit,a:p.a,span:p.span,thrust:p.thrust||0},
+ const [name,length]=catalog[world.kind]
+ for(const call of calls){
+  const m=call[0]
+  if(m===hullMesh)call[4]=length
+  else if(m===atlasHalo){call[4]=812;call[5]=-11}
+  else if(m===carrier||m===atlasFreight){call[4]=400;call[5]=-3.2}
+  else if(m===civilian||m.decor==='convoi'){call[4]=400;call[5]=-6-.24*call[2]}
+  else if(m===habitat||m.decor==='anneau'){call[4]=1200;call[5]=-10}
+  else if(m===tug||m===droneHull)call[4]=m===tug?18:8
+  else continue
+  call[6]=true
+ }
+ const t=trip.elapsed,phase=t*.041
+ for(const [kind,x,z,alt] of [['dread',0,0,-4],['corvette',-3,3,-2.7],['courier',2,-3,-3.1]]){
+  if(!flybyModels.has(kind))flybyModels.set(kind,ship([226,149,67],false,false,kind))
+  calls.push([flybyModels.get(kind),6+x+17*Math.sin(phase)-p.x,4+z-13*Math.cos(phase)-p.y,
+    Math.atan2(13*Math.sin(phase),17*Math.cos(phase)),catalog[kind][1],alt,true])
+ }
+ // High and low strata leave the flight plane clear.
+ for(let i=0;i<(quality<.76?22:48);i++){
+  const a=i*2.4+trip.seed*.01,d=24+i*1.67,r=1.3+(i*13%17)**2*.021
+  calls.push([decor(stones[i%3],r*280/d,quality)||rocks[4+i%14],d*Math.cos(a)-p.x,d*Math.sin(a)-p.y,a+t*.006,r,
+    (i%3?-1:1)*(r+7+i%9)])
+ }
+ const result=showroom.flight({calls,length,player:hullMesh,angle:{...cameraOrbit,a:p.a,span:p.span,thrust:p.thrust||0},
   time:world.time,sector:trip.sector,position:p,light:illumination(),near:dock,wear:1-p.hp/p.maxHp,follow:viewMode===1,
   exposure:1,quality,zoom:photo?+$('zoom').value/100:1,depth:photo?+$('depth').value:0})
  ctx.clearRect(0,0,w,h)
  ctx.drawImage(result,0,0,w,h)
-
+ if(!photo){
+  const target=world.route.next
+  const distance=metres*Math.hypot(target.x-p.x,target.y-p.y)
+  const label=name+' · '+length+' m   /   Objectif '+(distance>=1000?(distance/1000).toFixed(2).replace('.',',')+' km':Math.round(distance)+' m')
+  ctx.save();ctx.font='12px system-ui';ctx.textAlign='center'
+  ctx.fillStyle='#061022b0';const width=ctx.measureText(label).width+24
+  ctx.fillRect((w-width)/2,h*.72-16,width,23)
+  ctx.fillStyle='#d3efff';ctx.fillText(label,w/2,h*.72);ctx.restore()
+ }
 }
 
 function compose(){
@@ -992,7 +1028,7 @@ canvas.onpointermove=e=>{
     if(orbitTouches.size===2){
       const other=[...orbitTouches.values()].find(q=>q.pointerId!==e.pointerId)
       const gap=p=>Math.max(12,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY))
-      cameraOrbit.distance=Math.max(2,Math.min(32,cameraOrbit.distance*gap(lastTouch)/gap(e)))
+      cameraOrbit.distance=Math.max(2,Math.min(96,cameraOrbit.distance*gap(lastTouch)/gap(e)))
       panOrbit(dx*.5,dy*.5)
     }else if(e.shiftKey)panOrbit(dx,dy)
     else{
@@ -1078,6 +1114,7 @@ function step(dt){
   input.guide=!!trip&&(keys.has('KeyG')||input.fire)
   input.angle=mouse&&!trip&&!world.range?.part?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
+  const beforeX=p.x,beforeY=p.y
   world.step({...input,fire:input.fire||keys.has('KeyF')||(thumb()&&!!grip&&autoPulse.checked)},dt)
   input.dash=input.launch=false
   advanceImpacts(dt)
@@ -1098,7 +1135,7 @@ function step(dt){
       if(message&&!r.done){radio(message);storeSpace()}
       const reportAtlas=atlasCall(trip,r)
       if(reportAtlas){radio(reportAtlas);storeSpace()}
-      if(Math.abs(p.x)>19&&Math.abs(p.y)<4){
+      if(crossedGate(beforeX,beforeY,p)){
         trip.horizons.refuge=false
         trip=crossing(trip,Math.sign(p.x),p)
         if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
@@ -1313,7 +1350,7 @@ function forecast(m,p){
     flyby(q,world.route?.sector,t,9/120)
     if(comets)cometField(comets,q,t,9/120)
     const hit=o=>Math.hypot(o.x-q.x,(comets?cometY(o,t):o.y)-q.y)<o.r+1.08*p.size
-    if(Math.hypot(q.x,q.y)>25||world.rocks.some(hit)||world.route?.contacts.some(hit))break
+    if(Math.hypot(q.x,q.y)>world.boundary||world.rocks.some(hit)||world.route?.contacts.some(hit))break
     ctx.globalAlpha=1-i/(horizon+20)
     ctx.beginPath();ctx.arc(X(q.x),Y(q.y),1.65,0,tau);ctx.fill()
   }
@@ -1480,7 +1517,7 @@ function drawAtlas(r){
     }
   }
   const hx=X(-12.15+1.12*Math.sin(t*.086)),hy=Y(.43-1.6*Math.sin(t*.086))
-  if(hx>-scale*4&&hx<w+scale*4&&hy>-scale*4){
+  if(viewMode||hx>-scale*4&&hx<w+scale*4&&hy>-scale*4){
     spinHabitat(atlasHalo,Math.floor(t*24)*.008)
     model(atlasHalo,hx,hy,-.83,scale*1.21,w,h,.62)
     if(!photo){
@@ -1886,12 +1923,12 @@ function render(dt){
   if(p.panel)drawDecor('panneau',fragments[0],X(p.panel.x),Y(p.panel.y),p.panel.life*4,scale*.27,w,h)
   if(p.hp)drawSystems(p)
   if(!photo&&world.inertial&&mode==='run')forecast(world.moon,p)
-  if(!photo)ring(X(0),Y(0),26*scale,0,tau,'#b3edff66',2)
+  if(!photo)ring(X(0),Y(0),(world.boundary+1)*scale,0,tau,'#b3edff66',2)
   for(const [i,o] of [...world.rocks,...debris].entries()){
     if(o===world.moon)continue
     const x=X(o.x),y=Y(o.y),r=o.r*scale
-    if(o.mesh&&r<1/quality)continue
-    if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue
+    if(o.mesh&&(calls||r<1/quality))continue
+    if(!calls&&(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r))continue
     if(!o.mesh&&r>8&&quality>.7){
       const reach=world.front?7:3.7
       const shade=ctx.createLinearGradient(x,y,x-reach*r,y+reach*r)

@@ -231,7 +231,12 @@ export function theatre(canvas,small,quality){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.right=w/k/2;camera.left=-camera.right;camera.top=h/k/2;camera.bottom=-camera.top
   camera.updateProjectionMatrix()
-  camera.projectionMatrix.elements[9]=.42*2*k/h
+  // Shear world altitude, not the distance from the camera. The z=0
+  // plane must coincide with the HUD even when the viewport changes.
+  const projection=camera.projectionMatrix.elements
+  projection[9]=.42*2*k/h
+  projection[13]+=camera.position.z*projection[9]
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   if(v.cinema){
    lens.aspect=w/h
    lens.fov=360/PI*Math.atan(h/(2*v.focal))

@@ -1,4 +1,15 @@
-# Sillage 22.0 · Contrats Atlas
+# Sillage 22.1 · Profondeur de champ
+
+En [vol libre](index.html#escale), décolle puis touche **Vue 3D**. La caméra suit la coque et indique la distance au prochain objectif. Touche **Vue libre** pour tourner autour du vaisseau et pince ou utilise la molette pour prendre du recul.
+
+- Les secteurs font 12 km de diamètre à raison de 60 m par unité. Pour dépasser les routes commerciales, contourne les deux portes par le haut ou le bas en vue tactique. Trois ceintures de roches occupent la périphérie. Le déplacement et les collisions de navigation restent sur un plan. Les formations en altitude servent de repères visuels.
+- En perspective, Vigie mesure 80 m, le cargo 400 m et Atlas 1,2 km. Le [comparateur](flotte.html) utilise la même échelle dans les deux cadres. La vue tactique garde des silhouettes agrandies.
+- Au [champ de tir](index.html#demo), lance une nuée et ouvre le ralenti **Missile**. Le corps mesure 6 m hors propulseur largable. Les torpilles du combat tactique mesurent 20 m selon son échelle de rendu. Les volumes de touche restent adaptés au jeu.
+- Dans les [batailles tactiques](tactique.html), les modèles 3D sont de nouveau centrés sur leurs marqueurs, y compris après un changement de format.
+
+[Chantier Atlas](profondeur.webp) · [Nébuleuse sur mobile](profondeur-mobile.webp) · [Caméra missile](poursuite.webp)
+
+## Sillage 22.0 · Contrats Atlas
 
 En [vol libre](index.html#escale), décolle ou reprends ton vol. Touche le nom du secteur en haut de l’écran pour ouvrir la carte stellaire. Le chantier propose une intervention par secteur. Un seul contrat peut être actif à la fois.
 

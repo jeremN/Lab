@@ -1,3 +1,4 @@
+import {radius as freeRadius} from './distances.js'
 import {countermeasures} from './echoes.js'
 import {puncture,depressurize,unbalance} from './pressure.js'
 import {nefs} from './nefs.js'
@@ -56,7 +57,7 @@ function advanceRocks(state,dt){
   a.flash=Math.max(0,a.flash-dt)
   if(!a.vx&&!a.vy)continue
   a.x+=a.vx*dt;a.y+=a.vy*dt
-  const limit=26-a.r,l=Math.hypot(a.x,a.y)
+  const limit=state.boundary+1-a.r,l=Math.hypot(a.x,a.y)
   if(l>limit){
    a.x*=limit/l;a.y*=limit/l
    const outward=Math.max(0,(a.vx*a.x+a.vy*a.y)/limit)
@@ -156,7 +157,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       p.vx=-(p.y-moon.y)*rate;p.vy=(p.x-moon.x)*rate
     }
   }
-  const state={weapon:armament(kind),player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  const state={boundary:trip?.space?freeRadius:25,weapon:armament(kind),player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
   if(!trip){state.pdc=battery();state.nextWave=6}
   if(!trip&&Object.hasOwn(fleet,targetKind)){
     const range=rangeSession(state,targetKind,fleet[targetKind])
@@ -209,7 +210,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     for(const o of [...obstacles,other,{x:0,y:0,r:-26}]){
       if((trip&&o===bot)||(state.front&&o===other&&!other.hp))continue
       const l=dist(p,o)||.001,dx=(p.x-o.x)/l,dy=(p.y-o.y)/l
-      const overlap=o.r<0?25-l:(o.r||1.1*other.size)+1.08*p.size-l
+      const overlap=o.r<0?state.boundary-l:(o.r||1.1*other.size)+1.08*p.size-l
       if(o.r<0?overlap>=0:overlap<=0)continue
       p.x+=dx*overlap;p.y+=dy*overlap
       const speed=(p.vx-(o.vx||0))*dx+(p.vy-(o.vy||0))*dy

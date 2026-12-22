@@ -1,6 +1,8 @@
-import {casing} from './ordnance.js'
+import {metres} from './distances.js'
+import {casing,roundScale} from './ordnance.js'
 // Reuse geometry across the timeline, including when seeking backwards.
 export function rushes(T,scene,flare){
+ const radius=roundScale({swarm:true},metres)
  const pool={},body=new T.CylinderGeometry(.048,.051,.46,10),dart=casing(T,false)
  const streak=new T.CylinderGeometry(.018,.04,1,7)
  const alloy=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.43,side:T.DoubleSide})
@@ -40,28 +42,30 @@ export function rushes(T,scene,flare){
     function piece(geo,mat,offset,len){
      const o=item(false)
      o.geometry=geo;o.material=mat;o.position.set(x+c*offset,0,z+s*offset)
-     o.rotation.set(0,-m.a,-Math.PI/2,'YXZ');o.scale.set(1,len,1)
+     o.rotation.set(0,-m.a,-Math.PI/2,'YXZ')
+     const width=m.type==='swarm'?radius/.36:1
+     o.scale.set(width,len,width)
     }
     const hot=m.type==='swarm'?m.boost:m.type==='gun'
     if(m.type==='swarm'){
      const missile=item(false)
      missile.geometry=dart;missile.material=alloy
-     missile.position.set(x,0,z);missile.scale.setScalar(.36)
+     missile.position.set(x,0,z);missile.scale.setScalar(radius)
      missile.rotation.set(frame.time*2,-m.a,0,'YXZ')
-     if(m.boost)piece(body,booster,-.44,.42)
+     if(m.boost)piece(body,booster,-1.23*radius,radius)
     }
-    const l=m.length??(m.type==='rail'?3.4:m.type==='swarm'?.78:.4)
-    const end=m.type==='swarm'?(m.boost?.54:.36):0
+    const l=m.length??(m.type==='rail'?3.4:m.type==='swarm'?radius*3:.4)
+    const end=m.type==='swarm'?radius*(m.boost?1.46:1):0
     if(m.type==='swarm')piece(exhaust,hot?amber:blue,-end-l/2,l)
     else piece(streak,hot?fire:ice,-end-l/2,l)
     if(m.path)for(let i=0;i<m.path.length;i++){
      const a=m.path[i],t=(i+1)/m.path.length
      const o=item(true)
-     o.position.set(a.x-p.x,0,a.y-p.y);o.scale.setScalar(.42-.15*t)
+     o.position.set(a.x-p.x,0,a.y-p.y);o.scale.setScalar(.086-.052*t)
      o.material.color.setHex(0x779dcc);o.material.opacity=t*.36
     }
     const lamp=item(true)
-    lamp.position.set(x-c*end,0,z-s*end);lamp.scale.setScalar(.52)
+    lamp.position.set(x-c*end,0,z-s*end);lamp.scale.setScalar(m.type==='swarm'?.09:.52)
     lamp.material.color.copy((hot?fire:ice).color);lamp.material.opacity=1
    }
    for(const f of flashes){

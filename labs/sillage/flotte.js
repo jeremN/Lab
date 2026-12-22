@@ -62,7 +62,9 @@ function draw(){
  roots.forEach((root,i)=>{
   const x=vertical?0:i*width,y=vertical?(1-i)*height:0
   renderer.setViewport(x,y,width,height);renderer.setScissor(x,y,width,height)
-  const distance=root.userData.length*(dual?2.16:1.88)/Math.min(1,camera.aspect)/zoom
+  // Equal metres per pixel in both viewports, independent of authoring units.
+  const length=ships[i?other:selected][4]
+  const distance=root.userData.length*(dual?2.16*Math.max(ships[selected][4],ships[other][4])/length:1.88)/Math.min(1,camera.aspect)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   camera.lookAt(0,0,0)
   scene.add(root);renderer.render(scene,camera);scene.remove(root)
