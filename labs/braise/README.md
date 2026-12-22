@@ -1,4 +1,20 @@
-# Braise 3.2 · Les hauts de la vallée
+# Braise 3.3 · Les manœuvres
+
+[Essayer les figurines](index.html#revue) · [Vue sur téléphone](revue-mobile.webp) · [Vue sur bureau](revue.webp)
+
+Dans les manœuvres, les trois nouvelles unités sont déjà déployées. Touche une figurine puis un point du terrain pour la déplacer. Tu peux zoomer et faire pivoter le plateau avec deux doigts. La partie d’exercice ne s’enregistre pas. **Retour** recharge la bataille en cours.
+
+| Unité | Production | Coût | Emploi |
+| --- | --- | --- | --- |
+| Bison | Usine | 98 | Deux tirs successifs de 17 dégâts sur une cible terrestre. |
+| Échasse | Usine | 82 | Marche à pleine vitesse dans les bois. Les deux jambes suivent le déplacement et la cabine vise la cible. |
+| Argonaute | Aérodrome | 145 | Survole les cours d’eau. Les bombes de zone peuvent enflammer les forêts. Sensible à la DCA. |
+
+En partie normale, utilise **Former**. Les unités produites et les commandes en attente sont sauvegardées. Les exportations Blender de poche et détaillées utilisent le même assemblage. Les lunettes des fantassins, les marquages et l’atelier ouvert de l’usine sont visibles au zoom.
+
+Pour régénérer les deux bibliothèques depuis la racine du dépôt, exécuter `KIT=pocket blender -b -t 4 -P tools/atelier.py -- atelier` puis `KIT=1 blender -b -t 4 -P tools/atelier.py -- atelier`.
+
+## Braise 3.2 · Les hauts de la vallée
 
 Le relief change la portée des armes terrestres. Sur un plateau de plus de 0,9 case de haut, sélectionne un blindé pour voir son bonus de 1,5 case. Les falaises rocheuses bloquent les troupes, les routes en pente restent praticables.
 

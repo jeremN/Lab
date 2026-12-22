@@ -9,7 +9,7 @@ export async function makeView(canvas,budget){
   const high=budget.detail===3||budget.detail>0&&cam.span<15||budget.detail===2&&cam.span<25
   if(high&&!loading){
    loading=true
-   loadKit(T).then(models=>full=models).catch(()=>console.warn('Maillage allégé conservé'))
+   loadKit(T,'kit.bin').then(models=>full=models).catch(()=>console.warn('Maillage allégé conservé'))
   }
   kit=high&&full?full:pocket
  }
@@ -382,9 +382,24 @@ export async function makeView(canvas,budget){
      piece(rock,x+(t==='power'?-.45:-1.9*k*(t==='hq'?.61:.47))+v*.93,y+(t==='power'?0:.72),k*(t==='power'?2:t==='hq'?3.26:2.6)+v*1.52,r,r,r,0xccc8b9,v)
     }
    }
-   if(t==='tank'||t==='how'){
-    miniature('tank',C,x,y,z,.26,a)
-    miniature(t==='tank'?'turret':'gunner',C,x-kick*Math.cos(yaw),y-kick*Math.sin(yaw),z+(t==='how'?.44:0),t==='how'?.36:.26,yaw)
+   if(t==='walker'){
+    const stride=u.path.length?Math.sin(s.time*9):0
+    for(const side of [-1,1]){
+     const ahead=side*stride*.18
+     miniature('leg',C,x+ahead*Math.cos(a)-side*.25*Math.sin(a),y+ahead*Math.sin(a)+side*.25*Math.cos(a),z+Math.max(0,side*stride)*.16,.27,a)
+    }
+    miniature('walker',C,x,y,z+Math.abs(stride)*.06,.27,yaw)
+   }else if(t==='zeppelin'){
+    const lift=2.42+.14*Math.sin(s.time*1.6+u.id)
+    miniature('envelope',C,x,y,lift,.41,a)
+    for(const side of [-1,1]){
+     const px=x-.95*Math.cos(a)-side*.62*Math.sin(a),py=y-.95*Math.sin(a)+side*.62*Math.cos(a)
+     piece(box,px,py,lift-.29,.06,.93,.075,ivory,a,satin,s.time*15)
+    }
+   }else if(t==='factory')miniature('hangar',C,x,y,z,k*.5,0)
+   else if(t==='tank'||t==='how'||t==='twin'){
+    miniature('tank',C,x,y,z,t==='twin'?.295:.26,a)
+    miniature(t==='twin'?'twin':t==='tank'?'turret':'gunner',C,x-kick*Math.cos(yaw),y-kick*Math.sin(yaw),z+(t==='how'?.44:0),t==='how'?.36:t==='twin'?.295:.26,yaw)
    }else if(['bus','truck','rig'].includes(t))miniature(t,C,x,y,z,.27,a)
    else if(t==='squad')for(let j=0;j<3;j++)miniature('trooper',C,x+.36*Math.cos(j*2.1),y+.36*Math.sin(j*2.1),z+.04*Math.sin(j+s.time*9),.19,yaw)
    else if(t==='air')miniature('air',C,x,y,1.74+.13*Math.cos(s.time*3),.33,a)
@@ -404,7 +419,7 @@ export async function makeView(canvas,budget){
     piece(drum,x,y,.72*k,2.04,2.04,.14*k,ivory)
     if(t==='radar'){
      piece(drum,x,y,1.36*k,.23,.23,1.37*k,steel)
-     piece(ball,x,y,2*k,1.94,.37,1.41,ivory,s.time, .55)
+     piece(ball,x,y,2*k,1.94,.37,1.41,ivory,s.time,satin,.55)
     }else if(t==='lab'){
      piece(ball,x,y,.86*k,1.91,1.91,2.12*k,0x93d8de)
      piece(drum,x,y,1.39*k,1.75,1.75,.11,gold)
@@ -416,6 +431,7 @@ export async function makeView(canvas,budget){
    }else miniature(t==='mine'?'mine':'hq',C,x,y,z,k*(t==='hq'?.61:t==='mine'?.38:.47),0)
   }
   for(const p of s.shots){
+   if(p.left>p.total)continue
    const f=p.left/p.total
    piece(ball,p.special?p.x:p.x*f+p.tx*(1-f),p.special?p.y:p.y*f+p.ty*(1-f),p.special?8*f:.43+f*(1-f)*(p.r?12:2),.27,.27,.27,gold,0,flat)
   }

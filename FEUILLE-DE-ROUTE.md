@@ -6,7 +6,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 
 - [x] 3.2 · Plateaux et rampes, falaises, barrages destructibles, trains de ravitaillement, incendies et cratères. Les voies ferrées, les routes, les grues et les mines de la 3.1 servent de base.
 - [x] 3.2 · Quais de Port Mercure, chevalements, rues des hameaux et vérifications en portrait simulé.
-- [ ] 3.3 · Modèles Blender distincts de chars doubles, marcheurs, dirigeables et fantassins. Intérieurs partiels, patine de peinture, décalcomanies et plastique satiné.
+- [x] 3.3 · Modèles Blender distincts de chars doubles, marcheurs, dirigeables et fantassins. Intérieurs partiels, patine de peinture, décalcomanies et plastique satiné.
 - [ ] 3.4 · Épaves, chenilles, douilles, recul, tourelles indépendantes, effondrements, génie et débarquements.
 - [ ] 3.5 · Mobilité, drones et frappe orbitale de la Ligue contre blindage, marcheurs, dirigeables et canon ferroviaire du Directoire.
 - [ ] 4.0 · Territoires et douze missions avec événements, objectifs secondaires et conséquences. IA de contournement, défense, reconstruction et repli. Escarmouches configurables.

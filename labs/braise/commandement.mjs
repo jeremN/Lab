@@ -1,10 +1,24 @@
-import {altitude,dam,douse} from './relief.mjs'
+import {flying,altitude,dam,douse} from './relief.mjs'
 import {W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
 import {makeView} from './maquette.mjs'
 const $=id=>document.getElementById(id),world=$('world'),menu=$('menu'),tray=$('tray'),map=$('map')
 const budget=canvasBudget(30),key='braise-vallee-3',hud=$('marks'),c=hud.getContext('2d'),m=map.getContext('2d')
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let s=LabSession.read(key,v=>v.tiles?.length===W*H&&maps[v.id]&&Array.isArray(v.units)&&v.units.every(u=>defs[u.type]&&u.queue&&u.path))||start()
+const revue=location.hash==='#revue'
+if(revue){
+ s=start()
+ s.fog=false;s.next=1e9
+ s.units=s.units.filter(u=>u.type==='hq'||u.type==='factory'||u.team===1)
+ for(const [type,x,y] of [['twin',10.6,21],['walker',13.5,21],['zeppelin',13.7,23],['squad',10,19]]){
+  const u=spawn(s,type,0,x,y)
+  u.a=-.55
+ }
+ for(let x=12;x<=15;x++)for(let y=18;y<=21;y++){
+  if(s.tiles[cell(x,y)]==='wood')s.tiles[cell(x,y)]='grass'
+ }
+ s.money[0]=900
+}
 let view
 try{view=await makeView(world,budget)}catch(error){
  $('hint').innerHTML='Rendu 3D indisponible. <a href="classique.html">Jouer en classique</a>'
@@ -27,6 +41,10 @@ function reset(){
 let portrait=null
 function frameBase(){
  portrait=world.clientHeight>world.clientWidth
+ if(revue){
+  Object.assign(cam,{x:12,y:22,angle:0,tilt:.68,span:portrait?8.6:8})
+  view.update();return
+ }
  const aspect=world.clientWidth/world.clientHeight
  cam.angle=portrait?(s.team?1:-1)*Math.PI/2:s.team?Math.PI:0
  cam.span=portrait?Math.min(18,aspect*34):Math.min(26,48/aspect)
@@ -38,7 +56,7 @@ function resize(){
  view.resize()
  hud.width=hud.clientWidth;hud.height=hud.clientHeight
 }
-function save(){if(!editing)LabSession.write(key,JSON.stringify(s))}
+function save(){if(!editing&&!revue)LabSession.write(key,JSON.stringify(s))}
 addEventListener('resize',resize)
 addEventListener('pagehide',save)
 document.onvisibilitychange=()=>{if(document.hidden){save();paused=true}}
@@ -155,12 +173,12 @@ function tap(x,y){
  let closest,range=24
  for(const u of s.units){
   if(u.cargoOf||u.team!==s.team&&!visible(s,u))continue
-  const screen=project(u.x,u.y,u.type==='air'?1.7:mobile(u)?.28:.65)
+  const screen=project(u.x,u.y,u.type==='zeppelin'?2.42:flying(u)?1.7:u.type==='walker'?.91:mobile(u)?.28:.65)
   const d=Math.hypot(x-screen.x,y-world.getBoundingClientRect().top-screen.y)
   if(d<range){range=d;closest=u}
  }
  if(closest?.team===s.team){
-  ids=[closest.id];return tell(defs[closest.type][0]+' · '+Math.ceil(closest.hp)+' PV'+(altitude(s,closest.x,closest.y)>.9&&closest.type!=='air'&&defs[closest.type][4]?' · hauteur +1,5 portée':'')+(closest.queue.length?' · file '+closest.queue.length:''))
+  ids=[closest.id];return tell(defs[closest.type][0]+' · '+Math.ceil(closest.hp)+' PV'+(altitude(s,closest.x,closest.y)>.9&&!flying(closest)&&defs[closest.type][4]?' · hauteur +1,5 portée':'')+(closest.queue.length?' · file '+closest.queue.length:''))
  }
  const troops=selected().filter(mobile)
  if(!troops.length)return tell('Choisis une unité ou touche Troupes')
@@ -302,7 +320,7 @@ function overlay(){
   c.fillStyle='rgba(16,39,54,.34)';c.fillRect(0,0,w,h)
   c.globalCompositeOperation='destination-out'
   for(const u of own())if(ready(u)){
-   const {x,y}=project(u.x,u.y),r=Math.min(w,h)/cam.span*(u.type==='radar'&&energy(s,u.team)>=0?17:u.type==='air'?12:9)
+   const {x,y}=project(u.x,u.y),r=Math.min(w,h)/cam.span*(u.type==='radar'&&energy(s,u.team)>=0?17:flying(u)?12:9)
    c.save();c.translate(x,y);c.scale(1,Math.sin(cam.tilt))
    const g=c.createRadialGradient(0,0,r*.65,0,0,r);g.addColorStop(0,'black');g.addColorStop(1,'transparent')
    c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore()
@@ -362,7 +380,7 @@ function frame(now){
    if(changed)view.rebuild(s)
    effects=effects.filter(e=>(e.age+=dt*1.6)<1)
    if(now-stamp>4500){save();stamp=now}
-   if(s.end){save();guide()}
+   if(s.end){save();if(!revue)guide()}
   }
   view.draw(s,ids,effects);overlay()
   $('stock').classList.toggle('low',energy(s,s.team)<0)
@@ -374,4 +392,11 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-reset();resize();requestAnimationFrame(frame)
+reset();resize()
+if(revue){
+ $('pause').textContent='Retour'
+ $('pause').onclick=()=>{history.replaceState(null,'','index.html');location.reload()}
+ $('pause').setAttribute('aria-label','Revenir à la partie')
+ tell('Manœuvres libres · sans sauvegarde')
+}
+requestAnimationFrame(frame)

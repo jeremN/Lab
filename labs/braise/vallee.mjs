@@ -1,4 +1,4 @@
-import {altitude,blast,burn,convoy,dam} from './relief.mjs'
+import {flying,altitude,blast,burn,convoy,dam} from './relief.mjs'
 // One square is 20 old tactical units. North is positive Y.
 export const W=64,H=44, cell=(x,y)=>Math.floor(x)+W*Math.floor(y)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -86,6 +86,9 @@ export const defs={
  tank:['Blindé',48,135,2.1,5,18,1.3,0,'factory'],air:['Aéronef',85,84,3.8,6,12,.8,0,'port'],
  squad:['Escouade',24,68,1.85,4,6,.65,0,'camp'],how:['Artillerie',85,90,1.45,10,42,3.4,0,'factory'],
  bus:['Transport',40,145,3.1,0,0,0,0,'factory'],truck:['Collecteur',35,95,2.35,0,0,0,0,'mine'],
+ twin:['Bison',98,206,1.52,6,17,1.85,0,'factory'],
+ walker:['Échasse',82,124,2.4,4.6,15,.88,0,'factory'],
+ zeppelin:['Argonaute',145,175,1.33,6.8,38,3.8,0,'port'],
  rig:['Convoi QG',160,250,1.45,0,0,0,0,'factory']
 }
 export const mobile=u=>!!defs[u.type][3],ready=u=>!u.build&&u.hp>0&&!u.cargoOf
@@ -105,7 +108,7 @@ export function start(id=0,team=0,seed=12,edits=[],campaign=false){
 }
 const solid=t=>['hill','water','block'].includes(t)
 export function route(s,u,p){
- if(u.type==='air')return [p]
+ if(flying(u))return [p]
  const from=cell(u.x,u.y),end=cell(p.x,p.y)
  const blocked=new Set(s.units.filter(v=>v.type==='wall'&&v.hp>0).map(v=>cell(v.x,v.y)))
  const prev=new Int32Array(W*H).fill(-1),q=[from]
@@ -168,7 +171,7 @@ export function strike(s,f,x,y){
  for(let j=0;j<(f?6:1);j++)s.shots.push({x:x+(f?Math.cos(j)*2:0),y:y+(f?Math.sin(j)*2:0),tx:x,ty:y,left:1+j*.14,total:2,damage:f?55:240,r:f?2.45:3.5,team:f,special:true})
 }
 export function visible(s,p){
- return !s.fog||s.units.some(u=>u.team===s.team&&ready(u)&&dist(u,p)<(u.type==='radar'&&energy(s,u.team)>=0?17:u.type==='air'?12:9))
+ return !s.fog||s.units.some(u=>u.team===s.team&&ready(u)&&dist(u,p)<(u.type==='radar'&&energy(s,u.team)>=0?17:flying(u)?12:9))
 }
 function plan(s){
  const f=1-s.team,own=s.units.filter(u=>u.team===f&&ready(u))
@@ -244,7 +247,7 @@ export function step(s,dt,hit=()=>{}){
   const p=u.path[0]
   if(p){
    const speed=d[3]*(f?1:1.13),delta=dist(p,u),t=s.tiles[cell(u.x,u.y)]
-   const k=Math.min(1,dt*speed*(u.type==='air'?1:t==='wood'?.65:t==='road'?1.2:1)/(delta||.001))
+   const k=Math.min(1,dt*speed*(flying(u)?1:t==='wood'&&u.type!=='walker'?.65:t==='road'?1.2:1)/(delta||.001))
    const a=Math.atan2(p.y-u.y,p.x-u.x)
    u.a+=Math.atan2(Math.sin(a-u.a),Math.cos(a-u.a))*Math.min(1,dt*7)
    u.x+=(p.x-u.x)*k;u.y+=(p.y-u.y)*k
@@ -252,9 +255,9 @@ export function step(s,dt,hit=()=>{}){
   }
   if(!d[4]||(!on&&d[7]<0))continue
   u.cool-=dt
-  const reach=d[4]+(u.type!=="air"&&altitude(s,u.x,u.y)>.9?1.5:0)
+  const reach=d[4]+(!flying(u)&&altitude(s,u.x,u.y)>.9?1.5:0)
   let enemy,range=reach
-  for(const v of s.units)if(v.team!==f&&ready(v)&&(u.type!=='aa'||v.type==='air')&&(v.type!=='air'||!['how','squad'].includes(u.type))){
+  for(const v of s.units)if(v.team!==f&&ready(v)&&(u.type!=='aa'||flying(v))&&(!flying(v)||!['how','squad','zeppelin','twin'].includes(u.type))){
    const r=dist(v,u)
    if(r<=reach&&(r<range||v.id===u.mark)){enemy=v;range=r;if(v.id===u.mark)break}
   }
@@ -264,14 +267,19 @@ export function step(s,dt,hit=()=>{}){
   if(u.cool>0)continue
   u.cool=d[6]
   const total=Math.max(.15,range/(u.type==='how'?8:17))
-  s.shots.push({x:u.x,y:u.y,tx:enemy.x,ty:enemy.y,left:total,total,team:f,damage:d[5],r:u.type==='how'?2:0,id:enemy.id})
+  const radius=u.type==='how'?2:u.type==='zeppelin'?1.65:0
+  for(const side of u.type==='twin'?[-1,1]:[0]){
+   const x=u.x-side*.21*Math.sin(u.yaw),y=u.y+side*.21*Math.cos(u.yaw)
+   const delay=side===1?.13:0
+   s.shots.push({x,y,tx:enemy.x,ty:enemy.y,left:total+delay,total,team:f,damage:d[5],r:radius,id:enemy.id})
+  }
  }
  s.shots=s.shots.filter(p=>{
   p.left-=dt
   if(p.left>0)return true
   const center=p.special?p:{x:p.tx,y:p.ty}
-  for(const u of s.units)if(!u.cargoOf&&u.team!==p.team&&(p.r?dist(center,u)<p.r:p.id===u.id)){
-   u.hp-=p.damage*(s.tiles[cell(u.x,u.y)]==='wood'&&u.type!=='air'?.72:1)
+  for(const u of s.units)if(!u.cargoOf&&u.team!==p.team&&(!p.r||!flying(u))&&(p.r?dist(center,u)<p.r:p.id===u.id)){
+   u.hp-=p.damage*(s.tiles[cell(u.x,u.y)]==='wood'&&!flying(u)?.72:1)
   }
   if(p.r){
    const i=cell(center.x,center.y)
@@ -289,7 +297,7 @@ export function step(s,dt,hit=()=>{}){
      const isolated=[...s.towns,...s.wells,...s.units.filter(u=>u.type==='hq')].some(p=>!route(s,tank,p).length&&cell(p.x,p.y)!==cell(tank.x,tank.y))
      if(isolated){for(const j of span)s.tiles[j]='bridge'}
      else{
-     for(const v of s.units)if(v.type!=='air'&&s.tiles[cell(v.x,v.y)]==='water')v.hp=0
+     for(const v of s.units)if(!flying(v)&&s.tiles[cell(v.x,v.y)]==='water')v.hp=0
      p.terrainChanged=true;repath(s)
      }
     }

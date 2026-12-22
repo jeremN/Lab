@@ -120,6 +120,13 @@ def village(name):
             drum(-1,0,4,.09,1.71,steel)
     if name=='trooper':
         for s in (-1,1):
+            drum(.96,s*.36,2.78,.24,.14,gold,1,(0,pi/2,0))
+            drum(1.05,s*.36,2.78,.16,.09,blue,1,(0,pi/2,0))
+        box(.66,0,1.41,.23,1.5,.24,iron)
+        box(.8,0,1.41,.09,.43,.3,gold)
+        box(-.93,.36,2.8,.07,.07,1.07,iron)
+        ball(-.93,.36,3.37,.19,.19,.19,amber)
+        for s in (-1,1):
             box(0,s*.4,.65,.66,.54,1.27,iron)
             ball(.13,s*.82,1.75,1,.61,.65,paint)
             box(.18,s*.4,.26,.99,.65,.52,black,.12)
@@ -136,9 +143,105 @@ def village(name):
         box(-.63,0,1.74,.62,1.28,1.42,gold)
         drum(1.09,-.73,1.73,.19,2.23,iron,1,(0,pi/2,0))
 
+def envelope():
+    # Longitudinal gores, separate brass hoops, fabric seams and a painted nose.
+    stations=[(-4.4,.09),(-3.8,.47),(-2.6,.96),(-1.3,1.31),(.8,1.47),(2.3,1.33),(3.25,.95),(3.78,.44),(3.86,.04)]
+    count=12 if kit.lightweight else 24
+    for i,((x,r),(u,v)) in enumerate(zip(stations,stations[1:])):
+        for j in range(12):
+            points=[]
+            for a in range(count//12+1):
+                theta=tau*(j/12+a/count)
+                for q,k in [(x,r),(u,v)]:
+                    points.append((q,k*cos(theta),k*sin(theta)))
+            mesh=b.data.meshes.new('Fuseau')
+            mesh.from_pydata(points,[],[(k,k+2,k+3,k+1) for k in range(0,len(points)-2,2)])
+            mesh.materials.append(gold if i==7 else paint if i in (0,1,6) or j in (0,5,6,11) else white)
+            parts.append((mesh,Matrix.Identity(4)))
+        if i:drum(x,0,0,r+.035,.075,gold if i%2 else iron,1,(0,pi/2,0))
+    for sign in (-1,1):
+        for angle in [0,pi/2]:
+            box(-3.43,sign*.91*cos(angle),sign*.91*sin(angle),1.49,1.69,.13,paint,.06,(angle,0,0))
+            box(-3.82,sign*1.12*cos(angle),sign*1.12*sin(angle),.19,1.1,.15,white,.03,(angle,0,0))
+        drum(-1.27,sign*1.52,-.72,.38,1.96,paint,.76,(0,pi/2,0))
+        drum(-2.29,sign*1.52,-.72,.37,.19,gold,1,(0,pi/2,0))
+        for x in (-1.6,1.25):
+            box(x,sign*.52,-1.34,.1,.13,1.11,iron)
+    box(.08,0,-1.71,3.8,1.24,.84,iron,.26)
+    box(.09,0,-1.54,3.87,1.28,.19,gold)
+    for j in range(7):box(-1.48+j*.5,0,-1.82,.31,1.27,.23,amber)
+    ball(1.84,0,-1.65,.96,1.16,.83,glass)
+    drum(.8,0,1.48,.53,.12,paint)
+    for a in (0,pi/2):box(.8,0,1.56,.74,.16,.04,white,.01,(0,0,a))
+
+def twin():
+    drum(0,0,1.85,1.64,.38,iron)
+    box(-.18,0,2.52,3.68,3.15,1.4,paint,.52)
+    box(-.18,0,2.31,3.72,3.18,.19,white)
+    for s in (-1,1):
+        y=s*.72
+        for x,r,l,m in [(1.51,.49,1.22,iron),(2.06,.44,.28,gold),(3.32,.236,2.53,steel),(4.5,.4,.76,paint),(4.92,.41,.13,gold),(5.01,.31,.08,black)]:
+            drum(x,y,2.62,r,l,m,1,(0,pi/2,0))
+        for j in range(4):drum(2.42+j*.23,y,2.62,.31,.09,iron,1,(0,pi/2,0))
+        box(-.1,s*1.61,2.77,1.64,.23,.47,iron,.08)
+        for j in range(5):box(-.74+j*.31,s*1.75,2.8,.14,.12,.37,gold)
+        box(.93,y,3.21,.26,1,.04,white)
+    drum(-.63,0,3.27,.82,.22,gold)
+    drum(-.63,0,3.41,.7,.15,iron)
+    ball(-.63,0,3.52,1.26,1.26,.54,glass)
+    for j in range(8):ball(-.63+.73*cos(j*pi/4),.73*sin(j*pi/4),3.41,.14,.14,.14,white)
+
+def walker(name):
+    if name=='leg':
+        box(.1,0,.24,1.64,1,.47,iron,.18)
+        for s in (-1,1):box(.74,.24*s,.19,.64,.41,.38,gold,.09)
+        box(-.31,0,1.12,.62,.72,1.88,paint,.16,(0,-.43,0))
+        box(.24,0,1.03,.22,.52,1.29,steel,.06,(0,-.43,0))
+        box(-.35,0,2.36,.74,.71,1.74,iron,.16,(0,.57,0))
+        for y,r,m in [(0,.58,paint),(.47,.37,gold),(-.47,.37,gold)]:
+            drum(-.63,y,1.79,r,.94 if not y else .19,m,1,(pi/2,0,0))
+        return
+    drum(0,0,3,.99,.47,iron)
+    ball(0,0,4.06,3.58,3.19,2.99,paint)
+    drum(0,0,4.15,1.73,.27,white)
+    box(1.36,0,4.3,.96,2.15,1.08,iron,.34)
+    for s in (-1,1):
+        box(1.86,s*.48,4.38,.14,.78,.28,amber)
+        drum(-1.41,s*.7,4.47,.38,2.3,iron)
+        for z in [4.1,5.34,5.7]:drum(-1.41,s*.7,z,.45,.16,gold)
+        ball(0,s*1.68,4,1.7,1.15,1.68,paint)
+        for x,r,m in [(.94,.38,iron),(1.6,.28,steel),(2.19,.34,gold),(2.24,.2,black)]:
+            drum(x,s*1.69,3.97,r,1.54 if x<2 else .42,m,1,(0,pi/2,0))
+    drum(0,0,5.5,.64,.18,gold)
+    ball(0,0,5.56,1,1,.72,glass)
+
 def model(name):
     parts.clear()
     if name in ['house','bus','rig','truck','trooper']:village(name)
+    elif name=='hangar':
+        box(0,0,.12,6,5,.24,iron)
+        box(0,2.32,1.34,6,.25,2.68,paint)
+        for side in (-1,1):
+            box(side*2.85,0,1.27,.28,4.92,2.54,paint)
+            for y in (-1.84,0,1.84):
+                box(side*2.86,y,1.72,.34,1.28,.68,glass)
+                box(side*2.88,y,1.74,.35,.08,.76,white)
+            box(side*2.72,-2.36,1.41,.53,.44,2.82,gold)
+            for z in (.48,1.23,1.98):box(side*2.72,-2.36,z,.54,.49,.32,iron)
+            box(side*1.53,.95,3.02,3.32,3.23,.22,paint,.08,(0,side*.31,0))
+            for j in range(5):box(side*1.53,j*.68-.42,3.13,3.32,.08,.09,white,.03,(0,side*.31,0))
+        for x in (-1.92,-1.23,1.23,1.92):
+            drum(x,-1.22,.81,.31,1.14,steel)
+            drum(x,-1.22,1.18,.34,.23,gold)
+        box(0,-1.21,.56,1.72,1.92,.68,paint,.16)
+        drum(0,-1.2,1.02,.68,.32,iron)
+        box(0,-1.55,2.68,5.63,.37,.31,gold)
+        box(.37,-1.55,2.23,.18,.18,.86,black)
+        ball(.37,-1.55,1.78,.44,.44,.44,amber)
+        for x in (-2.18,-1.28):stack(x,1.45,4.5)
+    elif name=='envelope':envelope()
+    elif name in ['walker','leg']:walker(name)
+    elif name=='twin':twin()
     elif name=='tank':tank()
     elif name=='turret':turret()
     elif name=='air':vehicle(1)
@@ -154,7 +257,7 @@ paint=kit.paint=teams[0]
 if os.getenv('KIT'):
     kit.lightweight=os.getenv('KIT')=='pocket'
     library={};meshes={};binary=bytearray()
-    for name in ['tank','turret','air','hq','mine','gun','gunner','house','bus','rig','truck','trooper']:
+    for name in ['tank','turret','air','hq','mine','gun','gunner','house','bus','rig','truck','trooper','envelope','leg','walker','twin','hangar']:
         model(name)
         group=library[name]=[]
         for mesh,mat in parts:

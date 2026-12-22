@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Braise 3.2 · La vallée industrielle</title>
+<title>Braise 3.3 · La vallée industrielle</title>
 <link rel="stylesheet" href="quartier.css">
 <header><a href="../../" aria-label="Retour au Lab">←</a><strong>BRAISE</strong><span id="stock"></span><button id="stop" aria-label="Pause tactique">II</button><button id="pause" aria-label="Menu">☰</button></header>
 <main><canvas id="world" aria-label="Champ de bataille"></canvas><canvas id="marks"></canvas>
@@ -9,7 +9,7 @@
 <div id="tray" hidden></div>
 <div id="hint" role="status">Assemblage de la maquette…</div></main>
 <footer><button id="select">Troupes</button><button id="group">Groupe 1</button><button id="build">Bâtir</button><button id="train">Former</button><button id="orders">Ordres</button><button id="power">Charge</button></footer>
-<dialog id="menu"><h2>Braise · 3.2</h2><p id="objective"></p>
+<dialog id="menu"><h2>Braise · 3.3</h2><p id="objective"></p>
 <button id="resume">Reprendre</button> <button id="next" hidden>Mission suivante</button>
 <details open><summary>Nouvelle partie</summary><select id="level"></select><select id="faction"><option>Ligue d’Émeraude · mobilité et rayon</option><option>Directoire Vermillon · blindage et barrage</option></select>
 <button id="skirmish">Escarmouche</button> <button id="campaign">Campagne</button> <button id="edit">Éditeur</button></details>
@@ -19,6 +19,7 @@
 <p>II fige le temps et laisse les ordres actifs. Les collecteurs rapportent 78 crédits à la raffinerie. Les centrales évitent les pannes de production et de défense. Tiens la place d’un village quatre secondes avec une escouade pour gagner deux crédits par seconde.</p>
 <p>Les bois protègent des tirs. Seules les attaques de zone peuvent couper un pont. Le dernier passage reste ouvert. Pour le pouvoir de faction, bâtis un laboratoire et attends une charge complète.</p></details>
 <button id="fog"></button> <button id="view">Changer l’inclinaison</button>
+<p><a href="index.html#revue" onclick="location.hash='revue';location.reload();return false">Manœuvres libres · essayer les figurines</a></p>
 <p><a href="classique.html">Braise 2.0 · Sauvegarde classique</a></p></dialog>
 <script src="../session.js"></script><script src="../shared/canvas-budget.js"></script>
 <script src="../clairiere/three.min.js"></script><script src="pieces.js"></script>

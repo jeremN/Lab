@@ -66,7 +66,7 @@ export function burn(s,dt){
  for(let k=fires.length-1;k>=0;k--){
   const f=fires[k],i=f.i
   f.age+=dt
-  for(const u of s.units)if(u.type!=='air'&&!u.cargoOf&&Math.hypot(u.x-i%W-.5,u.y-(i/W|0)-.5)<1.1)u.hp-=dt*7
+  for(const u of s.units)if(!flying(u)&&!u.cargoOf&&Math.hypot(u.x-i%W-.5,u.y-(i/W|0)-.5)<1.1)u.hp-=dt*7
   if(f.age>=2&&f.age-dt<2){
    for(const j of [i-1,i+1,i-W,i+W])if(Math.abs(i%W-j%W)<=1&&s.tiles[j]==='wood')ignite(s,j)
   }
@@ -82,3 +82,4 @@ export function douse(s,x,y){
  s.money[s.team]-=25
  s.fires=s.fires.filter(f=>!here.includes(f))
 }
+export const flying=u=>u.type==='air'||u.type==='zeppelin'
