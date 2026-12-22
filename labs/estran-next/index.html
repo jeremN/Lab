@@ -4,7 +4,7 @@
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="app-192.png">
 <meta name="theme-color" content="#23483f">
 <link rel="preload" as="script" href="../estran/three.min.js" fetchpriority="high">
-<title>Estran Next 5.6 · Le sable et l’eau</title>
+<title>Estran Next 5.7 · Sous le sable</title>
 <link rel="icon" href="../estran/icone.svg"><link rel="stylesheet" href="../estran/style.css"><link rel="stylesheet" href="../estran/notebook.css">
 <script src="../session.js"></script>
 <script>const nextLab=true</script><style>
@@ -24,7 +24,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <div id="arrival" role="status"><b>Estran</b><i></i><small>Préparation du rivage…</small></div>
 <canvas aria-label="Plage en trois dimensions"></canvas>
 <header>
- <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.6</small></h1><span>Atelier du littoral</span></div>
+ <div class="brand"><a href="../../index.html" title="Retour au Lab" aria-label="Retour au Lab">←</a><h1>Estran <small class="badge">Next 5.7</small></h1><span>Atelier du littoral</span></div>
  <button id="landscapes" aria-label="Paysages" title="Paysages"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 7l8-3 8 3 8-3v17l-8 3-8-3-8 3zM10 4v17m8-14v17"/><path d="M4 17q4-8 10-4t10-3" stroke-dasharray="2 2" fill="none"/></svg><span>Paysages</span></button>
 <div class="bar">
   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl Z)"></button>
@@ -90,6 +90,15 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 .photo #sandKey{display:none}
 @media(min-width:781px),(max-height:490px){#sandKey{bottom:auto;top:82px}}
 </style>
+<style>
+#sliceBar:not([hidden]){position:fixed;display:flex;align-items:center;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fff6dd;padding:4px;border-radius:20px;box-shadow:0 3px 15px #27190829;z-index:4}
+#sliceBar button{width:42px;height:50px;color:#164b4a;font-size:23px;padding:0}
+#sliceBar #slice{position:static;width:168px;height:80px;border-radius:13px;pointer-events:none}
+.photo #sliceBar:not([hidden]){display:none}
+@media(min-width:781px){#sliceBar:not([hidden]){top:120px;left:20px;transform:none}}
+@media(max-height:510px){#sliceBar:not([hidden]){left:10px;transform:none;top:58px}#sliceBar #slice{width:126px;height:60px}}
+</style>
+<div id="sliceBar" hidden><button id="lowerCut" aria-label="Descendre la coupe">−</button><canvas id="slice" width="336" height="160" aria-label="Coupe du sable sous le pinceau"></canvas><button id="raiseCut" aria-label="Monter la coupe">+</button></div>
 <button id="sandKey" hidden aria-label="Retrouver les couleurs naturelles du sable"></button>
 <dialog id="tides">
  <button id="closeTides" aria-label="Fermer">×</button>
@@ -166,6 +175,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
  <label data-for="rake">Dents <select id="rakePitch"><option value="0.25">Fines</option><option value="0.36" selected>Classiques</option><option value="0.56">Larges</option></select></label>
  <label data-for="rake">Relief <input type="range" min="1" max="9" value="5" id="rakeDepth"></label>
  <label data-for="dig add"><input id="volumeBrush" type="checkbox"> Sculpter en volume</label>
+ <label data-for="dig add">Profil en volume <select id="bore"><option value="ball">Boule</option><option value="arch">Voûte à fond plat</option><option value="flat">Coupe droite</option></select></label>
  <label data-for="dig add">Niveau de coupe <input id="cutLevel" type="range" min="-6" max="22" value="6"><output id="cutRead">0,75</output></label>
  <label data-for="dig add smooth terrace">Dureté <input type="range" min="0" max="98" value="0" id="hardness"></label>
  <label data-for="add">Matière <select id="mix"><option value="local">Locale</option><option value="dry">Sable sec</option><option value="wet">Sable humide</option><option value="mud">Boue</option></select></label>

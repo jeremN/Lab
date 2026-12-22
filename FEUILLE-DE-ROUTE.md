@@ -48,7 +48,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Clairière Next 5.6 · Jardins, pavage et bordures saisonnières partagés avec Faubourgs.
 - [x] Clairière Next 6.0 · Promenade libre, seuils et pièces meublées partagés avec Faubourgs.
 - [x] Estran Next 5.6 · Humidité, érosion des berges et observation du relief.
-- [ ] Estran Next 5.7 · Tunnels et sculpture.
+- [x] Estran Next 5.7 · Tunnels et sculpture.
 - [ ] Estran Next 5.8 · Plages en diorama.
 - [ ] Estran Next 6.0 · Simulation locale autour du pinceau.
 - [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.

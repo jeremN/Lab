@@ -64,7 +64,7 @@ Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de
 
 ## Versions expérimentales Next
 
-[Clairière Next 6.0](labs/clairiere-next/index.html) · [Estran Next 5.6](labs/estran-next/index.html)
+[Clairière Next 6.0](labs/clairiere-next/index.html) · [Estran Next 5.7](labs/estran-next/index.html)
 
 Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 6.0](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
 

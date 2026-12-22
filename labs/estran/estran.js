@@ -166,6 +166,7 @@ function updateGround(decay=0){
   const inv=1/Math.sqrt(dx*dx+dz*dz+4*step*step)
   normals.setXYZ(i,dx*inv,2*step*inv,dz*inv)
  }
+ window.archSand?.blend(normals)
  normals.needsUpdate=true
  groundGeom.boundingSphere??=new T.Sphere(new T.Vector3(),18)
  updateWater(decay)
@@ -1024,7 +1025,7 @@ function bucketHint(){
 function choose(id){
  if(id==='stairs'&&$('#freehand').checked&&$('#pathStyle').value==='stairs')$('#pathStyle').value='flight'
  if(id!=='plans')movingGroup=null
- tool=id;hidePreview()
+ tool=id;hidePreview();window.archSand?.section()
  const build=built.includes(id),decorating=decorations.includes(id)
  $('#finish').hidden=id!=='smooth'
  $('#movement').hidden=id!=='orbit'
@@ -1051,7 +1052,7 @@ for(const id of groups.flatMap(g=>g.slice(1))){
 }
 workshop();coastMenu();notebook();customizeCoast()
 choose(board?.diorama?'rake':'add')
-$('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview()}
+$('#size input').oninput=e=>{size=.45+.11*Number(e.target.value);hidePreview();window.archSand?.section()}
 $('#rotate').onclick=()=>{const turn=PI/($('#fine').checked?12:4);if(tool==='plans')planAngle+=turn;else if(selected)rotationOffset+=turn;else angle+=turn;hidePreview()}
 $('#undo').onclick=()=>travel(undo,redo)
 $('#redo').onclick=()=>travel(redo,undo)
@@ -1107,6 +1108,9 @@ function hit(e){
  if(window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool)){
   const plane=new T.Plane(new T.Vector3(0,1,0),-Number($('#cutLevel').value)/8)
   const hit=ray.ray.intersectPlane(plane,new T.Vector3())
+  if(hit&&$('#snap').checked){
+   hit.x=Math.round(hit.x*4)/4;hit.z=Math.round(hit.z*4)/4
+  }
   return hit&&Math.max(Math.abs(hit.x),Math.abs(hit.z)+sea.margin*step)<7.96?hit:null
  }
  const p=ray.intersectObject(ground)[0]?.point
@@ -1182,7 +1186,9 @@ function preview(p){
   }
   scene.add(ghost)
  }else if(tool!=='orbit'){
-  ring.geometry=tool!=='stamp'&&tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
+  const volume=window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool)
+  if(volume)archSand.section(p)
+  ring.geometry=!volume&&tool!=='stamp'&&tool!=='bucket'&&tool!=='erase'&&$('#square').checked?squareBrush:circleBrush
   ring.position.set(p.x,p.y+.02,p.z);ring.scale.setScalar(tool==='bucket'?.4:tool==='erase'?.32:tool==='stamp'?.95*size:tool==='terrace'?1.15*size:window.archSand&&$('#volumeBrush').checked&&['add','dig'].includes(tool)?.39*size:.68*size)
   ring.material.color.setHex(tool==='erase'?0xff6945:0xffffff)
   ring.visible=true

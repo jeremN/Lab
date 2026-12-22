@@ -8,12 +8,13 @@ window.archSand=(()=>{
  const anchored=new Uint8Array(cells)
  const ready=fetch('support.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b)).then(r=>wasm=r.instance.exports).catch(()=>null)
  const grain=mat(gold)
+ const dune=new T.MeshStandardMaterial({map:sand.map,roughness:1,vertexColors:true})
  const dump=()=>Array.from(active,i=>[i,solid[i]])
  // Emit only exposed faces. Adjacent columns share their vertices, so
  // relaxation rounds a whole ledge without opening cracks between cells.
  const row=N+1,plane=row*row
  function build(){
-  needsCheck=true;revision++
+  needsCheck=true;revision++;section()
   const index=[],vertices=[],ids=new Map()
   let count=0
   function vertex(key){
@@ -51,14 +52,63 @@ window.archSand=(()=>{
    }
    for(let j=0;j<p.length;j++)p[j]+=.46*(sums[j]/weights[Math.floor(j/3)]-p[j])
   }
+  // Meet the intact surface at the neighbouring terrain samples. The
+  // height field descends to the tunnel floor half a cell before the roof.
+  const uv=new Float32Array(ids.size*2),seam=[]
   for(const [key,i] of ids){
+   const col=key%row,line=Math.floor(key/row)%row,k=Math.floor(key/plane)
+   const top=y(k),cell=line*N+col
+   let dx=0,dz=0,sum=0,contacts=0,roof=false
+   for(let z=-1;z<=0;z++)for(let x=-1;x<=0;x++){
+    if(col+x<0||col+x>=N||line+z<0||line+z>=N)continue
+    const j=cell+z*N+x
+    if(solid[j]&&32-Math.clz32(solid[j])===k)roof=true
+    if(!solid[j]&&Math.abs(heights[j]-top)<unit){
+     dx+=x+.5;dz+=z+.5;sum+=heights[j];contacts++
+    }
+   }
+   if(roof&&contacts){
+    p[3*i]=(col-.5+1.12*dx/contacts)*step-8
+    p[3*i+2]=(line-.5+1.12*dz/contacts)*step-8
+    p[3*i+1]=sum/contacts;seam.push(i)
+   }
+   uv[2*i]=(p[3*i]+8)/world;uv[2*i+1]=(8-p[3*i+2])/world
    p[3*i+1]+=.009*sin(key*42.31)
    p[3*i]+=.005*sin(key*9.51)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(index);geo.computeVertexNormals()
-  mesh=new T.Mesh(geo,grain);mesh.userData.cells=count
+  const shade=new Float32Array(p.length),norm=geo.attributes.normal
+  for(const i of seam)norm.setXYZ(i,0,1,0)
+  for(let i=0;i<ids.size;i++){
+   const light=.78+.22*norm.getY(i)
+   shade[i*3]=dry.r*light;shade[i*3+1]=dry.g*light;shade[i*3+2]=dry.b*light
+  }
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.BufferAttribute(shade,3))
+  mesh=new T.Mesh(geo,dune);mesh.userData.cells=count
   mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh)
+ }
+ // At the lip, compute lighting from the adjacent roof, not the buried floor.
+ function blend(normals){
+  function neighbour(j,h){
+   if(!solid[j])return heights[j]
+   const top=y(32-Math.clz32(solid[j]))
+   return Math.abs(top-h)<unit?h:heights[j]
+  }
+  for(const i of active){
+   const top=y(32-Math.clz32(solid[i]))
+   for(let f=0;f<4;f++){
+    const j=i+(f===0?-1:f===1?1:f===2?-N:N)
+    if(solid[j]||j<N||j>=cells-N||!((j+1)%N)||!(j%N))continue
+    const h=heights[j]
+    if(Math.abs(h-top)>=unit)continue
+    const dx=neighbour(j-1,h)-neighbour(j+1,h)
+    const dz=neighbour(j-N,h)-neighbour(j+N,h)
+    const inv=1/Math.hypot(dx,dz,2*step)
+    normals.setXYZ(j,dx*inv,2*step*inv,dz*inv)
+   }
+  }
  }
  function load(values=[]){
   active.clear();solid.fill(0);wear.fill(0)
@@ -88,15 +138,18 @@ window.archSand=(()=>{
  function refresh(){
   build();sea.setWalls(objects,step);sea.spill=null;physics.invalidate()
  }
+ function span(radius,dz,profile){
+  return [profile==='ball'?dz:radius,profile==='flat'?radius:dz]
+ }
  function sculpt(x,z,radius,level,adding,batch=false){
-  const edits=[]
+  const edits=[],profile=bore.value
   let count=batch?batchCells:mesh?.userData.cells||0
   for(let row=Math.max(1+sea.margin,Math.floor((z+8-radius)/step));row<N-1-sea.margin&&row*step<=z+8+radius;row++)
   for(let col=Math.max(1,Math.floor((x+8-radius)/step));col<N-1&&col*step<=x+8+radius;col++){
    const i=row*N+col
    const r2=radius*radius-(step*col-8-x)**2-(step*row-8-z)**2
    if(r2<=0)continue
-   const dz=Math.sqrt(r2),lo=layer(level-dz),hi=layer(level+dz)
+   const [down,up]=span(radius,Math.sqrt(r2),profile),lo=layer(level-down),hi=layer(level+up)
    let bed=heights[i],mask=solid[i]
    // A cut below the surface leaves the uncut roof in the sparse layer.
    if(!adding&&bed>y(lo)){
@@ -285,9 +338,52 @@ window.archSand=(()=>{
    if(f.position.y<heights[data.i]){scene.remove(f);fragments.splice(j,1)}
   }
  }
+ const level=$('#cutLevel'),bore=$('#bore'),volume=$('#volumeBrush')
+ const panel=$('#sliceBar'),chart=$('#slice'),ctx=chart.getContext('2d')
+ let lastPoint
+ // Vertical slice along the screen's horizontal axis, centred on the tool.
+ function section(p){
+  panel.hidden=!(volume.checked&&['dig','add'].includes(tool))
+  if(panel.hidden)return
+  if(p)lastPoint={x:p.x,z:p.z}
+  const {x,z}=lastPoint||{x:centerX,z:centerZ}
+  const h=level.value/8,r=.39*size,scale=48
+  const Y=v=>Math.round(68+(h-v)*scale)
+  ctx.fillStyle='#153e43';ctx.fillRect(0,0,336,160)
+  for(let dx=-168;dx<168;dx+=3){
+   const col=Math.round((x+8+dx*cos(yaw)/scale)/step)
+   const row=Math.round((z+8-dx*sin(yaw)/scale)/step)
+   if(col<0||col>=N||row<sea.margin||row>=N-sea.margin)continue
+   const i=row*N+col,base=Y(heights[i])
+   ctx.fillStyle='#419dad';ctx.fillRect(dx+168,Y(heights[i]+sea.depth[i]),3,base-Y(heights[i]+sea.depth[i]))
+   ctx.fillStyle='#c89154';ctx.fillRect(dx+168,base,3,160)
+   ctx.fillStyle='#ffda91';ctx.fillRect(dx+168,base,3,5)
+   for(let b=solid[i];b;b&=b-1)ctx.fillRect(dx+168,Y(y(bottom(b)+1)),3,6)
+  }
+  ctx.strokeStyle='#fff9e6';ctx.lineWidth=2;ctx.beginPath()
+  for(let dx=-r*scale;dx<=r*scale;dx++){
+   const [lo,hi]=span(r,Math.sqrt(Math.max(0,r*r-(dx/scale)**2)),bore.value)
+   ctx.moveTo(168+dx,Y(h+hi));ctx.lineTo(168+dx,Y(h-lo))
+  }
+  ctx.globalAlpha=.13;ctx.stroke();ctx.globalAlpha=1
+  const R=r*scale
+  ctx.beginPath()
+  if(bore.value==='flat')ctx.rect(168-R,68-R,2*R,2*R)
+  else if(bore.value==='arch'){
+   ctx.arc(168,68,R,Math.PI,2*Math.PI);ctx.lineTo(168+R,68+R);ctx.lineTo(168-R,68+R);ctx.closePath()
+  }else ctx.arc(168,68,R,0,2*Math.PI)
+  ctx.stroke()
+  ctx.fillStyle='#102e32';ctx.fillRect(0,128,336,32)
+  ctx.fillStyle='#fff6dd';ctx.font='bold 21px system-ui';ctx.textAlign='center'
+  const text=(tool==='dig'?'Creuser':'Ajouter')+' · '+h.toLocaleString('fr-FR')+' m'
+  ctx.fillText(text,168,152);chart.setAttribute('aria-label',text)
+  $('#lowerCut').disabled=level.value===level.min;$('#raiseCut').disabled=level.value===level.max
+ }
+ volume.onchange=()=>{lastPoint=null;section()}
+ level.oninput=bore.onchange=()=>{$('#cutRead').value=(level.value/8).toLocaleString('fr-FR');volume.checked=true;section()}
+ $('#lowerCut').onclick=()=>{level.stepDown();level.oninput()}
+ $('#raiseCut').onclick=()=>{level.stepUp();level.oninput()}
  load(stored?.vaults);sea.setWalls(objects,step);physics.invalidate()
- const level=$('#cutLevel')
- level.oninput=()=>{$('#cutRead').value=(level.value/8).toLocaleString('fr-FR');$('#volumeBrush').checked=true}
  function convert(parts){
   if(!$('#sandOnly').checked)return parts
   batchCells=mesh?.userData.cells||0
@@ -295,5 +391,5 @@ window.archSand=(()=>{
   if(keep.length!==parts.length){build();sea.erosion=true;sea.loose=true;controls()}
   return keep
  }
- return {strokePath,stroke,sculpt,convert,get revision(){return revision},cast,dump,load,check,tick,ready,get mesh(){return mesh}}
+ return {blend,section,strokePath,stroke,sculpt,convert,get revision(){return revision},cast,dump,load,check,tick,ready,get mesh(){return mesh}}
 })()

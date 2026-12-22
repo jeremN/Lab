@@ -1,3 +1,13 @@
+# Estran Next 5.7 · Sous le sable
+
+Sélectionne **Creuser** ou **Ajouter**, puis **Réglages → Profil en volume**. Choisir une voûte ou une coupe droite active la sculpture en volume. Pour conserver le pinceau sphérique d’origine, coche **Sculpter en volume**. Décoche cette case pour retravailler le sol en surface.
+
+Pour traverser une dune, pars devant la pente, règle le centre du pinceau avec **− / +** par pas de 12,5 cm et trace jusqu’au versant opposé. Le profil voûté garde le sol plat et arrondit le plafond. La coupe droite conserve une hauteur constante. L’aimantation sur la grille fonctionne aussi en volume.
+
+La coupe montre le terrain et l’eau en travers de l’écran au dernier point visé. Le contour blanc indique le gabarit du pinceau avant arrondi à la grille. Une voûte trop large ou privée de ses appuis peut s’effondrer. Le sable utilise les mêmes colonnes de 32 couches que les anciennes sauvegardes.
+
+[Coupe sur mobile](voute57.webp) · [Galerie sur ordinateur](galerie57.webp)
+
 # Estran Next 5.6 · Le sable et l’eau
 
 L’humidité se diffuse entre les grains voisins. Les murs bloquent cette diffusion, la vase et le tassement la ralentissent. Avec l’érosion active, le courant peut saper une berge saturée et déposer le sable dans le chenal. Racines et tassement stabilisent les berges. Ce modèle simplifié opère à la surface du terrain.
