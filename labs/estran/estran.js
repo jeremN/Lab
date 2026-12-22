@@ -122,7 +122,9 @@ function updateWater(decay=0){
    const wash=Math.min(1,flow*(sea.live?80:38))*shallow
    const breaking=Math.min(1,Math.max(0,rise)*.58)*Math.min(1,(sx*sx+sz*sz)*6)
    const burst=d>.004?Math.max(wash,breaking,LabSwell.energy(flow*19,d)*shallow):0
-   const foam=LabSwell.foam(froth.array[i],burst,decay,1.7+Math.min(1,d)*2.8)
+   // Saturated sand holds a narrow ribbon of foam after the water retreats.
+   const retention=d<.06?sea.moisture[i]*(1-d/.06):0
+   const foam=LabSwell.foam(froth.array[i],burst,decay,1.7+Math.min(1,d)*2.8-.96*retention)
    froth.array[i]=foam
    if(foam>0&&d<=.004){
     const j=i*3,k=foam*(.42+.23*sin(i*31))

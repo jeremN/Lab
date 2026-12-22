@@ -278,3 +278,11 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
  #combatHub .battery,#combatHub>button{margin:0}
  #loadout{grid-column:1/-1;margin:0;padding:6px 12px}
 }
+#tryRange,#launchRange{background:linear-gradient(100deg,#74ecfa,#a7f4e3);color:#082137}
+#rangeBar{position:fixed;right:3vw;top:125px;display:grid;gap:6px;z-index:3}
+#rangeBar>*{background:#07192cef;color:#aff6ff;border:1px solid #65cbe880;min-height:44px;font:600 13px system-ui;padding:7px 12px;border-radius:22px}
+#rangeMenu select,#rangeOptions select{max-width:70%;min-height:44px;text-overflow:ellipsis}
+#rangeTip{font-size:14px;color:#bce6f9;line-height:1.45;min-height:3em;text-align:left}
+#slowRange,#forceField{width:24px;height:24px;accent-color:#79efff}
+body:has(#rangeBar:not([hidden])) #score{letter-spacing:.03em}
+@media(max-height:550px){#rangeBar{top:68px}#rangeBar>*{min-height:36px}}

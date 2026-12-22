@@ -17,7 +17,7 @@ import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
 import {approach,gateMotion,transferView,flightDust,encounter} from './transit.js'
 import {circuits} from './systems.js'
-import {career,awards} from './career.js'
+import {career,awards,wreckSite} from './career.js'
 import {flightState,resumeSpace,atlasCall,localFacility,campaign,crossing,passages,neighbour,portCall,merchantAt,nextHeading,mine,circuit} from './passage.js'
 import {chapters} from './odyssey.js'
 import {sectors,orbitBody,flyby} from './voyage.js'
@@ -108,8 +108,10 @@ function radio(message){
 }
 function dispatch(r,p,dt){
   if(r.cache&&Math.hypot(r.cache.x-p.x,r.cache.y-p.y)<1.9&&Math.hypot(p.vx,p.vy)<2.2){
+    const bonus=r.cache.bounty
+    trip.horizons.cash=Math.min(1e7,trip.horizons.cash+bonus)
     trip.salvage.push(r.sector);trip.guilds[1]++;r.cache=null
-    p.shield=1;p.heat=0;storeSpace();radio('Collectif · Épave récupérée · Rang '+trip.guilds[1])
+    p.shield=1;p.heat=0;storeSpace();radio('Épave récupérée · Rang '+trip.guilds[1]+(bonus?' · +'+bonus+' crédits':''))
   }
   trip.elapsed+=dt
   r.age=world.time
@@ -246,7 +248,7 @@ function tone(freq,duration){
   o.connect(g).connect(audio.destination);o.start();o.stop(t+duration)
 }
 const shots=ordnance(ctx,X,Y,glow,line,ring)
-const splinters=[],flashes=[]
+const splinters=[],flashes=[],vapor=fragmentPool(touch?48:112)
 let wingBlue,wingRed,shard,drawHaze
 function combatHull(o,base){
   o.baseMesh=base
@@ -264,7 +266,8 @@ function burstHull(o,hit){
        vx:o.vx+dx*3,vy:o.vy+dy*3,a:o.a,spin:2.4,life:4,r:o.size,mesh:part.debris})
    }
  }
- const large=!o.hp
+ const large=!o.hp||o.rupture
+ if(quality>.75&&!reducedMotion.matches)vapor.burst(hit.x,0,hit.y,large?32:6,large?5:1.75,large?3:1.2,large?2.4:1.2,rand)
  flashes.push({x:hit.x,y:hit.y,large,age:0,r:o.rupture?10:large?6:2.4})
  if(flashes.length>12)flashes.shift()
  for(let i=0;i<(large?14:3)&&splinters.length<(quality<.8?22:64);i++){
@@ -289,6 +292,16 @@ function driftShards(dt){
 function battleFX(){
  for(const s of splinters)model(s.mesh??(shard??=ship([200,150,90],true,false,'shard')),X(s.x),Y(s.y),s.a,scale*s.r*Math.min(1,s.life*2),w,h,.57+.5*Math.sin(s.a))
  ctx.save()
+ vapor.step(0,0,null,q=>{
+   const fade=q.life/(q.age+q.life)
+   const x=X(q.x),y=Y(q.z)-q.y*scale*.41,r=scale*(.24+q.age*.65)
+   ctx.globalAlpha=fade*.5
+   const smoke=ctx.createRadialGradient(x,y,0,x,y,r)
+   smoke.addColorStop(0,fade>.74?'#ffcfa1':'#546378')
+   smoke.addColorStop(.52,fade>.62?'#ff7b3288':'#35435298')
+   smoke.addColorStop(1,'#21344800')
+   ctx.fillStyle=smoke;ctx.fillRect(x-r,y-r,2*r,2*r)
+ })
  for(const b of flashes){
   const k=b.age/.85,x=X(b.x),y=Y(b.y),r=b.r*scale*(.25+Math.sqrt(k))
   ctx.globalAlpha=(1-k)**2
@@ -335,6 +348,10 @@ function squadron(f){
  }
 }
 function effect(type,p,shot){
+  if(type==='booster'){
+    for(const side of [-1,1])particles.push({x:p.x,y:p.y,vx:p.vx*.24-side*p.vy*.14,vy:p.vy*.24+side*p.vx*.14,life:.45,color:'#ffa751'})
+    return
+  }
   if(type==='prime'){tone(1240,.28);tone(175,.86);return}
   if(shot||['parry','spark','deflect'].includes(type))shots.add(type,p,shot)
   if(type==='deflect')return
@@ -531,11 +548,13 @@ function storeSpace(){
   record.survey(trip.visited)
   LabSession.write('sillage-space',JSON.stringify({...trip,entry:flightState(world.player),docked:!!world.route.docked}))
 }
-function reset(throughGate=false){
+let dummyMesh
+function reset(throughGate=false,targetKind=null){
+  dummyMesh=null
   if(!throughGate)offsetX=offsetY=entryDirection=0
   historyFrames=[]
   if(trip)world=duel(trip.seed,0,effect,trip.flight,trip.kind,trip)
-  else world=duel(Date.now(),Number($('level').value),effect,flight.value,hull.value)
+  else world=duel(Date.now(),Number($('level').value),effect,targetKind?'inertia':flight.value,hull.value,null,targetKind)
   if(!trip&&$('battery').value)world.weapon=$('battery').value
   shots.clear()
   equip(world.player,world.kind)
@@ -564,8 +583,8 @@ function reset(throughGate=false){
       world.player.hp=Math.min(world.player.hp,world.player.maxHp)
       r.docked=!!trip.docked
     }
-    if(!trip.salvage.includes(trip.sector)&&['belt','wreck','ice'].includes(trip.sector)){
-      world.route.cache={x:2,y:5}
+    world.route.cache=wreckSite(trip,record.earned)
+    if(world.route.cache){
       wreckHull??=ship([241,178,87],false,false,'wreck')
     }
     if(!trip.entry||throughGate)world.player.shield=Math.max(world.player.shield,Math.min(1,trip.guilds[1]*.16))
@@ -575,7 +594,7 @@ function reset(throughGate=false){
   }
   input.power=world.player.power
   sectorSky()
-  splinters.length=flashes.length=0;particles=[];parry=0;cx=cy=0;scale=0
+  vapor.clear();splinters.length=flashes.length=0;particles=[];parry=0;cx=cy=0;scale=0
 }
 reset()
 function clear(){
@@ -591,6 +610,7 @@ function screen(next){
   if(run)requestModel(hull.value)
   document.body.classList.toggle('travelling',!!trip)
   $('radio').hidden=true
+  $('rangeBar').hidden=!run||!world.range
   $('wingOrders').hidden=!run||!world.front
   $('reactor').hidden=!run
   closePower()
@@ -640,6 +660,7 @@ $('power').onclick=()=>{
   $('power').setAttribute('aria-expanded',String(open))
   Array.from($('circuit').children).forEach((el,i)=>{
     el.setAttribute('aria-pressed',String(input.power===i))
+    if(i===2)el.textContent=world.player.fault||world.player.leak?'3 · Réparer au repos (4 s)':'3 · Bouclier'
     if(i===3)el.textContent=trip?'4 · Capteurs':'4 · Impulsions'
     el.onclick=()=>allocate(i)
   })
@@ -692,6 +713,53 @@ $('battles').onclick=()=>{
   $('battleHull').value=hull.value;loadout()
   $('combatHub').showModal()
 }
+for(const id of ['rangeHull','targetHull'])$(id).innerHTML=hull.innerHTML
+$('targetHull').value='cruiser'
+$('rangeWeapon').innerHTML=$('battery').innerHTML
+for(const [id,b] of Object.entries(batteries))$('liveWeapon').add(new Option(b.name,id))
+function rangeTip(){
+  $('rangeTip').textContent=tactics[$('rangeWeapon').value||armament($('rangeHull').value)]
+}
+$('rangeWeapon').onchange=$('rangeHull').onchange=rangeTip
+function setupRange(){
+  $('rangeHull').value=hull.value
+  $('rangeWeapon').value=world.range?world.weapon:$('battery').value
+  rangeTip()
+  $('rangeMenu').showModal()
+}
+$('tryRange').onclick=()=>{$('combatHub').close();setupRange()}
+$('launchRange').onclick=()=>{
+  $('rangeMenu').close()
+  hull.value=$('rangeHull').value
+  paint()
+  const id=$('targetHull').value
+  reset(false,id)
+  const session=world.range
+  session.part=Number($('aimPart').value)
+  session.defense=$('pointDefense').checked
+  session.heading=$('heading').value
+  session.shield=$('forceField').checked
+  session.arm($('rangeWeapon').value||armament(world.kind))
+  $('liveWeapon').value=world.weapon
+  prepareCapital(id,graphics.value,()=>{if(world.range===session)dummyMesh=null})
+  screen('run');audio?.resume()
+}
+$('liveWeapon').onchange=()=>{
+  world.range.arm($('liveWeapon').value)
+  $('fire').textContent=batteries[world.weapon].name
+  $('liveWeapon').blur()
+}
+$('targetOptions').onclick=()=>{clear();$('rangeOptions').showModal()}
+$('aimPart').onchange=()=>world.range.part=Number($('aimPart').value)
+$('pointDefense').onchange=()=>world.range.defense=$('pointDefense').checked
+$('heading').onchange=()=>world.range.heading=$('heading').value
+$('forceField').onchange=()=>world.range.shield=$('forceField').checked
+$('repairTarget').onclick=()=>{
+  world.range.reset();shots.clear();particles=[];vapor.clear();splinters.length=flashes.length=0
+  $('rangeOptions').close()
+}
+$('changeHull').onclick=()=>{$('rangeOptions').close();setupRange()}
+if(location.hash==='#demo')setupRange()
 if(location.hash==='#combat')$('battles').click()
 $('hangars').onclick=()=>$('dockHub').showModal()
 $('quickDuel').onclick=()=>{$('combatHub').close();$('start').click()}
@@ -931,6 +999,7 @@ function steer(e){
 hold($('stick'),steer,()=>{joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''})
 $('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))steer(e)}
 function advanceImpacts(dt){
+  vapor.step(dt,0,null,()=>{})
   shots.tick(dt)
   driftShards(dt)
   for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt}
@@ -948,7 +1017,7 @@ function step(dt){
     input.x=command.x;input.y=command.y
   }
   input.guide=!!trip&&(keys.has('KeyG')||input.fire)
-  input.angle=mouse&&!trip?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
+  input.angle=mouse&&!trip&&!world.range?.part?Math.atan2((mouse.clientY-Y(p.y))/.84,mouse.clientX-X(p.x)):null
   input.brake=input.braking||keys.has('ShiftLeft')||keys.has('ShiftRight')
   world.step({...input,fire:input.fire||keys.has('KeyF')||(thumb()&&!!grip&&autoPulse.checked)},dt)
   input.dash=input.launch=false
@@ -1002,6 +1071,7 @@ function step(dt){
     }
     return
   }
+  if(world.range)return
   const f=world.front
   if(f){
     if(!p.hp||f.won){
@@ -1068,6 +1138,7 @@ function hud(p,c,span){
   ring(x,y,r*2.08,3.43,3.43+p.charge*2.57,c,1.6)
   ventFuel(p)
   if(p.burns?.length)glow(x,y,r*.79,'#65ffde')
+  if(world.range?.shield&&p===world.bot)ring(x,y,r*1.83,0,tau,'#88ddff99',1.5)
   if(p.guard||p.flash)ring(x,y,r*2.35,0,tau,p.guard?'#ffffff':red,4)
   ctx.shadowBlur=0
   const kind=p===world.player?world.kind:'frigate',profile=engine(kind)
@@ -1251,7 +1322,7 @@ function drawFrontier(r){
     if(!photo){
       ring(x,y,scale*1.9,0,tau,'#f3c991',1)
       ctx.save();ctx.fillStyle='#ffdf95';ctx.font='bold 12px monospace'
-      ctx.fillText('Épave · < 2,2 u/s',x-50,y-scale*2);ctx.restore()
+      ctx.fillText(r.cache.bounty?'Épave · 75 cr · < 2,2 u/s':'Épave · < 2,2 u/s',x-50,y-scale*2);ctx.restore()
     }
   }
   if(r.sector==='giant')for(let j=0;j<3;j++){
@@ -1627,7 +1698,7 @@ function render(dt){
   }
   top=h*(menu?(h<550?.32:.37):touch?.45:.5)
   const target=world.route?.next.sample&&cinematic()?Math.min(w/10,h/10):trip?Math.min(w/17,h/15)*(cinematic()?1.28:1):menu?Math.min(w/24,h/21):Math.min(w/(Math.abs(p.x-b.x)+9),h/(Math.abs(p.y-b.y)*.84+13),w/22,h/16)
-  const flightScale=(world.front?Math.min(target,w/30,h/27):target)*(1+(h<550?.20:.48)*dock-.14*Math.abs(burst))
+  const flightScale=(world.range?Math.min(w/(Math.abs(p.x-b.x)+7),h/(Math.abs(p.y-b.y)*.84+10),w/14,h/12):world.front?Math.min(target,w/30,h/27):target)*(1+(h<550?.20:.48)*dock-.14*Math.abs(burst))
   const wide=Math.min(w/27,h/(w>h?46:39))
   scale+=(flightScale+(wide-flightScale)*atlasView-scale)*f
   ctx.clearRect(0,0,w,h)
@@ -1762,7 +1833,7 @@ function render(dt){
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(!o.hp||(trip||world.front)&&o===b)continue
-    const baseMesh=o===p&&(calls||world.kind==='kite'&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||world.kind==='kite'&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
     const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh
@@ -1840,6 +1911,14 @@ function render(dt){
     ctx.restore()
   }
   ctx.globalCompositeOperation='lighter'
+  if(world.range){
+    const t=world.range.tracer
+    if(t&&t.until>world.time)line(X(b.x),Y(b.y),X(t.x),Y(t.y),'#ffdf95',1.8)
+    if(world.range.part){
+      const m=world.range.aim()
+      ring(X(m.x),Y(m.y),6,0,tau,'#ffec9d',1.4)
+    }
+  }
   if(mode==='run'||mode==='pause')shots.beam(world,scale)
   for(const a of world.pulses){
     const c=a.owner===p||a.owner.side===1?blue:'#ff994a',x=X(a.x),y=Y(a.y)
@@ -1867,21 +1946,21 @@ function render(dt){
     if(swarm.textContent!==label)swarm.textContent=label
   }
   const status=p.power===3&&trip?'Capteurs':circuits[p.power].name
-  const warning=p.leak?'Fuite moteur':p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
+  const warning=p.service?'Isolation '+Math.floor(p.service*25)+'%':p.leak?'Fuite moteur':p.hot?'Surchauffe':({engine:'Moteur',radiator:'Fuite',bow:'Proue'})[p.fault]
   const label='ϟ '+status+' · '+Math.round(p.heat*100)+'%'+(trip?.horizons?.real?' · Ergols '+Math.ceil(trip.horizons.fuel)+'%':'')+(warning?' · '+warning:'')
   if($('power').textContent!==label)$('power').textContent=label
   const radioPanel=$('radio'),route=world.route
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
   if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const fleetHUD=world.front
-  const score=fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
+  const score=world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
 }
 let last=performance.now(),acc=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(document.hidden||photo){last=now;return}
+  if(document.hidden||photo||$('rangeOptions').open||$('rangeMenu').open){last=now;return}
   if(paintSky.update(now)&&!gravity.hidden)redraw=true
   if(mode==='review'){
     const snap=historyFrames[Math.floor((now-replayStart)*.015)]
@@ -1890,7 +1969,7 @@ function frame(now){
     last=now;return
   }
   if(mode==='arrival'){last=now;return}
-  if(mode==='end'&&flashes.length&&!reducedMotion.matches){
+  if(mode==='end'&&splinters.length&&!reducedMotion.matches){
     const dt=Math.min(.08,(now-last)/1000)
     advanceImpacts(dt)
     redraw=true
@@ -1901,7 +1980,7 @@ function frame(now){
   const previous=last,dt=Math.min(.1,(now-last)/1000);last=now
   if(mode==='run'){
     if(profile.sample((now-previous)/1000)){quality=profile.value;sizeScene()}
-    acc+=dt*(world.slow>0||!$('circuit').hidden?.25:1)
+    acc+=dt*(world.slow>0||!$('circuit').hidden||world.range&&$('slowRange').checked?.25:1)
     world.slow=Math.max(0,world.slow-dt)
     while(acc>=1/120&&mode==='run'){step(1/120);acc-=1/120}
   }else acc=0

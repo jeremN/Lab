@@ -100,3 +100,56 @@ test('La réparation colmate les conduites, le rail peut détruire un réacteur 
  assert.equal(p.leak,2)
  assert.ok(p.hp>0)
 })
+
+test('Champ de tir · toutes les armes, cible infinie, bouclier et remise à neuf',()=>{
+ for(const weapon of Object.keys(batteries)){
+   const g=duel(7,1,()=>{},'inertia','kite',null,'courier')
+   const r=g.range
+   r.arm(weapon)
+   for(let i=0;i<2400;i++){
+     g.step({...idle,fire:true},tick)
+     assert.equal(g.bot.hp,g.bot.maxHp,weapon)
+   }
+   assert.ok(r.damage>g.bot.maxHp,weapon)
+   assert.equal(g.player.hp,g.player.maxHp)
+   r.reset()
+   assert.equal(r.hits,0)
+   assert.equal(g.pulses.length,0)
+   r.shield=true
+   for(let i=0;i<600;i++)g.step({...idle,fire:true},tick)
+   assert.ok(r.hits>0,weapon)
+   assert.equal(r.damage,0,weapon)
+   g.step({x:0,y:1},tick)
+   assert.ok(g.player.vy>0)
+ }
+})
+test('La défense de la cible laisse passer une partie de la nuée',()=>{
+ const g=duel(7,1,()=>{},'inertia','kite',null,'cruiser')
+ g.range.arm('swarm')
+ g.range.defense=true
+ for(let i=0;i<240;i++)g.step({...idle,fire:i===0},tick)
+ assert.ok(g.range.stops>0&&g.range.hits>0)
+ assert.equal(g.range.stops+g.range.hits,6)
+})
+
+import {wreckSite} from '../labs/sillage/career.js'
+test('Les épaves de combat nécessitent la victoire et ne se récupèrent qu’une fois',()=>{
+ const plan={salvage:[],sector:'orbit'},earned=new Set()
+ assert.equal(wreckSite(plan,earned),null)
+ earned.add('duel')
+ assert.equal(wreckSite(plan,earned).bounty,75)
+ plan.salvage.push('orbit')
+ assert.equal(wreckSite(plan,earned),null)
+})
+test('Le circuit bouclier colmate la fuite après quatre secondes au repos sans restaurer la coque',()=>{
+ const g=arena(),p=g.player
+ Object.assign(p,{leak:1,hp:3,fault:'engine'})
+ for(let i=0;i<360;i++)g.step({...idle,power:2},tick)
+ assert.equal(p.leak,1)
+ g.step({...idle,fire:true},tick)
+ assert.equal(p.service,0)
+ for(let i=0;i<500;i++)g.step({...idle,power:2},tick)
+ assert.equal(p.fault,null)
+ assert.equal(p.leak,0)
+ assert.equal(p.hp,3)
+})

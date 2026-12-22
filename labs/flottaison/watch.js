@@ -1,5 +1,5 @@
 import {free,plans,weather} from './drift.js'
-import {directions,storms,upgrades,equip,forecastStorm,strike,salvageDebris} from './tempests.js'
+import {riskReport,directions,storms,upgrades,equip,forecastStorm,strike,salvageDebris} from './tempests.js'
 import {overlays,survey,stages,quarter} from './quarters.js'
 const ramp=v=>'hsl('+Math.round(9+v*153)+' 61% 57%)'
 const quarters=['Cœur historique','Résidentiel','Industrie','Cultures','Port']
@@ -48,6 +48,14 @@ export function watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,se
  const local=f?f.angle:(((free(g)?state.angle:0)-s.bearing+8)%8)*Math.PI/4
  const face=(Math.round(local*4/Math.PI)+4)%8
  html+='<p>Courant de marée '+(Math.abs(tide)>.95?'fort':Math.abs(tide)>.4?'modéré':'faible')+' · Oriente les murs vers le '+directions[face].toLowerCase()+' sur le plan.'+'</p>'
+ if(f?.height||free(g)){
+  const height=f?.height||state.testHeight||16
+  if(!f)html+='<h3>Prévision sans dégâts</h3>'+group([8,16,28].map(h=>act('Simuler '+h+' m',()=>{state.testHeight=h;open(tab)},false,h===height?'active':'')))
+  const report=riskReport(g,height,f?.bearing??state.angle)
+  const exposed=report.risk.filter(q=>q.loss).sort((a,b)=>Number(b.sinks)-Number(a.sinks)||b.loss-a.loss)
+  html+='<p>À '+height+' m · '+exposed.length+' pontons exposés · '+report.failures.length+' liaisons menacées</p>'
+  for(const q of exposed.slice(0,3))html+=row('Ponton nº '+q.id,q.sinks?'Risque de naufrage':q.id===1?'Moral −'+q.loss:'Dégâts +'+q.loss,act('Voir',()=>select(q.id)))
+ }
  html+=row('Portes étanches','Toutes les passes équipées',act(s.closed?'Ouvrir':'Fermer',()=>{s.closed=!s.closed;finish(tab)}))
  html+=row('Orientation · '+directions[s.bearing],'Tourne la cité par rapport à la houle. Une unité de carburant.',act('Pivoter 45°',()=>{if(!free(g))g.sea.fuel--;s.bearing=(s.bearing+1)%8;finish(tab)},!free(g)&&g.sea.fuel<1+(g.sea.target===null?0:2)))
  html+=act('Équiper le ponton nº '+p.id,()=>open('walls'))

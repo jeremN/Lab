@@ -82,3 +82,15 @@ test('Survie · la maladie et la pénurie ont des conséquences',()=>{
  assert.ok(g.end)
  assert.equal(advance(g),false)
 })
+
+import {riskReport,strike,prepareStorm} from '../labs/flottaison/tempests.js'
+test('La prévision ne modifie pas la ville et annonce les mêmes impacts que la vague',()=>{
+ const g=create('sandbox')
+ prepareStorm(g)
+ const before=structuredClone(g)
+ const {risk,failures}=riskReport(g,16,2)
+ assert.deepEqual(g,before)
+ strike(g,16,2,3,true)
+ assert.deepEqual(g.storm.wave.hits,risk.map(({id,energy})=>({id,energy})))
+ assert.ok(failures.every(e=>e.broken))
+})

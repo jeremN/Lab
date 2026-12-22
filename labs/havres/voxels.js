@@ -749,11 +749,17 @@ function createArchipelago(canvas){
   impacts.count=bars.count=0
   activeTraffic.forEach((g,i)=>{
    const o=lineBattle?fleet.ships[i]:vessels[i]
-   g.visible=!o.hidden&&(!o.base||lineBattle||trip.log.raids&&!(o.away>t))
+   const sinking=lineBattle&&o.sankAt!=null?min(1,(t-o.sankAt)/5):0
+   g.visible=(!o.hidden||sinking>0&&sinking<1)&&(!o.base||lineBattle||trip.log.raids&&!(o.away>t))
    if(Math.abs(o.x-p.x)>width*.71+32||Math.abs(o.y-p.y)>span/pitch*.71+50)g.visible=false
    if(!g.visible)return
-   const damage=o.maxHp?1-o.hp/o.maxHp:o===fleet.battle.target?fleet.battle.damage:0
-   const rigLoss=o.maxHp?Number(o.disabled>t):o===fleet.battle.target?fleet.battle.rigDamage:0
+   if(lineBattle&&o.hp<(g.userData.prevHp??o.maxHp)&&(!g.userData.debrisTime||t-g.userData.debrisTime>.42)){
+    g.userData.debrisTime=t
+    splinters.burst(o.x,seaY(o.x,o.y)+5,o.y,small?5:13,15,12,3,rand)
+   }
+   g.userData.prevHp=o.hp
+   const damage=o.maxHp?1-max(0,o.hp)/o.maxHp:o===fleet.battle.target?fleet.battle.damage:0
+   const rigLoss=o.maxHp?max(Number(o.disabled>t),(o.rigHits||0)*.62):o===fleet.battle.target?fleet.battle.rigDamage:0
    if(o.ally)g.scale.setScalar(.76+.12*o.kind)
    const intact=o.ally?(ocean?4:0)+13*(1+o.kind):g.instanceMatrix.count
    g.count=max(ocean?4:0,floor(intact*(1-damage*.34)-rigLoss*16))
@@ -774,7 +780,10 @@ function createArchipelago(canvas){
    }
    const list=o===fleet.battle.target?fleet.battle.ingress:0
    g.position.set(o.x,seaY(o.x,o.y)-damage*1.6-list*4,o.y);g.rotation.set(.08*sin(t*2+i)+damage*.56+list*.65,-o.a,.06*cos(t+i),'YXZ')
-   hullStatus(g,o,damage)
+   if(sinking){
+    g.position.y-=22*sinking*sinking
+    g.rotation.x+=sinking*.95;g.rotation.z+=sinking*.67
+   }else hullStatus(g,o,damage)
   })
   for(const mesh of [impacts,bars]){
    mesh.visible=mesh.count>0
@@ -821,7 +830,7 @@ function createArchipelago(canvas){
   masts.forEach(({mast,sail,cloth,points,rest,lines,h,r,rows},i)=>{
    mast.visible=i===1||rig==='galleon'||i===2&&rig==='brig'
    if(!mast.visible)return
-   const loss=max(0,fleet.battle.wear-(i===1?.7:.45))
+   const loss=max(lineBattle&&p.rigHits>i?.48:0,fleet.battle.wear-(i===1?.7:.45))
    mast.rotation.x=(i===0?-1:1)*min(1.34,loss*3)
    mast.scale.y=[1,1.2,.77][trip.log.canvasRig]*(1-loss*.6)
    const m=masts[i],tear=floor(fleet.battle.wear*9+fleet.battle.flames*3)
@@ -871,6 +880,16 @@ function createArchipelago(canvas){
    g.rotation.set(.12*sin(t*3+i),i+.19*sin(t*.71),.14*cos(t*2+i))
   })
   sparks.count=smoke.count=0
+  if(lineBattle)for(const o of [p,...fleet.ships]){
+   if(o.hidden||!(o.burning>t))continue
+   for(let j=0;j<(small?5:9)&&smoke.count<84;j++){
+    const u=(j*.23+t*.7)%1
+    matrix.position.set(o.x+cos(wind)*9*u+sin(j*3),seaY(o.x,o.y)+4+u*14,o.y+sin(wind)*9*u+cos(j*3))
+    matrix.rotation.set(t+j,j,t*.5);matrix.scale.setScalar(1.7+u*2)
+    matrix.updateMatrix();smoke.setMatrixAt(smoke.count,matrix.matrix)
+    smoke.setColorAt(smoke.count++,color.set(u<.36?j%2?0xffdd66:0xff6929:0x493d38))
+   }
+  }
   for(const q of fleet.battle.fx){
    if(sparks.count>=18)break
    const age=t-q.start

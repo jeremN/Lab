@@ -25,6 +25,24 @@ def engine():
     beam('Groupe de poussée',[(x,span,0,r*f,r*f) for x,f in
          [(-1.36,.71),(-1.29,.87),(-1.24,1),(-1.15,1.04),(-.86,1.03),(-.72,.89),(-.57,.57)]],
          [0,7,4,3,7,0],circle(16),lambda j,i:(.017,6) if j==3 and i%4==1 else None)
+    if name in ('Vigie','Atlas','Epervier'):
+        # Sectional heat shield, open exhaust throat and individual cooling ribs.
+        count={'Vigie':12,'Atlas':16,'Epervier':10}[name]
+        for j in range(count):
+            angle=2*pi*j/count
+            rings=[]
+            for x,scale,opening in [(-1.415,.81,.89),(-1.36,.77,.94),(-1.285,.91,.93),(-1.24,1.015,.82)]:
+                rings.append([Vector((x,s*(span+r*(scale+.046*v)*cos(angle+u*opening*pi/count)),
+                                      r*(scale+.046*v)*sin(angle+u*opening*pi/count))) for u,v in deck])
+            sweep('Pétale réfractaire',rings,lambda k,i:[7,3 if j%3 else 4,0][k],bevel=.001)
+            if j%2==0:
+                a=angle+pi/count
+                y,z=span+1.05*r*cos(a),1.05*r*sin(a)
+                rod('Retour de fluide',-1.205,-.855,y,z,.009,5)
+                for x in (-1.185,-.905):
+                    rod('Manchon',x,x+.032,y,z,.016,7)
+        for j in range(4):
+            arc('Collier segmenté',-1.22,span*s,r*1.03,.024,.016,j*pi/2+.03,(j+1)*pi/2-.03,1,0)
     for k in [-1,1]:
         rod('Bypass',-1.28,-.73,span+r*.92,k*r*.41,.017,5)
         for x in [-1.22,-.91]:rod('Bride',x,x+.044,span+r*.92,k*r*.41,.026,1)

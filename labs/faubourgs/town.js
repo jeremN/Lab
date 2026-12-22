@@ -11,6 +11,7 @@ const borough=(()=>{
   const v=read(data),s=data.village.borough
   if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
    v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
+   v.borough.reserveDays=[1,2,4,7].includes(s.reserveDays)?s.reserveDays:2
    v.borough.hazards=s.hazards===true
    realm.restore(v,data.village)
    v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job
@@ -39,6 +40,10 @@ const borough=(()=>{
   $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
   $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
+  const days=v.reserveDays||2
+  $('#reserveControl').hidden=$('#fairNotice').hidden=!has('Halle')
+  $('#reserveDays').value=days
+  $('#fairNotice').textContent='Caravane dans '+(3-v.day%3)+' j · '+days*v.heads+' vivres réservés · '+min(12,max(0,v.food-days*v.heads))+' vendables aujourd’hui.'
   $('#chronicle').textContent=v.news
   $('#households').replaceChildren()
   list.forEach((o,i)=>{
@@ -58,6 +63,7 @@ const borough=(()=>{
    b.disabled=wood>v.wood||cost>v.coins
   }
  }
+ $('#reserveDays').onchange=e=>{book().reserveDays=Number(e.target.value);save();show()}
  $('#haulDays').onchange=e=>{book().haulDays=e.target.checked;save();show()}
  $('#hazards').onchange=e=>{book().hazards=e.target.checked;save();show()}
  function crisis(v,occupied){
@@ -101,7 +107,7 @@ const borough=(()=>{
   const feast=market&&v.day%7===0&&v.food>v.heads
   if(feast)v.food-=v.heads
   if(market&&v.day%3===0){
-   sold=min(12,max(0,v.food-v.heads*2));v.coins+=sold*(v.food<3*v.heads?2:1);v.food-=sold
+   sold=min(12,max(0,v.food-v.heads*(v.reserveDays||2)));v.coins+=sold*(v.food<3*v.heads?2:1);v.food-=sold
   }
   v.joy=clamp(v.joy+(v.food<0?-18:2)+(feast?12:0)+Number(has('Abbaye'))+Number(has('Pagode'))+2*Number(has('Cathédrale')),0,100)
   v.news=feast?'Fête de la halle. Les réserves ont nourri tout le village.':sold?'La caravane a acheté '+sold+' vivres.':'Les foyers ont livré leur production.'
@@ -172,6 +178,14 @@ const borough=(()=>{
      for(const t of [-1,1])cube(wood,t*.676,1.262,s*1.14,.596,.08,.096,t*.79)
     }
     cube(wood,0,1.941,0,.125,.165,2.84)
+    const stock=state.borough?.food||0
+    for(let i=0;i<3;i++){
+     const z=i*.58-.6
+     cube(wood,-.54,.41,z,.56,.34,.54)
+     for(const side of [-1,1])cube(0xdaae76,-.54+side*.26,.61,z,.04,.16,.54)
+     const count=min(6,max(0,stock-i*6))
+     for(let j=0;j<count;j++)ball([0xd95235,0xe8a232,0x83a440][i],(-.63+.18*(j%2))*w,.625*w,(z-.16+.16*Math.floor(j/2))*w,.09*w,.086*w,.09*w)
+    }
    }
    if(k==='Halle')for(let i=0;i<11;i++)for(const s of [-1,1])cube(i%2?tile:0xffe1ae,s*.56,1.81,(i-5)*.25,1.3,.14,.26,-s*.35)
    for(let i=0;i<4;i++)cube(0xb78444,.5,.42,i*.44-.65,.44,.44,.42)

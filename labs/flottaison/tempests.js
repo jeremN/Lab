@@ -76,19 +76,32 @@ export function exposure(g,angle){
   return {id:p.id,factor:sum/7*(1-stop*.65)*(p.defense===4?.57:1)}
  })
 }
+export function riskReport(g,height,bearing){
+ const angle=mod(bearing-g.storm.bearing)*Math.PI/4
+ const shocks=new Map(),risk=[]
+ for(const {id,factor} of exposure(g,angle)){
+  const p=pier(g,id),energy=Math.min(1.4,factor*height/20)
+  const force=energy*10+Math.max(0,.35-buoyancy(g,p).freeboard)*2-(p.reinforced?2:0)
+  const loss=Math.max(0,Math.floor(force-(id===1?4:2)))
+  shocks.set(id,force)
+  risk.push({id,energy,force,loss,sinks:id!==1&&loss>0&&p.damage+loss>=10})
+ }
+ const failures=g.links.filter(e=>{
+  const a=shocks.get(e.a)||0,b=shocks.get(e.b)||0
+  return !e.broken&&Math.max(a,b)+.6*Math.abs(a-b)>(e.welded?14:10)
+ })
+ return {risk,failures}
+}
 export function strike(g,height,bearing,kind=3,damage=false){
  if(!Number.isInteger(height)||height<1||height>28||!Number.isInteger(bearing)||bearing<0||bearing>7||!Number.isInteger(kind)||kind<0||kind>3)return false
  const s=g.storm,angle=mod(bearing-s.bearing)*Math.PI/4
- const hits=exposure(g,angle).map(q=>({id:q.id,energy:Math.min(1.4,q.factor*height/20)}))
+ const {risk,failures}=riskReport(g,height,bearing)
+ const hits=risk.map(({id,energy})=>({id,energy}))
  s.wave={height,angle,speed:Math.min(20,6+Math.round(height*.52)),turn:++s.serial,kind,hits}
  if(!damage)return 'Vague de '+height+' m · essai sans dégâts'
  let struck=0,lost=0,broken=0
- const shock=new Map()
- for(const {id,energy} of hits){
-  const p=pier(g,id),hydro=buoyancy(g,p)
-  const force=energy*10+Math.max(0,.35-hydro.freeboard)*2-(p.reinforced?2:0)
-  shock.set(id,force)
-  const loss=Math.max(0,Math.floor(force-(id===1?4:2)))
+ for(const {id,force,loss} of risk){
+  const p=pier(g,id)
   if(!loss)continue
   struck++
   p.scars=Math.min(99,(p.scars||0)+1)
@@ -98,10 +111,8 @@ export function strike(g,height,bearing,kind=3,damage=false){
   if(force>6)p.flood=Math.min(3,(p.flood||0)+1)
   if(p.damage===10&&scuttle(g,p)){lost++;s.scrap=Math.min(99,s.scrap+2)}
  }
- for(const e of g.links){
-  if(e.broken)continue
-  const a=shock.get(e.a)||0,b=shock.get(e.b)||0
-  if(Math.max(a,b)+.6*Math.abs(a-b)>(e.welded?14:10)){e.broken=true;broken++;s.scrap=Math.min(99,s.scrap+1)}
+ for(const e of failures){
+  if(!e.broken){e.broken=true;broken++;s.scrap=Math.min(99,s.scrap+1)}
  }
  return height+' m · '+struck+' touchés · '+lost+' épaves · '+broken+' ruptures'
 }

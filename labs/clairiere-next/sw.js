@@ -1,4 +1,4 @@
-const revision='9e0af7f43de8aedf'
+const revision='d221c61530ec6793'
 const assets=[
  "../../lab.svg",
  "../album.js",

@@ -66,7 +66,7 @@ function squadron(campaign=null){
  }
  $('salvo').onclick=()=>launch(p,target)
  $('evade').onclick=()=>{if(t>=dodge){dodge=t+6;p.v=max(p.v,28)}}
- $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.hp=min(hull,p.hp+3);repair=t+14}}
+ $('pump').onclick=()=>{if(t>=repair){p.mended=t;p.scars={};p.rigHits=0;p.burning=0;p.hp=min(hull,p.hp+3);repair=t+14}}
  if(campaign)$('landParty').onclick=()=>{
   if(party||living(false).length||range(p,objective)>85)return
   party=landingParty(p,objective)
@@ -108,22 +108,40 @@ function squadron(campaign=null){
      if(q.fort||q.building)q.smoke=t+12
      q.hp-=f.type==='ball'?f.damage:1
      if(f.type==='ball'&&!q.fort&&!q.building&&typeof scar==='function')scar(q,{x:f.from[0],y:f.from[1]})
-     if(f.type==='chain')q.disabled=t+10
+     if(f.type==='chain'){
+       q.disabled=t+10
+       if(!q.fort&&!q.building)q.rigHits=min(3,(q.rigHits||0)+1)
+     }
      if(f.type==='flame')q.burning=t+6
      if(f.type==='grape'){q.reload+=4;q.panic=2}
     }
    }
    if(t-f.start>f.duration+.26)fx.splice(i,1)
   }
-  for(const o of [...units,...buildings]){
+  // Only ships already burning at the start of the tick can spread fire.
+  const fires=[p,...ships].filter(o=>o.hp>0&&o.burning>t)
+  for(const o of [p,...units,...buildings]){
+   if(o.hp>0&&!o.fort&&!o.building&&!(o.burning>t)){
+    const near=fires.some(q=>{
+     const d=range(q,o)
+     if(d<10)return true
+     const a=typeof wind==='number'?wind:0
+     const downwind=((o.x-q.x)*Math.cos(a)+(o.y-q.y)*Math.sin(a))/d
+     return d<16+6*downwind
+    })
+    o.exposure=near?(o.exposure||0)+dt:0
+    if(o.exposure>2){o.burning=t+4;o.exposure=0}
+   }
    if(o.burning>t){
     o.hp-=dt*.58
     o.smoke=t+12
    }
+   if(o===p){p.hp=max(0,p.hp);continue}
    if((o.building||o.fort)&&o.hp<=0&&!o.hidden){
     o.burning=t+9
     o.smoke=t+21
    }
+   if(o.hp<=0&&!o.hidden&&!o.fort&&!o.building)o.sankAt=t
    o.hidden=o.hp<=0
   }
   const foes=living(false),allies=living(true)
@@ -178,11 +196,11 @@ function squadron(campaign=null){
     }
    }
    o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*2/(1+(o.scars?.stern||0)*.4)
-   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:13-o.kind*2)*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
+   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*(1-.18*(o.rigHits||0)))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    launch(o,q)
   }
-  $('battleStatus').textContent='Coque '+p.hp+'/'+hull+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
+  $('battleStatus').textContent=(p.burning>t?'Feu ! ':'')+'Coque '+Math.ceil(p.hp)+'/'+hull+' · '+(allies.length+1)+' contre '+enemyShips+(guns.length?' · ⚑ '+towers:'')+' · '+target.name+' '+Math.ceil(target.hp)+' PV · '+round(range(p,target))+' m'
   for(const [id,at,label] of [['pump',repair,'Réparer'],['evade',dodge,'Esquive'],['salvo',p.reload,'Salve']]){
    const b=$(id),far=id==='salvo'&&range(p,target)>118
    const blocked=campaign&&id==='salvo'&&!far&&!clearShot(p,target)
@@ -202,7 +220,7 @@ function squadron(campaign=null){
   if(campaign&&trip.log.mount)return (trip.log.mount===1?'Proue':'Poupe')+(firingArc(target)?' alignée':' à orienter vers la cible')
   return volley(p,target)===4?'Pleine bordée · 4 dégâts':campaign?'Présente le flanc le mieux armé':'Présente ton flanc · jusqu’à 4 dégâts'
  }
- const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,flames:0,fx,haul(){}}
+ const battle={get target(){return target},get wear(){return 1-max(0,p.hp)/hull},flood:0,get flames(){return p.burning>t?1:0},fx,haul(){}}
  function mark([x,y]){
   const choices=living(false).concat(buildings.filter(b=>b.hp>0))
   const q=closest({x,y},choices)

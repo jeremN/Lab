@@ -14,3 +14,13 @@ Les numéros cibles indiquent la direction des travaux. Les versions affichées 
 | [Clairière](labs/clairiere-next/) | Observer les consoles de charpente sous les avancées des grandes façades à colombages en qualité détaillée. | 7.0 · architecture modulaire, intérieurs et vie quotidienne |
 | [Faubourgs](labs/faubourgs/) | Les trajets vers les ateliers créent des chemins au troisième passage. Les voies fréquentées s’élargissent au neuvième. | 5.0 · propriétés, corporations et seigneuries |
 | Bibliothèque commune | Braise et Filon ajustent la résolution de dessin en fonction de la cadence mesurée. | Étendre les outils de simulation, de matériaux et de sauvegarde |
+
+## Essais en cours avec Sillage 20.5
+
+- [Sillage](labs/sillage/index.html#demo) · Compare les sept armes sur une cible invulnérable. Vigie, Épervier et Atlas ont reçu de nouvelles tuyères segmentées dans Blender.
+- [Havres](labs/havres/index.html#escadre) · Les boulets ramés endommagent le gréement. Un bateau en feu peut transmettre l’incendie sous le vent. Observe les débris et la descente de la coque après le dernier impact.
+- [Flottaison](labs/flottaison/index.html) · Dans Vagues, vérifie les risques de rupture et les pontons exposés avant l’impact.
+- [Faubourgs](labs/faubourgs/index.html) · Fixe la réserve alimentaire à conserver avant le passage des marchands.
+- [Clairière](labs/clairiere-next/index.html) · Observe les jardinières sur les façades dégagées.
+- [Estran](labs/estran-next/index.html) · Surveille le liseré humide et l’écume après le retrait de l’eau.
+- [Émergence](labs/emergence/monde.html?continent&orbite) · Observe l’éclairage nocturne depuis l’orbite et le reflet des phares par temps de pluie.

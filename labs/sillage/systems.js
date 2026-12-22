@@ -20,11 +20,18 @@ export function systems(p,input,dt,route){
     load*.54-(p.module==="cool"?.16:.083)-p.radiator*(p.fault==='radiator'?.08:.18))))
   if(p.heat>=1)p.hot=true
   if(p.heat<.58)p.hot=false
+  // The shield bus powers emergency isolation valves. No hull points recovered.
+  if(p.fault||p.leak){
+    const safe=p.power===2&&!input.fire&&!input.dash&&!p.lock&&!p.hot&&(p.thrust||0)<.12
+    p.service=safe?Math.min(4,(p.service||0)+dt):0
+    if(p.service>=4){p.service=0;p.leak=0;p.fault=null}
+  }else p.service=0
   p.drive=p.baseDrive*c.engine*(1-.18*load)*(p.hot?.53:1)*(p.fault==='engine'?.66:1)
   p.pulse=c.pulse*(p.hot?.55:1)
 }
 export function strike(p,nx,ny){
   if(p.lock||p.guard)return
+  p.service=0
   p.lock=.65
   p.flash=.28
   if(p.shield>=1){p.shield-=1;return}

@@ -33,7 +33,9 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  const steam=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({transparent:true,opacity:.27,depthWrite:false}),80)
  for(const m of [cars,steam]){scene.add(m);m.count=0;m.frustumCulled=false}
  const animators=[]
- function animate(time){
+ let daylight=1
+ function animate(time,day=1){
+  daylight=day
   trees.animate(time)
   for(const m of moving)m.count=0
   if(group.visible)for(const step of animators)step(time)
@@ -112,7 +114,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  }
  const rig=batch(new T.BoxGeometry(),18)
  const crowd=batch(new T.BoxGeometry(),21),heads=batch(new T.IcosahedronGeometry(.5,0),4)
- const moving=[cars,steam,rig,crowd,heads,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
+ const beams=batch(new T.BoxGeometry(),small?48:120,new T.MeshBasicMaterial({transparent:true,opacity:.27,blending:T.AdditiveBlending,depthWrite:false}))
+ const moving=[cars,steam,beams,rig,crowd,heads,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
  for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
  towers3D.oceanLab.harbor=towers3D.airport.harbor=true
  const model=new T.Object3D(),color=new T.Color()
@@ -230,6 +233,13 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
       const p=loop.sample(d),next=loop.sample(d+.00022)
       const yaw=Math.atan2(next.y-p.y,next.x-p.x)
       const a=p.x-sin(yaw)*direction*.000183,b=p.y+cos(yaw)*direction*.000183
+      if(closeUp&&daylight<.64){
+       const wet=Math.min(1,g.rain[c.k]/80)
+       const length=.00055+.00045*wet
+       const offset=direction*(.00032+length*.5)
+       add(beams,a+offset*cos(yaw),b+offset*sin(yaw),.00037,length,.000019,.00026+.00013*wet,0xa9d7ff,yaw)
+       if(!small&&wet>.35)add(beams,a-offset*cos(yaw),b-offset*sin(yaw),.00037,length*.72,.000019,.00017,0xe84024,yaw)
+      }
       if(i<2&&closeUp&&(i===1||transit)){
        const length=i===0?(tram?.00246:.00156):.00096
        add(rig,a,b,.00038,length,.00027,.00031,i===0?(tram?0xeb7146:0x32a6b0):0xff9f2d,yaw)

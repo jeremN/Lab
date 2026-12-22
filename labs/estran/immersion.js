@@ -124,7 +124,15 @@ function sandFilm(){
    .replace('#include <opaque_fragment>',`
     vec3 viewRay=normalize(site-cameraPosition);
     float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-    float shine=pow(max(0.,dot(reflect(viewRay,vec3(0.,1.,0.)),solar)),32.);
+    vec3 surfaceNormal=inverseTransformDirection(normal,viewMatrix);
+    float sunGlint=max(0.,dot(reflect(viewRay,surfaceNormal),solar));
+    float shine=pow(sunGlint,mix(18.,76.,damp));
+    if(tier>1.5){
+     float band=smoothstep(.32,.68,damp)*(1.-smoothstep(.74,.97,damp));
+     float flecks=sin(site.x*58.+sin(site.z*31.))*cos(site.z*38.);
+     outgoingLight*=1.-band*(.115+.038*flecks);
+     outgoingLight+=vec3(.39,.54,.67)*edgeLight*damp*damp*(1.-dark)*.24;
+    }
     if(tier>1.5)outgoingLight*=1.-.48*shade;
     outgoingLight+=damp*(1.-dark)*(.28*edgeLight*mix(vec3(.53,.8,1.),vec3(1.,.48,.23),twilight)+shine*vec3(.68,.35,.11));
     #include <opaque_fragment>`)

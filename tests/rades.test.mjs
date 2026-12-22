@@ -7,7 +7,7 @@ const world=new Function('window','document','localStorage','addEventListener','
  ';return {trip,campaign:pending,p,squadron,depth,clearShot,harbourSpace,time:n=>t=n}')
 for(const seed of [8267,0,2955346071])test('Sièges · 10 rades navigables sur la carte '+seed,()=>{
  const s={coin:15,level:2,seed,t:25,p:{x:2400,y:232},rig:'galleon',captured:[],owners:Array(13).fill(1),banner:0,renown:[0,0,0],sortie:3}
- const ui={},doc={getElementById:id=>ui[id]??={append(){},showModal(){this.open=true}},createElement:()=>({}),querySelector(){},addEventListener(){}}
+ const ui={},doc={getElementById:id=>ui[id]??={style:{getPropertyValue(){return ""},setProperty(){}},classList:{toggle(){}},append(){},showModal(){this.open=true}},createElement:()=>({}),querySelector(){},addEventListener(){}}
  const w=world({location:{hash:'#large'}},doc,{getItem:()=>JSON.stringify(s)},()=>{},{write:()=>true})
  assert.equal(w.trip.log.seed,seed)
  assert.equal(w.campaign.t,s.t)

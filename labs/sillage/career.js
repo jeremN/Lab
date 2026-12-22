@@ -5,6 +5,14 @@ export const awards = {
  duel:['Gagner un duel orbital','Recharge de la poussée accélérée de 15 % en exploration'],
  fleet:['Sécuriser un secteur en escadre','Bouclier chargé au départ des missions de campagne']
 }
+// The salvage log is part of the expedition save. A wreck pays once per sector.
+const debris={orbit:'duel',relay:'fleet',moon:'campaign'}
+export function wreckSite(plan,earned){
+ if(plan.salvage.includes(plan.sector))return null
+ const award=debris[plan.sector]
+ if(award&&earned.has(award))return {x:2,y:5,bounty:75}
+ return ['belt','wreck','ice'].includes(plan.sector)?{x:2,y:5,bounty:0}:null
+}
 export function career(storage){
  const earned=new Set()
  const key=id=>'sillage-pilot-1:'+id

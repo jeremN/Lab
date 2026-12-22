@@ -80,12 +80,16 @@ export function lance(state,p,fire,event,fracture){
   p.heat=Math.min(1,p.heat+.105)
   if(!target)return
   if(target.r){fracture(target,ray);event('spark',ray)}
-  else if(target.guard)event('shield',target,ray)
+  else if(target.guard||state.range?.shield)event('shield',target,ray)
   else {target.hp--;target.flash=.19;reactorHit(target,ray,target.hp+1);event('hit',target,ray)}
 }
 
-export function guideMissile(b,state,dt){
+export function guideMissile(b,state,dt,event){
   b.age+=dt
+  if(!b.separated&&b.age>=.32){
+    b.separated=true
+    event?.('booster',b)
+  }
   if(b.age>3.1)return false
   if(b.age>=b.nextSample){
     b.path.push({x:b.x,y:b.y})
@@ -95,10 +99,11 @@ export function guideMissile(b,state,dt){
   if(b.reflected||b.age<.12)return true
   const target=b.target.hp?b.target:state.bot
   if(!target.hp)return true
-  const desired=Math.atan2(target.y-b.y,target.x-b.x)
+  const mark=state.range?.aim()||target
+  const desired=Math.atan2(mark.y-b.y,mark.x-b.x)
   const a=Math.atan2(b.vy,b.vx),d=desired-a
   const turn=Math.min(4.5*dt,Math.max(-4.5*dt,Math.atan2(Math.sin(d),Math.cos(d))))
-  const speed=Math.min(23,8+b.age*20)
+  const speed=b.separated?Math.min(23,14.4+(b.age-.32)*32):8+b.age*20
   b.vx=speed*Math.cos(a+turn);b.vy=speed*Math.sin(a+turn)
   return true
 }

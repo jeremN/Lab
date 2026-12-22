@@ -154,6 +154,20 @@ craft.growth=o=>{
  for(const sign of [-1,1]){
   const z=sign*(o.d/2+.134),x=(o.w/2-.24)*sign
   if(overlap(o,x,z,.4)||atLanding(o,x,z))continue
+  // Window boxes and their iron brackets follow the free gable corners.
+  if(o.h>1.65&&o.w>1.85&&!o.arch&&!o.wing&&age<.7){
+   const u=x-sign*.22,y=1.02,v=z+sign*.09
+   if(!overlap(o,u,v,y)&&!atLanding(o,u,v)){
+    box(0x814733,u,y,v,.66,.145,.22)
+    box(0xb67850,u,y+.066,v,.71,.043,.245)
+    for(const k of [-1,1])box(0x494539,u+k*.22,y-.08,v,.052,.18,.23)
+    for(let j=-2;j<=2;j++){
+     const a=u+j*.124,b=y+.14+.033*sin(o.z+j*19)
+     ball(0x688541,a,b,v,.109,.088,.104)
+     ball(state.season===2?0xe1a13d:j%2?0xf9eed5:0xcf6378,a,b+.065,v+sign*.045,.047,.049,.05)
+    }
+   }
+  }
   for(let i=0;i<5+age*18;i++){
    const y=.08+i*.115,u=x+sin(i*.79+o.x)*.088
    if(y>o.h-.12)break

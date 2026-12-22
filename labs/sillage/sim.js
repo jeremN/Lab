@@ -1,4 +1,5 @@
 import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
+import {rangeSession} from './range.js'
 import {cargoMass} from './horizons.js'
 import {systems,strike,rotateHull} from './systems.js'
 import {voyage} from './voyage.js'
@@ -122,7 +123,7 @@ function escort(state,launch,dt,event){
   d.x=x;d.y=y
  }
 }
-export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null){
+export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,targetKind=null){
   const inertial=flight!=='assist'||['moon','well'].includes(trip?.sector)
   const rand=random(seed),player=createPilot(1),bot=createPilot(-1)
   Object.assign(player,fleet[kind],{maxHp:fleet[kind].hp})
@@ -147,6 +148,14 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     }
   }
   const state={weapon:armament(kind),player,bot,moon,inertial,rocks,kind,drones:[],recharge:0,pulses:[],time:0,slow:0,step}
+  if(!trip&&Object.hasOwn(fleet,targetKind)){
+    const range=rangeSession(state,targetKind,fleet[targetKind])
+    const emit=event
+    event=(type,o,shot)=>{
+      emit(type,o,shot)
+      range.impact(type,o)
+    }
+  }
   if(trip)state.route=voyage(state,trip)
   const obstacles=trip?[...rocks,...state.route.contacts]:rocks
   bot.cd=1.2
@@ -233,12 +242,14 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
     if(f)f.tick(dt,move)
     if(f?.won)return
     const aim=state.bot
-    const dx=player.x-aim.x,dy=player.y-aim.y,d=dist(aim,player)||1
+    const mark=state.range?.aim()||aim
+    const dx=player.x-mark.x,dy=player.y-mark.y,d=dist(aim,player)||1
     const orbit=Math.sin(state.time*.98)*(.22+level*.17),approach=Math.max(-1,Math.min(1,(d-14)*.19))
     const evasive=!f&&level>0&&state.pulses.some(b=>b.owner===player&&dist(b,bot)<3.3)&&rand()<level*.043
     const damping=inertial ? .15 : 0
     const lead=inertial?d/(15+level*2):0
-    if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
+    if(state.range)state.range.tick(dt)
+    else if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
     move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/batteries[state.weapon].speed:0),-dx-aim.vx*(inertial?d/batteries[state.weapon].speed:0)),dt,input.brake)
     if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
     for(const o of f?[player,...f.invaders]:[player,bot]){
@@ -255,7 +266,10 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
         const a=Math.atan2(b.vy,b.vx)+Math.max(-1.3*dt,Math.min(1.3*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))
         b.vx=32*Math.cos(a);b.vy=32*Math.sin(a)
       }
-      if(b.type==='swarm'&&!guideMissile(b,state,dt))return false
+      if(b.type==='swarm'){
+        if(!guideMissile(b,state,dt,event))return false
+        if(state.range?.intercept(b)){event('spark',b);return false}
+      }
       b.x+=b.vx*dt;b.y+=b.vy*dt
       if(Math.hypot(b.x,b.y)>28)return false
       const hit=rocks.find(o=>dist(b,o)<o.r)
@@ -284,13 +298,13 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null)
         return false
       }
       const before=target.hp
-      const absorbed=target===player&&player.shield>=1
+      const absorbed=target===player?player.shield>=1:!!state.range?.shield
       const damage=b.type==='rail'&&!b.spent?2:1
       if(target===player){
         const speed=Math.hypot(b.vx,b.vy)||1
         strike(player,-b.vx/speed,-b.vy/speed)
         if(!absorbed)player.hp=Math.max(0,player.hp-damage+1)
-      }else {target.hp=Math.max(0,target.hp-damage);target.flash=.24}
+      }else if(!absorbed){target.hp=Math.max(0,target.hp-damage);target.flash=.24}
       if(!absorbed)reactorHit(target,b,before)
       if(!absorbed&&b.type==='plasma'&&target.hp){
         const burns=target.burns??=[]

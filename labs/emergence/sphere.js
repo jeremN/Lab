@@ -241,6 +241,13 @@ const ground=common+`
   color+=vec3(1.,.61,.21)*smoothstep(.35,1.,city)*night*(.32+1.15*grain);
   color+=vec3(1.,.61,.21)*atlas.b*.42*(1.-daylight)*smoothstep(1.,5.,zoom);
 
+  if(layer==0.&&night>.001&&city>.13){
+   vec2 cityUV=st*vec2(96.,48.);
+   vec2 grid=abs(fract(cityUV*vec2(13.,17.))-.5);
+   float lanes=1.-smoothstep(.01,.13,min(grid.x,grid.y));
+   float fog=texture2D(climate,st).b;
+   color+=mix(vec3(1.,.52,.17),vec3(.38,.66,1.),fog)*night*city*(.09+.38*lanes*grain);
+  }
   if(layer==10.&&h<0.)color=mix(vec3(.05,.29,.68),vec3(.99,.48,.21),air.g);
   if(layer==11.){
    vec3 base=mix(vec3(.035,.117,.2),vec3(.14,.37,.31),smoothstep(-.01,.01,h));
@@ -473,7 +480,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   satellite.position.copy(vec(a,-.42*sin(a))).multiplyScalar(1.155)
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
   fleet(s)
-  towns.animate(time)
+  towns.animate(time,day)
   if(s.street&&s.ahead){
    const to=s.ahead
    walker.aspect=w/height;walker.fov=w<height?84:66
