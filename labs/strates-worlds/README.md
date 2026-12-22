@@ -1,4 +1,4 @@
-# Strates Worlds 5.0
+# Strates Worlds 5.1
 
 Pour essayer [Worlds sur le Lab](https://jeremn.github.io/Lab/labs/strates-worlds/), utiliser un navigateur compatible WebGL 2. En local, conserver le dossier voisin `strates-ui` et lancer `python3 -m http.server 3000` à la racine du Lab. Ouvrir http://localhost:3000/labs/strates-worlds/.
 
@@ -46,3 +46,17 @@ Ouvrir le Studio avec l’icône appareil photo ou la touche **P**.
 Ouvre **Réglages** avec T. Humidité contrôle l’alimentation en vapeur de la grille de 48 × 48 cellules. Convection règle le soulèvement autour d’une dépression mobile et sur les pentes du fjord. Le vent transporte l’humidité vers les cellules voisines. Le baromètre donne une moyenne simulée du territoire. La brume est plus dense dans les vallées.
 
 « Voile haut » ajoute une couche de cirrus procéduraux au-dessus du nuage volumétrique. Le Studio conserve les nouveaux réglages dans le lien et accepte les anciens liens 4.3. Les cellules reprennent à partir des paramètres partagés, sans conserver tout l’historique de l’humidité. Il s’agit d’un modèle visuel simplifié.
+
+## 5.1 · Passage d’un front
+
+[Observer une averse en pause](./index.html#worlds=50&front=1&progress=56&light=7&run=0) · [Lancer le cycle au-dessus de la mer](./index.html#worlds=50&front=2&progress=18&light=8&terrain=1&minutes=920&run=1)
+
+Dans **Réglages** (T), choisissez **Front météo**.
+
+- **Manuel** affiche un curseur. Essayez 20 % pour le voile d’altitude, 40 % pour le ciel couvert, 55 % pour l’averse et 80 % pour l’éclaircie. La pause immobilise le vent et le soleil pendant les comparaisons.
+- **Cycle** lance la lecture. Le passage dure deux minutes de simulation. Le curseur permet de sauter à une autre phase. La pause et le Studio conservent la progression.
+- **Inactif** rend la main aux réglages de base. C’est le mode initial, y compris pour les scènes 4.3 et 5.0.
+
+Le plafond intermédiaire utilise six tranches de densité entre le volume principal et les cirrus. Il suit le vent, atténue le soleil sur les reliefs et se reflète dans l’eau. La convection, la brume et la pluie augmentent par rapport aux réglages de base. Les éclairs restent optionnels. Si vous les activez pendant un front, les décharges se concentrent sur l’averse. La phase est mémorisée dans le format de lien 5.0. La grille d’humidité se reconstruit au chargement, ce qui peut faire varier les détails du nuage.
+
+[Avant le front](clair51.webp) · [Pendant l’averse](grain51.webp) · [Vue mobile](mobile51.webp) · [Éclair en pause](eclair51.webp)

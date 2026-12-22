@@ -61,7 +61,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Faubourgs 3.6 · Commandes, convois de domaine et suivi des livraisons.
 - [x] Faubourgs 3.7 · Cadrans des beffrois et fêtes saisonnières au château, au monastère et à l’hôtel de ville.
 - [x] Îles d’Ambre · Escales 1.0, trois villages peints, traversées, activités des habitants au rythme des marées, restauration des rives et vestiges du phare.
-- [ ] Strates · Nuages multicouches, éclairs, diffusion, soleil et météo évolutive.
+- [x] Strates Worlds 5.1 · Plafond intermédiaire, diffusion et atténuation solaire, reflets, front manuel ou cyclique avec averses et éclairs optionnels.
 
 ## En commun, au fil des étapes
 
