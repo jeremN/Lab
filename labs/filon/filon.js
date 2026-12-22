@@ -90,6 +90,7 @@ const afford=p=>plans[p][1].every((n,i)=>g.bag[i]>=n)
 function pay(p,s=1){plans[p][1].forEach((n,i)=>g.bag[i]-=n*s)}
 function select(p){
  if(auto)return
+ cut=[];$('#cut').className=''
  mode=p?'build':'mine';plan=p;target=null;auto=false
  $('#mine').className=p?'':'on';$('#build').className=p?'on':''
 }
@@ -115,10 +116,19 @@ function shop(craft){
  ['Atterrir sur une plateforme<small>Charge et collecte les stocks reliés</small>',landing]
  ]:[]))
 }
-$('#info').onclick=()=>{menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
+$('#info').onclick=()=>{menu('Filon · Ceinture '+g.stage,'<p>Glisse pour piloter. Touche les épaves orange (la première est au nord-est de la base) pour récupérer un alliage vert. Épaves fouillées · '+g.discovered+'. Relâche pour freiner et miner. Touche un bloc pour le viser. Tracé immobilise le vaisseau. Dessine une galerie dans le cercle, relâche pour creuser et touche Miner pour reprendre le vol. Les prismes violets se trouvent sur les autres astéroïdes.</p><p>Relie foreuse, entrepôt et raffinerie par leurs côtés ou par des panneaux. Touche une machine pour transférer le stock. Recharge près de la base, des piles ou des relais. À sec, le remorquage coûte un minerai. Bâtis un portail puis touche-le pour changer de ceinture.</p><p>'+(saved?'Sauvegarde locale automatique.':'Stockage indisponible.')+'</p>',[])
  budget.panel(dialog,canvas,()=>{globe=null;sprites.length=0;resize();draw(0)})
 }
 $('#build').onclick=()=>shop(false);$('#craft').onclick=()=>shop(true)
+$('#cut').onclick=()=>{
+ if(auto||stale)return
+ g.vx=g.vy=0
+ const cancel=mode==='cut'
+ select()
+ if(cancel)return
+ mode='cut';$('#cut').className='on';$('#mine').className=''
+ beam=null;work=0;until=0
+}
 $('#mine').onclick=()=>{g.vx=g.vy=0;select()};$('#home').onclick=()=>{if(auto&&near(0,2)>3)return;select();auto=true}
 function network(){
  const list=Object.keys(g.blocks).filter(k=>['base','relay'].includes(g.blocks[k]))
@@ -193,12 +203,19 @@ canvas.onpointerdown=e=>{
  if(drag||auto||stale)return
  canvas.setPointerCapture(e.pointerId);auto=false;target=null
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
+ if(mode==='cut'){drag.path=[];plotCut(e)}
 }
 canvas.onpointermove=e=>{if(drag?.id===e.pointerId){
+ if(drag.path)return plotCut(e)
  if(mode==='build'&&drag.y<h*.72&&(drag.preview||hypot(e.clientX-drag.x,e.clientY-drag.y)>6)){drag.preview=[round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y-2)];return}
  drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;if(hypot(drag.dx,drag.dy)>8)drag.moved=true
 }}
 canvas.onpointerup=e=>{if(drag?.id===e.pointerId){
+ if(drag.path){
+  plotCut(e);cut=drag.path;drag=null
+  if(!cut.length)say('Aucune roche à portée')
+  return
+ }
  if(drag.preview)tap(...drag.preview);else if(!drag.moved)tap(round((e.clientX-w/2)/u+g.x),round((e.clientY-h/2)/u+g.y));drag=null
 }}
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
@@ -247,12 +264,13 @@ function step(dt){
   .map(k=>[...k.split(',').map(Number),g.blocks[k]==='relay'?6:3])
  charge=g.berthed||chargeSites.some(([x,y,r])=>near(x,y)<r)
  if(target&&rock(...target)<0)target=null
- let hit=mode==='mine'&&!auto&&(target||closest(g.x,g.y,moving?2:4.7,true))
+ while(cut.length&&rock(...cut[0])<0)cut.shift()
+ let hit=mode==='cut'&&!auto&&!drag?cut[0]:mode==='mine'&&!auto&&(target||closest(g.x,g.y,moving?2:4.7,true))
  if(hit){
   const n=Math.ceil(near(...hit)*4)
   for(let i=1;i<n;i++){
    const x=round(g.x+(hit[0]-g.x)*i/n),y=round(g.y+(hit[1]-g.y)*i/n)
-   if(rock(x,y)>=0){hit=g.blocks[x+','+y]&&!target?null:[x,y];break}
+   if(rock(x,y)>=0){hit=g.blocks[x+','+y]&&!target&&mode!=='cut'?null:[x,y];break}
   }
  }
  if(String(hit)!==String(beam))work=0
@@ -265,6 +283,7 @@ function step(dt){
  g.power=Math.min(100,g.power+dt*(Object.values(g.parts).filter(q=>q==='solar').length*.18)+dt*(charge?32:auto?0:-(moving?2:hit?1:.15)/(g.tank?2:1)))
  if(g.power<=0){
   const i=g.bag.indexOf(Math.max(...g.bag));if(g.bag[i])g.bag[i]--
+  if(mode==='cut')select()
   g.power=20;auto=true;drag=null;say('Batterie vide · remorquage')
  }
  if(tick)save()
@@ -462,6 +481,7 @@ function draw(dt){
    c.strokeStyle='#77ffe577';c.lineWidth=.025;c.strokeRect(a-.47,b-.47,.94,.94)
   }
  }
+ if(mode==='cut')drawCut()
  if(transfers.length)drawTransfers()
  if(beam){
   const [x,y]=beam,a=x-g.x,b=y-g.y
@@ -542,7 +562,8 @@ function hud(){
  $('progress').value=g.power
  $('#goal').textContent=planet().name+' '+g.stage+'   /   '+objective
  const preview=drag?.preview
- const guide=preview&&(buildIssue(...preview)||(plan==='drill'?(closest(...preview,3,true)?'Minerai accessible':'Aucun minerai à trois blocs'):'Relâche pour confirmer'))
+ const remaining=drag?.path||cut
+ const guide=mode==='cut'?(remaining.length?(drag?'Relâche pour forer':'Forage')+' · '+remaining.length+' blocs':t<until?notice:'Trace dans le cercle · Miner pour voler'):preview&&(buildIssue(...preview)||(plan==='drill'?(closest(...preview,3,true)?'Minerai accessible':'Aucun minerai à trois blocs'):'Relâche pour confirmer'))
  $('#tip').textContent=guide|| (t<until?notice:g.berthed?'Au sol · collecte automatique':auto?'Retour à la base':g.inertial&&mode==='mine'?hypot(g.vx,g.vy).toFixed(1)+' blocs/s · Miner pour freiner':mode==='build'?(plans[plan]?.[0]||'Démonter')+' · glisse pour viser':g.power<20?'Batterie faible · rejoins la base':beacon?ores[beacon.r]+' · '+Math.ceil(near(beacon.x,beacon.y))+' blocs':t<9?'Glisse pour voler · touche un bloc pour miner':beam?ores[rock(...beam)]+' · extraction':near(0,2)<3?'Base · recharge':'X '+round(g.x)+'   Y '+round(g.y)+'  /  Base à '+round(near(0,2))+' blocs')
 }
 let last=0

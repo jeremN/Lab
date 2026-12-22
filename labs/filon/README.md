@@ -1,4 +1,14 @@
-# Filon 2.7
+# Filon 2.8 · Galeries et châssis
+
+**Tracé** immobilise le vaisseau. Glisse sur la roche dans le cercle de six blocs. Les numéros indiquent l’ordre de forage, y compris les obstacles entre la cible et le laser. Relâche pour creuser. Un nouveau tracé remplace le précédent. **Miner** rend la main au pilote et réactive le forage automatique.
+
+Dans **Atelier → Châssis libre**, glisse depuis une case vide pour assembler plusieurs pièces. Pars d’une pièce pour effacer et récupérer le cuivre. **Miroir** reproduit le geste de l’autre côté du cockpit. Le coût, la vitesse maximale et la recharge solaire sont prévisualisés pendant le geste. Une pièce isolée ou un manque de cuivre invalide tout le geste. **Annuler** remonte jusqu’à 50 gestes tant que cet atelier reste ouvert.
+
+Les pièces et les blocs extraits restent enregistrés au format précédent. Le tracé en cours et l’historique d’annulation sont temporaires.
+
+[Atelier mobile](atelier-2.8.webp) · [Forage sur bureau](galerie-2.8.webp)
+
+## Filon 2.7
 
 Le vaisseau, les modules de coque, la plateforme, la foreuse, la raffinerie et les réserves sont modélisés dans Blender. Les trois minerais ont chacun huit variantes de roche. Les jets, les éclats et les lumières restent animés en jeu.
 

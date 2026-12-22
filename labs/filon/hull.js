@@ -15,27 +15,103 @@ const hullTypes={plate:['Coque',1,'#a5cbda'],jet:['Tuyère',3,'#ff9944'],solar:[
 function mass(){
  return 1+Object.keys(g.parts).length*.065
 }
-function hullMenu(piece='plate',text=''){
- const spec=hullTypes[piece]
- menu('Châssis libre','<p>Cuivre · '+g.bag[0]+'　 Masse · '+Math.round(mass()*100)+' %</p><p>Choisis une pièce, puis une case voisine. Retouche une pièce pour la récupérer.</p><div id="chassis"></div><small>'+text+'</small>',
- Object.entries(hullTypes).map(([id,[label,cost]])=>[(id===piece?'◆ ':'')+label+' · '+cost+' cuivre',()=>hullMenu(id)]))
- for(let i=0;i<25;i++){
-  const b=document.createElement('button'),old=g.parts[i]
-  b.textContent=i===12?'▲':old?{plate:'■',jet:'▼',solar:'▥'}[old]:'+'
-  b.disabled=i===12;b.style.color=old?hullTypes[old][2]:i===12?'white':'#708b9b'
-  b.setAttribute('aria-label',(old?hullTypes[old][0]:'Case')+' '+(i+1))
-  b.onclick=()=>{
-   const candidate={...g.parts}
-   if(old)delete candidate[i]
-   else candidate[i]=piece
-   dialog.close()
-   if(!contiguous(candidate))return hullMenu(piece,'Toutes les pièces doivent tenir au cockpit.')
-   if(!old&&g.bag[0]<spec[1])return hullMenu(piece,'Cuivre insuffisant.')
-   g.bag[0]+=old?hullTypes[old][1]:-spec[1]
-   g.parts=candidate;save();hullMenu(piece)
+function hullEdit(parts,bag,cells,piece,erase,mirror){
+ const next={...parts}
+ for(const i of cells){
+  for(const k of mirror?[i,i+4-2*(i%5)]:[i]){
+   if(k===12)continue
+   if(erase)delete next[k]
+   else next[k]??=piece
   }
-  $('#chassis').append(b)
  }
+ const price=p=>Object.values(p).reduce((n,id)=>n+hullTypes[id][1],0)
+ const cost=price(next)-price(parts)
+ const error=!contiguous(next)?'Relie les pièces au cockpit.':cost>bag?'Il manque '+(cost-bag)+' cuivre.':''
+ return {next,cost,error}
+}
+function hullMenu(){
+ menu('Châssis libre','<div id="dockStats"></div><div id="pieces"></div><div id="chassis"></div><small id="hint" role="status"></small><div id="editTools"><button id="mirror">Miroir</button><button id="undo">Annuler</button></div>',[])
+ const grid=$('#chassis'),history=[]
+ let piece='plate',mirror=false,stroke=null
+ function paint(change){
+  const parts=change?.next||g.parts
+  const jets=Object.values(parts).filter(k=>k==='jet').length
+  const solar=Object.values(parts).filter(k=>k==='solar').length
+  const m=1+Object.keys(parts).length*.065
+  $('#dockStats').textContent='◆ '+(g.bag[0]-(change?.cost||0))+' cuivre · '+(6*(g.engine?1.4:1)*(1+jets*.14)/Math.sqrt(m)).toFixed(1)+' blocs/s · +'+(solar*.18).toFixed(2)+' ⚡/s'
+  for(const [i,b] of [...grid.children].entries()){
+   const id=parts[i],index=i===12?0:{solar:1,jet:2,plate:3}[id]
+   b.setAttribute('aria-label',i===12?'Cockpit':(id?hullTypes[id][0]:'Case')+' '+(i+1))
+   b.className=change&&id!==g.parts[i]?(change.error?'invalid':'pending'):id||i===12?'fitted':''
+   b.style.backgroundPosition=index===undefined?'':index*100/7+'% 0%'
+   b.textContent=index===undefined?'+':''
+  }
+  $('#hint').textContent=change?.error||'Glisse pour poser. Pars d’une pièce pour effacer.'
+  $('#undo').disabled=!history.length
+  $('#mirror').setAttribute('aria-pressed',mirror)
+  for(const b of $('#pieces').children)b.setAttribute('aria-pressed',b.dataset.id===piece)
+ }
+ for(const [id,[label,cost]] of Object.entries(hullTypes)){
+  const b=document.createElement('button')
+  b.dataset.id=id;b.textContent=label+' · '+cost
+  b.onclick=()=>{if(!stroke){piece=id;paint()}}
+  $('#pieces').append(b)
+ }
+ function commit(change){
+  if(!change.error&&JSON.stringify(change.next)!==JSON.stringify(g.parts)){
+   history.push({parts:g.parts,cu:g.bag[0]})
+   if(history.length>50)history.shift()
+   g.bag[0]-=change.cost;g.parts=change.next;save()
+  }
+  paint()
+  if(change.error)$('#hint').textContent=change.error
+ }
+ for(let i=0;i<25;i++){
+  const b=document.createElement('button')
+  b.dataset.cell=i
+  b.disabled=i===12
+  b.onclick=e=>{
+   if(!e.detail&&!stroke)commit(hullEdit(g.parts,g.bag[0],[i],piece,!!g.parts[i],mirror))
+  }
+  grid.append(b)
+ }
+ const cellAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.dataset.cell
+ function trace(i){
+  const p=[i%5,floor(i/5)]
+  gridStroke(stroke.last||p,p,(x,y)=>stroke.cells.add(x+5*y))
+  stroke.last=p
+  stroke.change=hullEdit(g.parts,g.bag[0],stroke.cells,piece,stroke.erase,mirror)
+  paint(stroke.change)
+ }
+ grid.onpointerdown=e=>{
+  const i=cellAt(e)
+  if(stroke||i==null||+i===12||e.button!==0)return
+  grid.setPointerCapture(e.pointerId)
+  stroke={id:e.pointerId,cells:new Set(),erase:!!g.parts[i]}
+  trace(+i)
+ }
+ grid.onpointermove=e=>{
+  const i=cellAt(e)
+  if(stroke?.id===e.pointerId&&i!=null)trace(+i)
+ }
+ grid.onpointerup=e=>{
+  if(stroke?.id!==e.pointerId)return
+  const i=cellAt(e)
+  if(i!=null)trace(+i)
+  const {change}=stroke;stroke=null
+  if(i==null)paint()
+  else commit(change)
+ }
+ grid.onpointercancel=grid.onlostpointercapture=e=>{
+  if(stroke?.id===e.pointerId){stroke=null;paint()}
+ }
+ $('#mirror').onclick=()=>{if(!stroke){mirror=!mirror;paint()}}
+ $('#undo').onclick=()=>{
+  if(stroke||!history.length)return
+  const {parts,cu}=history.pop()
+  g.parts=parts;g.bag[0]=cu;save();paint()
+ }
+ paint()
 }
 function extensions(){
  for(const [k,id] of Object.entries(g.parts)){
