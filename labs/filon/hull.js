@@ -153,20 +153,30 @@ function extensions(){
   }
  }
 }
-function advanceShip(dt,active){
+let touching=false
+function speedLimit(){
  const thrust=Object.values(g.parts).filter(q=>q==='jet').length
- const limit=6*(g.engine?1.4:1)*(1+thrust*.14)/Math.sqrt(mass())
+ return 6*(g.engine?1.4:1)*(1+thrust*.14)/Math.sqrt(mass())
+}
+function advanceShip(dt,active){
+ const limit=speedLimit()
  const d=active?Math.min(1,hypot(drag.dx,drag.dy)/48):0
  if(active)angle=atan2(drag.dy,drag.dx)
- const k=g.inertial?d*dt*14/mass():0
- g.vx=g.inertial?g.vx+k*cos(angle):d*limit*cos(angle)
- g.vy=g.inertial?g.vy+k*sin(angle):d*limit*sin(angle)
+ const inertial=g.inertial||g.gravity
+ if(g.gravity&&(g.berthed||mode==='cut')){g.vx=g.vy=0;return}
+ const {ax,ay}=g.gravity?pull(g.x,g.y):{ax:0,ay:0}
+ const k=inertial?d*dt*14/mass():0
+ g.vx=inertial?g.vx+k*cos(angle)+ax*dt:d*limit*cos(angle)
+ g.vy=inertial?g.vy+k*sin(angle)+ay*dt:d*limit*sin(angle)
  const scale=Math.max(1,hypot(g.vx,g.vy)/limit)
  g.vx/=scale;g.vy/=scale
+ let impact=0
  if(!closest(g.x+dt*g.vx,g.y,.83))g.x+=dt*g.vx
- else g.vx=0
+ else{impact=abs(g.vx);g.vx=0}
  if(!closest(g.x,g.y+dt*g.vy,.83))g.y+=dt*g.vy
- else g.vy=0
+ else{impact=hypot(impact,g.vy);g.vy=0}
+ if(impact&&!touching)collision(impact)
+ touching=impact>0
 }
 function landing(){
  const site=Object.keys(g.blocks).find(k=>['base','relay','panel'].includes(g.blocks[k])&&near(...k.split(',').map(Number))<3)

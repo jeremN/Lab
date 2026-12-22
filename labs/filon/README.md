@@ -1,4 +1,15 @@
-# Filon 2.9 · Stations automatisées
+# Filon 3.0 · Vol et survie
+
+Le bouton **Vol** en haut de l’écran permet d’activer séparément la gravité et la survie. Toutes deux sont désactivées par défaut, y compris pour les sauvegardes antérieures.
+
+- **Gravité** active l’inertie et attire le vaisseau vers les gisements. L’attraction varie avec le minerai et les blocs retirés ou posés. Les points turquoise indiquent la trajectoire probable sur 2,6 secondes sans nouvelle poussée. Une croix orange prévient d’un choc. **Miner** freine momentanément. **Tracé** stabilise le vaisseau pendant le forage. Désactiver la gravité rétablit le réglage d’inertie de l’atelier.
+- **Survie** consomme de l’oxygène hors du rayon de trois blocs autour de la base, plus rapidement pendant le forage. Dans **Vol**, une glace rend 40 points d’oxygène et deux cuivres réparent 30 points de coque. Les chocs au-delà de 2,4 blocs/s abîment le vaisseau. Les plaques de coque atténuent les dégâts. La base restaure les deux jauges gratuitement. À zéro, le secours ramène le vaisseau à la base et prélève une unité du minerai le plus abondant si la soute est chargée.
+
+Les réglages et réserves sont conservés entre les ceintures. À la reprise, la vitesse repart de zéro. La gravité est une approximation locale par groupes de 4 × 4 blocs dans un rayon de 12 blocs. Le tracé ne tient pas compte des futures extractions.
+
+[Ordinateur de vol mobile](vol-3.0.webp) · [Trajectoire sur bureau](orbite-3.0.webp)
+
+## Filon 2.9 · Stations automatisées
 
 Dans **Bâtir**, place un entrepôt, puis relie une foreuse ou une raffinerie en alignant des convoyeurs sur les cases voisines. Les panneaux ordinaires fonctionnent toujours. Le convoyeur permet un deuxième passage si la machine dispose d’un trajet continu par convoyeurs jusqu’à l’entrepôt principal. Les stocks d’un même réseau restent partagés.
 

@@ -39,7 +39,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 
 - [x] Filon 2.8 · Excavation par tracé et construction tactile du vaisseau.
 - [x] Filon 2.9 · Énergie, convoyeurs et automatisation.
-- [ ] Filon 3.0 · Gravité et survie facultative.
+- [x] Filon 3.0 · Gravité et survie facultative.
 - [ ] Havres · Navires Blender, gréement destructible, bordées, ricochets, abordage, convois et batailles portuaires.
 - [ ] Clairière · Toits et jonctions, charpentes, jardins, pavage, végétation, intérieurs et promenade libre.
 - [ ] Estran · Humidité, érosion, tunnels, plages en diorama, sculpture et simulation locale autour du pinceau.
