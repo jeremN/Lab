@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     from pathlib import Path
     base=Path(__file__).resolve().parents[1]
     p.route('http://127.0.0.1:8123/**',lambda r:r.fulfill(path=base/(r.request.url.split('8123/')[1]+('index.html' if r.request.url.endswith('/') else ''))))
-    p.goto('http://127.0.0.1:8123/labs/braise/')
+    p.goto('http://127.0.0.1:8123/labs/braise/classique.html')
     p.set_default_timeout(5000)
     p.wait_for_function('game.time>0')
     if os.getenv('CAPTURE'):

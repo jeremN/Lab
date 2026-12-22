@@ -28,7 +28,7 @@ test('Braise · montage des sept modèles Blender sur les deux axes',async()=>{
    }
   }
  }
- const draw=await runInNewContext(read('braise/war.js')+'\n'+read('braise/atelier.js')+'\n;assemble()',context)
+ const draw=await runInNewContext(read('braise/war.js')+'\n'+read('braise/pieces.js')+'\n'+read('braise/atelier.js')+'\n;assemble()',context)
  const game=runInNewContext("const s=start();spawn(s,'air',0,330,120);s",context)
  for(const vertical of [false,true]){
   context.portrait=vertical

@@ -1,6 +1,49 @@
+# Braise 3.0 · La vallée industrielle
+
+[Jouer](index.html) · [Capture mobile](apercu-3.0.webp) · [Capture bureau](bureau-3.0.webp) · [Parties de la 2.0](classique.html)
+
+La partie démarre en escarmouche dans la vallée. Dans le menu, choisis une faction et une carte pour une nouvelle escarmouche, ou commence la campagne dans la vallée. Une victoire en campagne permet d’enchaîner sur la carte suivante. La 3.0 possède une sauvegarde locale distincte de celle du mode classique. Une nouvelle bataille remplace la précédente.
+
+## Sur le terrain
+
+- Glisse pour déplacer la caméra. Pince et tourne avec deux doigts. La molette, les boutons de zoom, la rotation et la mini-carte fonctionnent aussi à la souris.
+- Touche une unité puis le terrain ou une cible. Pour sélectionner plusieurs troupes, maintiens le doigt avant de tracer un cadre. Sur ordinateur, Maj et glisser fonctionne également.
+- Mémorise ta sélection par appui long sur Groupe. Change de groupe dans Ordres. II arrête le temps pendant la préparation des ordres.
+- Touche Bâtir puis le terrain ou maintiens une case pour un choix rapide. Commence par une centrale. Une réserve électrique négative suspend les files, les défenses électriques et le déchargement du minerai.
+- Les collecteurs font la navette vers les gisements libres. Une escouade seule sur la place d’un village pendant quatre secondes le capture et apporte deux crédits par seconde.
+- Dans Ordres, choisis Ralliement puis un emplacement pour les renforts. Les transports embarquent les escouades proches. Un convoi QG se déploie sur sa position hors des ponts.
+- Les bois ralentissent les véhicules et réduisent les dégâts. Les tirs de zone abattent les arbres et peuvent couper un pont. La dernière traversée reste ouverte. Le brouillard et l’inclinaison se règlent dans le menu.
+- La Ligue se déplace plus vite. Le Directoire renforce le blindage des chars. Une fois le laboratoire alimenté et la charge complète, vise au sol pour déclencher un rayon ou un barrage.
+
+## Campagne
+
+| Terrain | Objectif alternatif à la destruction des QG |
+| --- | --- |
+| Vallée industrielle | Garder au moins un village pendant 30 secondes |
+| Radium | Rapporter huit cargaisons |
+| Port Mercure | Tenir 180 secondes |
+| Hiver atomique | Garder les deux villages pendant 20 secondes |
+| Nouvelle Aurore | Détruire douze unités ou bâtiments |
+| Complexe 47 | Détruire tous les QG ennemis |
+
+Ces six variantes reposent sur une même grille de 64 × 44 cases. Elles modifient les biomes, les obstacles, les routes et les passages. Le train est décoratif. Les positions des bases et des deux villages restent fixes.
+
+## Cartes et rendu
+
+Dans Éditeur, génère un relief ou sélectionne un pinceau puis touche les cases une à une. Rouvre les outils par Ordres. Le lien de partage encode le terrain et jusqu’à 180 modifications, sans l’état de la bataille. La sauvegarde reste intacte jusqu’à Jouer. L’éditeur ne vérifie pas que les deux bases restent reliées après modification.
+
+Les deux jeux de maillages utilisent les mêmes modèles Blender. Le plateau, les villages et les figurines sont rendus en 3D avec Three.js. La vue générale utilise les modèles allégés. Le zoom ou la qualité Max chargent les figurines détaillées. Éco conserve les modèles légers et désactive les ombres. Si WebGL est indisponible, le mode classique reste accessible.
+
+Régénérer les deux bibliothèques depuis la racine du dépôt avec Blender 4.3.
+
+```sh
+KIT=pocket blender -b -t 4 -P tools/atelier.py -- atelier
+KIT=1 blender -b -t 4 -P tools/atelier.py -- atelier
+```
+
 # Braise 2.0 · L’atelier des écluses
 
-[Scène de référence sous Blender](atelier.webp) · [Jouer](index.html)
+[Scène de référence sous Blender](atelier.webp) · [Jouer en classique](classique.html)
 
 Sélectionne un blindé puis touche **2×** pour examiner sa peinture et son mécanisme autour de sa position actuelle. **1×** rend la vue d’ensemble. En pause, choisis **Pause tactique** pour garder les commandes et arrêter le temps. Touche ▶ pour relancer la bataille.
 

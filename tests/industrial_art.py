@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         page.route('http://localhost/**', lambda r: r.fulfill(
             path=root / r.request.url.split('localhost/')[1].split('?')[0]))
         page.add_init_script("localStorage.setItem('lab-graphics-v1','max')")
-        page.goto(f'http://localhost/labs/{game}/index.html')
+        page.goto(f'http://localhost/labs/{game}/' + ('classique.html' if game == 'braise' else 'index.html'))
         page.wait_for_function('rendered')
         if game == 'filon':
             page.evaluate("g.parts={11:'jet',13:'jet',6:'plate',8:'solar'}")

@@ -6,46 +6,13 @@ let atelier=null
 async function assemble(){
  const T=window.THREE
  if(!T)return
- const response=await fetch('kit.bin')
- if(!response.ok)return
- const bytes=await response.arrayBuffer(),view=new DataView(bytes)
- const size=view.getUint32(0,true)
- const [parts,models]=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
- const shapes=new Map()
- for(const [offset,n,count,material,rgb] of parts){
-  const pos=4+size+offset
-  shapes.set(offset,{vertices:new Float32Array(bytes.slice(pos,pos+12*n)),
-   indices:new Uint16Array(bytes.slice(pos+12*n,pos+12*n+2*count)),material,rgb})
- }
+ const geometry=await loadKit(T)
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
  const buffer=renderer.domElement,scene=new T.Scene(),camera=new T.OrthographicCamera(-320,320,220,-220,1,1000)
  camera.position.z=510
  let lost=false
  buffer.addEventListener('webglcontextlost',()=>lost=true)
  buffer.addEventListener('webglcontextrestored',()=>lost=false)
- const geometry={}
- for(const [name,group] of Object.entries(models)){
-  const verts=[],colors=[],indices=[],finish=[]
-  const v=new T.Vector3(),m=new T.Matrix4()
-  for(const [id,...elements] of group){
-   const {vertices,indices:faces,material,rgb}=shapes.get(id)
-   const start=verts.length/3
-   m.set(...elements)
-   for(let i=0;i<vertices.length;i+=3){
-    v.fromArray(vertices,i).applyMatrix4(m)
-    verts.push(v.x,v.y,v.z)
-    colors.push(...rgb)
-    finish.push(material==='Verdigris'?1:material==='Furnace'||material==='Arc'?2:0)
-   }
-   for(const f of faces)indices.push(f+start)
-  }
-  const geo=geometry[name]=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
-  geo.setAttribute('pigment',new T.Float32BufferAttribute(colors,3))
-  geo.setAttribute('finish',new T.Float32BufferAttribute(finish,1))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
- }
  const materials=[0,1].map(side=>new T.ShaderMaterial({
   uniforms:{enamel:{value:new T.Color(side?0xff442a:0x00d6cf)},lift:{value:.62}},
   vertexShader:`

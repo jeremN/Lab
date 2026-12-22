@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.on('console',lambda m:errors.append(m.text[:700]) if m.type=='error' else None)
     p.route('http://localhost/**',lambda r:r.fulfill(path=root/r.request.url.split('localhost/')[1]))
-    p.goto('http://localhost/labs/braise/index.html')
+    p.goto('http://localhost/labs/braise/classique.html')
     p.wait_for_function('!!atelier && plateau.naturalWidth===2048')
     for w,h in [(1280,800),(390,844),(320,640),(812,390)]:
         p.set_viewport_size(dict(width=w,height=h))

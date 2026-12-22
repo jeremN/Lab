@@ -7,7 +7,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'))
     p=browser.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True)
     p.route('http://localhost/**',lambda r:r.fulfill(path=root/r.request.url.split('localhost/')[1]))
-    p.goto('http://localhost/labs/braise/index.html')
+    p.goto('http://localhost/labs/braise/classique.html')
     p.tap('#pause')
     p.tap('#incline')
     p.tap('#resume')

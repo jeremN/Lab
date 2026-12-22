@@ -67,9 +67,54 @@ def turret():
     for x,r,l,m in [(1.52,.48,1.2,iron),(2,.44,.28,gold),(2.92,.28,2,white),(3.8,.46,.96,paint),(4.26,.49,.21,gold),(4.39,.33,.11,black)]:
         drum(x,0,2.47,r,l,m,1,(0,pi/2,0))
     for j in range(3):drum(2.36+j*.24,0,2.47,.34,.11,iron,1,(0,pi/2,0))
+def village(name):
+    if name=='house':
+        box(0,0,.91,3.8,2.9,1.82,white,.12)
+        for s in (-1,1):
+            box(s*1.04,0,2.35,2.54,3.44,.22,paint,.07,(0,s*.55,0))
+            for j in range(6):box(s*1.04,j*.57-1.42,2.46,2.54,.085,.09,paint,.03,(0,s*.55,0))
+            for j in [-1,1]:
+                box(j*1.26,s*1.47,1.02,.68,.14,.93,iron)
+                box(j*1.26,s*1.56,1.02,.52,.09,.69,amber)
+                box(s*1.91,j*.77,1,.14,.65,.82,glass)
+            box(0,s*1.5,.71,.81,.19,1.42,iron)
+        box(.93,.65,2.72,.45,.56,1.34,iron)
+        box(.93,.65,3.39,.59,.7,.18,gold)
+    if name in ['bus','truck','rig']:
+        box(0,0,1.1,5.9,2.93,1.12,iron,.29)
+        box(1.95,0,1.82,2.08,3.06,2.05,paint,.36)
+        box(2.94,0,2.09,.21,2.58,.81,glass)
+        box(1.96,0,2.84,1.87,2.95,.19,white)
+        for s in (-1,1):
+            box(1.99,s*1.5,2.07,1.21,.17,.81,glass)
+            for x in [-2.27,-.8,1.99]:
+                drum(x,s*1.52,.71,.71,.46,black,1,(pi/2,0,0))
+                drum(x,s*1.78,.71,.41,.13,gold,1,(pi/2,0,0))
+            box(-1,s*1.38,1.98,3.77,.25,1.17,paint)
+            ball(3,s*1.02,1.35,.4,.45,.47,amber)
+        if name=='truck':
+            for j in range(7):ball(-2+j%3,j%2-.5,2.14,.94,.96,1.3,gold)
+        if name=='bus':
+            box(-1,0,2.21,3.82,2.65,1.52,white,.32)
+            for i in range(4):box(-2.51+i,0,2.95,.18,2.43,.14,paint)
+        if name=='rig':
+            drum(-1,0,2.25,1.2,1.66,paint)
+            drum(-1,0,3.19,.86,.27,gold)
+            drum(-1,0,4,.09,1.71,steel)
+    if name=='trooper':
+        for s in (-1,1):
+            box(0,s*.4,.65,.66,.54,1.27,iron)
+            ball(.13,s*.82,1.75,1,.61,.65,paint)
+        box(0,0,1.65,1.35,1.44,1.44,paint,.32)
+        ball(0,0,2.81,1.65,1.83,1.68,paint)
+        box(.75,0,2.74,.34,1.47,.62,glass,.22)
+        box(-.63,0,1.74,.62,1.28,1.42,gold)
+        drum(1.09,-.73,1.73,.19,2.23,iron,1,(0,pi/2,0))
+
 def model(name):
     parts.clear()
-    if name=='tank':tank()
+    if name in ['house','bus','rig','truck','trooper']:village(name)
+    elif name=='tank':tank()
     elif name=='turret':turret()
     elif name=='air':vehicle(1)
     elif name=='gunner':vehicle(2)
@@ -82,8 +127,9 @@ def place(x=0,y=0,z=0,k=1,a=0):
     parts.clear()
 paint=kit.paint=teams[0]
 if os.getenv('KIT'):
+    kit.lightweight=os.getenv('KIT')=='pocket'
     library={};meshes={};binary=bytearray()
-    for name in ['tank','turret','air','hq','mine','gun','gunner']:
+    for name in ['tank','turret','air','hq','mine','gun','gunner','house','bus','rig','truck','trooper']:
         model(name)
         group=library[name]=[]
         for mesh,mat in parts:
@@ -96,7 +142,7 @@ if os.getenv('KIT'):
                 for f in mesh.loop_triangles:binary.extend(struct.pack('<3H',*f.vertices))
             group.append([meshes[mesh][0],*[round(v,5) for row in mat for v in row]])
     data=json.dumps([list(meshes.values()),library],separators=(',',':')).encode()
-    (out/'kit.bin').write_bytes(struct.pack('<I',len(data))+data+binary)
+    (out/('pocket.bin' if kit.lightweight else 'kit.bin')).write_bytes(struct.pack('<I',len(data))+data+binary)
     raise SystemExit
 plate=os.getenv('PLATE')
 grass=material('Flocage',(.31,.48,.09),0)

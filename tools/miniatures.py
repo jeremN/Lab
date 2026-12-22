@@ -63,6 +63,7 @@ amber=material('Furnace',(1,.23,.012),0,4)
 blue=material('Arc',(.03,.81,1),0,3)
 glass=material('Glazing',(.01,.13,.24),.56)
 teams=[material('Verdigris',(.008,.53,.49),.28),material('Vermilion',(.83,.035,.017),.28)]
+lightweight=False
 cache={}
 parts=[]
 
@@ -74,12 +75,12 @@ def part(shape,xyz,size,mat,bevel=.04,rot=(0,0,0)):
         if shape=='box':
             bmesh.ops.create_cube(bm,size=1)
         elif shape=='ball':
-            bmesh.ops.create_uvsphere(bm,u_segments=32,v_segments=16,radius=.5)
+            bmesh.ops.create_uvsphere(bm,u_segments=10 if lightweight else 32,v_segments=6 if lightweight else 16,radius=.5)
         else:
-            bmesh.ops.create_cone(bm,cap_ends=True,segments=24,radius1=.5,radius2=.5*shape,depth=1)
+            bmesh.ops.create_cone(bm,cap_ends=True,segments=9 if lightweight else 24,radius1=.5,radius2=.5*shape,depth=1)
         bmesh.ops.scale(bm,vec=size,verts=list(bm.verts))
-        if bevel:
-            bmesh.ops.bevel(bm,geom=list(bm.edges),offset=min(bevel,min(size)*.25),segments=2,affect='EDGES',clamp_overlap=True)
+        if bevel and (not lightweight or min(size)>.47):
+            bmesh.ops.bevel(bm,geom=list(bm.edges),offset=min(bevel,min(size)*.25),segments=1 if lightweight else 2,affect='EDGES',clamp_overlap=True)
         bm.to_mesh(mesh)
         bm.free()
         mesh.materials.append(mat)
