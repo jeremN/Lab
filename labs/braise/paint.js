@@ -34,6 +34,24 @@ function landscape(){
   oval(x,y,random()*20,random()*10,random()<.5?'#b4a45823':'#465b3522')
  }
  for(let i=0;i<22000;i++)rect(random()*W,random()*H,random()*3,1,random()<.5?'#eada8645':'#3e522866')
+ // Contours and cast shadows on the four shoulders of the valley.
+ for(const x of [44,W-44])for(const y of [36,H-36]){
+  for(let j=0;j<4;j++){
+   const r=102-19*j
+   c.beginPath()
+   for(let i=0;i<80;i++){
+    const a=i*Math.PI/40,d=r*(1+.11*Math.sin(5*a+x)+.05*Math.cos(9*a+y))
+    c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d*.68)
+   }
+   c.closePath()
+   c.save()
+   c.shadowColor='#18201da8';c.shadowBlur=6*k
+   c.shadowOffsetX=(portrait?-2:4)*k;c.shadowOffsetY=4*k
+   c.fillStyle='#92a04a61';c.fill()
+   c.restore()
+   c.strokeStyle='#e7d68769';c.lineWidth=.85;c.stroke()
+  }
+ }
  for(let y=0;y<H;y++){
   const w=29+4*Math.sin(y*.08)+3*random(),x=320+6*Math.cos(y*.055)
   for(const [r,col] of [[11,'#645846'],[7,'#ad9265'],[4,'#a4c3a3'],[2,'#55958a'],[-4,'#34797a'],[-11,'#215561'],[-17,'#193d4a']])rect(x-w-r,y,2*(w+r),1,col)
@@ -66,6 +84,8 @@ function landscape(){
   stroke(road,'#373437',9)
   c.setLineDash([2,4]);stroke(road,'#18192859',10);c.setLineDash([])
   c.setLineDash([6,7]);stroke(road,'#d7ad62',1.25);c.setLineDash([])
+  // A recessed watercourse and elevated trestles.
+  rect(267,y-7,112,39,'#10162355')
   rect(263,y-12,114,33,'#151c2299')
   for(let i=0;i<19;i++){
    rect(263+i*6,y-14,6,28,'#372e2c')
@@ -78,7 +98,13 @@ function landscape(){
   for(const side of [-13,13]){
    rect(261,y+side,118,4,'#292f34')
    rect(261,y+side,118,1,'#ffb95a')
-   for(let j=261;j<381;j+=19)oval(j,y+side,3,3,'#e1ab60')
+   for(let j=261;j<380;j+=19){
+    if(j<370){
+     stroke([[j,y+side],[j+9,y+side+(side>0?6:-5)],[j+19,y+side]],ink,2.4)
+     stroke([[j,y+side],[j+9,y+side+(side>0?6:-5)],[j+19,y+side]],brass,.85)
+    }
+    oval(j,y+side,3,3,'#e1ab60');oval(j,y+side,1.35,1.35,metal)
+   }
   }
  }
  // Scattered windbreaks beyond the lanes leave the centre open to orders.
@@ -127,6 +153,13 @@ function landscape(){
   rect(p-r,q-r,r*2,r*1.3,i%2?'#e78229':'#c96b1a')
   rect(p-r,q-r,r*1.4,r*.61,'#ffe584')
   rect(p-r,q-r,.8,.8,'#fffada')
+ }
+ const shade=c.createRadialGradient(320,220,172,320,220,392)
+ shade.addColorStop(0,'#00000000');shade.addColorStop(.8,'#11142420');shade.addColorStop(1,'#080e20a1')
+ rect(0,0,W,H,shade)
+ for(const x of [6,W-6])for(const y of [6,H-6]){
+  oval(x,y,5,5,ink);oval(x,y,4,4,brass);oval(x-1,y-1,2.6,2.6,light)
+  stroke([[x-2,y+2],[x+2,y-2]],ink,1)
  }
  c=ctx
 }
@@ -316,6 +349,9 @@ function drawUnit(u,s,selected){
  if(portrait)c.rotate(Math.PI/2)
  const r=type==='hq'?26:a.speed?14:18
  oval(4,type==='air'?20:6,r+4,r*.65,'#13181670')
+ if(type!=='air'){
+  for(let j=1;j<=4;j++)oval(j*2.7,j*2.3,r*1.14,r*.73,'#15182129')
+ }
  if(selected){
   c.strokeStyle='#bcfff7';c.lineWidth=2;c.beginPath();c.arc(0,0,r+4,0,7);c.stroke()
  }

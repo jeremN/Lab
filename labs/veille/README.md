@@ -1,6 +1,10 @@
-# Veille 2.5
+# Veille 3.0
 
-[Les Fournaises · étude visuelle pour la suite](FOURNAISES.md)
+Fais évoluer le brasier en phare pour repousser les vagues de ténèbres dans la campagne de trente nuits ou en mode infini. Consulte [Les Fournaises](FOURNAISES.md) pour les coûts, la portée du feu et les éclipses. La partie courte conserve ses règles.
+
+[Mobile](apercu-3.0.webp) · [Bureau](bureau-3.0.webp)
+
+# Veille 2.5
 
 Le phare domine une cuvette glaciaire bordée de sapins. Les conduites de vapeur relient les quartiers au cœur de la cité. Observe les lampes le long des axes pour distinguer les rues alimentées des rues éteintes.
 

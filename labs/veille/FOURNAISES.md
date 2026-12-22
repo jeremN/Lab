@@ -1,26 +1,22 @@
-# Veille · Les Fournaises
+# Veille 3.0 · Les Fournaises
 
-Étude visuelle Blender pour une évolution possible de la campagne. Les quatre niveaux et les règles ci-dessous restent à prototyper.
+Dans la [campagne et le mode infini](campaign.html), touche la cheminée au centre ou son nom sous la carte. Tu peux régler le feu avant chaque nuit et investir du bois dans la tour. Les anciennes parties conservent leurs ressources et leurs quartiers, avec un Brasier au feu vif.
 
-![Du brasier au phare, quatre états de la même tour](fournaises.webp)
+![Étude Blender des quatre étapes de la tour](fournaises.webp)
 
-## Une même cheminée pendant toute la partie
+## Développer la tour
 
-| Niveau | Construction | Nouveau choix |
-| --- | --- | --- |
-| I · Le Brasier | Un foyer de briques réfractaires dans un socle riveté | Économiser le combustible ou pousser le feu pour atteindre les premières maisons. |
-| II · La Chaufferie | Deux chaudières latérales alimentent des conduites de cuivre | Desservir deux rues à faible intensité ou en protéger une jusqu’au bout. |
-| III · La Couronne | Un train d’engrenages oriente les réflecteurs | Tourner la couronne avant la vague, puis tenir le secteur pendant le réarmement. |
-| IV · Le Phare | Une lanterne blindée coiffe la cheminée d’origine | Balayer tout le périmètre ou immobiliser le faisceau pour refermer une brèche. |
+| Niveau | Disponible dès | Bois | Effet |
+| --- | --- | --- | --- |
+| I · Brasier | Nuit 1 | — | La puissance du feu règle la portée dans les six rues. |
+| II · Chaufferie | Nuit 3 | 4 | Gagne 4 de portée dans une rue ou 2 dans deux rues opposées. |
+| III · Couronne | Nuit 8 | 6 | Gagne 5 dans une rue et 2 chez ses deux voisines. Après une nuit, la couronne reste bloquée pour la suivante. |
+| IV · Phare | Nuit 15 | 9 | Balaye les six rues à +3 ou concentre le faisceau à +8 avec +3 chez les deux voisines. |
 
-La mécanique dieselpunk produit la chaleur. Les rouages clockpunk distribuent la lumière. Une conduite sous pression vibre, un volant ralentit quand le feu baisse et les volets se ferment face à une vague.
+Chaque niveau remplace le précédent. Les braises, le feu vif, la fournaise et l’incandescence donnent respectivement 8, 11, 14 et 17 de portée. Les braises économisent une huile par nuit par rapport au feu vif. Les deux puissances supérieures coûtent une et deux huiles de plus. Si la réserve manque, le feu baisse automatiquement. La corruption réduit la portée, plafonnée à 18. Une rue coupée du réseau tombe à 3.
 
-## Lire la menace sans ouvrir un menu
+## Lire la vague
 
-Le niveau de construction détermine ce que permet la tour. La puissance du feu change à tout moment. Même au niveau IV, une pénurie peut ramener la lanterne au rouge sombre.
+Les losanges indiquent les quartiers menacés et les pointillés dorés marquent la portée de la lumière. Ouvre **Prévoir** pour vérifier chaque défense. Une portée égale à la force de la vague suffit. La force passe de 10 à 11 la nuit 12, puis à 12 la nuit 24. Toutes les cinq nuits, une éclipse ajoute 4 à la force. Toutes les dix nuits, les six quartiers sont attaqués ensemble.
 
-La planche montre quatre puissances croissantes. Du rouge au blanc doré, la flamme grandit et les lampes s’allument de proche en proche. Une bordure au sol matérialise la portée réelle. Elle reste lisible en niveaux de gris. Les ombres avancent par les rues laissées dans le noir.
-
-Premier essai jouable envisagé — une vague arrive par les Forges pendant une évacuation aux Halles. Le joueur doit pouvoir voir avant de tourner la couronne quelles maisons perdront leur protection et si la route restera ouverte.
-
-Rendu reproductible depuis la racine du dépôt avec `blender -b -t 4 -P tools/miniatures.py -- veille`.
+Un bastion avec trois habitants tient la rue. Un relais peut absorber une attaque. En dernier recours, sélectionne un quartier menacé puis ouvre **Prévoir** pour lui réserver un secours de deux huiles pour cette nuit. Une brèche risque de déplacer les habitants et fait monter la peur.

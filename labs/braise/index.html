@@ -23,9 +23,24 @@ h2{font:24px Georgia;color:#ffca81;margin:0}
 @media(max-height:500px){body{display:grid;grid-template-columns:auto 110px;grid-template-rows:1fr auto}header{position:absolute;top:6px;left:6px;width:86px;display:grid}header b{display:none}header span{text-align:center}footer{display:flex;flex-direction:column;gap:3px}footer button{width:100%;min-height:38px;padding:2px}main{height:100%;padding-left:88px}#hint{grid-area:2/1/3/3}}
 #pause{min-width:42px}
 @media(max-width:380px){header span{font-size:12px}header b{font-size:13px;letter-spacing:1px}}
- @media(max-width:350px){header b{font-size:12px;letter-spacing:1px}header{gap:3px}header button,header span{font-size:12px}}</style>
+ @media(max-width:350px){header b{font-size:12px;letter-spacing:1px}header{gap:3px}header button,header span{font-size:12px}}
+body{background:radial-gradient(ellipse at 48% 42%,#4c5241 0,#22312b 50%,#0a1417 85%)}
+main{isolation:isolate;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#table{position:relative;box-shadow:0 12px 0 #38281f,0 16px 0 #bc8248,0 21px 0 #241e19,0 27px 25px 3px #030707b8;border-radius:8px;margin-bottom:23px}
+#table canvas{display:block;position:relative;border-radius:7px 7px 3px 3px;outline:1px solid #e6ca82;z-index:2}
+#cut{position:absolute;inset:auto 0 -19px;height:20px;overflow:hidden;border-radius:0 0 7px 7px;pointer-events:none;background:
+ linear-gradient(90deg,#24161266,transparent 19%,#ffe39e17 50%,transparent 74%,#28160e99),
+ repeating-linear-gradient(78deg,transparent 0 12px,#160e0e44 13px 15px,transparent 16px 22px),
+ linear-gradient(#48532e 0 13%,#99774e 14% 25%,#684532 30% 52%,#503626 56% 68%,#382119 72% 77%,#d89b53 78% 84%,#5a3a29 86%)}
+#cut::before{content:'';position:absolute;inset:0 auto 25% 44.7%;width:10%;background:repeating-linear-gradient(88deg,#d4ffff30 0 2px,transparent 3px 8px),linear-gradient(#48998c,#285969 55%,#14323f);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
+#table.vertical #cut::before{display:none}
+#cut::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at center,#ffe7a0 0 1px,#573421 2px,transparent 3px) 0 0/24px 18px repeat-x;mask-image:linear-gradient(90deg,black 0 6%,transparent 6% 94%,black 94%)}
+@media(max-height:500px){#table{margin-bottom:20px}}
+#table.inclined{box-shadow:0 12px 0 #38281f,0 17px 0 #bc8248,0 22px 0 #241e19,0 25px 20px 3px #030707b8}
+#incline{width:100%}
+</style>
 <header><a href="../../" aria-label="Lab">←</a><b>BRAISE</b><span></span><button id="steam">Vapeur</button><button id="pause" aria-label="Pause et guide">II</button></header>
-<main><canvas aria-label="Les deux écluses"></canvas></main>
+<main><div id="table"><canvas aria-label="Les deux écluses"></canvas><div id="cut"></div></div></main>
 <div id="hint" role="status"></div>
 <footer>
 <button data-action="all">Escadre<small>Tous</small></button>

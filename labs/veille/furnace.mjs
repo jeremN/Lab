@@ -1,0 +1,123 @@
+// The map is orthographic. A translucent veil above the rooftops projects
+// each approaching front onto the same ground coordinates as the streets.
+export function furnace(T,scene,add,box,drum,spire,calm){
+ const tau=2*Math.PI
+ const sectors=Array.from({length:6},()=>new T.Vector3())
+ const clock={value:0}
+ const dusk=new T.Mesh(new T.PlaneGeometry(61,61).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  transparent:true,depthTest:false,depthWrite:false,
+  uniforms:{sectors:{value:sectors},clock},
+  vertexShader:`varying vec2 p;
+   void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 p;uniform vec3 sectors[6];uniform float clock;
+   void main(){
+    float a=atan(p.x,-p.y)*.95492966+6.5;
+    float r=length(p),edge=abs(fract(a)-.5);
+    int i=int(mod(floor(a),6.));
+    vec3 sector=sectors[i];
+    float ripple=.35*sin(21.*a+clock*2.)+.17*sin(a*47.-clock*4.)+.18*sin(p.y*2.+clock);
+    float contour=1.-smoothstep(.09,.21,abs(r-sector.x));
+    float rim=contour*step(.34,fract(a*15.))*.96;
+    float d=r-sector.y-ripple-3.8*edge*edge;
+    float darkness=smoothstep(-.4,1.3,d)*sector.z*(1.-smoothstep(22.,30.,r))*(1.-smoothstep(.32,.54,edge));
+    float tip=darkness*exp(-abs(d-.54)*1.5);
+    vec3 col=mix(vec3(.015,.006,.062),vec3(.76,.27,1.),tip);
+    gl_FragColor=vec4(mix(col,vec3(1.,.79,.38),rim),max(rim,darkness*.9));
+   }`
+ }))
+ dusk.renderOrder=8
+ scene.add(dusk)
+ const flare=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{clock,tint:{value:new T.Color()}},
+  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float clock;uniform vec3 tint;varying vec2 st;
+   void main(){
+    float y=st.y,x=st.x-.5-.085*y*sin(clock*4.+y*8.);
+    float f=.0;
+    for(int j=0;j<7;j++){
+     float n=float(j)-3.;
+     float h=.88-.14*abs(n)+.1*sin(clock*5.+n*9.);
+     float d=abs(x-n*.082*(1.-y)+.038*sin(clock*6.+n+y*9.));
+     f+=smoothstep(.0,.13,h-y)*max(0.,1.-d*10./max(.16,1.-y));
+    }
+    gl_FragColor=vec4(tint+vec3(.25,.12,.02)*f,min(1.,f*2.)*smoothstep(.0,.09,y));
+   }`
+ }))
+ flare.rotation.x=-Math.atan2(44,32)
+ scene.add(flare)
+ const brass=0xd48836,iron=0x343448,copper=0x973b20
+ const crown=new T.Group()
+ scene.add(crown)
+ const tooth=new T.BoxGeometry(.37,.33,.32),gear=new T.MeshLambertMaterial({color:brass})
+ const teeth=new T.InstancedMesh(tooth,gear,30)
+ const dummy=new T.Object3D()
+ for(let j=0;j<30;j++){
+  const a=j*tau/30
+  dummy.position.set(2.07*Math.sin(a),0,2.07*Math.cos(a))
+  dummy.rotation.y=a;dummy.updateMatrix();teeth.setMatrixAt(j,dummy.matrix)
+ }
+ crown.add(teeth)
+ let current,previous,start=-Infinity,heat=1
+ function update(s,fronts,power,place){
+  current=fronts;heat=power;start=-Infinity
+  dusk.visible=!place
+  const tier=s.tower,h=[0,3.8,5.6,7.2,8.75][tier]
+  const hot=[0xff3710,0xff8325,0xffbd3b,0xffefb4][heat]
+  const band=(y,r,d,col,lit=false)=>add(drum,0,y,0,r,d,r,col,0,lit)
+  band(.42,3,.75,iron)
+  band(1.09,2.65,1.16,copper)
+  band(1.71,2.82,.18,brass)
+  for(let i=0;i<24;i++){
+   const a=tau*i/24
+   add(box,2.63*Math.sin(a),1.11,2.63*Math.cos(a),.31,.84,.17,hot,a,true)
+  }
+  for(let i=0;i<tier;i++){
+   const y=1.84+i*1.72,r=2-i*.19
+   band(y+.84,r,1.72,copper)
+   band(y+.19,r+.14,.26,iron);band(y+.29,r+.17,.075,brass)
+   for(let j=0;j<12;j++){
+    const a=tau*j/12
+    add(drum,r*Math.sin(a),y+.86,r*Math.cos(a),.1,1.68,.1,brass)
+   }
+  }
+  if(tier>=2)for(const x of [-2.34,2.34]){
+   add(drum,x,2.95,0,.57,4.92,.57,iron)
+   for(const y of [1.5,2.6,4.6,5.39])add(drum,x,y,0,.63,.17,.63,brass)
+   add(drum,x,5.55,0,.46,.12,.46,hot,0,true)
+  }
+  crown.visible=tier>=3;crown.position.y=h-.54
+  band(h-.52,1.97,.34,iron)
+  band(h,1.96,.21,brass);band(h+.13,1.64,.12,hot,true)
+  flare.visible=tier<4
+  flare.scale.set(4.8,3.3+heat*1.35,1)
+  flare.position.set(0,h+flare.scale.y*.41,.6)
+  flare.material.uniforms.tint.value.set(hot)
+  if(tier===4){
+   band(h+1.32,1.36,2.4,hot,true)
+   for(let j=0;j<10;j++){
+    const a=tau*j/10
+    add(drum,1.51*Math.sin(a),h+1.33,1.51*Math.cos(a),.1,2.55,.1,iron)
+   }
+   for(let j=0;j<7;j++)band(h+.2+j*.37,1.42,.065,brass)
+   band(h+2.55,1.96,.21,brass)
+   add(spire,0,h+3.26,0,2,1.52,2,copper)
+   band(h+4,.08,1.54,brass)
+  }
+  return {h,hot}
+ }
+ function tick(t){
+  if(!current)return
+  clock.value=calm.matches?0:t
+  crown.rotation.y=calm.matches?0:t*.18
+  const phase=calm.matches?1:Math.min(1,(t-start)/2.4)
+  const fronts=phase<1?previous:current
+  fronts.forEach(({reach,danger,guard,hit},i)=>{
+   const stop=hit?Math.max(4,reach-1):guard==='lumière'?reach:16
+   const radius=phase<1?22-(22-stop)*Math.min(1,phase*1.55):17.2
+   const opacity=phase<1?1-Math.max(0,phase-.75)*4:.86
+   sectors[i].set(reach,radius,danger?opacity:0)
+  })
+ }
+ return {update,tick,surge(fronts){previous=fronts;start=performance.now()/1000}}
+}

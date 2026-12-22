@@ -75,3 +75,60 @@ test('Faisceau · une seule cible, révocable et protégée malgré l’éclipse
  advance(s)
  assert.deepEqual(s,next)
 })
+
+import {restoreTower,wave,upgrade,direct,risks} from '../labs/veille/vigil.mjs'
+
+test('2.5 → 3.0 · reprise sans dépense et réglages invalides',()=>{
+ const s=fresh(71)
+ focusLight(s,0)
+ const legacy=structuredClone(s)
+ for(const key of ['tower','aim','split','sweep','heat','lock'])delete legacy[key]
+ assert.deepEqual(restoreTower(legacy),s)
+ assert.deepEqual(restoreTower({...s,tower:8,heat:99,aim:-1}),s)
+})
+
+test('La chaleur se rabat sur le niveau finançable et la prévision reste exacte',()=>{
+ const s=fresh();s.day=5;s.heat=3;s.oil=3
+ const i=risks(s)[0]
+ assert.equal(budget(s).heat,0)
+ assert.ok(wave(s)[i].hit)
+ s.oil=15
+ assert.equal(budget(s).heat,3)
+ assert.equal(wave(s)[i].guard,'lumière')
+ const next=outlook(s)
+ assert.ok(advance(s));assert.deepEqual(next,s)
+})
+
+test('Distribution, verrouillage pendant deux nuits et modes du phare',()=>{
+ const s=fresh()
+ s.oil=40;s.wood=30
+ assert.equal(upgrade(s),false)
+ s.day=3
+ assert.ok(upgrade(s));assert.equal(s.wood,26)
+ direct(s,2)
+ assert.deepEqual(wave(s).map(f=>f.reach),[11,11,13,11,11,13])
+ s.split=false
+ assert.equal(wave(s)[2].reach,15)
+ s.day=8;assert.ok(upgrade(s))
+ assert.ok(direct(s,1))
+ assert.deepEqual(wave(s).map(f=>f.reach),[13,16,13,11,11,11])
+ advance(s);assert.equal(direct(s,3),false)
+ advance(s);assert.ok(direct(s,3))
+ s.day=15;assert.ok(upgrade(s))
+ assert.equal(upgrade(s),false)
+ assert.ok(wave(s).every(f=>f.reach===14))
+ s.sweep=false;assert.equal(wave(s)[3].reach,18)
+ assert.equal(wave(s)[0].reach,11)
+})
+
+test('Les quatre niveaux sont accessibles sur une campagne sans modifier les ressources',()=>{
+ const s=fresh(42)
+ for(let i=0;i<30;i++){
+  s.wards.forEach((w,j)=>w.job=j<4?1:2)
+  upgrade(s)
+  s.heat=s.day%5===0?3:1
+  assert.ok(advance(s),'nuit '+s.day)
+ }
+ assert.equal(s.tower,4)
+ assert.equal(ending(s),'L’aube est revenue')
+})

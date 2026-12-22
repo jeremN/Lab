@@ -1,5 +1,6 @@
 import {mistLayer} from '../shared/mist.mjs'
-import {grid,risks,canBuild} from './vigil.mjs'
+import {furnace} from './furnace.mjs'
+import {grid,risks,canBuild,wave,budget as supplies} from './vigil.mjs'
 const T=window.THREE,tau=Math.PI*2
 export function view(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -87,7 +88,8 @@ export function view(canvas){
  snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
  const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xc9e7ff,size:.084,opacity:.62,transparent:true,depthWrite:false}))
  snow.frustumCulled=false;scene.add(snow)
- let eclipse=false
+ const tower=furnace(T,scene,add,box,drum,spire,calm)
+ let eclipse=false,heat=1
  let width,height,scale,labels,last=0,seed=1
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function update(s,buttons,place){
@@ -97,7 +99,9 @@ export function view(canvas){
    moon.shadow.map=null
    moon.shadow.mapSize.set(shadowSize,shadowSize)
   }
-  beamIndex=s.beam
+  const fronts=wave(s)
+  heat=supplies(s).heat
+  beamIndex=s.tower===3||s.tower===4&&!s.sweep?s.aim:null
   labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
   placing=!!place
@@ -152,13 +156,13 @@ export function view(canvas){
       add(drum,x+dx,.71,z+dz,.06,1.36,.06,0x332935)
       add(box,x+dx,1.47,z+dz,.19,.34,.19,light,-a,true)
       add(spire,x+dx,1.75,z+dz,.22,.26,.22,0x332935)
-      if(litHere&&side===1)sprite(fire,x,1.45,z,2.4,2.4)
+      if(litHere&&side===1&&r<=fronts[i].reach)sprite(fire,x,1.45,z,2.4,2.4)
      }
     }
    }
    for(let r=3;r<16;r+=.62){
     const [x,z]=xy(r)
-    add(box,x,.11,z,.58,.18,.59,place?0xffd36b:litHere?0xc37840:0x4c5265,-a,true)
+    add(box,x,.11,z,.58,.18,.59,place?0xffd36b:litHere&&r<=fronts[i].reach?0xc37840:0x4c5265,-a,true)
     if(Math.round(r*10)%3===0)add(box,x,.42,z,.14,.67,.14,light,0,true)
    }
    for(let j=0;j<ward.n;j++)walk.push({a,r:4+j*1.1,on:litHere})
@@ -270,30 +274,16 @@ export function view(canvas){
     drift.push([sprite(fog,x,1+rand()*4,z,10,7),x])
    }
   })
-  for(let i=0;i<9;i++)add(drum,0,.5+i*.83,0,2.6-i*.2,.87,2.6-i*.2,i%2?0x5a3429:0xbe8041)
-  for(let j=0;j<10;j++){
-   const a=j*tau/10,x=Math.sin(a),z=Math.cos(a)
-   add(spire,2*x,3,2*z,.52,6,.52,0x38252c)
-   if(budget.detail){
-    add(drum,x*2.5,2.45,z*2.5,.18,4.7,.18,0x664737)
-    for(const y of [1.2,3.8,4.8])add(drum,x*2.5,y,z*2.5,.22,.14,.22,0xc0864a)
-    add(box,x*1.69,5.9,z*1.69,.2,1.48,.21,0xff8118,a,true)
-    add(box,x*1.5,7.77,z*1.5,.09,1.15,.09,0x493333)
-   }
-   add(box,x,8,z,.12,2.8,.12,0x6d4424)
-  }
-  for(const y of [2.4,4.9,7.15,8.94]){
-   const r=y<3?2.45:y<6?1.84:1.41
-   add(drum,0,y,0,r,.18,r,0x452a29)
-   add(drum,0,y+.12,0,r,.055,r,0xffa442,0,true)
-   for(let j=0;j<20;j++){
-    const a=j*tau/20
-    add(box,r*Math.cos(a),y+.32,r*Math.sin(a),.068,.54,.068,0xcd945c)
-   }
-  }
-  add(drum,0,8,0,.88,2,.88,0xffefa4,0,true);add(spire,0,10,0,1.5,2.4,1.5,0x8c4a2b)
-  add(box,0,11.2,0,.08,2,.08,0xffd896)
-  sprite(fire,0,8,0,10,10);sprite(ember,0,8,0,4,4)
+  const {h,hot}=tower.update(s,fronts,heat,place)
+  sun.color.set(hot);sun.position.y=h+.5
+  sun.distance=10+heat*3
+  const halo=sprite(fire,0,h+1,0,7+heat*2,7+heat*2)
+  halo.scale.x*=1.22
+  sprite(ember,0,h+.25,0,3+heat,3+heat)
+  fan.visible=s.tower>=3
+  sweep.visible=fan.visible
+  raysMesh.attributes.position.setY(0,s.tower===4?h+1:h-.5)
+  raysMesh.attributes.position.needsUpdate=true
   for(const {shape,glow,blocks} of groups.values()){
    const mesh=new T.InstancedMesh(shape,glow?flat:lit,blocks.length)
    blocks.forEach(([matrix,col],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(col))})
@@ -335,7 +325,8 @@ export function view(canvas){
    }
    snowGeo.attributes.position.needsUpdate=true
   }
-  sun.intensity=30+2*Math.sin(t*7)
+  tower.tick(t)
+  sun.intensity=16+heat*12+(calm.matches?0:2*Math.sin(t*7))
   drift.forEach(([v,x,width=1.6],i)=>v.position.x=x+Math.sin(t*.36+i)*width)
   people.count=walk.length
   walk.forEach(({a,r,on},i)=>{
@@ -347,7 +338,7 @@ export function view(canvas){
   renderer.render(scene,camera)
  }
  requestAnimationFrame(loop);new ResizeObserver(resize).observe(city)
- return {update,settings(dialog,refresh){
+ return {update,surge:tower.surge,settings(dialog,refresh){
   budget.panel(dialog,canvas,refresh)
  },point(e){
   const rect=canvas.getBoundingClientRect()

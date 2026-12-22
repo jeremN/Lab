@@ -1,4 +1,4 @@
-import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight} from './vigil.mjs'
+import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
@@ -6,6 +6,7 @@ try{
  const v=JSON.parse(localStorage.getItem(key))
  if(v?.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36)s=v
 }catch{}
+restoreTower(s)
 if(!Number.isInteger(s.beam)||!risks(s).includes(s.beam))delete s.beam
 if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))location.replace('index.html')
 else start()
@@ -22,7 +23,43 @@ const recipes=Object.entries(buildings).map(([id,[label,cost,desc]])=>{
  b.onclick=()=>{place=id;$('tools').close();render()}
  $('plans').append(b);return [b,cost]
 })
+names.forEach(name=>$('aim').add(new Option(name)))
+function controls(fronts){
+ const {heat,oil}=budget(s),req=upgrades[s.tower],locked=!!s.lock
+ const mode=s.tower===2?s.split:s.sweep
+ const focusable=s.tower>1&&!(s.tower===4&&mode)
+ $('furnace').disabled=!!place
+ $('level').textContent=stages[s.tower]+' '+['','I','II','III','IV'][s.tower]
+ $('furnace').style.setProperty('--heat',['#ff431e','#ff922f','#ffca58','#fff6cf'][heat])
+ $('stage').textContent=$('level').textContent
+ $('ability').textContent=['','Le brasier chauffe les six rues reliées. Prépare du bois pour la chaufferie.',
+  'Les chaudières ajoutent 2 de portée dans deux rues opposées ou 4 dans une seule.',
+  locked?'Couronne immobilisée pour cette nuit. Les réflecteurs se réarment.':'Vise une rue pour deux nuits. Elle gagne 5 de portée et ses voisines 2.',
+  'Le balayage ajoute 3 partout. Le faisceau fixe ajoute 8 dans une rue et 3 chez ses voisines.'][s.tower]
+ $('heat').selectedIndex=s.heat
+ $('routing').hidden=s.tower!==2&&s.tower!==4
+ $('spread').replaceChildren(new Option(s.tower===2?'Deux rues opposées':'Balayage circulaire'),new Option('Concentrer sur une rue'))
+ $('spread').selectedIndex=mode?0:1
+ $('steering').hidden=!focusable
+ $('aim').selectedIndex=s.aim
+ $('aim').disabled=locked||!!ending(s)
+ $('heat').disabled=$('spread').disabled=!!ending(s)
+ const vulnerable=fronts.flatMap((f,i)=>f.hit?[names[i]]:[])
+ const underfed=heat!==s.heat?' · limité par la réserve':''
+ $('report').textContent=fires[heat]+underfed+' · '+(oil>=0?'+':'')+oil+' huile au total. Vague de force '+fronts[0].power+'. '+
+  (vulnerable.length?'Brèches prévues à '+vulnerable.join(', ')+'.':'Toutes les attaques sont couvertes.')+
+  (focusable?' Portée vers '+names[s.aim]+' · '+fronts[s.aim].reach+'.':'')
+ $('upgrade').disabled=!req||!!ending(s)||s.day<req[0]||s.wood<req[1]
+ $('upgrade').textContent=req?stages[s.tower+1]+' · '+req[1]+' bois · dès la nuit '+req[0]:'Phare achevé'
+}
+$('furnace').onclick=()=>$('works').showModal()
+$('heat').onchange=e=>{s.heat=e.target.selectedIndex;render()}
+$('aim').onchange=e=>{if(direct(s,e.target.selectedIndex))render()}
+$('spread').onchange=e=>{s[s.tower===2?'split':'sweep']=!e.target.selectedIndex;render()}
+$('upgrade').onclick=()=>{if(upgrade(s))render()}
 function render(){
+ const fronts=wave(s)
+ controls(fronts)
  const w=s.wards[focus],{live,oil,wood,storm}=budget(s),end=ending(s),threat=risks(s)
  $('date').textContent='Nuit '+Math.min(s.day,s.infinite?Infinity:30)+(s.infinite?'':'/30')
  $('stock').textContent=s.oil+' huile · '+s.wood+' bois'
@@ -31,11 +68,12 @@ function render(){
  $('map').classList.toggle('placing',!!place)
  buttons.forEach((b,i)=>{
   b.textContent=names[i]+' '+s.wards[i].n
-  b.className=[live[i]?'lit':'',i===focus?'focus':'',threat.includes(i)?'danger':'',s.beam===i?'protected':''].join(' ')
+  b.className=[live[i]?'lit':'',i===focus?'focus':'',fronts[i].hit?'danger breach':threat.includes(i)?'danger':'',s.beam===i?'protected':''].join(' ')
  })
  $('forecast').disabled=!!place||!!end
  const warning=threat.length===6?'Toute la cité':threat.length>3?threat.length+' quartiers':threat.map(i=>names[i]).join(' · ')
- $('forecast').textContent=end||'Prévoir › '+(storm?'Éclipse · ':'◆ ')+warning
+ const breaches=fronts.filter(f=>f.hit).length
+ $('forecast').textContent=end||'Prévoir › '+(storm?'Éclipse':'Vague')+' '+fronts[0].power+' · '+(breaches?breaches+' brèche'+(breaches>1?'s':''):warning)
  $('name').textContent=names[focus]
  $('stats').textContent=w.n+'/'+cap(w)+' · fatigue '+w.fatigue+'/3 · corruption '+w.rot
  $('notice').textContent=place?'Place '+buildings[place][0]+' sur un cercle turquoise ou une zone libre entre les anneaux.':end?population(s)+' survivants. '+s.news:s.wood+wood<0?'Il manque du bois pour la veillée. Change de décret ou affecte des bûcherons.':!live[focus]&&w.on?'Quartier isolé. Rallume un voisin relié au phare.':s.oil+oil<0?'Huile insuffisante. Affecte des habitants à la production ou éteins un quartier.':s.news
@@ -55,6 +93,7 @@ function render(){
 }
 canvas.onclick=e=>{
  const {x,z}=city.point(e),i=(Math.round(Math.atan2(x,-z)*3/Math.PI)+6)%6
+ if(!place&&Math.hypot(x,z)<3.2){$('works').showModal();return}
  if(place){
   if(!construct(s,i,place,x,z)){$('notice').textContent='Choisis une place libre entre les anneaux, quatre bâtiments par quartier.';return}
   s.news=buildings[place][0]+' construit · '+names[i];place=null
@@ -63,14 +102,14 @@ canvas.onclick=e=>{
 }
 $('forecast').onclick=()=>{
  const next=outlook(s),{live,oil,wood}=budget(s)
- const threats=risks(s)
+ const threats=risks(s),fronts=wave(s)
  $('balance').textContent=next?population(next)+' âmes · '+next.oil+' huile · '+next.wood+' bois · peur '+next.fear+' %':
   'Il manque '+[s.oil+oil<0&&-(s.oil+oil)+' huile',s.wood+wood<0&&-(s.wood+wood)+' bois'].filter(Boolean).join(' et ')+'.'
  $('outcome').textContent=next?[next.news,ending(next)].filter(Boolean).join(' '):'Modifie les métiers ou le décret avant la nuit.'
- const target=s.beam??(threats.includes(focus)?focus:threats[0])
+ const target=s.beam??(threats.includes(focus)?focus:threats.find(i=>fronts[i].hit)??threats[0])
  const light=$('wardLight')
- light.textContent=s.beam!=null?'Libérer le faisceau · '+names[target]:'Protéger · '+names[target]+' (2 huiles)'
- $('lightHint').textContent=s.beam!=null?'Le faisceau protège ce quartier jusqu’à l’aube. Libère-le pour changer de cible.':'Une nuit de protection. Pour viser un autre quartier, touche son nom marqué ◆ puis rouvre Prévoir.'
+ light.textContent=s.beam!=null?'Retirer les secours · '+names[target]:'Protéger · '+names[target]+' (2 huiles)'
+ $('lightHint').textContent=s.beam!=null?'Le feu de secours protège ce quartier jusqu’à l’aube. Libère-le pour changer de cible.':'Une nuit de protection. Pour viser un autre quartier, touche son nom marqué ◆ puis rouvre Prévoir.'
  light.onclick=()=>{if(focusLight(s,target)){$('outlook').close();focus=target;render()}}
  $('districts').replaceChildren()
  s.wards.forEach((w,i)=>{
@@ -78,8 +117,8 @@ $('forecast').onclick=()=>{
   const exposed=threats.includes(i)
   b.textContent=names[i]
   if(s.beam===i)b.className='protected'
-  else if(!live[i]||v?.n<w.n)b.className='risk'
-  label.textContent=(s.beam===i?'☀ ':exposed?'◆ ':'')+(live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
+  else if(fronts[i].hit||!live[i]||v?.n<w.n)b.className='risk'
+  label.textContent=(s.beam===i?'☀ ':exposed?'◆ ':'')+(exposed?(fronts[i].guard||'brèche')+' '+fronts[i].reach+'/'+fronts[i].power:live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
   b.append(label)
   b.onclick=()=>{focus=i;$('outlook').close();render()}
   $('districts').append(b)
@@ -103,7 +142,7 @@ function restart(infinite){
  if(!ending(s)&&!confirm('Remplacer la partie en cours ?'))return
  s=fresh(Date.now()>>>0,infinite);place=null;focus=0;$('council').close();render()
 }
-$('night').onclick=()=>{if(ending(s))return restart(s.infinite);advance(s);render()}
+$('night').onclick=()=>{if(ending(s))return restart(s.infinite);const fronts=wave(s);if(advance(s)){render();city.surge(fronts)}}
 $('restart').onclick=()=>restart(false)
 $('endless').onclick=()=>restart(true)
 render()

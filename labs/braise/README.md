@@ -1,3 +1,9 @@
+# Braise 1.0
+
+Le champ de bataille repose sur un socle en coupe avec des berges en relief et des ponts à treillis. Le plateau est incliné en paysage et vu de dessus en portrait. Ouvre la pause pour changer de vue. Le jeu mémorise ce choix et corrige la visée tactile selon la perspective.
+
+[Mobile](apercu-1.0.webp) · [Bureau](bureau-1.0.webp)
+
 # Braise 0.9
 
 Les deux camps disposent de bâtiments et de véhicules modélisés dans Blender. Les blindés, les dirigeables et les tourelles utilisent seize vues par camp. La visée reste continue entre les vues. Les arbres utilisent cinq silhouettes.

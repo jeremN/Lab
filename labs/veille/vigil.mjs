@@ -7,9 +7,9 @@ export const buildings={
  chapel:['Sanctuaire',3,'Rassure les habitants chaque nuit.']
 }
 export function fresh(seed=1,infinite=false){
- return {seed,infinite,day:1,oil:10,wood:8,fear:8,outposts:0,law:0,tech:0,scouts:0,
+ return {seed,infinite,tower:1,heat:1,aim:0,split:true,sweep:true,lock:0,day:1,oil:10,wood:8,fear:8,outposts:0,law:0,tech:0,scouts:0,
  wards:names.map((_,i)=>({on:true,n:6,rot:0,fatigue:0,job:i===0?1:0,sites:[]})),
- news:'Protège 24 habitants. Les losanges annoncent les attaques de ce soir.'}
+ news:'Touche le Brasier pour régler le feu. Les losanges annoncent les vagues.'}
 }
 export const population=s=>s.wards.reduce((a,w)=>a+w.n,0)
 export const count=(w,id)=>w.sites.filter(b=>b.id===id).length
@@ -36,6 +36,30 @@ export function focusLight(s,i){
  s.beam=i
  return true
 }
+export const stages=['','Brasier','Chaufferie','Couronne','Phare']
+export const fires=['Braises','Feu vif','Fournaise','Incandescence']
+export const upgrades=[null,[3,4],[8,6],[15,9]]
+export function restoreTower(s){
+ // 2.x saves retain the one-night protection and all existing construction.
+ if(!Number.isInteger(s.tower)||!stages[s.tower])s.tower=1
+ if(!Number.isInteger(s.heat)||!fires[s.heat])s.heat=1
+ if(!Number.isInteger(s.aim)||!names[s.aim])s.aim=0
+ s.split=s.split!==false;s.sweep=s.sweep!==false
+ s.lock=s.tower===3&&s.lock===1?1:0
+ return s
+}
+export function upgrade(s){
+ const req=upgrades[s.tower]
+ if(!req||ending(s)||s.day<req[0]||s.wood<req[1])return false
+ s.wood-=req[1];s.tower++;s.lock=0
+ s.news=stages[s.tower]+' en service.'
+ return true
+}
+export function direct(s,i){
+ if(s.tower<2||s.lock||ending(s)||!Number.isInteger(i)||!names[i])return false
+ s.aim=i
+ return true
+}
 export function budget(s){
  const live=grid(s),storm=s.day%5===0
  let oil=(storm?0:2)+s.outposts+(s.tech?1:0),wood=0
@@ -53,7 +77,25 @@ export function budget(s){
  if(s.beam!=null)oil-=2
  if(s.law===1)oil++
  if(s.law===2)wood--
- return {live,oil,wood,storm}
+ // Economy returns one oil. The fire automatically steps down before going into debt.
+ let heat=s.heat
+ while(heat>0&&s.oil+oil+1<heat)heat--
+ return {live,oil:oil+1-heat,wood,storm,heat}
+}
+export function wave(s){
+ const {live,heat,storm}=budget(s),targets=risks(s)
+ const power=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
+ return s.wards.map((w,i)=>{
+  const distance=Math.min(Math.abs(i-s.aim),6-Math.abs(i-s.aim))
+  let reach=8+heat*3
+  if(s.tower===2)reach+=s.split?(distance===0||distance===3?2:0):distance===0?4:0
+  if(s.tower===3)reach+=distance===0?5:distance===1?2:0
+  if(s.tower===4)reach+=s.sweep?3:distance===0?8:distance===1?3:0
+  reach=live[i]?Math.min(18,reach-w.rot):3
+  const danger=targets.includes(i),wall=count(w,'wall')>0&&w.n>=3
+  const guard=s.beam===i?'secours':wall?'bastion':reach>=power?'lumière':count(w,'lamp')?'relais':null
+  return {danger,reach,power,guard,hit:danger&&!guard}
+ })
 }
 export function canBuild(s,i,id,x,z){
  const w=s.wards[i],piece=buildings[id]
@@ -74,17 +116,16 @@ export function outlook(s){
 export function advance(s){
  const {live,oil,wood}=budget(s)
  if(ending(s)||s.oil+oil<0||s.wood+wood<0)return false
- const danger=risks(s),before=population(s),messages=[]
+ const fronts=wave(s),before=population(s),messages=[]
  let moved=0,unrest=0
  s.oil=Math.min(40,s.oil+oil);s.wood+=wood
  const refugees=[]
  s.wards.forEach((w,i)=>{
   const working=live[i]&&w.n>=3&&w.job&&w.fatigue<3
   w.fatigue=working?w.fatigue+1:Math.max(0,w.fatigue-2)
-  const exposed=danger.includes(i)&&(!live[i]||s.day%5===0||w.rot>=2)
-  let hit=exposed&&s.beam!==i&&!(count(w,'wall')&&w.n>=3)
-  if(hit&&count(w,'lamp')){
-   w.sites.splice(w.sites.findIndex(b=>b.id==='lamp'),1);hit=false
+  const {hit,danger,guard}=fronts[i]
+  if(danger&&guard==='relais'){
+   w.sites.splice(w.sites.findIndex(b=>b.id==='lamp'),1)
    messages.push(names[i]+' perd son relais.')
   }
   w.rot=Math.min(3,Math.max(0,w.rot+(hit?1:live[i]?-1:0)))
@@ -96,7 +137,7 @@ export function advance(s){
  refugees.forEach((flee,i)=>{
   for(const d of [1,-1,2,-2,3]){
    const j=(i+d+6)%6,v=s.wards[j]
-   if(!live[j]||danger.includes(j)&&s.day%5===0&&s.beam!==j&&!(count(v,'wall')&&v.n>=3))continue
+   if(!live[j]||fronts[j].hit)continue
    const take=Math.min(flee,cap(v)-v.n)
    v.n+=take;flee-=take;moved+=take
   }
@@ -109,7 +150,10 @@ export function advance(s){
  const lost=before-population(s)
  s.fear=Math.max(0,Math.min(100,s.fear+unrest+lost*3+[0,4,-3][s.law]))
  if(s.fear>=70){s.wood=Math.max(0,s.wood-2);messages.push('Émeute · deux bois perdus.')}
- if(s.beam!=null){messages.push(names[s.beam]+' sous le faisceau.');delete s.beam}
+ if(s.beam!=null){messages.push(names[s.beam]+' sous protection.');delete s.beam}
+ const breaches=fronts.filter(f=>f.hit).length
+ messages.unshift(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.')
+ if(s.tower===3)s.lock=1-s.lock
  s.day++
  s.news=[moved+' déplacés, '+lost+' disparus.',...messages].join(' ')
  return true

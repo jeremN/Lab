@@ -5,11 +5,27 @@ game.locks=locks(game.locks)
 if(game.rally&&!(Number.isFinite(game.rally.x)&&game.rally.x>=0&&game.rally.x<=W&&
  Number.isFinite(game.rally.y)&&game.rally.y>=0&&game.rally.y<=H))delete game.rally
 let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
-let drag=null
+let drag=null,tilt=null,perspective=0
+try{
+ const setting=localStorage.getItem('braise-diorama')
+ if(setting==='1'||setting==='0')tilt=setting==='1'
+}catch{}
 function resize(){
- const box=$('main'),w=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)-4,h=box.clientHeight-4
+ const box=$('main'),w=box.clientWidth-parseFloat(getComputedStyle(box).paddingLeft)-12,h=box.clientHeight-36
  portrait=h>w
- const x=portrait?H:W,y=portrait?W:H,k=Math.min(w/x,h/y)
+ $('#table').classList.toggle('vertical',portrait)
+ const x=portrait?H:W,y=portrait?W:H
+ const inclined=tilt??!portrait
+ const pitch=inclined?.49:0
+ // CSS projects the table around its centre. Reserve room for the wide near edge.
+ perspective=Math.sin(pitch)/3.2
+ const k=Math.min(w*(1-perspective*.5)/x,h*(1-(perspective*.5)**2)/(y*Math.cos(pitch)))
+ const table=$('#table')
+ table.style.transform=inclined?'perspective('+y*k*3.2+'px) rotateX('+pitch+'rad)':'none'
+ table.style.height=y*k+'px'
+ table.style.width=x*k+'px'
+ table.style.marginBottom=(inclined?23+y*k*perspective*.5:23)+'px'
+ table.classList.toggle('inclined',inclined)
  canvas.style.width=x*k+'px';canvas.style.height=y*k+'px'
  const scale=k*budget.ratio(x*k,y*k)
  canvas.width=x*scale;canvas.height=y*scale
@@ -41,7 +57,11 @@ function command(kind){
 }
 for(const b of document.querySelectorAll('footer button'))b.onclick=()=>command(b.dataset.action)
 function position(e){
- const box=canvas.getBoundingClientRect(),a=(e.clientX-box.left)/box.width,b=(e.clientY-box.top)/box.height
+ const box=canvas.getBoundingClientRect()
+ const py=(e.clientY-box.top)/box.height,px=(e.clientX-box.left)/box.width
+ // Undo perspective division before converting to landscape/portrait map coordinates.
+ const b=py*(1+perspective*.5)/(1+perspective*(py-.5))
+ const a=.5+(px-.5)*(1-perspective*(b-.5))/(1-perspective*.5)
  return {x:(portrait?1-b:a)*W,y:(portrait?a:b)*H}
 }
 canvas.onpointerdown=e=>{
@@ -114,6 +134,15 @@ function guide(){
  drag=null
  save()
  dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Touche la roue de cuivre près d’un pont pour y envoyer les blindés sélectionnés. Tiens quatre secondes sans blindé adverse pour gagner un engrenage par seconde, même après ton départ. Une contestation ou une prise adverse suspend le revenu.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ const angle=document.createElement('button')
+ angle.id='incline'
+ const label=()=>{angle.textContent=perspective?'Vue de dessus':'Incliner le diorama'}
+ angle.onclick=()=>{
+  tilt=!perspective
+  try{localStorage.setItem('braise-diorama',tilt?'1':'0')}catch{}
+  resize();label()
+ }
+ label();dialog.querySelector('h2').after(angle)
  budget.panel(dialog,canvas,resize)
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
