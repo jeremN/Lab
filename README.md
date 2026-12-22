@@ -26,7 +26,7 @@ Filon (aide), Braise (pause) et Veille (conseil de nuit, campagne de 30 nuits) p
 
 Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres, Émergence et Flottaison. Émergence et Flottaison continuent d’adapter le détail à la cadence mesurée.
 
-[Braise 3.4](labs/braise/) · [Reprendre le pont](labs/braise/index.html#pont) · [Essayer les figurines](labs/braise/index.html#revue) · Développe une base atompunk, prends les villages et coupe les ponts de la vallée industrielle. [Commandes](labs/braise/README.md)
+[Braise 3.5](labs/braise/) · [Ligue](labs/braise/index.html#ligue) · [Directoire](labs/braise/index.html#directoire) · [Reprendre le pont](labs/braise/index.html#pont) · [Essayer les figurines](labs/braise/index.html#revue) · Développe une base atompunk, prends les villages et coupe les ponts de la vallée industrielle. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 

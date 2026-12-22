@@ -1,3 +1,4 @@
+import {railX} from './doctrines.mjs'
 import {altitude,heights,dam,trainY} from './relief.mjs'
 import {W,H,maps,random,defs,cell,visible,ready} from './vallee.mjs'
 const T=window.THREE,pi=Math.PI
@@ -165,6 +166,11 @@ export async function makeView(canvas,budget){
     piece(drum,x,y,.36,.52,.52,.7,steel)
     piece(drum,x,y,.47,.54,.54,.25,0xbbeb54)
    }
+   if(x>61.9&&x<63&&['hill','block'].includes(t)){
+    // Cut through the eastern ridge. The retaining walls keep this track impassable.
+    for(const side of [-1,1])piece(box,railX+side*.61,y,.19,.12,1,.39,steel)
+    continue
+   }
    if(t==='hill'){
     const h=.63+.53*Math.cos(x*.7)*Math.sin(y*.61)+rand()*.42
     for(let j=0;j<3;j++)piece(rock,x,y,h*(j*.28+.08),1.44-j*.11,1.42-j*.08,h*.81,[0x735240,0xa37e60,snow?ivory:grass][j],.1*rand())
@@ -288,11 +294,14 @@ export async function makeView(canvas,budget){
    for(let j=0;j<132;j++)piece(box,x,j/3,.08,1.04,.16,.12,0x644032)
    for(const d of [-.32,.32])piece(box,x+d,22,.18,.09,44,.09,steel)
    for(let j=2;j<44;j+=5){
-    piece(drum,x+1,j,1,.11,.11,2,0x834326)
-    piece(box,x+1,j,1.87,.94,.13,.11,steel)
-    if(j<42)piece(box,x+1,j+2.5,2,.028,5,.026,steel)
+    piece(drum,x+(x>32?-1:1),j,1,.11,.11,2,0x834326)
+    piece(box,x+(x>32?-1:1),j,1.87,.94,.13,.11,steel)
+    if(j<42)piece(box,x+(x>32?-1:1),j+2.5,2,.028,5,.026,steel)
    }
   }
+  piece(box,railX,22,.03,1.26,44,.05,0x806454)
+  for(let j=0;j<110;j++)piece(box,railX,j*.4,.075,1.19,.18,.1,0x684732)
+  for(const d of [-.39,.39])piece(box,railX+d,22,.17,.1,44,.1,steel)
   tex.needsUpdate=true;finish();renderer.shadowMap.needsUpdate=true
  }
  const cam={x:12,y:22,angle:0,span:28,tilt:.82}
@@ -421,6 +430,16 @@ export async function makeView(canvas,budget){
     for(const dy of [-1,1])piece(box,x,g.y+dy,.21,.33,.13,.07,steel)
    }
   }
+  if(s.rail){
+   const {y,angle:a,fired}=s.rail
+   const age=s.time-(fired??-2),kick=.32*Math.max(0,1-age*4)
+   miniature('carriage',colors[1],railX,y,.18,.49,0)
+   miniature('pulverizer',colors[1],railX-kick*Math.cos(a),y-kick*Math.sin(a),.18,.49,a)
+   if(age<.22){
+    const r=1.03-age*4
+    piece(ball,railX+2.69*Math.cos(a),y+2.69*Math.sin(a),1.83,r*1.6,r,r,gold,a,flat)
+   }
+  }
   for(const x of [3.4,60.6])for(let i=0;i<4;i++){
    const y=trainY(s.time,i)
    if(y>43.2)continue
@@ -463,7 +482,19 @@ export async function makeView(canvas,budget){
      piece(rock,x+(t==='power'?-.45:-1.9*k*(t==='hq'?.61:.47))+v*.93,y+(t==='power'?0:.72),k*(t==='power'?2:t==='hq'?3.26:2.6)+v*1.52,r,r,r,0xccc8b9,v)
     }
    }
-   if(t==='engineer'){
+   if(t==='scout'){
+    const lift=1.72+.1*Math.sin(s.time*3+u.id)
+    miniature('scout',C,x,y,lift,.34,a)
+    for(const side of [-1,1]){
+     const rx=x-.105*Math.cos(a)-side*.56*Math.sin(a),ry=y-.105*Math.sin(a)+side*.56*Math.cos(a)
+     for(const blade of [0,Math.PI/2])piece(box,rx,ry,lift+.07,.56,.05,.04,steel,blade+s.time*side*15)
+    }
+    const scan=1-((u.scanAt??s.time)-s.time)/3
+    if(scan>0&&scan<.44){
+     const radius=scan*18
+     piece(ring,x,y,.13,radius,radius,1,0x4fead3,0,flat)
+    }
+   }else if(t==='engineer'){
     for(const side of [-1,1]){
      const px=x-.29*side*Math.sin(a),py=y+.29*side*Math.cos(a)
      miniature('trooper',C,px,py,z,.21,a)
@@ -522,6 +553,20 @@ export async function makeView(canvas,budget){
   for(const p of s.shots){
    if(p.left>p.total)continue
    const f=p.left/p.total
+   if(p.orbital){
+    const k=.06+.24*(1-f)**4
+    piece(drum,p.x,p.y,5,k,k,10,0x6ffff2,0,flat)
+    piece(ring,p.x,p.y,.16,3.5*f,3.5*f,1,0x5fffe3,0,flat)
+    piece(ball,p.x,p.y,.26,k*4,k*4,k*3,ivory,0,flat)
+    continue
+   }
+   if(p.rail){
+    for(let i=0;i<7;i++){
+     const v=Math.min(1,f+i*.018),size=.4-i*.048
+     piece(ball,p.x*v+p.tx*(1-v),p.y*v+p.ty*(1-v),v*1.86+v*(1-v)*9,size,size,size,i<2?ivory:0xff8625,0,flat)
+    }
+    continue
+   }
    piece(ball,p.special?p.x:p.x*f+p.tx*(1-f),p.special?p.y:p.y*f+p.ty*(1-f),p.special?8*f:.43+f*(1-f)*(p.r?12:2),.27,.27,.27,gold,0,flat)
   }
   for(const e of effects){

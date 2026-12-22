@@ -1,4 +1,15 @@
-# Braise 3.4 · Reprendre le pont
+# Braise 3.5 · Deux doctrines
+
+[Essayer la Ligue](index.html#ligue) · [Essayer le Directoire](index.html#directoire) · [Mobile](ligue.webp) · [Bureau](directoire.webp) · [Canon en action](rail.webp)
+
+Dans chaque exercice, le laboratoire est opérationnel et la charge est pleine. Touche **Rayon** ou **Rail**, puis vise l’usine adverse près de tes lignes. **Retour** retrouve ta partie. Les exercices n’écrivent rien dans ta sauvegarde.
+
+- **Ligue** — Approche une Libellule à huit cases d’une cible. Toutes les trois secondes, elle marque les ennemis proches pendant cinq secondes. Le losange turquoise indique que les attaques infligent 25 % de dégâts supplémentaires. Attends ce signal avant de déclencher le rayon orbital.
+- **Directoire** — Les nouveaux marcheurs et dirigeables coûtent 20 % de moins et gagnent 20 % de résistance. Le canon longe la voie orientale avant de tirer six obus. Si l’alimentation tombe, rétablis le courant pour terminer la salve.
+
+Les deux camps gardent leurs anciennes unités. Les bonus de fabrication ne modifient pas les véhicules déjà présents dans les sauvegardes.
+
+## Braise 3.4 · Reprendre le pont
 
 [Exercice du Génie](index.html#pont) · [Capture mobile](pont-mobile.webp) · [Capture bureau](pont.webp)
 

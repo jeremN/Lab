@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Braise 3.4 · La vallée industrielle</title>
+<title>Braise 3.5 · La vallée industrielle</title>
 <link rel="stylesheet" href="quartier.css">
 <header><a href="../../" aria-label="Retour au Lab">←</a><strong>BRAISE</strong><span id="stock"></span><button id="stop" aria-label="Pause tactique">II</button><button id="pause" aria-label="Menu">☰</button></header>
 <main><canvas id="world" aria-label="Champ de bataille"></canvas><canvas id="marks"></canvas>
@@ -9,9 +9,9 @@
 <div id="tray" hidden></div>
 <div id="hint" role="status">Assemblage de la maquette…</div></main>
 <footer><button id="select">Troupes</button><button id="group">Groupe 1</button><button id="build">Bâtir</button><button id="train">Former</button><button id="orders">Ordres</button><button id="power">Charge</button></footer>
-<dialog id="menu"><h2>Braise · 3.4</h2><p id="objective"></p>
+<dialog id="menu"><h2>Braise · 3.5</h2><p id="objective"></p>
 <button id="resume">Reprendre</button> <button id="next" hidden>Mission suivante</button>
-<details open><summary>Nouvelle partie</summary><select id="level"></select><select id="faction"><option>Ligue d’Émeraude · mobilité et rayon</option><option>Directoire Vermillon · blindage et barrage</option></select>
+<details open><summary>Nouvelle partie</summary><select id="level"></select><select id="faction"><option>Ligue d’Émeraude · drones et rayon</option><option>Directoire Vermillon · blindage et rail</option></select>
 <button id="skirmish">Escarmouche</button> <button id="campaign">Campagne</button> <button id="edit">Éditeur</button></details>
 <details><summary>Commandes et économie</summary><p>Glisse le terrain pour explorer. Pince et tourne avec deux doigts. Sur ordinateur, utilise la molette et le bouton ↻. Touche une unité puis un point ou un ennemi. Appuie longuement pour bâtir sur place. Maintiens le doigt et trace un cadre pour grouper. Une pression longue sur Groupe mémorise la sélection.</p>
 <p>Forme le Génie à la caserne. Utilise Ordres → Reconstruire puis touche la croix jaune. Le chantier dure huit secondes sur place. Si le Génie part, le travail reste acquis. Pour débarquer une escouade, sélectionne le transport chargé, puis Ordres → Débarquer et touche le terrain à quatre cases maximum.</p>
@@ -20,6 +20,10 @@
 <p>II fige le temps et laisse les ordres actifs. Les collecteurs rapportent 78 crédits à la raffinerie. Les centrales évitent les pannes de production et de défense. Tiens la place d’un village quatre secondes avec une escouade pour gagner deux crédits par seconde.</p>
 <p>Les bois protègent des tirs. Seules les attaques de zone peuvent couper un pont. Le dernier passage reste ouvert. Pour le pouvoir de faction, bâtis un laboratoire et attends une charge complète.</p></details>
 <button id="fog"></button> <button id="view">Changer l’inclinaison</button>
+<details open><summary>Comparer les doctrines</summary>
+<p><a href="index.html#ligue" onclick="location.hash='ligue';location.reload();return false">Ligue · Libellules</a> <a href="index.html#directoire" onclick="location.hash='directoire';location.reload();return false">Directoire · Rail</a></p>
+<p>La Ligue se déplace 13 % plus vite. Les drones de l’usine révèlent le terrain et marquent les cibles proches pendant 5 s. Le losange turquoise signale 25 % de dégâts supplémentaires.</p>
+<p>Le Directoire renforce ses blindés. Ses marcheurs et dirigeables gagnent 20 % de vie et coûtent 20 % de moins. Le canon rejoint la position de tir sur la voie est, puis lance six obus. Une panne interrompt la salve.</p></details>
 <p><a href="index.html#pont" onclick="location.hash='pont';location.reload();return false">Exercice du Génie · reprendre le pont</a></p>
 <p><a href="index.html#revue" onclick="location.hash='revue';location.reload();return false">Manœuvres libres · essayer les figurines</a></p>
 <p><a href="classique.html">Braise 2.0 · Sauvegarde classique</a></p></dialog>

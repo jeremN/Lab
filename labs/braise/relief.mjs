@@ -82,4 +82,4 @@ export function douse(s,x,y){
  s.money[s.team]-=25
  s.fires=s.fires.filter(f=>!here.includes(f))
 }
-export const flying=u=>u.type==='air'||u.type==='zeppelin'
+export const flying=u=>u.type==='scout'||u.type==='air'||u.type==='zeppelin'

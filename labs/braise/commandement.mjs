@@ -1,3 +1,4 @@
+import {sight,price} from './doctrines.mjs'
 import {flying,altitude,dam,douse} from './relief.mjs'
 import {gaps,rebuildBridge,embark,land,W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
 import {makeView} from './maquette.mjs'
@@ -5,7 +6,8 @@ const $=id=>document.getElementById(id),world=$('world'),menu=$('menu'),tray=$('
 const budget=canvasBudget(30),key='braise-vallee-3',hud=$('marks'),c=hud.getContext('2d'),m=map.getContext('2d')
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let s=LabSession.read(key,v=>v.tiles?.length===W*H&&maps[v.id]&&Array.isArray(v.units)&&v.units.every(u=>defs[u.type]&&u.queue&&u.path))||start()
-const exercise=location.hash==='#pont',revue=exercise||location.hash==='#revue'
+const drill=['#ligue','#directoire'].indexOf(location.hash)
+const exercise=location.hash==='#pont',revue=drill>=0||exercise||location.hash==='#revue'
 if(revue){
  s=start()
  s.fog=false;s.next=1e9
@@ -30,7 +32,33 @@ if(revue){
   step(s,.01)
   rebuildBridge(s,{x:32,y:22.5})
  }
- s.money[0]=900
+ if(drill>=0){
+  s=start(0,drill)
+  s.units=s.units.filter(u=>u.type==='hq')
+  s.fog=false;s.next=1e9;s.charge[drill]=100
+  const X=x=>drill?W-x:x
+  for(let x=4;x<=16;x++)for(let y=17;y<=27;y++){
+   const k=cell(X(x),y)
+   if(['wood','hill'].includes(s.tiles[k]))s.tiles[k]='grass'
+  }
+  spawn(s,'lab',drill,X(7),26)
+  spawn(s,'factory',drill,X(7),18)
+  spawn(s,'power',drill,X(5),25)
+  spawn(s,'port',drill,X(7),13)
+  spawn(s,'factory',1-drill,X(14),22)
+  spawn(s,'squad',1-drill,X(14),25)
+  spawn(s,'gun',1-drill,X(15),19)
+  if(drill){
+   spawn(s,'walker',1,59,20)
+   spawn(s,'zeppelin',1,55,24)
+  }else{
+   spawn(s,'scout',0,9.5,23)
+   spawn(s,'scout',0,9,20)
+   spawn(s,'tank',0,6,22)
+  }
+  s.units.filter(u=>u.team!==drill).forEach(u=>u.cool=45)
+ }
+ s.money[s.team]=900
 }
 let view
 try{view=await makeView(world,budget)}catch(error){
@@ -55,7 +83,8 @@ let portrait=null
 function frameBase(){
  portrait=world.clientHeight>world.clientWidth
  if(revue){
-  if(exercise)Object.assign(cam,{x:32,y:22,angle:portrait?-Math.PI/2:0,tilt:.82,span:portrait?12:14})
+  if(drill>=0)Object.assign(cam,{x:drill?54.5:9.5,y:22,angle:portrait?(drill?1:-1)*Math.PI/2:0,tilt:.82,span:portrait?11:13})
+  else if(exercise)Object.assign(cam,{x:32,y:22,angle:portrait?-Math.PI/2:0,tilt:.82,span:portrait?12:14})
   else Object.assign(cam,{x:12,y:22,angle:0,tilt:.68,span:portrait?8.6:8})
   view.update();return
  }
@@ -130,9 +159,9 @@ $('build').onclick=()=>sheet(Object.keys(defs).filter(t=>t!=='hq'&&!defs[t][3]).
  const [name,cost,,,,,,watts]=defs[t]
  return [name,cost+' ⚙ '+(watts?(watts>0?'+':'')+watts+' ⚡':''),()=>setMode(t,'Touche le terrain · '+name)]
 }))
-$('train').onclick=()=>sheet(Object.keys(defs).filter(t=>defs[t][8]).map(t=>{
+$('train').onclick=()=>sheet(Object.keys(defs).filter(t=>defs[t][8]&&(!s.team||t!=='scout')).map(t=>{
  const [name,cost,,,,,,,base]=defs[t]
- return [name,cost+' ⚙ · '+defs[base][0],()=>tell(train(s,t,s.team)||name+' en production')]
+ return [name,price(t,cost,s.team)+' ⚙ · '+defs[base][0],()=>tell(train(s,t,s.team)||name+' en production')]
 }))
 $('select').onclick=()=>{hide();ids=own().filter(u=>mobile(u)&&u.type!=='truck').map(u=>u.id);tell(ids.length+' unités · touche la destination')}
 let groupStart=0
@@ -173,7 +202,7 @@ $('orders').onclick=()=>sheet([
   else tell('Choisis une unité endommagée et réserve 25 crédits')
  }]
 ])
-$('power').onclick=()=>setMode('strike',s.team?'Barrage · touche la cible':'Rayon orbital · touche la cible')
+$('power').onclick=()=>setMode('strike',s.team?'Canon ferroviaire · vise le centre de la salve':'Rayon orbital · vise un losange turquoise')
 function tap(x,y){
  if(!tray.hidden)return hide()
  const p=point(x,y)
@@ -188,7 +217,7 @@ function tap(x,y){
   else if(action==='rally'){
    for(const u of own())if(!mobile(u))u.rally={x:p.x,y:p.y}
   }else error=build(s,action,s.team,p.x,p.y)
-  if(!error)hide()
+  if(!error||action==='strike')hide()
   return tell(error||'Ordre confirmé')
  }
  let closest,range=24
@@ -341,7 +370,7 @@ function overlay(){
   c.fillStyle='rgba(16,39,54,.34)';c.fillRect(0,0,w,h)
   c.globalCompositeOperation='destination-out'
   for(const u of own())if(ready(u)){
-   const {x,y}=project(u.x,u.y),r=Math.min(w,h)/cam.span*(u.type==='radar'&&energy(s,u.team)>=0?17:flying(u)?12:9)
+   const {x,y}=project(u.x,u.y),r=Math.min(w,h)/cam.span*(u.type==='radar'&&energy(s,u.team)>=0?17:sight(u))
    c.save();c.translate(x,y);c.scale(1,Math.sin(cam.tilt))
    const g=c.createRadialGradient(0,0,r*.65,0,0,r);g.addColorStop(0,'black');g.addColorStop(1,'transparent')
    c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore()
@@ -368,6 +397,20 @@ function overlay(){
   c.font='bold 17px sans-serif';c.fillStyle='#ffda65';c.textAlign='center'
   c.fillText(gap.work?Math.ceil(8-gap.work):'×',x,y+6)
   c.strokeStyle=c.fillStyle;c.lineWidth=3;c.beginPath();c.arc(x,y,13,-Math.PI/2,Math.PI*gap.work/4-Math.PI/2);c.stroke()
+ }
+ for(const u of s.units)if(u.markedUntil>s.time&&visible(s,u)){
+  const {x,y}=project(u.x,u.y,2.4)
+  c.beginPath();c.moveTo(x,y-7);c.lineTo(x+7,y);c.lineTo(x,y+7);c.lineTo(x-7,y);c.closePath()
+  c.fillStyle='#063c48';c.fill();c.strokeStyle='#52ffe6';c.lineWidth=2;c.stroke()
+ }
+ if(s.rail?.target){
+  c.strokeStyle='#ffbc58';c.lineWidth=2;c.setLineDash([6,4])
+  c.beginPath()
+  for(let i=0;i<=40;i++){
+   const a=i*Math.PI/20,q=project(s.rail.target.x+2.45*Math.cos(a),s.rail.target.y+4.45*Math.sin(a))
+   c.lineTo(q.x,q.y)
+  }
+  c.stroke();c.setLineDash([])
  }
  for(const t of s.towns)if(t.timer){
   const {x,y}=project(t.x,t.y,2.1)
@@ -414,7 +457,7 @@ function frame(now){
   view.draw(s,ids,effects);overlay()
   $('stock').classList.toggle('low',energy(s,s.team)<0)
   $('stock').textContent=Math.floor(s.money[s.team])+' ⚙  ·  '+energy(s,s.team)+' ⚡'
-  $('power').textContent=(s.team?'Barrage ':'Rayon ')+Math.floor(s.charge[s.team])+'%'
+  $('power').textContent=s.team&&s.rail?.target?(s.rail.offline?'Hors ligne':'Rail '+s.rail.index+'/6'):(s.team?'Rail ':'Rayon ')+Math.floor(s.charge[s.team])+'%'
   $('stop').textContent=paused?'▶':'II'
   $('hint').textContent=now<until?note:editing?'Éditeur · Ordres pour les outils':action?'Touche une cible · Troupes pour annuler':paused?'Pause tactique · donne tes ordres':s.end|| (energy(s,s.team)<0?'Panne · construis une centrale':s.campaign&&!ids.length?missions[s.id]+' · '+Math.floor(s.score||0):ids.length?'Sélection × '+selected().length+' · touche la destination':'Glisse pour explorer · touche une unité')
   for(const b of document.querySelectorAll('footer button'))b.disabled=editing&&b.id!=='orders'
@@ -426,6 +469,6 @@ if(revue){
  $('pause').textContent='Retour'
  $('pause').onclick=()=>{history.replaceState(null,'','index.html');location.reload()}
  $('pause').setAttribute('aria-label','Revenir à la partie')
- tell(exercise?'Le Génie rétablit le pont · protège le chantier':'Manœuvres libres · sans sauvegarde')
+ tell(drill>=0?'Pouvoir prêt · vise l’usine adverse':exercise?'Le Génie rétablit le pont · protège le chantier':'Manœuvres libres · sans sauvegarde')
 }
 requestAnimationFrame(frame)

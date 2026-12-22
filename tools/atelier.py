@@ -215,9 +215,59 @@ def walker(name):
     drum(0,0,5.5,.64,.18,gold)
     ball(0,0,5.56,1,1,.72,glass)
 
+def scout():
+    ball(0,0,0,2.38,1.58,1.22,paint)
+    drum(0,0,.49,.59,.22,white)
+    drum(0,0,.65,.44,.17,iron)
+    ball(0,0,.76,.72,.72,.4,blue)
+    for x,r,m in [(1,.52,iron),(1.19,.41,gold),(1.31,.29,blue)]:
+        drum(x,0,0,r,.27,m,1,(0,pi/2,0))
+    for sign in (-1,1):
+        y=sign*1.65
+        box(-.43,sign*.84,.03,1,.84,.34,steel,.14)
+        # Open annular shrouds around the independently animated rotors.
+        for j in range(16):
+            a=tau*j/16
+            box(-.31+.93*cos(a),y+.93*sin(a),.12,.19,.39,.45,white if j in (0,1,7,8) else paint,.05,(0,0,a))
+        for a in [0,pi/2]:
+            box(-.31,y,-.04,.13,1.86,.11,iron,.025,(0,0,a))
+        drum(-.31,y,.18,.23,.4,gold)
+        box(-1.07,sign*.43,.21,1,.13,.61,white,.05,(0,0,sign*.23))
+        box(-1.37,sign*.51,.21,.23,.14,.62,paint,.03,(0,0,sign*.23))
+
+def railway(name):
+    if name=='carriage':
+        box(0,0,.94,2.24,6.52,.68,iron,.14)
+        box(0,0,1.25,2.32,6.34,.19,paint)
+        for side in (-1,1):
+            for i in [-2.57,-1.69,-.8,.8,1.69,2.57]:
+                for d,r,m in [(.79,.48,black),(.91,.34,steel),(1.04,.17,gold)]:
+                    drum(side*d,i,.46,r,.19,m,1,(0,pi/2,0))
+            box(1.13*side,0,.97,.16,5.95,.11,white)
+            for x in [-.56,.56]:
+                box(x,side*2.35,1.61,.91,1.11,.64,paint,.13)
+                for k in (-1,1):box(x+k*.23,side*2.35,1.64,.09,1.15,.66,gold)
+        drum(0,0,1.48,1.13,.37,steel)
+        return
+    drum(0,0,1.76,1.08,.32,gold)
+    box(-.24,0,2.32,2.9,1.92,1.18,paint,.33)
+    box(-.49,0,2.49,.28,1.98,1.23,white)
+    drum(-1.04,0,2.94,.39,.14,iron)
+    for side in (-1,1):
+        drum(.56,side*.95,2.55,.56,.27,iron,1,(pi/2,0,0))
+        drum(.56,side*1.11,2.55,.38,.16,gold,1,(pi/2,0,0))
+        for i in range(4):box(-1.39+i*.21,side*.97,2.27,.1,.09,.38,iron)
+    for x,r,l,m in [(1.48,.65,1.84,iron),(2.38,.55,.31,paint),(3.6,.33,2.44,steel),(4.86,.48,.88,paint),(5.27,.51,.17,gold),(5.4,.33,.13,black)]:
+        drum(x,0,2.61+x*.12,r,l,m,1,(0,pi/2-.12,0))
+    for j in range(6):
+        x=2.67+j*.21
+        drum(x,0,2.61+.12*x,.43,.09,gold,1,(0,pi/2-.12,0))
+
 def model(name):
     parts.clear()
     if name in ['house','bus','rig','truck','trooper']:village(name)
+    elif name=='scout':scout()
+    elif name in ['carriage','pulverizer']:railway(name)
     elif name=='hangar':
         box(0,0,.12,6,5,.24,iron)
         box(0,2.32,1.34,6,.25,2.68,paint)
@@ -257,7 +307,7 @@ paint=kit.paint=teams[0]
 if os.getenv('KIT'):
     kit.lightweight=os.getenv('KIT')=='pocket'
     library={};meshes={};binary=bytearray()
-    for name in ['tank','turret','air','hq','mine','gun','gunner','house','bus','rig','truck','trooper','envelope','leg','walker','twin','hangar']:
+    for name in ['tank','turret','air','hq','mine','gun','gunner','house','bus','rig','truck','trooper','envelope','leg','walker','twin','hangar','scout','carriage','pulverizer']:
         model(name)
         group=library[name]=[]
         for mesh,mat in parts:

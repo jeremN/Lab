@@ -13,7 +13,7 @@ test('Les deux kits Blender ont des pièces indexées à la même échelle',asyn
  for(const file of ['pocket.bin','kit.bin']){
   context.fetch=async()=>({ok:true,arrayBuffer:()=>Uint8Array.from(read('braise/'+file)).buffer})
   const models=await context.loadKit(T)
-  for(const key of ['leg','walker','envelope','hangar','twin','trooper']){
+  for(const key of ['leg','walker','envelope','hangar','twin','trooper','scout','carriage','pulverizer']){
    const g=models[key],v=g.attributes.position
    assert.ok(v.count>80&&v.array.every(Number.isFinite),key)
    assert.ok(g.index.array.every(i=>i<v.count))

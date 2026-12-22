@@ -1,3 +1,4 @@
+import {sight,specialty,price,designate,mission,batteries,readyRail} from './doctrines.mjs'
 import {flying,altitude,blast,burn,convoy,dam} from './relief.mjs'
 // One square is 20 old tactical units. North is positive Y.
 export const W=64,H=44, cell=(x,y)=>Math.floor(x)+W*Math.floor(y)
@@ -86,6 +87,7 @@ export const defs={
  tank:['Blindé',48,135,2.1,5,18,1.3,0,'factory'],air:['Aéronef',85,84,3.8,6,12,.8,0,'port'],
  squad:['Escouade',24,68,1.85,4,6,.65,0,'camp'],how:['Artillerie',85,90,1.45,10,42,3.4,0,'factory'],
  bus:['Transport',40,145,3.1,0,0,0,0,'factory'],truck:['Collecteur',35,95,2.35,0,0,0,0,'mine'],
+ scout:['Libellule',46,48,4.7,0,0,0,0,'factory'],
  engineer:['Génie',55,86,2.1,0,0,0,0,'camp'],
  twin:['Bison',98,206,1.52,6,17,1.85,0,'factory'],
  walker:['Échasse',82,124,2.4,4.6,15,.88,0,'factory'],
@@ -94,7 +96,7 @@ export const defs={
 }
 export const mobile=u=>!!defs[u.type][3],ready=u=>!u.build&&u.hp>0&&!u.cargoOf
 export function spawn(s,type,team,x,y){
- const hp=Math.round(defs[type][2]*(team===1&&type==='tank'?1.25:1))
+ const hp=Math.round(defs[type][2]*(team!==1?1:type==='tank'?1.25:specialty(type)?1.2:1))
  const u={type,team,x,y,id:++s.uid,hp,max:hp,cool:0,a:team?Math.PI:0,path:[],queue:[]}
  s.units.push(u);return u
 }
@@ -157,11 +159,13 @@ export function build(s,type,f,x,y){
  if(type==='wall')repath(s)
 }
 export function train(s,type,f){
+ if(type==='scout'&&f!==0)return 'Drone réservé à la Ligue'
  const d=defs[type],base=s.units.filter(u=>u.team===f&&u.type===d[8]&&ready(u)).sort((a,b)=>a.queue.length-b.queue.length)[0]
  if(!base)return 'Construis le bâtiment requis'
  if(base.queue.length>=5||s.units.filter(u=>u.team===f).length>=50)return 'Capacité atteinte'
- if(s.money[f]<d[1])return 'Fonds insuffisants'
- s.money[f]-=d[1];base.queue.push({type,left:Math.max(3,d[1]/11)})
+ const cost=price(type,d[1],f)
+ if(s.money[f]<cost)return 'Fonds insuffisants'
+ s.money[f]-=cost;base.queue.push({type,left:Math.max(3,cost/11)})
 }
 // Preserve the actual footprint, including separate spans over two channels.
 function crossing(tiles,i,id,lanes){
@@ -248,11 +252,13 @@ function repath(s){
 }
 export function strike(s,f,x,y){
  if(!s.units.some(u=>u.team===f&&u.type==='lab'&&ready(u))||s.charge[f]<100||energy(s,f)<0)return 'Laboratoire alimenté et charge de 100 % requis'
+ if(f&&s.rail?.target)return 'Salve déjà engagée'
  s.charge[f]=0
- for(let j=0;j<(f?6:1);j++)s.shots.push({x:x+(f?Math.cos(j)*2:0),y:y+(f?Math.sin(j)*2:0),tx:x,ty:y,left:1+j*.14,total:2,damage:f?55:240,r:f?2.45:3.5,team:f,special:true})
+ if(f)mission(s,x,y)
+ else s.shots.push({x,y,tx:x,ty:y,left:1,total:1,damage:240,r:3.5,team:0,special:true,orbital:true})
 }
 export function visible(s,p){
- return !s.fog||s.units.some(u=>u.team===s.team&&ready(u)&&dist(u,p)<(u.type==='radar'&&energy(s,u.team)>=0?17:flying(u)?12:9))
+ return !s.fog||s.team===0&&p.markedUntil>s.time||s.units.some(u=>u.team===s.team&&ready(u)&&dist(u,p)<(u.type==='radar'&&energy(s,u.team)>=0?17:sight(u)))
 }
 function plan(s){
  const f=1-s.team,own=s.units.filter(u=>u.team===f&&ready(u))
@@ -264,15 +270,16 @@ function plan(s){
   if(!build(s,needed,f,base.x+Math.cos(a)*r,base.y+Math.sin(a)*r))break
  }
  s.wave=(s.wave||0)+1
- for(const t of [s.wave%2?'tank':'how','squad','air'])train(s,t,f)
+ const roster=f?[s.wave%2?'walker':'twin','squad','zeppelin']:[s.wave%2?'tank':'how','squad',s.wave%2?'scout':'air']
+ for(const t of roster)train(s,t,f)
  const target=s.units.find(u=>u.team!==f&&u.type==='hq')
  if(!target)return
  if(s.charge[f]>=100)strike(s,f,target.x,target.y)
- const force=own.filter(u=>mobile(u)&&defs[u.type][4])
+ const force=own.filter(u=>mobile(u)&&(defs[u.type][4]||u.type==='scout'))
  const threat=s.units.find(u=>u.team!==f&&ready(u)&&dist(u,base)<10)
  for(const [i,u] of force.entries()){
   const town=s.towns.find(t=>t.owner!==f)
-  const p=threat||(i===0?base:u.type==='squad'&&town?town:target)
+  const p=threat||(u.type==='scout'?town||target:i===0?base:u.type==='squad'&&town?town:target)
   order(s,u,p.x,p.y)
  }
 }
@@ -282,6 +289,9 @@ export function step(s,dt,hit=()=>{}){
  convoy(s,dt);burn(s,dt);works(s,dt,hit)
  if(s.time>=s.next){s.next+=s.campaign?21-s.id:18;plan(s)}
  const power=[energy(s,0),energy(s,1)]
+ const laboratory=s.units.some(u=>u.type==='lab'&&u.team===1&&ready(u))
+ if(laboratory)readyRail(s)
+ batteries(s,laboratory&&power[1]>=0,dt)
  for(const f of [0,1]){
   s.money[f]+=dt*(1.3+s.towns.filter(t=>t.owner===f).length*2)
   s.charge[f]=Math.min(100,s.charge[f]+dt*.65)
@@ -298,6 +308,7 @@ export function step(s,dt,hit=()=>{}){
   const f=u.team,d=defs[u.type]
   if(u.build){u.build=Math.max(0,u.build-dt);continue}
   if(!ready(u))continue
+  designate(s,u)
   const on=power[f]>=0
   if(u.queue.length&&on){
    const item=u.queue[0]
@@ -365,7 +376,7 @@ export function step(s,dt,hit=()=>{}){
   if(p.left>0)return true
   const center=p.special?p:{x:p.tx,y:p.ty}
   for(const u of s.units)if(!u.cargoOf&&u.team!==p.team&&(!p.r||!flying(u))&&(p.r?dist(center,u)<p.r:p.id===u.id)){
-   u.hp-=p.damage*(s.tiles[cell(u.x,u.y)]==='wood'&&!flying(u)?.72:1)
+   u.hp-=p.damage*(p.team===0&&u.markedUntil>s.time?1.25:1)*(s.tiles[cell(u.x,u.y)]==='wood'&&!flying(u)?.72:1)
   }
   if(p.r){
    const i=cell(center.x,center.y)
