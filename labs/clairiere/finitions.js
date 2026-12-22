@@ -53,6 +53,7 @@ function houseTrim(o,wood,stone,trim){
   }
   if(o.seams?.includes(sign))continue
   if(o.form&&o.form!=='Deux pans'||overlap(o,side,0,h))continue
+  if(typeof craft!=='undefined'&&craft.truss?.(o,sign,wood,trim))continue
   const rise=roofY(o,0,0)-h
   box(wood,side,h-.044,0,.142,.135,d+.14)
   for(const s of [-1,1]){

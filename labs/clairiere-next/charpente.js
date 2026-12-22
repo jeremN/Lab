@@ -98,7 +98,16 @@ const craft=(()=>{
   // Split only cells crossing another roof. Test each quadrant against
   // every adjoining volume, including curved wings and tower shoulders.
   const relief=district.geometry?.relief(i,j)??.025
-  const tested=(u,v)=>overlap(o,u,v,roofY(o,u,v),true)
+  // Meeting gables share a straight cut. Avoid resampling a coplanar
+  // neighbour as a crossing roof, which used to leave pinholes in the tiles.
+  if(o.seams){
+   let left=x-w/2,right=x+w/2
+   if(o.seams.includes(-1))left=max(left,-o.w/2)
+   if(o.seams.includes(1))right=min(right,o.w/2)
+   if(right-left<.002)return
+   w=right-left;x=(left+right)/2
+  }
+  const tested=(u,v)=>overlap(o,u,v,roofY(o,u,v),true,!!o.seams)
   const hidden=tested(x,z)
   const split=o.near.length&&[[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>tested(x+u*w*.47,z+v*d*.47)!==hidden)
   if(hidden&&!split)return
@@ -184,4 +193,60 @@ craft.growth=o=>{
    if(j%3===0)ball(0xffdf83,u,y+.134,z+sign*.09,.046,.048,.048)
   }
  }
+}
+
+// Work in the gable's vertical plane. Positive rotation about X lifts
+// the negative Z end of a member. The eave follows the actual roof profile.
+craft.truss=(o,sign,wood,trim)=>{
+ const model=o.truss||(o.frame?1:0)
+ if(!model||o.k||o.style==='Nordique'||o.style==='Gothique'||o.style==='Flandres')return false
+ const x=sign*(o.w/2+.116),r=o.d/2,h=o.h,rise=roofY(o,x,0)-h
+ if(r<.71||rise<.61||o.age>.72)return false
+ const scale=min(1,r*.84,rise),gauge=.105*scale
+ function timber(z,y,v,b,thick=1,face=0){
+  const len=hypot(v-z,b-y)
+  if(len<.04||overlap(o,x,(z+v)/2,(y+b)/2))return
+  box(wood,x+sign*face,(y+b)/2,(z+v)/2,.118*scale,thick*gauge,len+.022,0,0,-Math.atan2(b-y,v-z))
+ }
+ const foot=h-.05,top=h+rise-.09
+ timber(-r,foot,r,foot,1.42)
+ const light=rise>1.08&&!o.blind&&r>1
+ const sill=h+rise*.21,lintel=sill+min(.48,rise*.36)
+ timber(0,light?lintel:foot,0,top,1.15)
+ if(light){
+  const face=x+sign*.026,y=(sill+lintel)/2
+  block(trim,x,y,0,.115,lintel-sill+.13,.53)
+  box('lit',face+sign*.05,y,0,.053,lintel-sill,.38)
+  box(wood,face+sign*.09,y,0,.04,lintel-sill,.034)
+  block(wood,face,sill-.05,0,.26,.092,.65)
+  timber(0,foot,0,sill-.05)
+ }
+ for(const s of [-1,1]){
+  const end=r+(o.eave??.32)
+  const n=low?2:o.bow?8:4
+  for(let i=0;i<n;i++){
+   const u=s*end*i/n,v=s*end*(i+1)/n
+   timber(u,roofY(o,x,u)-.083,v,roofY(o,x,v)-.083,1.24,.036)
+  }
+  const inner=light?.29:0,outer=r*.59
+  const shoulder=min(roofY(o,x,s*outer)-.1,h+rise*.42)
+  if(model!==2)timber(s*inner,foot,s*outer,shoulder,.86)
+  if(model===2){
+   for(const f of [.43,.72]){
+    const z=r*f
+    if(z>inner+.08)timber(s*inner,foot+.07,s*z,roofY(o,x,s*z)-.08,.76)
+   }
+  }else if(model===3){
+   timber(s*outer,foot,s*inner,shoulder,.86,.021)
+   timber(s*outer,foot,s*outer,shoulder,.88)
+  }else timber(s*outer,shoulder,s*r*.84,foot,.88)
+  if(light)timber(s*.29,foot,s*.29,roofY(o,x,s*.29)-.08,.88)
+  if(!low){
+   for(const z of [outer,r*.89]){
+    block(wood,x+sign*.043,foot,s*z,.22*scale,.16*scale,.16*scale)
+    ball(0xd4a265,x+sign*.16*scale,foot,s*z,.028,.034,.034)
+   }
+  }
+ }
+ return true
 }

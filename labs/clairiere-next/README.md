@@ -1,3 +1,11 @@
+# Clairière Next 5.5 · Les pignons du bourg
+
+Sélectionne une maison droite à deux pans avec **Ajuster**, puis touche **Façade → Pignon** pour parcourir les motifs régional, ferme, éventail et croix. Les colombages utilisent la teinte **Matières → Bois**. Les façades nordiques, gothiques et flamandes conservent leurs ornements propres. Les petits pignons, les ruines et les faces mitoyennes ne reçoivent pas de nouvelle charpente.
+
+Une maison insérée entre deux toits compatibles raccorde les deux faîtages. La courbure diminue au contact pour garder les tuiles alignées. Les noues restent visibles entre les ailes qui se croisent. Séparer les maisons restitue leurs dimensions et leur courbure d’origine.
+
+[Mobile · éventail](pignon55.webp) · [Bureau · trois maisons raccordées](toits55.webp)
+
 # Clairière Next 5.4 · Au fil des saisons
 
 Dans **Ajuster → Façade**, touche **Tailler le lierre**. La plante repousse au changement de saison avec **Année en continu**. La pluie double la pousse et le gel hivernal la suspend. Le réglage de patine reste indépendant après la taille.

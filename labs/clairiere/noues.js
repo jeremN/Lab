@@ -6,7 +6,7 @@ function valleys(o,emit){
  if(o.form==='Terrasse'||o.age>.72)return
  const lip=o.eave??.32,w=o.w/2+lip,d=o.d/2+lip
  for(const q of o.near){
-  if(q.kind!=='Maison'||q.order<=o.order||q.form==='Terrasse'||q.age>.72)continue
+  if(q.kind!=='Maison'||q.order<=o.order||o.ridgeMates?.includes(q.order)||q.form==='Terrasse'||q.age>.72)continue
   const pad=q.eave??.32,U=q.w/2+pad,V=q.d/2+pad
   const [cx,cz]=relativeTo(o,q.x,q.z),c=cos(q.a-o.a),s=sin(q.a-o.a)
   const rx=abs(c)*U+abs(s)*V,rz=abs(s)*U+abs(c)*V

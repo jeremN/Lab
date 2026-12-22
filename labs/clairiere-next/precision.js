@@ -102,6 +102,13 @@ window.precision=(()=>{
   const set=(key,i)=>{const before=copy();o[key]=i;record(before);rebuild()}
   palette('Bois',[['Régional','#93654d'],['Chêne','#583a29'],['Sauge','#52685c'],['Bleu nuit','#38465d'],['Basque','#923f38']],o.beams||0,i=>set('beams',i))
   palette('Verre',[['Éclairé','#ffdb80'],['Fumé','#3a484f'],['Azur','#78adb8'],['Ambre','#ce894c']],o.glass||0,i=>set('glass',i))
+  if((!o.form||o.form==='Deux pans')&&!o.arc&&!['Nordique','Gothique','Flandres'].includes(o.style)){
+   const truss=document.createElement('button')
+   truss.textContent='Pignon · '+['Régional','Ferme','Éventail','Croix'][o.truss||0]
+   truss.title='Changer la charpente des pignons libres'
+   truss.onclick=()=>{set('truss',((o.truss||0)+1)%4);settings()}
+   el.append(truss)
+  }
   const base=document.createElement('button')
   base.textContent='Soubassement'
   base.setAttribute('aria-pressed',String(!!o.masonry))

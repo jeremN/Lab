@@ -43,15 +43,17 @@ function roofY(o,u,v){
  if(o.form==='Quatre pans')t=max(t,1-(o.w/2-abs(u))/r)
  if(o.form==='Cône')t=hypot(u/(o.w*.5),v/r)/Math.SQRT2
  const slope=o.form==='Mansarde'?max(.43*t,1.81*t-.81):t
- if(extra&&o.seams?.includes(Math.sign(u)))extra*=clamp((o.w/2-abs(u))/.55,0,1)
+ const taper=o.seams?.includes(Math.sign(u))?clamp((o.w/2-abs(u))/.55,0,1):1
+ extra*=taper
  // Taper the deformation as the roof reaches the wall plate.
- const rise=gradient*r*(1-slope+(o.bow||0)*t*(1-t))
+ const rise=gradient*r*(1-slope+(o.bow||0)*taper*t*(1-t))
  return o.h+rise+extra*max(0,min(1,rise/.58))
 }
-function overlap(o,u,v,y,roof=false){
+function overlap(o,u,v,y,roof=false,cut=false){
  if(!o.near.length)return false
  const [x,z]=worldAt(o,u,v)
  for(const q of o.near){
+  if(cut&&(o.ridgeMates?.includes(q.order)||q.ridgeMates?.includes(o.order)))continue
   if(q.floor>o.floor+y+.12||!footprintAt(q,x,z,roof?(q.eave??.32)-.07:.008))continue
   const [a,b]=relativeTo(q,x,z)
   const top=q.floor+(q.kind==='Tour'?q.h:roofY(q,a,b))
@@ -135,6 +137,17 @@ function tiles(o,tint,snow){
  const age=o.age??.12,ruin=clamp((age-.72)*3.57,0,1),lip=o.eave??.32
  const w=o.w+2*lip,d=o.d+2*lip,n=Math.ceil(w/(low?.49:.27)),m=Math.ceil(d/.42)*2
  const dx=w/n,dz=d/m
+ if(typeof craft!=='undefined'&&o.ridgeMates&&!ruin){
+  // Continuous sarking beneath the staggered courses of a shared roof.
+  for(const q of o.near)if(o.ridgeMates.includes(q.order)){
+   const side=Math.sign(relativeTo(o,q.x,q.z)[0]),x=side*o.w/2
+   const reach=o.d/2+min(lip,q.eave??.32)
+   for(const s of [-1,1]){
+    const y=roofY(o,x,0),end=roofY(o,x,s*reach)
+    box(snow?0xfef5e7:tint,x,(y+end)/2-.056,s*reach/2,.32,.092,hypot(reach,y-end),0,0,s*Math.atan2(y-end,reach))
+   }
+  }
+ }
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
   // Stagger courses and keep the two gable edges flush.
   const shift=j%2?.42:0
@@ -349,11 +362,18 @@ function uniteRidges(){
    if(abs(sin(q.a-o.a))>.015||abs(q.d-o.d)>.12||abs((q.slope??1.08)-(o.slope??1.08))>.07)continue
    const [u,v]=relativeTo(o,q.x,q.z)
    if(abs(v)>.04||abs(abs(u)-(o.w+q.w)/2)>.15||abs(q.floor+q.h-o.floor-o.h)>.26)continue
-   o.h=q.floor+q.h-o.floor
-   o.d=q.d;o.slope=q.slope
+   if(o.seams?.includes(Math.sign(u)))continue
+   if(o.seams?.length){
+    // A second join must not invalidate an already matched ridge.
+    if(abs(o.floor+o.h-q.floor-q.h)>.012||abs(o.d-q.d)>.012||abs((o.slope??1.08)-(q.slope??1.08))>.01)continue
+   }else{
+    o.h=q.floor+q.h-o.floor
+    o.d=q.d;o.slope=q.slope
+   }
+   ;(q.ridgeMates??=[]).push(o.order)
    ;(o.seams??=[]).push(Math.sign(u))
    ;(q.seams??=[]).push(-Math.sign(u)*Math.sign(cos(q.a-o.a)))
-   break
+   if(o.seams.length===2)break
   }
  }
 }
