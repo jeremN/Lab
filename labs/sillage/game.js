@@ -354,6 +354,12 @@ function effect(type,p,shot){
   }
   if(type==='prime'){tone(1240,.28);tone(175,.86);return}
   if(shot||['parry','spark','deflect'].includes(type))shots.add(type,p,shot)
+  if(type==='graze')return
+  if(shot?.type==='gun'&&(type==='pulse'||type==='shield')){
+    if(type==='pulse')tone(shot.tracer?340:265,.055)
+    else if(shot.tracer)tone(1070,.07)
+    return
+  }
   if(type==='deflect')return
   if(type==='shield'){tone(1120,.22);return}
   if(type==='pulse'){
@@ -624,7 +630,7 @@ function screen(next){
     $('score').removeAttribute('role');$('score').removeAttribute('tabindex');$('score').title=''
   }
   $('menu').hidden=!paused&&mode!=='end'
-  $('fire').textContent=trip?'Guide':batteries[world.weapon].name
+  $('fire').textContent=trip?'Guide':world.weapon==='gun'?'Tir auto':batteries[world.weapon].name
   $('level').parentElement.hidden=$('flight').parentElement.hidden=!!trip
   $('swap').hidden=!!trip
   if(trip)inspectRival=false
@@ -691,6 +697,7 @@ flight.onchange=()=>{
 screen('intro')
 for(const button of $("expedition").children)button.disabled=false
 const tactics={
+  gun:'Maintiens le tir. Une traçante tous les trois coups, un dégât tous les huit impacts. Relâche pour refroidir les canons.',
   burst:'Trois tirs alternés. Tourne pendant la salve pour balayer une zone.',
   vector:'Correction de cap pendant 0,4 s. Vise à côté de la cible pour contourner un obstacle.',
   rail:'Perce une coque et peut atteindre une seconde cible. Le bouclier arrête le tir.',
@@ -746,7 +753,7 @@ $('launchRange').onclick=()=>{
 }
 $('liveWeapon').onchange=()=>{
   world.range.arm($('liveWeapon').value)
-  $('fire').textContent=batteries[world.weapon].name
+  $('fire').textContent=world.weapon==='gun'?'Tir auto':batteries[world.weapon].name
   $('liveWeapon').blur()
 }
 $('targetOptions').onclick=()=>{clear();$('rangeOptions').showModal()}

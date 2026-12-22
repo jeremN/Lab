@@ -153,3 +153,24 @@ test('Le circuit bouclier colmate la fuite après quatre secondes au repos sans 
  assert.equal(p.leak,0)
  assert.equal(p.hp,3)
 })
+
+test('Mitrailleuse · cadence, traçantes, arrêt immédiat et coupure thermique',()=>{
+ const shots=[]
+ const g=duel(7,1,(type,p,b)=>{if(type==='pulse')shots.push(b)},'inertia','frigate',null,'cruiser')
+ g.range.arm('gun')
+ for(let i=0;i<120;i++)g.step({...idle,fire:true},tick)
+ assert.equal(shots.length,15)
+ assert.equal(shots.filter(s=>s.tracer).length,5)
+ for(let i=0;i<60;i++)g.step(idle,tick)
+ assert.equal(shots.length,15)
+ assert.equal(g.range.hits,15)
+ assert.equal(g.range.damage,1)
+ for(let i=0;i<600&&!g.player.hot;i++)g.step({...idle,fire:true},tick)
+ assert.ok(g.player.hot)
+ const count=shots.length
+ for(let i=0;i<30;i++)g.step({...idle,fire:true},tick)
+ assert.equal(shots.length,count)
+ for(let i=0;i<420;i++)g.step(idle,tick)
+ g.step({...idle,fire:true},tick)
+ assert.equal(shots.length,count+1)
+})

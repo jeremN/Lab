@@ -8,7 +8,7 @@ export function rangeSession(state,kind,spec,heading='side'){
  Object.assign(b,spec,{maxHp:spec.hp,x:4,y:0,vx:0,vy:0,tx:0,ty:0,thrust:0})
  Object.assign(state.player,{x:-5,y:0,vx:0,vy:0,a:0})
  range.reset=()=>{
-   Object.assign(b,{hp:b.maxHp,flash:0,leak:0,rupture:false,fault:null,cuts:0,torn:null,burns:[],scars:[]})
+   Object.assign(b,{hp:b.maxHp,flash:0,pitting:0,leak:0,rupture:false,fault:null,cuts:0,torn:null,burns:[],scars:[]})
    range.hits=range.damage=range.stops=range.ready=0
    range.tracer=null
    state.pulses.length=0
@@ -38,7 +38,7 @@ export function rangeSession(state,kind,spec,heading='side'){
  }
  range.impact=(type,target)=>{
    if(target!==b)return
-   if(type==='shield'){range.hits++;return}
+   if(type==='shield'||type==='graze'){range.hits++;return}
    if(type!=='hit')return
    range.hits++
    range.damage+=b.maxHp-b.hp

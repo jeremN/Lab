@@ -22,7 +22,7 @@ with sync_playwright() as p:
     t.set_viewport_size({'width':390,'height':844})
     t.goto(url+'labs/sillage/index.html#combat')
     t.select_option('#battleHull','kite')
-    for weapon in ['swarm','beam','vector','plasma','rail','ion','burst']:
+    for weapon in ['swarm','beam','vector','plasma','rail','ion','gun','burst']:
         t.select_option('#battery',weapon)
         t.tap('#quickDuel')
         t.keyboard.down('f')

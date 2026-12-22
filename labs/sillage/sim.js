@@ -297,8 +297,17 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
         event('deflect',b)
         return false
       }
-      const before=target.hp
       const absorbed=target===player?player.shield>=1:!!state.range?.shield
+      // Keep damage integral for repairs and HUD, even on mixed loadouts.
+      if(b.type==='gun'&&!absorbed){
+        target.pitting=((target.pitting||0)+1)%8
+        if(target.pitting){
+          target.flash=.045
+          event('graze',target,b)
+          return false
+        }
+      }
+      const before=target.hp
       const damage=b.type==='rail'&&!b.spent?2:1
       if(target===player){
         const speed=Math.hypot(b.vx,b.vy)||1

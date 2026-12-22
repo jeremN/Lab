@@ -1,10 +1,11 @@
-# Sillage 20.5 · Champ de tir
+# Sillage 20.6 · Champ de tir
 
 [Décoller en démo](index.html#demo) · [Capture sur écran mobile](champ-de-tir.webp)
 
 Dans **Combat → Démo · Champ de tir**, choisis ton vaisseau et la cible parmi les vingt coques du duel. La cible reste sur place, ne riposte pas et récupère toute sa vie après chaque impact. La démo ne donne aucune récompense.
 
 - Pilote avec les commandes de vol habituelles. Relâche pour conserver ton élan, freine avec Maj ou **Freiner**. Tire avec F ou le bouton de l’arme.
+- **Mitrailleuse** en démo, duel et escadre · Maintiens le tir pour tirer environ quinze balles par seconde. Une balle sur trois est traçante. Huit impacts sur la même coque enlèvent un point de vie. Tire par courtes rafales pour limiter la dispersion et éviter la coupure thermique.
 - Change d’arme en vol. Essaie **Nuée** puis ouvre **Cible ∞** et active le ralenti et la défense antimissile. Les deux étages se séparent avant l’approche finale.
 - Pour tester les conduites, choisis **Moteurs**, vise le même moteur deux fois au **Rail**. L’angle d’approche compte. La visée sur un moteur prend la main sur la souris. **Centre** réactive la souris.
 - **Restaurer la cible** remet le blindage, efface les tirs et remet les compteurs à zéro. **Changer de vaisseau** ouvre les deux sélecteurs.

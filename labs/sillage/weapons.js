@@ -2,6 +2,7 @@ export const batteries={
   beam:{name:'Lance',speed:Infinity},
   swarm:{name:'Nuée',speed:20,delay:3.1,heat:.05},
   plasma:{name:'Plasma',speed:21,delay:1.12,heat:.21},
+  gun:{name:'Mitrailleuse',speed:43,delay:.065,heat:.042},
   burst:{name:'Salve',speed:28,delay:1.48,heat:.075},
   vector:{name:'Vecteur',speed:32,delay:1.35,heat:.2},
   rail:{name:'Rail',speed:54,delay:1.1,heat:.2},
@@ -16,6 +17,7 @@ export function armament(kind){
 // A salvo continues after trigger release. The hull can turn between shots.
 export function discharge(state,p,fire,event){
   const type=state.weapon,spec=batteries[type]
+  if(type==='gun'&&p.hot)return
   if(fire&&p.cd<=0&&!p.rounds){
     p.rounds=type==='swarm'?6:type==='burst'?3:1
     p.cd=spec.delay/p.pulse/(p.rate||1)
@@ -31,6 +33,13 @@ export function discharge(state,p,fire,event){
   const c=Math.cos(p.a),s=Math.sin(p.a)
   const x=p.x+c*reach-s*side,y=p.y+s*reach+c*side
   const shot={x,y,ox:x,oy:y,vx:c*spec.speed,vy:s*spec.speed,owner:p,type}
+  if(type==='gun'){
+    // Alternating mounts, repeatable dispersion that opens up as the barrels heat.
+    p.belt=((p.belt||0)+1)%96
+    const a=p.a+Math.sin(p.belt*2.421)*(.004+.028*p.heat)
+    shot.vx=spec.speed*Math.cos(a);shot.vy=spec.speed*Math.sin(a)
+    shot.tracer=p.belt%3===1
+  }
   if(type==='vector'){
     Object.assign(shot,{type:'rail',vector:true,target:state.bot,age:0})
   }

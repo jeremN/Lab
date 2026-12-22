@@ -8,7 +8,8 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     const shield=type==='shield'||type==='parry'||type==='deflect'
     const muzzle=type==='pulse'
     const color=ion||shield?'#409cff':muzzle&&b.type==='rail'?'#8edfff':'#ff972e'
-    events.push({x:b.x,y:b.y,a,age:0,life:muzzle?.14:ion?.7:shield?.36:.29,
+    const light=b.type==='gun'&&(muzzle||type==='graze'||shield)
+    events.push({light,x:b.x,y:b.y,a,age:0,life:light?(shield?.14:muzzle?.065:.125):muzzle?.14:ion?.7:shield?.36:.29,
       muzzle,ion,shield,color,target:type==='shield'?p:null})
     if(events.length>36)events.shift()
   }
@@ -19,7 +20,7 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     ctx.save()
     ctx.globalCompositeOperation='lighter'
     for(const e of events){
-      const k=e.age/e.life,x=X(e.x),y=Y(e.y),r=scale*(e.muzzle?1.5:2.2)
+      const k=e.age/e.life,x=X(e.x),y=Y(e.y),r=scale*(e.light?.56:e.muzzle?1.5:2.2)
       ctx.globalAlpha=(1-k)**2
       glow(x,y,r,e.color)
       if(e.target){
@@ -42,7 +43,7 @@ export function ordnance(ctx,X,Y,glow,line,ring){
         ctx.restore()
       }
       if(e.ion||e.shield){
-        const radius=(e.ion?4.5:2.4)*scale*Math.sqrt(k)
+        const radius=(e.light?.48:e.ion?4.5:2.4)*scale*Math.sqrt(k)
         ctx.globalAlpha=.78*(1-k)
         ring(x,y,radius,0,Math.PI*2,e.color,3)
         if(detail&&e.ion){
@@ -53,7 +54,7 @@ export function ordnance(ctx,X,Y,glow,line,ring){
           }
         }
       }else if(detail){
-        for(let j=0;j<(e.muzzle?4:11);j++){
+        for(let j=0;j<(e.light?4:e.muzzle?4:11);j++){
           const a=e.a+(e.muzzle?.45:2.6)*Math.sin(j*19+e.x)
           const d=(.25+Math.sin(j*7)**2)*r*Math.sqrt(k)
           const dx=Math.cos(a)*d,dy=.84*Math.sin(a)*d
@@ -82,6 +83,17 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     }
   }
   function trace(b,c,scale,detail){
+    if(b.type==='gun'){
+      const x=X(b.x),y=Y(b.y)
+      const t=Math.min(b.tracer?.043:.011,Math.hypot(b.x-b.ox,b.y-b.oy)/43)
+      const u=X(b.x-t*b.vx),v=Y(b.y-t*b.vy)
+      if(b.tracer){
+        line(u,v,x,y,'#ff762696',3)
+        if(detail)glow(x,y,scale*.26,'#ffad41')
+      }
+      line(u,v,x,y,b.tracer?'#fff5b4':'#ffc980',b.tracer?1.5:1)
+      return
+    }
     if(b.type==='swarm'){
       const path=b.path
       for(let j=1;j<path.length;j++){
