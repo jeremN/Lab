@@ -1,4 +1,16 @@
-# Sillage 24.0 · Six coques du Dominion
+# Sillage 24.1 · Salve et Écarlate
+
+[Inspecter Salve](flotte.html#salve) · [Inspecter Écarlate](flotte.html#ecarlate) · [Les six variantes en haute définition](series241.webp)
+
+Les captures ci-dessous montrent les modèles 24.0 à gauche et 24.1 à droite, avec les mêmes angles et le même éclairage dans le comparateur WebGL.
+
+![En haut, les magasins et les conduites de Salve. En bas, les galeries de tir et les treillis d’Écarlate.](avant-apres-241.webp)
+
+Les coques ont désormais des ombres de contact calculées dans Blender. La cinquième entrée des groupes de maillage contient la visibilité ambiante par sommet, encodée en base64. Les autres coques conservent leur format à quatre entrées. Le shader des deux séries projette le relief, les éclats de peinture et la patine dans les coordonnées locales de chaque module. Les ombres de contact sont figées dans la position assemblée, y compris dans la vue en coupe.
+
+Depuis la racine du dépôt, régénérer les géométries avec `blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py`. Pour recréer la texture partagée, lancer `python models/sillage/finish.py` avec NumPy, Pillow et SciPy.
+
+## Sillage 24.0 · Six coques du Dominion
 
 [Salve](flotte.html#salve) et [Écarlate](flotte.html#ecarlate) disposent chacune de trois architectures. Dans **Flotte 3D**, choisis A, B ou C, puis **Rétros** pour examiner les jets en rotation. **Comparer** permet de choisir une autre variante dans la seconde fiche. Les deux vues partagent la même échelle.
 

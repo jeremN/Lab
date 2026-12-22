@@ -17,10 +17,10 @@ const camera=new T.PerspectiveCamera(36,1,.05,160)
 camera.up.set(0,0,1)
 const scene=new T.Scene()
 scene.add(new T.HemisphereLight(0xfff4ec,0x899bd5,1.36))
-for(const [x,y,z,c,p] of [[-5,4,8,0xffe6c6,3],[6,-4,2,0x96d5ff,2],[-2,-7,-3,0xff9070,1.85]]){
+for(const [x,y,z,c,p] of [[5,7,6,0xffe0b7,4.2],[-2,-8,3,0xb7d8ff,4.4],[-6,1,3,0xffe0c8,.89]]){
  const light=new T.DirectionalLight(c,p)
  light.position.set(x,y,z);scene.add(light)
- if(x===-5){
+ if(x===5){
   light.castShadow=true
   light.position.multiplyScalar(2)
   Object.assign(light.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:42})
@@ -60,6 +60,7 @@ function draw(){
  const vertical=dual&&w<h*1.22
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
+ camera.fov=selected>=2?24:36
  camera.aspect=width/height;camera.updateProjectionMatrix()
  const metres=i=>ships[i?other:selected][4]
  const fov=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
@@ -69,7 +70,7 @@ function draw(){
   renderer.setViewport(x,y,width,height);renderer.setScissor(x,y,width,height)
   // Equal metres per pixel in both viewports, independent of authoring units.
   const length=metres(i)
-  const distance=fit*root.userData.length/length*(dual?1.26:1.16)/Math.sin(fov)/zoom
+  const distance=fit*root.userData.length/length*(dual?1.26:selected>=2?1.063:1.16)/Math.sin(fov)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   camera.lookAt(0,0,0)
   root.userData.retro(performance.now()/1000,firing?1:0)
@@ -117,6 +118,7 @@ async function show(){
 function choose(i){
  if(other===i)other=selected
  selected=i
+ if(!dual)frameHull()
  history.replaceState(null,'','#'+ships[i][0])
  show()
 }
@@ -136,7 +138,14 @@ $('#clay').onclick=()=>{
  scene.background=scene.overrideMaterial?new T.Color(0x263344):null
  draw()
 }
-function reset(){yaw=.59;pitch=.31;zoom=1;draw()}
+function frameHull(){
+ // Show the repair berth from starboard and separate the catamaran bows.
+ const id=ships[selected][0]
+ yaw=id==='ecarlate-b'?.44:id.startsWith('salve')?2.54:id==='ecarlate-c'?2.74:2.86
+ pitch=id==='salve-c'?.54:id.startsWith('salve')?.34:.145
+ zoom=1
+}
+function reset(){frameHull();draw()}
 function scale(f){zoom=Math.max(.56,Math.min(3.2,zoom*f));draw()}
 function rotate(x,y){yaw-=x*.01;pitch=Math.max(-1.54,Math.min(1.54,pitch+y*.01));draw()}
 $('#reset').onclick=reset
@@ -169,6 +178,10 @@ try{
 }catch{}
 const initial=ships.findIndex(([id])=>location.hash==='#'+id)
 if(initial>=0){selected=initial;other=initial?0:1}
+window.addEventListener('hashchange',()=>{
+ const index=ships.findIndex(([id])=>location.hash==='#'+id)
+ if(index>=0&&index!==selected)choose(index)
+})
 reset();show()
 new ResizeObserver(draw).observe(canvas)
 canvas.addEventListener('webglcontextrestored',draw)

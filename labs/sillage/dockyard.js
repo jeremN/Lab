@@ -1,17 +1,24 @@
+import {prepareFinish,machineFinish} from './patina.js'
 import {alloy} from './alloy.js'
 export function finishes(id){
  id=id.split('-')[0]
+ if(id==='salve'||id==='ecarlate'){
+  const colors=[0x202126,id==='salve'?0xab3822:0x862321,0x96643b,0xffd998,id==='ecarlate'?0xaea391:0xcac7bf,0x5a595b]
+  return colors.map((c,i)=>machineFinish(alloy(c,i),i))
+ }
  const colors=id==='vesper'?[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74]:
  [0x121921,({isthme:0x17606b,salve:0x9b3226,ecarlate:0x8f2d26,titan:0x924022})[id],
   0xb78653,0xffdc9f,id==='ecarlate'?0xc3b9ab:id==='titan'?0x687586:0xbab4a8,id==='ecarlate'?0x39404a:0x576379,0xff621a]
  return colors.map((c,i)=>i===6?new THREE.MeshBasicMaterial({color:c}):alloy(c,i))
 }
 export async function sections(id){
- const response=await fetch(new URL(id+'.json',import.meta.url))
+ const [response]=await Promise.all([fetch(new URL(id+'.json',import.meta.url)),
+  /^(salve|ecarlate)/.test(id)&&prepareFinish()])
  if(!response.ok)throw Error(response.status)
- return (await response.json()).map(([tag,m,v,f])=>{
+ return (await response.json()).map(([tag,m,v,f,ao])=>{
   const g=new THREE.BufferGeometry()
   g.setAttribute('position',new THREE.Float32BufferAttribute(v,3))
+  if(ao)g.setAttribute('clearance',new THREE.BufferAttribute(Uint8Array.from(atob(ao),c=>c.charCodeAt(0)),1,true))
   g.setIndex(f);g.computeVertexNormals()
   return {tag,m,geo:g}
  })
