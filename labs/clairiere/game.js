@@ -125,6 +125,7 @@ function settings(){
    if(o){const before=copy();o.style=v;rebuild();record(before)}
   })
  }
+ if(typeof venelles!=='undefined'&&(o?.kind==='Pavés'||tool==='Tracer'&&kind==='Pavés'))venelles.options(o,list)
  if(kind==='Fleurs')list('Fleurs',['Prairie','Coquelicots','Marguerites','Lavande','Boutons d’or'],petal,v=>petal=v)
  if(extras.includes(kind))hint.textContent=kind+' · Touche pour poser'
  if(kind==='Ruisseau')hint.textContent='Trace en descendant la pente'
@@ -276,7 +277,7 @@ function apply(p,ending=false){
   else if(ending&&tool==='Mur'&&points.length>1)points[points.length-1]=[x,z]
   else return
   const wall=tool==='Mur'&&kind!=='Clôture'
-  state.items[a.index]={kind:wall?'Mur':kind,points:tool==='Mur'?joinWall(points,a.index,!wall):points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{curved:kind==='Courbe'||kind==='Fortifié',fort:kind==='Fortifié',h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
+  state.items[a.index]={kind:wall?'Mur':kind,...(kind==='Pavés'&&typeof venelles!=='undefined'?venelles.defaults:{}),points:tool==='Mur'?joinWall(points,a.index,!wall):points,...(kind==='Tunnel'?{grade:max(.15,min(a.p.y,p.y))}:{}),...(tool==='Mur'?{curved:kind==='Courbe'||kind==='Fortifié',fort:kind==='Fortifié',h:(kind==='Clôture'?1:1.55)*size}:{w:size})}
  }else if(tool==='Ajuster'){
   if(a.batch){moveGroup(dx,dz);return}
   const q=a.original,o=state.items[selected]

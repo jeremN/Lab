@@ -1,3 +1,11 @@
+# Clairière Next 5.6 · Les allées fleuries
+
+Dans **Tracer → Pavés**, choisis le calcaire, la brique ou l’ardoise et ajoute des rosiers, des buis ou de la lavande. Trace l’allée au doigt ou à la souris. Avec **Ajuster**, touche une allée existante pour changer la pierre, la largeur ou la bordure. **Sans bordure** retire les plantations du tracé.
+
+Les plates-bandes suivent les saisons. Les bordures évitent les croisements, les seuils et les berges basses. Elles font partie du chemin et se déplacent avec lui. Les chemins des anciennes sauvegardes restent en calcaire sans plantation. Ces outils sont aussi disponibles dans Faubourgs.
+
+[Mobile · modifier une bordure](allee56.webp) · [Bureau · croisement de deux allées](jardin56.webp)
+
 # Clairière Next 5.5 · Les pignons du bourg
 
 Sélectionne une maison droite à deux pans avec **Ajuster**, puis touche **Façade → Pignon** pour parcourir les motifs régional, ferme, éventail et croix. Les colombages utilisent la teinte **Matières → Bois**. Les façades nordiques, gothiques et flamandes conservent leurs ornements propres. Les petits pignons, les ruines et les faces mitoyennes ne reçoivent pas de nouvelle charpente.

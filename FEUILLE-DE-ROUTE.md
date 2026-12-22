@@ -45,7 +45,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Havres 9.4 · Abordage et convois.
 - [x] Havres 10.0 · Carte des tirs côtiers, choix de l’approche et prise de port par neutralisation.
 - [x] Clairière Next 5.5 · Toits et jonctions, charpentes partagées avec Faubourgs.
-- [ ] Clairière Next 5.6 · Jardins, pavage et végétation.
+- [x] Clairière Next 5.6 · Jardins, pavage et bordures saisonnières partagés avec Faubourgs.
 - [ ] Clairière Next 6.0 · Intérieurs et promenade libre.
 - [ ] Estran · Humidité, érosion, tunnels, plages en diorama, sculpture et simulation locale autour du pinceau.
 - [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.

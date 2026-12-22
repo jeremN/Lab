@@ -10,6 +10,7 @@ function drawHouse(item,id,parts){
   smoke.filter(p=>hypot(p.x-o.x,p.z-o.z)<hypot(o.w,o.d||o.w)+1)
  ])])
  const cached=houseCache.get(item)
+ const doors=typeof venelles==="undefined"?null:venelles.doors,entry=doors?.length
  if(cached?.signature===signature&&cached.ground.every(([x,z,y])=>height(x,z)===y)){
   for(const {key,matrices,colors,count} of cached.ranges){
    const {mesh,ids}=reserve(key,key==='windows'?'box':key,count)
@@ -21,6 +22,7 @@ function drawHouse(item,id,parts){
    mesh.count+=count
   }
   smoke.push(...cached.stacks)
+  if(doors)doors.push(...cached.doors)
   reuse.reused++
   return
  }
@@ -36,7 +38,7 @@ function drawHouse(item,id,parts){
   if(count)ranges.push({key,count,matrices:m.instanceMatrix.array.slice(first*16,m.count*16),
    colors:m.instanceColor.array.slice(first*3,m.count*3)})
  }
- houseCache.set(item,{signature,ground,ranges,stacks:smoke.slice(stack)})
+ houseCache.set(item,{signature,ground,ranges,doors:doors?.slice(entry),stacks:smoke.slice(stack)})
  reuse.built++
 }
 

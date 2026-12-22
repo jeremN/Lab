@@ -81,6 +81,7 @@ function building(o,id,[plaster,timber,stone,trim]){
    xx=bayCenter(o,xx,front,centerY,i,n,door)
    if(xx==null||o.arch&&abs(xx-(o.passage||0))<1.02)continue
    if(door){
+    if(typeof venelles!=='undefined')venelles.door(o,xx,front,sign)
     portal(o,xx,front,sign,stone,trim)
     box(timber,xx,.68,front,.74,1.45,.14)
     for(let j=-2;j<=2;j++)box(j%2?0x476865:0x50736e,xx+j*.117,.65,front+sign*.075,.11,1.32,.08)
@@ -170,13 +171,13 @@ function eachEdge(o,fn){
  }
 }
 // Sample both axes in the local paving frame, including cross-slopes.
-function paving(tint,x,z,c,s,w,d){
+function paving(tint,x,z,c,s,w,d,layer=0){
  const y=height(x,z)
  const rise=height(x+c*w/2,z+s*w/2)-height(x-c*w/2,z-s*w/2)
  const bank=height(x-s*d/2,z+c*d/2)-height(x+s*d/2,z-c*d/2)
  const id=owner
  origin(x,y,z,-Math.atan2(s,c));owner=id
- block(tint,0,-.021,0,hypot(w,rise)*.985,.15,hypot(d,bank)*.985,Math.atan2(rise,w),0,-Math.atan2(bank,d))
+ block(tint,0,-.021+.006*layer,0,hypot(w,rise)*.985,.15,hypot(d,bank)*.985,Math.atan2(rise,w),0,-Math.atan2(bank,d))
 }
 function path(o,id){
  eachEdge(o,(x,z,c,s,len)=>{
@@ -212,10 +213,15 @@ function path(o,id){
      }
     }
    }else if(o.kind==='Pavés'){
-    const rows=low?2:4,d=o.w/rows
+    const set=typeof venelles!=='undefined'&&venelles.palette[o.stonework]
+    const rows=low?2:o.stonework===1?6:o.stonework===2?3:4,d=o.w/rows
     for(let j=0;j<rows;j++){
      const off=(j+.5-rows*.5)*d
-     paving([0xc3b29a,0xe0c9aa,0xd4b89c][(i+j)%3],u-s*off,v+c*off,c,s,step,d)
+     const shift=o.stonework===1&&j%2?step*.5:0
+     const tint=(set||[0xc3b29a,0xe0c9aa,0xd4b89c])[(i+j)%3]
+     if(shift&&!i)paving(tint,x+c*shift/2-s*off,z+s*shift/2+c*off,c,s,shift,d,o.stonework)
+     const end=i===n-1?shift:0,delta=shift-end/2
+     paving(tint,u+c*delta-s*off,v+s*delta+c*off,c,s,step-end,d,o.stonework)
     }
    }else{
     part('track',0xffffff,0,-.14,0,step+.13,.36,o.w)
@@ -231,7 +237,7 @@ function path(o,id){
     origin(u,h,v);owner=id
     const r=o.w/2
     const rise=height(u+r,v)-height(u-r,v),bank=height(u,v+r)-height(u,v-r)
-    part('post',0xb3a38b,0,-.081,0,hypot(r,rise/2),.22,hypot(r,bank/2),Math.atan2(rise,o.w),0,-Math.atan2(bank,o.w))
+    part('post',o.stonework===1?0xab6142:o.stonework===2?0x576777:0xb3a38b,0,-.081,0,hypot(r,rise/2),.22,hypot(r,bank/2),Math.atan2(rise,o.w),0,-Math.atan2(bank,o.w))
    }
   }
  })
@@ -315,6 +321,7 @@ function rebuild(){
  millParts.length=laundry.length=0
  excavate();prepareVolumes();cornerTowers();prepareBridges()
  const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
+ if(typeof venelles!=='undefined')venelles.prepare(roads)
  state.items.forEach((o,i)=>{
   seed=1+Math.floor(abs((o.x??0)*35643+(o.z??0)*79873))%2000000
   if(typeof parcel!=='undefined'&&parcel.is(o.kind))parcel.draw(o,i)
@@ -341,6 +348,9 @@ function rebuild(){
    else tree(o.x,o.z,o.w,o.kind==='Sapin')
    for(const [g,k] of before)g.ids.fill(i,k,g.mesh.count)
   }
+ })
+ if(typeof venelles!=='undefined')state.items.forEach((o,id)=>{
+  if(o.kind==='Pavés'&&o.border)venelles.border(o,id)
  })
  disturbances.needsUpdate=true
  windowsAtDusk();lights();contacts();habitat()

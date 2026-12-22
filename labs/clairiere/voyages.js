@@ -125,6 +125,9 @@ function readVillage(data){
     if(p){check(number(p.u,-10,10)&&number(p.v,-10,10));o.placements??={};o.placements[key]={u:p.u,v:p.v}}
    }
   }
+  if(kind==='Pavés')for(const [k,limit] of [['stonework',2],['border',3]]){
+   if(Number.isInteger(q[k])&&q[k]>0&&q[k]<=limit)o[k]=q[k]
+  }
   if(Number.isInteger(q.truss)&&q.truss>=1&&q.truss<=3)o.truss=q.truss
   for(const name of ['masonry','drawbridge','curved','fort','gallery','frame','deck','noRail','wood','blind','closed','noChimney','noIvy','leftChimney','balcony','jetty','pair','arch','back'])if(q[name]===true)o[name]=true
   for(const [k,a,b] of [['ivy',0,1],['beams',0,4],['glass',0,3],['camber',-.6,1.8],['sag',-.55,.55],['twist',-.45,.45],['lean',-.55,.55],['bulge',0,2],['overhang',0,.72],['chimney',-.4,.4],['dormer',-.4,.4],['slope',.4,1.6],['bow',-.7,.7],['levels',0,4],['lift',0,3],['onTop',-5,35],['age',0,1],['density',1,3],['rise',0,4],['eave',0,.7]]){
