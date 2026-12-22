@@ -84,10 +84,10 @@ test('Escorte de l’amiral et du porte-drones, une seule réparation par retour
   const g=duel(6,0,()=>{},'inertia',kind)
   g.player.hp=3;g.bot.cd=100
   g.step({...idle,launch:true},tick)
-  assert.equal(g.drones.length,['flagship','carrier','hangarship'].includes(kind)?8:0)
+  assert.equal(g.drones.length,['flagship','carrier','hangarship','cathedrale'].includes(kind)?8:0)
   for(let i=0;i<720;i++)g.step({...idle,launch:true},tick)
   assert.equal(g.drones.length,0)
-  assert.equal(g.player.hp,['flagship','carrier','hangarship'].includes(kind)?4:3)
+  assert.equal(g.player.hp,['flagship','carrier','hangarship','cathedrale'].includes(kind)?4:3)
  }
 })
 test('Impact, fragmentation et disparition des éclats',()=>{

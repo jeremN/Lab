@@ -25,7 +25,7 @@ export function manifest(data={}){
 }
 export function cargoMass(plan){
  const h=plan.horizons
- return h.stock.reduce((a,b)=>a+b,0)+(plan.cargo||0)+(plan.delivery?1:0)+(plan.atlasStage===1?1:0)+(h.towing?4:0)
+ return h.stock.reduce((a,b)=>a+b,0)+(plan.cargo||0)+(plan.delivery?1:0)+(plan.atlasStage===1?1:0)+(h.towing?4:0)+(plan.orders?.active?.stage===2&&plan.orders.active.type==='salvage'?2:0)
 }
 export function quote(plan,i){
  const n=passages.indexOf(plan.sector)

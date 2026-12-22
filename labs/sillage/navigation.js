@@ -76,6 +76,7 @@ export function navigation($,depart,home,review){
        'Maintiens Guide ou G pour prendre un conteneur au cargo de 400 m, puis livre-le à la station Atlas de 1,2 km. La carte permet de rejoindre directement le quai.':
        'Passe à droite ou à gauche à hauteur du centre pour changer de secteur. Maintiens Guide pour rallier le quai et réparer, puis repars librement.'
     }
+    if(plan.space)$('brief').textContent+=' Ouvre la carte en vol pour accepter un contrat Atlas.'
     $('url').hidden=true
     for(const k of ['seed','traffic','density','marks'])$(k).value=plan[k]
     plot([plan.sector])

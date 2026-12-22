@@ -56,8 +56,8 @@ function frontier(sector,seed,science){
   }
   return {objects,contacts,advance}
 }
-export const role=kind=>({kite:'frigate',dread:'frigate',hangarship:'flagship',hauler:'tanker',destroyer:'frigate',cruiser:'frigate',tender:'tanker',lab:'corvette',fork:'tanker',cistern:'tanker',carrier:'flagship',miner:'tanker',supply:'tanker',courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
-export const jobs={kite:'Patrouille',dread:'Blocus',hangarship:'Couverture',hauler:'Remorquage lourd',destroyer:'Interception',cruiser:'Protection',tender:'Transfert',lab:'Analyse',fork:'Remorquage',cistern:'Transport cryogénique',carrier:'Récupération par drones',miner:'Extraction',supply:'Ravitaillement',courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
+export const role=kind=>({bastide:'frigate',cathedrale:'flagship',mante:'corvette',dard:'corvette',orque:'frigate',kite:'frigate',dread:'frigate',hangarship:'flagship',hauler:'tanker',destroyer:'frigate',cruiser:'frigate',tender:'tanker',lab:'corvette',fork:'tanker',cistern:'tanker',carrier:'flagship',miner:'tanker',supply:'tanker',courier:'corvette',survey:'corvette',salvager:'tanker'})[kind]||kind
+export const jobs={bastide:'Escorte lourde',cathedrale:'Sauvetage par drones',mante:'Relevé de proximité',dard:'Reconnaissance',orque:'Protection du convoi',kite:'Patrouille',dread:'Blocus',hangarship:'Couverture',hauler:'Remorquage lourd',destroyer:'Interception',cruiser:'Protection',tender:'Transfert',lab:'Analyse',fork:'Remorquage',cistern:'Transport cryogénique',carrier:'Récupération par drones',miner:'Extraction',supply:'Ravitaillement',courier:'Relevé express',survey:'Observation',salvager:'Fret de récupération',tanker:'Livraison fragile',frigate:'Escorte du convoi',corvette:'Cartographie',flagship:'Sauvetage'}
 export function chart(opts={}){
   const number=(x,min,max,fallback)=>Number.isInteger(x)&&x>=min&&x<=max?x:fallback
   return {seed:number(opts.seed,1,999999,721),sector:Object.hasOwn(sectors,opts.sector)?opts.sector:'yard',
@@ -97,8 +97,8 @@ export function voyage(world,options){
   const convoy=options.chapter==='convoy'||job==='frigate'&&!rescue?{x:-10,y:5,a:0,vx:0,vy:0}:null
   const {objects,contacts,advance}=frontier(sector,seed,science)
   const route={science,density:0,survivors,saved:0,objects,contacts,sector,targets,ships,convoy,port,job,index:0,hold:0,damage:options.damage||0,done:false,
-    freighter,collect:atlas&&!options.atlasSkip&&!options.atlasStage&&!options.cargo&&options.delivery!==sector,
-    get next(){return this.scan?this.site:this.collect?freighter:targets[this.index]},update,steer,impact}
+    freighter,collect:atlas&&!options.docked&&!options.atlasSkip&&!options.atlasStage&&!options.cargo&&options.delivery!==sector,
+    get next(){return this.scan?this.site:this.order?this.order:this.collect?freighter:targets[this.index]},update,steer,impact}
   if(sector==='nebula'){
     route.cloud=nebulaFlow(112)
     route.cloudTick=0
@@ -218,6 +218,7 @@ export function voyage(world,options){
     }
     route.relative=Math.hypot(p.vx-t.vx,p.vy-t.vy)
     if(route.done)return
+    if(t.contact||t.gate)return
     if(t.site){
       route.hold=distance(p,t)<1.9&&route.relative<1.6?route.hold+dt:0
       if(route.hold>=1.2){route.hold=0;route.surveyed=true;route.scan=false}

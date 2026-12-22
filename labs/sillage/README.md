@@ -1,4 +1,17 @@
-# Sillage 21.4 · À bord
+# Sillage 22.0 · Contrats Atlas
+
+En [vol libre](index.html#escale), décolle ou reprends ton vol. Touche le nom du secteur en haut de l’écran pour ouvrir la carte stellaire. Le chantier propose une intervention par secteur. Un seul contrat peut être actif à la fois.
+
+- **Secours** rapporte 130 crédits et un rang du Collectif. Rejoins le signal, puis approche la capsule à moins de 1,05 unité par seconde de vitesse relative.
+- **Récupération** rapporte 165 crédits et un rang de la Ligue. Capture la boîte noire à moins de 0,7 unité par seconde. Elle ajoute deux unités de masse si la gestion du carburant est activée.
+
+Maintiens **Guide** ou **G** pour stabiliser le vaisseau pendant une seconde à chaque rencontre, passer les portes du trajet retour et accoster au chantier Atlas. Le paiement a lieu à quai. Le comptoir permet de changer de coque. Tu peux suspendre le guidage depuis la carte, puis reprendre la mission sans perdre la cargaison. Les étapes terminées sont sauvegardées localement. Le temps de stabilisation en cours repart à zéro après rechargement.
+
+Les traversées reconnaissent aussi Bastide, Mante, Cathédrale, Dard et Orque. Cathédrale peut lancer huit drones avec la touche E ou le bouton **Drones**. La reprise du vol libre accepte les 25 coques du catalogue.
+
+[Tableau des contrats sur mobile](contrats-mobile.webp) · [Retour à Atlas sur bureau](retour-atlas.webp) · [Hangar](index.html#mante) · [Champ de tir](index.html#demo)
+
+## Sillage 21.4 · À bord
 
 Dans le [champ de tir](index.html#demo), choisis Mante, Bastide et Nuée. Tire une salve, puis touche la flèche circulaire à côté du son. Recule d’environ une demi-seconde, choisis **Missile** et appuie sur **Lire**. La caméra suit le premier missile en vol ou revient en poursuite si aucun missile n’est présent.
 

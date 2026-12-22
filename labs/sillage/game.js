@@ -1,3 +1,4 @@
+import {offers,readOrders,align,accept,advanceOrder} from './mandates.js'
 import {remember,tape} from './recorder.js'
 import {projector} from './projection.js'
 import {paintEchoes} from './echoes.js'
@@ -30,7 +31,7 @@ import {sectors,orbitBody,flyby} from './voyage.js'
 import {cometField,cometY,dustAxis} from './comets.js'
 import {navigation} from './navigation.js'
 import {discardFrame,recordModels,renderer,model,ship,rock,random} from './render.js'
-import {fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
+import {hasDrones,fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
 import {graphicsProfile} from './graphics.js'
 import {skyPainter,skies} from './sky.js'
 const $=id=>document.getElementById(id)
@@ -240,7 +241,7 @@ function paint(event){
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
   hue=blue.slice(1).match(/../g).map(v=>parseInt(v,16))
   hero=ship(hue,false,false,hull.value,false,livery.value,finishes[hull.value])
-  droneHull=['flagship','carrier','hangarship'].includes(hull.value)?ship(hue,false,hull.value==='carrier'&&graphics.value!=='eco','drone'):null
+  droneHull=hasDrones(hull.value)?ship(hue,false,hull.value==='carrier'&&graphics.value!=='eco','drone'):null
   filmMesh=displayHull=null;inspectRival=false
 }
 paint(false);$('paint').onchange=livery.onchange=paint
@@ -609,6 +610,7 @@ function reset(throughGate=false,targetKind=null){
     world.route.liners=['Noria','Orée','Roc'].map(name=>({name,x:-19,y:0}))
     trip.facilities??={}
     trip.guilds??=[0,0];trip.salvage??=[]
+    trip.orders??=readOrders(null,passages)
     trip.elapsed??=0;trip.mined??=[];trip.cargo??=0;trip.industry??=0
     const r=world.route
     r.merchants=[]
@@ -622,6 +624,8 @@ function reset(throughGate=false,targetKind=null){
       world.player.hp=Math.min(world.player.hp,world.player.maxHp)
       r.docked=!!trip.docked
     }
+    align(trip,world.route,nextHeading)
+    if(trip.orders.active)wreckHull??=ship([241,178,87],false,false,'wreck')
     world.route.cache=wreckSite(trip,record.earned)
     if(world.route.cache){
       wreckHull??=ship([241,178,87],false,false,'wreck')
@@ -681,7 +685,7 @@ function screen(next){
   if(paused&&trip)$('title').textContent='Escale en pause'
   $('start').textContent=paused?'Reprendre':mode==='end'?'Rejouer':'Lancer le duel'
   pilotTip()
-  swarm.hidden=!run||!['flagship','carrier','hangarship'].includes(world.kind)
+  swarm.hidden=!run||!hasDrones(world.kind)
   hull.disabled=$('level').disabled=$('flight').disabled=paused
   $('brake').hidden=$('telemetry').hidden=!run||!world.inertial
   canvas.style.cursor=run?'crosshair':'default'
@@ -717,7 +721,7 @@ function pilotTip(){
     $('autoOption').hidden=true
     $('info').textContent=touch?'Maintiens Guide pour rejoindre la cible. Relâche pour reprendre la main.':'Maintiens G pour rejoindre la cible. Maj pour freiner.'
   }
-  if(['flagship','carrier','hangarship'].includes(hull.value))$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
+  if(hasDrones(hull.value))$('info').textContent+=' Drones '+(touch?'':'(E) ')+'· +1 PV au retour.'
 }
 pilot.onchange=()=>{
   try{localStorage.setItem('sillage-pilot',pilot.value)}catch{}
@@ -1090,6 +1094,8 @@ function step(dt){
     }
     if(trip.space&&!r.failed){
       dispatch(r,p,dt)
+      const message=advanceOrder(trip,r,p,dt,nextHeading)
+      if(message&&!r.done){radio(message);storeSpace()}
       const reportAtlas=atlasCall(trip,r)
       if(reportAtlas){radio(reportAtlas);storeSpace()}
       if(Math.abs(p.x)>19&&Math.abs(p.y)<4){
@@ -1105,12 +1111,16 @@ function step(dt){
       }else if(r.done){
         Object.assign(p,{hp:p.maxHp,fault:null,heat:0})
         if(!r.docked){
+          const deliveredOre=trip.cargo>0
           trip.horizons.cash+=trip.cargo*25+(trip.delivery===trip.sector?90:0)+(reportAtlas?50:0)
           trip.facilities[trip.sector]=$('facility').value
           if(trip.cargo){
-            trip.industry+=trip.cargo;trip.cargo=0
+            trip.industry=Math.min(3,trip.industry+trip.cargo);trip.cargo=0
             radio('Minerai livré · Extension de station '+trip.industry)
-          }else if(!reportAtlas||trip.delivery===trip.sector)radio(portCall(trip))
+          }
+          if(trip.delivery===trip.sector||(!message&&!reportAtlas&&!trip.orders.active&&!deliveredOre))radio(portCall(trip))
+          if(message)radio(message)
+          r.docked=true
           storeSpace()
         }
         r.done=false;r.docked=true
@@ -1642,6 +1652,20 @@ function drawRoute(r,p){
   }
   if(r.sheltered&&!photo)ring(X(p.x),Y(p.y),scale*2.7,0,tau,'#68ffd7',1)
   const t=r.next,port=r.port
+  if(trip?.orders?.active?.stage===2&&trip.orders.active.type==='salvage'){
+    const a=p.a+.08*Math.sin(world.time*2),d=p.size*2.35
+    const x=X(p.x-d*Math.cos(a)),y=Y(p.y-d*Math.sin(a))
+    line(X(p.x),Y(p.y),x,y,'#ffc079',1.5)
+    model(tug,x,y,a,scale*.37,w,h)
+    glow(x,y,scale*.35,'#ffb148')
+  }
+  if(t.contact){
+    const x=X(t.x),y=Y(t.y),stage=trip.orders.active.stage
+    if(!stage)drawDecor('epave',wreckHull,x,y,world.time*.08,scale*.92,w,h)
+    else model(tug,x,y,world.time*.35,scale*.56,w,h)
+    glow(x,y,scale*.68,stage?'#44ffda':'#ff9222')
+    if(!photo)ring(x,y,scale*(stage?1.38:1.9),0,tau,stage?'#8affdd':'#ffbe77',1.5)
+  }
   const sx=X(port.x),sy=Y(port.y)-scale*3.1
   if(r.freighter)drawAtlas(r)
   else drawDecor('relais',station,sx,sy,0,scale*1.6,w,h)
@@ -1702,7 +1726,7 @@ function drawRoute(r,p){
   }
   if(photo||r.docked)return
   const x=X(t.x),y=Y(t.y)
-  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.site?1.2:t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
+  if(r.hold)ring(x,y,scale*(t.sample?1.25:1.76),0,tau*Math.min(1,r.hold/(t.contact?1:t.site?1.2:t.freight?1.5:t.sample?3:.65)),'#7fffd5',4)
   if(r.freighter&&(t.port||t.freight)&&Math.hypot(p.x-t.x,p.y-t.y)<6){
     const ok=r.relative<.95
     const vx=(p.vx-t.vx),vy=(p.vy-t.vy)
@@ -1725,18 +1749,23 @@ function drawRoute(r,p){
   if(t.sample&&Math.hypot(X(p.x)-tx,Y(p.y)-ty)<1.6*scale){
     ctx.shadowColor="#00151e";ctx.shadowBlur=4
     ctx.fillText("ÉOS",Math.min(w-26,tx+1.6*scale),ty-10)
-  }else ctx.fillText(t.site?'SIGNAL':t.freight?'CARGO':t.port?(r.freighter?'ATLAS':'QUAI'):t.sample?'ÉOS':String(r.index+1),tx,ty-10)
+  }else ctx.fillText(t.gate?'PORTE':t.contact?(trip.orders.active.stage?'CAPTURE':'SOS'):t.site?'SIGNAL':t.freight?'CARGO':t.port?(r.freighter?'ATLAS':'QUAI'):t.sample?'ÉOS':String(r.index+1),tx,ty-10)
   ctx.restore()
 }
 function routeStatus(r){
   if(trip.space){
     if(r.scan)return 'Relevé · '+(r.hold?Math.floor(r.hold/1.2*100)+' %':touch?'Guide':'Maintiens G')
+    if(r.order){
+      const a=trip.orders.active
+      const title=r.order.gate?'Porte '+(r.order.x>0?'droite':'gauche'):a.stage===2?'Retour à Atlas':a.stage?offers[a.type].object:'Signal SOS'
+      return title+' · '+(r.hold?Math.floor(r.hold*100)+' %':touch?'Guide':'Maintiens G')
+    }
     if(trip.horizons.towing)return 'Remorquage · rejoins le quai'
     if(trip.horizons.refuge)return 'Refuge · système secret'
     const i=passages.indexOf(r.sector),n=passages.length
     const turn=nextHeading(trip)
     if(turn&&(trip.course||!r.freighter||!r.collect&&trip.atlasStage!==1))return (turn<0?'‹ ':'› ')+sectors[trip.course||trip.delivery]+' · '+(turn<0?'Gauche':'Droite')
-    if(r.collect)return 'Cargo · '+(r.hold?Math.floor(r.hold/1.5*100)+' %':touch?'Guide':'Maintiens G')
+    if(r.collect&&!r.docked)return 'Cargo · '+(r.hold?Math.floor(r.hold/1.5*100)+' %':touch?'Guide':'Maintiens G')
     if(r.freighter&&trip.atlasStage===1)return 'Livrer à Atlas · '+(touch?'Guide':'Maintiens G')
     if(trip.cargo)return 'Minerai × '+trip.cargo+' · Guide'
     if(r.docked)return 'Ligue '+trip.guilds[0]+' · Collectif '+trip.guilds[1]+' · '+trip.visited.length+'/'+n
@@ -2102,11 +2131,43 @@ function openGalaxy(){
       $('closeView').showModal()
     }
   }
-  selector.hidden=!r.freighter||!!trip.atlasStage
+  selector.hidden=!!r.order||!r.freighter||!!trip.atlasStage
   selector.textContent=r.collect?'Viser directement le quai Atlas':'Récupérer le conteneur du cargo'
   selector.onclick=()=>{
     r.scan=false;r.collect=!r.collect;trip.atlasSkip=!r.collect;r.hold=0;r.docked=false
     trip.course=null;storeSpace();$('galaxy').close()
+  }
+  const book=trip.orders,active=book.active,paid=book.done[trip.sector]
+  const board=$('orderBoard')
+  board.hidden=trip.horizons.refuge
+  $('orderTitle').textContent=active?offers[active.type].name+' · '+sectors[active.origin]:paid?'Contrat honoré · '+sectors[trip.sector]:'Contrats Atlas · '+sectors[trip.sector]
+  $('orderBrief').textContent=active?[
+    'Rejoins le SOS et stabilise-toi une seconde sous 1,6 u/s.',
+    active.type==='rescue'?'Intercepte la capsule sous 1,05 u/s de vitesse relative.':'Arrime la boîte noire sous 0,7 u/s de vitesse relative.',
+    'Retourne au chantier Atlas pour toucher '+offers[active.type].pay+' crédits.'
+  ][active.stage]+' Maintiens Guide ou G.':paid?'Prime versée · '+offers[paid].pay+' crédits. Rejoins un autre secteur pour un nouveau contrat.':'Un appel de détresse et une balise de fret sur la même fréquence. Choisis une mission pour ce secteur.'
+  if(active&&book.paused)$('orderBrief').textContent='Guidage suspendu. La progression du contrat est conservée.'
+  $('orderSteps').hidden=!active
+  ;[...$('orderSteps').children].forEach((el,i)=>el.className=i===active?.stage?'current':i<active?.stage?'past':'')
+  $('orderFunds').textContent=Object.keys(book.done).length+'/'+passages.length+' · '+trip.horizons.cash+' cr'
+  for(const [type,offer] of Object.entries(offers)){
+   const btn=$('order'+type)
+   btn.hidden=!!active||!!paid
+   btn.textContent=offer.name+' · '+offer.pay+' cr'
+   btn.onclick=()=>{
+    if(!accept(trip,type))return
+    r.scan=r.docked=false;r.hold=0
+    wreckHull??=ship([241,178,87],false,false,'wreck')
+    align(trip,r,nextHeading);storeSpace();$('galaxy').close()
+    radio('Atlas · Signal localisé · Maintiens Guide ou G')
+   }
+  }
+  $('orderToggle').hidden=!active
+  $('orderToggle').textContent=r.order?'Suspendre le guidage':'Reprendre le contrat'
+  $('orderToggle').onclick=()=>{
+    if(r.order){r.order=null;trip.course=null;trip.orders.paused=true}
+    else{trip.orders.paused=false;r.scan=r.docked=false;align(trip,r,nextHeading)}
+    r.hold=0;storeSpace();$('galaxy').close()
   }
   const current=trip.facilities[trip.sector]
   if(current)$('facility').value=current
@@ -2127,8 +2188,8 @@ function openGalaxy(){
   }
   function refresh(){
     galaxy.replaceChildren()
-    const heading=nextHeading(trip)
-    const target=trip.course||trip.delivery
+    const heading=r.order&&!r.order.gate?0:nextHeading(trip)
+    const target=r.order&&!r.order.gate?trip.sector:trip.course||trip.delivery
     const path=[nodes[list.indexOf(trip.sector)]]
     if(heading)for(let i=list.indexOf(trip.sector);list[i]!==target;){
       i=(i+heading+list.length)%list.length;path.push(nodes[i])
@@ -2149,7 +2210,7 @@ function openGalaxy(){
     shape('text',{x:180,y:86,'text-anchor':'middle',fill:'#f8d498','font-size':13}).textContent=sectors[target||trip.sector]
     shape('text',{x:180,y:104,'text-anchor':'middle',fill:'#b1e2ee','font-size':10}).textContent=heading?(path.length-1)+(path.length===2?' transit · ':' transits · ')+(heading>0?'droite':'gauche'):'Position actuelle'
     for(const b of map.children)b.classList.toggle('active',b.dataset.sector===trip.course)
-    const dir=nextHeading(trip)
+    const dir=heading
     $('courseNote').textContent=dir?'Cap sur '+sectors[trip.course||trip.delivery]+' · Porte '+(dir<0?'gauche':'droite'):'Choisis un système pour tracer un itinéraire.'
     storeSpace()
   }
@@ -2159,14 +2220,14 @@ function openGalaxy(){
     const ore=trip.commerce&&['belt','ice','yard'].includes(id)&&!trip.mined.includes(id)
     const traffic=world.route.merchants.some(s=>s.sector===id)
     b.textContent=(i+1)+' · '+sectors[id]+(ore?' ◆':'')+(traffic?' ▸':'')+(trip.visited.includes(id)?' ✓':'')
-    b.onclick=()=>{trip.course=id===trip.sector?null:id;refresh()}
+    b.onclick=()=>{if(r.order){r.order=null;r.hold=0;book.paused=true;$('orderToggle').textContent='Reprendre le contrat'}trip.course=id===trip.sector?null:id;refresh()}
     map.append(b)
   }
   refresh();$('galaxy').showModal()
 }
 $('score').onclick=openGalaxy
 $('score').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();openGalaxy()}}
-$('cancelCourse').onclick=()=>{trip.course=null;storeSpace();$('galaxy').close()}
+$('cancelCourse').onclick=()=>{if(world.route.order){world.route.order=null;world.route.hold=0;trip.orders.paused=true}trip.course=null;storeSpace();$('galaxy').close()}
 $('leaveView').onclick=()=>$('closeView').close()
 $('closeView').onclose=()=>$('closeView').querySelector('iframe')?.remove()
 $('returnFlight').onclick=()=>$('galaxy').close()

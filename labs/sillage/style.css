@@ -301,3 +301,13 @@ body:has(#rangeBar:not([hidden])) #score{letter-spacing:.03em}
 #rush #roll{width:62px}
 @media(max-width:385px){nav:has(#rushOpen:not([hidden])){gap:3px}header:has(#rushOpen:not([hidden])) a{gap:3px;font-size:14px}}
 @media(max-height:460px){#rush .rushDeck{padding:3px;bottom:3px}#rush :is(select,button){min-height:32px}.rushDeck div+div{margin:0}}
+#orderBoard{margin:12px auto;padding:13px;border:1px solid #65dfef55;border-radius:16px;background:linear-gradient(115deg,#113445ee,#0c192bee);text-align:left}
+#orderBoard strong{display:block;font-size:16px;margin:6px 0}
+#orderBoard p{margin:6px 0 12px;color:#c4dfed}
+#orderBoard button{font-size:13px;padding:8px 10px;min-height:44px;background:#0a1c30}
+#orderBoard #orderrescue{border-color:#75e8d0;color:#7ce6cc}
+#orderBoard #ordersalvage{border-color:#f5bc78;color:#ffcb88}
+#orderSteps{display:flex;gap:5px;margin:12px 0}
+#orderSteps span{flex:1;padding-top:5px;border-top:3px solid #617584;color:#a1bccd;font-size:12px}
+#orderSteps .past{border-color:#66efcb;color:#66efcb}
+#orderSteps .current{border-color:#ffcc87;color:#ffcc87}

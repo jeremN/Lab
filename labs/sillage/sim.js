@@ -102,6 +102,7 @@ function fracture(state,o,b,rand){
  }
 }
 // Launch in pairs, fan out, then converge on the moving hangar.
+export const hasDrones=kind=>['flagship','carrier','hangarship','cathedrale'].includes(kind)
 function escort(state,launch,dt,event){
  const {player:p,drones}=state
  state.recharge=Math.max(0,state.recharge-dt)
@@ -244,7 +245,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     if(trip){
       const {x,y,a}=state.route.steer(input)
       move(player,bot,x,y,false,input.dash,a,dt,input.brake)
-      if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
+      if(hasDrones(kind))escort(state,input.launch,dt,event)
       state.route.update(dt)
       if(!player.hp)state.route.failed="Coque perdue"
       return
@@ -261,7 +262,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     if(state.range)state.range.tick(dt)
     else if(!f)move(bot,player,(dx*approach-dy*orbit)/d-damping*bot.vx,(dy*approach+dx*orbit)/d-damping*bot.vy,true,evasive,Math.atan2(dy+player.vy*lead,dx+player.vx*lead)+Math.sin(state.time*4)*(.12-level*.055),dt)
     move(player,aim,input.x,input.y,input.fire,input.dash,input.angle??Math.atan2(-dy-aim.vy*(inertial?d/batteries[state.weapon].speed:0),-dx-aim.vx*(inertial?d/batteries[state.weapon].speed:0)),dt,input.brake)
-    if(['flagship','carrier','hangarship'].includes(kind))escort(state,input.launch,dt,event)
+    if(hasDrones(kind))escort(state,input.launch,dt,event)
     for(const o of f?[player,...f.invaders,...f.defenders]:[player,bot]){
       if(!o.hp)continue
       depressurize(o,dt,!!state.range&&o===bot)

@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 21.4 · Lab</title>
+<title>Sillage 22.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=21.4">
+<link rel="stylesheet" href="style.css?v=22.0">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -116,6 +116,12 @@
 <dialog id="deck"></dialog>
 <dialog id="galaxy">
 <button id="returnFlight">Reprendre le vol</button><h2>Carte stellaire</h2>
+<div id="orderBoard" hidden>
+<small id="orderFunds"></small><strong id="orderTitle"></strong>
+<div id="orderSteps"><span>01 · SOS</span><span>02 · Capture</span><span>03 · Atlas</span></div>
+<p id="orderBrief"></p>
+<button id="orderrescue"></button> <button id="ordersalvage"></button><button id="orderToggle"></button>
+</div>
 <label>Prochain amarrage <select id="facility"><option value="cool">Radiateurs</option><option value="shield">Relais de protection</option><option value="cargo">Terminal civil</option></select></label>
 <button id="visitDeck" hidden>Visiter le pont de service</button>
 <button id="inspectAtlas" hidden></button>
@@ -200,5 +206,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=21.4"></script>
+<script type="module" src="game.js?v=22.0"></script>
 <script src="../album.js"></script></body></html>
