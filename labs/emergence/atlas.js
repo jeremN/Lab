@@ -1,3 +1,4 @@
+import {approach} from './descent.js'
 import {manifest} from './manifest.js'
 import {consignment} from './supply.js'
 import {planning} from './planning.js'
@@ -88,10 +89,29 @@ export function atlas(w,g,h,temp,save,step){
  },{once:true})
  $('quality').onchange=()=>{dirty=true}
  const exitFilm=cameraMode(dialog,s,canvas,engine.spatial,()=>dirty=true,stop)
- let walking=null,streetCity=null,stepControl=null
+ let walking=null,streetCity=null,stepControl=null,entry=null
+ const path=$('approach'),slider=$('altitudeTrack')
+ function positionAt(t){
+  entry.progress=t
+  slider.value=Math.round(t*1000)
+  const label=t<.18?'Départ':t<.42?'Approche':t<.62?'Quartier':t<.88?'Toits':'Rue'
+  $('approachStage').textContent=label
+  slider.setAttribute('aria-valuetext',label)
+  switchWalk.hidden=t<1
+  dirty=true
+ }
+ slider.oninput=()=>seek(Number(slider.value)/1000)
+ function seek(t){
+  if(!entry)return
+  if(!s.paused)$('rideStatus').click()
+  positionAt(clamp(t,0,1))
+ }
+
  const switchWalk=$('switchWalk'),pad=$('walkPad')
  function free(active){
-  if(active&&!walking&&s.street)walking=walker(streetCity,random,s.street(s.time))
+  if(active&&entry&&entry.progress<1)positionAt(1)
+  path.hidden=active||!entry
+  if(active&&!walking&&s.street)walking=walker(streetCity,random,s.street(entry.time))
   if(!active){walking=null;stepControl=null}
   switchWalk.textContent=walking?'Circuit':'Libre'
   switchWalk.setAttribute('aria-pressed',String(!!walking))
@@ -113,7 +133,7 @@ export function atlas(w,g,h,temp,save,step){
   else walking.move(distance*((key==='ahead')-(key==='back')),distance*((key==='right')-(key==='left')))
  }
  function release(){
-  free(false);switchWalk.hidden=true;streetCity=null
+  entry=null;s.descent=0;free(false);switchWalk.hidden=true;streetCity=null
   s.tracked=null;s.inPort=false;s.street=null;s.ahead=null;dirty=true;s.paused=false;$('rideStatus').hidden=true
  }
  function transportControl(label){
@@ -158,8 +178,12 @@ export function atlas(w,g,h,temp,save,step){
    const tour=streetTour(destination,random,s.time)
    if(!tour)return
    $('cinematic').click()
-   streetCity=destination;switchWalk.hidden=false
-   s.street=tour;s.zoom=115;s.inPort=true
+   flight=null
+   streetCity=destination
+   const {lon,lat,zoom,pitch,bearing}=s
+   entry={start:{lon,lat,zoom,pitch,bearing},time:s.time,progress:0,last:performance.now()}
+   s.street=tour;s.inPort=true;path.hidden=false
+   positionAt(reduced?1:0)
    transportControl('Rue · '+destination.name)
   }
   $('wharf').disabled=!port
@@ -195,7 +219,7 @@ export function atlas(w,g,h,temp,save,step){
  function paint(overlayOnly=false){
   s.w=canvas.clientWidth;s.height=canvas.clientHeight
   if(!s.w||!s.height)return
-  s.r=min(s.w,s.height)*.427*s.zoom;s.layer=s.lighting?0:field.selectedIndex
+  s.layer=s.lighting?0:field.selectedIndex
   const d=min(devicePixelRatio,2)
   if(canvas.width!==round(s.w*d)||canvas.height!==round(s.height*d)){
    canvas.width=round(s.w*d);canvas.height=round(s.height*d)
@@ -207,7 +231,12 @@ export function atlas(w,g,h,temp,save,step){
    else release()
   }
   s.free=!!walking
-  if(s.street)Object.assign(s,walking?walking.view():s.street(s.time))
+  if(entry){
+   const view=s.street(entry.time)
+   Object.assign(s,approach(entry.start,view,entry.progress))
+   if(entry.progress===1)Object.assign(s,walking?walking.view():view)
+  }
+  s.r=min(s.w,s.height)*.427*s.zoom
   if(!overlayOnly)engine.draw(s)
   if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
@@ -273,6 +302,14 @@ export function atlas(w,g,h,temp,save,step){
    dirty=true
   }
   const riding=touring&&!s.paused
+  if(entry){
+   const dt=clamp((now-entry.last)/1000,0,.2)
+   entry.last=now
+   if(riding&&!document.hidden&&!$('showroom').open){
+    if(entry.progress<1)positionAt(min(1,entry.progress+dt/4))
+    else if(!walking)entry.time+=dt
+   }
+  }
   const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===14&&imports.length||s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('cityHistory').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
@@ -562,11 +599,12 @@ export function atlas(w,g,h,temp,save,step){
  }
  function zoom(f){flight=null;s.zoom=clamp(s.zoom*f,.72,168);dirty=true}
  const pointers=new Map()
- let tap=null
+ let tap=null,scrubbing=false
  const distance=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{
   flight=null
   canvas.setPointerCapture(e.pointerId)
+  if(!pointers.size)scrubbing=entry&&entry.progress<1
   pointers.set(e.pointerId,e);tap=pointers.size===1?e:null
  }
  canvas.onpointermove=e=>{
@@ -578,6 +616,11 @@ export function atlas(w,g,h,temp,save,step){
   pointers.set(e.pointerId,e)
   if(s.street){
    tap=null
+   if(scrubbing){
+    const shift=n===2?distance()-before:prev.y-e.y
+    if(shift)seek(entry.progress+shift/s.height)
+    return
+   }
    free(true)
    const dx=(e.x-prev.x)/min(s.w,s.height),dy=(e.y-prev.y)/min(s.w,s.height)
    if(n===2&&before>1){
@@ -624,6 +667,7 @@ export function atlas(w,g,h,temp,save,step){
  }
  canvas.onwheel=e=>{
   e.preventDefault()
+  if(entry&&entry.progress<1)return seek(entry.progress-e.deltaY*.0007)
   if(s.street){free(true);walking.rise(-e.deltaY*.000008);dirty=true}
   else zoom(Math.exp(-e.deltaY*.0016))
  }
@@ -631,7 +675,11 @@ export function atlas(w,g,h,temp,save,step){
  canvas.onkeydown=e=>{
   if(s.street){
    const key={ArrowUp:'ahead',ArrowDown:'back',ArrowRight:'right',ArrowLeft:'left','+':'rise','-':'sink'}[e.key]
-   if(key){e.preventDefault();free(true);move(key,.077);dirty=true}
+   if(key){
+    e.preventDefault()
+    if(entry.progress<1)return seek(entry.progress+(['ahead','right','rise'].includes(key)?.05:-.05))
+    free(true);move(key,.077);dirty=true
+   }
    return
   }
   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1.5:1/1.5)

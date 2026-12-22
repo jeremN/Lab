@@ -1,3 +1,13 @@
+# Émergence 20.3 · Du globe à la rue
+
+Sur le globe 3D, choisis une ville dans **Détails → Réseaux**, puis touche **Rue**. Vérifie le nom affiché sur le bouton, car certaines villes n’ont pas encore de rue accessible.
+
+La caméra s’aligne sur l’avenue, survole les toits puis rejoint la chaussée. Déplace le curseur pour arrêter la visite à la hauteur voulue ou revenir au cadrage initial. Pendant la descente, tu peux aussi glisser vers le haut pour descendre, vers le bas pour remonter, ou utiliser la molette. Touche le nom de la rue en haut pour relancer le trajet. Au sol, choisis **Libre** pour marcher ou **Circuit** pour revenir au parcours. **Sortir** rétablit la vue du globe.
+
+Avec la réduction des animations, la visite démarre en pause au niveau de la rue. Le curseur reste disponible. Cette visite nécessite WebGL et ne change aucun champ des sauvegardes.
+
+[Survol sur ordinateur](toits203.webp) · [Promenade sur mobile](pieton203.webp)
+
 # Émergence 20.2 · Relais de fret
 
 Dans **Détails → Réseaux**, sélectionne un convoi de pièces. Le trajet indique le tronçon en cours, le véhicule et la saison prévue d’arrivée chez le destinataire. Touche une étape pour recentrer le globe sur la cité. Le bouton de relais concerne la ville sélectionnée. La fermeture empêche les nouveaux transbordements sans bloquer les livraisons en cours ou les ventes directes.

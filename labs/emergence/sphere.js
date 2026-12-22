@@ -1,3 +1,4 @@
+import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
 import {terrainLOD} from './terrain-lod.js'
@@ -461,7 +462,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   const changed=woods.draw(center,zoom,uniforms.layer.value===0,time,quality.level)
   towns.draw(g.cities,center,zoom,uniforms.layer.value===0,quality.level)
   sun.castShadow=zoom>7&&uniforms.layer.value===0&&light.dot(center)>.12
-  const shadowSpan=s.street?.021:zoom>=30?.073:.18
+  const shadowSpan=s.descent>.5?.021:zoom>=30?.073:.18
   if(sun.shadow.camera.right!==shadowSpan){
    Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan})
    sun.shadow.camera.updateProjectionMatrix();shadowCenter=null
@@ -481,21 +482,31 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
   fleet(s)
   towns.animate(time,day)
-  if(s.street&&s.ahead){
+  if(s.street&&s.ahead&&s.descent>0){
    const to=s.ahead
-   walker.aspect=w/height;walker.fov=w<height?84:66
+   const {lift,pitch,fov}=streetLens(s.descent,height,r,w)
+   walker.aspect=w/height;walker.fov=fov
+   walker.far=.085+lift
+   sky.scale.setScalar(1+lift/.064)
    const floorRadius=radius(lon/tau,lat/PI+.5)
-   walker.position.copy(center).multiplyScalar(floorRadius+(s.free?s.eyeHeight:.00083))
+   walker.position.copy(center).multiplyScalar(floorRadius+(s.free?s.eyeHeight:.00083*s.descent)+lift)
    walker.up.copy(center)
    const front=vec(to.lon,to.lat)
    front.multiplyScalar(s.free?floorRadius+s.eyeHeight+s.eyeSlope:radius(to.lon/tau,to.lat/PI+.5)+.00129)
-   walker.lookAt(front);walker.updateProjectionMatrix()
+   // Rotate about the local street axis, avoiding the singularity
+   // of a vertical camera whose up vector points along the view.
+   walker.lookAt(front)
+   if(pitch<1){
+    const overhead=camera.quaternion.clone()
+    walker.quaternion.copy(overhead.slerp(walker.quaternion,pitch))
+   }
+   walker.updateProjectionMatrix()
    mist.color.copy(skyNight).lerp(skyDay,day).lerp(skySunset,Math.exp(-12*Math.abs(light.dot(center)-.09)))
    // Street-level visibility follows local rain, haze and marine mist.
    const rain=sample(g.rain,lon/tau,lat/PI+.5)/100
    const smoke=g.currents?.haze?sample(g.currents.haze,lon/tau,lat/PI+.5)/100:0
    const vapor=max(0,1-(floorRadius-1)/.004)*rain
-   mist.density=23+max(0,rain-.44)*32+smoke*39+vapor*19
+   mist.density=(23+max(0,rain-.44)*32+smoke*39+vapor*19)*s.descent
    sky.position.copy(walker.position);sky.material.uniforms.up.value.copy(center)
    sky.visible=true;shell.visible=false
    scene.background=mist.color;scene.fog=mist

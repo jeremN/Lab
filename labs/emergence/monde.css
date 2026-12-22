@@ -301,3 +301,7 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
  #planet #haulPick{min-height:38px}
  #haulTitle{scroll-margin-top:88px}
 }
+
+#planet #approach:not([hidden]){position:absolute;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);bottom:calc(var(--low) + 60px);padding:0 12px;background:var(--glass);border-radius:16px;border:1px solid var(--line);font-size:12px;color:var(--aqua)}
+#approachStage{width:62px}
+#planet #altitudeTrack{width:min(48vw,248px);height:40px;touch-action:none;accent-color:var(--aqua)}

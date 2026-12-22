@@ -23,6 +23,11 @@ with sync_playwright() as pw:
         if mobile:
             click('#info')
         t.select_option('#worldCity', label='Aube 3')
+        click('#pages button:nth-child(4)')
+        click('#street')
+        assert t.input_value('#altitudeTrack') == '1000'
+        assert t.is_visible('#switchWalk')
+        click('#leaveFilm')
         click('#pages button:nth-child(7)')
         assert 'Forum solaire' in t.inner_text('#localReport')
         assert 'historiques' in t.inner_text('#neighbourhoods')

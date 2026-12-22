@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>20.2</small></div>
+  <div id="brand">ÉMERGENCE <small>20.3</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -107,6 +107,7 @@
  <div id="lens"><button id="enterBuild" aria-label="Bâtir" title="Bâtir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="21" height="21" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M8 13h8m-4-4v8"/></svg></button><button id="openArchive" aria-label="Temps et sauvegardes" title="Temps et sauvegardes">⏩</button><button id="closer" aria-label="Zoom avant">+</button><button id="farther" aria-label="Zoom arrière">−</button><button id="pitch" aria-label="Inclinaison de la caméra" title="Inclinaison">◩</button><button id="cinematic" title="Mode cinéma" aria-label="Mode cinéma"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="3"/><path d="M16 8l6-3v10l-6-3"/></svg></button><button id="homeView" aria-label="Vue orbitale">◎</button></div>
  <button id="rideStatus" hidden></button>
  <button id="switchWalk" hidden>Libre</button>
+ <label id="approach" hidden><span id="approachStage">Départ</span><input id="altitudeTrack" type="range" min="0" max="1000" aria-label="Descente vers la rue"></label>
  <div id="walkPad" role="group" aria-label="Caméra libre" hidden>
   <button data-step="rise" aria-label="Monter">＋</button>
   <button data-step="ahead" aria-label="Avancer">↑</button>

@@ -53,7 +53,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Estran Next 6.0 · Simulation locale autour du pinceau.
 - [x] Émergence 20.1 · Architecture courbe et résidences à cour, six variantes Blender.
 - [x] Émergence 20.2 · Relais terrestres, frais de livraison et suivi des convois de pièces.
-- [ ] Émergence 20.3 · Transition orbite-rue.
+- [x] Émergence 20.3 · Descente du globe à la rue, réglage tactile de la hauteur et promenade.
 - [ ] Émergence 20.4 · Pollution.
 - [ ] Émergence 21.0 · Mégastructures.
 - [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.
