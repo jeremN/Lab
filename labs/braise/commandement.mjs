@@ -1,11 +1,22 @@
+import {titles,secondary,dispatch,terrainFor,legacy,unlocked,bonus} from './front.mjs'
 import {sight,price} from './doctrines.mjs'
 import {flying,altitude,dam,douse} from './relief.mjs'
-import {gaps,rebuildBridge,embark,land,W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
+import {operation,terrain,gaps,rebuildBridge,embark,land,W,H,missions,start,step,defs,build,train,energy,ready,mobile,visible,dist,cell,order,strike,maps,spawn} from './vallee.mjs'
 import {makeView} from './maquette.mjs'
 const $=id=>document.getElementById(id),world=$('world'),menu=$('menu'),tray=$('tray'),map=$('map')
 const budget=canvasBudget(30),key='braise-vallee-3',hud=$('marks'),c=hud.getContext('2d'),m=map.getContext('2d')
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let s=LabSession.read(key,v=>v.tiles?.length===W*H&&maps[v.id]&&Array.isArray(v.units)&&v.units.every(u=>defs[u.type]&&u.queue&&u.path))||start()
+legacy(s)
+const frontKey='braise-front-4'
+const progress=LabSession.read(frontKey,v=>[0,1].every(f=>['won','stars'].every(k=>Array.isArray(v[f]?.[k])&&v[f][k].every(i=>Number.isInteger(i)&&i>=0&&i<12))))||[0,1].map(()=>({won:[],stars:[]}))
+function record(){
+ if(!s.campaign)return
+ const side=progress[s.team]
+ for(const k of ['won','stars'])for(const i of s[k])if(!side[k].includes(i))side[k].push(i)
+ LabSession.write(frontKey,JSON.stringify(progress))
+}
+record()
 const drill=['#ligue','#directoire'].indexOf(location.hash)
 const exercise=location.hash==='#pont',revue=drill>=0||exercise||location.hash==='#revue'
 if(revue){
@@ -77,7 +88,7 @@ function reset(){
  view.rebuild(s);effects=[];ids=[];action='';tray.hidden=true;paused=false
  frameBase()
  $('level').selectedIndex=s.id;$('faction').selectedIndex=s.team
- tell(maps[s.id][0]+' · '+(s.campaign?missions[s.id]:'Détruis les QG ennemis'))
+ tell(maps[s.id][0]+' · '+(s.campaign?missions[s.op]:'Détruis les QG ennemis'))
 }
 let portrait=null
 function frameBase(){
@@ -285,8 +296,8 @@ maps.forEach(([label])=>$('level').add(new Option(label)))
 budget.panel(menu,world,resize)
 function guide(){
  hide()
- $('objective').textContent=(s.end||maps[s.id][0])+' · '+(s.campaign?'Campagne '+(s.id+1)+'/6':'Escarmouche')+' · '+(s.campaign?missions[s.id]+' ou détruire les QG ennemis':'Détruire les QG ennemis')
- $('next').hidden=!(s.end==='Victoire'&&s.campaign&&s.id<5)
+ $('objective').textContent=(s.end||maps[s.id][0])+' · '+(s.campaign?titles[s.op]+' · '+missions[s.op]+(s.op===5||s.op===11?'':' ou détruire les QG ennemis')+' · '+(bonus(s)?'★ ':'☆ ')+secondary(s.op)+' · '+dispatch(s.op)+(s.dispatched?' (passé)':' à 40 s'):'Escarmouche · Détruire les QG ennemis')
+ $('next').hidden=!s.campaign
  $('fog').textContent=s.fog?'Dissiper la brume':'Activer la brume'
  menu.showModal()
 }
@@ -294,14 +305,59 @@ $('pause').onclick=guide
 $('resume').onclick=()=>menu.close()
 $('view').onclick=()=>{cam.tilt=cam.tilt>.9?.82:1.29;view.update()}
 $('fog').onclick=()=>{s.fog=!s.fog;menu.close()}
-function begin(id,team,campaign=false,seed=12,edits=[]){
- if(s.time>2&&!s.end&&!editing&&!confirm('Remplacer la bataille en cours ?'))return
- s=start(id,team,seed,edits,campaign);editing=false
- menu.close();reset();save()
+function begin(id,team,op=null){
+ if((s.time>2||s.campaign)&&!s.end&&!editing&&!confirm('Remplacer la bataille en cours ? Les secteurs conquis restent acquis.'))return
+ s=op===null?start(id,team):operation(op,team,progress[team])
+ editing=false
+ if(!s.campaign){
+  s.money.fill(Number($('funds').value));s.interval=Number($('pace').value)
+  s.next=s.interval;s.fog=$('mist').checked
+ }
+ $('front').close();menu.close();reset();save()
 }
+function miniature(i){
+ const id=terrainFor[i],{tiles,towns}=terrain(id,12+i*37)
+ const [,grass,wood,road,water]=maps[id]
+ const palette={grass,wood,road,water,bridge:'#ffe5a0',hill:'#785640',block:'#444b49'}
+ const card=document.createElement('canvas')
+ card.width=W;card.height=H
+ const ctx=card.getContext('2d')
+ tiles.forEach((tile,k)=>{
+  ctx.fillStyle=palette[tile];ctx.fillRect(k%W,H-1-Math.floor(k/W),1,1)
+ })
+ for(const t of towns){
+  ctx.fillStyle='#653822';ctx.fillRect(t.x-2,H-t.y-2,5,5)
+  ctx.fillStyle='#fff9cb';ctx.fillRect(t.x-1,H-t.y-1,3,3)
+ }
+ return card
+}
+function board(team){
+ const {won,stars}=progress[team]
+ const grid=$('regions')
+ grid.replaceChildren()
+ $('report').textContent=(team?'Directoire':'Ligue')+' · '+(won.length===12?'Front conquis':won.length+'/12 secteurs')+' · '+stars.length+' ★  +'+15*stars.length+' crédits'
+ function pick(i){
+  Array.from(grid.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)))
+  $('brief').innerHTML='<b>'+maps[terrainFor[i]][0]+' · '+titles[i]+'</b><br>'+missions[i]+'<br>★ '+secondary(i)+' (+15 crédits)<br>⚑ '+dispatch(i)+' à 40 s'
+  $('deploy').textContent=won.includes(i)?'Rejouer ce secteur':'Déployer les troupes'
+  $('deploy').onclick=()=>begin(terrainFor[i],team,i)
+ }
+ titles.forEach((name,i)=>{
+  const el=document.createElement('button')
+  el.disabled=!unlocked(won,i)&&!won.includes(i)
+  el.innerHTML='<small>'+(stars.includes(i)?'★':won.includes(i)?'✓':el.disabled?'–':'⚑')+' '+String(i+1).padStart(2,'0')+'</small><span>'+name+'</span>'
+  el.prepend(miniature(i))
+  el.onclick=()=>pick(i)
+  grid.append(el)
+ })
+ const i=titles.findIndex((_,j)=>!won.includes(j)&&unlocked(won,j))
+ pick(i<0?11:i)
+ $('front').showModal()
+}
+$('back').onclick=()=>$('front').close()
 $('skirmish').onclick=()=>begin($('level').selectedIndex,$('faction').selectedIndex)
-$('campaign').onclick=()=>begin(0,$('faction').selectedIndex,true)
-$('next').onclick=()=>begin(s.id+1,s.team,true)
+$('campaign').onclick=()=>board($('faction').selectedIndex)
+$('next').onclick=()=>board(s.team)
 function editor(){
  sheet(['wood','hill','road','grass'].map((t,i)=>[['Bois','Colline','Route','Prairie'][i],'',()=>{brush=t;tell('Touche une case · Ordres pour les outils')}]).concat([
   ['Générer','Nouveau relief',()=>{s=start(s.id,s.team,Math.floor(Math.random()*99000));s.fog=false;view.rebuild(s)}],
@@ -448,23 +504,26 @@ function frame(now){
   budget.sample(elapsed,resize)
   if(!paused&&!editing&&!s.end){
    let changed=false
+   const was=s.dispatched
    step(s,dt,(p,r)=>{effects.push({x:p.x,y:p.y,radius:r?.79:.35,age:0});if(r&&p.terrainChanged)changed=true})
+   if(!was&&s.dispatched)tell(dispatch(s.op))
    if(changed)view.rebuild(s)
    effects=effects.filter(e=>(e.age+=dt*1.6)<1)
    if(now-stamp>4500){save();stamp=now}
-   if(s.end){save();if(!revue)guide()}
+   if(s.end){save();if(!revue){record();guide()}}
   }
   view.draw(s,ids,effects);overlay()
   $('stock').classList.toggle('low',energy(s,s.team)<0)
   $('stock').textContent=Math.floor(s.money[s.team])+' ⚙  ·  '+energy(s,s.team)+' ⚡'
   $('power').textContent=s.team&&s.rail?.target?(s.rail.offline?'Hors ligne':'Rail '+s.rail.index+'/6'):(s.team?'Rail ':'Rayon ')+Math.floor(s.charge[s.team])+'%'
   $('stop').textContent=paused?'▶':'II'
-  $('hint').textContent=now<until?note:editing?'Éditeur · Ordres pour les outils':action?'Touche une cible · Troupes pour annuler':paused?'Pause tactique · donne tes ordres':s.end|| (energy(s,s.team)<0?'Panne · construis une centrale':s.campaign&&!ids.length?missions[s.id]+' · '+Math.floor(s.score||0):ids.length?'Sélection × '+selected().length+' · touche la destination':'Glisse pour explorer · touche une unité')
+  $('hint').textContent=now<until?note:editing?'Éditeur · Ordres pour les outils':action?'Touche une cible · Troupes pour annuler':paused?'Pause tactique · donne tes ordres':s.end|| (energy(s,s.team)<0?'Panne · construis une centrale':s.campaign&&!ids.length?missions[s.op]+(s.op===5||s.op===11?'':' · '+Math.floor(s.score||0)):ids.length?'Sélection × '+selected().length+' · touche la destination':'Glisse pour explorer · touche une unité')
   for(const b of document.querySelectorAll('footer button'))b.disabled=editing&&b.id!=='orders'
  }
  requestAnimationFrame(frame)
 }
 reset();resize()
+if(location.hash==="#front"){guide();board(s.team)}
 if(revue){
  $('pause').textContent='Retour'
  $('pause').onclick=()=>{history.replaceState(null,'','index.html');location.reload()}

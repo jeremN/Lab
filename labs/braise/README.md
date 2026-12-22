@@ -1,4 +1,17 @@
-# Braise 3.5 · Deux doctrines
+# Braise 4.0 · Le front industriel
+
+[Choisir un secteur](index.html#front) · [Carte sur mobile](front-mobile.webp) · [Terrain sur bureau](front-bureau.webp)
+
+Douze opérations se jouent sur six régions, avec une variante de terrain par opération. Envoie une escouade au village le plus proche pour ouvrir la campagne. Une fois le village pris, garde-le trente secondes. Tu peux aussi gagner en éliminant les QG adverses. La dernière défense du Complexe 47 compte deux QG.
+
+- Conquiers les deux branches de chaque front avant de passer au suivant. Les secteurs gagnés restent rejouables. Les étoiles rapportent chacune 15 crédits au départ des prochaines batailles, une seule fois par secteur.
+- Le briefing annonce l’événement des 40 secondes. Prépare une défense antiaérienne en cas de raid aérien. En partie, ouvre le menu pour suivre le défi secondaire et le statut de l’événement.
+- Pour jouer l’autre camp, change de faction dans **Nouvelle partie**, puis ouvre la carte de campagne. Chaque faction conserve ses conquêtes et ses étoiles. Une seule bataille en cours est sauvegardée. Lancer une escarmouche remplace cette bataille mais conserve les conquêtes. Les campagnes 3.5 retrouvent leur compteur et leurs victoires précédentes.
+- Dans les réglages d’escarmouche, choisis les crédits, la brume et le rythme des décisions adverses. Le commandant ennemi peut choisir un autre pont, rappeler ses troupes pour défendre la base, reconstruire sa production et payer pour réparer ses unités en repli.
+
+Les tests automatisés couvrent les conditions de victoire, les itinéraires et la reprise. La difficulté de chaque opération reste à équilibrer en parties complètes.
+
+## Braise 3.5 · Deux doctrines
 
 [Essayer la Ligue](index.html#ligue) · [Essayer le Directoire](index.html#directoire) · [Mobile](ligue.webp) · [Bureau](directoire.webp) · [Canon en action](rail.webp)
 

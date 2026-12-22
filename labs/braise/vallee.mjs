@@ -3,7 +3,8 @@ import {flying,altitude,blast,burn,convoy,dam} from './relief.mjs'
 // One square is 20 old tactical units. North is positive Y.
 export const W=64,H=44, cell=(x,y)=>Math.floor(x)+W*Math.floor(y)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-export const missions=['Tenir un village 30 s','Livrer 8 chargements','Défendre le port 180 s','Garder les deux villages 20 s','Détruire 12 unités','Détruire les QG ennemis']
+import {legacy,event,evaluate,terrainFor} from './front.mjs'
+export {missions} from './front.mjs'
 export const maps=[
  ['Vallée industrielle','#94b65f','#47743a','#cfac79','#3eacaa',[10,22,34]],
  ['Radium','#dd9658','#9c6238','#f8ca83','#4b9888',[7,28]],
@@ -107,6 +108,13 @@ export function start(id=0,team=0,seed=12,edits=[],campaign=false){
    spawn(s,type,f,f?64-x:x,f?44-y-plans[id][0]:y+plans[id][0])
   }
  }
+ return s
+}
+export function operation(op,team,{won,stars}){
+ const s=start(terrainFor[op],team,12+op*37,[],true)
+ Object.assign(s,{op,won:[...won],stars:[...stars]})
+ s.money[team]+=stars.length*15
+ if(op===11)spawn(s,'hq',1-team,team?7.5:56.5,team?12.5:31.5)
  return s
 }
 const solid=t=>['hill','water','block'].includes(t)
@@ -264,30 +272,52 @@ function plan(s){
  const f=1-s.team,own=s.units.filter(u=>u.team===f&&ready(u))
  const base=own.find(u=>u.type==='hq')
  if(!base)return
- const needed=energy(s,f)<4?'power':!own.some(u=>u.type==='port')?'port':!own.some(u=>u.type==='lab')?'lab':'gun'
- for(let i=0;i<26;i++){
+ const missing=['camp','factory','mine'].find(t=>!s.units.some(u=>u.team===f&&u.type===t))
+ const needed=missing|| (energy(s,f)<4?'power':!own.some(u=>u.type==='port')?'port':!own.some(u=>u.type==='lab')?'lab':'gun')
+ if(needed==='mine'){
+  for(const w of [...s.wells].sort((a,b)=>dist(a,base)-dist(b,base)))if(!build(s,needed,f,w.x,w.y))break
+ }else for(let i=0;i<26;i++){
   const a=i*2.4,r=4+i*.17
   if(!build(s,needed,f,base.x+Math.cos(a)*r,base.y+Math.sin(a)*r))break
  }
  s.wave=(s.wave||0)+1
  const roster=f?[s.wave%2?'walker':'twin','squad','zeppelin']:[s.wave%2?'tank':'how','squad',s.wave%2?'scout':'air']
+ if(!own.some(u=>u.type==='truck'))train(s,'truck',f)
  for(const t of roster)train(s,t,f)
  const target=s.units.find(u=>u.team!==f&&u.type==='hq')
  if(!target)return
  if(s.charge[f]>=100)strike(s,f,target.x,target.y)
  const force=own.filter(u=>mobile(u)&&(defs[u.type][4]||u.type==='scout'))
- const threat=s.units.find(u=>u.team!==f&&ready(u)&&dist(u,base)<10)
+ const threat=s.units.filter(u=>u.team!==f&&ready(u)&&dist(u,base)<13).sort((a,b)=>dist(a,base)-dist(b,base))[0]
+ const lanes=s.lanes.map(y=>({y,danger:s.units.filter(u=>u.team!==f&&ready(u)&&Math.abs(u.y-y)<5&&Math.abs(u.x-32)<12).length}))
+ lanes.sort((a,b)=>a.danger-b.danger||Math.abs(b.y-base.y)-Math.abs(a.y-base.y))
  for(const [i,u] of force.entries()){
+  if(u.hp<u.max*.3)u.retreat=true
+  if(u.retreat){
+   if(dist(u,base)>3){order(s,u,base.x,base.y);continue}
+   if(s.money[f]<20)continue
+   s.money[f]-=20;u.hp=Math.min(u.max,u.hp+u.max*.5);delete u.retreat
+  }
   const town=s.towns.find(t=>t.owner!==f)
   const p=threat||(u.type==='scout'?town||target:i===0?base:u.type==='squad'&&town?town:target)
+  if(!threat&&p===target&&!flying(u)&&i%2&&Math.abs(u.x-base.x)<20){
+   const lane=lanes.find(l=>s.tiles.slice(l.y*W,(l.y+1)*W).includes('bridge'))
+   if(lane){
+    const via={x:32.5,y:lane.y+.5}
+    const a=route(s,u,via),b=route(s,via,{x:p.x,y:p.y})
+    if(a.length&&b.length){u.path=a.concat(b);continue}
+   }
+  }
   order(s,u,p.x,p.y)
  }
 }
 export function step(s,dt,hit=()=>{}){
  if(s.end)return
+ if(s.campaign)legacy(s)
  s.time+=dt
+ if(s.campaign)event(s,spawn,order)
  convoy(s,dt);burn(s,dt);works(s,dt,hit)
- if(s.time>=s.next){s.next+=s.campaign?21-s.id:18;plan(s)}
+ if(s.time>=s.next){s.next+=s.campaign?21-Math.floor(s.op/2):(s.interval||18);plan(s)}
  const power=[energy(s,0),energy(s,1)]
  const laboratory=s.units.some(u=>u.type==='lab'&&u.team===1&&ready(u))
  if(laboratory)readyRail(s)
@@ -324,7 +354,7 @@ export function step(s,dt,hit=()=>{}){
    const target=sites.filter(w=>u.load||!s.units.some(b=>b.type==='mine'&&dist(w,b)<1)).sort((a,b)=>dist(a,u)-dist(b,u))[0]
    if(target){
     if(dist(target,u)<.8){
-     if(u.load&&on){s.money[f]+=78;if(s.campaign&&s.id===1&&f===s.team)s.score++}
+     if(u.load&&on){s.money[f]+=78;if(s.campaign&&s.op===1&&f===s.team)s.score++}
      if(!u.load||on)u.load=!u.load
     }else if(!u.retry||u.retry<s.time){order(s,u,target.x,target.y);u.retry=s.time+2}
    }
@@ -405,17 +435,12 @@ export function step(s,dt,hit=()=>{}){
   return false
  })
  for(const u of s.units)if(u.hp<=0){
-  if(s.campaign&&s.id===4&&u.team!==s.team)s.score++
+  if(s.campaign&&s.op===4&&u.team!==s.team)s.score++
   if(u.cargoOf)continue
   hit(u,2);s.scars.push({x:u.x,y:u.y,a:u.a,type:u.type,at:s.time,building:!mobile(u)});if(s.scars.length>48)s.scars.shift()
   for(const v of s.units)if(v.cargoOf===u.id&&v.hp>0){delete v.cargoOf;v.x=u.x;v.y=u.y}
  }
  s.units=s.units.filter(u=>u.hp>0)
- if(s.campaign){
-  const n=s.towns.filter(t=>t.owner===s.team).length
-  if(s.id===0||s.id===3)s.score=n>=(s.id===0?1:2)?s.score+dt:0
-  if(s.id===2)s.score=s.time
-  if(s.score>=[30,8,180,20,12,Infinity][s.id])s.end='Victoire'
- }
  for(let f=0;f<2;f++)if(!s.units.some(u=>u.team===f&&u.type==='hq'))s.end=f===s.team?'Défaite':'Victoire'
+ if(s.campaign)evaluate(s,dt,energy(s,s.team)>=0)
 }
