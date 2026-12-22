@@ -52,7 +52,7 @@ export function discharge(state,p,fire,event){
   if(type==='swarm'){
     const a=p.a+Math.sign(side)*(.35+.18*Math.floor(p.rounds/2))
     Object.assign(shot,{x:x-c*reach,y:y-s*reach,vx:8*Math.cos(a),vy:8*Math.sin(a),
-      target:state.bot,path:[],nextSample:0,age:0})
+      lane:a-p.a,target:state.bot,path:[],nextSample:0,age:0})
   }
   state.pulses.push(shot)
   event('pulse',p,shot)
@@ -106,6 +106,13 @@ export function guideMissile(b,state,dt,event){
     event?.('booster',b)
   }
   if(b.age>3.1)return false
+  if(b.echo){
+    if(b.reflected||b.echo.life<=0)b.echo=null
+    else if(Math.hypot(b.x-b.echo.x,b.y-b.echo.y)<.62){
+      b.echo.life=0;b.bank.fooled++;event?.('spark',b)
+      return false
+    }
+  }
   if(b.age>=b.nextSample){
     b.path.push({x:b.x,y:b.y})
     if(b.path.length>17)b.path.shift()
@@ -114,8 +121,13 @@ export function guideMissile(b,state,dt,event){
   if(b.reflected||b.age<.12)return true
   const target=b.target.hp?b.target:state.bot
   if(!target.hp)return true
-  const mark=target===state.bot&&state.range?state.range.aim():target
-  const desired=Math.atan2(mark.y-b.y,mark.x-b.x)
+  const mark=b.echo||(target===state.bot&&state.range?state.range.aim():target)
+  const dx=mark.x-b.x,dy=mark.y-b.y
+  const lead=b.separated?Math.min(.32,Math.hypot(dx,dy)/23):0
+  const lane=(b.lane||0)*Math.max(0,1-b.age/.36)
+  const noise=b.noise>0?Math.sign(b.lane||1)*1.02:0
+  if(noise)b.noise-=dt
+  const desired=Math.atan2(dy+(mark.vy||0)*lead,dx+(mark.vx||0)*lead)+lane+noise
   const a=Math.atan2(b.vy,b.vx),d=desired-a
   const turn=Math.min(4.5*dt,Math.max(-4.5*dt,Math.atan2(Math.sin(d),Math.cos(d))))
   const speed=b.separated?Math.min(23,14.4+(b.age-.32)*32):8+b.age*20

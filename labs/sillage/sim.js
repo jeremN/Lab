@@ -1,3 +1,4 @@
+import {countermeasures} from './echoes.js'
 import {puncture,depressurize,unbalance} from './pressure.js'
 import {nefs} from './nefs.js'
 import {curve} from './coursiers.js'
@@ -276,6 +277,8 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       launchWave(state,source,range?6:f||level===2?4:2)
       state.nextWave=state.time+(range?4:9)
     }
+    countermeasures(state.pdc,player,state.pulses,dt,player.guard?'flare':player.power===2?'jam':'off')
+    if(range)countermeasures(range.bank,bot,state.pulses,dt,range.counter)
     defend(state.pdc,player,state.pulses,dt,event)
     if(range?.defense){
       defend(range.bank,bot,state.pulses,dt,event)
@@ -303,7 +306,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
       }
       if(b.inside){
         if(dist(b,b.inside)<=1.12*b.inside.size)return true
-        puncture(b.inside,b,true)
+        if(b.type==='rail')puncture(b.inside,b,true)
         event('exit',b)
         b.inside=null;b.ox=b.x;b.oy=b.y
       }
@@ -348,7 +351,7 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
         if(burns.length<3)burns.push(state.time+1.45)
       }
       event(absorbed?'shield':'hit',target,b)
-      if(!absorbed&&damage===2){
+      if(!absorbed&&(damage===2||b.type==='gun'&&!b.spent)){
         b.inside=target
         b.spent=true
         b.vx*=.68;b.vy*=.68

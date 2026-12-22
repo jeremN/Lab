@@ -1,6 +1,11 @@
 // Fixed world coordinates keep flashes and shock fronts anchored during camera motion.
 export function ordnance(ctx,X,Y,glow,line,ring){
-  const events=[]
+  const events=[],stages=[]
+  function separate(b){
+    if(stages.length>=24)stages.shift()
+    stages.push({x:b.x-b.vx*.052,y:b.y-b.vy*.052,a:Math.atan2(b.vy,b.vx),
+      vx:b.vx*.36,vy:b.vy*.36,spin:Math.sign(b.lane||1)*5,age:0})
+  }
   function add(type,p,shot){
     const b=shot||p
     const a=Math.atan2(b.vy,b.vx)
@@ -14,10 +19,21 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     if(events.length>36)events.shift()
   }
   function tick(dt){
+    for(let i=stages.length-1;i>=0;i--){
+      const m=stages[i]
+      if((m.age+=dt)>.78){stages.splice(i,1);continue}
+      m.a+=dt*m.spin;m.x+=dt*m.vx;m.y+=dt*m.vy
+    }
     for(let i=events.length-1;i>=0;i--)if((events[i].age+=dt)>=events[i].life)events.splice(i,1)
   }
   function draw(scale,detail){
     ctx.save()
+    for(const m of stages){
+      const x=X(m.x),y=Y(m.y),u=Math.cos(m.a)*scale*.26,v=Math.sin(m.a)*scale*.22
+      ctx.globalAlpha=1-m.age/.78
+      line(x-u,y-v,x,y,'#8190a3',Math.max(2,scale*.14))
+      glow(x,y,scale*.32,'#ff7320')
+    }
     ctx.globalCompositeOperation='lighter'
     for(const e of events){
       const k=e.age/e.life,x=X(e.x),y=Y(e.y),r=scale*(e.light?.56:e.muzzle?1.5:2.2)
@@ -36,10 +52,22 @@ export function ordnance(ctx,X,Y,glow,line,ring){
         shell.addColorStop(.79,'#429bff52')
         shell.addColorStop(.98,'#78faffb8')
         shell.addColorStop(1,'#70ffff00')
-        ctx.fillStyle=shell;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill()
+        // A dent relaxes at the contact while a raised rim travels around both sides.
+        function envelope(sweep){
+          const n=detail?72:32
+          ctx.beginPath()
+          for(let j=0;j<=n;j++){
+            const t=(2*j/n-1)*sweep,d=Math.abs(t)
+            const ripple=.095*Math.exp(-32*(d-3.5*k)**2)
+            const dent=(e.light?.08:.27)*Math.exp(-8*d*d-5*k)
+            const r=radius*(1-dent+ripple*(1-k))
+            ctx.lineTo(r*Math.cos(phi+t),r*Math.sin(phi+t))
+          }
+        }
+        ctx.fillStyle=shell;envelope(Math.PI);ctx.fill()
         ctx.globalAlpha=1-k
         ctx.strokeStyle='#a1faff';ctx.lineWidth=2
-        ctx.beginPath();ctx.arc(0,0,radius,phi-arc,phi+arc);ctx.stroke()
+        envelope(arc);ctx.stroke()
         ctx.restore()
       }
       if(e.ion||e.shield){
@@ -110,10 +138,27 @@ export function ordnance(ctx,X,Y,glow,line,ring){
         const a=path[j-1],d=path[j],k=j/path.length
         line(X(a.x),Y(a.y),X(d.x),Y(d.y),k>.67?'#ffc989ab':'#bbc4cd68',.65+k)
       }
-      const x=X(b.x),y=Y(b.y),a=Math.atan2(b.vy,b.vx)
-      const dx=scale*.52*Math.cos(a),dy=scale*.44*Math.sin(a)
-      line(x,y,x-dx,y-dy,'#e1e4eb',Math.max(2,scale*.13))
-      glow(x-dx,y-dy,scale*.5,'#ff912e')
+      const x=X(b.x),y=Y(b.y)
+      const r=Math.max(11,scale),len=b.separated?.57:.83
+      const color=b.echo?'#ff3e99':b.noise>0?'#ab73ff':b.separated?'#54cbff':'#ff922d'
+      ctx.save()
+      ctx.translate(x,y);ctx.rotate(Math.atan2(.84*b.vy,b.vx));ctx.scale(r,r)
+      ctx.fillStyle='#74879d'
+      ctx.beginPath();ctx.moveTo(-.31,0);ctx.lineTo(-.56,-.17);ctx.lineTo(-.48,0);ctx.lineTo(-.56,.17);ctx.fill()
+      if(!b.separated){
+        ctx.fillStyle='#aa4c23';ctx.fillRect(-len,-.086,.32,.172)
+        ctx.fillStyle='#ffd071';ctx.fillRect(-.72,-.09,.043,.18)
+      }
+      ctx.fillStyle='#f6ffff'
+      ctx.beginPath();ctx.moveTo(.12,0);ctx.lineTo(-.09,-.067);ctx.lineTo(-.53,-.067)
+      ctx.lineTo(-.53,.067);ctx.lineTo(-.09,.067);ctx.fill()
+      ctx.fillStyle='#506078';ctx.fillRect(-.52,.012,.43,.055)
+      ctx.fillStyle=color;ctx.fillRect(-.19,-.069,.07,.138)
+      ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(-len,-.045)
+      ctx.lineTo(-len-(b.separated?.65:.32),0);ctx.lineTo(-len,.045);ctx.fill()
+      ctx.restore()
+      const heading=Math.atan2(.84*b.vy,b.vx)
+      glow(x-r*len*Math.cos(heading),y-r*len*Math.sin(heading),r*.49,color)
       return
     }
     const x=X(b.x),y=Y(b.y),rail=b.type==='rail',ion=b.type==='ion'
@@ -132,5 +177,5 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     glow(x,y,scale*(ion?1.15:rail?.72:.46),tint)
     if(ion)ring(x,y,scale*.46,0,Math.PI*2,'#96edff',1.5)
   }
-  return {add,tick,draw,beam,trace,clear:()=>{events.length=0}}
+  return {add,tick,draw,beam,trace,separate,clear:()=>{events.length=stages.length=0}}
 }

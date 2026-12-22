@@ -286,3 +286,6 @@ body:has(#lens[open]) #cameraMode{visibility:hidden}
 #slowRange,#forceField{width:24px;height:24px;accent-color:#79efff}
 body:has(#rangeBar:not([hidden])) #score{letter-spacing:.03em}
 @media(max-height:550px){#rangeBar{top:68px}#rangeBar>*{min-height:36px}}
+@media(max-width:680px){
+ body:has(#rangeBar:not([hidden])) #score{width:96vw;white-space:normal;text-align:center;line-height:1.16;font-size:clamp(10px,2.95vw,12px);text-wrap:balance}
+}

@@ -1,4 +1,16 @@
-# Sillage 21.2 · Sous pression
+# Sillage 21.3 · Échos
+
+Dans le [champ de tir](index.html#demo), pilote Mante face à Bastide avec **Nuée**. Ouvre **Cible ∞**, active le ralenti et le bouclier permanent. Compare une salve sans défense aux options **Leurres** puis **Brouillage**. Restaure la cible entre les essais pour effacer les projectiles, réinitialiser les défenses et comparer les compteurs.
+
+- Les propulseurs orange se détachent avant la convergence des six missiles. Le jet devient bleu. Les missiles attirés par les leurres passent au rose et ceux qui perdent le verrouillage au violet.
+- En duel, déclenche une esquive dès le lancement pour émettre deux leurres à portée des missiles. Le circuit **Bouclier** brouille les missiles entrants. Les tourelles anticipent le déplacement et leurs balles peuvent intercepter un autre missile sur leur trajet.
+- Les balles de mitrailleuse qui entament la coque peuvent la traverser avec une vitesse réduite. Le bouclier se creuse et ondule autour du point touché.
+
+[Leurres sur mobile](leurres-mobile.webp) · [Brouillage sur bureau](brouillage-bureau.webp)
+
+Le combat et le champ de tir restent sur un plan. La déformation du bouclier est un effet de surface et ne modifie pas la zone de collision. Les contremesures de la cible ne modifient pas les sauvegardes.
+
+## Sillage 21.2 · Sous pression
 
 Au [champ de tir](index.html#demo), choisis Bastide comme cible. Essaie le plasma de flanc, puis le rail après avoir restauré la cible. Dans **Cible ∞**, choisis **Moteurs** et vise deux fois le même moteur pour provoquer une rupture. La cible reste ancrée et récupère ses points de coque pour prolonger les essais.
 

@@ -1,3 +1,4 @@
+import {paintEchoes} from './echoes.js'
 import {fragmentMotion,report as pressureReport} from './pressure.js'
 import {nefs,vectorAngle} from './nefs.js'
 import {fracture as detachArmor} from './fracture.js'
@@ -359,6 +360,7 @@ function squadron(f){
 function effect(type,p,shot){
   if(type==='rattle'){tone(330,.07);return}
   if(type==='booster'){
+    shots.separate(p)
     for(const side of [-1,1])particles.push({x:p.x,y:p.y,vx:p.vx*.24-side*p.vy*.14,vy:p.vy*.24+side*p.vx*.14,life:.45,color:'#ffa751'})
     return
   }
@@ -676,7 +678,7 @@ $('power').onclick=()=>{
   $('power').setAttribute('aria-expanded',String(open))
   Array.from($('circuit').children).forEach((el,i)=>{
     el.setAttribute('aria-pressed',String(input.power===i))
-    if(i===2)el.textContent=world.player.fault||world.player.leak||world.player.cells?'3 · Réparer au repos (4 s)':'3 · Bouclier'
+    if(i===2)el.textContent=world.player.fault||world.player.leak||world.player.cells?'3 · Réparer au repos (4 s)':'3 · Bouclier et brouillage'
     if(i===3)el.textContent=trip?'4 · Capteurs':'4 · Impulsions'
     el.onclick=()=>allocate(i)
   })
@@ -712,7 +714,7 @@ const tactics={
   vector:'En vol, ouvre Cible ∞ pour choisir un arc et ajouter un astéroïde écran. En correction libre, vise à côté de la cible.',
   rail:'Perce une coque et peut atteindre une seconde cible. Le bouclier arrête le tir.',
   ion:'Brouille le tir ennemi dans un rayon de 4,5 unités autour de l’impact.',
-  swarm:'Six missiles à tête chercheuse. Garde de la place pour leur virage.',
+  swarm:'Six missiles à deux étages. Dans Cible ∞, teste les leurres ou le brouillage. En duel, esquive dès le lancement pour éjecter des leurres.',
   beam:'Après la charge, maintiens la cible dans l’axe. Les rochers coupent le faisceau.',
   plasma:'Brûle la coque après l’impact. Plusieurs brûlures peuvent se cumuler.'
 }
@@ -752,6 +754,7 @@ $('launchRange').onclick=()=>{
   const id=$('targetHull').value
   reset(false,id)
   const session=world.range
+  session.counter=$('counter').value
   session.curve=Number($('curve').value)
   session.cover($('screenRock').checked)
   session.part=Number($('aimPart').value)
@@ -770,6 +773,7 @@ $('liveWeapon').onchange=()=>{
   $('liveWeapon').blur()
 }
 $('targetOptions').onclick=()=>{clear();$('rangeOptions').showModal()}
+$('counter').onchange=()=>world.range.counter=$('counter').value
 $('curve').onchange=()=>world.range.curve=Number($('curve').value)
 $('screenRock').onchange=()=>world.range.cover($('screenRock').checked)
 $('aimPart').onchange=()=>world.range.part=Number($('aimPart').value)
@@ -1979,6 +1983,8 @@ function render(dt){
     }
     if(!a.inside)shots.trace(a,c,scale,quality>.75&&!reducedMotion.matches)
   }
+  paintEchoes(world.pdc,p,world.time,ctx,X,Y,scale,glow,line,ring)
+  if(world.range)paintEchoes(world.range.bank,b,world.time,ctx,X,Y,scale,glow,line,ring)
   shots.draw(scale,quality>.75&&!reducedMotion.matches)
   for(const a of particles){
     ctx.globalAlpha=Math.min(1,a.life*3)
@@ -2003,7 +2009,7 @@ function render(dt){
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
   if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const fleetHUD=world.front
-  const condition=world.range?(pressureReport(b)||world.range.last):''
+  const condition=world.range?(world.range.bank.fooled?world.range.bank.fooled+(world.range.bank.fooled===1?' dévié':' déviés'):world.range.bank.jamming?'Brouillage':pressureReport(b)||world.range.last):''
   const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(condition?' · '+condition:'')+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
