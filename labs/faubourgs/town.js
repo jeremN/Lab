@@ -12,9 +12,11 @@ const borough=(()=>{
   if(s&&['day','wood','food','coins','joy','heads'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0&&s[k]<1e8)){
    v.borough={day:s.day,wood:s.wood,food:s.food,coins:s.coins,joy:s.joy,heads:s.heads,news:String(s.news).slice(0,200)}
    v.borough.reserveDays=[1,2,4,7].includes(s.reserveDays)?s.reserveDays:2
+   v.borough.streets=s.streets===true
    v.borough.hazards=s.hazards===true
    realm.restore(v,data.village)
    v.items.forEach((o,i)=>{const job=data.village.items[i].trade;if(trades.includes(job))o.trade=job
+    if(['Maison','Habitat'].includes(o.kind)&&data.village.items[i].frontage===true)o.frontage=true
     const days=data.village.items[i].ill
     if(Number.isInteger(days)&&days>0&&days<=3)o.ill=days
     const n=data.village.items[i].stock
@@ -34,12 +36,27 @@ const borough=(()=>{
   const v=book(),list=houses()
   $('#ledger').textContent='Jour '+v.day+'  ·  '+min(v.heads,list.length)+' foyers  ·  '+v.food+' vivres  ·  '+v.coins+' écus'
   if(!$('#council').open)return
+  $('#streets').checked=!!v.streets
+  const site=state.items.find(o=>o.kind==='Habitat'&&o.stage)
+  const target=site||list.findLast(o=>o.frontage)
+  const streetView=$('#streetView')
+  streetView.hidden=!target
+  streetView.textContent=site?'Voir le chantier':'Voir la dernière maison de rue'
+  streetView.onclick=()=>{
+   if(!target)return
+   cx=target.x;cz=target.z;zoom=innerWidth<600?9:11;yaw=(target.a||0)-.36;pitch=.92
+   view();$('#council').close()
+  }
+  $('#streetReport').hidden=!v.streets&&!site?.frontage
+  $('#streetReport').textContent='Maisons de rue · '+list.filter(o=>o.frontage).length+' · '+(site?
+   (site.stage===1?'Fondations':'Charpente'):v.heads<list.length?'Logement disponible':v.joy<55?'Moral requis · 55 %':
+   v.wood<4?'Bois insuffisant':v.food<v.heads?'Vivres insuffisants':'Recherche au prochain jour')
   $('#haulDays').checked=!!v.haulDays
   $('#hazards').checked=!!v.hazards
   country.summary(v);realm.show(v)
   $('#supply').textContent=lands.summary()
   $('#today').textContent=v.wood+' bois · '+v.food+' vivres · '+v.coins+' écus · Moral '+v.joy+' %'
-  $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':v.heads>=list.length?'Ajoute une maison pour accueillir un foyer.':'Un foyer arrive si le moral dépasse 55 %.'
+  $('#needs').textContent=v.food<v.heads*2?'Les greniers se vident. Affecte des foyers à la pêche ou aux cultures.':!has('Halle')?'Construis une halle pour vendre les surplus aux caravanes.':site?'Les ouvriers construisent une maison.':v.heads>=list.length?(v.streets?'Trace un chemin près des habitations pour ouvrir des parcelles.':'Ajoute une maison pour accueillir un foyer.'):'Un foyer arrive si le moral dépasse 55 %.'
   const days=v.reserveDays||2
   $('#reserveControl').hidden=$('#fairNotice').hidden=!has('Halle')
   $('#reserveDays').value=days
@@ -64,6 +81,7 @@ const borough=(()=>{
   }
  }
  $('#reserveDays').onchange=e=>{book().reserveDays=Number(e.target.value);save();show()}
+ $('#streets').onchange=e=>{const before=copy();book().streets=e.target.checked;record(before);save();show()}
  $('#haulDays').onchange=e=>{book().haulDays=e.target.checked;save();show()}
  $('#hazards').onchange=e=>{book().hazards=e.target.checked;save();show()}
  function crisis(v,occupied){

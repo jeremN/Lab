@@ -1,3 +1,13 @@
+# Faubourgs 3.4 · Les rues habitées
+
+Ouvre le conseil en touchant les ressources, puis coche **Bâtir le long des rues**. Les chemins tracés à la main, les pavés et les sentiers créés par les trajets répétés peuvent accueillir de nouvelles maisons. Les parcelles **Habitat** accessibles gardent la priorité. L’option est désactivée par défaut, y compris dans les anciennes parties.
+
+Quand les maisons sont pleines, il faut au moins 55 % de moral, un vivre par foyer et 4 bois. Les ouvriers recherchent un terrain sec et peu pentu à proximité d’un foyer. À distance comparable, ils privilégient la rue la plus empruntée. Ils orientent la façade vers la rue et aménagent un accès au seuil.
+
+**Voir le chantier** cadre les fondations puis la charpente. Avec des ouvriers disponibles et un accès maintenu, la maison est prête le troisième jour. Décoche l’option pour empêcher de nouveaux départs de chantier. Les travaux commencés se poursuivent.
+
+[Charpente sur ordinateur](rues34.webp) · [Maison sur mobile](bourg34.webp)
+
 # Faubourgs 3.3 · Les routes du marché
 
 Dans le conseil, active **Transport en plusieurs jours**. Le transporteur charge jusqu’à trois vivres entre une halle et un entrepôt. Un chariot couvre huit unités par jour. La cargaison est déduite du stock de départ et entre dans les réserves à l’arrivée. Si un pont ferme, le convoi attend une liaison praticable. Consulte les chantiers pour connaître la durée restante.

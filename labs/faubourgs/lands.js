@@ -44,7 +44,7 @@ const lands=(()=>{
     for(let i=0;i<3;i++)part('pine',[0x295a46,0x35815a,0x79a64e][i],0,(.98+i*.44)*w,0,w*(.69-i*.14),w*1.37,w*(.69-i*.14))
    }
   }else{
-   origin(x,height(x,z),z);owner=id
+   origin(x,height(x,z),z,o.a||0);owner=id
    if(o.stage)return realm.scaffold(o.stage,box)
    box(0x654730,0,.6,0,.09,1.3,.09)
    box(tint[0],.28,1,0,.59,.36,.065)
@@ -148,10 +148,17 @@ const lands=(()=>{
    const candidates=sites.filter(o=>o.kind==='Habitat'&&abs(o.x)<16&&abs(o.z)<16&&
     !sites.some(q=>['Maison','Tour','Fournil','Halle','Entrepôt','Monastère','Château','Hôtel de ville','Moulin à vent'].includes(q.kind)&&hypot(o.x-q.x,o.z-q.z)<1.65+max(q.w,q.d||0)*.5)&&
     [-1,1].every(s=>[-1,1].every(t=>height(o.x+s*1.32,o.z+t*1.1)>.05)))
-   const plot=candidates.map(o=>({o,cost:score(o)})).sort((a,b)=>a.cost-b.cost)
+   let plot=candidates.map(o=>({o,cost:score(o)})).sort((a,b)=>a.cost-b.cost)
     .find(({o})=>country.crew(o,homes,v))?.o
+   if(!plot&&v.streets){
+    const row=roadside(sites,occupied,v.tracks,height,route)
+    if(row&&country.crew(row[0],homes,v)){
+     sites.push(...row)
+     plot=row[0]
+    }
+   }
    if(plot){
-    const market=nearestMarket(plot,markets)
+    const market=!plot.frontage&&nearestMarket(plot,markets)
     if(market){
      plot.a=Math.atan2(market.x-plot.x,market.z-plot.z)
      plot.masonry=true
