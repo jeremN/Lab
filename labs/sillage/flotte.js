@@ -1,3 +1,4 @@
+import {retro} from './retro.js'
 import {buildHull} from './dockyard.js'
 const ships=[
  ['isthme','Isthme','Porte-escadre','Union',624,18,'8 canons doubles','Deux hangars latéraux'],
@@ -5,6 +6,10 @@ const ships=[
  ['ecarlate','Écarlate','Croiseur','Dominion',448,10,'Canon axial et 4 tourelles doubles','Batteries de flanc'],
  ['salve','Salve','Corvette','Dominion',216,5,'16 silos et 2 canons','Magasins blindés']
 ]
+for(const variant of ['B','C']){
+ for(const [id,title,...spec] of ships.slice(2,4))ships.push([id+'-'+variant.toLowerCase(),title+' '+variant,...spec])
+}
+const family=i=>i<2?i:2+i%2
 const $=s=>document.querySelector(s), canvas=$('canvas'),T=THREE
 let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer
@@ -30,9 +35,23 @@ stars.setAttribute('position',new T.Float32BufferAttribute(dots,3))
 const starField=new T.Points(stars,new T.PointsMaterial({color:0xbacdee,size:.18}))
 scene.add(starField)
 const cache=new Map()
-let roots=[]
+let roots=[],burn=false,animation=0
+function animate(){
+ animation=0
+ draw()
+}
+$('#retro').onclick=()=>{
+ if(!burn&&scene.overrideMaterial)$('#clay').click()
+ burn=!burn
+ $('#retro').setAttribute('aria-pressed',burn)
+
+ draw()
+}
+
 function draw(){
  if(!renderer)return
+ const firing=burn&&selected>=2&&!scene.overrideMaterial
+ if(firing&&!animation&&roots.length)animation=requestAnimationFrame(animate)
  const w=canvas.clientWidth,h=canvas.clientHeight
  const size=renderer.getSize(new T.Vector2())
  if(size.x!==w||size.y!==h)renderer.setSize(w,h,false)
@@ -53,6 +72,7 @@ function draw(){
   const distance=fit*root.userData.length/length*(dual?1.26:1.16)/Math.sin(fov)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   camera.lookAt(0,0,0)
+  root.userData.retro(performance.now()/1000,firing?1:0)
   scene.add(root);renderer.render(scene,camera);scene.remove(root)
  })
  $('#labels').classList.toggle('stack',vertical)
@@ -68,7 +88,14 @@ async function show(){
  document.body.classList.toggle('dual',dual)
  $('#compare').setAttribute('aria-pressed',dual)
  $('#compare').textContent=dual?'Vue solo':'Comparer'
- document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',selected===k))
+ document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',family(selected)===k))
+ $('#variants').hidden=selected<2
+ $('#dominion').href='dominion.html'+(selected>=2?'#'+ships[selected][0]:'')
+ document.querySelectorAll('#variants button:not(#retro)').forEach((b,k)=>{
+  const index=family(selected)+2*k
+  b.setAttribute('aria-pressed',selected===index)
+  b.onclick=()=>choose(index)
+ })
  $('#sheets').innerHTML=sheet(selected,false)+(dual?sheet(other,true):'')
  if(dual)$('select').onchange=e=>{other=Number(e.target.value);show()}
  const ids=dual?[selected,other]:[selected]
@@ -78,7 +105,7 @@ async function show(){
  try{
   if(!renderer)throw Error('WebGL')
   const result=await Promise.all(ids.map(i=>{
-   if(!cache.has(i))cache.set(i,buildHull(ships[i][0]).catch(e=>{cache.delete(i);throw e}))
+   if(!cache.has(i))cache.set(i,buildHull(ships[i][0]).then(root=>{root.userData.retro=retro(root,ships[i][0]);return root}).catch(e=>{cache.delete(i);throw e}))
    return cache.get(i)
   }))
   if(ticket!==revision)return
@@ -87,22 +114,29 @@ async function show(){
   if(ticket===revision)$('output').textContent=renderer?'Modèle indisponible · réessaie':'Vue 3D indisponible · WebGL requis'
  }
 }
-ships.forEach((s,i)=>{
+function choose(i){
+ if(other===i)other=selected
+ selected=i
+ history.replaceState(null,'','#'+ships[i][0])
+ show()
+}
+ships.slice(0,4).forEach((s,i)=>{
  const b=document.createElement('button')
  b.innerHTML=s[1]+'<small>'+s[2]+'</small>'
- b.onclick=()=>{if(other===i)other=selected;selected=i;show()}
+ b.onclick=()=>choose(i)
  $('#list').append(b)
 })
 $('#compare').onclick=()=>{dual=!dual;show()}
 const neutral=new T.MeshStandardMaterial({color:0xb6b9bf,roughness:.72,flatShading:true,side:T.DoubleSide})
 $('#clay').onclick=()=>{
+ if(burn)$('#retro').click()
  scene.overrideMaterial=scene.overrideMaterial?null:neutral
  $('#clay').setAttribute('aria-pressed',!!scene.overrideMaterial)
  starField.visible=!scene.overrideMaterial
  scene.background=scene.overrideMaterial?new T.Color(0x263344):null
  draw()
 }
-function reset(){yaw=.63;pitch=.46;zoom=1;draw()}
+function reset(){yaw=.59;pitch=.31;zoom=1;draw()}
 function scale(f){zoom=Math.max(.56,Math.min(3.2,zoom*f));draw()}
 function rotate(x,y){yaw-=x*.01;pitch=Math.max(-1.54,Math.min(1.54,pitch+y*.01));draw()}
 $('#reset').onclick=reset

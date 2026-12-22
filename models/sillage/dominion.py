@@ -3,7 +3,7 @@ import bpy, json, math
 from mathutils import Vector
 from pathlib import Path
 out=Path('labs/sillage')
-for name in ['isthme','vesper','ecarlate','salve','titan']:
+for name in ['isthme','vesper','titan']:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  groups={}
  def plate(tag,mat,xy,z,h,b=.032):
@@ -316,89 +316,6 @@ for name in ['isthme','vesper','ecarlate','salve','titan']:
    drive(side*3.48,-3.04,.21,.38)
   shell('stern',1,[(-2.91,0,-.17,.25,.19),(-1.87,0,-.05,1.22,.54),(-1.17,0,0,.82,.39)])
   drive(0,-2.36,-.11,.48)
- elif name=='ecarlate':
-  # A vertical reactor stack and a long open mass driver, with no flight deck.
-  shell('core',0,[(-3.81,0,0,.83,1.33),(-3.15,0,0,1.06,1.86),(-1.77,0,0,.97,1.65),(-.28,0,0,.67,.91),(1.74,0,0,.45,.54)])
-  for i in (-1,0,1):
-   drive(0,-3.57,i*.99,.54 if i else .62)
-  for s in (-1,1):
-   tag='port' if s<0 else 'starboard'
-   for i,(y,w,h) in enumerate([(-3.46,.92,1.48),(-2.82,1,1.74),(-2.18,.91,1.62),(-1.54,.82,1.35),(-.9,.74,1.14)]):
-    def shield(t):
-     return [(s*(w*x-.085*t),y+t*.59,z*h) for x,z in [(.5,.91),(.87,1.08),(1.36,.76),(1.41,.4),(1.27,.33),(1.27,-.23),(1.44,-.31),(1.36,-.71),(.77,-1.03),(.4,-.9)]]
-    skin(tag,[shield(0),shield(.94)],lambda j,k:[5,1 if i in (0,1,4) else 5,1,2,0,5,1,5,5,0][k],.018)
-    # Sacrificial cheek inserts and the exposed fasteners below the waterline.
-    for sign in (-1,1):
-     def pad(t,offset):
-      return [(s*(w*(1.36+v)-.085*t),y+t*.59,sign*h*(u+offset)) for u,v in [(.48,.04),(.68,.012),(.7,.058),(.52,.087)]]
-     skin(tag,[pad(.08,0),pad(.76,.015),pad(.85,-.03)],lambda j,k:5 if k!=2 else 4,.006)
-     for b in (.17,.61):
-      bar(tag,2,s*(1.421*w-.085*b),y+b*.59,sign*h*.54,.044,.052,.082)
-    if i%2==0:
-     bar(tag,0,s*.784*w,y+.23,1.053*h,.282,.28,.044)
-     for j in range(4):bar(tag,5,s*.784*w,y+.12+j*.065,1.07*h,.212,.026,.032)
-    for k in range(4):bar(tag,5,s*(w*1.29-.04),y+.08+k*.126,.07,.07,.06,.42*h)
-   for z in (-.35,.35):
-    shell(tag,2,[(-3.59,s*1.48,z,.04,.05),(-2.35,s*1.46,z,.04,.05),(-.38,s*.91,z,.04,.05)])
-   for y,x,z in [(-2.49,1.48,.61),(-.94,1.15,.32)]:
-    shell(tag,0,[(y-.45,s*x,z,.16,.24),(y-.19,s*x,z,.33,.32),(y+.25,s*x,z,.27,.25)])
-    for d in (-.1,.1):bar(tag,5,s*x+d,y+.51,z,.096,.93,.1)
-   # Separate barrel rails with an exposed induction gap and tapered heat shields.
-   shell('gun',0,[(-.44,s*.43,0,.34,.69),(1.79,s*.44,0,.29,.55),(4.78,s*.31,0,.21,.31),(5.38,s*.31,0,.22,.33)])
-   bar('gun',3,s*.119,3.31,.18,.039,4.14,.043)
-   for i in range(12):
-    t=i/12;y=-.13+i*.42
-    x=s*(.466-.151*t)
-    w=.35-.12*t;h=.715-.39*t
-    shell('gun',2 if i==10 else 1 if i in (1,2,7) else 5,[(y,x,0,w,h),(y+.32,x,0,w,h)],.014)
-    if i<10:
-     shell('gun',0,[(y,x+s*w,0,.056,h*.42),(y+.4,x+s*w,0,.056,h*.46)],.007)
-     for z in [-.097,.097]:
-      bar('gun',2 if z>0 else 5,x+s*(w+.068),y+.19,z,.045,.432,.048)
-     bar('gun',0,x,y+.17,h+.006,w*.98,.22,.022)
-     for j in range(3):bar('gun',5,x,y+.09+j*.072,h+.022,w*.77,.028,.021)
-   for i in range(6):
-    y=-1.52+i*.4
-    shell(tag,5,[(y,s*.72,-.27,.25,.48),(y+.18,s*.74,-.24,.23,.46)])
-  for i in range(3):
-   shell('bridge',[5,3,1][i],[(-2.02,0,1.49+i*.13,.26,.08),(-1.36,0,1.53+i*.13,.39,.09),(-.99,0,1.43+i*.13,.24,.065)])
-  for i in range(4):column('bridge',5,-.15+.1*i,-1.73,1.88,.026,.55+i*.16)
- else:
-  # Salve carries removable missile cassettes on a compact transverse spar.
-  shell('core',0,[(-3.39,0,0,.84,.68),(-2.8,0,0,1.28,.9),(.92,0,0,1.16,.83),(2.27,0,0,.84,.66)])
-  for s in (-1,1):
-   tag='port' if s<0 else 'starboard'
-   drive(s*.62,-3.19,0,.57)
-   shell(tag,5,[(-2.14,s*1.8,0,1.36,.43),(.91,s*1.89,0,1.44,.52)])
-   for k in range(4):
-    x=s*(2.06+.29*min(k,3-k));y=-2.12+k*1.08
-    shell(tag,1 if k==0 else 4,[(y-.49,x,0,.99,.67),(y-.36,x,0,1.04,.84),(y+.42,x,0,1.04,.84)])
-    for d in [-.39,.39]:
-     for m,r,z in [(0,.366,.846),(2,.305,.88),(0,.262,.909),(5,.21,.933)]:
-      column(tag,m,x+d,y,z,r,.039)
-     bar(tag,0,x+d,y,.955,.38,.04,.02)
-     for j in (-1,1):
-      bar(tag,2,x+d,y+j*.122,.962,.17,.027,.02)
-      bar(tag,5,x+d+j*.246,y,.93,.046,.16,.044)
-    for j in range(5):bar(tag,0,x+s*1.043,y-.34+j*.15,0,.06,.086,.51)
-    bar(tag,2,x+s*.98,y-.44,0,.11,.08,1.04)
-   shell(tag,1,[(1.56,s*2.03,0,1.04,.83),(2.01,s*1.99,0,.87,.61),(2.42,s*1.89,0,.58,.52)])
-   shell('gun',5,[(1.34,s*.91,-.12,.34,.33),(2.6,s*.91,-.12,.21,.26)])
-   bar('gun',0,s*.91,2.96,-.12,.21,1.1,.2)
-   for i in range(9):bar('engine',5,s*.51,-2.93+i*.174,.87,.74,.087,.104)
-   for j in range(3):
-    shell(tag,0,[(1.74,s*(1.62+j*.33),.65,.095,.086),(2.34,s*(1.56+j*.33),.54,.095,.066)])
-    bar(tag,3,s*(1.56+j*.33),2.34,.54,.116,.045,.052)
-   for j in range(4):
-    x=s*(.11+j*.108)
-    bar('bridge',0,x,-.18,1.392,.083,.92,.07)
-    bar('bridge',5,x,-.23,1.437,.055,.72,.041)
-   for j in range(3):
-    bar('bridge',5,s*.382,.61+j*.14,1.34,.46,.085,.064)
-   column('bridge',5,s*.43,-.81,1.37,.055,.27)
-   column('bridge',0,s*.43,-.81,1.56,.022,.32)
-  for i in range(3):
-   shell('bridge',[4,3,1][i],[(-1.53+i*.23,0,.81+i*.17,.49,.1),(.43,0,.93+i*.17,.88,.12),(1.86-i*.13,0,.79+i*.17,.64,.087)])
  graph=bpy.context.evaluated_depsgraph_get()
  data=[]
  for (tag,mat),objs in groups.items():
@@ -425,3 +342,6 @@ for name in ['isthme','vesper','ecarlate','salve','titan']:
   verts.extend(vertices);ids.extend(i+offset for i in indices)
  data=list(batches.values())
  (out/(name+'.json')).write_text(json.dumps(data,separators=(',',':')))
+
+# The combat series has its own modular shipyard.
+exec(Path('models/sillage/series.py').read_text())

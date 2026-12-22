@@ -1,4 +1,20 @@
-# Sillage 23.0 · Titan
+# Sillage 24.0 · Six coques du Dominion
+
+[Salve](flotte.html#salve) et [Écarlate](flotte.html#ecarlate) disposent chacune de trois architectures. Dans **Flotte 3D**, choisis A, B ou C, puis **Rétros** pour examiner les jets en rotation. **Comparer** permet de choisir une autre variante dans la seconde fiche. Les deux vues partagent la même échelle.
+
+| Version | Salve · 216 m | Écarlate · 448 m |
+| --- | --- | --- |
+| A | Nacelles indépendantes, magasins de flanc | Proue fendue, quatre moteurs superposés |
+| B | [Aile delta, quatre moteurs intégrés](flotte.html#salve-b) | [Cale à tribord, portiques et passerelle à bâbord](flotte.html#ecarlate-b) |
+| C | [Deux étraves reliées par une selle arrière](flotte.html#salve-c) | [Étrave verticale et poupe bifide](flotte.html#ecarlate-c) |
+
+**Ouvrir Dominion** embarque la variante principale. En inspection, **Rétros** déclenche une impulsion et **Coupe** sépare les modules. En vol, **Freiner** dissipe 85 % de la vitesse en 0,8 seconde sans poussée. La perte d’un flanc éteint ses jets. Les performances restent communes aux trois variantes de chaque classe. Le choix de coque voyage dans le lien, sans modifier la sauvegarde.
+
+![Les six variantes dans le comparateur, Salve à gauche et Écarlate à droite](series24.webp)
+
+Depuis la racine, `blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py` reconstruit les six maillages et les points de sortie de chaque tuyère dans `nozzles.js`. Les panaches sont intégrés dans le shader sur le volume local de chaque jet.
+
+## Sillage 23.0 · Titan
 
 [Survoler Titan](index.html#titan) ouvre le plan de vol du chantier. Choisis **Décoller** pour suivre Isthme. Les balises s’allument le long de la cale, les bras pivotent, les remorqueurs s’écartent et le porte-escadre allume ses moteurs. **Retour au vol** ou une poussée redonne la caméra au pilote. La démo ne remplace pas la sauvegarde de vol libre.
 
@@ -8,8 +24,8 @@ Dans une partie normale, rejoins le secteur du chantier Atlas, sélectionne **Vu
 
 - [Isthme](flotte.html#isthme) porte un pont de lancement longitudinal entre deux hangars de longueurs différentes, avec un îlot de commandement décalé à bâbord.
 - [Vesper](flotte.html#vesper) présente un anneau ouvert, des bobines segmentées et deux épaules qui se prolongent jusqu’aux moteurs.
-- [Écarlate](flotte.html#ecarlate) aligne deux rails autour du canon axial et superpose trois moteurs à la poupe.
-- [Salve](flotte.html#salve) porte seize silos répartis sur deux magasins latéraux courts et deux canons en avant de la passerelle.
+- [Écarlate](flotte.html#ecarlate) aligne deux rails autour du canon axial et superpose quatre moteurs à la poupe.
+- [Salve](flotte.html#salve) porte seize silos répartis sur deux magasins latéraux courts et deux tourelles derrière la passerelle.
 
 Le bouton **Volume** du comparateur neutralise les matériaux. Les deux dernières coques se pilotent aussi dans [Dominion](dominion.html). Les longueurs et les équipements sont fictifs.
 

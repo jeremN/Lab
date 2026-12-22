@@ -1,8 +1,9 @@
 import {alloy} from './alloy.js'
 export function finishes(id){
+ id=id.split('-')[0]
  const colors=id==='vesper'?[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74]:
- [0x121921,({isthme:0x17606b,salve:0xa94716,ecarlate:0x871d21,titan:0x924022})[id],
-  0xb78653,0xabedff,id==='ecarlate'?0x776a64:id==='titan'?0x687586:0xbdb9ad,0x576379,0xff621a]
+ [0x121921,({isthme:0x17606b,salve:0x9b3226,ecarlate:0x8f2d26,titan:0x924022})[id],
+  0xb78653,0xffdc9f,id==='ecarlate'?0xc3b9ab:id==='titan'?0x687586:0xbab4a8,id==='ecarlate'?0x39404a:0x576379,0xff621a]
  return colors.map((c,i)=>i===6?new THREE.MeshBasicMaterial({color:c}):alloy(c,i))
 }
 export async function sections(id){

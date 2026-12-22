@@ -44,3 +44,6 @@ dd{margin:0;padding-bottom:10px;border-bottom:1px solid #243450;overflow-wrap:an
 .dual dd{border:0;padding:2px 0}
 .dual dt{margin:0}
 body:not(.dual) dl div{display:contents}
+#variants:not([hidden]){display:flex;gap:4px;margin:0 0 12px}
+#variants button{padding:10px 4px;flex:1}
+#variants #retro{flex:2}

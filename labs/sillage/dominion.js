@@ -1,4 +1,5 @@
-import {sections} from './dockyard.js'
+import {retro} from './retro.js'
+import {sections,finishes} from './dockyard.js'
 import {alloy} from "./alloy.js"
 import {dryDock} from './cale.js'
 const T=THREE,V=T.Vector3,$=id=>document.getElementById(id)
@@ -48,18 +49,21 @@ const fragments=fragmentPool(96)
 const metal=new T.InstancedMesh(new T.BoxGeometry(.14,.46,.25),new T.MeshStandardMaterial({color:0xb8a095}),96)
 metal.frustumCulled=false;metal.count=0;scene.add(metal)
 const tumble=new T.Object3D()
-const templates=await Promise.all(['ecarlate','salve'].map(sections))
+const modelIds=['ecarlate','salve'].map(id=>['-b','-c'].map(s=>id+s).find(v=>location.hash==='#'+v)||id)
+const templates=await Promise.all(modelIds.map(sections))
+const finishesByType=modelIds.map(finishes)
+let exhaust
 const mats=paint.map(color=>[0x273342,color,0xc3894c,0x93edff,0xd1cdc0,0x8293a4].map(alloy))
 const spar=new T.BoxGeometry(),pod=new T.IcosahedronGeometry(1,1)
 function vessel(type,faction){
  const root=new T.Group()
  for(const {tag,m,geo} of templates[type]){
-  const mesh=new T.Mesh(geo,mats[faction][m]);mesh.name=tag;root.add(mesh)
+  const mesh=new T.Mesh(geo,(faction?mats[faction]:finishesByType[type])[m]);mesh.name=tag;root.add(mesh)
  }
  // Distinct silhouettes on common structural frames.
  for(const side of [-1,1]){
   const add=(geo,m,x,y,z,w,l,h)=>{
-   const part=new T.Mesh(geo,mats[faction][m])
+   const part=new T.Mesh(geo,(faction?mats[faction]:finishesByType[type])[m])
    part.position.set(x*side,y,z);part.scale.set(w,l,h)
    part.name=side<0?'port':'starboard';part.userData.mount=x*side
    root.add(part);return part
@@ -93,7 +97,7 @@ for(let i=0;i<32;i++){
  m.position.set(Math.sin(a)*32,Math.cos(a)*32,0);m.rotation.z=-a;ring.add(m)
 }
 const ray=new T.Raycaster(),ball=new T.SphereGeometry(.24,6,5)
-let lock=false,player,ships=[],shots=[],sector=-1,type=0,cut=false,slow=false,thrust=false,holding=false,yaw=.46,pitch=.65,pointer,msg='',timer=0
+let lock=false,player,ships=[],shots=[],sector=-1,type=Number(location.hash==="#"+modelIds[1]),cut=false,slow=false,thrust=false,holding=false,yaw=.46,pitch=.65,pointer,msg='',timer=0
 const labels={port:'Bâbord',starboard:'Tribord',gun:'Canon',bridge:'Passerelle',engine:'Propulsion',core:'Cœur'}
 function button(id,title,click){
  const b=document.createElement('button');b.textContent=title;b.onclick=click;$(id).append(b);return b
@@ -117,6 +121,8 @@ function reset(i=-1){
  lock=cut=slow=holding=thrust=false;msg='';yaw=.83;pitch=.53
  inspection()
  player=vessel(type,0);ships.push(player)
+ exhaust?.dispose()
+ exhaust=retro(player,modelIds[type])
  player.userData.hp+=2*ledger.armor
  for(const side of [-1,1])for(const key of ['armor','cooling']){
   for(let n=0;n<ledger[key];n++){
@@ -133,6 +139,7 @@ function reset(i=-1){
  if(i<0){
   sectors.forEach((s,j)=>button('sectors',s+' · '+factions[owners[j]],()=>reset(j)))
   button('actions',type?'Écarlate':'Salve',()=>{type=1-type;reset()})
+  button('actions','Rétros',()=>player.userData.brake=1.6)
   button('actions','Coupe',()=>{cut=!cut})
   button('actions','×0,25',e=>{slow=!slow;e.target.classList.toggle('hot',slow)})
   button('actions',inside?'Espace':'Cale',e=>{
@@ -154,7 +161,7 @@ function reset(i=-1){
   button('actions','Cibler',e=>{lock=!lock;e.target.classList.toggle('hot',lock)})
   hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
   hold('Prise',v=>boarding=v);take=$('actions').lastElementChild
-  button('actions','Freiner',()=>player.userData.velocity.multiplyScalar(.15))
+  button('actions','Freiner',()=>player.userData.brake=.8)
   button('actions','Hangar',()=>reset())
   $('hint').textContent='Glisse pour viser en 3D · maintiens Tirer'
  }
@@ -183,7 +190,7 @@ function impact(hit,s){
   else if(name==='port'||name==='starboard')u.fire=6
  }
  for(const m of s.children)if(m.name===name&&name!=='core'&&m.visible){
-  const fragment=m.clone()
+  const fragment=m.clone(false)
   scene.add(fragment);fragment.applyMatrix4(s.matrixWorld)
   fragment.userData={v:hit.point.clone().sub(s.position).normalize().multiplyScalar(3).add(u.velocity),life:2.5,spin:true}
   shots.push(fragment);m.visible=false
@@ -311,6 +318,12 @@ reset()
 let then=performance.now()
 function frame(now){
  const dt=Math.min(.05,(now-then)/1000)*(slow?.25:1);then=now
+ const u=player.userData,remaining=u.brake||0
+ if(remaining>0){
+  if(sector>=0)u.velocity.multiplyScalar(Math.pow(.15,Math.min(dt,remaining)/.8))
+  u.brake=Math.max(0,remaining-dt)
+ }
+ exhaust(now/1000,Math.min(1,remaining*7),u.broken)
  if(sector>=0)flight(dt)
  else{
   const shift=1-Math.exp(-dt*7)
@@ -319,13 +332,13 @@ function frame(now){
    m.position.x+=((m.userData.mount||0)+side*(cut?2:0)-m.position.x)*shift
    m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
   }
-  const dist=Math.max(type?11.8:13.9,(type?7.9:9.1)/camera.aspect)*(cut?1.18:1)
+  const dist=Math.max(type?11.8:13.9,(type?9.8:11.2)/camera.aspect)*(cut?1.39:1)
   if(inside){pitch=Math.max(-1.5/dist,Math.min(pitch,10/dist));dock.reflect(player)}
   camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
  }
  advance(dt);timer-=dt
  const fault=player.userData.blackout>0?'Panne '+Math.ceil(player.userData.blackout)+' s':player.userData.fire>0?'Feu · cesse tir et poussée':''
- $('status').textContent=(type?'Salve':'Écarlate')+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
+ $('status').textContent=(type?'Salve':'Écarlate')+(modelIds[type].includes('-')?' '+modelIds[type].slice(-1).toUpperCase():'')+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
  r.render(scene,camera);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

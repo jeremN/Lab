@@ -1,0 +1,63 @@
+import {nozzles} from './nozzles.js'
+
+// Integrate the exhaust density through a small local volume at each exit.
+export function retro(root,id){
+ const T=THREE, sockets=nozzles[id]
+ if(!sockets)return ()=>{}
+ const box=new T.BoxGeometry(2,2,1).translate(0,0,.5)
+ const banks=['port','starboard'].map(tag=>{
+  const mount=root.children.find(m=>m.name===tag)
+  const uniforms={time:{value:0},gain:{value:0}}
+  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:T.CustomBlending,
+   blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,
+   vertexShader:`
+    varying vec3 pos,eye;
+    void main(){
+     pos=position;
+     eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
+    }`,
+   fragmentShader:`
+    varying vec3 pos,eye;
+    uniform float time,gain;
+    void main(){
+     vec3 stepRay=normalize(pos-eye)*.085;
+     vec3 p=pos+.5*stepRay;
+     vec3 light=vec3(0.);
+     for(int i=0;i<16;i++){
+      if(p.z<0.||p.z>1.||max(abs(p.x),abs(p.y))>1.)break;
+      float w=.168+.49*p.z;
+      float pulse=sin(p.z*32.-time*39.+p.y*9.);
+      vec2 q=p.xy+vec2(pulse,cos(time*26.-p.z*17.))*p.z*.074;
+      float r=dot(q,q)/(w*w);
+      float gas=exp(-r-3.8*p.z)*(1.+pulse*.12)*(1.-smoothstep(.68,1.,p.z));
+      light+=gas*(vec3(.18,.19,.53)+vec3(.79,.92,.72)*exp(-r-8.*p.z));
+      p+=stepRay;
+     }
+     gl_FragColor=vec4(light*gain,clamp(light.b*gain*.6,0.,1.));
+    }`
+  })
+  const bank=new T.Group()
+  mount.add(bank)
+  for(const [side,x,y,z,a,b,c,r] of sockets){
+   if(side!==tag)continue
+   const plume=new T.Mesh(box,material)
+   plume.position.set(x,y,z)
+   plume.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(a,b,c).normalize())
+   plume.scale.set(4*r,4*r,11*r)
+   plume.raycast=()=>{}
+   bank.add(plume)
+  }
+  bank.visible=false
+  return {mount,bank,uniforms,material}
+ })
+ const update=(time,gain,broken={})=>{
+  for(const {mount,bank,uniforms} of banks){
+   bank.visible=gain>0&&!broken[mount.name]
+   uniforms.time.value=time
+   uniforms.gain.value=gain*(.94+.06*Math.sin(time*71))
+  }
+ }
+ update.dispose=()=>{box.dispose();for(const b of banks)b.material.dispose()}
+ return update
+}
