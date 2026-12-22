@@ -30,7 +30,7 @@ import {saveStore} from '../shared/storage.js'
 import {taskWorker} from '../shared/task.js'
 import {forecast} from './outlook.js'
 import {tow} from './secours.js'
-import {create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js'
+import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js'
 import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js'
 import {city,paints} from './city.js'
 const $=q=>document.querySelector(q),dialog=$('dialog'),body=$('#body'),canvas=$('canvas')
@@ -59,7 +59,7 @@ function lens(mode,id=0,night=false){
  document.body.classList.toggle('diving',mode==='dive')
  if(mode==='city')save()
  document.body.classList.toggle('cinema',mode!=='city')
- $('#caption').textContent=mode==='gallery'?'Coursives':mode==='quai'?'Promenade':mode==='tempest'?'Impact · '+g.storm.wave.height+' m':mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
+ $('#caption').textContent=mode==='market'?(landing(g)?.protest?'Manifestation':g.meal===g.turn?'Repas partagé':'Marché du quai'):mode==='gallery'?'Coursives':mode==='quai'?'Promenade':mode==='tempest'?'Impact · '+g.storm.wave.height+' m':mode==='section'?'Coupe · '+name(pier(g,selected)):mode==='dive'?coord(g.sea.id)+' · '+g.ocean.ports[g.sea.id].wreck+' gisement(s)':mode==='walk'?'Quart de bord · nº '+id:'Diorama'
  render()
 }
 async function archiveAction(restore){
@@ -317,6 +317,13 @@ function open(tab,vessel){
   html+='<p>Le sauvetage exige des places libres. Explorer rapporte du savoir. À quai libère une équipe.</p>'+act('Gérer les métiers',()=>open('people'))
  }else if(tab==='people'){
   html=head('Conseil de bord')+'<p>'+g.people+' habitants · '+g.sick+' malades · '+homes(g)+' places · Moral '+g.morale+' %</p>'
+  const site=landing(g)
+  if(site){
+   html+=card(site.protest?'Manifestation':site.meal?'Repas partagé':'Marché du quai','Quai nº '+site.p.id+' · '+(site.sailing?'Navette en service':'Treuil au repos')+' · Voir de près',()=>lens('market'),fallback)
+   if(!fallback)html+=act('Marché de nuit',()=>lens('market',0,true))
+   html+=act('Partager 2 vivres · moral +6',()=>{if(distribute(g))finish('people')},!!g.end||site.meal||g.morale>=100||total(g,2)<2)
+   html+='<p>Un repas par relève. Sous 40 % de moral, les équipes manifestent sur le quai.</p>'
+  }else html+='<p>Pour ouvrir le marché, relie un quai en bon état avec un accès libre à la mer.</p>'
   html+=act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Santé',()=>open('climate'))+act('Habitants',()=>open('crew'))+act('Réseaux',()=>open('utilities'))
   html+='<h3>Équipes disponibles · '+(sailors(g)-slots())+'</h3>'
   const roles=['Une par navette','Réparent les coques','Avec dispensaire','Avec laboratoire']

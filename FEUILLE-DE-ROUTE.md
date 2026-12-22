@@ -31,7 +31,7 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 
 - [x] 11.1 · Îlots Blender modulaires, coursives, escaliers, ascenseurs, habitations suspendues et réseaux visibles.
 - [x] 11.2 · Houle directionnelle, embruns, submersion, forces sur les amarres, collisions des débris et ruptures en cascade.
-- [ ] 11.3 · Postes de travail, navettes, marchés, manifestations, éclairage et grues.
+- [x] 11.3 · Postes de travail, navettes, marchés, manifestations, éclairage et grues.
 - [ ] 11.4 · Sous-marins, ruines et épaves, ressources profondes et faune bioluminescente.
 - [ ] 12.0 · Migration climatique entre régions, rencontres, commerce, fusions et sauvetages.
 

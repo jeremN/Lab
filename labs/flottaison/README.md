@@ -1,4 +1,12 @@
-# Flottaison 11.2 · Ruptures en chaîne
+# Flottaison 11.3 · Marché du quai
+
+Dans le [bac à sable](index.html#libre), ouvre **Cité → Marché du quai** ou **Marché de nuit**. Le marché s’installe sur un quai relié, en état et dégagé vers le large. Il privilégie un quai en service. Jusqu’à six membres du quart tiennent les postes de vente et de manutention. La navette rejoint le portique, le treuil dépose la caisse et repart à vide. Dans **Flotte**, la consigne « À quai » suspend le trajet de ce bateau. Le cycle visuel ne produit aucune ressource supplémentaire.
+
+Sous 40 % de moral, les équipes manifestent. Dans **Cité**, partager deux vivres rend six points de moral, dans la limite de 100 %. Cette action est disponible une fois par relève, même après rechargement. Les anciennes sauvegardes sans repas enregistré restent compatibles.
+
+[Marché sur mobile](market113m.webp) · [Repas de nuit sur bureau](market113.webp) · [Manifestation](demo113.webp)
+
+## Flottaison 11.2 · Ruptures en chaîne
 
 Dans le [bac à sable](index.html#libre), ouvre **Haute mer → Vagues → Simuler 28 m**. La carte montre la liaison la plus sollicitée en pourcentage de sa résistance. Les traits rouges annoncent les premières ruptures, les orange les ruptures suivantes, les flèches blanches le sens des débris. Modifie la direction dans le bassin d’essai, puis compare les prévisions. Le bouton **28 m** lance la vague. La destruction reste facultative.
 

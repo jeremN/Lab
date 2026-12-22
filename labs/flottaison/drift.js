@@ -127,6 +127,23 @@ export function pay(g,wood,metal){
  if(total(g,0)<wood||total(g,1)<metal)return false
  take(g,0,wood);take(g,1,metal);return true
 }
+export function distribute(g){
+ if(g.end||g.meal===g.turn||g.morale>=100||total(g,2)<2||!landing(g))return false
+ take(g,2,2)
+ g.meal=g.turn
+ g.morale=Math.min(100,g.morale+6)
+ return true
+}
+// Require an unobstructed approach, including a margin for the tug's beam.
+export function landing(g){
+ const boats=fleet(g),list=connected(g).filter(p=>p.type==='dock'&&!p.fire&&!p.flood&&!p.away&&p.damage<8)
+ list.sort((a,b)=>Number(boats.includes(b))-Number(boats.includes(a)))
+ for(const p of list)for(const [dx,dz] of [[0,1],[-1,0],[1,0],[0,-1]]){
+  if(g.docks.some(q=>q!==p&&!q.away&&(q.x-p.x)*dx+(q.z-p.z)*dz>.45&&Math.abs((q.x-p.x)*dz-(q.z-p.z)*dx)<.91))continue
+  return {p,dx,dz,sailing:boats.includes(p),protest:g.morale<40,meal:g.meal===g.turn}
+ }
+ return null
+}
 function take(g,k,n){
  const list=connected(g).sort((a,b)=>b.stock[k]-a.stock[k])
  for(const p of list){const qty=Math.min(p.stock[k],n);p.stock[k]-=qty;n-=qty}
@@ -280,6 +297,7 @@ export function valid(g){
  const int=n=>Number.isSafeInteger(n)&&n>=0
  if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>81)return false
  if(![g.turn,g.seq,g.people,g.sick,g.morale,g.knowledge,g.miles,g.lane,g.rescued].every(int)||g.lane>2||g.sick>g.people||!g.people)return false
+ if(g.meal!==undefined&&(!int(g.meal)||g.meal>g.turn))return false
  if(!Array.isArray(g.jobs)||g.jobs.length!==4||!g.jobs.every(int)||!Array.isArray(g.logs)||!g.logs.every(v=>typeof v==='string'))return false
  if(!Array.isArray(g.tech)||!g.tech.every(k=>Object.hasOwn(techs,k))||![0,1,2].includes(g.policy)||![null,0,1,2].includes(g.event))return false
  if(!g.docks.every(p=>p&&int(p.id)&&p.id<g.seq&&Object.hasOwn(plans,p.type)&&[p.x,p.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=6)&&Array.isArray(p.stock)&&p.stock.length===3&&p.stock.every(n=>int(n)&&n<=50)&&int(p.damage)&&p.damage<=10&&int(p.task)&&p.task<6))return false

@@ -1,3 +1,4 @@
+import {fishMarket,shift} from './landing.js'
 import {proposals} from './quarters.js'
 import {districtKit} from './districts.js'
 import {modelStream} from '../shared/stream.js'
@@ -16,7 +17,7 @@ import {services,gallery,liftHeight,evolve,cutBuilding,setStyle,buildings,upgrad
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
 import {scenery} from './regions.js'
-import {network,anchors,sector,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
+import {landing,network,anchors,sector,moveSites,pier,zone,progress,fleet,load,capacity,weather,sites,connected,obstacle,stress,strength} from './drift.js'
 
 export const paints=[0xc74a2e,0x218b88,0xe9a337,0x3973af,0xe8dec9,0x77476f]
 export function city(canvas,onPick,still,onPilot){
@@ -108,6 +109,8 @@ export function city(canvas,onPick,still,onPilot){
  scene.add(town,fleetGroup,ghosts)
  const objects=new Map(),connections=[],picks=[]
  const dummy=new T.Object3D(),color=new T.Color()
+ const market=fishMarket(T,scene)
+ let berth
  const citizens=createCitizens(T,scene)
  const cargo=new T.InstancedMesh(new T.BoxGeometry(.265,.28,.265),surface(T,'wood',{color:0xffffff,seed:123}),810)
  const flames=new T.InstancedMesh(new T.ConeGeometry(.23,.88,6),new T.MeshBasicMaterial(),405)
@@ -236,7 +239,7 @@ export function city(canvas,onPick,still,onPilot){
   if(renderer.getPixelRatio()!==quality.ratio)renderer.setPixelRatio(quality.ratio)
   renderer.setSize(w,h,false)
   const aspect=w/h
-  const size=mode==='gallery'?Math.max(1.76,1.52/aspect)/zoom:mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
+  const size=mode==='market'?Math.max(1.95,2.38/aspect)/zoom:mode==='gallery'?Math.max(1.76,1.52/aspect)/zoom:mode==='section'?Math.max(2.35,2.4/aspect)/zoom:mode==='dive'?Math.max(4,5/aspect)/zoom:mode==='walk'?Math.max(2.2,3/aspect)/zoom:Math.max((extent+1.6)/aspect,extent*.94)/zoom
   camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=size*aspect
   camera.updateProjectionMatrix();dirty=true
  }
@@ -362,6 +365,9 @@ export function city(canvas,onPick,still,onPilot){
    changeLeg(0)
   }
   commuters=journeys(g,connections)
+  berth=landing(g)
+  market.setup(mode==='section'?null:berth,commuters)
+  if(mode==='market'&&berth){yaw=Math.atan2(berth.dx,berth.dz)+.26;pitch=.33}
   boats=fleetGroup.children
   tractor.visible=active.some(p=>p.type==='engine')
   radius=Math.max(7,...g.docks.map(p=>Math.hypot(p.x,p.z)*step+2.35))
@@ -416,9 +422,15 @@ export function city(canvas,onPick,still,onPilot){
    const angle=sailing?Math.atan2(Math.floor(v.dest/6)-Math.floor(g.sea.id/6),v.dest%6-g.sea.id%6)+i*.04:t*(v?.left?.31:.17)+i*2.4
    const progress=sailing?1-v.left/(v.duration||v.left):0
    const distance=radius+.94+Math.sin(progress*Math.PI)*4
-   const x=distance*Math.cos(angle),z=distance*Math.sin(angle)
+   let x=distance*Math.cos(angle),z=distance*Math.sin(angle),heading=-angle+(sailing?(progress>.5?Math.PI:0):-Math.PI/2)
+   if(berth&&boat.userData.route===berth.p){
+    const cycle=shift(t),base=objects.get(berth.p.id).deck.position
+    x=base.x+cycle.distance*berth.dx+berth.dz*.86
+    z=base.z+cycle.distance*berth.dz-berth.dx*.86
+    heading=Math.atan2(berth.dx,berth.dz)+cycle.heading
+   }
    const [y,rx,rz]=attitude(x,z,t,u.swell.value,.45,u.surge.value,u.wind.value,u.front.value)
-   boat.position.set(x,y,z);boat.rotation.set(rx,-angle+(sailing?(progress>.5?Math.PI:0):-Math.PI/2),rz)
+   boat.position.set(x,y,z);boat.rotation.set(rx,heading,rz)
    animateBuilding(boat,t)
    if(!i)u.skiff.value.set(x,z)
   }
@@ -502,8 +514,10 @@ export function city(canvas,onPick,still,onPilot){
     if(cargo.count<810)instance(cargo,point.x,point.y,point.z,0x697d86)
    }
   }
+  market.update(objects,t,!!u.night.value,depth)
   for(const r of commuters){
-   walk(r,t,objects,point)
+   if(r.post!==undefined&&!depth)market.position(r,t,point)
+   else walk(r,t,objects,point)
    const {x,y,z}=point
    const watched=mode==='walk'&&r.id===follow
    if(watched)trail.set(x,y+.35,z)
@@ -514,9 +528,9 @@ export function city(canvas,onPick,still,onPilot){
    mesh.getWorldPosition(marker)
    stream.update(key,mesh,camera.top+marker.distanceTo(focus.position)*.35,{near:12,far:17,visible:!depth&&quality.level>=1})
   }
-  if(mode==='gallery'&&galleries[leg]){
-   const {group}=galleries[leg]
-   group.localToWorld(point.set(0,1.04,1.46))
+  if(mode==='gallery'&&galleries[leg]||mode==='market'&&berth){
+   if(mode==='market')market.root.localToWorld(point.set(0,1.05,2.74))
+   else galleries[leg].group.localToWorld(point.set(0,1.04,1.46))
    camera.position.set(Math.sin(yaw)*Math.cos(pitch)*43,Math.sin(pitch)*43,Math.cos(yaw)*Math.cos(pitch)*43).add(point)
    camera.lookAt(point)
   }

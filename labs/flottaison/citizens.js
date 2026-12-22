@@ -81,7 +81,7 @@ export function createCitizens(T,scene){
   const swing=Math.sin(pose.stride)*pose.speed
   const coat=watched?highlight:coats[r.job]||coats[4]
   const rise=.007*Math.abs(swing)+.002*rhythm
-  rig.makeRotationY(pose.yaw).setPosition(x,y+rise,z)
+  rig.makeRotationY(r.facing??pose.yaw).setPosition(x,y+rise,z)
   const lean=working&&r.job===1?-.169+.142*rhythm:-.069*pose.speed
   upper.makeRotationZ(lean).setPosition(.153*Math.sin(lean),.153*(1-Math.cos(lean)),0).premultiply(rig)
   body.setMatrixAt(body.count,upper)
