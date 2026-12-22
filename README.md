@@ -26,21 +26,21 @@ Filon (aide), Braise (pause) et Veille (conseil de nuit, campagne de 30 nuits) p
 
 Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne **Cinématique** dans Estran, Clairière et Faubourgs, **Ultra · cinéma** dans Sillage ou **Ultra** dans Havres, Émergence et Flottaison. Émergence et Flottaison continuent d’adapter le détail à la cadence mesurée.
 
-[Braise 3.0](labs/braise/) · Développe une base atompunk, prends les villages et coupe les ponts de la vallée industrielle. [Commandes](labs/braise/README.md)
+[Braise 3.1](labs/braise/) · Développe une base atompunk, prends les villages et coupe les ponts de la vallée industrielle. [Commandes](labs/braise/README.md)
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
-[Veille 3.0](labs/veille/campaign.html) · Transforme le brasier en phare et défends six quartiers pendant trente nuits. [Partie courte](labs/veille/index.html)
+[Veille 4.0](labs/veille/campaign.html) · Transforme le brasier en phare et défends six quartiers pendant trente nuits. [Partie courte](labs/veille/index.html)
 
 [Filon 2.7](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
-[Sillage 20.7](labs/sillage/index.html) · [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
+[Sillage 21.0](labs/sillage/index.html) · [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 
 [Sillage 20.2 · Flotte 3D](labs/sillage/flotte.html) · Compare les quatre coques du hangar, dont les prototypes Isthme et Vesper.
 
 [Sillage 20.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
 
-[Flottaison 10.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
+[Flottaison 11.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
 [Émergence 20.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 

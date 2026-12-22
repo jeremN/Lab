@@ -1,4 +1,10 @@
-# Braise 3.0 · La vallée industrielle
+# Braise 3.1 · Les six fronts
+
+Lance une **nouvelle escarmouche** pour voir les cartes révisées. La Vallée garde ses trois ponts. Radium creuse un défilé sinueux. Au Port Mercure, deux chenaux encadrent les villages. En Hiver atomique, les fjords resserrent le front. Nouvelle Aurore suit un canal en escalier et le Complexe 47 se défend derrière une douve circulaire. Les positions des bases et du minerai changent aussi.
+
+Un tir de barrage peut couper une traversée sans détruire le pont du chenal voisin. Le dernier accès aux objectifs est protégé. Les blindés, les fantassins et les transports ont reçu de nouvelles pièces dans les deux exports Blender. Les parties existantes conservent leur terrain.
+
+## Braise 3.0 · La vallée industrielle
 
 [Jouer](index.html) · [Capture mobile](apercu-3.0.webp) · [Capture bureau](bureau-3.0.webp) · [Parties de la 2.0](classique.html)
 

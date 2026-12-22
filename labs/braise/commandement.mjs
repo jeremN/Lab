@@ -30,7 +30,7 @@ function frameBase(){
  cam.angle=portrait?(s.team?1:-1)*Math.PI/2:s.team?Math.PI:0
  cam.span=portrait?Math.min(18,aspect*34):Math.min(26,48/aspect)
  const offset=portrait?cam.span/aspect/Math.sin(cam.tilt)/2:cam.span*aspect/2
- focus({x:s.team?64-offset:offset,y:22})
+ focus({x:s.team?64-offset:offset,y:s.units.find(v=>v.type==="hq"&&v.team===s.team)?.y??22})
 }
 function resize(){
  if(portrait!==(world.clientHeight>world.clientWidth))frameBase()

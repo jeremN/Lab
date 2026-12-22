@@ -100,7 +100,15 @@ canvas.onclick=e=>{
  }
  focus=i;render()
 }
+$('refuge').replaceChildren(...['Au plus proche',...names].map((n,i)=>new Option(n,i-1)))
+$('refuge').onchange=()=>{
+ if($('refuge').selectedIndex)s.refuge=$('refuge').selectedIndex-1
+ else delete s.refuge
+ render()
+ $('forecast').onclick()
+}
 $('forecast').onclick=()=>{
+ $('refuge').value=s.refuge??-1
  const next=outlook(s),{live,oil,wood}=budget(s)
  const threats=risks(s),fronts=wave(s)
  $('balance').textContent=next?population(next)+' âmes · '+next.oil+' huile · '+next.wood+' bois · peur '+next.fear+' %':
@@ -123,7 +131,8 @@ $('forecast').onclick=()=>{
   b.onclick=()=>{focus=i;$('outlook').close();render()}
   $('districts').append(b)
  })
- $('outlook').showModal()
+ $('routes').textContent=next?.convoys.length?next.convoys.map(c=>names[c.from]+' → '+names[c.to]+' × '+c.count).join(' · '):'Aucun convoi prévu'
+ if(!$('outlook').open)$('outlook').showModal()
 }
 $('switch').onclick=()=>{s.wards[focus].on=!s.wards[focus].on;render()}
 $('job').onchange=e=>{s.wards[focus].job=e.target.selectedIndex;render()}

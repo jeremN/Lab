@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille · Les trente nuits</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.0 · Les convois</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#ffe9bb;background:#0a101d;font:15px Georgia,serif}main{height:100dvh;min-height:570px;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding: max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 header,nav,section,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{letter-spacing:5px;font-size:21px}button,a,select{background:#152237;color:#fce5b3;border:1px solid #47556a;border-radius:9px;font:inherit;min-height:42px;padding:8px;cursor:pointer;text-decoration:none}a{display:grid;place-items:center}header a,header button{width:44px;font-size:21px;letter-spacing:0}button:disabled{opacity:.5;cursor:default}
@@ -38,7 +38,7 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 <output id="report" aria-live="polite"></output>
 <small>La bordure dorée indique la portée. Une vague plus forte que la lumière ouvre une brèche, sauf si un bastion, un relais ou les secours la bloquent.</small>
 <button id="upgrade"></button><form method="dialog"><button>Retour à la cité</button></form></dialog>
-<dialog id="outlook"  aria-labelledby="forecastTitle"><h2 id="forecastTitle">À l’aube</h2><p id="balance"></p><button id="wardLight"></button><small id="lightHint"></small><div id="districts"></div><p id="outcome"></p><form method="dialog"><button>Retour</button></form></dialog>
+<dialog id="outlook"  aria-labelledby="forecastTitle"><h2 id="forecastTitle">À l’aube</h2><p id="balance"></p><button id="wardLight"></button><small id="lightHint"></small><div id="districts"></div><label>Accueil prioritaire <select id="refuge"></select></label><p id="routes"></p><p id="outcome"></p><form method="dialog"><button>Retour</button></form></dialog>
 <dialog id="tools"><h2>Chantier</h2><div id="plans"></div><button onclick="this.parentNode.close()">Fermer</button></dialog>
 <dialog id="council"><h2>Conseil de nuit</h2><p>Tiens 30 nuits avec au moins 24 habitants et une peur inférieure à 100. À 70, les émeutes coûtent deux bois par nuit. Les losanges indiquent les ombres. Chaque cinquième nuit, leur force augmente et la tour cesse de produire.</p>
 <p>Les Forges et le Faubourg alimentent leurs voisins en chaîne. Une coupure peut isoler plusieurs quartiers. Trois habitants au travail produisent deux ressources par nuit. Après trois nuits de travail, ils se reposent. Chaque quartier éclairé consomme une huile, deux si sa corruption atteint deux.</p>

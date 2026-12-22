@@ -8,7 +8,12 @@ export function rangeSession(state,kind,spec,heading='side'){
  state.rocks.length=0
  Object.assign(b,spec,{maxHp:spec.hp,x:4,y:0,vx:0,vy:0,tx:0,ty:0,thrust:0})
  Object.assign(state.player,{x:-5,y:0,vx:0,vy:0,a:0})
+ range.cover=enabled=>{
+   state.rocks.length=0
+   if(enabled)state.rocks.push({x:0,y:0,r:.83,hp:9999,meshId:2,vx:0,vy:0,spin:0,rate:.16,flash:0})
+ }
  range.reset=()=>{
+   range.last=''
    Object.assign(b,{hp:b.maxHp,flash:0,pitting:0,leak:0,rupture:false,fault:null,cuts:0,torn:null,burns:[],scars:[]})
    range.hits=range.damage=range.stops=range.through=0
    range.bank=battery();state.pdc=battery();state.nextWave=state.time+1

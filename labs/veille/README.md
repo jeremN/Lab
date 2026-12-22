@@ -1,4 +1,10 @@
-# Veille 3.0
+# Veille 4.0 · Les convois
+
+Dans la [campagne](campaign.html), ouvre **Prévoir → Accueil prioritaire**. Choisis un quartier et vérifie les transferts à l’aube avant de valider la nuit. Si le refuge est plein, éteint ou percé, les autres quartiers accessibles prennent le relais. Les anciennes parties utilisent la proximité par défaut.
+
+Les porteurs de lanternes suivent l’anneau extérieur puis la rue de leur quartier. Les silhouettes de chaudières et les volutes des fronts rendent les limites de la ville visibles. La densité du brouillard dépend du réglage graphique.
+
+## Veille 3.0
 
 Fais évoluer le brasier en phare pour repousser les vagues de ténèbres dans la campagne de trente nuits ou en mode infini. Consulte [Les Fournaises](FOURNAISES.md) pour les coûts, la portée du feu et les éclipses. La partie courte conserve ses règles.
 

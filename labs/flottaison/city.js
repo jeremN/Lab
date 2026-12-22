@@ -179,6 +179,20 @@ export function city(canvas,onPick,still,onPilot){
    bounds.expandByPoint(deck.position)
    deck.userData.id=p.id
    deck.add(building)
+   if(mode!=='section'&&['home','tower','kitchen','clinic','harbour'].includes(p.type)){
+    const stage=g.urban.blocks[p.id]?.stage||0
+    const nearby=g.docks.filter(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)<1.4)
+    for(let i=0,count=0;i<4&&count<1+Math.floor(stage/2);i++){
+     const a=(p.id+i*2)*Math.PI/4
+     if(g.links.some(l=>{
+      if(l.broken||l.a!==p.id&&l.b!==p.id)return false
+      const q=pier(g,l.a===p.id?l.b:l.a)
+      return Math.cos(Math.atan2(q.x-p.x,q.z-p.z)-a)>.72
+     }))continue
+     const houses=kit.terrace(Math.min(4,stage+Number(nearby.length>1)),(i+p.id)%3)
+     houses.rotation.y=a;deck.add(houses);count++
+    }
+   }
    if(p.reinforced){const band=kit.band(p.shape||0,mask);band.position.y=-.12;deck.add(band)}
    if(p.type==='beacon'&&mode!=='section')deck.add(bulb,beam)
    if(p.id===id)deck.add(selection)
@@ -267,6 +281,31 @@ export function city(canvas,onPick,still,onPilot){
   }
  }
  canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))}
+ const visitor=new T.PerspectiveCamera(69,1,.035,210)
+ let tour=[],leg=0,elapsed=0
+ const label=document.querySelector('#pierName')
+ function changeLeg(n){
+  leg=(leg+n+tour.length)%Math.max(1,tour.length);elapsed=0;dirty=true
+  label.textContent=tour.length?'Quai '+tour[leg].a+' → '+tour[leg].b:'Quai central'
+ }
+ document.querySelector('#prevPier').onclick=()=>changeLeg(-1)
+ document.querySelector('#nextPier').onclick=()=>changeLeg(1)
+ function promenade(gap){
+  visitor.aspect=canvas.clientWidth/canvas.clientHeight;visitor.updateProjectionMatrix()
+  let angle=yaw
+  if(tour.length){
+   if(!still)elapsed+=Math.min(200,gap)
+   if(elapsed>5600)changeLeg(1)
+   const {edge,a,b}=tour[leg],back=edge.link.a!==a
+   const u=still?.45:.1+.8*elapsed/5600
+   visitor.position.lerpVectors(edge.start,edge.end,back?1-u:u)
+   visitor.position.y+=.62-4*u*(1-u)*edge.sag
+   const p=objects.get(a).deck.position,q=objects.get(b).deck.position
+   angle+=Math.atan2(q.x-p.x,q.z-p.z)+.38
+  }else visitor.position.copy(center).add(new V(0,.55,-2))
+  visitor.lookAt(target.set(Math.sin(angle),.28-pitch,Math.cos(angle)).add(visitor.position))
+  return visitor
+ }
  function lens(next,id=0,night=false){
   mode=next;follow=id;evening=night;courseTarget=null
   yaw=mode==='dive'?-.24:.21;pitch=mode==='dive'?.96:mode==='walk'?.76:mode==='deck'?.15:.59
@@ -274,6 +313,7 @@ export function city(canvas,onPick,still,onPilot){
    yaw=(pier(current,selected).orientation||0)*Math.PI/2+.11
    pitch=.26
   }
+  if(mode==='quai'){yaw=0;pitch=.21;leg=elapsed=0}
   if(mode==='tempest'){yaw=1.1-g.storm.wave.angle;pitch=.34}
   trail.copy(objects.get(selected).deck.position)
   zoom=mode==='deck'?1.42:1;resize()
@@ -287,6 +327,19 @@ export function city(canvas,onPick,still,onPilot){
   meta={seed:sector(g).seed,encounter:g.sea.contact,storm:w.hurricane,ice:zone(g)===3}
   district.refresh(g,objects)
   citizens.families(g.society.families)
+  if(mode==='quai'){
+   tour=[]
+   const seen=new Set()
+   function visit(a){
+    seen.add(a)
+    for(const edge of connections){
+     const l=edge.link,b=l.a===a?l.b:l.b===a?l.a:null
+     if(!b||seen.has(b)||pier(g,b).flood)continue
+     tour.push({edge,a,b});visit(b);tour.push({edge,a:b,b:a})
+    }
+   }
+   visit(1);changeLeg(0)
+  }
   commuters=journeys(g,connections)
   boats=fleetGroup.children
   tractor.visible=active.some(p=>p.type==='engine')
@@ -442,8 +495,9 @@ export function city(canvas,onPick,still,onPilot){
   ice.visible=meta.ice&&obstacleMesh.visible
   if(ice.visible){obstacleMesh.visible=false;ice.position.copy(obstacleMesh.position);ice.rotation.y=t*.08}
   shadows.update(focus.position,center,extent,renderer.shadowMap.enabled&&quality.level>=2&&!depth)
-  sea.capture(renderer,scene,camera,quality.level)
-  expose(scene,camera,quality.level>=2&&(mode==='walk'||mode==='deck'))
+  const eye=mode==='quai'?promenade(gap):camera
+  sea.capture(renderer,scene,eye,quality.level)
+  expose(scene,eye,quality.level>=2&&(mode==='walk'||mode==='deck'))
 
 
   if(quality.frame(now,still?0:cpu?5:small?20:24))resize()

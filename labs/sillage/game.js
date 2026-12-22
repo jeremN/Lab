@@ -257,10 +257,12 @@ function combatHull(o,base){
 }
 function burstHull(o,hit){
  const source=o.torn||o.baseMesh
- if(source&&!trip&&splinters.length<40&&(o.cuts||0)<3){
+ if(source&&!trip&&splinters.length<40&&(o.cuts||0)<(world.range&&source?.armor?.length?12:3)){
    const c=Math.cos(o.a),s=Math.sin(o.a),dx=(hit.x-o.x)/o.size,dy=(hit.y-o.y)/o.size
-   const part=detachArmor(source,{side:c*dy-s*dx<0?-1:1,axial:c*dx+s*dy,born:world.time})
+   const zone={side:c*dy-s*dx<0?-1:1,axial:c*dx+s*dy}
+   const part=detachArmor(source,{...zone,born:world.time})
    if(part.debris){
+     if(world.range&&o===world.bot)world.range.last=(zone.side<0?'Bâbord':'Tribord')+' · '+(part.x<-.55?'poupe':part.x>.42?'proue':'centre')
      o.torn={...source,...part.body}
      o.cuts=(o.cuts||0)+1
      splinters.push({x:o.x+o.size*(c*part.x-s*part.y),y:o.y+o.size*(s*part.x+c*part.y),
@@ -701,7 +703,7 @@ for(const button of $("expedition").children)button.disabled=false
 const tactics={
   gun:'Maintiens le tir. Une traçante tous les trois coups, un dégât tous les huit impacts. Relâche pour refroidir les canons.',
   burst:'Trois tirs alternés. Tourne pendant la salve pour balayer une zone.',
-  vector:'Correction de cap pendant 0,4 s. Vise à côté de la cible pour contourner un obstacle.',
+  vector:'En vol, ouvre Cible ∞ pour choisir un arc et ajouter un astéroïde écran. En correction libre, vise à côté de la cible.',
   rail:'Perce une coque et peut atteindre une seconde cible. Le bouclier arrête le tir.',
   ion:'Brouille le tir ennemi dans un rayon de 4,5 unités autour de l’impact.',
   swarm:'Six missiles à tête chercheuse. Garde de la place pour leur virage.',
@@ -744,6 +746,8 @@ $('launchRange').onclick=()=>{
   const id=$('targetHull').value
   reset(false,id)
   const session=world.range
+  session.curve=Number($('curve').value)
+  session.cover($('screenRock').checked)
   session.part=Number($('aimPart').value)
   session.incoming=$('incoming').checked
   session.defense=$('pointDefense').checked
@@ -760,6 +764,8 @@ $('liveWeapon').onchange=()=>{
   $('liveWeapon').blur()
 }
 $('targetOptions').onclick=()=>{clear();$('rangeOptions').showModal()}
+$('curve').onchange=()=>world.range.curve=Number($('curve').value)
+$('screenRock').onchange=()=>world.range.cover($('screenRock').checked)
 $('aimPart').onchange=()=>world.range.part=Number($('aimPart').value)
 $('incoming').onchange=()=>{
   world.range.incoming=$('incoming').checked
@@ -795,6 +801,7 @@ function galleryGroup(label,ids){
  $('previewKind').append(group)
  return group
 }
+galleryGroup('Coursiers',['dard','orque'])
 galleryGroup('Patrouilleurs',['kite'])
 galleryGroup('Série 13.7 et 13.6',['carrier','lab','survey','courier'])
 galleryGroup('Série 13.5',['cistern','tender','supply'])
@@ -856,7 +863,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
-const galleryLinks={'#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -1848,7 +1855,7 @@ function render(dt){
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(!o.hp||(trip||world.front)&&o===b)continue
-    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||world.kind==='kite'&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||['kite','dard','orque'].includes(world.kind)&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
     const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh
@@ -1968,7 +1975,7 @@ function render(dt){
   radioPanel.hidden=!(mode==='run'&&route?.until>world.time)
   if(!radioPanel.hidden&&radioPanel.textContent!==route.message)radioPanel.textContent=route.message
   const fleetHUD=world.front
-  const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
+  const score=world.range?.incoming?'Tourelles · '+world.pdc.stops+' arrêtés · '+world.range.through+' passés':world.range?('∞ · '+world.range.hits+' impacts · '+world.range.damage+' dégâts'+(world.range.last?' · '+world.range.last:'')+(world.range.defense?' · '+world.range.stops+' interceptés':'')):fleetHUD?(fleetHUD.timer?'Renforts adverses · '+Math.ceil(fleetHUD.timer):'Vague '+fleetHUD.wave+'/'+fleetHUD.total+' · '+(1+fleetHUD.defenders.length)+' vs '+fleetHUD.invaders.length):trip?routeStatus(world.route):p.hp+'  /  '+b.hp
   if($('score').textContent!==score)$('score').textContent=score
   $('dash').style.opacity=p.charge<1?.45:1
 }

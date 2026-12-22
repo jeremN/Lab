@@ -335,5 +335,25 @@ export function shipyard(T){
   node.morphTargetInfluences[1]=danger||tension>.84?1:0
   return sag*horizontal/Math.max(.001,length)
  }
- return {dock,band,module,skiff,bridge,placeBridge}
+ const terraces=new Map()
+ function terrace(level,variant){
+  const key=level*3+variant
+  if(!terraces.has(key)){
+   for(let i=0;i<Math.min(3,1+level);i++){
+    const x=(i-1)*.45,z=1.36-.13*Math.abs(i-1),h=.48+.24*((variant+i)%3)+.12*level
+    const roof=[red,teal,iron][(variant+i)%3]
+    box(x,h/2+.18,z,.44,h,.53,i===1?oak:trim)
+    for(const sign of [-1,1]){
+     box(x+sign*.13,h+.26,z,.31,.06,.65,roof,-sign*.45)
+     for(let j=0;j<h-.18;j+=.32)box(x+sign*.1,.37+j,z+.272,.12,.17,.03,j?lamp:iron)
+    }
+    box(x+.13,h+.32,z-.16,.075,.29,.08,wood)
+    box(x,h+.16,z+.3,.47,.045,.12,roof)
+    box(x,.17,z+.24,.45,.08,.23,wood)
+   }
+   terraces.set(key,finish())
+  }
+  return terraces.get(key).clone()
+ }
+ return {terrace,dock,band,module,skiff,bridge,placeBridge}
 }

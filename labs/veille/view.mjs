@@ -62,7 +62,9 @@ export function view(canvas){
  function mist(color,opacity){return new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})}
  const fire=mist(0xff8c20,.68),fog=mist(0x514b9c,.27),ember=mist(0xffc475,.95)
  const sprite=(mat,x,y,z,w,h)=>{const v=new T.Sprite(mat);v.position.set(x,y,z);v.scale.set(w,h,1);floor.add(v);return v}
- const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36)
+ const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36*4)
+ let departure=-100
+ people.frustumCulled=false
  scene.add(people)
  const drift=[],walk=[]
  let beamIndex,placing=false
@@ -118,7 +120,7 @@ export function view(canvas){
   glacier.visible=budget.detail>0
   add(drum,0,-1.3,0,42,2,42,0x101928)
   for(let i=0;i<760;i++){
-   const a=rand()*tau,r=16+rand()*20,h=1+rand()*6
+   const a=rand()*tau,r=18+rand()*18,h=1+rand()*6
    const x=r*Math.sin(a),z=-r*Math.cos(a),w=.23+h*.09
    add(budget.detail?spruce:spire,x,h*.35,z,w,h,w,i%2?0x1d3242:0x101a2d,a)
    if(budget.detail&&i%3===0){
@@ -165,7 +167,23 @@ export function view(canvas){
     add(box,x,.11,z,.58,.18,.59,place?0xffd36b:litHere&&r<=fronts[i].reach?0xc37840:0x4c5265,-a,true)
     if(Math.round(r*10)%3===0)add(box,x,.42,z,.14,.67,.14,light,0,true)
    }
-   for(let j=0;j<ward.n;j++)walk.push({a,r:4+j*1.1,on:litHere})
+   // Steam accumulators and the raised pipe that feeds the outer tramway.
+   for(const side of [-1,1])for(let n=0;n<3;n++){
+    const b=a+side*(.14+n*.12),[x,z]=xy(16.8,b),h=1.35+.46*((i+n)%4)
+    add(drum,x,h/2,z,.79,h,.79,litHere?0x81523b:0x33394d)
+    for(const y of [.34,h-.22])add(drum,x,y,z,.83,.11,.83,0xba8645)
+    add(spire,x,h+.19,z,.88,.4,.88,0x243241)
+    add(drum,x,h+.6,z,.16,1,.16,0x393038)
+    add(drum,x,h+1.1,z,.17,.1,.17,light,0,true)
+    const [u,v]=xy(16,b)
+    add(box,u,.87,v,2.1,.16,.17,0xac6737,-b)
+    add(box,u,.45,v,.14,.9,.14,0x263645)
+   }
+   const incoming=(s.convoys||[]).filter(c=>c.to===i).flatMap(c=>Array(Math.min(36,c.count)).fill(c.from))
+   for(let j=0;j<ward.n;j++){
+    const from=incoming[j]
+    walk.push({a,r:4+j%10*1.08,on:litHere,delta:from==null?0:((from-i+9)%6-3)*tau/6,delay:j*.17})
+   }
    for(let j=0;j<17;j++){
     const b=a+((j%6)-2.5)*.148,r=[5.55,9.3,13.4][Math.floor(j/6)]+rand()*.65
     const [x,z]=xy(r,b),h=.9+rand()*1.7+(i===5?.65:0)
@@ -325,20 +343,30 @@ export function view(canvas){
    }
    snowGeo.attributes.position.needsUpdate=true
   }
-  tower.tick(t)
+  tower.tick(t,budget.detail)
   sun.intensity=16+heat*12+(calm.matches?0:2*Math.sin(t*7))
   drift.forEach(([v,x,width=1.6],i)=>v.position.x=x+Math.sin(t*.36+i)*width)
-  people.count=walk.length
-  walk.forEach(({a,r,on},i)=>{
-   const d=r+.8*Math.sin(t+i)
-   m.position.set(Math.sin(a)*d,.48,-Math.cos(a)*d);m.scale.set(.18,.42,.18);m.updateMatrix()
-   people.setMatrixAt(i,m.matrix);people.setColorAt(i,color.set(on?0xffffe1:0x8192bc))
+  people.count=0
+  m.rotation.set(0,0,0)
+  walk.forEach(({a,r,on,delta,delay},i)=>{
+   const u=calm.matches||!delta?1:Math.max(0,Math.min(1,(t-departure-delay)/6))
+   const b=a+delta*(1-Math.min(1,u/.68)),phase=calm.matches?0:Math.sin(7*t+i)
+   const d=u===1?r+(calm.matches?0:.65*Math.sin(t+i)):15.4+(r-15.4)*Math.max(0,(u-.68)/.32)
+   const x=Math.sin(b)*d,z=-Math.cos(b)*d,y=.47+phase*.044
+   function part(dx,dy,w,h,c){
+    m.position.set(x+dx,y+dy,z);m.scale.set(w,h,w);m.updateMatrix()
+    people.setMatrixAt(people.count,m.matrix);people.setColorAt(people.count++,color.set(c))
+   }
+   part(0,0,.26,.45,on?0xc47740:0x545e80)
+   part(0,.29,.21,.19,0xfac193)
+   part(0,.42,.26,.1,0x272339)
+   part(.21,.08,u<1?.29:.12,.21,on?0xffe684:0x8192bc)
   })
-  people.instanceMatrix.needsUpdate=people.instanceColor.needsUpdate=true
+  if(people.count)people.instanceMatrix.needsUpdate=people.instanceColor.needsUpdate=true
   renderer.render(scene,camera)
  }
  requestAnimationFrame(loop);new ResizeObserver(resize).observe(city)
- return {update,surge:tower.surge,settings(dialog,refresh){
+ return {update,surge(fronts){departure=performance.now()/1000;tower.surge(fronts)},settings(dialog,refresh){
   budget.panel(dialog,canvas,refresh)
  },point(e){
   const rect=canvas.getBoundingClientRect()

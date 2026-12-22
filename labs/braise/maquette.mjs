@@ -91,7 +91,9 @@ export async function makeView(canvas,budget){
  const tex=new T.CanvasTexture(map);tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.anisotropy=4
  const floor=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshStandardMaterial({map:tex,roughness:.86}))
  floor.position.set(W/2,H/2,0);floor.receiveShadow=true;scene.add(floor)
+ let shallows=[]
  function rebuild(s){
+  shallows=s.tiles.flatMap((v,i)=>v==="water"?[i]:[])
   batch=land;kit=pocket
   const rand=random(s.seed),[,grass,leaf,dirt,sea]=maps[s.id]
   m.fillStyle=grass;m.fillRect(0,0,map.width,map.height)
@@ -162,9 +164,13 @@ export async function makeView(canvas,budget){
   // Brass gantries, striped barriers and enamel lamps at each bridgehead.
   for(const lane of s.lanes){
    const deck=s.tiles.slice(lane*W,(lane+1)*W)
-   const left=deck.indexOf('bridge'),right=deck.lastIndexOf('bridge')
-   if(left<0)continue
-   for(const x of [left-.38,right+1.38])for(const y of [lane-.78,lane+1.78]){
+   const ends=[]
+   deck.forEach((v,i)=>{
+    if(v!=='bridge')return
+    if(deck[i-1]!=='bridge')ends.push(i-.38)
+    if(deck[i+1]!=='bridge')ends.push(i+1.38)
+   })
+   for(const x of ends)for(const y of [lane-.78,lane+1.78]){
     piece(box,x,y,.53,.58,.55,1.05,steel)
     for(let i=0;i<3;i++)piece(box,x,y,.25+i*.32,.6,.58,.13,gold)
     piece(ball,x,y,1.19,.46,.46,.5,ivory)
@@ -198,6 +204,23 @@ export async function makeView(canvas,budget){
     miniature('house',[0xc54b26,0x356b77,0xbe7939][j%3],t.x+Math.cos(a)*1.97,t.y+Math.sin(a)*1.97,.04,.39,a)
    }
    piece(drum,t.x,t.y,1,.1,.1,2,steel)
+  }
+  // Hand-painted landmarks sit outside the lanes and the unit footprints.
+  if(s.id===2)for(const x of [18,46])for(const y of [5,26,41]){
+   const side=x<32?1:-1
+   piece(drum,x,y,.26,1.1,1.1,.44,steel)
+   piece(box,x,y,1.74,.65,.72,3.2,gold)
+   piece(box,x+side*1.14,y,3.38,4.7,.45,.44,gold)
+   piece(box,x-side*.95,y,3.5,1.2,.83,.88,steel)
+   piece(box,x+side*3.1,y,2.52,.055,.055,1.66,steel)
+   piece(box,x+side*3.1,y,1.59,.66,.64,.48,0xb34523)
+  }
+  if(s.id===5)for(let i=0;i<16;i++){
+   const a=i*pi/8,x=32+Math.cos(a)*7,y=22+Math.sin(a)*5.5
+   if(s.tiles[cell(x,y)]!=='grass')continue
+   piece(drum,x,y,.71,1.17,1.17,1.44,steel)
+   piece(drum,x,y,1.46,1.21,1.21,.19,gold)
+   piece(ball,x,y,1.58,1.12,1.12,.66,0xbdea51)
   }
   // Narrow gauge line, ballast, timber sleepers and overhead telegraph wire.
   for(const x of [3.4,60.6]){
@@ -253,8 +276,9 @@ export async function makeView(canvas,budget){
    piece(box,3.4,y,1.06,1.02,1.49,.14,i?0x654c42:ivory)
    if(!i)piece(drum,3.4,y+.42,1.28,.36,.36,.61,steel)
   }
-  for(let i=0;i<52;i++){
-   const y=(s.time*.89+i*7.81)%H,x=32+Math.sin(i*2.83)*2.7
+  for(let i=0;i<52&&shallows.length;i++){
+   const k=shallows[Math.floor(i*shallows.length/52)]
+   const y=Math.floor(k/W)+.5+.43*Math.sin(s.time+i),x=k%W+.5
    if(s.tiles[cell(x,y)]==='water')piece(ball,x,y,.048,.22+.18*Math.cos(s.time+i),.076,.05,0xb4e9d8)
   }
   for(const u of s.units){

@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 20.7 · Lab</title>
+<title>Sillage 21.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=20.7">
+<link rel="stylesheet" href="style.css?v=21.0">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -27,7 +27,7 @@
 <label id="reachOption" hidden>Course <select id="reach"><option value="28">Courte</option><option value="40" selected>Normale</option><option value="56">Longue</option></select></label>
 <label id="leftOption" hidden><input type="checkbox" id="left"> Gaucher</label>
 <label>Vol <select id="flight"><option value="inertia">Inertiel</option><option value="assist">Assisté</option><option value="orbit">Orbital</option></select></label>
-<label>Coque <select id="hull"><option value="frigate" selected>Vigie · Frégate · 5 PV</option><option value="kite">Milan · Patrouilleur · 7 PV</option><option value="corvette">Épervier · Corvette rapide · 4 PV</option><option value="tanker">Atlas · Tanker lourd · 8 PV</option><option value="flagship">Citadelle · Amiral · 6 PV + drones</option><option value="destroyer">Foudre · Destroyer</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option><option value="fork">Élingue · Remorqueur à fourche</option><option value="cistern">Soute · Pétrolier</option><option value="carrier">Essaim · Porte-drones</option><option value="cruiser">Rempart · Croiseur lourd</option><option value="tender">Nourrice · Ravitailleur</option><option value="lab">Spectre · Laboratoire</option><option value="dread">Zénith · Cuirassé</option><option value="hangarship">Alvéole · Porte-chasseurs</option><option value="hauler">Cabestan · Remorqueur lourd</option></select></label>
+<label>Coque <select id="hull"><option value="dard">Dard · Intercepteur · 5 PV</option><option value="orque">Orque · Escorteur · 9 PV</option><option value="frigate" selected>Vigie · Frégate · 5 PV</option><option value="kite">Milan · Patrouilleur · 7 PV</option><option value="corvette">Épervier · Corvette rapide · 4 PV</option><option value="tanker">Atlas · Tanker lourd · 8 PV</option><option value="flagship">Citadelle · Amiral · 6 PV + drones</option><option value="destroyer">Foudre · Destroyer</option><option value="courier">Flèche · Courrier</option><option value="salvager">Étau · Remorqueur</option><option value="miner">Basalte · Minier</option><option value="supply">Noria · Ravitailleur</option><option value="survey">Prisme · Observatoire</option><option value="fork">Élingue · Remorqueur à fourche</option><option value="cistern">Soute · Pétrolier</option><option value="carrier">Essaim · Porte-drones</option><option value="cruiser">Rempart · Croiseur lourd</option><option value="tender">Nourrice · Ravitailleur</option><option value="lab">Spectre · Laboratoire</option><option value="dread">Zénith · Cuirassé</option><option value="hangarship">Alvéole · Porte-chasseurs</option><option value="hauler">Cabestan · Remorqueur lourd</option></select></label>
 <label>Rendu <select id="graphics"><option value="auto">Auto</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="film">Ultra · cinéma</option></select></label>
 <label>Teinte <select id="paint"><option value="#65eaff">Givre</option><option value="#76ffbd">Jade</option><option value="#ceabff">Lilas</option></select></label>
 <label>Livrée <select id="livery"><option value="plain">Métal</option><option value="crest">Chevron</option><option value="race">Triple bande</option><option value="mantle">Écailles</option></select></label>
@@ -85,6 +85,8 @@
 </div>
 <dialog class="launcher" id="rangeOptions" aria-label="Réglages de la cible">
 <h2>Cible ∞</h2>
+<label class="battery">Vecteur<select id="curve"><option value="0">Correction libre</option><option value="-1">Arc gauche</option><option value="1">Arc droit</option></select></label>
+<label class="battery">Astéroïde écran<input type="checkbox" id="screenRock"></label>
 <label class="battery">Orientation<select id="heading"><option value="side">Flanc</option><option value="stern">Moteurs</option><option value="bow">Proue</option><option value="spin">Rotation lente</option></select></label>
 <label class="battery">Visée auto<select id="aimPart"><option value="0">Centre</option><option value="-1">Moteur 1</option><option value="1">Moteur 2</option></select></label>
 <label class="battery">Tourelles de la cible<input type="checkbox" id="pointDefense"></label>
@@ -186,5 +188,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=20.7"></script>
+<script type="module" src="game.js?v=21.0"></script>
 <script src="../album.js"></script></body></html>

@@ -83,6 +83,16 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     }
   }
   function trace(b,c,scale,detail){
+    if(b.trail?.length){
+      for(let j=1;j<b.trail.length;j++){
+        const a=b.trail[j-1],d=b.trail[j]
+        line(X(a.x),Y(a.y),X(d.x),Y(d.y),'#88efffc9',.6+2*j/b.trail.length)
+      }
+      const a=b.trail.at(-1)
+      line(X(a.x),Y(a.y),X(b.x),Y(b.y),'#ffffff',2)
+      glow(X(b.x),Y(b.y),scale*.62,'#57dfff')
+      return
+    }
     if(b.type==='gun'){
       const x=X(b.x),y=Y(b.y)
       const t=Math.min(b.tracer?.043:.011,Math.hypot(b.x-b.ox,b.y-b.oy)/43)

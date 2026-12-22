@@ -1,4 +1,10 @@
-# Sillage 20.7 · Champ de tir
+# Sillage 21.0 · Les coursiers
+
+Observe [Dard](index.html#dard) et [Orque](index.html#orque) au hangar. Les deux coques Blender ont douze plaques détachables chacune et des cartes de relief en trois résolutions.
+
+Dans le [champ de tir](index.html#demo), choisis Dard, Orque comme cible et Vecteur comme arme. Ouvre **Cible ∞**, active **Astéroïde écran** et compare le tir direct aux deux arcs à la position de départ. Le point de passage est fixé au lancement. Les tirs trop courts ou lointains conservent la correction normale. La dernière zone arrachée apparaît au compteur.
+
+## Sillage 20.7 · Champ de tir
 
 Deux tourelles orientables protègent automatiquement ton vaisseau en duel et en escadre. Les adversaires Agile et Expert lancent des missiles. Le niveau Calme conserve le duel sans nuée adverse.
 
@@ -6,7 +12,7 @@ Dans **Cible ∞**, coche **Nuées vers moi** puis **Reprendre** pour recevoir s
 
 [Décoller en démo](index.html#demo) · [Capture sur écran mobile](champ-de-tir.webp)
 
-Dans **Combat → Démo · Champ de tir**, choisis ton vaisseau et la cible parmi les vingt coques du duel. La cible reste sur place, ne riposte pas et récupère toute sa vie après chaque impact. La démo ne donne aucune récompense.
+Dans **Combat → Démo · Champ de tir**, choisis ton vaisseau et la cible parmi les coques du duel. La cible reste sur place, ne riposte pas et récupère toute sa vie après chaque impact. La démo ne donne aucune récompense.
 
 - Pilote avec les commandes de vol habituelles. Relâche pour conserver ton élan, freine avec Maj ou **Freiner**. Tire avec F ou le bouton de l’arme.
 - **Mitrailleuse** en démo, duel et escadre · Maintiens le tir pour tirer environ quinze balles par seconde. Une balle sur trois est traçante. Huit impacts sur la même coque enlèvent un point de vie. Tire par courtes rafales pour limiter la dispersion et éviter la coupure thermique.

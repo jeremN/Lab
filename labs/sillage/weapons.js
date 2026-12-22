@@ -1,3 +1,4 @@
+import {bend} from './coursiers.js'
 export const batteries={
   beam:{name:'Lance',speed:Infinity},
   swarm:{name:'Nuée',speed:20,delay:3.1,heat:.05},
@@ -9,6 +10,7 @@ export const batteries={
   ion:{name:'Ions',speed:18,delay:.82,heat:.14}
 }
 export function armament(kind){
+  if(kind==='dard'||kind==='orque')return 'vector'
   if(['cruiser','destroyer','dread','miner'].includes(kind))return 'rail'
   if(['lab','survey','flagship','carrier','hangarship'].includes(kind))return 'ion'
   return 'burst'
@@ -42,6 +44,7 @@ export function discharge(state,p,fire,event){
   }
   if(type==='vector'){
     Object.assign(shot,{type:'rail',vector:true,target:state.bot,age:0})
+    if(state.range?.curve)bend(shot,state.range.aim(),state.range.curve)
   }
   if(type==='swarm'){
     const a=p.a+Math.sign(side)*(.35+.18*Math.floor(p.rounds/2))

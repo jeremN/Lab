@@ -1,4 +1,10 @@
-# Flottaison 10.0 · À la dérive
+# Flottaison 11.0 · La ville à hauteur de quai
+
+Dans **Bâtir → Rivage**, les sites proposés privilégient deux points d’ancrage proches. Les maisons annexes s’étagent autour des bâtiments habités selon la densité et l’âge du quartier. Les axes des passerelles restent libres.
+
+**Menu → Promenade** ouvre une vue en perspective. Glisse pour regarder autour de toi. Les flèches changent de passerelle. La visite part du phare et suit les liaisons intactes, avec une transition directe entre les tronçons. En mouvement réduit, elle attend ta commande. Retour ramène à la carte.
+
+## Flottaison 10.0 · À la dérive
 
 Une rupture peut isoler tout un quartier. Depuis sa fiche, le remorquage rétablit une chaîne d’amarres jusqu’au phare pour deux carburants. Reconstruis d’abord les pontons coulés. À la troisième relève, les foyers isolés sont évacués et les pontons commencent à se dégrader. Dans **Familles**, le code des secours permet d’anticiper les évacuations ou d’envoyer automatiquement un remorqueur par relève.
 

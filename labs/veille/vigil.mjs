@@ -134,11 +134,16 @@ export function advance(s){
   let flee=s.beam===i?0:Math.min(w.n,hit?(live[i]?2:w.n):live[i]?0:1)
   w.n-=flee;refugees.push(flee)
  })
+ s.convoys=[]
  refugees.forEach((flee,i)=>{
-  for(const d of [1,-1,2,-2,3]){
-   const j=(i+d+6)%6,v=s.wards[j]
+  const destinations=[1,-1,2,-2,3].map(d=>(i+d+6)%6)
+  if(destinations.includes(s.refuge))destinations.unshift(s.refuge)
+  for(const j of new Set(destinations)){
+   if(!flee)break
+   const v=s.wards[j]
    if(!live[j]||fronts[j].hit)continue
    const take=Math.min(flee,cap(v)-v.n)
+   if(take)s.convoys.push({from:i,to:j,count:take})
    v.n+=take;flee-=take;moved+=take
   }
  })

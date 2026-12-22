@@ -1,5 +1,5 @@
 import {fittings} from './flottille.js'
-const names={kite:'milan',hangarship:'alveole',halo:'halo',dread:'zenith',cruiser:'rempart',hive:'chrysalide'}
+const names={dard:'dard',orque:'orque',kite:'milan',hangarship:'alveole',halo:'halo',dread:'zenith',cruiser:'rempart',hive:'chrysalide'}
 export function atlasSize(kind,quality,mobile){
  if(quality==='film'&&!mobile&&kind!=='hive')return 4096
  return quality==='high'||quality==='film'||(quality==='auto'&&!mobile)?2048:1024

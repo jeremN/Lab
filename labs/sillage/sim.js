@@ -1,3 +1,4 @@
+import {curve} from './coursiers.js'
 import {armament,batteries,discharge,disrupt,lance,guideMissile,reactorHit} from './weapons.js'
 import {battery,defend,approach as launchWave} from './defense.js'
 import {rangeSession} from './range.js'
@@ -18,6 +19,8 @@ export function drift(p,moon,dt,ax=0,ay=0){
   p.x+=p.vx*dt;p.y+=p.vy*dt
 }
 export const fleet={
+ dard:{size:.93,hp:5,drive:1.28,span:.39},
+ orque:{size:1.31,hp:9,drive:.81,span:.57},
  kite:{size:1.16,hp:7,drive:1.02,span:.68},
  dread:{size:1.55,hp:12,drive:.61,span:.66},
  hangarship:{size:1.42,hp:8,drive:.72,span:.76},
@@ -274,7 +277,8 @@ export function duel(seed,level,event,flight='inertia',kind='frigate',trip=null,
     }
     state.pulses=state.pulses.filter(b=>{
       if(b.dead)return false
-      if(b.vector&&!b.reflected&&!b.spent&&(b.age+=dt)<.41&&b.target.hp){
+      if(b.arc)curve(b,dt)
+      else if(b.vector&&!b.reflected&&!b.spent&&(b.age+=dt)<.41&&b.target.hp){
         const delta=Math.atan2(b.target.y-b.y,b.target.x-b.x)-Math.atan2(b.vy,b.vx)
         const a=Math.atan2(b.vy,b.vx)+Math.max(-1.3*dt,Math.min(1.3*dt,Math.atan2(Math.sin(delta),Math.cos(delta))))
         b.vx=32*Math.cos(a);b.vy=32*Math.sin(a)

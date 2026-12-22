@@ -3,7 +3,7 @@ import {heating} from './archipelago.js'
 import {exposure,forecastStorm} from './tempests.js'
 import {buoyancy} from './stabilite.js'
 export const stages=['Installation','Campement','Village','Ville','Métropole']
-export const patterns=['Aligné','Arc','Grappe','Couronne']
+export const patterns=['Aligné','Arc','Grappe','Couronne','Rivage']
 export const overlays=['Quartiers','Chaleur','Courant','Eau','Accès','Pollution','Protection','Stabilité']
 export function proposals(g){
  const mode=g.urban?.pattern||0
@@ -14,6 +14,20 @@ export function proposals(g){
   const pos={x:Math.round(x*100)/100,z:Math.round(z*100)/100}
   if(used.some(p=>span(p,pos)<.88)||!anchors(g,pos.x,pos.z).length)return
   result.push(pos);used.push(pos)
+ }
+ if(mode===4){
+  const options=[]
+  for(const p of list)for(let k=0;k<12;k++){
+   const angle=k*Math.PI/6+.19*(p.id%4)
+   const x=p.x+1.07*Math.cos(angle),z=p.z+1.07*Math.sin(angle)
+   const near=list.filter(q=>span(q,{x,z})<1.19).length
+   if(near<=3)options.push({x,z,score:Math.abs(near-2)*3+Math.hypot(x,z)})
+  }
+  for(const {x,z} of options.sort((a,b)=>a.score-b.score)){
+   add(x,z)
+   if(result.length>=12)break
+  }
+  return result
  }
  if(mode===2){
   for(const p of list.slice().reverse())for(let i=0;i<6;i++){
@@ -62,7 +76,7 @@ export function checkUrban(g,int,plans){
  const u=g.urban
  if(u===undefined)return true
  const range=(x,n)=>int(x)&&x<=n
- return !!u&&range(u.pattern,3)&&u.blocks&&Object.values(u.blocks).every(b=>b&&range(b.stage,4)&&range(b.born,g.turn))&&
+ return !!u&&range(u.pattern,4)&&u.blocks&&Object.values(u.blocks).every(b=>b&&range(b.stage,4)&&range(b.born,g.turn))&&
  Array.isArray(u.history)&&u.history.length<=64&&u.history.every(f=>{
   if(!f||!range(f.turn,g.turn)||!int(f.people)||!Array.isArray(f.d)||!f.d.length||f.d.length>81||!Array.isArray(f.l)||f.l.length>486)return false
   const ids=new Set()

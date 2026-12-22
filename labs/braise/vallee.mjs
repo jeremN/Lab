@@ -14,17 +14,37 @@ export function random(seed){
  let x=seed
  return ()=>((x=Math.imul(x,1664525)+1013904223>>>0)/4294967296)
 }
+// South-west deployment offset, then village and outlying deposits.
+const plans=[
+ [0,[21,18],[19,31],[26,12],[7,38]],
+ [-8,[22,8],[17,28],[23,34],[6,33]],
+ [6,[31,13],[15,11],[32,20],[6,6]],
+ [-5,[24,16],[19,30],[25,32],[8,37]],
+ [9,[24,26],[14,7],[27,16],[7,14]],
+ [2,[29,21],[14,12],[27,24],[7,36]]
+]
+function channel(id,x,y){
+ const d=Math.abs(x-32),r=Math.hypot(x-32,(y-22)*1.25)
+ switch(id){
+  case 1:return Math.abs(x-32-6*Math.sin((y-22)*.16))<1.6
+  case 2:return Math.abs(d-9)<3+1.6*Math.cos(y*.31)||d<13&&(y<6||y>38)
+  case 3:return d<1.6+Math.max(0,12-Math.min(y,44-y))*.92
+  case 4:return Math.abs(x-32-(Math.floor(y/5)-4)*2)<2||d<10&&[10,11,32,33].includes(y)
+  case 5:return r>8&&r<12
+  default:return d<2+Math.round(.85*Math.sin(y*.32))
+ }
+}
 export function terrain(id=0,seed=12,edits=[]){
  const rand=random(seed+id*734),lanes=maps[id][5],tiles=[]
- const wells=[],towns=[]
+ const wells=[],towns=[],[dy,[tx,ty],...mines]=plans[id]
  for(let side of [0,1]){
   const X=x=>side?W-x:x
-  for(let [x,y] of [[10,16],[19,31],[26,12],[7,38]])wells.push({x:X(x),y:side?44-y:y})
-  towns.push({x:X(21),y:side?26:18,owner:-1,timer:0})
+  for(let [x,y] of [[10,16+dy],...mines])wells.push({x:X(x),y:side?44-y:y})
+  towns.push({x:X(tx),y:side?44-ty:ty,owner:-1,timer:0})
  }
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const dx=Math.abs(x+.5-32),a=Math.min(x,63-x)
-  const river=dx<(id===2?5:2)+Math.round(.85*Math.sin(y*.32+id))
+  const a=Math.min(x,63-x)
+  const river=channel(id,x+.5,y)
   const lane=lanes.find(n=>Math.abs(y-n)<=1)
   const road=lane&&a>=7||Math.abs(a-7)<=1&&y>=lanes[0]&&y<=lanes.at(-1)
   let kind=river?(lane?'bridge':'water'):road?'road':'grass'
@@ -33,6 +53,15 @@ export function terrain(id=0,seed=12,edits=[]){
    if(h>1.36||a<2||y<2||y>41)kind='hill'
    else if(h<-.8&&rand()<.8)kind='wood'
    else if(id===4&&x%3&&y%3)kind='block'
+  }
+  if(id){
+   const base=Math.abs(y-(x<32?22+dy:22-dy))<=7&&a>=3&&a<=16
+   const avenue=id===4&&(x%6<=1||y%5===1)||id===5&&Math.abs(Math.hypot(x-32,(y-22)*1.25)-14)<1
+   const access=wells.concat(towns).some(p=>Math.abs(p.x-x)<=1&&Math.abs(y-p.y)<=Math.abs(lanes.reduce((v,n)=>Math.abs(n-p.y)<Math.abs(v-p.y)?n:v)-p.y))
+   if(base&&!road)kind='grass'
+   else if(!river&&(access||avenue||Math.abs(a-7)<=1))kind='road'
+   else if(id===1&&!road&&!river&&Math.abs(x-32-6*Math.sin((y-22)*.16))<5)kind='hill'
+   else if(id===4&&!river&&!road&&kind==='hill')kind='block'
   }
   tiles.push(kind)
  }
@@ -60,7 +89,7 @@ export function start(id=0,team=0,seed=12,edits=[],campaign=false){
  const s={...terrain(id,seed,edits),team,campaign,score:0,uid:0,time:0,next:24,units:[],money:[360,360],charge:[35,35],shots:[],scars:[],fog:true,groups:[[],[]],bridges:{},seen:[],end:''}
  for(let f of [0,1]){
   for(const [type,x,y] of [['hq',7.5,22.5],['mine',10,16],['truck',11,16],['camp',5,18],['factory',10,25],['tank',12,22],['tank',13,24],['squad',12,20],['gun',15,22]]){
-   spawn(s,type,f,f?64-x:x,f?44-y:y)
+   spawn(s,type,f,f?64-x:x,f?44-y-plans[id][0]:y+plans[id][0])
   }
  }
  return s
@@ -238,11 +267,20 @@ export function step(s,dt,hit=()=>{}){
    if(s.tiles[i]==='wood'){s.tiles[i]='grass';p.terrainChanged=true}
    if(s.tiles[i]==='bridge'){
     const lane=s.lanes.find(n=>Math.abs(Math.floor(center.y)-n)<=1)
-    s.bridges[lane]=(s.bridges[lane]||0)+p.damage
-    if(s.bridges[lane]>=210&&s.lanes.filter(n=>!(s.bridges[n]>=210)).length>1){
-     for(let j=0;j<s.tiles.length;j++)if(s.tiles[j]==='bridge'&&Math.abs(Math.floor(j/W)-lane)<=1)s.tiles[j]='water'
+    const span=new Set([i])
+    for(const k of span)for(const j of [k-1,k+1,k-W,k+W])if(s.tiles[j]==='bridge')span.add(j)
+    const key=s.id===2||s.id===5?lane+'-'+Math.min(...span):lane
+    s.bridges[key]=(s.bridges[key]||0)+p.damage
+    if(s.bridges[key]>=210){
+     for(const j of span)s.tiles[j]='water'
+     // Refuse to strand either army or isolate an objective on an island.
+     const tank={type:'tank',...s.units.find(u=>u.type==='hq')}
+     const isolated=[...s.towns,...s.wells,...s.units.filter(u=>u.type==='hq')].some(p=>!route(s,tank,p).length&&cell(p.x,p.y)!==cell(tank.x,tank.y))
+     if(isolated){for(const j of span)s.tiles[j]='bridge'}
+     else{
      for(const v of s.units)if(v.type!=='air'&&s.tiles[cell(v.x,v.y)]==='water')v.hp=0
      p.terrainChanged=true;repath(s)
+     }
     }
    }
   }

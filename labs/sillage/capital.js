@@ -1,7 +1,7 @@
 // Shared optional Blender geometry. Load only the requested hull.
 import {fittings} from './flottille.js'
 const models=new Map(),pending=new Map()
-const files={kite:'milan.bin',drone:'drone.bin',hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
+const files={dard:'dard.bin',orque:'orque.bin',kite:'milan.bin',drone:'drone.bin',hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
 for(const [kind,f] of Object.entries(fittings))files[kind]=f.name+'.bin'
 export const capitalReady=kind=>models.has(kind)
 export function prepareCapital(kind,quality,refresh){
@@ -98,7 +98,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   if(id&&kind!=='hive'&&kind!=='kite')hatch(faces)
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
- if(kind==='kite'||kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor
+ if(kind==='dard'||kind==='orque'||kind==='kite'||kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor
  // Rings follow the actual cylinder axis so the clevis, ram and sleeve
  // always meet, including the inclined runs behind the saddle.
  function ram(a,b,r,profile,n=8){

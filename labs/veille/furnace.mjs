@@ -6,10 +6,10 @@ export function furnace(T,scene,add,box,drum,spire,calm){
  const clock={value:0}
  const dusk=new T.Mesh(new T.PlaneGeometry(61,61).rotateX(-Math.PI/2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,
-  uniforms:{sectors:{value:sectors},clock},
+  uniforms:{layers:{value:2},sectors:{value:sectors},clock},
   vertexShader:`varying vec2 p;
    void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 p;uniform vec3 sectors[6];uniform float clock;
+  fragmentShader:`varying vec2 p;uniform vec3 sectors[6];uniform int layers;uniform float clock;
    void main(){
     float a=atan(p.x,-p.y)*.95492966+6.5;
     float r=length(p),edge=abs(fract(a)-.5);
@@ -20,8 +20,19 @@ export function furnace(T,scene,add,box,drum,spire,calm){
     float rim=contour*step(.34,fract(a*15.))*.96;
     float d=r-sector.y-ripple-3.8*edge*edge;
     float darkness=smoothstep(-.4,1.3,d)*sector.z*(1.-smoothstep(22.,30.,r))*(1.-smoothstep(.32,.54,edge));
+    float fog=0.;
+    if(darkness>.001){
+     for(int k=0;k<6;k++){
+      if(k>=layers)break;
+      float z=float(k)*.69;
+      vec2 q=p*.71+vec2(z+clock*.33,z*.72-clock*.26);
+      float billow=sin(q.x+sin(q.y*1.9))+cos(q.y+sin(q.x*1.6+z));
+      fog+=(1.-fog)*smoothstep(-1.3,1.8,billow)*.48;
+     }
+     darkness*=.63+.48*fog;
+    }
     float tip=darkness*exp(-abs(d-.54)*1.5);
-    vec3 col=mix(vec3(.015,.006,.062),vec3(.76,.27,1.),tip);
+    vec3 col=mix(vec3(.015,.006,.062)+fog*vec3(.23,.095,.34),vec3(.76,.27,1.),tip);
     gl_FragColor=vec4(mix(col,vec3(1.,.79,.38),rim),max(rim,darkness*.9));
    }`
  }))
@@ -106,7 +117,8 @@ export function furnace(T,scene,add,box,drum,spire,calm){
   }
   return {h,hot}
  }
- function tick(t){
+ function tick(t,detail=1){
+  dusk.material.uniforms.layers.value=[1,2,4,6][detail]||2
   if(!current)return
   clock.value=calm.matches?0:t
   crown.rotation.y=calm.matches?0:t*.18
