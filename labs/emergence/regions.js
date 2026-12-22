@@ -1,3 +1,4 @@
+import {harvestLoss} from './air.js'
 import {affinity,nation} from './commonwealth.js'
 const {min,max,floor}=Math
 export const monuments=['Aiguilles de Borée','Forum solaire','Lunarium','Voiles de Nérée','Jardins suspendus','Portique des vents']
@@ -12,7 +13,7 @@ export function territoriesSeason(w,g){
  const total=g.logistics={flights:[],ships:[],harvest:0,aid:0,rigs:0,airports:0,offshore:0,losses:0}
  const active=g.cities.filter(c=>c.pop&&c.depot)
  const index=new Map(active.map(c=>[c.k,c]))
- for(const c of g.cities)if(!index.has(c.k)&&c.region){c.region.air=false;c.region.fire=0}
+ for(const c of g.cities)if(!index.has(c.k)&&c.region){c.region.air=false;c.region.fire=0;delete c.region.samples;delete c.region.spoiled}
  for(const c of active){
   const k=c.k,d=c.depot,r=c.region??={},choice=r.policy||0
   const spent=cost=>{if(d.steel<cost)return false;d.steel-=cost;return true}
@@ -53,7 +54,9 @@ export function territoriesSeason(w,g){
   if(r.machines>2&&!spent(1))r.machines=2
   total.rigs+=r.machines
   if(g.currents&&!clean)g.currents.haze[k]=min(100,g.currents.haze[k]+r.machines)
-  r.yield=min(500-c.grain,r.machines*(drought?1:2)+(c.storm?0:r.sea*2))
+  const farms=r.machines*(drought?1:2)
+  const lost=harvestLoss(r,g.currents?.haze[k]||0,farms)
+  r.yield=min(500-c.grain,farms-lost+(c.storm?0:r.sea*2))
   c.grain+=r.yield;total.harvest+=r.yield
   r.silo=r.silo||0
   r.milled=min(max(0,c.grain-2*c.pop),r.machines*2,24-r.silo)

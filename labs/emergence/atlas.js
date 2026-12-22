@@ -10,6 +10,7 @@ import {streetTour} from './streets.js'
 import {bindHistory} from './chronicle.js'
 import {portTraffic,prosperity,tier} from './links.js'
 import {cameraMode,orbitStep} from './camera.js'
+import {retrofit,airReport} from './air.js'
 import {winds} from './currents.js'
 import {spaceView} from './beyond.js'
 import {nature} from './overlays.js'
@@ -383,6 +384,13 @@ export function atlas(w,g,h,temp,save,step){
     })
    ].filter(Boolean).join('\n'):''
   }
+  airReport($,g,c,()=>{
+   if(retrofit(c)){save();panel()}
+  },(key,layer)=>{
+   field.selectedIndex=layer
+   focus(key,2.5);dirty=true
+   $('airPanel').scrollIntoView({block:'start'})
+  },field.selectedIndex)
   investment.disabled=!c?.pop
   investment.value=String(r?.policy||0)
   investment.onchange=()=>{priority(c,investment.selectedIndex);save();regionReport(c)}

@@ -30,7 +30,8 @@ function validRegion(c){
  const r=c.region
  if(r==null)return true
  if(typeof r!=='object'||Array.isArray(r))return false
- return [['sea',3],['policy',4],['machines',4],['silo',24],['fire',3],['works',3]]
+ if(r.samples!=null&&(!Array.isArray(r.samples)||r.samples.length>8||!r.samples.every(n=>Number.isInteger(n)&&n>=0&&n<=100)))return false
+ return [['filter',2],['spoiled',1],['sea',3],['policy',4],['machines',4],['silo',24],['fire',3],['works',3]]
   .every(([key,max])=>r[key]==null||Number.isInteger(r[key])&&r[key]>=0&&r[key]<=max)
 }
 function validLogistics(log){

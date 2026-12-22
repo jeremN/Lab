@@ -1,3 +1,15 @@
+# Émergence 20.4 · La qualité de l’air
+
+Sur le globe, choisis une cité habitée dans **Détails → Territoires**. Le graphique indique l’indice local de pollution sur les huit dernières saisons, de gauche à droite. Le trait marque le seuil de 30 sur 100. **Carte des fumées** montre le panache et **Pic** rejoint la cité habitée la plus exposée.
+
+Trois saisons consécutives à 30 ou plus font perdre un sac de céréales par saison sur le bonus de la récolte mécanisée. La pénalité cesse dès que l’indice repasse sous 30. Les stocks du silo et les cultures marines sont épargnés.
+
+Le premier filtre coûte 3 aciers et divise par deux les émissions des centrales et des aciéries. Le second coûte 6 aciers supplémentaires et porte la réduction totale à 75 %, avec arrondi à l’unité. L’effet commence la saison suivante. Les filtres restent installés. Les fumées déjà présentes, le vent et les machines agricoles influencent encore la mesure locale. Le programme régional **Dépolluer** agit directement sur l’indice et la forêt.
+
+Les anciennes parties commencent sans filtres et sans historique. L’indice est une valeur de jeu, sans équivalence sanitaire réelle.
+
+[Carte sur ordinateur](airbureau204.webp) · [Filtres sur mobile](airmobile204.webp)
+
 # Émergence 20.3 · Du globe à la rue
 
 Sur le globe 3D, choisis une ville dans **Détails → Réseaux**, puis touche **Rue**. Vérifie le nom affiché sur le bouton, car certaines villes n’ont pas encore de rue accessible.

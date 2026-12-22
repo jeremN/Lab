@@ -305,3 +305,12 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #approach:not([hidden]){position:absolute;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);bottom:calc(var(--low) + 60px);padding:0 12px;background:var(--glass);border-radius:16px;border:1px solid var(--line);font-size:12px;color:var(--aqua)}
 #approachStage{width:62px}
 #planet #altitudeTrack{width:min(48vw,248px);height:40px;touch-action:none;accent-color:var(--aqua)}
+
+#airPanel{scroll-margin-top:86px;margin:10px 0;padding:9px;border:1px solid #70c4d147;border-radius:14px;background:#082333df;font-size:13px;line-height:1.4}
+#airIndex{float:right;font-variant-numeric:tabular-nums}
+#airTrend:not([hidden]){display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0;background:linear-gradient(transparent 69%,#ff976688 69% 71%,transparent 71%)}
+#airTrend span{height:48px;text-align:center;background:linear-gradient(to top,var(--air) 0 max(2px,var(--size)),#ffffff08 max(2px,var(--size)));border-radius:4px;color:white;text-shadow:0 1px 3px #001627,0 0 3px #001627;font-size:12px}
+#airPanel small{display:block;color:#cedfea;line-height:1.4}
+#airStock{color:#ffda89;margin-top:8px}
+#airPanel button{width:100%;margin:6px 0 0;min-height:42px;padding:5px;font-size:12px;white-space:normal}
+#airLinks{display:flex;gap:6px}

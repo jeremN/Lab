@@ -1,3 +1,4 @@
+import {emissions} from './air.js'
 // One seasonal step on the same cylindrical grid as rain and drainage.
 // Surface heat is stored in tenths of a degree. Pollution is a local index.
 const {floor,min,max,round,sin,cos,PI}=Math
@@ -10,7 +11,7 @@ export function transport(g,h,ambient){
  const n=h.length,prev=g.currents
  const heat=Array(n),haze=Array(n),offset=Array(n).fill(0)
  const source=new Float32Array(n)
- for(const c of g.cities)if(c.pop)source[c.k]=(c.power?.fuel||0)*3+(c.depot?.output||0)*2
+ for(const c of g.cities)if(c.pop)source[c.k]=emissions(c)
  let sinks=0
  for(let k=0;k<n;k++){
   const y=floor(k/96),x=k%96
