@@ -1,4 +1,18 @@
-# Veille 4.0 · Les convois
+# Veille 4.1 · Les rues de verre
+
+[Campagne](campaign.html) · [Exercice sans sauvegarde](campaign.html#optique) · [Portrait](optique-mobile.webp) · [Bureau](optique-bureau.webp)
+
+Dans l’exercice, ouvre **Forges · Réseau** et oriente le projecteur vers l’Abbaye. Le rayon doré quitte la Verrière et le Canal perd son reflet bleu. Observe les brèches prévues, puis règle la chaufferie pour combattre le froid de la dixième nuit.
+
+- **Réseau** indique pour chaque rue sa chaleur, sa connexion et sa portée face à la vague. Le panneau précise aussi la fatigue et la corruption du quartier choisi.
+- **Projecteur** — 3 bois. Chaque appareil allumé dans un quartier relié dépense une huile par nuit. Il ajoute 6 de portée dans une rue voisine. Les appareils d’un quartier partagent leur direction et leur interrupteur.
+- **Miroir** — 2 bois. Le premier miroir de la rue visée renvoie le rayon une seule fois vers la rue suivante, dans le même sens. Il ajoute 4 de portée sans combustible. Un rayon ne rétablit ni les emplois ni la liaison au réseau.
+- **Obstacles** — Les hospices, sanctuaires, distilleries et bastions bâtis par le joueur peuvent intercepter un rayon ou limiter la portée centrale. Le chantier avertit avant la dépense. Les maisons de décor ne comptent pas.
+- **Vapeur** — Même lumière coupée, la chaleur arrive par les conduites. Les quatre puissances donnent de 0 à 3 degrés et un hospice ajoute un degré par quartier équipé. Le besoin est de 1, ou 2 durant une éclipse. Chaque quartier habité sous ce seuil ajoute 2 de peur avant les autres effets.
+
+La campagne et la survie infinie gardent la clé de sauvegarde existante. Les obstacles et le froid s’appliquent aussi aux anciennes villes. Vérifie **Prévoir** avant de passer la nuit. La partie courte garde ses règles.
+
+## Veille 4.0 · Les convois
 
 Dans la [campagne](campaign.html), ouvre **Prévoir → Accueil prioritaire**. Choisis un quartier et vérifie les transferts à l’aube avant de valider la nuit. Si le refuge est plein, éteint ou percé, les autres quartiers accessibles prennent le relais. Les anciennes parties utilisent la proximité par défaut.
 

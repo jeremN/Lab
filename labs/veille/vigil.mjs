@@ -1,9 +1,12 @@
+import {trace} from './optics.mjs'
 export const names=['Forges','Verrière','Canal','Faubourg','Halles','Abbaye']
 export const buildings={
  lamp:['Relais',2,'Rétablit la liaison avec le voisin et absorbe une attaque.'],
  home:['Hospice',3,'Accueille quatre habitants supplémentaires.'],
  mill:['Distillerie',4,'Produit deux huiles avec trois habitants.'],
  wall:['Bastion',4,'Repousse les ombres tant qu’il reste trois habitants.'],
+ spot:['Projecteur',3,'Éclaire la rue voisine (+6) pour 1 huile par nuit. Oriente-le dans Réseau.'],
+ mirror:['Miroir',2,'Renvoie le rayon reçu vers la rue suivante (+4), sans huile.'],
  chapel:['Sanctuaire',3,'Rassure les habitants chaque nuit.']
 }
 export function fresh(seed=1,infinite=false){
@@ -65,7 +68,7 @@ export function budget(s){
  let oil=(storm?0:2)+s.outposts+(s.tech?1:0),wood=0
  s.wards.forEach((w,i)=>{
   if(!live[i])return
-  oil-=1+Number(w.rot>=2)
+  oil-=1+Number(w.rot>=2)+(w.direction===0?0:count(w,'spot'))
   if(w.n>=3){
    oil+=count(w,'mill')*2
    if(w.fatigue<3){
@@ -84,6 +87,7 @@ export function budget(s){
 }
 export function wave(s){
  const {live,heat,storm}=budget(s),targets=risks(s)
+ const {streets}=trace(s,live)
  const power=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
  return s.wards.map((w,i)=>{
   const distance=Math.min(Math.abs(i-s.aim),6-Math.abs(i-s.aim))
@@ -91,10 +95,13 @@ export function wave(s){
   if(s.tower===2)reach+=s.split?(distance===0||distance===3?2:0):distance===0?4:0
   if(s.tower===3)reach+=distance===0?5:distance===1?2:0
   if(s.tower===4)reach+=s.sweep?3:distance===0?8:distance===1?3:0
-  reach=live[i]?Math.min(18,reach-w.rot):3
+  const {limit,shade,light}=streets[i]
+  const warmth=heat+(count(w,'home')?1:0)
+  const cold=!!w.n&&warmth<(storm?2:1)
+  reach=Math.min(18,(live[i]?Math.min(limit,reach-w.rot):3)+light)
   const danger=targets.includes(i),wall=count(w,'wall')>0&&w.n>=3
   const guard=s.beam===i?'secours':wall?'bastion':reach>=power?'lumière':count(w,'lamp')?'relais':null
-  return {danger,reach,power,guard,hit:danger&&!guard}
+  return {danger,reach,power,guard,cold,warmth,shade,light,hit:danger&&!guard}
  })
 }
 export function canBuild(s,i,id,x,z){
@@ -103,6 +110,15 @@ export function canBuild(s,i,id,x,z){
  const r=Math.hypot(x,z),a=Math.atan2(x,-z)-i*Math.PI/3
  if(r<8||r>15||Math.cos(a)<.89||s.wards.some(v=>v.sites.some(b=>Math.hypot(b.x-x,b.z-z)<2.2)))return false
  return true
+}
+export function shadows(s,i,id,x,z){
+ if(!canBuild(s,i,id,x,z))return []
+ const draft=structuredClone(s)
+ construct(draft,i,id,x,z)
+ const before=trace(s,grid(s)),after=trace(draft,grid(draft))
+ return names.filter((_,j)=>after.streets[j].limit<before.streets[j].limit||
+  after.streets[j].light<before.streets[j].light||
+  after.paths.some(p=>p.to===j&&p.block&&!before.paths.some(q=>q.to===j&&q.from===p.from&&q.block)))
 }
 export function construct(s,i,id,x,z){
  if(!canBuild(s,i,id,x,z))return false
@@ -130,6 +146,7 @@ export function advance(s){
   }
   w.rot=Math.min(3,Math.max(0,w.rot+(hit?1:live[i]?-1:0)))
   if(live[i])unrest-=count(w,'chapel')+(w.job===0&&w.n?1:0)
+  if(fronts[i].cold)unrest+=2
   if(hit)unrest+=3
   let flee=s.beam===i?0:Math.min(w.n,hit?(live[i]?2:w.n):live[i]?0:1)
   w.n-=flee;refugees.push(flee)
@@ -156,6 +173,8 @@ export function advance(s){
  s.fear=Math.max(0,Math.min(100,s.fear+unrest+lost*3+[0,4,-3][s.law]))
  if(s.fear>=70){s.wood=Math.max(0,s.wood-2);messages.push('Émeute · deux bois perdus.')}
  if(s.beam!=null){messages.push(names[s.beam]+' sous protection.');delete s.beam}
+ const cold=fronts.filter(f=>f.cold).length
+ if(cold)messages.push('Froid · +'+2*cold+' peur.')
  const breaches=fronts.filter(f=>f.hit).length
  messages.unshift(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.')
  if(s.tower===3)s.lock=1-s.lock

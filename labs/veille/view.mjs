@@ -1,3 +1,4 @@
+import {trace} from './optics.mjs'
 import {mistLayer} from '../shared/mist.mjs'
 import {furnace} from './furnace.mjs'
 import {grid,risks,canBuild,wave,budget as supplies} from './vigil.mjs'
@@ -60,6 +61,7 @@ export function view(canvas){
  ctx.fillStyle=g;ctx.fillRect(0,0,96,96)
  const map=new T.CanvasTexture(halo)
  function mist(color,opacity){return new T.SpriteMaterial({map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})}
+ const arc=mist(0x74edff,.58)
  const fire=mist(0xff8c20,.68),fog=mist(0x514b9c,.27),ember=mist(0xffc475,.95)
  const sprite=(mat,x,y,z,w,h)=>{const v=new T.Sprite(mat);v.position.set(x,y,z);v.scale.set(w,h,1);floor.add(v);return v}
  const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36*4)
@@ -117,6 +119,17 @@ export function view(canvas){
   }
   groups.clear();walk.length=drift.length=0;seed=s.seed
   const on=grid(s),targets=risks(s)
+  const {paths,streets}=trace(s,on)
+  for(const {a,b,distance,block,reflected} of paths){
+   const angle=Math.atan2(b.x-a.x,b.z-a.z)
+   const tint=reflected?0xa9ffe3:0xfff7bf
+   add(box,(a.x+b.x)/2,3,(a.z+b.z)/2,.094,.094,distance,tint,angle,true)
+   for(let j=0;j<distance;j+=.8){
+    const t=j/distance
+    sprite(reflected?arc:ember,a.x+(b.x-a.x)*t,3,a.z+(b.z-a.z)*t,1.3,1.3)
+   }
+   sprite(block?fire:arc,b.x,3,b.z,4,4)
+  }
   glacier.visible=budget.detail>0
   add(drum,0,-1.3,0,42,2,42,0x101928)
   for(let i=0;i<760;i++){
@@ -144,13 +157,17 @@ export function view(canvas){
   s.wards.forEach((ward,i)=>{
    const a=i*tau/6,litHere=on[i],light=litHere?0xffbe61:0x58638a
    const xy=(r,b=a)=>[r*Math.sin(b),-r*Math.cos(b)]
+   if(fronts[i].shade){
+    const [x,z]=xy(streets[i].limit)
+    sprite(fire,x,3,z,3,3)
+   }
    if(budget.detail){
     // Steam mains, retaining collars and paired arc lamps.
     for(const side of [-1,1]){
      const dx=side*.37*Math.cos(a),dz=side*.37*Math.sin(a)
      const [mx,mz]=xy(9)
      add(box,mx+dx,.23,mz+dz,.14,.16,13,0x84472c,-a)
-     add(box,mx+dx,.32,mz+dz,.055,.045,13,litHere?0xff932d:0x673c33,-a,litHere)
+     add(box,mx+dx,.32,mz+dz,.055,.045,13,heat?0xff932d:0x673c33,-a,!!heat)
      for(let r=3;r<=15;r++){
       const [x,z]=xy(r)
       add(box,x+dx,.24,z+dz,.22,.24,.14,0x39333b,-a)
@@ -227,7 +244,21 @@ export function view(canvas){
    for(const q of ward.sites){
     const {x,z,id}=q,h={lamp:4,home:2,mill:3,wall:2.6,chapel:4.7}[id]
     add(drum,x,.15,z,1.06,.3,1.06,0x575163)
-    if(id==='wall'){
+    if(id==='spot'||id==='mirror'){
+     const ray=paths.find(p=>p.a===q)
+     const angle=ray?Math.atan2(ray.b.x-x,ray.b.z-z):-a
+     add(drum,x,1.5,z,.18,3,.18,0x71452f)
+     for(const y of [.4,1.3,2.4])add(drum,x,y,z,.32,.14,.32,0xc58a44)
+     if(id==='mirror'){
+      add(box,x,3,z,1.94,1.88,.3,0xbc8a53,angle)
+      add(box,x,3,z,1.64,1.58,.35,ray?0xbdfff3:0x7d9bac,angle,true)
+     }else{
+      add(box,x,3,z,1.16,1.14,1.46,0x526279,angle)
+      for(const d of [-.51,0,.51,.76])add(box,x+d*Math.sin(angle),3,z+d*Math.cos(angle),1.27,1.23,.12,0xc58844,angle)
+      add(box,x+.85*Math.sin(angle),3,z+.85*Math.cos(angle),1,1,.15,ray?0xfff8b5:0x415270,angle,true)
+     }
+     if(ray)sprite(id==='mirror'?arc:ember,x,3,z,4,4)
+    }else if(id==='wall'){
      add(drum,x,h*.5,z,.96,h,.96,0x626981)
      for(const y of [.45,h-.48,h])add(drum,x,y,z,1.04,.21,1.04,0x353747)
      for(let j=0;j<10;j++){
