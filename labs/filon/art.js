@@ -205,3 +205,36 @@ function deck(a,b,k,p){
  }
  c.restore()
 }
+
+function drawTransfers(){
+ c.save()
+ c.globalCompositeOperation='lighter'
+ for(const {path,type,source,start} of transfers){
+  const elapsed=t-start,col=colors[type]
+  if(elapsed>=2.7)continue
+  const [x,y]=path[0]
+  if(source&&elapsed<.64){
+   c.globalAlpha=1-elapsed/.64
+   line(x-g.x,y-g.y,source[0]-g.x,source[1]-g.y,col,.085)
+   glow(source[0]-g.x,source[1]-g.y,1,col+'bd')
+  }
+  if(path.length<2)continue
+  c.globalAlpha=Math.min(1,(2.7-elapsed)*3)
+  const phase=elapsed/2.7*(path.length-1)
+  c.globalCompositeOperation='source-over'
+  // Bound the drawing cost even for long chains of panels.
+  for(let i=Math.max(1,Math.floor(phase)-6);i<Math.min(path.length,phase+8);i++){
+   const [a,b]=path[i-1],[u,v]=path[i]
+   line(a-g.x,b-g.y,u-g.x,v-g.y,'#08121ee6',.18)
+   line(a-g.x,b-g.y,u-g.x,v-g.y,col,.063)
+  }
+  const j=Math.floor(phase),f=phase-j
+  const X=path[j][0]*(1-f)+path[j+1][0]*f-g.x
+  const Y=path[j][1]*(1-f)+path[j+1][1]*f-g.y
+  circle(X,Y,.208,'#07111e')
+  poly(col,X,Y-.172,X+.172,Y,X,Y+.172,X-.172,Y)
+  circle(X,Y,.064,'#fff')
+  c.globalCompositeOperation='lighter'
+ }
+ c.restore()
+}

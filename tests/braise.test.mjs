@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {create,valid} from '../labs/flottaison/drift.js'
 import {relief} from '../labs/flottaison/society.js'
 const read=path=>readFileSync(new URL('../labs/'+path,import.meta.url),'utf8')
-const {start,train,build,advance,order,stats,route,site,steer,inBox}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats,route,site,steer,inBox})')
+const {start,train,build,advance,order,stats,route,site,steer,inBox,control,locks}=runInNewContext(read('braise/war.js')+';({start,train,build,advance,order,stats,route,site,steer,inBox,control,locks})')
 for(const attack of [false,true])test(attack?'Braise · assaut groupé':'Braise · base abandonnée',()=>{
  const s=start()
  if(attack){
@@ -75,4 +75,31 @@ test('Braise · le cadre dans les deux sens ne sélectionne que les troupes alli
  const ids=s.units.filter(u=>!u.team&&u.type==='tank').map(u=>u.id)
  for(const box of [{a,b},{a:b,b:a}])assert.deepEqual([...inBox(s,box)],[...ids])
  assert.deepEqual([...inBox(s,{a,b:{x:160,y:180}})],[ids[0]])
+})
+
+test('Écluses · seuls les blindés prennent le pont, un duel gèle la prise et le revenu',()=>{
+ const s=start(),[ally,foe]=[0,1].map(team=>s.units.find(u=>u.type==='tank'&&u.team===team))
+ const station={x:320,y:125}
+ s.units.push({...station,team:0,type:'air',hp:5})
+ control(s,6)
+ assert.equal(s.locks[0].owner,null)
+ Object.assign(ally,station)
+ control(s,2)
+ s.locks=locks(JSON.parse(JSON.stringify(s.locks)))
+ Object.assign(foe,station)
+ control(s,8)
+ assert.equal(s.locks[0].progress,2)
+ foe.x=420
+ control(s,2)
+ assert.equal(s.locks[0].owner,0)
+ const balance=s.money[0]
+ ally.x=220
+ control(s,3)
+ assert.equal(s.money[0],balance+3)
+ foe.x=320
+ control(s,2)
+ assert.equal(s.money[0],balance+3)
+ control(s,2)
+ assert.equal(s.locks[0].owner,1)
+ assert.equal(locks(undefined)[0].owner,null)
 })

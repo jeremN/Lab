@@ -1,3 +1,9 @@
+# Filon 2.4
+
+Chaque cycle de production montre les transferts des foreuses et raffineries vers leur entrepôt. Les marqueurs empruntent les modules reliés par les côtés. Les ressources sont créditées dès la production. Touche une machine pour vérifier les stocks, repérer les foreuses sans minerai à portée ou masquer les flux pour la session.
+
+[Aperçu mobile](apercu-2.4.webp) · [Aperçu bureau](bureau-2.4.webp)
+
 # Filon 2.3
 
 Dans Bâtir, choisis une pièce et glisse dans les deux tiers supérieurs pour la voir au-dessus du doigt. Un contour rouge indique un emplacement refusé. Pour une foreuse, le cercle indique la portée de trois blocs. Un trait rejoint le minerai exploitable le plus proche. Un cercle orange signale une zone sans minerai. Relâche pour poser la pièce.

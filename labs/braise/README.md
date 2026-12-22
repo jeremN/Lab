@@ -1,3 +1,9 @@
+# Braise 0.6
+
+Sélectionne des blindés puis touche la roue près du pont. Quatre secondes de présence sans blindé ennemi suffisent à prendre l’écluse. Elle rapporte un engrenage par seconde même si tu repars. La présence des deux camps bloque la capture et le revenu. Si un ennemi commence à reprendre le pont, le revenu reste suspendu. Les aéronefs ne peuvent pas capturer une écluse.
+
+[Aperçu mobile](apercu-0.6.webp) · [Aperçu bureau](bureau-0.6.webp)
+
 # Braise 0.5
 
 Glisse un cadre autour des blindés et aéronefs alliés, puis relâche pour les sélectionner. Touche ensuite un point de destination ou un ennemi. Un cadre vide conserve la sélection. Les bâtiments et les troupes adverses restent exclus.

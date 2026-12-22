@@ -68,7 +68,7 @@ function travel(stage){
  Object.assign(g,{stock:{},loot:[],salvaged:{},terrain:worlds[stage]?0:1},dest,{stage,x:0,y:0,power:100})
  delete worlds[stage]
  initWorld();for(const drone of g.drones)drone.x=drone.y=0
- beacon=null;wake.length=0;chargeSites=null;cache.clear();particles=[];select();beam=null;save()
+ beacon=null;wake.length=0;transfers.length=0;chargeSites=null;cache.clear();particles=[];select();beam=null;save()
 }
 function portals(unlocked){
  const options=Object.keys(g.worlds||{}).map(i=>['Revenir · ceinture '+i,()=>travel(+i)])
@@ -185,7 +185,7 @@ function tap(x,y){
   pay(plan);g.blocks[k]=plan
   if(!afford(plan)||plan!=='panel'&&!plan.startsWith('ore'))select()
  }
- chargeSites=null;save()
+ transfers.length=0;chargeSites=null;save()
 }
 canvas.onpointerdown=e=>{
  if(drag||auto||stale)return
@@ -359,6 +359,7 @@ function draw(dt){
    c.strokeStyle='#77ffe577';c.lineWidth=.025;c.strokeRect(a-.47,b-.47,.94,.94)
   }
  }
+ if(transfers.length)drawTransfers()
  if(beam){
   const [x,y]=beam,a=x-g.x,b=y-g.y
   fissures(a,b,x,y)

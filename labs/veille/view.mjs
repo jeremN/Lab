@@ -39,7 +39,7 @@ export function view(canvas){
  const city=canvas.parentElement,people=new T.InstancedMesh(box,flat,36)
  scene.add(people)
  const drift=[],walk=[]
- let placing=false
+ let beamIndex,placing=false
  const marks=new T.InstancedMesh(new T.RingGeometry(.55,.72,24).rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({color:0x9dfde2,depthTest:false,depthWrite:false,transparent:true}),48)
  marks.renderOrder=10;marks.frustumCulled=false
@@ -66,6 +66,7 @@ export function view(canvas){
  let width,height,scale,labels,last=0,seed=1
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function update(s,buttons,place){
+  beamIndex=s.beam
   labels=buttons; eclipse=s.day%5===0
   for(const o of [...floor.children]){floor.remove(o);if(o.isInstancedMesh)o.dispose()}
   placing=!!place
@@ -169,7 +170,19 @@ export function view(canvas){
     const [x,z]=xy(7+rand()*7,a+(rand()-.5)*.74)
     if(litHere)sprite(fire,x,1.8,z,4.7,4.7)
    }
-   if(targets.includes(i)){
+   if(s.beam===i){
+    for(const r of [9,13.5,15.7]){
+     for(let j=-12;j<=12;j++){
+      const b=a+j*.04,[x,z]=xy(r,b)
+      add(box,x,.65,z,r*.04,.12,.14,0xffce69,-b,true)
+     }
+    }
+    for(const side of [-1,1]){
+     const [x,z]=xy(15.55,a+side*.46)
+     add(drum,x,1.6,z,.18,3.2,.18,0xffd980,0,true)
+     sprite(ember,x,3.1,z,4,4)
+    }
+   }else if(targets.includes(i)){
     const [x,z]=xy(14.5,a)
     for(const v of [-1,1]){
      add(spire,x+v*.58,2,z,.49,4,.5,0x080816)
@@ -227,7 +240,10 @@ export function view(canvas){
   bank.time.value=t
   bank.layer.visible=budget.ratio()>1.1&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   if(marks.count)marks.material.opacity=calm.matches?.88:.8+.17*Math.sin(t*3)
-  if(!calm.matches)beacon.rotation.y=t*.27
+  if(beamIndex!=null)beacon.rotation.y=-beamIndex*tau/6
+  else if(!calm.matches)beacon.rotation.y=t*.27
+  fan.material.opacity=beamIndex!=null?.78:.32
+  sweep.intensity=beamIndex!=null?75:23
   snow.visible=!calm.matches
   snowGeo.setDrawRange(0,eclipse?680:280)
   if(snow.visible){

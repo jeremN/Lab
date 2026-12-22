@@ -19,6 +19,10 @@ with sync_playwright() as pw:
  assert p.evaluate("localStorage.getItem('veille-long-1')")==before
  p.locator('#districts button').nth(4).tap()
  assert p.inner_text('#name')=='Halles'
+ p.tap('#forecast');p.tap('#wardLight')
+ p.reload();p.wait_for_selector('#map .protected')
+ p.tap('#forecast');p.tap('#wardLight')
+ assert not p.locator('#map .protected').count()
  p.tap('#switch')
  p.tap('#switch')
  p.select_option('#job',index=2)

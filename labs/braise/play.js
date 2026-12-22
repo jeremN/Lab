@@ -1,6 +1,7 @@
 const budget=canvasBudget()
 const $=q=>document.querySelector(q),dialog=$('dialog'),saveKey='braise-1'
 let game=LabSession.read(saveKey,s=>Array.isArray(s.units)&&Array.isArray(s.shots)&&Array.isArray(s.money))||start()
+game.locks=locks(game.locks)
 if(game.rally&&!(Number.isFinite(game.rally.x)&&game.rally.x>=0&&game.rally.x<=W&&
  Number.isFinite(game.rally.y)&&game.rally.y>=0&&game.rally.y<=H))delete game.rally
 let ids=[],action='',fx=[],note='',until=0,last=0,dirty=false
@@ -85,6 +86,14 @@ canvas.onpointerup=e=>{
   action='rally'
   return tell('Touche le terrain ou la citadelle pour annuler')
  }
+ const lockIndex=bridges.findIndex(y0=>Math.hypot(x-320,y-y0-36)<23)
+ if(lockIndex>=0){
+  if(!selected().length)all()
+  const tanks=selected().filter(u=>u.type==='tank')
+  if(!tanks.length)return tell('Sélectionne un blindé pour prendre le pont')
+  tanks.forEach((u,i)=>order(u,320+[0,-26,26][i%3],bridges[lockIndex]))
+  return tell('Pont · tenir 4 s sans blindé adverse')
+ }
  const enemy=game.units.find(u=>u.team&&dist(u,{x,y})<21)
  if(enemy){
   if(!selected().length)all()
@@ -104,7 +113,7 @@ $('#steam').onclick=()=>{
 function guide(){
  drag=null
  save()
- dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
+ dialog.innerHTML='<h2>'+(game.end||'Les deux écluses')+'</h2><p>Tu diriges la flotte turquoise. Détruis la citadelle rouge. Glisse un cadre autour des troupes à regrouper. Touche un blindé ou Escadre, puis le terrain. Les unités tirent seules. Tenir interrompt la marche. Touche la citadelle turquoise puis le terrain pour fixer le ralliement des futurs renforts. Touche deux fois la citadelle pour le retirer.</p><p>Touche la roue de cuivre près d’un pont pour y envoyer les blindés sélectionnés. Tiens quatre secondes sans blindé adverse pour gagner un engrenage par seconde, même après ton départ. Une contestation ou une prise adverse suspend le revenu.</p><p>Les aéronefs ignorent la rivière. Dépense 50 % de vapeur pour doubler les tirs pendant 7 secondes. Un extracteur sur une veine dorée rapporte 2 engrenages par seconde. Construis à portée de tes unités.</p><button id="restart">Nouvelle bataille</button> '+(game.end?'':'<button id="resume">Reprendre</button>')
  $('#restart').onclick=()=>{
   if(!game.end&&!confirm('Remplacer cette bataille ?'))return
   game=start();all();action='';fx=[];until=0;dirty=true;save();dialog.close()
@@ -128,11 +137,12 @@ function frame(now){
   const selection=drag?.b?inBox(game,drag):null
   paint(game,selection??ids,action,fx,selection?drag:null)
   if(Math.floor(game.time/4)!==Math.floor((game.time-dt)/4))save()
-  $('header span').textContent=Math.floor(game.money[0])+' ⚙'
+  const held=game.locks.filter(q=>q.owner===0&&!q.contested&&!q.progress).length
+  $('header span').textContent=Math.floor(game.money[0])+' ⚙'+(held?' +'+held+'/s':'')
   $('#steam').textContent=game.boost?'×2 · '+Math.ceil(game.boost)+' s':'Vapeur '+Math.floor(game.steam)+'%'
   $('#steam').className=game.steam>=50||game.boost?'on':''
   for(const b of document.querySelectorAll('footer button'))b.classList.toggle('on',b.dataset.action===action)
-  $('#hint').textContent=selection?selection.length+' dans le cadre · relâche pour sélectionner':until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · glisse pour sélectionner'
+  $('#hint').textContent=selection?selection.length+' dans le cadre · relâche pour sélectionner':until>game.time?note:action==='rally'?'Ralliement · touche la destination':action?'Choisis un emplacement · Escadre pour annuler':selected().length+' en ordre · touche une roue pour prendre le pont'
   if(game.end)guide()
  }
  requestAnimationFrame(frame)

@@ -25,6 +25,8 @@ with sync_playwright() as pw:
     p.mouse.move(box['x']+box['width']*.5,box['y']+box['height']*.88,steps=4)
     p.mouse.up()
     assert p.evaluate("selected().length===1&&selected()[0].y===170&&!selected()[0].to")
+    order_at(320,161)
+    assert p.evaluate("selected().every(u=>u.to?.y===125)")
     order_at(80,220)
     order_at(445,310)
     assert p.evaluate('Math.abs(game.rally.x-445)<2')

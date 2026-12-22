@@ -56,10 +56,15 @@ with sync_playwright() as pw:
       Object.assign(g.blocks,{'0,3':'store','1,3':'panel','2,3':'mill','3,3':'drill'})
       g.stock['0,3']=[2,1,0,0]
       produce()
+      const route=transfers.find(f=>f.type===3).path
+      if(route.map(p=>p.join()).join('|')!=='2,3|1,3|0,3')throw Error('Trajet vers le stock incorrect')
       save()
     }""")
     page.reload(); page.wait_for_function("t>0.04")
     assert page.evaluate("g.stock['0,3'][3]===1")
+    page.evaluate("tap(0,3)")
+    page.get_by_text("Masquer les flux").tap()
+    assert page.evaluate("!pathsVisible && !transfers.length")
     page.evaluate("tap(0,3)")
     page.get_by_text("Charger la soute").tap()
     assert page.evaluate("g.bag[3]===1")

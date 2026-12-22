@@ -13,8 +13,32 @@ function spawn(s,type,team,x,y){
  s.units.push(unit)
  return unit
 }
+function locks(saved){
+ return bridges.map((_,i)=>{
+  const q=saved?.[i]
+  return {owner:q?.owner===0||q?.owner===1?q.owner:null,
+   progress:Number.isFinite(q?.progress)?Math.max(-4,Math.min(4,q.progress)):0,contested:false}
+ })
+}
+function control(s,dt){
+ for(const [i,y] of bridges.entries()){
+  const lock=s.locks[i]
+  let mask=0
+  for(const u of s.units)if(u.type==='tank'&&u.hp>0&&Math.abs(u.x-320)<=41&&Math.abs(u.y-y)<18)mask|=1<<u.team
+  lock.contested=mask===3
+  if(lock.contested)continue
+  const team=mask===1?0:mask===2?1:null
+  if(team!==null&&team!==lock.owner){
+   const sign=team===0?1:-1
+   lock.progress=(Math.max(0,lock.progress*sign)+dt)*sign
+   if(Math.abs(lock.progress)>=4-1e-8){lock.owner=team;lock.progress=0}
+   else continue
+  }else lock.progress=0
+  if(lock.owner!==null)s.money[lock.owner]+=dt
+ }
+}
 function start(){
- const s={uid:0,time:0,units:[],money:[115,40],steam:45,boost:0,shots:[],next:13}
+ const s={uid:0,locks:locks(),time:0,units:[],money:[115,40],steam:45,boost:0,shots:[],next:13}
  for(let i=0;i<2;i++){
   const x=i?560:80
   spawn(s,'hq',i,x,220)
@@ -105,17 +129,27 @@ function build(s,type,x,y){
 }
 function advance(s,dt,burst){
  if(s.end)return
+ control(s,dt)
  s.time+=dt;s.boost=Math.max(0,s.boost-dt)
  s.steam=Math.min(100,s.steam+dt*2.7)
  for(let i=0;i<2;i++)s.money[i]+=dt*(.65+s.units.filter(u=>u.type==='mine'&&u.team===i).length*2)
  if(s.time>=s.next){
   s.next+=17
   train(s,s.money[1]>=80?'air':'tank',1)
-  for(const u of s.units)if(u.team&&stats[u.type].speed)order(u,80,u.id%2?175:265)
+  const objective=s.locks.findIndex(q=>q.owner!==1)
+  let sent=false
+  for(const u of s.units)if(u.team&&stats[u.type].speed){
+   if(!sent&&objective>=0&&u.type==='tank'){
+    sent=true;u.objective=objective;order(u,320,bridges[objective])
+   }else{delete u.objective;order(u,80,u.id%2?175:265)}
+  }
  }
  for(const u of s.units){
   const a=stats[u.type]
   if(!a.range)continue
+  if(u.team&&u.objective!=null&&s.locks[u.objective]?.owner===1){
+   delete u.objective;order(u,80,u.id%2?175:265)
+  }
   let enemy,range=a.range
   for(const v of s.units)if(v.team!==u.team&&dist(u,v)<range){enemy=v;range=dist(u,v)}
   if(u.priority){
@@ -130,7 +164,7 @@ function advance(s,dt,burst){
    s.shots.push({x:u.x,y:u.y,id:enemy.id,damage:a.hit,team:u.team})
   }
   if(enemy)u.angle=Math.atan2(enemy.y-u.y,enemy.x-u.x)
-  if(a.speed&&!u.hold&&(!enemy||(!u.team&&u.to&&dist(u,u.to)>30)))steer(u,dt)
+  if(a.speed&&!u.hold&&(!enemy||u.objective!=null||(!u.team&&u.to&&dist(u,u.to)>30)))steer(u,dt)
  }
  s.shots=s.shots.filter(p=>{
   const v=s.units.find(u=>u.id===p.id)

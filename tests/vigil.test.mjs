@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,advance,construct,grid,ending,population,outlook,canBuild} from '../labs/veille/vigil.mjs'
+import {fresh,advance,construct,grid,ending,population,outlook,canBuild,focusLight,budget} from '../labs/veille/vigil.mjs'
 test('Une coupure isole un secteur, un relais le reconnecte',()=>{
  const s=fresh()
  s.wards[0].on=s.wards[2].on=false
@@ -55,4 +55,23 @@ test('Les repères de chantier ne dépensent rien et disparaissent après la pos
  assert.equal(canBuild(s,0,'wall',0,-11),false)
  assert.equal(canBuild(s,0,'lamp',1,-11),false)
  assert.equal(s.wood,4)
+})
+
+test('Faisceau · une seule cible, révocable et protégée malgré l’éclipse',()=>{
+ const s=fresh()
+ s.day=10;s.oil=20
+ assert.ok(construct(s,0,'lamp',0,-10))
+ const initial=budget(s).oil
+ assert.ok(focusLight(s,0))
+ assert.equal(budget(s).oil,initial-2)
+ assert.ok(focusLight(s,0))
+ assert.equal(budget(s).oil,initial)
+ assert.ok(focusLight(s,0))
+ const next=outlook(s)
+ assert.equal(next.wards[0].sites.length,1)
+ assert.equal(next.wards[0].rot,0)
+ assert.equal(next.beam,undefined)
+ assert.equal(s.beam,0)
+ advance(s)
+ assert.deepEqual(s,next)
 })

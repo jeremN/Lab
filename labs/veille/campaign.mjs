@@ -1,4 +1,4 @@
-import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook} from './vigil.mjs'
+import {names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
@@ -6,6 +6,7 @@ try{
  const v=JSON.parse(localStorage.getItem(key))
  if(v?.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36)s=v
 }catch{}
+if(!Number.isInteger(s.beam)||!risks(s).includes(s.beam))delete s.beam
 if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))location.replace('index.html')
 else start()
 function start(){
@@ -30,7 +31,7 @@ function render(){
  $('map').classList.toggle('placing',!!place)
  buttons.forEach((b,i)=>{
   b.textContent=names[i]+' '+s.wards[i].n
-  b.className=[live[i]?'lit':'',i===focus?'focus':'',threat.includes(i)?'danger':''].join(' ')
+  b.className=[live[i]?'lit':'',i===focus?'focus':'',threat.includes(i)?'danger':'',s.beam===i?'protected':''].join(' ')
  })
  $('forecast').disabled=!!place||!!end
  const warning=threat.length===6?'Toute la cité':threat.length>3?threat.length+' quartiers':threat.map(i=>names[i]).join(' · ')
@@ -66,13 +67,19 @@ $('forecast').onclick=()=>{
  $('balance').textContent=next?population(next)+' âmes · '+next.oil+' huile · '+next.wood+' bois · peur '+next.fear+' %':
   'Il manque '+[s.oil+oil<0&&-(s.oil+oil)+' huile',s.wood+wood<0&&-(s.wood+wood)+' bois'].filter(Boolean).join(' et ')+'.'
  $('outcome').textContent=next?[next.news,ending(next)].filter(Boolean).join(' '):'Modifie les métiers ou le décret avant la nuit.'
+ const target=s.beam??(threats.includes(focus)?focus:threats[0])
+ const light=$('wardLight')
+ light.textContent=s.beam!=null?'Libérer le faisceau · '+names[target]:'Protéger · '+names[target]+' (2 huiles)'
+ $('lightHint').textContent=s.beam!=null?'Le faisceau protège ce quartier jusqu’à l’aube. Libère-le pour changer de cible.':'Une nuit de protection. Pour viser un autre quartier, touche son nom marqué ◆ puis rouvre Prévoir.'
+ light.onclick=()=>{if(focusLight(s,target)){$('outlook').close();focus=target;render()}}
  $('districts').replaceChildren()
  s.wards.forEach((w,i)=>{
   const b=document.createElement('button'),label=document.createElement('small'),v=next?.wards[i]
   const exposed=threats.includes(i)
   b.textContent=names[i]
-  if(!live[i]||v?.n<w.n)b.className='risk'
-  label.textContent=(exposed?'◆ ':'')+(live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
+  if(s.beam===i)b.className='protected'
+  else if(!live[i]||v?.n<w.n)b.className='risk'
+  label.textContent=(s.beam===i?'☀ ':exposed?'◆ ':'')+(live[i]?'Éclairé':'Éteint')+' · '+w.n+(v?' → '+v.n:'')+'/'+cap(w)
   b.append(label)
   b.onclick=()=>{focus=i;$('outlook').close();render()}
   $('districts').append(b)

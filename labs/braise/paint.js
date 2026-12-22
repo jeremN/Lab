@@ -200,6 +200,30 @@ function drawUnit(u,s,selected){
 }
 // Sample the build overlay at 8 Hz. A tap always runs the live placement check.
 let gridTime=-1,buildDots=[]
+function lockWheel(q,y,time){
+ const col=q.owner===0?'#63ffe0':q.owner===1?'#ff6c4d':light
+ for(const side of [-1,1]){
+  rect(320+side*42-3,y+14,6,12,ink)
+  rect(320+side*42-2,y+13,4,9,col)
+  rect(320+side*42-3,y-20,6,6,col)
+ }
+ rect(315,y+13,10,18,ink);rect(318,y+13,4,18,brass)
+ c.save();c.translate(320,y+36)
+ if(portrait)c.rotate(Math.PI/2)
+ oval(2,3,22,21,'#07171890')
+ oval(0,0,20,20,ink)
+ c.save();c.rotate(time*(q.progress?1.7:.25))
+ for(let i=0;i<12;i++){c.rotate(Math.PI/6);rect(-2,-18,4,7,col)}
+ c.restore()
+ oval(0,0,15,15,col);oval(0,0,12,12,'#152530')
+ c.fillStyle=col;c.textAlign='center';c.font='bold 14px system-ui'
+ c.fillText(q.contested?'×':q.progress?Math.ceil(4-Math.abs(q.progress)):q.owner===null?'⚙':'+1',0,5)
+ if(q.contested||q.progress){
+  c.strokeStyle=q.contested?'#fff':q.progress>0?'#59ffdf':'#ff704d'
+  c.lineWidth=3;c.beginPath();c.arc(0,0,21,-Math.PI/2,Math.PI*((q.contested?2:Math.abs(q.progress)/2)-.5));c.stroke()
+ }
+ c.restore()
+}
 function paint(s,ids,action,fx,box){
  if(action!=='gun')gridTime=-1
  if(fieldPortrait!==portrait)landscape()
@@ -210,6 +234,7 @@ function paint(s,ids,action,fx,box){
   const y=(i*131+s.time*24)%H
   if(bridges.every(b=>Math.abs(y-b)>16))rect(291+(i*37)%47+Math.cos(y*.055)*6,y,3+i%7,1,'#bef0db80')
  }
+ s.locks.forEach((q,i)=>lockWheel(q,bridges[i],s.time))
  if(action==='mine'||action==='gun'){
   c.save()
   rect(0,0,W,H,'#0e1e285e')

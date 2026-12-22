@@ -20,7 +20,9 @@ dialog::backdrop{background:#051016aa}
 h2{font:24px Georgia;color:#ffca81;margin:0}
 @media(max-width:620px){footer{grid-template-columns:repeat(3,1fr)}button{padding:4px}#hint{font-size:12px}b{font-size:16px}}
 @media(max-height:500px){body{display:grid;grid-template-columns:auto 110px;grid-template-rows:1fr auto}header{position:absolute;top:6px;left:6px;width:86px;display:grid}header b{display:none}header span{text-align:center}footer{display:flex;flex-direction:column;gap:3px}footer button{width:100%;min-height:38px;padding:2px}main{height:100%;padding-left:88px}#hint{grid-area:2/1/3/3}}
-#pause{min-width:42px} @media(max-width:350px){header b{font-size:12px;letter-spacing:1px}header{gap:3px}header button,header span{font-size:12px}}</style>
+#pause{min-width:42px}
+@media(max-width:380px){header span{font-size:12px}header b{font-size:13px;letter-spacing:1px}}
+ @media(max-width:350px){header b{font-size:12px;letter-spacing:1px}header{gap:3px}header button,header span{font-size:12px}}</style>
 <header><a href="../../" aria-label="Lab">←</a><b>BRAISE</b><span></span><button id="steam">Vapeur</button><button id="pause" aria-label="Pause et guide">II</button></header>
 <main><canvas aria-label="Les deux écluses"></canvas></main>
 <div id="hint" role="status"></div>

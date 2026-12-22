@@ -1,3 +1,9 @@
+# Veille 2.4
+
+Dans **Prévoir**, choisis un quartier marqué ◆, puis rouvre la prévision et touche **Protéger**. Le phare réserve deux huiles pour couvrir ce quartier pendant la prochaine nuit, même durant une éclipse. Le faisceau empêche les attaques et les départs, sans rétablir le réseau des lampes. Une seule cible à la fois. Ouvre **Prévoir** pour libérer le faisceau avant la nuit. La décision est enregistrée avec ta partie.
+
+[Aperçu mobile](apercu-2.4.webp) · [Aperçu bureau](bureau-2.4.webp)
+
 # Veille 2.3
 
 Dans Bâtir, choisis un plan pour rapprocher la caméra. Les cercles turquoise suggèrent des emplacements libres. Tu peux aussi toucher tout autre emplacement valide entre les anneaux. Après la pose, la caméra revient à la vue de la cité. Les cinq bâtiments disposent de silhouettes distinctes.
