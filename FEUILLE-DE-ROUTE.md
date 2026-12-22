@@ -51,7 +51,11 @@ Chaque étape doit être jouable, garder les sauvegardes compatibles et être co
 - [x] Estran Next 5.7 · Tunnels et sculpture.
 - [x] Estran Next 5.8 · Plages en diorama.
 - [x] Estran Next 6.0 · Simulation locale autour du pinceau.
-- [ ] Émergence · Architecture, transports liés à l’économie, transition orbite-rue, pollution et mégastructures.
+- [x] Émergence 20.1 · Architecture courbe et résidences à cour, six variantes Blender.
+- [ ] Émergence 20.2 · Transports liés à l’économie.
+- [ ] Émergence 20.3 · Transition orbite-rue.
+- [ ] Émergence 20.4 · Pollution.
+- [ ] Émergence 21.0 · Mégastructures.
 - [ ] Faubourg · Rues et parcelles spontanées, échafaudages, familles, métiers, commerce, monuments et saisons.
 - [ ] Îles d’Ambre · Rendu pictural, villages, navigation, écosystèmes, vestiges et vie des habitants.
 - [ ] Strates · Nuages multicouches, éclairs, diffusion, soleil et météo évolutive.

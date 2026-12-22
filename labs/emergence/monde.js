@@ -43,7 +43,7 @@ if(large){
  $('message').textContent='Ouvre Peuples ou lance une saison avec ▶'
 }
 if(recovery){
- document.title='Émergence 20.0 · Réseaux'
+ document.title='Émergence 20.1 · Balcons solaires'
  $('recoveryLink').href='monde.html?continent';$('recoveryLink').textContent='Les civilisations 3.0 ↗'
  $('grid').hidden=false
  $('globe').hidden=false
@@ -246,7 +246,7 @@ function panel(){
  }
 }
 function render(){
- $('biome').textContent=recovery?'Val · 20.0':climates[w.climate]
+ $('biome').textContent=recovery?'Val · 20.1':climates[w.climate]
  $('season').textContent=seasons[w.turn?(w.turn+3)%4:0]+' · G'+w.turn
  $('weather').textContent=w.weather+' · '+Math.round(w.rain*100)+' mm'
  $('stock').innerHTML=[[w.people,'Habitants'],[w.food,'Sacs'],[w.wood,'Bois']].map(([n,s])=>'<div>'+n+'<small>'+s+'</small></div>').join('')

@@ -5,9 +5,9 @@ import {circuit,streetTour,grade} from '../labs/emergence/streets.js'
 import {plan} from '../labs/emergence/fabric.js'
 import {random} from '../labs/emergence/sphere.js'
 
-test('Blender · 260 variantes distinctes, quatorze familles et trois niveaux de détail',()=>{
- assert.equal(families.length,14)
- assert.equal(districtsList.length,260)
+test('Blender · 266 variantes distinctes, quinze familles et trois niveaux de détail',()=>{
+ assert.equal(families.length,15)
+ assert.equal(districtsList.length,266)
  const unique=new Set()
  for(const {family,i} of districtsList){
   let count=0
@@ -22,7 +22,7 @@ test('Blender · 260 variantes distinctes, quatorze familles et trois niveaux de
    if(detail===2)unique.add(JSON.stringify(vertices))
   }
  }
- assert.equal(unique.size,260)
+ assert.equal(unique.size,266)
 })
 
 test('Un circuit reste continu à la fermeture et dans chaque virage',()=>{
@@ -50,4 +50,45 @@ test('Le profil conserve ses deux accès et sépare viaducs et tunnels',()=>{
  assert.ok(profile.some(q=>q.tunnel))
  assert.ok(profile.some(q=>q.viaduct))
  assert.ok(profile.every(q=>!(q.tunnel&&q.viaduct)))
+})
+
+test('Balcons solaires · rénovations reproductibles et centres préservés',async()=>{
+ const {solarLot}=await import('../labs/emergence/blueprints.js')
+ const city={k:1327}
+ const variants=new Set()
+ for(let key=0;key<80;key++){
+  const lot={key}
+  const result=solarLot(city,lot,true)
+  assert.deepEqual(result,solarLot(city,JSON.parse(JSON.stringify(lot)),true))
+  assert.equal(result[0],14)
+  variants.add(result[1])
+  assert.equal(solarLot(city,{key,heritage:true},true),null)
+  assert.equal(solarLot(city,{key,commerce:true},true),null)
+ }
+ assert.equal(variants.size,6)
+ for(const i of variants){
+  const [p,f]=assemble(14,i)
+  assert.ok(p.every((v,k)=>k%3===1?v>=-71&&v<800:Math.abs(v)<=500))
+  assert.ok(f.length/4<11000)
+ }
+})
+test('Les modules courbes Blender sont fermés et orientés vers l’extérieur',async()=>{
+ const {arcs}=await import('../labs/emergence/balcons.js')
+ for(const [name,[v,f]] of Object.entries(arcs)){
+  const edges=new Map()
+  let volume=0
+  for(let i=0;i<f.length;i+=4){
+   const [a,b,c]=f.slice(i,i+3).map(k=>v.slice(3*k,3*k+3))
+   for(let j=0;j<3;j++){
+    const u=f[i+j],w=f[i+(j+1)%3]
+    edges.set(u+','+w,(edges.get(u+','+w)||0)+1)
+    volume+=a[j]*(b[(j+1)%3]*c[(j+2)%3]-b[(j+2)%3]*c[(j+1)%3])
+   }
+  }
+  assert.ok(volume>0,name)
+  for(const [key,n] of edges){
+   assert.equal(n,1)
+   assert.equal(edges.get(key.split(',').reverse().join(',')),1)
+  }
+ }
 })

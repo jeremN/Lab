@@ -42,7 +42,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Flottaison 12.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
-[Émergence 20.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
+[Émergence 20.1](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 
 [Bibliothèque commune](labs/shared/README.md) · Houle partagée par Estran, Havres et Flottaison, profils adaptatifs, suivi des performances et chargement progressif des modèles.
 

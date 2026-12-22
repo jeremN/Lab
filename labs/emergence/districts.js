@@ -6,7 +6,7 @@ import {horizonVisible} from '../shared/light.js'
 import {streetTrees} from './street-trees.js'
 import {circuit,trafficDistance} from './streets.js'
 import {instanceLOD} from '../shared/instances.js'
-import {lot} from './blueprints.js'
+import {lot,solarLot} from './blueprints.js'
 import {nation} from './commonwealth.js'
 import {portTraffic,prosperity} from './links.js'
 import {metropolis,region} from './metropolis.js'
@@ -522,6 +522,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     // Neighbouring lots share a palette. A refurbished block keeps its street.
     const sector=(parcel.i>=0?1:0)+(parcel.j>=0?2:0)
     const renewed=c.urban?.renewed?.includes(blocks.indexOf(parcel))
+    const solar=modern&&!local&&solarLot(c,parcel,renewed)
+    if(solar)[family,i]=solar
     const scale=(.0079+value*.000009)*(renewed?1.12:1)
     const paint=value<40?0xb2a693:parcel.heritage?0xffe6c6:
       [0xf3e7d3,0xe9f0f3,0xe3d2c3,0xe1e7eb,0xb9cacf,0xf5ebdd][(culture+sector+(key%5===0?1:0))%6]

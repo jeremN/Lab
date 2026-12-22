@@ -188,11 +188,17 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #cinematic svg{vertical-align:middle}
 @media(max-height:500px){#lens{grid-template-columns:repeat(2,42px);bottom:var(--low)}}
 #showroom{padding:0;color:#e3eff4;background:radial-gradient(ellipse at 50% 43%,#365667,#071521 78%);border:1px solid #76919e;border-radius:20px;width:min(94vw,1050px);height:min(91dvh,850px);overflow:hidden}
-#showroom[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#showroom[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 #showroom form,#showroom footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:#0d1d2b;font:14px system-ui}
 #showroom select,#showroom button{background:#203747;color:white;border:1px solid #39596c;min-width:0;border-radius:9px;padding:9px;font:inherit}
 #showroom canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #showroom input{accent-color:#ffcd78;width:42%}
+#showroom button{flex:none;min-width:42px;min-height:42px}
+#showroom select{width:0;flex:1;min-height:42px}
+@media(max-width:500px){
+ #showroom form{gap:4px;padding:7px;font-size:13px}
+ #showroom select{padding-inline:4px}
+}
 #showroom::backdrop{background:#031221cc}
 @media(max-width:390px){#planet #filmBar>*{padding:4px;font-size:12px;min-width:32px}}
 

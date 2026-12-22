@@ -1,3 +1,13 @@
+# Émergence 20.1 · Balcons solaires
+
+Dans **Cinéma → Atelier**, sélectionne **Balcons solaires** en fin de liste. Les trois premières résidences entourent une cour en croissant. Les trois suivantes opposent deux ailes reliées par une galerie. Les panneaux photovoltaïques sont décoratifs.
+
+Dans [les quartiers modernes](ilot201.webp), certaines parcelles accueillent ces résidences quand tu zoomes sur la ville. La rénovation les favorise sur les lots éligibles. Les traditions locales prioritaires, les commerces et les centres historiques gardent leurs propres façades. L’affectation dépend de la cité et de la parcelle, sans nouvelle donnée à enregistrer.
+
+[Atelier mobile](balcons201.webp) · [Atelier bureau](cours201.webp)
+
+Les composants sont produits depuis la racine avec `blender -b --factory-startup -P models/emergence/balcons.py`. Les six variantes partagent les mêmes modules avec trois niveaux de détail.
+
 # Émergence 20.0 · Réseaux métropolitains
 
 Sur le globe, les migrations climatiques peuvent emprunter deux routes terrestres avec une correspondance en ville. La couche des déplacements distingue les trajets et les personnes. Deux villes réunissant 70 habitants, chacune équipée d’un métro ou d’un tramway alimenté, gagnent huit places de transport par liaison terrestre de niveau deux ou trois, avec une limite de 24 places par ville.
@@ -84,7 +94,7 @@ Pour valider la fermeture des composants et les jonctions de structure, lancer `
 - **⏩ → Chronologie des cités** retrace les cinq derniers siècles disponibles. Le même panneau permet d’avancer de 500 ou 1 000 ans et de conserver une copie locale supplémentaire.
 - **Détails → Réseaux → Rue** embarque la caméra sur un circuit routier de la ville choisie. Le bouton du haut suspend le voyage. **Sortir** rétablit le cadrage précédent. En cas de préférence pour la réduction des mouvements, appuie sur la lecture pour démarrer. Les véhicules suivent les virages du même réseau.
 - Depuis le globe, la molette ou le pincement rapproche la vue jusqu’à ×168. Sur les grands axes, le profil du terrain détermine les tabliers sur piles et les entrées de tunnel. Les tronçons enterrés passent sous le maillage, sans intérieur visitable.
-- **Cinéma → Atelier** propose 291 entrées dont 260 variantes paramétriques regroupées en quatorze familles. Les flèches permettent de passer à la variante suivante ou précédente. Les familles combinent des étages vitrés, des coursives, des terrasses plantées, des coupoles et des équipements de toiture. Les immeubles les plus détaillés apparaissent dans les cités modernisées et prospères.
+- **Cinéma → Atelier** propose 297 entrées dont 266 variantes paramétriques regroupées en quinze familles. Les flèches permettent de passer à la variante suivante ou précédente. Les familles combinent des étages vitrés, des coursives, des terrasses plantées, des coupoles et des équipements de toiture. Les immeubles les plus détaillés apparaissent dans les cités modernisées et prospères.
 - **Détails → Qualité** permet de choisir le profil graphique et d’afficher les performances. En mode automatique, les terrains, arbres et bâtiments adaptent leur détail à la distance et au matériel. Les variantes partagent les mêmes composants Blender et le moteur assemble uniquement les immeubles proches.
 - Les averses locales, la neige, la banquise et les arbres dépendent du climat. Le niveau marin déplace la ligne de côte sans déplacer les ports existants. La nuit, les façades alternent des pièces éclairées de teintes chaudes et froides. Un halo atténue les points lumineux dans les vues aériennes rapprochées.
 
