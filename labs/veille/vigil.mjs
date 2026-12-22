@@ -1,3 +1,4 @@
+import {decision,arrive} from './chronicle.mjs'
 import {night,nights} from './nights.mjs'
 import {trace} from './optics.mjs'
 export const names=['Forges','Verrière','Canal','Faubourg','Halles','Abbaye']
@@ -91,6 +92,7 @@ export function budget(s){
   }
  })
  if(s.beam!=null)oil-=2
+ if(decision(s,3)===0)oil++
  if(s.law===1)oil++
  if(s.law===2)wood--
  // Economy returns one oil. The fire automatically steps down before going into debt.
@@ -106,7 +108,7 @@ export function wave(s){
  const basePower=(storm?14:10)+Math.min(2,Math.floor(s.day/12))
  return s.wards.map((w,i)=>{
   const distance=Math.min(Math.abs(i-s.aim),6-Math.abs(i-s.aim))
-  let reach=8+heat*3
+  let reach=8+heat*3+(decision(s,4)===1?1:0)
   if(s.tower===2)reach+=s.split?(distance===0||distance===3?2:0):distance===0?4:0
   if(s.tower===3)reach+=distance===0?5:distance===1?2:0
   if(s.tower>=4)reach+=s.sweep?3:distance===0?8:distance===1?3:0
@@ -189,11 +191,7 @@ export function advance(s){
    v.n+=take;flee-=take;moved+=take
   }
  })
- if(kind!==3&&s.scouts&&--s.scouts===0){
-  s.wood+=5;s.oil+=3
-  if(s.day>=8&&s.outposts<2){s.outposts++;messages.push('Colonie fondée · +1 huile par nuit.')}
-  else messages.push('Ruines fouillées · +5 bois et +3 huiles.')
- }
+ if(kind!==3&&s.scouts&&--s.scouts===0)arrive(s,messages)
  const lost=before-population(s)
  s.fear=Math.max(0,Math.min(100,s.fear+unrest+lost*3+[0,4,-3][s.law]))
  if(s.fear>=70){s.wood=Math.max(0,s.wood-2);messages.push('Émeute · deux bois perdus.')}
@@ -204,7 +202,7 @@ export function advance(s){
  messages.unshift(nights[kind][0]+' · '+(breaches?breaches+' brèche'+(breaches>1?'s.':'.'):'Vague repoussée.'))
  if(s.tower===5){
   if(s.sun===2&&s.dawn){
-   s.sun=0;s.dawn=false;messages.push('Aurore libérée.')
+   s.lastDawn=s.day;s.sun=0;s.dawn=false;messages.push('Aurore libérée.')
   }else if(!storm&&heat>=2&&s.sun<2){
    s.sun++;messages.push('Réserve solaire '+s.sun+'/2.')
   }

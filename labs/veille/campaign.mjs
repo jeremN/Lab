@@ -1,13 +1,14 @@
+import {journal} from './journal.mjs'
 import {night,nights} from './nights.mjs'
 import {trace,street} from './optics.mjs'
 import {sunrise,solidarity,ranks,shadows,names,buildings,fresh,population,cap,ending,risks,budget,construct,advance,outlook,focusLight,restoreTower,wave,upgrade,upgrades,direct,stages,fires} from './vigil.mjs'
 import {view} from './view.mjs'
 const $=id=>document.getElementById(id),key='veille-long-1',canvas=document.querySelector('canvas')
 let s=fresh(Date.now()>>>0),focus=0,place=null
-try{
- const v=JSON.parse(localStorage.getItem(key))
- if(v?.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36)s=v
-}catch{}
+const saved=LabSession.read(key,v=>v.wards?.length===6&&v.wards.every(w=>Array.isArray(w.sites)&&w.n>=0&&w.n<=cap(w)&&w.sites.every(q=>Object.hasOwn(buildings,q.id)))&&v.day>0&&v.oil>=0&&population(v)<=36&&
+ (!v.votes||typeof v.votes==='object'&&Object.values(v.votes).every(n=>n===0||n===1))&&
+ (v.route==null||[0,1,2,3].includes(v.route)))
+if(saved)s=saved
 const drill=location.hash==='#ombres'
 const tour=location.hash==='#quartiers'
 const gallery=location.hash==="#soleil"
@@ -173,10 +174,12 @@ function render(){
  $('switch').disabled=$('job').disabled=!!end||!!place
  $('build').disabled=$('law').disabled=!!end
  $('tech').disabled=!!end||!!s.tech||s.wood<6
- $('scout').disabled=!!end||!!s.scouts||s.oil<3
- $('scout').textContent=s.scouts?'Étapes restantes · '+s.scouts:'Explorer les ruines · 3 huiles'
+ $('scout').disabled=!!end
+ $('journal').disabled=!!place
+ journal(s,render)
+ $('scout').textContent=s.scouts?'Étapes restantes · '+s.scouts:'Choisir une expédition'
  for(const [b,c] of recipes)b.disabled=s.wood<c
- if(!demo)try{localStorage.setItem(key,JSON.stringify(s))}catch{$('notice').textContent+=' Sauvegarde indisponible.'}
+ if(!demo&&!LabSession.write(key,JSON.stringify(s))){$('notice').textContent+=' Sauvegarde indisponible.'}
  city.update(s,buttons,place,detail())
 }
 canvas.onclick=e=>{
@@ -243,14 +246,15 @@ $('menu').onclick=()=>{
 $('resume').onclick=()=>$('council').close()
 $('law').onchange=e=>{s.law=e.target.selectedIndex;render()}
 $('tech').onclick=()=>{s.wood-=6;s.tech=1;s.news='Les lentilles amplifient la lumière du phare.';render()}
-$('scout').onclick=()=>{s.oil-=3;s.scouts=3;render()}
+
 function restart(infinite){
  if(demo){location.replace('campaign.html');location.reload();return}
  if(!ending(s)&&!confirm('Remplacer la partie en cours ?'))return
  inspecting=false;s=fresh(Date.now()>>>0,infinite);place=null;focus=0;$('council').close();render()
 }
-$('night').onclick=()=>{if(ending(s))return restart(s.infinite);const fronts=wave(s);if(advance(s)){render();city.surge(fronts)}}
+$('night').onclick=()=>{if(ending(s))return restart(s.infinite);const fronts=wave(s);if(advance(s)){render();city.surge(fronts);if(ending(s))$('journal').click()}}
 $('restart').onclick=()=>restart(false)
 $('endless').onclick=()=>restart(true)
 render()
+if(location.hash==='#journal'&&!demo)$('journal').click()
 }

@@ -1,4 +1,23 @@
-# Veille 4.4 · La cathédrale solaire
+# Veille 5.0 · Les trente nuits
+
+[Lire le journal de la campagne](campaign.html#journal) · [Journal sur mobile](journal.webp) · [Expéditions sur bureau](expeditions.webp)
+
+**Journal ◆** signale une décision disponible. Chaque chapitre dure cinq nuits. Tu peux choisir une réponse une seule fois ou laisser passer le chapitre. Les effets affichés s’appliquent immédiatement. Feuillette les pages précédentes pour retrouver tes décisions. Une ancienne partie reprend à son chapitre actuel, sans choix rétroactif.
+
+**Expéditions** partage une seule équipe entre quatre destinations. Le Silence interrompt sa marche. La date de retour en tient compte et les voyages qui dépasseraient la nuit 30 sont indisponibles en campagne. Les voyages déjà lancés avant la mise à jour continuent vers les ruines.
+
+| Destination | Coût initial | Marche | Retour |
+| --- | --- | --- | --- |
+| Ruines | 3 huiles | 3 étapes | 5 bois et 3 huiles, avec une colonie possible dès la nuit 8 |
+| Scierie | 2 huiles | 2 étapes | 6 bois |
+| Col | 4 huiles | 4 étapes | 8 huiles et la clé de l’observatoire |
+| Observatoire | 5 huiles | 4 étapes | Carte du ciel et −8 peur, une seule fois |
+
+Quatre épilogues de victoire et deux de défaite dépendent des habitants, de la peur, des voyages, des choix et de la dernière aurore. Le mode infini conserve les voyages sans imposer les chapitres. La partie courte reste indépendante.
+
+La campagne utilise le gestionnaire de sauvegardes partagé du Lab. Une copie précédente permet de récupérer un état valide et deux onglets ne peuvent plus écraser silencieusement leur progression respective.
+
+## Veille 4.4 · La cathédrale solaire
 
 [Les cinq tours sans sauvegarde](campaign.html#soleil) · [Campagne](campaign.html) · [Portrait](cathedrale.webp) · [Bureau](soleil.webp)
 

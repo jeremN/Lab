@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 4.4 · La cathédrale solaire</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Veille 5.0 · Les trente nuits</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#ffe9bb;background:#0a101d;font:15px Georgia,serif}main{height:100dvh;min-height:570px;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding: max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 header,nav,section,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{letter-spacing:5px;font-size:21px}button,a,select{background:#152237;color:#fce5b3;border:1px solid #47556a;border-radius:9px;font:inherit;min-height:42px;padding:8px;cursor:pointer;text-decoration:none}a{display:grid;place-items:center}header a,header button{width:44px;font-size:21px;letter-spacing:0}button:disabled{opacity:.5;cursor:default}
@@ -43,12 +43,31 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 #solar{border-color:#e3ba68;color:#ffe8a6}
 #solar[aria-pressed=true]{background:#215562;color:#c5ffff}
 #level{overflow-wrap:anywhere}
+#journal{width:auto;min-height:40px;font:14px Georgia;color:#ffd69a;border-color:#946a48}
+#book{width:min(485px,96vw);padding:16px;background:linear-gradient(#162a40,#0c1525)}
+#book img{width:100%;margin:5px 0;border-radius:6px}
+#book h2{margin-bottom:4px}
+#book p{min-height:0}
+#book #logline{font:italic 17px/1.35 Georgia;color:#ffe8bd}
+#book button[aria-pressed=true]{border-color:#f5bc71;background:#493225}
+#book #pages button{text-align:left;line-height:1.35}
+#pages button small{display:block}
+#pages button:disabled{opacity:.78}
+#pages button.enroute{opacity:1;border-color:#80c8be;color:#b6efe5}
+#pages summary{padding:10px 0;cursor:pointer}
+#book nav button{min-width:0}
+@media(max-width:360px){header{letter-spacing:1px;font-size:17px}}
 </style></head>
-<body><main><header><a href="../../" aria-label="Lab">←</a>VEILLE<button id="menu" aria-label="Conseil">☰</button></header>
+<body><main><header><a href="../../" aria-label="Lab">←</a>VEILLE<button id="journal">Journal</button><button id="menu" aria-label="Conseil">☰</button></header>
 <section><span id="date"></span><span id="stock"></span><span id="souls"></span><span id="fear"></span></section>
 <div id="map"><canvas></canvas><aside hidden id="inspect"><button id="prev" aria-label="Quartier précédent">‹</button><button id="wide">Vue générale</button><button id="after" aria-label="Quartier suivant">›</button></aside></div><article><div class="row" id="readings"><button id="furnace" aria-haspopup="dialog"><i></i><span id="level"></span></button><button id="forecast" aria-haspopup="dialog"></button></div><div class="row"><button id="network" aria-haspopup="dialog"><span id="name"></span> · Réseau ›</button><small id="stats"></small></div>
 <p id="notice" aria-live="polite"></p><nav><button id="switch"></button><select id="job" aria-label="Métier"><option>Repos</option><option>Huile</option><option>Bois</option></select><button id="build">Bâtir</button></nav><button id="night"></button></article></main>
-<dialog id="optics"><h2>Les rues de verre</h2>
+<dialog id="book" aria-labelledby="caption">
+<nav><button id="story">Journal</button><button id="journey">Expéditions</button></nav>
+<img src="vallee.svg" alt="La tour et les chemins du glacier sous la lune">
+<h2 id="caption"></h2><small id="supplies"></small><p id="logline"></p>
+<div id="pages"></div><form method="dialog"><button>Retour à la cité</button></form></dialog>
+<dialog id="optics" ><h2>Les rues de verre</h2>
 <small>La vapeur chauffe même les rues éteintes. Le froid ajoute 2 de peur par quartier habité. Un hospice apporte un degré de chaleur.</small>
 <div id="lines"></div>
 <label id="turn">Projecteurs du quartier<select id="direction"></select></label>
@@ -71,4 +90,4 @@ article,section,header{width:min(670px,100%);margin-inline:auto}article{border-t
 <label>Décret<select id="law"><option>Charte libre</option><option>Rationnement · +1 huile, +4 peur</option><option>Veillée commune · −3 peur, −1 bois</option></select></label>
 <p>Les éclaireurs reviennent après trois nuits de marche, hors Silence, avec cinq bois et trois huiles. À partir de la huitième nuit, ils peuvent fonder deux colonies fournissant chacune une huile par nuit.</p><button id="scout"></button><button id="tech">Lentilles · 6 bois · +1 huile par nuit</button>
 <button id="resume">Retour</button><a href="index.html">Partie courte · huit nuits</a><nav><button id="restart">Nouvelle cité</button><button id="endless">Survie infinie</button></nav></dialog>
-<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script src="../braise/pieces.js"></script><script type="module" src="campaign.mjs"></script></body></html>
+<script src="../session.js"></script><script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script src="../braise/pieces.js"></script><script type="module" src="campaign.mjs"></script></body></html>

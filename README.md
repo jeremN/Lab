@@ -30,7 +30,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Chantiers en cours](CHANTIERS.md) · Premiers changements des huit jeux et prochaines étapes.
 
-[Veille 4.4](labs/veille/campaign.html) · [Les cinq tours](labs/veille/campaign.html#soleil) · [Visiter les guildes](labs/veille/campaign.html#quartiers) · [Les cinq nuits](labs/veille/campaign.html#ombres) · [Essayer les miroirs](labs/veille/campaign.html#optique) · Transforme le brasier en cathédrale solaire et défends six quartiers pendant trente nuits. [Partie courte](labs/veille/index.html)
+[Veille 5.0](labs/veille/campaign.html) · [Le journal](labs/veille/campaign.html#journal) · [Les cinq tours](labs/veille/campaign.html#soleil) · [Visiter les guildes](labs/veille/campaign.html#quartiers) · [Les cinq nuits](labs/veille/campaign.html#ombres) · [Essayer les miroirs](labs/veille/campaign.html#optique) · Transforme le brasier en cathédrale solaire et défends six quartiers pendant trente nuits. [Partie courte](labs/veille/index.html)
 
 [Filon 2.7](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 

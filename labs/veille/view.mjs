@@ -430,7 +430,9 @@ export function view(canvas){
   renderer.shadowMap.needsUpdate=true
   resize()
  }
+ let dirty=true
  function resize(){
+  dirty=true
   width=city.clientWidth;height=city.clientHeight
   const zoom=close!==null
   const central=close===-1
@@ -455,7 +457,7 @@ export function view(canvas){
  }
  function loop(now){
   requestAnimationFrame(loop)
-  if(document.hidden||now-last<30)return
+  if(document.hidden||now-last<30||(!dirty&&document.querySelector("dialog[open]")))return
   budget.sample((now-last)/1000,resize);last=now
   const t=now/1000
   bank.time.value=t
@@ -501,6 +503,7 @@ export function view(canvas){
   })
   if(people.count)people.instanceMatrix.needsUpdate=people.instanceColor.needsUpdate=true
   renderer.render(scene,camera)
+  dirty=false
  }
  requestAnimationFrame(loop);new ResizeObserver(()=>{
   if(close!==null&&latest)update(...latest.args)
