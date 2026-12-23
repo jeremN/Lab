@@ -1,3 +1,27 @@
+# Sillage 24.21 · Citadelle et Épervier
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Citadelle · 218 m](index.html#citadelle) | Six pistes balisées et douze portes escamotables | [Concept](concepts/citadelle.png) · [WebGL](planches/citadelle.webp) | [Blender](../../models/sillage/Citadelle.blend) |
+| [Épervier · 52 m](index.html#epervier) | Ailes ajourées à flèche variable et quatorze volets de refroidissement | [Concept](concepts/epervier.png) · [WebGL](planches/epervier.webp) | [Blender](../../models/sillage/Epervier.blend) |
+
+Dans **Réglages**, déplacer **Hangars** pour ouvrir les baies de Citadelle depuis la poupe vers la proue. Chaque paire de portes recule avant de coulisser dans le blindage. En vol, les départs et les retours des drones déclenchent la manœuvre.
+
+Sur Épervier, **Flèche des ailes** commande les deux pivots et **Ouïes moteur** relève les volets au-dessus des nacelles. En vol, la poussée règle la position des ailes.
+
+Les planches WebGL montrent Citadelle baies ouvertes et Épervier ailes repliées. Les sources Blender contiennent les concepts, les pièces éditables et les UV. Le jeu anime les portes et les ailes, puis ajoute les tuyères et les éléments de refroidissement. Le mode Éco conserve les silhouettes simplifiées.
+
+```sh
+for ship in Citadelle Epervier; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py citadelle epervier
+python models/sillage/cale.py citadelle epervier
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py citadelle epervier
+```
+
 # Sillage 24.20 · Noria et Foudre
 
 | Hangar | Mécanisme | Six vues | Source |

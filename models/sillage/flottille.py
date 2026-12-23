@@ -4,7 +4,7 @@ from math import cos,sin,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 name=sys.argv[sys.argv.index('--')+1]
-span,radius={'Spectre':(.36,.245),'Prisme':(.31,.206),'Fleche':(.31,.188),'Essaim':(.68,.291),'Drone':(0,0),'Soute':(.265,.223),'Nourrice':(.274,.215),'Noria':(.24,.195),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.48,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
+span,radius={'Spectre':(.36,.245),'Prisme':(.31,.206),'Fleche':(.31,.188),'Essaim':(.68,.291),'Drone':(0,0),'Soute':(.265,.223),'Nourrice':(.274,.215),'Noria':(.24,.195),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.376,.191),'Cabestan':(.64,.277),'Vigie':(.38,.224),'Atlas':(.54,.285)}[name]
 tools=runpy.run_path(str(base/'sections.py'))
 bpy,sweep,axial,Vector=(tools[k] for k in ('bpy','sweep','axial','Vector'))
 deck=[(-1,.46),(-.64,1),(.64,1),(1,.46),(1,-.46),(.64,-1),(-.64,-1),(-1,-.46)]
@@ -100,7 +100,9 @@ def service_engine():
               [(0,r*.962),(.18,r*1.082),(.82,r*1.082),(1,r*.97)],[0,7,0],n=24)
 
 # Match the factory liveries used by capitalModel.
-for slot,rgb in {'Noria':{2:'ded2bd',3:'607997',4:'ad4830',5:'edaa33'},
+for slot,rgb in {'Citadelle':{2:'dbd0bc',3:'454956',4:'822836'},
+                 'Epervier':{2:'e3ded2',3:'353d49',4:'e34921',5:'d49c51'},
+                 'Noria':{2:'ded2bd',3:'607997',4:'ad4830',5:'edaa33'},
                  'Foudre':{3:'34486c',4:'ecac28',5:'c47442'}}.get(name,{}).items():
     tools['mats'][slot].diffuse_color=(*(pow(v/255,2.2) for v in bytes.fromhex(rgb)),1)
 if name in ('Soute','Nourrice'):
@@ -993,51 +995,117 @@ elif name=='Elingue':
                 line('Fixation',(x+dx,s*(y+.105),-.03),(x+dx,s*(y+.14),-.03),.012,7,1 if x<.3 else 3,6)
         plate('Lampe de pointe',1.646,y,-.064,.015,.053,.019,9,6)
 elif name=='Citadelle':
-    beam('Citadelle • bastion',[(-1.39,0,0,.266,.241),(-1.19,0,0,.465,.354),
-         (-.64,0,0,.556,.388),(-.21,0,0,.537,.367),(.398,0,0,.455,.293),
-         (.977,0,0,.387,.272),(1.428,0,-.013,.32,.187),(1.62,0,-.018,.204,.132)],
-         [0,1,7,3,1,2,7],tools['profile'],
-         lambda j,i:(.037,6) if j in (1,3,5) and i in (2,16) else None)
-    beam('Tour de commandement',[(-1.127,0,.303,.16,.099),(-.825,0,.401,.338,.126),
-         (-.53,0,.442,.361,.162),(-.365,0,.403,.322,.127),(.13,0,.296,.211,.066)],
-         [1,3,4,0],slot=lambda j,i:(.023,8) if j==1 and i in (3,7) else None)
-    tools['bridge'](-.597,.564,.244)
+    # The hangar deck occupies the gap between the central keel and the shutters.
+    beam('Quille de citadelle',[(-1.36,0,0,.191,.183),(-1.246,0,0,.37,.269),
+        (-.92,0,0,.544,.296),(.54,0,0,.529,.273),(.947,0,.011,.429,.229)],
+        [1,0,0,1],slot=lambda j,i:(.029,6) if j==2 and i==5 else None)
+    # Continuous cross on the upper and lower glacis. The bow rakes back below the chine.
+    rings=[]
+    for x,w,h in [(.536,.755,.255),(.843,.708,.266),(1.028,.621,.242),
+                  (1.304,.427,.207),(1.429,.361,.182),(1.642,.215,.126)]:
+        rings.append([Vector((x-(max(0,x-1.28)*(.39 if z<0 else .058))*abs(z),
+            y if abs(y)<.1 else w*y,.026+z*h)) for y,z in
+            [(-1,.11),(-.78,.78),(-.62,1),(-.062,1),(.062,1),(.62,1),(.78,.78),
+             (1,.11),(.81,-.83),(.58,-1),(.062,-1),(-.062,-1),(-.58,-1),(-.81,-.83)]])
+    glacis=sweep('Glacis cruciforme',rings,lambda j,i:4 if j==3 or i in (3,10) else 2,
+          lambda j,i:(.021,6) if j==1 and i in (0,6) else None,.003)
+    glacis.data.polygons[1].material_index=2
+    # Three rows follow the rake of the bow without spanning the chine
+    # with a non-planar end cap. Carry the dorsal band down the centre.
+    for side in (-1,1):
+        for lo,hi,c in [(0,.062,4),(.062,.126,2)]:
+            nose=[]
+            for z,x in [(-.126,1.497),(-.097,1.533),(.014,1.642),(.126,1.621)]:
+                nose.append([Vector((x+d,side*y,.026+z)) for y,d in
+                             [(lo,-.022),(lo,.011),(hi,.011),(hi,-.022)]])
+            sweep('Étrave',nose,lambda j,i:c,bevel=.001)
+    for s in (-1,1):
+        for x,y,z in [(1.116,.272,.261),(1.205,.265,.25),(1.481,.144,.195)]:
+            plate('Attache de blindage',x,y,z,.045,.02,.01,1)
+        for k in range(4):
+            x=.802+.083*k
+            plate('Feu de pont',x,.661-.46*(x-.8),-.122,.035,.02,.011,8)
+    s=1
+    for j in range(5):
+        x=-1.118+j*.364
+        plate('Caisson de quille',x,0,-.292,.348,.458,.062,0)
+        plate('Trappe ventrale',x,0,-.329,.219,.236,.024,1)
+        if j>=2:
+            plate('Chemin technique',x,0,.291,.35,.226,.049,0)
+            plate('Plaque de visite',x,0,.321,.192,.147,.018,1)
+    # Layered observation decks with inset glass and independently framed lights.
+    for j,(x,z,l,w) in enumerate([(-.726,.332,.897,.329),(-.783,.435,.693,.256),(-.825,.536,.448,.17)]):
+        beam('Pont de commandement',[(x+l*u,0,z,w*q,h) for u,q,h in
+             [(-.5,.65,.041),(-.39,1,.057),(.29,1,.057),(.5,.53,.039)]],[1,0,1])
+        plate('Bandeau vitré',x,0,z+.049,l*.84,w*1.94,.054,6)
+        beam('Débord blindé',[(x+u*l,0,z+.083,r*w,.017) for u,r in
+             [(-.49,.73),(-.385,1.052),(.324,1.052),(.483,.71)]],2,b=.002)
+        for s in (-1,1):
+            plate('Garde de passerelle',x,w*1.019,z+.104,.626*l,.012,.014,7)
+            for u in (-.284,.284):
+                plate('Feu de passerelle',x+u*l,w*1.019,z+.117,.018,.012,.011,8)
+        for k in range(-4,5):
+            plate('Baie frontale',x+l*.423,k*w*.15,z+.056,.01,w*.089,.015,8)
+        for s in (-1,1):
+            for k in range(10):
+                plate('Hublot',x+l*(k-4.5)*.069,w*.979,z+.056,.024,.009,.014,8 if k%4 else 1)
+    s=1
+    for x,y,z in [(-.882,0,.79),(-.953,.086,.719),(-.72,.065,.692)]:
+        shaft('Mât étagé',(x,y,.61),(x,y,z),[(0,.023),(.34,.021),(.39,.009),(1,.004)],[0,1,7],n=8)
+        line('Balise',(x,y,z),(x,y,z+.014),.006,8)
+    line('Antenne transversale',(-.882,-.121,.741),(-.882,.121,.741),.007,7)
     for s in (-1,1):
         engine()
-        beam('Épaule motrice',[(-1.305,.387,.058,.171,.187),(-1.05,.47,.074,.192,.236),
-             (-.768,.537,.058,.241,.247),(-.449,.583,.031,.238,.218)],[1,2,0])
-        beam('Pont de maintenance',[(-.89,.519,0,.19,.175),(-.578,.543,0,.219,.209),
-             (.775,.54,0,.18,.194),(1.208,.366,0,.103,.154)],[7,0,1])
-        beam('Proue • bouclier',[(.58,.65,0,.197,.26),(.795,.678,0,.242,.285),
-             (.924,.657,0,.229,.278),(1.311,.439,-.015,.181,.199),(1.526,.265,-.026,.111,.14)],
-             [1,4,3,2],slot=lambda j,i:(.032,6) if j==2 and i in (1,3,7) else None)
-        beam('Dérive de poupe',[(-1.522,.971,-.06,.018,.042),(-1.19,.891,-.053,.091,.144),
-             (-.82,.874,-.04,.104,.176),(-.507,.811,0,.085,.149)],[1,4,7])
-        for h in [-1,1]:
-            z=h*.237
-            beam('Galerie blindée',[(-.859,.703,z,.179,.048),(-.603,.72,z,.239,.088),
-                 (.569,.717,z,.236,.093),(.849,.653,z,.177,.042)],[1,0,7])
-            rod('Feu de pont',-.568,.551,.952,h*.197,.009,9)
-            rod('Alimentation',-.749,.823,.448,h*.26,.044,5)
-            for x in [-.521,.023,.47]:rod('Bride',x,x+.068,.448,h*.26,.053,1)
+        beam('Fort de poupe',[(-1.275,.676,.023,.228,.22),(-1.151,.683,.032,.296,.243),
+             (-.768,.701,.033,.257,.254),(-.691,.704,.023,.238,.195)],[1,2,0],
+             slot=lambda j,i:(.025,6) if j==1 and i in (3,7) else None)
+        beam('Éperon',[ (.61,.707,.046,.262,.225),(.739,.695,.051,.269,.237),
+             (1.014,.547,.063,.223,.181),(1.17,.423,.059,.139,.132)],[0,2,2],
+             slot=lambda j,i:(.021,6) if j==1 and i in (3,7) else None)
+        for z in (-.216,.223):
+            plate('Caisson intérieur',-.035,.667,z,1.428,.295,.118,0)
+            plate('Linteau',-.035,.941,z,1.441,.072,.149,2 if z>0 else 0)
         for j in range(3):
-            x=-.396+.401*j
-            def slab(label,y,z,w,h,l,c,id=0):
-                beam(label,[(x-l,y,z,w,h),(x+l,y,z,w,h)],c,id=id)
-            slab('Fond de baie',.724,0,.025,.17,.182,6)
-            slab('Rampe de départ',.773,-.086,.072,.014,.146,7)
-            slab('Liseré de piste',.832,-.062,.009,.009,.136,8)
+            x=-.493+.456*j
+            # Each door backs into the channel between the lintel and the inner box.
+            plate('Cloison',x,.535,0,.43,.042,.298,6)
+            plate('Fond de sas',x,.575,0,.313,.021,.229,1)
+            plate('Écran pare-flamme',x,.594,-.02,.224,.022,.172,3)
+            for u in (-.126,-.042,.042,.126):
+                plate('Projecteur de fond',x+u,.611,.079,.049,.016,.018,8)
             for k in (-1,1):
-                u=x+k*.187
-                beam('Couple de hangar',[(u-.014,.815,0,.139,.223),(u+.014,.815,0,.139,.223)],7)
-                slab('Porte guillotine',.894,.076*k,.021,.074,.17,3 if k==1 else 1,2*j+(1 if k==1 else 2))
-                z=k*.328
-                beam('Capot de travée',[(x-.174,.704,z,.157,.027),(x-.116,.717,z,.194,.065),
-                     (x+.116,.717,z,.194,.065),(x+.174,.704,z,.157,.027)],
-                     [1,4 if j==1 else 2,7],slot=lambda m,i:(.021,6) if m==1 and i==(1 if k==1 else 5) else None)
-        for j in range(2):
-            x=-.85+.22*j
-            rod('Mât de télécommunication',x-.065,x+.065,.291,.522,.029,1)
+                plate('Balise de rentrée',x+k*.142,.607,-.056,.011,.014,.078,8)
+                for q in range(3):
+                    plate('Feu de rive',x+k*.171,.647+q*.079,-.067,.012,.028,.012,8)
+            plate('Seuil',x,.697,-.142,.418,.289,.039,1)
+            plate('Plafond',x,.697,.141,.418,.289,.039,0)
+            for k in (-1,1):
+                u=x+k*.198
+                plate('Couple de travée',u,.712,0,.039,.334,.322,0)
+                plate('Guide extérieur',u,.938,0,.041,.067,.335,4)
+                for q in range(5):
+                    plate('Dent de crémaillère',u,.973,.054*(q-2),.033,.009,.008,1)
+                plate('Balisage au sol',x+.123*k,.693,-.12,.008,.28,.006,8)
+                for q in range(3):
+                    plate('Plafonnier',x+.1*k,.601+.091*q,.115,.048,.024,.014,8)
+                body=2*j+(1 if k>0 else 2)
+                plate('Vantail',x,.906,k*.072,.35,.024,.142,3,body)
+                plate('Nervure de fermeture',x,.921,k*.015,.346,.012,.02,4,body)
+                for q in (-1,0,1):
+                    plate('Écaille de porte',x+q*.111,.921,k*.084,.103,.015,.09,1,body)
+                plate('Voyant de sas',x,.931,k*.084,.046,.009,.012,8,body)
+                plate('Dalle de pont',x,.571,k*.293,.439,.534,.057,2 if k>0 else 0)
+            for q in range(3):
+                plate('Axe de piste',x,.601+q*.088,-.12,.011,.049,.008,8)
+            beam('Contrefort',[(x+d,.411,.304,w,h) for d,w,h in
+                 [(-.213,.135,.041),(-.138,.158,.066),(.138,.158,.066),(.213,.135,.041)]],
+                 [2,2,2],slot=lambda j,i:(.016,6) if j==1 and i==1 else None)
+            plate('Accès de maintenance',x,.703,.325,.227,.156,.015,1)
+            for q in (-1,1):
+                plate('Verrou',x+q*.08,.703,.336,.021,.096,.011,7)
+        rod('Collecteur longitudinal',-.604,.795,.219,.312,.019,5)
+        for x in (-.311,-.06,.213,.459,.698):
+            rod('Manchon',x,x+.042,.219,.312,.026,1)
 elif name=='Foudre':
     # Short, broad citadel. The gap between the booms stays open to the keel.
     beam('Citadelle',[(-1.272,0,0,.146,.119),(-1.051,0,0,.278,.168),
@@ -1128,48 +1196,98 @@ elif name=='Foudre':
              (1.693,.052),(1.693,.043),(1.627,.04),(1.615,.032)]],[1,7,7,0,6],lip,id=6,b=.001)
         plate('Fond de bouche',1.617,y,0,.004,.064,.065,6,6)
 elif name=='Epervier':
-    beam('Carlingue',[(-1.353,0,0,.104,.096),(-.917,0,0,.195,.176),(-.417,0,.022,.284,.215),
-         (.064,0,.021,.273,.242),(.614,0,.009,.185,.182),(1.175,0,-.026,.128,.109),
-         (1.722,0,-.043,.022,.033)],[0,7,1,3,2,7],tools['profile'])
-    # Pressurised cockpit with segmented smoked glazing and structural hoops.
-    beam('Baignoire de pilotage',[(.06,0,.209,.118,.053),(.29,0,.217,.159,.075),
-         (.65,0,.158,.138,.065),(.94,0,.093,.069,.032)],[0,7,1])
-    beam('Verrière',[(.146,0,.246,.112,.049),(.302,0,.27,.128,.093),
-         (.534,0,.231,.124,.091),(.881,0,.128,.065,.028)],[1,10,10])
-    for x,z,w,h in [(.305,.27,.135,.099),(.53,.232,.13,.097)]:
-        beam('Couple de verrière',[(x-.012,0,z,w,h),(x+.012,0,z,w,h)],0,b=.001)
+    # Narrow lifting body with separate dorsal ceramic and graphite belly.
+    glass=bpy.data.materials.new('Verrière')
+    glass.diffuse_color=(.012,.059,.093,1)
+    glass.metallic=.55
+    glass.roughness=.12
+    tools['mats'].append(glass)
+    spine=[(-1.325,.091,.099),(-1.171,.144,.139),(-.643,.169,.149),(-.314,.217,.151),
+           (.074,.224,.168),(.351,.191,.157),(.754,.139,.109),(1.113,.09,.072),
+           (1.566,.029,.026),(1.759,.005,.006)]
+    rings=axial([(x,0,-.013,w,h) for x,w,h in spine],deck)
+    sweep('Carène bicolore',rings,lambda j,i:0 if i in (4,5,6) or j==0 else 2,
+          lambda j,i:(.016,6) if (j==1 and i in (1,5)) or (j in (2,4) and i in (3,7)) else None,.002)
+    for i in range(1,6):
+        x,w,h=spine[i]
+        plate('Trappe de quille',x,0,-h-.018,.153,.104,.018,3)
+        plate('Fermoir',x,0,-h-.029,.065,.028,.009,1)
+    beam('Dos technique',[(-1.153,0,.127,.097,.022),(-.592,0,.141,.111,.032),
+         (-.243,0,.149,.106,.027),(.053,0,.158,.09,.019)],[2,2,1],
+         slot=lambda j,i:(.021,6) if j==0 and i==1 else None)
+    # Continuous elliptical glass with hoops tapered to the varying cross section.
+    canopy=[(-.073,.143,.044,.024),(.087,.156,.104,.082),(.217,.158,.123,.119),
+            (.419,.14,.123,.141),(.573,.125,.11,.128),(.738,.099,.085,.081),(.879,.083,.039,.015)]
+    beam('Verrière panoramique',[(x,0,z,w,h) for x,z,w,h in canopy],
+         [0,10,10,10,10,10],circle(24),b=0)
+    for i in (1,3,5):
+        x,z,w,h=canopy[i]
+        beam('Arceau',[(x+d,0,z,w+.005,h+.005) for d in (-.007,.007)],1,circle(24),b=0)
     for s in (-1,1):
-        engine()
-        beam('Pont de poussée',[(-1.064,.269,0,.124,.082),(-.722,.338,0,.256,.127),
-             (-.266,.331,0,.281,.154),(-.044,.253,0,.241,.137),(.576,.173,0,.082,.064)],
-             [1,3,4,7],slot=lambda j,i:(.019,6) if j==1 and i==1 else None)
-        beam('Fuseau', [(-.989,.492,0,.19,.181),(-.61,.474,.01,.159,.193),
-             (-.347,.475,.008,.155,.166),(.076,.319,.002,.091,.102),(.291,.254,0,.068,.071)],
-             [1,2,3,7])
-        beam('Carène',[(.189,.169,.034,.079,.144),(.47,.153,.028,.102,.136),
-             (.643,.131,.019,.081,.129),(1.25,.076,-.023,.07,.092),(1.61,.048,-.029,.023,.035)],
-             [3,4,2,1])
-        beam('Chape fixe',[(-.427,.561,0,.111,.071),(-.267,.589,0,.136,.11),(-.137,.511,0,.085,.073)],[7,1])
-        # The spar and leading edge meet at both ends, leaving an open bay.
-        beam('Longeron articulé',[(-1.442,.949,0,.056,.018),(-1.24,.829,0,.102,.049),
-             (-.984,.748,0,.071,.044),(-.58,.692,0,.078,.051),(-.349,.656,0,.132,.093),
-             (-.218,.598,0,.078,.073)],[7,3,2,7,1],id=1)
-        beam('Flèche extérieure',[(-1.47,.964,.002,.033,.021),(-1.225,1.016,0,.107,.041),
-             (-.94,1.035,0,.075,.05),(-.574,.925,.015,.089,.057),(-.323,.711,0,.112,.072)],
-             [0,4,2,7],id=2,slot=lambda j,i:(.011,6) if j==2 and i==1 else None)
-        rod('Feu de navigation',-1.237,-1.157,1.124,.013,.014,8 if s==1 else 9,3)
-        beam('Nervure', [(-1.354,.899,.027,.02,.012),(-.991,.759,.044,.023,.012),
-             (-.578,.697,.052,.026,.015),(-.32,.633,.096,.019,.017)],[1,5,7],id=4)
-        beam('Quille oblique',[(-1.305,.497,.108,.023,.039),(-1.146,.52,.201,.031,.173),
-             (-.936,.512,.151,.034,.098),(-.748,.49,.133,.026,.068)],[1,2,0])
-        for x,z in [(.31,.303),(.56,.257)]:
-            rod('Longrine de cockpit',x-.09,x+.049,.121,z,.009,1)
-        for x in (-.846,-.782,-.718):
-            rod('Évent latéral',x,x+.037,.628,.073,.021,6)
-        for j in range(2):
-            z=.106 if j else -.106
-            beam('Flasque de pivot',[(-.389,.604,z,.061,.022),(-.293,.604,z,.097,.045),
-                 (-.202,.604,z,.053,.019)],[4,7],id=5+j)
+        # The cylindrical pods carry the fins. Their forward ends taper away
+        # from the sweep of the red wing spars.
+        shaft('Nacelle',(-1.371,s*span,0),(-.404,s*span,0),
+              [(0,.143),(.103,.187),(.18,.19),(.204,.191),(.23,.18),(.668,.175),
+               (.709,.169),(.758,.161),(.83,.132),(.844,.114),(.938,.098),(1,.061)],
+              [0,1,7,0,2,7,1,0,1,0,7],n=24)
+        for x,r in [(-1.162,.184),(-.919,.177),(-.729,.174),(-.613,.151)]:
+            rod('Frette',x-.009,x+.009,span,0,r,1)
+        for j in range(12):
+            a=j*pi/6
+            arc('Volet de tuyère',-1.269,s*span,.18,.065,.011,a-.238,a+.238,0 if j%3 else 1,0,3)
+        plate('Accès de nacelle',-.914,.544,0,.226,.025,.084,1)
+        plate('Ouïe',-.914,.561,0,.133,.012,.049,6)
+        for j in range(6):
+            plate('Ailette',-.968+j*.021,.568,0,.006,.008,.044,7)
+        # Cant and rake are defined by the leading and trailing edges of the fin.
+        fin=[]
+        for z,lo,hi in [(.123,-1.29,-.883),(.183,-1.313,-.914),
+                        (.362,-1.417,-1.125),(.409,-1.442,-1.182),(.466,-1.469,-1.253)]:
+            fin.append([Vector(((lo+hi)/2+u*(hi-lo)/2,s*(.363+.329*z+v*.019),z)) for u,v in deck])
+        sweep('Dérive inclinée',fin,lambda j,i:[0,2,4,2][j],bevel=.002)
+        beam('Traverse de poussée',[(-1.203,.251,0,.128,.05),(-.888,.281,0,.194,.081),
+             (-.518,.287,0,.168,.093),(-.201,.324,0,.201,.088),(.197,.2,0,.071,.056)],
+             [1,3,0,2],slot=lambda j,i:(.017,6) if j==1 and i==1 else None)
+        beam('Prise de manœuvre',[(.053,.183,0,.079,.089),(.293,.172,0,.074,.081),
+             (.46,.147,.002,.039,.048)],[2,1],slot=lambda j,i:(.024,6) if j==0 and i in (1,3,7) else None)
+        # Index marks and tiny flush access catches down the tapering nose.
+        line('Marque de sauvetage',(1.009,.033*s,.069),(1.112,.028*s,.06),.007,4)
+        for u in (.811,.943,1.173,1.326):
+            y=(.139-.133*(u-.754))*s
+            line('Loquet',(u,y,-.002),(u+.018,y,-.002),.005,1)
+        for u in (-.579,-.391,-.231):
+            plate('Attache dorsale',u,.086,.173,.041,.018,.009,1)
+        rod('Ligne de feu',.072,.218,.193,-.082,.009,8)
+        line('Longeron de verrière',(.087,.106*s,.163),(.425,.125*s,.142),.009,0)
+        line('Longeron de verrière',(.425,.125*s,.142),(.789,.071*s,.105),.008,0)
+        beam('Chape fixe',[(-.354,.398,0,.077,.059),(-.189,.416,0,.159,.094),
+             (-.092,.365,0,.146,.069),(.113,.205,0,.063,.045)],[1,0,2])
+        # Spar stations share a dihedral plane; the empty triangle stays open.
+        def spar(tag,rows,colors,id):
+            beam(tag,[(x,y,-.29*(y-.54),w,h) for x,y,w,h in rows],colors,id=id,b=.0015)
+        spar('Bord d’attaque',[(x,y,w,h) for x,y,w,h in [
+            (-1.315,1.235,.014,.009),(-1.196,1.172,.044,.021),(-1.078,1.104,.052,.026),
+            (-.958,1.037,.045,.028),(-.425,.765,.046,.039),(-.179,.588,.087,.054),
+            (.036,.521,.008,.009)]],[4,2,4,4,4,4],1)
+        spar('Longeron de fuite',[(-1.302,1.23,.019,.011),(-1.21,1.127,.059,.023),
+             (-1.105,1.011,.061,.027),(-.841,.746,.061,.039),(-.751,.689,.067,.041),
+             (-.315,.602,.068,.052),(-.177,.54,.092,.057)],[4,2,4,4,4,4],2)
+        line('Feu de saumon',(-1.34,s*1.25,-.205),(-1.301,s*1.227,-.199),.014,8,3)
+        shaft('Vérin de torsion',(-.515,.642*s,-.03),(-.868,.99*s,-.131),
+              [(0,.029),(.084,.029),(.118,.021),(.624,.021),(.661,.024),(.715,.024),
+               (.72,.014),(.938,.014),(.948,.023),(1,.023)],[0,5,1,0,5,0,7,5,0],4,12)
+        for x,y in [(-.515,.642),(-.868,.99)]:
+            z=-.29*(y-.54)
+            line('Axe de vérin',(x,s*y,z-.044),(x,s*y,z+.044),.024,1,4,12)
+        for k in (-1,1):
+            body=5 if k>0 else 6
+            shaft('Pivot de flèche',(-.18,s*.54,0),(-.18,s*.54,k*.123),
+                  [(0,.102),(.68,.102),(.74,.096),(.78,.088),(.85,.088),(.86,.074),
+                   (.92,.071),(.922,.047),(.963,.046),(.982,.031),(1,.028)],
+                  [0,1,0,5,0,5,5,0,1,5],body,32)
+            for u,v in circle(10):
+                x,y=-.18+.059*u,s*(.54+.059*v)
+                line('Vis de couronne',(x,y,k*.112),(x,y,k*.12),.006,0,body,n=6)
 elif name=='Vigie':
     beam('Fuselage',[(-1.37,0,0,.116,.176),(-1.04,0,0,.25,.246),
          (-.51,0,0,.398,.303),(.084,0,0,.361,.256),(.58,0,-.006,.296,.22),
@@ -1240,7 +1358,7 @@ else:
         for j,(lo,hi,r,c) in enumerate([(.69,.904,.102,1),(.82,.923,.087,7),(.857,.94,.068,5),
                   (.915,.961,.084,0),(.956,.99,.103,4),(.988,1.003,.074,9)]):
             transverse('Coupleur',[(lo,r),(hi,r)],.054,0,[c],j+1)
-if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre'):
+if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier'):
     # Dock radiator hinges lie at X=-.65, Y=±.083, Z=-.405.
     s=1
     beam('Caisson de dissipation',[(-1.052,0,-.196,.07,.057),(-.983,0,-.269,.125,.095),
@@ -1251,7 +1369,7 @@ if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','
             beam('Chape ventrale',[(x-.051,.083,-.341,.055,.061),(x,.083,-.362,.057,.071),
                  (x+.051,.083,-.341,.055,.061)],[7,1])
             rod('Axe de radiateur',x-.089,x+.089,.083,-.405,.026,5)
-if name in ('Cabestan','Etau','Basalte','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre'):
+if name in ('Cabestan','Etau','Basalte','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier'):
     concept=bpy.data.images.load(str(base.parents[1]/'labs/sillage/concepts'/(name.lower()+'.png')))
     concept.use_fake_user=True
     concept.pack()

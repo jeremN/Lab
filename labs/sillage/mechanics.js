@@ -20,9 +20,9 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
  if(nef)anchor=[-.88,nef.span,nef.deck]
  else if(!Object.hasOwn(mount,kind))return
  const [x,y,z]=anchor,parts=[]
- // The courier's large cooling surfaces are the lateral fans. Only small
+ // Flèche and Épervier share compact cooling banks. Only small
  // hinged exhaust louvers sit on the two nacelles, clear of the stacked blades.
- if(authored&&kind==='courier'){
+ if(authored&&(kind==='courier'||kind==='corvette')){
   const offset=vertices.length
   for(const s of [-1,1]){
    panel(x,s*y,.18,.31,.081,.013,coal)

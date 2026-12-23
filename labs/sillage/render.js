@@ -1249,7 +1249,6 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const sections=capitalModel(kind,yard,api)
     if(sections){
       for(const s of [-1,1])drive(s*(fitting?.span??.76),fitting?.radius??.253)
-      if(kind==='flagship')for(const s of [-1,1])drive(s*.23,.167)
       const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive,authored:true},fitting?.anchor)
       rig.cassetteOffset=rig.offset
       rig.offset=sections[0].start*10

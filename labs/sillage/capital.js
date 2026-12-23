@@ -46,7 +46,7 @@ export function decodeCapital(buffer,movingParts=12){
  return parts
 }
 // These moving parts already have their own surface details in Blender.
-const finishedParts=new Set(['hive','kite','hauler','salvager','miner','fork','lab','survey','courier','carrier','cistern','tender','supply','destroyer'])
+const finishedParts=new Set(['hive','kite','hauler','salvager','miner','fork','lab','survey','courier','carrier','cistern','tender','supply','destroyer','flagship','corvette'])
 export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
  if(!parts)return
  const alloy=[119,124,132],dark=[29,36,45],gold=[181,127,81],rim=[160,167,174]
@@ -56,6 +56,8 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
  if(kind==='survey')palette[5]=[244,178,65]
  if(livery==='plain'){
+  if(kind==='flagship'&&yard==='orbis')Object.assign(palette,{2:[219,208,188],3:[69,73,86],4:[130,40,54]})
+  if(kind==='corvette'&&yard==='aster')Object.assign(palette,{2:[227,222,210],3:[53,61,73],4:[227,73,33],5:[212,156,81]})
   if(kind==='supply'&&yard==='helios')Object.assign(palette,{2:[222,210,189],3:[96,121,151],4:[173,72,48],5:[237,170,51]})
   if(kind==='destroyer'&&yard==='aster')Object.assign(palette,{3:[52,72,108],4:[236,172,40],5:[196,116,66]})
   if(kind==='tender'&&yard==='kessler')palette[4]=[23,112,123]

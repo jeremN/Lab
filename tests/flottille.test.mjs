@@ -364,3 +364,52 @@ for(const kind of ['supply','destroyer']){
   assert.deepEqual(points,rest)
  })
 }
+
+test('Citadelle · les six sas rentrent avant de coulisser et libèrent les pistes',async()=>{
+ await loadShip('flagship')
+ const mesh=ship([212,127,81],false,true,'flagship',true)
+ const {points,rig}=mesh,rest=points.slice()
+ for(let step=0;step<=40;step++){
+  const t=step/40
+  operate(mesh,t)
+  for(const {start,end,side,id} of rig.sections){
+   const pair=Math.floor((Math.abs(id)-1)/2)
+   const sign=id%2?1:-1
+   const phase=1.4*t-.2*pair
+   for(let i=start*10;i<end*10;i+=10){
+    assert.equal(points[i],rest[i])
+    const shift=side*(rest[i+1]-points[i+1])
+    if(phase<=.2+1e-8)assert.equal(points[i+2],rest[i+2])
+    else assert.ok(Math.abs(shift-.041)<1e-6)
+    if(step===40)assert.ok(sign*points[i+2]>.14)
+   }
+  }
+ }
+ operate(mesh,0)
+ assert.deepEqual(points,rest)
+})
+
+test('Épervier · ailes solidaires du pivot, nacelles dégagées et ouïes mobiles',async()=>{
+ await loadShip('corvette')
+ const mesh=ship([212,127,81],false,true,'corvette',true)
+ const {rig,points}=mesh,rest=points.slice()
+ const {pivot:[x,y],span}=rig.fitting
+ assert.equal(rig.parts.filter(p=>p.type==='louver').length,14)
+ for(let step=0;step<=40;step++){
+  const t=step/40
+  operate(mesh,t)
+  articulate(mesh,t)
+  for(const {start,end,side} of rig.sections){
+   for(let i=start*10;i<end*10;i+=10){
+    const r=p=>Math.hypot(p[i]-x,p[i+1]-side*y)
+    assert.ok(Math.abs(r(points)-r(rest))<1e-6)
+    assert.equal(points[i+2],rest[i+2])
+    // Conservative cylindrical envelope around each nacelle, including trim.
+    if(points[i]<-.404)assert.ok(side*points[i+1]-span>.2,'Contact avec une nacelle')
+   }
+  }
+ }
+ articulate(mesh,0)
+ operate(mesh,0)
+ assert.deepEqual(points,rest)
+})
