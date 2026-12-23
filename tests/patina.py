@@ -20,6 +20,17 @@ for family in ('salve','ecarlate'):
         assert {'port','starboard','bridge','engine','core','gun'}<=tags
         assert any(min(base64.b64decode(row[4]))<128 for row in parts)
         assert any(255 in base64.b64decode(row[5]) for row in parts)
+        if family+suffix=='salve-b':
+            # Width of each shoulder at the drawing stations, measured from the spine.
+            unit=9.2/834
+            for sign,tag in [(-1,'port'),(1,'starboard')]:
+                pts=[pt for row in parts if row[0]==tag for pt in zip(*[iter(row[2])]*3)]
+                for q,width in [(32,.81),(249,34),(402,60),(614,97),(769,121)]:
+                    beam=max(sign*x/unit for x,y,z in pts if abs(y/unit-449+q)<.2)
+                    assert abs(beam-width)<1,(tag,q,beam)
+            guns=[pt for row in parts if row[0]=='gun' for pt in zip(*[iter(row[2])]*3)]
+            assert min(abs(x) for x,y,z in guns)>25*unit
+            assert abs(max(x for x,y,z in guns)+min(x for x,y,z in guns))<.001
         if family=='ecarlate':
             # Hull-space proportions, independent of the inspection camera.
             points=[pt for row in parts for pt in zip(*[iter(row[2])]*3)]
@@ -37,7 +48,7 @@ for family in ('salve','ecarlate'):
         # Cast a ray from astern through the centre of each exhaust.
         # The first surface must be the luminous injector, never the armour.
         axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
-              'salve-b':[(x,-.047) for x in (-1.081,-.381,.381,1.081)],
+              'salve-b':[(x*9.2/834,17*9.2/834) for x in (-66,-22,22,66)],
               'salve-c':[(-1.143,0),(1.143,0)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):

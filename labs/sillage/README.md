@@ -1,4 +1,12 @@
-# Sillage 24.5.3 · Salve A-731
+# Sillage 24.6 · Salve B-406
+
+[Concept en six vues](concepts/salve-b.png) · [Projections WebGL](planches/salve-b.webp) · [Hangar](flotte.html#salve-b) · [Dominion](dominion.html#salve-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve-b.blend)
+
+La coque de 216 m s’élargit de la pointe jusqu’au carénage octogonal des quatre tuyères. Les deux batteries suivent la disposition symétrique de la vue de dessus. Chaque flanc découvre huit cellules sous le pli du blindage ivoire. La face ventrale porte les échangeurs et les trappes de maintenance.
+
+Le modèle WebGL compte 21 430 triangles. La source Blender contient la planche et les matériaux de base. Le jeu ajoute l’usure et les effets lumineux. Pour reconstruire la source et le maillage, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- salve-b` à la racine du dépôt.
+
+## Sillage 24.5.3 · Salve A-731
 
 [Concept avant modélisation](concepts/salve.png) · [Modèle en six vues](planches/salve.webp) · [Hangar interactif](flotte.html#salve) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve.blend)
 

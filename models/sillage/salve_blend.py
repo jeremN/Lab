@@ -1,5 +1,5 @@
 """From repo root: blender -b --python-exit-code 1 -P models/sillage/salve_blend.py
-Keep the production mesh in quads. The viewport palette stands in for WebGL.
+Append -- salve-b for the B-406. Keep the production mesh in quads. The viewport palette stands in for WebGL.
 """
 import bpy
 import sys
@@ -10,11 +10,13 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(here))
 import series
 bpy.ops.wm.read_factory_settings(use_empty=True)
-series.name="salve"
+model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
+build={'salve':series.salve_a,'salve-b':series.salve_b}[model]
+series.name=model
 series.engines=[]
-series.sockets["salve"]=[]
-series.salve_a()
-series.export('salve')
+series.sockets[model]=[]
+build()
+series.export(model)
 palette=[]
 # Match the hangar base coats. WebGL adds its own clearance and wear maps.
 for label,color,metal,rough in [
@@ -44,10 +46,10 @@ for (tag,m,bevel),obj in zip(series.parts,list(bpy.context.collection.objects),s
     obj.data.materials.append(palette[m])
     obj.name=tag+' · '+palette[m].name+(' · chanfreins' if bevel else '')
     obj.scale=(216/length,)*3
-concept=bpy.data.images.load(str(here.parents[1]/'labs/sillage/concepts/salve.png'))
+concept=bpy.data.images.load(str(here.parents[1]/f'labs/sillage/concepts/{model}.png'))
 concept.use_fake_user=True
 concept.pack()
-concept.filepath='//../../labs/sillage/concepts/salve.png'
+concept.filepath=f'//../../labs/sillage/concepts/{model}.png'
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         space=area.spaces.active
@@ -58,4 +60,4 @@ for area in bpy.context.screen.areas:
         from mathutils import Vector
         space.region_3d.view_rotation=Vector((.79,-.67,-.44)).to_track_quat('-Z','Y')
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(here/'salve.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(here/f'{model}.blend'),compress=True)
