@@ -1,4 +1,16 @@
-# Sillage 24.3 · Les deux séries d’Écarlate
+# Sillage 24.4 · Les neuf coques du Dominion
+
+Dans [Flotte 3D](flotte.html#salve), **Planche · 6 vues** ouvre les projections du modèle sélectionné. Les vues de dessus, profil, dessous, face et arrière partagent la même échelle sur chaque planche. La vue de trois quarts montre le volume en perspective. Pour comparer les 216 m de Salve aux 448 m d’Écarlate à la même échelle, utilise **Comparer** dans le hangar.
+
+| Planches | A | B | C |
+| --- | --- | --- | --- |
+| Salve | [A-731 · nacelles sur longerons](planches/salve.webp) | [B-406 · pointe et poupe intégrée](planches/salve-b.webp) | [C-218 · double flèche](planches/salve-c.webp) |
+| Écarlate I | [Mâchoires et batteries](planches/ecarlate.webp) | [Cale et grue](planches/ecarlate-b.webp) | [Lame et radiateurs](planches/ecarlate-c.webp) |
+| Écarlate II | [01 · front haut](planches/ecarlate-ii-a.webp) | [02 · passerelle étagée](planches/ecarlate-ii-b.webp) | [03 · éventail](planches/ecarlate-ii-c.webp) |
+
+[Préparer les futures planches et vérifier les maillages](../../models/sillage/PLANCHES.md)
+
+## Sillage 24.3 · Les deux séries d’Écarlate
 
 Dans **Flotte 3D**, sélectionne Écarlate, puis **Série I** ou **Série II**. Le changement de série conserve la lettre. **Comparer** montre deux coques à la même échelle. **Ouvrir Dominion** embarque la coque principale. Les variantes partagent les mêmes caractéristiques de vol et de combat.
 

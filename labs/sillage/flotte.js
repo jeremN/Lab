@@ -103,7 +103,7 @@ function draw(){
  const vertical=dual&&w<h*1.22
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
- camera.fov=selected>=2?(dual?24:ships[selected][0].startsWith('ecarlate')?14:24):36
+ camera.fov=selected>=2?(dual?24:ships[selected][0].startsWith('ecarlate')?14:17):36
  camera.aspect=width/height;camera.updateProjectionMatrix()
  const metres=i=>ships[i?other:selected][4]
  const fov=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
@@ -149,6 +149,8 @@ async function show(){
   b.setAttribute('aria-pressed',k===Number(selected>=8))
   b.onclick=()=>choose(k?8+variantOf(selected):2+2*variantOf(selected))
  })
+ $('#planche').hidden=selected<2
+ $('#planche').href='planches/'+ships[selected][0]+'.webp'
  $('#dominion').href='dominion.html'+(selected>=2?'#'+ships[selected][0]:'')
  document.querySelectorAll('#variants button:not(#retro)').forEach((b,k)=>{
   const index=selected>=8?8+k:family(selected)+2*k
@@ -197,10 +199,10 @@ $('#clay').onclick=()=>{
  draw()
 }
 function frameHull(){
- // Show the repair berth from starboard and separate the catamaran bows.
+ // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected>=8?2.86:id==='ecarlate-b'?.21:id.startsWith('salve')?2.54:id.endsWith('-c')?2.88:2.96
- pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='salve-c'?.54:id.startsWith('salve')?.34:.113
+ yaw=selected>=8?2.86:id==='ecarlate-b'?2.97:id.startsWith('salve')?2.55:id.endsWith('-c')?2.88:2.96
+ pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='salve-c'?.393:id.startsWith('salve')?.258:.113
  zoom=1
 }
 function reset(){frameHull();draw()}

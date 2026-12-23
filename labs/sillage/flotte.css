@@ -49,3 +49,4 @@ body:not(.dual) dl div{display:contents}
 #variants #retro{flex:2}
 #series:not([hidden]){display:flex;gap:4px;margin-bottom:6px}
 #series button{flex:1;padding:9px 5px}
+#planche[hidden]{display:none}#planche{margin:0 0 12px;padding:10px;border:1px solid #495a71;border-radius:8px}

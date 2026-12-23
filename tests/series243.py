@@ -26,9 +26,11 @@ with sync_playwright() as pw:
  ready('ecarlate-ii-b')
  p.locator('#variants button').nth(2).tap()
  ready('ecarlate-ii-c')
+ assert p.locator('#planche').get_attribute('href')=='planches/ecarlate-ii-c.webp'
  p.tap('#compare')
  p.select_option('select','6')
  ready('ecarlate-ii-c')
+ assert p.locator('#planche').get_attribute('href')=='planches/ecarlate-ii-c.webp'
  p.screenshot(path='/tmp/compare243.png',full_page=True)
  p.tap('#dominion')
  p.wait_for_url('**/dominion.html#ecarlate-ii-c')

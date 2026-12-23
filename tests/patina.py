@@ -29,8 +29,26 @@ for family in ('salve','ecarlate'):
             def span(axis):
                 return (max(p[axis] for p in nose)-min(p[axis] for p in nose))/length
             assert span(0)<.20
-            if suffix.startswith('-ii-'):
-                assert .12<span(2)<.54
-                continue
-            low,high={'':(.18,.24),'-b':(.12,.18),'-c':(.53,.63)}[suffix]
-            assert low<span(2)<high
+            # The split jaw has more depth than the dry dock. Each series
+            # has independent limits so a copied profile cannot pass as 01-03.
+            low,high={'':(.25,.28),'-b':(.14,.18),'-c':(.53,.56),
+                      '-ii-a':(.31,.35),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
+            assert low<span(2)<high,(suffix,span(2))
+        # Cast a ray from astern through the centre of each exhaust.
+        # The first surface must be the luminous injector, never the armour.
+        axes={'salve':[(-1.259,0),(1.259,0)],
+              'salve-b':[(x,-.047) for x in (-1.081,-.381,.381,1.081)],
+              'salve-c':[(-1.143,0),(1.143,0)],
+              'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
+        for x,z in axes.get(family+suffix,[]):
+            hits=[]
+            for tag,material,verts,indices,*_ in parts:
+                for i,j,k in zip(*[iter(indices)]*3):
+                    a,b,c=(verts[3*n:3*n+3] for n in (i,j,k))
+                    def area(p,q):
+                        return (p[0]-x)*(q[2]-z)-(p[2]-z)*(q[0]-x)
+                    u,v,w=area(b,c),area(c,a),area(a,b)
+                    if abs(u+v+w)<1e-10 or min(u,v,w)<0<max(u,v,w):
+                        continue
+                    hits.append(((u*a[1]+v*b[1]+w*c[1])/(u+v+w),tag,material))
+            assert hits and min(hits)[1:]==('engine',3),(family,suffix,x,z,hits[:2])

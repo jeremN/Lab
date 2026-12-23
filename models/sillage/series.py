@@ -80,49 +80,178 @@ def label(t,m,x,y,z,size,word,s):
     vs.extend((x,y+s*v.co.x,z+v.co.y) for v in mesh.vertices)
     fs.extend([[start+i for i in poly.vertices] for poly in mesh.polygons])
     bpy.data.objects.remove(obj,do_unlink=True)
-def corvette():
-    # Clipped prow, swept shoulders and a load-bearing keel terminating before the drives.
-    frames('core',0,[(-2.36,0,-.03,.82,.39),(-.95,0,0,1.18,.52),(.49,0,0,1.13,.53),(3.48,0,0,.68,.39),(4.34,0,0,.38,.28)],.46)
-    frames('core',4,[(-2.24,0,.21,.58,.21),(-.83,0,.33,.79,.27),(1.42,0,.38,.56,.18),(3.56,0,.26,.38,.13),(4.41,0,.14,.29,.09)],.5)
-    bridge(0,-.18,.55,.44)
+def salve():
+    """Three separate longitudinal sections from the Salve design sheet."""
+    twin=name=='salve-c'
+    dart=name=='salve-b'
+    code={'salve':'A-731','salve-b':'B-406','salve-c':'C-218'}[name]
+    # y, half beam, crown, keel. The twin hull station is relative to each boom.
+    rows={
+      'salve':[(-2.482,.831,.284,-.204),(-2.007,1.31,.453,-.391),(-1.492,1.479,.493,-.499),
+               (.127,1.374,.489,-.573),(1.286,1.128,.445,-.512),(3.511,.637,.301,-.427),
+               (4.209,.402,.225,-.371),(4.516,.19,.021,-.33)],
+      'salve-b':[(-4.031,1.267,.445,-.492),(-3.257,1.541,.533,-.571),(-2.192,1.492,.531,-.637),
+                 (-.321,1.165,.392,-.536),(1.784,.729,.19,-.378),(4.689,.015,-.17,-.19)],
+      'salve-c':[(-2.579,.303,.211,-.271),(-1.863,.551,.401,-.408),(-.658,.559,.385,-.453),
+                 (1.442,.38,.217,-.36),(3.621,.149,-.012,-.239),(4.686,.009,-.139,-.159)]
+    }[name]
+    def width(y):
+        for a,b in zip(rows,rows[1:]):
+            if y<=b[0]:break
+        return [v+(w-v)*(y-a[0])/(b[0]-a[0]) for v,w in zip(a[1:],b[1:])]
+    # The upper and lower chines meet at the waist. Map each plate corner
+    # onto a specific facet to keep identification marks flush with the taper.
+    def hull(y,u,v,offset=0):
+        w,hi,lo=width(y)
+        return s*((1.143 if twin else 0)+w*u+offset),y,lo+(hi-lo)*v
     for s,t in [(-1,'port'),(1,'starboard')]:
-        # Paired blade spars and triangular struts leave a real gap between the engines.
-        for z in (-.19,.19):
-            frames(t,5,[(-3.52,s*1.18,z,.23,.118),(-2.62,s*1.1,z,.21,.12),(-1.77,s*.74,z,.36,.15)])
-            pipe(t,2,(s*.96,-3.18,z),(s*.62,-1.84,z),.041)
-        for i in range(6):
-            box(t,0,s*1.091,-2.67+i*.13,.305,.36,.058,.052)
-        x=s*1.28
-        frames('engine',0,[(-3.98,x,0,.451,.439),(-3.55,x,0,.55,.58),(-2.63,x,0,.5,.5),(-2.31,x,.01,.284,.28)])
-        for i,(a,b) in enumerate([(-3.95,-3.7),(-3.67,-2.81),(-2.78,-2.54)]):
-            frames('engine',5 if i==0 else 4,[(a,x,0,.568,.58),(b,x,0,.53,.532)],.49)
-        drive(x,-4.55,0,.448)
-        label('engine',0,s*1.829,-3.32,0,.117,'731',s)
-        # Recessed missile banks. Eight individual cells per shoulder.
-        frames(t,0,[(-2.26,s*1.167,-.04,.23,.24),(-1.58,s*1.18,0,.504,.424),(.86,s*1.11,0,.354,.39),(2.47,s*.78,0,.24,.31)])
-        for i in range(8):
-            y=-1.52+i*.282
-            x=s*(1.59-.083*(y+1))
-            box(t,0,x,y,.08,.19,.249,.368)
-            box(t,5,x+s*.101,y,.076,.032,.205,.251)
-            box(t,2,x+s*.121,y,.167,.021,.146,.018)
-        def wing(y,x,w,h,z=.009):return y,s*x,z,w,h
-        frames(t,4,[wing(-2.29,1.21,.234,.27),wing(-1.76,1.221,.482,.47),wing(-.45,1.14,.457,.465)])
-        frames(t,4,[wing(-.46,1.14,.464,.134,.351),wing(.84,1.06,.388,.132,.344),wing(2.5,.74,.29,.105,.29)])
-        frames(t,4,[wing(-.46,1.14,.457,.109,-.34),wing(.84,1.06,.389,.132,-.313),wing(2.5,.74,.29,.081,-.25)])
-        frames(t,1,[wing(.84,1.06,.398,.477),wing(1.13,1.01,.389,.465)],.39)
-        frames(t,4,[wing(1.15,1.005,.38,.45),wing(2.53,.74,.304,.38),wing(3.43,.524,.203,.32)])
-        frames(t,4,[wing(3.42,.51,.23,.336),wing(4.09,.421,.218,.314),wing(4.46,.236,.127,.21)])
-        frames(t,0,[wing(3.91,.54,.11,.14),wing(4.281,.403,.147,.147)])
-        for z in [-.087,.087]:rcs(t,(s*.528,4.322,z),(s*.43,1,0),.078)
-        for i in range(4):
-            box(t,0,s*(1.52+i*.017),-1.42+i*.153,.43,.152,.093,.027)
-        for j in range(9):
-            y=.84+j*.29
-            box(t,0,s*(.528-.059*y),y,.551-.051*y,.063,.17,.029)
-        turret('gun',s*.64,-1.28,.486,.176)
-    frames('gun',5,[(2.82,0,.426,.15,.046),(4.21,0,.303,.108,.053)])
-    for i in range(12):box('core',5,0,-2.19+.078*i,.51+i*.007,.57,.047,.062)
+        def strip(tag,m,a,b,profile,bevel=False):
+            surface(tag,m,[[hull(y,u,v,d) for u,v,d in profile] for y in (a,b)],bevel=bevel)
+        inner=-1 if twin else 0
+        # The ventral half is continuous graphite with interrupted armor.
+        lower=[(inner*.67,.03,0),(.601,.03,0),(.935,.341,0),(.979,.518,0),
+               (.92,.616,0),(inner*.889,.616,0),(inner*.98,.413,0)]
+        upper=[(inner*.917,.482,0),(.978,.482,0),(.978,.734,0),(.649,.995,0),
+               (inner*.643,.995,0),(inner*.981,.741,0)]
+        for m,shape in [(0,lower),(4,upper)]:
+            surface(t,m,[[hull(y,u,v,d) for u,v,d in shape] for y,*_ in rows])
+        for j,(a,b) in enumerate(zip(rows,rows[1:])):
+            q,r=a[0]+.009,b[0]-.009
+            strip(t,5,q,r,[(.61,0,0),(.934,.308,0),(.954,.362,0),(.928,.389,0),(.525,.072,0)])
+            strip(t,4,q,r,[(.61,.948,0),(.61,1.007,0),(.71,.959,0),(.966,.756,0),(.987,.704,0),(.901,.691,0)])
+            strip(t,4,q,r,[(.913,.487,0),(.986,.492,0),(.986,.726,0),(.947,.76,0)])
+            if twin:
+                strip(t,4,q,r,[(-.95,.404,0),(-1,.537,0),(-1,.739,0),(-.606,1,0),(-.531,.957,0)])
+        for k in range(12):
+            q=-1.87+k*.43
+            strip(t,5 if k%4 else 0,q,q+.409,[(.724,.112,0),(.958,.322,0),(.962,.353,0),(.735,.192,0)])
+            for j in range(3):
+                box(t,3 if k%3==0 else 2,*hull(q+.123+j*.061,.961,.391),.016,.031,.011)
+        # Split the upper skin around a black recessed magazine. The aft
+        # shutter covers five cells while the other three remain visible.
+        front=-.498 if not dart else -1.284
+        cell=.178 if twin else .214
+        def hatch(y,u,v,d):
+            x,q,z=hull(y,u,v,d)
+            return x,q,z+d
+        def lid(m,a,b,left,right,d,thick):
+            def lip(y):
+                return [hatch(y,u,.995-(u-.649)*.793,h) for u,h in
+                        [(left,d-thick),(right,d-thick),(right,d),(left,d)]]
+            surface(t,m,[lip(a),lip(b)],bevel=thick>.022)
+        lid(0,front-8*cell,front,.647,.992,.038,.06)
+        for k in range(8):
+            y=front-k*cell
+            lid(5,y-cell+.014,y-.014,.699,.942,.05,.024)
+            lid(2,y-cell+.04,y-.04,.895,.913,.056,.008)
+        lid(5,front-8*cell+.016,front-3.1*cell,.654,.984,.072,.054)
+        lid(4,front-7.87*cell,front-3.19*cell,.668,.967,.085,.033)
+        for u in [.65,.976]:
+            lid(2,front-8*cell,front,u,u+.012,.066,.012)
+        for k in range(2):
+            q=front-.019-k*cell*7.83
+            lid(5,q-.036,q,.64,.993,.089,.033)
+        # One diagonal vermilion band bends over the shoulder and runs to
+        # the waist. Vary longitudinal station at every chine.
+        stripe=.434 if not dart else -.224
+        path=[(.989,.487,.219),(.989,.722,.041),(.656,1.008,-.206),(.404,1.008,-.316)]
+        for p,q in zip(path,path[1:]):
+            surface(t,1,[[hatch(stripe+k+y,u,v,d) for u,v,y,d in
+                [(*p,-.012),(*q,-.012),(*q,.012),(*p,.012)]] for k in (0,-.262)])
+        # Paint the stencil on the actual side face.
+        y=2.477 if not dart else 1.497
+        start=len(parts.setdefault((t,0,False),([],[]))[0])
+        label(t,0,0,y,0,.162 if twin else .198,code,s)
+        vs=parts[(t,0,False)][0]
+        for j in range(start,len(vs)):
+            _,q,z=vs[j];x,_,base=hull(q,.986,.609,.008)
+            vs[j]=(x,q,base+z)
+        # Canted reaction bells in a chamfered pocket set back from the tip.
+        pocket=3.786 if name=='salve' else 2.891
+        r=.043 if twin else .061
+        strip(t,0,pocket-.273,pocket+.232,[(.969,.503,0),(.986,.503,.023),(.986,.718,.025),(.951,.743,0)])
+        for k in (-1,1):
+            q=pocket+k*r*2.35
+            rcs(t,hull(q,.98,.617,.041),(s*.88,1,.063),r)
+        box(t,3,*hull(pocket+.203,.988,.619,.023),.021,.038,.017)
+        for k in range(6):
+            q=.847+.34*k
+            x,_,z=hull(q,.635,.995)
+            box(t,5,x,q,z,.05,.129,.023)
+            box(t,2,x,q,z+.01,.022,.047,.014)
+        # A long, narrow dorsal channel and covered latches.
+        for k in range(7):
+            q=-1.801+k*.551
+            strip(t,0,q,q+.539,[(.296,.95,0),(.387,.95,0),(.387,1.007,0),(.296,1.007,0)])
+            if k%2==0:
+                x,_,z=hull(q+.31,.34,1.001)
+                box(t,2,x,q+.31,z,.054,.096,.018)
+        if twin:
+            # Empty waterline between the two blades except the aft saddle.
+            frames('core',0,[(-1.979,s*.587,.139,.608,.109),(-1.52,s*.58,.141,.624,.154),(-1.07,s*.581,.143,.615,.101)])
+            for k in range(4):
+                box('core',4,s*(.092+.18*k),-1.509,.284,.164,.709,.066)
+            for q in (-1.953,-1.092):
+                pipe('core',5,(0,q,.239),(s*.859,q,.239),.051)
+                pipe('core',2,(0,q,.176),(s*.769,q,.176),.023)
+        if dart:
+            # Broad, squared-off stern. The nozzles are nested inside the
+            # transom instead of suspended from separate nacelles.
+            frames('engine',5,[(-4.087,s*.746,-.06,.632,.457),(-3.763,s*.781,-.037,.736,.518),
+                               (-3.287,s*.982,.015,.583,.536),(-2.872,s*1.173,.095,.33,.396)],.43)
+            frames('engine',4,[(-4.069,s*1.108,.061,.34,.421),(-3.357,s*1.19,.041,.426,.541),
+                               (-2.979,s*1.256,.058,.324,.467)],.41)
+            for x in [.381,1.081]:drive(s*x,-4.476,-.047,.315)
+            for k in range(7):
+                box('engine',0,s*1.528,-3.691+k*.082,.074,.052,.044,.436)
+        else:
+            x=s*(1.143 if twin else 1.259)
+            radius=.344 if twin else .419
+            # Exposed triangular load paths, axial cylinder and separated engine pods.
+            for z in (-.127,.106):
+                frames(t,5,[(-3.583,x,z,.218,.088),(-2.835,x,z,.166,.079),(-1.846,s*1.101,z,.291,.122)])
+                pipe(t,2,(x+s*.152,-3.48,z+.049),(x+s*.096,-1.939,z+.049),.022)
+            for dx in [-.123,.123]:
+                pipe('engine',5,(x+dx,-3.547,.421),(x+dx,-2.613,.061),.056)
+                pipe('engine',2,(x+dx,-3.081,.236),(x+dx,-2.637,.073),.033)
+            frames('engine',0,[(-4.119,x,0,radius,radius),(-3.754,x,.023,radius+.035,radius+.048),
+                               (-3.129,x,.026,radius+.038,radius+.035),(-2.844,x,.025,.279,.201)],.488)
+            for k in range(2):
+                q=-4.119+.505*k
+                frames('engine',4,[(q,x,.026,radius+.067,radius+.073),(q+.447,x,.031,radius+.071,radius+.089)],.497)
+            frames('engine',5,[(-3.184,x,.216,.317,.141),(-2.967,x,.206,.256,.118),(-2.549,x,.059,.203,.033)])
+            drive(x,-4.65,0,radius)
+            label('engine',0,x+s*(radius+.083),-3.617,.042,.137,code,s)
+            for k in range(6):
+                box('engine',0,x,-4.009+k*.086,radius+.115,.218,.054,.029)
+            for k in range(5):
+                box('engine',2 if k==1 else 5,x+s*(radius+.071),-4.067+.04*k,-.05,.026,.022,.158)
+    if twin:
+        frames('bridge',5,[(-1.925,0,.308,.342,.071),(-1.605,0,.359,.367,.104),(-1.21,0,.312,.24,.057)])
+        for s in (-1,1):turret('gun',s*1.14,-1.834,.391,.121)
+    else:
+        frames('core',0,[(y,0,(hi+lo)/2,w*.491,(hi-lo)*.454) for y,w,hi,lo in rows])
+        q=-2.055 if dart else -.836
+        h=.506 if dart else .496
+        frames('bridge',5,[(q-1.14,0,h-.021,.507,.088),(q-.566,0,h+.053,.438,.133),
+                           (q+.596,0,h+.037,.321,.084),(q+.96,0,h-.01,.238,.027)],.48)
+        frames('bridge',4,[(q-.959,0,h+.055,.402,.067),(q-.572,0,h+.129,.364,.103),
+                           (q+.483,0,h+.102,.289,.076),(q+.881,0,h+.011,.16,.022)],.49)
+        for s in [-1,1]:
+            for k in range(5):
+                box('bridge',0,s*(.366-k*.006),q-.602+k*.078,h+.135,.032,.069,.056)
+                box('bridge',3,s*(.385-k*.006),q-.597+k*.078,h+.142,.013,.043,.012)
+        mast(0,q-.464,h+.217,.172)
+        for y in ([.523,-3.418] if dart else [1.035,-1.829]):
+            turret('gun',0,y,width(y)[1],.145)
+    # All three carry the same replaceable injector ring and cooling lines.
+    for x,y,z,r in engines:
+        for i in range(12):
+            a=tau*i/12
+            pipe('engine',2,(x+.86*r*cos(a),y+.08*r,z+.86*r*sin(a)),
+                 (x+.456*r*cos(a),y+.925*r,z+.456*r*sin(a)),r*.014)
+        lathe('engine',5,(x,y+.832*r,z),(0,1,0),[(0,.53*r),(.044*r,.529*r),(.039*r,.432*r)],24,False)
+
 def cruiser():
     frames('core',0,[(-4.22,0,0,.89,1.48),(-3.42,0,0,1.19,1.71),(-.17,0,0,1.05,1.43),(2.93,0,0,1.32,1.43),(4.81,0,0,.92,1.25)],.43)
     # Twin armoured lips, divided by a deep recessed axial weapon.
@@ -157,7 +286,7 @@ def cruiser():
             flank([(4.9,1.022,.911,.21,.396),(5.51,.817,.848,.198,.427)],1)
             for k in range(3):
                 for l in (-1,1):
-                    rcs(t,(s*(1.573-.127*k),4.12+k*.269,side*(1.023+l*.13)),(s*.84,1,side*.098),.113)
+                    rcs(t,(s*(1.619-.119*k),4.096+k*.306,side*(1.023+l*.148)),(s*.84,1,side*.098),.136)
             for j in range(4):
                 y=-2.76+j*.912
                 flank([(y,1.19,.923,.197,.238),(y+.186,1.31,.91,.166,.25),(y+.74,1.29,.91,.183,.245)],5 if j!=1 else 0)
@@ -177,154 +306,228 @@ def cruiser():
         label(t,4,s*1.614,2.988,1.064,.226,'ECARLATE',s)
         label(t,4,s*1.614,2.904,-1.02,.244,'448',s)
     frames('bridge',5,[(-3.45,0,1.43,.59,.429),(-2.119,0,1.71,.671,.386),(-1.53,0,1.6,.46,.274),(.391,0,1.28,.27,.12)])
-    if name=='ecarlate-b':gantry()
 
-def delta(cat):
-    # A continuous delta wing or two long independent bows and a short armoured saddle.
-    if cat:
-        frames('core',0,[(-3.5,0,0,1.43,.26),(-2.87,0,0,1.6,.42),(-1.5,0,0,1.42,.4),(-.83,0,0,1.16,.19)])
-        frames('core',4,[(-3.37,0,.24,.68,.21),(-2.67,0,.36,1.22,.22),(-1.77,0,.35,1.19,.15),(-1.04,0,.23,.69,.07)])
+def cheek(t,s,m,x,points,depth=.07):
+    """Side armour cut to the profile drawing. Points are longitudinal Y, Z."""
+    surface(t,m,[[(s*d,y,z) for y,z in points] for d in (x-depth,x)],bevel=True)
+
+def lamps(t,s,x,y,z,n):
+    for i in range(n):
+        box(t,3,x*s,y+i*.11,z,.027,.049,.024)
+
+def outfit(t,s):
+    # Recessed inspection covers, frame ends, guide tracks and feed lines.
+    if name=='ecarlate-b':
+        for y in [-4.298,-3.711,-3.297]:
+            for z in (-.834,.831):
+                service_port(t,(s*1.323,y,z),(s,0,0),.112)
+        for y in [-2.832,-2.631,-2.43,-.432,-.231,-.03]:
+            box(t,0,s*1.561,y,-.211,.117,.102,.679)
+            pipe(t,2,(s*1.633,y,-.521),(s*1.633,y,.078),.021)
+            box(t,5,s*1.601,y,.192,.179,.157,.173)
         for k in range(10):
-            box('core',5,0,-3.39+.083*k,.49+k*.014,.63,.054,.048)
+            q=-2.871+.308*k
+            box(t,5,s*1.452,q, .871,.377,.284,.121)
+            box(t,0,s*1.459,q, .935,.238,.132,.029)
+            box(t,2,s*1.672,q, .866,.064,.043,.115)
+            box(t,5,s*1.448,q,-.762,.412,.268,.122)
+        for y in [.261,.519,.777,1.035]:
+            box(t,0,s*1.151,y,.03,.063,.17,.849)
+            for j in range(7):
+                box(t,5,s*1.179,y,-.29+.111*j,.044,.177,.034)
+        for k in range(7):
+            y=2.147+.366*k
+            cheek(t,s,1,1.122,[(y,-.461),(y+.321,-.491),(y+.39,-.282),(y+.052,-.261)],.062)
+            box(t,0,s*1.126,y+.135,-.397,.017,.089,.033)
+            box(t,2,s*1.136,y+.145,-.399,.013,.028,.021)
+        for j in range(3):
+            y=-4.14+j*.414
+            frames('bridge',5,[(y,s*.723,1.327,.158,.268),(y+.273,s*.742,1.591,.133,.454),
+                               (y+.376,s*.689,1.638,.1,.347)])
+            lamps('bridge',s,.879,y+.133,1.694,2)
+            pipe('bridge',2,(s*.891,y+.141,1.142),(s*.856,y+.283,1.63),.019)
+        for y in (-3.81,-3.45,-3.09):
+            box('bridge',0,s*.715,y,2.117,.076,.287,.174)
+            lamps('bridge',s,.759,y-.1,2.149,3)
     else:
-        frames('core',0,[(-3.91,0,0,1.73,.39),(-2.88,0,0,2.1,.52),(-.25,0,0,1.21,.39),(4.73,0,0,.074,.061)])
-        frames('core',4,[(-3.84,0,.19,.91,.26),(-2.4,0,.29,1.33,.33),(.78,0,.22,.68,.21),(4.77,0,.04,.058,.047)],.61)
-        frames('gun',5,[(-1.5,0,.51,.188,.064),(4.35,0,.102,.049,.038)])
-    bridge(0,-2.16,.548,.423)
+        for k in (-1,1):
+            # Two diagonal panel fields meet the counter-slope on the blade.
+            for j in range(6):
+                z=.118+j*.433
+                edge=.129*z*k
+                cheek(t,s,1,.957,[(4.391+edge,z*k),(5.443+edge,z*k),
+                                   (5.497+edge,(z+.406)*k),(4.428+edge,(z+.393)*k)],.062)
+                box(t,0,s*.968,4.561+edge,(z+.156)*k,.029,.124,.063)
+                box(t,2,s*.982,4.573+edge,(z+.159)*k,.018,.052,.025)
+            for j in range(6):
+                y=-2.714+j*.81
+                z=(1.143+.045*y)*k
+                box(t,0,s*1.148,y+.247,z*.864,.069,.439,.166)
+                for i in range(4):box(t,5,s*1.187,y+.096+i*.089,z*.864,.045,.049,.153)
+                box(t,2,s*1.141,y+.527,z*.688,.027,.049,.104)
+                box(t,5,s*.499,y+.31,z,.369,.646,.139)
+            for y in [-5.496,-5.24,-3.036,-2.753]:
+                box('engine',5,s*.752,y,k*1.026,.146,.094,.788)
+                box('engine',0,s*.839,y,k*1.026,.046,.071,.534)
+                lamps('engine',s,.868,y,k*1.185,1)
+            for j in range(10):
+                y=-5.281+j*.254
+                box('engine',5,s*.476,y,1.484*k,.472,.219,.066)
+                box('engine',0,s*.46,y,1.523*k,.243,.108,.023)
+        for y in (-2.658,-2.274,1.624,2.049):
+            service_port(t,(s*1.153,y,0),(s,0,0),.127)
+        for k in range(7):
+            y=-2.307+k*.698
+            pipe(t,2,(1.059*s,y,-.441),(1.059*s,y+.511,-.441),.026)
+            pipe(t,5,(1.068*s,y,-.492),(1.068*s,y+.154,-.231),.039)
+
+def dock_cruiser():
+    # Clipped prow, belly keel and the stepped command island over the dry dock.
+    frames('core',0,[(-4.81,0,.05,.74,1),(-3.86,0,0,1.08,1.22),(.19,0,0,1.08,1.12),
+                     (2,0,-.12,.99,1.21),(4.86,0,-.19,.84,.71),(5.91,0,.08,.51,.28)])
+    frames('gun',5,[(1.36,0,.24,1.09,.75),(3.34,0,.146,1.04,.707),
+                    (5.45,0,.114,.87,.456),(6.18,0,.146,.612,.179)],.46)
+    frames('gun',0,[(5.93,0,.077,.59,.133),(6.195,0,.076,.412,.068)])
+    frames('core',5,[(-3.23,0,-.91,.73,.331),(.92,0,-1.16,.937,.55),
+                     (1.84,0,-1.19,.87,.521),(2.62,0,-.86,.782,.19),(5.34,0,-.626,.551,.173)])
+    for i in range(3):
+        z=.86*(i-1)
+        drive(0,-6.02,z,.404)
+        frames('engine',5,[(-5.41,0,z,.472,.418),(-4.89,0,z,.692,.466),(-3.87,0,z*.94,.842,.477)])
     for s,t in [(-1,'port'),(1,'starboard')]:
-        def row(y,w,h,z=0):
-            x=(1.19-.043*y if cat else 1.046-.245*y)
-            return (y,s*x,z,w,h)
-        def hull(m,*rows):frames(t,m,[row(*r) for r in rows],.48)
-        end=4.51 if cat else 3.78
-        hull(0,(-3.88,.41,.42),(-2.51,.64,.553),(-.46,.56,.45),(2.72,.298,.25),(end,.072,.097))
-        hull(4,(-3.93,.464,.463),(-2.78,.65,.585),(-2.53,.67,.577))
-        hull(1,(-2.504,.665,.575),(-2.166,.651,.565))
-        hull(4,(-2.14,.656,.573),(-1.8,.631,.533))
-        for sign in (-1,1):
-            hull(4,(-1.81,.636,.128,.417*sign),(.46,.51,.113,.344*sign),(1.2,.435,.081,.303*sign))
-        for k in range(8):
-            y=-1.63+.283*k
-            x=row(y,0,0)[1]+s*(.55-.049*y)
-            box(t,5,x,y,0,.101,.239,.386)
-            box(t,0,x+s*.049,y,0,.038,.181,.277)
-            box(t,2,x+s*.072,y,.109,.017,.106,.019)
-        hull(4,(.674,.523,.446),(2.89,.307,.277),(end,.087,.108))
-        for k in range(8):
-            y=-1.65+.223*k
-            box(t,5,row(y,0,0)[1],y,.485-y*.038,.394,.153,.052)
-        x=row(-3.83,0,0)[1]
-        drive(x,-4.47,0,.409)
-        if not cat:
-            drive(.63*s,-4.37,0,.358)
-            hull(5,(-3.67,.074,.125,.436),(-3.32,.06,.33,.741),(-1.91,.039,.127,.464))
-        turret('gun',s*(.688 if cat else .809),-2.86,.505,.178)
-        y=2.78
-        x=row(y,0,0)[1]+s*.312
-        frames(t,0,[(y-.5,x+s*.017,0,.169,.133),(y,x,0,.13,.121)])
-        for z in (-.084,.084):rcs(t,(x+s*.078,y+.069,z),(s*.47,1,0),.076)
-        for k in range(4):
-            y=1+.36*k
-            box(t,5,row(y,0,0)[1],y,.439-y*.059,.153,.289,.033)
+        outfit(t,s)
+        cheek(t,s,5,1.047,[(5.76,.13),(5.03,.633),(1.54,.9),(.427,.531),(.98,-.78),(4.841,-.796)],.47)
+        cheek(t,s,1,1.097,[(5.413,.138),(4.67,.565),(1.697,.824),(1.161,.454),(1.64,-.494),(4.89,-.573)],.235)
+        cheek(t,s,5,1.135,[(2.257,-.56),(1.513,.848),(.46,.79),(-.88,.528),(-.838,-.519)],.259)
+        label(t,4,s*1.109,3.376,.116,.241,'// ECARLATE B',s)
+        for k in range(3):
+            y=4.79+.196*k
+            p=(s*1.099,y,-.273+.101*k)
+            rcs(t,p,(s,.572,0),.086)
+        for z in (-1,1):
+            frames(t,5,[(-4.83,s*.685,z*.82,.23,.365),(-3.86,s*.916,z*.872,.343,.464),
+                         (-2.85,s*.919,z*.944,.391,.417),(.227,s*.912,z*.902,.3,.294),(1.457,s*.838,z*.812,.286,.199)])
+            for j in range(7):
+                y=-4.142+j*.663
+                cheek(t,s,5,1.297,[(y,z*.682),(y+.551,z*.702),(y+.724,z*1.078),(y+.048,z*1.143)],.224)
+                lamps(t,s,1.291,y+.11,z*.667,3)
+        for k in range(5):
+            y=-4.7+k*.369
+            box(t,5,s*1.15,y,0,.267,.295,1.474)
+            for j in range(5):box(t,0,s*1.286,y,.192*j-.39,.068,.134,.116)
+        for j in range(3):
+            turret('gun',s*.49,1.22+1.24*j,1.084-.137*j,.172)
+        # Recessed launch, overhead travelling hoist, guide rail and deck lights.
+        box(t,0,s*1.089,-1.383,0,.142,3.19,1.36)
+        for j in range(9):
+            y=-2.844+j*.343
+            pipe(t,5,(s*1.189,y,-.631),(s*1.189,y+.23,.619),.035)
+            lamps(t,s,1.403,y,.553,2)
+            for z in [-.611,.64]:box(t,5,s*1.417,y,z,.585,.324,.082)
+        for z in [-.665,.705]:
+            box(t,2,s*1.711,-1.401,z,.085,3.327,.067)
+            for j in range(19):box(t,2,s*1.729,-2.945+j*.173,z+.071,.032,.021,.168)
+            pipe(t,2,(s*1.729,-3,z+.141),(s*1.729,.201,z+.141),.019)
+        for y in [-2.97,.162]:
+            box(t,2,s*1.679,y,0,.107,.079,1.581)
+            box(t,5,s*1.491,y,0,.32,.153,1.324)
+        frames(t,4,[(-2.218,s*1.437,-.382,.149,.113),(-1.85,s*1.459,-.31,.221,.209),
+                    (-.973,s*1.471,-.319,.246,.197),(-.539,s*1.471,-.373,.133,.085)])
+        box(t,5,s*1.469,-1.479,-.148,.286,.597,.216)
+        lamps(t,s,1.618,-1.682,-.098,4)
+        for y in [-1.958,-.996]:box(t,2,s*1.436,y,-.548,.493,.122,.147)
+        for z in [1.32,1.49]:
+            pipe(t,2,(s*.665,-1.53,z),(s*1.974,-1.53,z),.035)
+        truss(t,(s*.665,-1.53,1.32),(s*1.974,-1.53,1.32),(s*.665,-1.53,1.49),(s*1.974,-1.53,1.49),.021,8)
+        box(t,2,s*1.121,-1.53,1.171,.19,.207,.603)
+        pipe(t,0,(s*1.871,-1.53,1.374),(s*1.871,-1.53,.61),.02)
+    frames('bridge',5,[(-4.521,0,1.115,.683,.31),(-3.959,0,1.636,.792,.748),
+                         (-3.183,0,1.686,.718,.681),(-2.611,0,1.234,.611,.448),(.629,0,1.036,.417,.112)])
+    for y,z,w in [(-1.277,1.505,.728),(-2.149,1.708,.74),(-3.351,2.392,.893)]:
+        frames('bridge',5,[(y-.846,0,z-.19,w*.754,.215),(y-.292,0,z,w,.193),(y+.918,0,z-.061,w*.886,.102)])
+        for s in (-1,1):lamps('bridge',s,w,y-.272,z,6)
+    bridge(0,-3.358,2.531,.812)
+    finish_bells()
 
-def gantry():
-    # A starboard repair berth with a cantilevered crane and offset port citadel.
-    frames('bridge',5,[(-4.22,-.43,1.51,.45,.34),(-3.56,-.52,1.86,.704,.741),(-2.68,-.49,1.87,.69,.684),(-1.23,-.32,1.56,.53,.26)])
-    frames('bridge',1,[(-3.85,-.54,2.42,.671,.289),(-3.13,-.54,2.61,.704,.436),(-2.29,-.54,2.35,.518,.26)])
-    mast(-.54,-3.16,3.291,.752)
-    for k in range(9):
-        box('bridge',0,-1.21,-3.65+.141*k,2.397,.092,.057,.549)
-    t='starboard'
-    for sign in [-1,1]:
-        frames(t,5,[(-3.64,1.34,.83*sign,.56,.314),(-2.77,1.738,.93*sign,.914,.19),(.114,1.74,.94*sign,.86,.216),(1.015,1.278,.823*sign,.45,.24)])
-        frames(t,1,[(-3.19,2.189,.967*sign,.302,.232),(-2.759,2.57,.96*sign,.23,.242),(-.024,2.48,.96*sign,.228,.201),(.478,2.08,.88*sign,.209,.198)])
-        for k in range(11):
-            y=-2.64+.247*k
-            box(t,5,2.18,y,sign*1.164,.803,.167,.046)
-            box(t,3,2.51,y,sign*.721,.109,.093,.027)
-    for k in range(6):
-        y=-2.87+.51*k
-        for sign in (-1,1):
-            pipe(t,5,(1.59,y,-.71*sign),(1.59,y+.51,.71*sign),.04)
-    for y in [-2.782,-.174]:
-        for z in [1.32,1.67]:
-            pipe(t,2,(1.087,y,z),(3.36,y,z),.066)
-        for k in range(8):
-            x=1.09+.282*k
-            pipe(t,2,(x,y,1.32+.35*(k%2)),(x+.282,y,1.67-.35*(k%2)),.039)
-        box(t,5,3.178,y,1.26,.246,.263,.69)
-        pipe(t,0,(3.18,y,.97),(3.18,y,.22),.023)
-        box(t,2,3.18,y,.215,.126,.163,.18)
-    pipe(t,5,(3.18,-2.78,1.62),(3.18,-.17,1.62),.068)
+def lance():
+    frames('core',0,[(-3.277,0,0,.661,.843),(-2.512,0,0,.879,1.09),
+            (2.067,0,0,.954,1.188),(4.617,0,0,.891,1.91),(5.044,0,0,.518,2.273)])
+    frames('gun',0,[(4.534,0,0,.772,2.552),(5.465,0,0,.642,3.24),(5.806,0,0,.312,3.285)])
+    for s,t in [(-1,'port'),(1,'starboard')]:
+        outfit(t,s)
+        cheek(t,s,1,.938,[(4.109,2.538),(5.754,3.337),(5.754,-3.337),(4.109,-2.587)],.482)
+        cheek(t,s,5,.967,[(5.622,3.301),(5.816,3.367),(5.816,-3.367),(5.622,-3.301)],.729)
+        cheek(t,s,5,1.007,[(3.982,2.513),(4.267,2.637),(4.267,-2.637),(3.982,-2.513)],.489)
+        label(t,4,s*.979,5.036,1.802,.623,'//',s)
+        for j in range(16):
+            z=-3.019+.39*j
+            box('gun',0,s*.188,5.827,z,.241,.045,.36)
+            box('gun',2,s*.203,5.854,z,.058,.032,.194)
+            box(t,0,s*.949,5.556,z,.024,.087,.156)
+        for k in [-1,1]:
+            cheek(t,s,5,1.021,[(4.034,2.558*k),(2.28,1.295*k),(-2.92,1.076*k),
+                            (-2.811,.611*k),(2.664,.592*k),(3.991,.126*k)],.487)
+            for j in range(8):
+                y=-2.873+j*.68
+                cheek(t,s,5,1.134,[(y,.578*k),(y+.524,.546*k),(y+.737,(1.163+.048*y)*k),
+                                    (y+.069,(1.159+.048*y)*k)],.215)
+                lamps(t,s,1.115,y+.031,.528*k,3)
+            for j in range(2):
+                p=(1.073*s,3.467+.249*j,k*.747)
+                rcs(t,p,(s,.783,0),.108)
+            # Long radiator booms, physically separate on the vertical axis.
+            z=1.026*k
+            frames('engine',0,[(-5.821,0,z,.55,.365),(-5.106,0,z,.69,.397),(-2.441,0,z,.719,.493),(-1.806,0,z*.759,.81,.389)])
+            for h in [-1,1]:
+                frames('engine',5,[(-5.671,0,z+h*.302,.582,.062),(-5.234,0,z+h*.392,.769,.079),(-2.57,0,z+h*.418,.813,.086)])
+            for j in range(34):
+                y=-5.253+j*.073
+                box('engine',2,s*.713,y,z,.074,.044,.67)
+            if s==1:drive(0,-6.286,z,.36)
+            truss(t,(s*.734,-3.239,z-.36),(s*.974,-2.124,z-.36),
+                   (s*.734,-3.239,z+.36),(s*.974,-2.124,z+.36),.054,4)
+        cheek(t,s,1,1.167,[(1.52,1.026),(3.701,1.164),(3.701,.482),(1.686,.517)],.216)
+        label(t,4,1.182*s,2.657,.812,.268,'ECARLATE C',s)
+        for j in range(6):
+            y=-2.39+j*.887
+            cheek(t,s,5,1.083,[(y,-.176),(y+.719,-.176),(y+.803,.221),(y,.221)],.277)
+            for k in range(3):box(t,0,1.09*s,y+.112+.139*k,.026,.067,.071,.223)
+            lamps(t,s,1.087,y+.102,-.338,2)
+        for y in (-.717,.391):turret('gun',s*1.113,y,.089,.202)
+    bridge(0,-.63,1.132,.443)
+    def rake(x,y,z):
+        return Vector((x,y+.129*z*max(0,min(1,(y-2)/2)),z))
+    for vs,_ in parts.values():vs[:]=[rake(*p) for p in vs]
+    finish_bells(rake)
 
-def axe():
-    frames('core',0,[(-3.11,0,0,.73,.752),(-1.45,0,0,.963,1.07),(1.65,0,0,.752,.926),(3.21,0,0,.543,1.39)])
-    blade_bow()
-    bridge(0,-.489,1.173,.527)
-    for sign in [-1,1]:
-        def blade(tag,m,*rows):frames(tag,m,[(y,0,sign*z,w,h) for y,z,w,h in rows],.43)
-        blade('engine',5,(-5.09,1.614,.62,.48),(-3.27,1.402,.81,.56),(-1.35,1.106,.84,.414),(.87,.902,.67,.239))
-        blade('engine',1,(-5.148,1.92,.67,.236),(-3.452,1.81,.898,.337),(-1.29,1.488,.76,.176))
-        drive(0,-5.78,1.546*sign,.578)
-        for s,t in [(-1,'port'),(1,'starboard')]:
-            for k in range(11):
-                y=-4.707+k*.287
-                z=sign*(1.22-.102*y)
-                box(t,0,.819*s,y,z,.139,.243,.74)
-                for j in range(3):box(t,2,.899*s,y+.062*j,z,.037,.029,.637)
-            for k in range(5):
-                y=-1.59+k*.584
-                frames(t,5,[(y,.886*s,.578*sign,.262,.527),(y+.41,.916*s,.607*sign,.293,.578),(y+.545,.853*s,.607*sign,.222,.474)])
-                for j in range(4):box(t,0,1.214*s,y+.089*j,.638*sign,.047,.046,.591)
-                box(t,3,1.224*s,y+.33,.258*sign,.041,.09,.028)
-            if sign>0:
-                for y in [-1.141,.51]:turret(t,s*1.013,y,1.17,.213)
+def finish_bells(transform=lambda x,y,z:Vector((x,y,z))):
+    for row in sockets[name]:
+        p=Vector(row[1:4]);axis=Vector(row[4:7])
+        q=transform(*p);d=(transform(*(p+axis*.01))-q).normalized()
+        row[1:7]=[round(c,6) for c in (*q,*d)]
+        bell(row[0],q,d,row[7])
 
 def plating():
     # Clipped service plates, recessed locks and wear strips follow the actual loft.
     for s,t in [(-1,'port'),(1,'starboard')]:
-        if name.startswith('salve'):
-            if name=='salve':
-
-                for i in range(5):
-                    y=1.178+.252*i
-                    x=1.385-.248*(y-1.15)
-                    frames(t,4,[(y,s*x,0,.027,.257),(y+.221,s*(x-.055),0,.024,.241)],.27,False)
-                    box(t,0,s*(x+.013),y+.091,.178,.026,.076,.032)
-                    box(t,5,s*(x+.013),y+.091,-.184,.026,.097,.022)
-                for k in range(6):
-                    y=-3.613+.122*k
-                    box('engine',0,s*1.28,y,.578-.039*(y+3.67),.482,.071,.028)
-                for z in (-.208,.208):
-                    pipe('engine',2,(s*1.822,-3.69,z),(s*1.804,-2.81,z),.022)
-            for k in range(8):
-                y=-1.52+k*.282
-                if name=='salve':x=1.59-.083*(y+1)
-                else:x=(1.19-.043*y if name=='salve-c' else 1.046-.245*y)+.55-.049*y-.051
-                lathe(t,0,(s*(x+.121),y,.045),(s,0,0),[(0,.077),(.019,.084),(.035,.058)],10)
-                box(t,3 if k==0 else 5,s*(x+.16),y,.045,.009,.043,.017)
-        else:
-            for side in (-1,1):
-                if name=='ecarlate-c':
-                    continue
-                for j in range(6):
-                    y=1.95+j*.281
-                    x=1.606-.023*(y-1.84)
-                    for sign in (-1,1):
-                        z=side*(1.058+sign*.255)
-                        frames(t,1,[(y,s*x,z,.028,.096),(y+.247,s*(x-.006),z,.024,.093)],.31,False)
-                        box(t,0,s*(x+.026),y+.069,z,.017,.084,.024)
-                for k in range(6):
-                    y=3.22+.224*k
-                    z=side*(1.775-.126*(y-3.18))
-                    frames(t,1,[(y,.468*s,z,.231,.044),(y+.204,.468*s,z-.026*side,.226,.041)],.29,False)
-                    box(t,0,.45*s,y+.045,z+.041*side,.23,.04,.021)
-                for j in range(7):
-                    y=-3.18+j*.309
-                    z=side*(1.71-.086*(y+3.42))
-                    frames(t,5,[(y,s*.528,z,.176,.057),(y+.264,s*.528,z-.023*side,.176,.048)],.28,False)
-                    box(t,0,.53*s,y+.133,z+.041*side,.205,.12,.02)
-
+        for side in (-1,1):
+            for j in range(6):
+                y=1.95+j*.281
+                x=1.606-.023*(y-1.84)
+                for sign in (-1,1):
+                    z=side*(1.058+sign*.255)
+                    frames(t,1,[(y,s*x,z,.028,.096),(y+.247,s*(x-.006),z,.024,.093)],.31,False)
+                    box(t,0,s*(x+.026),y+.069,z,.017,.084,.024)
+            for k in range(6):
+                y=3.22+.224*k
+                z=side*(1.775-.126*(y-3.18))
+                frames(t,1,[(y,.468*s,z,.231,.044),(y+.204,.468*s,z-.026*side,.226,.041)],.29,False)
+                box(t,0,.45*s,y+.045,z+.041*side,.23,.04,.021)
+            for j in range(7):
+                y=-3.18+j*.309
+                z=side*(1.71-.086*(y+3.42))
+                frames(t,5,[(y,s*.528,z,.176,.057),(y+.264,s*.528,z-.023*side,.176,.048)],.28,False)
+                box(t,0,.53*s,y+.133,z+.041*side,.205,.12,.02)
 def truss(t,a,b,c,d,r,n):
     # Two chords and alternating diagonal webs along a tapered frame.
     a,b,c,d=map(Vector,(a,b,c,d))
@@ -336,7 +539,6 @@ def truss(t,a,b,c,d,r,n):
         if k%2==0:pipe(t,0,p,q,r*.7)
 
 def mechanics():
-    salve=name.startswith('salve')
     # Ribbed collars, external coolant feed and bolted radial clamps.
     for x,y,z,r in engines:
         for i in range(4):
@@ -350,54 +552,6 @@ def mechanics():
             pipe('engine',2,radial(1.09,.79),radial(1.22,1.63),r*.034)
             lathe('engine',0,radial(1.149,1.17),(0,1,0),[(0,.11*r),(.43*r,.11*r)],8)
     for s,t in [(-1,'port'),(1,'starboard')]:
-        if salve:
-            # Missile breeches with individual iris rims, sliding doors and runners.
-            def track(y):
-                if name=='salve':return 1.59-.083*(y+1)
-                return (1.19-.043*y if name=='salve-c' else 1.046-.245*y)+.55-.049*y-.051
-            for j in range(8):
-                y=-1.52+.282*j
-                x=track(y)
-                lathe(t,5,(s*(x+.132),y,.045),(s,0,0),[(0,.121),(.028,.115),(.035,.087),(.006,.078)],12,False)
-                for k in [-1,1]:
-                    box(t,2,s*(x+.164),y+.097*k,.043,.039,.037,.057)
-                box(t,5,s*(x+.148),y,-.18,.083,.192,.069)
-                box(t,0,s*(x+.19),y,-.18,.014,.128,.03)
-                if j%3==0:box(t,3,s*(x+.2),y,-.18,.017,.041,.013)
-            for sign in (-1,1):
-                for z in [.249,.308]:
-                    pipe(t,5,(s*(track(-1.73)+.165),-1.73,z*sign),(s*(track(.81)+.165),.81,z*sign),.029)
-                for k in range(4):
-                    y=-1.74+.621*k
-                    def door(q,h):return q,s*(track(q)+.137),sign*(.318+h),.064,.092+h
-                    frames(t,4,[door(y,.013),door(y+.084,.038),door(y+.515,.021),door(y+.59,0)],.41)
-                    for j in range(3):
-                        q=y+.169+.084*j
-                        box(t,0,s*(track(q)+.203),q,.341*sign,.016,.045,.089)
-            if name=='salve':
-                truss(t,(s*.644,-1.69,.45),(s*1.24,-3.39,.453),(s*1.29,-1.69,.453),(s*1.67,-3.39,.41),.039,6)
-                for i in range(3):
-                    x=s*(.88+.113*i)
-                    pipe(t,2,(x,-1.57,.412),(x,-2.62,.45),.02)
-                for j in range(3):
-                    y=-3.694+j*.29
-                    frames('engine',5,[(y,s*1.79,0,.094,.355),(y+.12,s*1.828,0,.099,.399),(y+.24,s*1.786,0,.095,.35)])
-                    for k in range(6):box('engine',0,s*1.931,y+.12,-.227+.089*k,.027,.128,.042)
-                for k in range(2):
-                    y=2.58+.31*k
-                    frames(t,1,[(y,s*.568,.212,.224,.153),(y+.119,s*.539,.198,.219,.156)],.57)
-                    pipe(t,5,(s*.84,y,.209),(s*.738,y+.39,.177),.033)
-            elif name=='salve-c':
-                for z in [-.11,.11]:
-                    truss(t,(s*.593,-1.47,z),(s*.816,2.4,z),(s*.21,-1.42,z),(s*.627,2.43,z),.028,9)
-            else:
-                truss(t,(s*.63,-3.91,.413),(s*.39,.3,.422),(s*1.52,-3.91,.49),(s*.739,.3,.429),.035,9)
-            continue
-        if name=='ecarlate-c':
-            for sign in [-1,1]:
-                truss(t,(s*.951,-4.95,sign*1.31),(s*.95,-1.63,sign*.969),
-                      (s*.951,-4.95,sign*2.091),(s*.95,-1.63,sign*1.746),.05,6)
-            continue
         for sign in [-1,1]:
             def skin(m,*rows):frames(t,m,[(y,s*x,z*sign,w,h) for y,x,z,w,h in rows],.37)
             # Stepped gallery with a recessed black channel, armored lip and inverted ventral mount.
@@ -454,40 +608,6 @@ def mechanics():
 
 def insignia():
     for s,t in [(-1,'port'),(1,'starboard')]:
-        if name.startswith('salve'):
-            # Sloping identification plate follows the sweep of each shoulder.
-            cat=name=='salve-c'
-            def chine(y):
-                if name=='salve':return 1.385-.248*(y-1.15)
-                return (1.19-.043*y if cat else 1.046-.245*y)+.523-.097*(y-.674)
-            def band(a,b,z,h,m):
-                frames(t,m,[(q,s*(chine(q)+.028),z,.059,h) for q in [a,b]],.3,False)
-            band(1.22,2.273,0,.129,4)
-            for y in [1.226,2.223]:band(y,y+.046,-.158,.02,5)
-            start=len(parts[(t,0,False)][0])
-            label(t,0,0,1.746,.004,.191,name[-1].upper()+'-731' if '-' in name else 'A-731',s)
-            verts=parts[(t,0,False)][0]
-            for i in range(start,len(verts)):
-                x,y,z=verts[i]
-                verts[i]=(s*(chine(y)+.092),y,z)
-            # Inspection rails, cable clips and a flush optical blister.
-            for k in range(2):
-                a=2.36+k*.163
-                band(a,a+.096,0,.176,1)
-            if name=='salve':
-                for z in [-.143,.143]:
-                    pipe(t,5,(s*1.013,2.61,z),(s*.738,3.456,z),.024)
-                    pipe(t,0,(s*.738,3.456,z),(s*.676,4.063,z),.024)
-                frames(t,0,[(2.82,s*.909,.021,.078,.115),(3.29,s*.778,.021,.081,.099),(3.71,s*.674,.02,.062,.047)])
-                for j in range(4):
-                    box(t,3 if j==0 else 5,s*(.973-.035*j),2.938+j*.115,.023,.064,.052,.095)
-            continue
-        if name=='ecarlate-c':
-            for k in [-1,1]:
-                for j in range(5):
-                    y=-4.95+j*.661
-                    box(t,5,s*.963,y,k*(1.194-.102*y),.142,.092,.843)
-            continue
         for sign in (-1,1):
             # Layered brow, recessed rangefinders and a leading sacrificial shoe.
             for j in range(3):
@@ -516,14 +636,6 @@ def insignia():
             box('bridge',3,s*.715,y,1.89,.019,.081,.022)
 
 def command():
-    if name.startswith('salve'):return
-    if name=='ecarlate-c':
-        for s,t in [(-1,'port'),(1,'starboard')]:
-            for i in range(5):
-                y=-2.87+i*.236
-                frames(t,5,[(y,s*.814,0,.085,.761),(y+.183,s*.859,0,.117,.709)],.26,False)
-                for k in range(5):box(t,0,s*.967,y+.11,-.48+.241*k,.037,.089,.148)
-        return
     # Deep axial slot with an armoured breech and narrow rails. The gun stays
     # with the central module while the cheeks separate in section view.
     frames('gun',1,[(1.62,0,0,1.151,.491),(2.369,0,0,1.439,.583),(3.711,0,0,1.411,.522),(4.013,0,0,1.209,.394)])
@@ -549,7 +661,7 @@ def command():
             y=-3.098+.232*k
             pipe('bridge',5,(s*.492,y,2.383),(s*.907,y+.203,1.521),.053)
             pipe('bridge',2,(s*.548,y,2.264),(s*.937,y+.271,1.515),.019)
-    x,y,z=(-.54,-3.16,3.012) if name=='ecarlate-b' else (0,-2.785,2.559)
+    x,y,z=0,-2.785,2.559
     frames('bridge',5,[(y-.642,x,z-.083,.447,.174),(y-.266,x,z+.044,.674,.207),(y+.392,x,z+.027,.662,.191),(y+.88,x,z-.238,.329,.127)])
     frames('bridge',0,[(y-.641,x,z+.17,.451,.084),(y-.318,x,z+.224,.682,.086),(y+.53,x,z+.218,.603,.078)])
     frames('bridge',5,[(y-.58,x,z+.286,.48,.07),(y-.207,x,z+.331,.71,.051),(y+.562,x,z+.306,.636,.062)])
@@ -560,128 +672,24 @@ def command():
         for k in range(3):
             box('bridge',5,x+s*.691,y-.131+k*.198,z+.042,.122,.163,.173)
 
-def corvette_deck():
-    # The long access troughs follow each variant's sheer. Their exposed supply
-    # lines disappear under segmented shields as they approach the bow.
-    twin=name=='salve-c'
-    wedge=name=='salve-b'
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        def station(y):
-            if twin or wedge:
-                return (1.19-.043*y if twin else 1.046-.245*y),.493-.074*y
-            return .939-.131*y,.534-.064*y
-        def rail(y,dx,z,w,h):
-            x,top=station(y)
-            return y,s*(x+dx),top+z,w,h
-        frames(t,0,[rail(.213,0,-.045,.189,.064),rail(1.42,0,-.013,.181,.052),rail(2.777,0,-.016,.134,.042),rail(3.233,0,-.022,.083,.061)])
-        for k in (-1,1):
-            for j in range(2):
-                start=rail(.343,k*.069+j*.034,.026,.1,.1)
-                end=rail(2.885,k*.056+j*.034,.045,.1,.1)
-                pipe(t,2 if j else 5,(start[1],start[0],start[2]),(end[1],end[0],end[2]),.019)
-            frames(t,4,[rail(.201,.194*k,-.039,.054,.096),rail(1.2,.174*k,.012,.057,.068),rail(2.762,.13*k,.029,.045,.051),rail(3.319,.072*k,-.046,.029,.052)],.39)
-        for j in range(8):
-            y=.347+j*.311
-            w=.216-.019*y
-            if j in [1,2,6]:
-                frames(t,1 if j<3 else 4,[rail(y,0,.053,w,.044),rail(y+.247,0,.064,w-.008,.034)],.45)
-            else:
-                frames(t,5,[rail(y,0,.029,w,.04),rail(y+.053,0,.029,w,.043)],.28,False)
-            if j==4:
-                _,x,z,_,_=rail(y,0,.091,.1,.1)
-                box(t,3,x,y,z,.097,.022,.017)
-        for j in range(6):
-            y=-1.582+.281*j
-            x,top=station(y)
-            if not (wedge or twin):
-                x=1.159-.047*y;top=.494
-            frames(t,4,[(y,s*x,top,.207,.04),(y+.217,s*x,top-.004,.195,.034)],.44,False)
-            for k in range(3):
-                box(t,0,s*x,y+.043+.061*k,top+.036,.272,.031,.011)
-        if not (wedge or twin):
-            for j in range(3):
-                y=1.016+j*.558
-                frames('core',4,[(y,s*.187,.595-.065*(y-1.42),.144,.046),(y+.497,s*.18,.556-.065*(y-1.42),.129,.042)],.37)
-                for k in range(3):
-                    box('core',5,s*.199,y+.118+.08*k,.624-.065*(y-1.42)-.006*k,.137,.041,.018)
-        # Recessed belly fairings, radiator blades and ballast lines.
-        for j in range(4):
-            y=-1.69+j*.421
-            x,top=station(y)
-            if not (wedge or twin):
-                x=1.159-.047*y;top=.47
-            frames(t,5,[(y,s*x,-top+.013,.229,.072),(y+.366,s*x,-top+.029,.218,.074)],.34,False)
-            for k in range(4):box(t,0,s*x,y+.058+.076*k,-top-.056,.303,.043,.039)
-    y=-2.16 if wedge or twin else -.18
-    for s in [-1,1]:
-        frames('bridge',5,[(y-.427,s*.274,.566,.123,.068),(y-.19,s*.406,.581,.121,.112),(y+.24,s*.389,.573,.082,.061)])
-        for j in range(3):
-            box('bridge',3,s*.478,y-.211+.086*j,.642,.03,.046,.023)
-    for k in range(3):
-        box('bridge',5,0,y+.021+k*.084,.676,.46,.057,.032)
-
-def blade_bow():
-    # Plate lofts across X. The continuous leading edge sweeps back towards
-    # the keel, independent of the width and rake of the propulsion spine.
-    def cheek(t,m,x1,x2,outline):
-        surface(t,m,[[(x,y,z) for y,z in outline] for x in (x1,x2)],bevel=True)
-    cheek('gun',0,-.483,.483,[(5.39,3.46),(3.68,3.14),(2.93,2.38),(2.55,-1.69),(3.81,-3.18),(4.27,-3.41)])
-    cheek('gun',5,-.51,.51,[(5.43,3.5),(5.15,3.34),(4.04,-3.38),(4.31,-3.53)])
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        cheek(t,1,s*.45,s*.636,[(5.237,3.42),(3.88,3.13),(3.52,2.18),(3.21,-2.16),(4.112,-3.353)])
-        cheek(t,1,s*.48,s*.719,[(3.84,3.109),(2.821,2.214),(2.939,-1.91),(3.62,-2.711)])
-        cheek(t,5,s*.51,s*.818,[(2.916,2.31),(1.6,1.34),(1.69,-1.33),(3.19,-2.331)])
-        for k in range(13):
-            z=-3.11+k*.5
-            y=4.637+.164*z
-            cheek(t,1,s*.621,s*.686,[(y,z),(y+.075,z+.467),(y-.569,z+.437),(y-.581,z+.04)])
-            box(t,0,s*.693,y-.146,z+.123,.019,.106,.051)
-            box('gun',2,s*.498,y+.216,z+.093,.04,.12,.046)
-        for k in range(2):
-            y=4.41-.214*k
-            cheek(t,4,s*.682,s*.707,[(y,2.12),(y+.122,2.12),(y-.127,2.687),(y-.249,2.687)])
-        for sign in (-1,1):
-            box(t,0,s*.822,2.622,sign*1.229,.128,.721,.94)
-            for k in range(3):
-                for j in range(2):
-                    rcs(t,(s*(1.008-j*.081),2.564+j*.292,sign*(.923+k*.287)),(s*.91,1,sign*.096),.119)
-            for j in range(6):
-                z=sign*(1.374+j*.119)
-                box(t,2,s*.829,2.17+j*.103,z,.054,.21,.044)
-            pipe(t,5,(s*.842,1.63,sign*1.13),(s*.838,3.009,sign*2.274),.051)
-        for k in range(5):
-            y=1.491+.245*k
-            frames(t,5,[(y,s*.814,0,.137,.661),(y+.204,s*.847,0,.131,.732)],.22,False)
-            box(t,3,s*.983,y+.083,.561,.024,.052,.026)
-        label(t,4,s*.754,3.606,.1,.154,'448',s)
-
 def profile(x,y,z):
-    # Loft stations for the two axial cruisers. Pinch the shoulders ahead
-    # of the magazine and clip the tip at the upper and lower chines.
-    if name=='ecarlate-c':
-        if y<1.5:
-            return Vector((x*.819,y-max(0,-y-1)*.137,z*.873))
-        return Vector((x*.819,y,z*(.873+.127*min(1,(y-1.5)/1.2))))
-    b=name=='ecarlate-b'
+    # Hold the red cheeks at full depth until the final chamfer of each jaw.
+    nose=max(0,min(1,(y-4.9)/.84))
     shoulder=max(0,min(1,(y-.65)/3.2))
-    nose=max(0,min(1,(y-4.68)/1.06))
-    beam=.813-(.247 if b else .132)*shoulder-.19*nose
-    depth=.793-(.331 if b else .073)*shoulder-(.071 if b else .042)*nose
-    rake=(-.091 if b else .028)*max(y-1,0)
-    cut=(.46 if b else .377)*abs(z-.16 if b else abs(z)-.63)
-    return Vector((x*beam,y*1.107-cut*nose,rake+z*depth))
+    beam=.817-.162*shoulder-.071*nose
+    depth=.824+.138*shoulder+.097*nose
+    return Vector((x*beam,y*1.092-.491*abs(abs(z)-.677)*nose,z*depth))
 
 def form_cruiser():
-    if name!='ecarlate-c':
-        for s in (-1,1):
-            # Solid bevel closing the two forward jaws.
-            for k in (-1,1):
-                frames('gun',1,[(5.254,s*.618,k*.792,.429,.601),
-                               (5.616,s*.527,k*.769,.361,.572),
-                               (5.788,s*.433,k*.721,.26,.289)],.27)
-                for j in range(3):
-                    z=k*(.491+.204*j)
-                    box('gun',5,s*.691,5.719,z,.089,.08,.07)
+    for s in (-1,1):
+        # Solid bevel closing the two forward jaws.
+        for k in (-1,1):
+            frames('gun',1,[(5.254,s*.618,k*.792,.429,.601),
+                           (5.616,s*.527,k*.769,.361,.572),
+                           (5.788,s*.433,k*.721,.26,.289)],.27)
+            for j in range(3):
+                z=k*(.491+.204*j)
+                box('gun',5,s*.691,5.719,z,.089,.08,.07)
     for vs,_ in parts.values():
         vs[:]=[profile(*p) for p in vs]
     for row in sockets[name]:
@@ -690,7 +698,7 @@ def form_cruiser():
         point=profile(*p)
         # Keep round bells, even where the support plate is swept or tapered.
         # The same final exit coordinates drive the exhaust shader.
-        r=row[7]*{'ecarlate':.761,'ecarlate-b':.497,'ecarlate-c':.977}[name]
+        r=row[7]*.974
         point.x+=.028 if point.x>0 else -.028
         bell(row[0],point,axis,r)
         row[1:]=[round(c,5) for c in (*point,*axis,r)]
@@ -718,35 +726,6 @@ def machinery():
             lathe('engine',2 if k else 0,(x,y+.933*r,z),(0,1,0),
                 [(0,r*(.492-.094*k)),(.04*r,r*(.418-.091*k))],24,False)
     for s,t in [(-1,'port'),(1,'starboard')]:
-        if name.startswith('salve'):
-            # Slide actuators, locks and outer covers in different positions.
-            def track(y):
-                if name=='salve':return 1.59-.083*(y+1)
-                return (1.19-.043*y if name=='salve-c' else 1.046-.245*y)+.55-.049*y-.051
-            for k in range(8):
-                y=-1.52+k*.282
-                x=s*(track(y)+.184)
-                for j in (-1,1):
-                    pipe(t,2,(x,y+j*.104,.097),(x,y+j*.104,.288),.013)
-                    pipe(t,5,(x,y+j*.104,.171),(x,y+j*.104,.256),.024)
-                if k in ([0,1,7] if name=='salve' else [0,5,6]):
-                    frames(t,4,[(q,s*(track(q)+.197),.024,.033,.243) for q in (y-.13,y+.13)],.36,False)
-                    box(t,0,s*(track(y)+.232),y,-.112,.034,.153,.037)
-                    for j in range(3):box(t,1,s*(track(y)+.234),y-.064+j*.058,.168,.026,.031,.062)
-                else:
-                    for j in (-1,1):
-                        box(t,5,x,y+j*.118,-.056,.036,.027,.093)
-            for j in range(2):
-                start,end=(-2.61,-3.76) if name=='salve' else (-2.77,-3.76)
-                x=1.28 if name=='salve' else 1.33 if name=='salve-c' else 1.86
-                pipe('engine',2,(s*(x+.224+j*.071),start,.531),(s*(x+.224+j*.071),end,.473),.024)
-            for k in range(7):
-                x=1.28 if name=='salve' else 1.33 if name=='salve-c' else 1.86
-                y=-3.721+k*.136
-                box('engine',5,s*x,y,.555,.33,.083,.073)
-                box('engine',0,s*x,y,.591,.208,.043,.018)
-            continue
-        if name=='ecarlate-c':continue
         # Service lighting behind the armor lips and radiator crossbeams.
         for k in range(4):
             y=-3.091+k*.99
@@ -772,22 +751,6 @@ def machinery():
                 y=1.49+.379*k
                 box(t,0,s*1.255,y,sign*1.572,.283,.316,.083)
                 for j in range(5):box(t,5,s*1.255,y-.103+j*.051,sign*1.632,.276,.029,.064)
-    if name=='ecarlate-b':
-        # A service launch cradled between the dock spars.
-        t='starboard'
-        frames(t,4,[(-2.51,2.379,-.414,.204,.167),(-2.11,2.44,-.346,.307,.214),(-1.184,2.464,-.329,.328,.237),(-.523,2.418,-.394,.138,.102)])
-        frames(t,5,[(-1.786,2.487,-.201,.198,.107),(-1.37,2.484,-.118,.187,.134),(-.831,2.455,-.29,.156,.095)])
-        for k in range(4):
-            box(t,3,2.691,-1.584+k*.131,-.126,.051,.056,.029)
-        for y in (-2.294,-.986):
-            box(t,2,2.415,y,-.663,.692,.096,.244)
-            pipe(t,2,(2.745,y,-.71),(2.86,y,-.164),.039)
-        for j in range(10):
-            y=-2.66+.23*j
-            box(t,2,2.834,y,.864,.114,.131,.098)
-            pipe(t,5,(2.82,y,.99),(2.82,y+.106,1.26),.023)
-
-
 def service_port(t,p,d,r):
     # Recessed docking hatch with keyways, annular seals and a locking bar.
     for m,shape in [(0,[(0,1.08),(.09,1.13),(.16,1.04),(.16,.76)]),
@@ -814,51 +777,6 @@ def fittings():
             pipe('engine',2,wall(a+.07,.845,.084),wall(a+.07,.709,.325),r*.013)
             lathe('engine',5,wall(a,.962,-.015),(0,1,0),[(0,r*.036),(.077*r,r*.037)],6)
     for s,t in [(-1,'port'),(1,'starboard')]:
-        if name.startswith('salve'):
-            # Magazine spine with dual bus lines, saddles and a ventral actuator.
-            def track(y):
-                if name=='salve':return 1.59-.083*(y+1)
-                return (1.19-.043*y if name=='salve-c' else 1.046-.245*y)+.55-.049*y-.051
-            for z in (-.287,-.257):
-                pipe(t,2,(s*(track(-1.688)+.214),-1.688,z),(s*(track(.69)+.214),.69,z),.012)
-            for k in range(9):
-                y=-1.659+.282*k
-                x=s*(track(y)+.21)
-                box(t,5,x,y,-.273,.069,.038,.09)
-                box(t,0,x+s*.041,y,-.268,.021,.022,.042)
-                if k%2==0:
-                    box(t,3,x,y,.253,.061,.041,.013)
-            y=-3.137
-            x=1.28 if name=='salve' else 1.325 if name=='salve-c' else 1.81
-            service_port('engine',(s*x,y,.574),(0,0,1),.213)
-            for j in range(4):
-                y=-3.624+.294*j
-                for direction in [-1,1]:
-                    box('engine',5,s*x+direction*.3,y,.509,.071,.148,.073)
-            if name=='salve':
-                # Continuous diagonal paint and chamfered shoulder, above the exposed struts.
-                for k in range(2):
-                    y=-2.056+.237*k
-                    surface(t,1,[[(s*u,q,z) for u,q in [(.764,y),(1.386,y+.516),(1.386,y+.664),(.764,y+.148)]] for z in [.37,.503]])
-                for i in range(4):
-                    y=-2.918+i*.21
-                    pipe(t,5,(s*.968,y,.247),(s*1.29,y+.12,.452),.029)
-            elif name=='salve-c':
-                # Interrupted bridge over the open slot between the tapered bows.
-                truss(t,(s*.55,-1.286,.282),(s*.984,-.67,.323),(s*.75,-1.529,.29),(s*1.089,-.99,.332),.026,5)
-            else:
-                frames(t,5,[(-3.78,s*1.16,.411,.141,.104),(-3.33,s*1.077,.476,.16,.115),(-1.366,s*.67,.444,.074,.065)])
-            continue
-        if name=='ecarlate-c':
-            for j in range(3):
-                service_port(t,(s*.959,-2.61+.366*j,0),(s,0,0),.142)
-            for sign in (-1,1):
-                for j in range(8):
-                    y=-4.913+.399*j
-                    z=sign*(1.569-.11*y)
-                    box(t,0,s*.899,y,z,.152,.261,.071)
-                    box(t,3,s*.983,y,z,.034,.057,.024)
-            continue
         # The upper and lower housings have visible bearing caps, hydraulic
         # hoses and cable bridges across the two return ducts.
         for sign in [-1,1]:
@@ -887,11 +805,11 @@ def second_series(variant):
     fan=variant=='c'
     stations={
         'a':[(-4.75,.618,.974,-.977),(-3.39,.908,1.119,-1.03),(-1.88,.89,1.039,-1.009),
-             (1.34,.813,1.13,-1.188),(3.13,.782,1.376,-1.51),(5.96,.586,1.795,-1.91)],
+             (1.34,.813,1.13,-1.188),(3.13,.755,1.436,-1.456),(5.96,.454,1.866,-2.015)],
         'b':[(-4.81,.61,.898,-.822),(-3.17,.943,1.051,-1.022),(-.89,.927,1.034,-1.041),
-             (1.69,.874,.946,-.965),(3.12,.776,.819,-.996),(5.97,.514,.571,-1.264)],
+             (1.69,.874,.946,-.965),(3.12,.816,1.013,-.923),(5.97,.663,.972,-1.158)],
         'c':[(-3.94,.449,.601,-.578),(-2.817,.617,.718,-.655),(-.126,.767,1.195,-1.04),
-             (1.27,.862,1.681,-1.237),(3.71,.78,2.273,-1.918),(5.864,.541,2.769,-2.61)]
+             (1.27,.862,1.681,-1.237),(3.71,.78,2.398,-2.145),(5.864,.474,3.187,-3.009)]
     }[variant]
     def at(y):
         for a,b in zip(stations,stations[1:]):
@@ -937,6 +855,18 @@ def second_series(variant):
                         box(t,3,*point(y+.238+.108*k,s,-.557,.286),.027,.049,.026)
             armour(5,2.94,4.353,.117,.752,.267,.147)
             armour(1,4.379,5.723,-.77,.779,.226,.229)
+            # Deep louvred trunk and alternating full-depth belt plates.
+            for j,(q,end,m) in enumerate([(1.41,1.82,1),(1.86,2.67,5),(2.71,3.26,1),(4.34,4.59,5),(4.634,5.573,1)]):
+                armour(m,q,end,-.796,.774,.269,.19,.027)
+                armour(0,q+.043,end-.041,-.714,-.697,.283,.029)
+                for k in range(3):box(t,2,*point(q+.078,s,.169*k-.48,.284),.031,.057,.032)
+            armour(0,.255,1.297,-.803,.385,.321,.168)
+            for k in range(11):
+                q=.309+.089*k
+                pipe(t,5,point(q,s,-.789,.337),point(q,s,.377,.337),.032)
+            for k in [-1,1]:
+                armour(5,-3.168,-.38,k*.133,k*.606,.266,.241,.179)
+                armour(5,-.563,.277,k*.076,k*.668,.292,.129,.143)
             armour(4,.97,1.382,.215,.732,.244,.124)
             armour(4,-.876,-.524,.288,.659,.202,.111)
         else:
@@ -947,8 +877,8 @@ def second_series(variant):
                 for k in range(9):
                     q=y+.049+k*.083
                     pipe(t,5,point(q,s,-.398,.139),point(q+.126,s,.091,.139),.027)
-                armour(5,y,y+.773,-.713,-.347,.243,.239,.138)
-                armour(5,y,y+.792,.083,.664,.236,.241,.108)
+                armour(5,y,y+.81,-.713,-.347,.243,.239,.213)
+                armour(5,y,y+.816,.083,.664,.236,.241,.184)
                 armour(0,y+.071,y+.633,.549,.61,.251,.04)
                 for k in range(3):
                     box(t,3,*point(y+.122+k*.105,s,.511,.254),.037,.04,.019)
@@ -965,7 +895,20 @@ def second_series(variant):
                 for k in range(2):
                     box(t,2,*point(y+.227+k*.128,s,-.47,.172),.056,.05,.043)
             armour(1,2.693,4.79,.069,.655,.276,.157,.087)
-            armour(4,2.486,3.54,-.857,-.603,.192,.25,.338)
+            if not low:
+                armour(4,2.815,3.817,-.857,-.603,.192,.25,.338)
+                armour(5,2.164,3.179,-.725,-.237,.234,.21,.451)
+                armour(1,1.942,3.019,.043,.643,.292,.136,-.26)
+                for j in range(3):
+                    q=3.206+j*.794
+                    armour(1,q,q+.772,-.561,.011,.217,.108,.166)
+            else:
+                armour(5,4.596,5.82,-.398,-.101,.311,.237,.066)
+                armour(1,2.145,5.704,.486,.812,.272,.204,.071)
+                armour(0,4.143,5.192,-.547,-.183,.318,.236,.132)
+                for j in range(7):
+                    q=4.273+j*.113
+                    pipe(t,5,point(q,s,-.51,.335),point(q+.12,s,-.204,.335),.026)
         # Overlapping strip armour, fairleads and illuminated maintenance
         # channels. Two different stations carry the ivory identification band.
         if not fan:
@@ -979,13 +922,13 @@ def second_series(variant):
                     q=y+.197+k*.151
                     box(t,3 if k!=1 else 2,*point(q,s,level-.043,.292),.037,.033,.014)
                     box(t,0,*point(q,s,-.615,.322),.02,.079,.053)
-                if j%2==0:
+                if j in (0,4):
                     armour(5,y-.163,y+.231,-.366,.169,.357,.236,.13)
                     for k in range(4):
                         box(t,0,*point(y+.101,s,-.277+.097*k,.361),.032,.137,.029)
             for k in range(2):
-                start=(1.571 if low else -2.184)+k*.373
-                armour(4,start,start+.35,-.181 if low else .13,.733,.36,.158,.138)
+                start=(.592 if low else -2.597)+k*.373
+                armour(4,start,start+.35,-.121 if low else .13,.792,.36,.158,.248)
             for j in range(4):
                 y=2.258+j*.856
                 armour(1,y,y+.792,.706,.833,-.014,.158,.071)
@@ -1028,18 +971,18 @@ def second_series(variant):
                 for j in range(5):box(t,0,*point(y+.154,s,-.371+j*.069,.277),.026,.167,.051)
         # Painted hull number follows the local panel taper.
         start=len(parts.setdefault((t,4,False),([],[]))[0])
-        label(t,4,0,3.681,.858 if fan else .288 if low else .49,
-              .536 if fan else .52 if low else .649,'0'+str('abc'.index(variant)+1),s)
+        label(t,4,0,3.681,.981 if fan else .354 if low else .483,
+              .646 if fan else .592 if low else .791,'0'+str('abc'.index(variant)+1),s)
         vertices=parts[(t,4,False)][0]
         for j in range(start,len(vertices)):
             _,y,z=vertices[j]
-            vertices[j]=(s*(at(y)[0]+(.282 if fan else .292)),y,z)
+            vertices[j]=(s*(at(y)[0]+(.293 if fan else .307)),y,z)
         for k in [-1,1]:
             # Twin vertical pockets with a recessed reaction bell and brass lock.
-            z=.187*k
+            z=.187*k if not low else .185*k
             armour(0,4.963,5.619,z-.094,z+.094,.251,.148)
-            for j in range(2):
-                y=5.164+j*.274
+            for j in range(1 if variant=="a" else 2):
+                y=5.272 if variant=="a" else 5.164+j*.274
                 p=point(y,s,z,.314)
                 r=.132 if fan else .101 if low else .124
                 rcs(t,p,(s*.979,.611,.029*k),r)
@@ -1063,7 +1006,11 @@ def second_series(variant):
                 frames('engine',5,[(-5.952,x,z,.388,.385),(-5.243,x,z,.437,.472),
                    (-4.213,x,z*.784,.368,.343),(-2.957,x,z*.597,.365,.325)])
                 frames('engine',1,[(-5.968,x,z,.383,.405),(-5.674,x,z,.419,.43)])
-                drive(x,-6.29,z,.329)
+                drive(x,-6.361,z,.313)
+                cheek('engine',s,5,.936, [(-5.84,z-.349),(-5.84,z+.359),(-5.168,z+.458),
+                     (-4.105,.781*z+.312),(-4.305,.781*z-.274)],.271)
+                for k in range(3):
+                    box('engine',0,s*.939,-5.616+k*.144,z,.057,.084,.368)
             else:
                 drive(x,-6.12,z,.332)
                 for y,m,r in [(-5.731,0,.332),(-5.432,5,.351),(-5.111,1,.364),(-4.791,5,.377)]:
@@ -1075,36 +1022,42 @@ def second_series(variant):
                 box('engine',2,s*.891,y,z,.031,.027,.341)
             truss(t,(s*.81,-4.779,z-.17),(s*1.027,-3.35,z*.801-.18),
                   (s*.81,-4.779,z+.17),(s*1.027,-3.35,z*.801+.18),.027,5)
-        for y in ([.812,1.937] if not fan else [-1.814,-.899]):
+        for y in ([-.943,.812,1.937,3.502] if not fan else [-1.814,-.899]):
             turret('gun',s*.436,y,at(y)[1]*.943,.207)
-    y=-3.074 if not fan else -2.937
-    h=1.169 if fan else 2.147 if low else 1.854
-    frames('bridge',5,[(y-1.144,0,h*.591,.584,h*.211),(y-.432,0,h*.758,.636,h*.283),
-          (y+.179,0,h*.756,.562,h*.256),(y+1.037,0,h*.627,.474,h*.153),(y+1.942,0,h*.55,.316,.111)])
-    for k in range(3):
-        bridge(0,y+.412*k,h-.213*k,.593-.055*k)
-    for s in [-1,1]:
-        mast(s*.334,y-.064,h+.098,.39 if fan else .67)
-        for k in range(3):
-            q=y-.971+k*.359
-            frames('bridge',5,[(q,.522*s,h*.693,.115,.208),(q+.176,.574*s,h*.778,.171,.218),
-                               (q+.305,.539*s,h*.751,.122,.179)],.37,False)
-            box('bridge',0,s*.735,q+.163,h*.782,.057,.142,.112)
-            box('bridge',3,s*.77,q+.163,h*.795,.023,.064,.023)
-        for j in range(6):
-            box('bridge',0,s*.604,y-.637+.14*j,h*.816,.097,.113,.296)
-            box('bridge',3,s*.654,y-.637+.14*j,h*.861,.021,.061,.033)
+    if fan:
+        # Keep the fan almost flush with the sloping spine.
+        frames('bridge',5,[(-3.331,0,.632,.322,.133),(-2.427,0,.799,.404,.173),(-1.618,0,.858,.297,.093)])
+        bridge(0,-2.517,.942,.287)
+    else:
+        y=-3.507 if low else -3.246
+        h=2.238 if low else 1.913
+        frames('bridge',5,[(y-.812,0,1.075,.652,.339),(y-.38,0,h*.732,.751,h*.281),
+                             (y+.385,0,h*.735,.694,h*.255),(y+1.151,0,1.172,.533,.368),
+                             (y+2.572,0,1.048,.302,.154)])
+        if low:
+            bridge(0,y+.254,h,.782)
+            frames('bridge',5,[(y-.68,0,1.647,.796,.213),(y+.417,0,1.759,.833,.265),(y+1.407,0,1.723,.66,.095)])
+        else:
+            frames('bridge',5,[(-2.814,0,1.275,.649,.323),(-2.008,0,1.436,.732,.264),(-1.531,0,1.364,.674,.299),(-.923,0,1.103,.51,.147)])
+            bridge(0,y,h,.491)
+            turret('gun',0,-1.804,1.697,.174)
+        for s in (-1,1):
+            for k in range(4):
+                q=y-.542+k*.387
+                frames('bridge',5,[(q,s*.665,1.277,.174,.298),(q+.25,s*.708,1.366,.169,.279),
+                                  (q+.376,s*.692,1.344,.116,.174)])
+                lamps('bridge',s,.875,q+.064,1.366,2)
+            for j in range(2):
+                z=h-.544+j*.241
+                cheek('bridge',s,5,.81,[(y-.639,z),(y+1.282-.397*j,z),(y+.953-.397*j,z+.17),(y-.581,z+.181)],.281)
+                lamps('bridge',s,.787,y-.348,z-.023,8)
     # Shear is applied to every plate and nozzle location together. Rebuild
     # circular bells in that final frame instead of flattening their throats.
     def sweep(x,y,z):
         f=max(0,min(1,(y-1.139)/4.716))
-        return Vector((x,y+f*z*(.431 if low else .279 if fan else -.041),z))
+        return Vector((x,y+f*z*(.394 if low else .241 if fan else -.064),z))
     for vs,_ in parts.values():vs[:]=[sweep(*p) for p in vs]
-    for row in sockets[name]:
-        p=Vector(row[1:4]);axis=Vector(row[4:7])
-        q=sweep(*p);d=(sweep(*(p+axis*.01))-q).normalized()
-        row[1:7]=[round(c,6) for c in (*q,*d)]
-        bell(row[0],q,d,row[7])
+    finish_bells(sweep)
 
 def occlusion(batch):
     # Bake short-range ambient visibility once. A byte per vertex travels with each detachable module.
@@ -1173,20 +1126,19 @@ for name in ['salve','salve-b','salve-c','ecarlate','ecarlate-b','ecarlate-c','e
     bpy.ops.wm.read_factory_settings(use_empty=True)
     engines=[]
     sockets[name]=[];parts.clear()
-    if name.startswith('ecarlate-ii-'):
+    if name.startswith('salve'):salve()
+    elif name.startswith('ecarlate-ii-'):
         second_series(name[-1])
+    elif name=='ecarlate-b':dock_cruiser()
+    elif name=='ecarlate-c':lance()
     else:
-        if name=='salve':corvette()
-        elif name.startswith('salve'):delta(name.endswith('-c'))
-        elif name=='ecarlate-c':axe()
-        else:cruiser()
+        cruiser()
         plating()
         mechanics()
         insignia()
         command()
-        if name.startswith('salve'):corvette_deck()
         machinery()
         fittings()
-        if name.startswith('ecarlate'):form_cruiser()
+        form_cruiser()
     export(name)
 (out/'nozzles.js').write_text('// Generated by models/sillage/series.py. Local exit points, directions and radii.\nexport const nozzles='+json.dumps(sockets,indent=1)+'\n')
