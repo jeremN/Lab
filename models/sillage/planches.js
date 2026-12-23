@@ -2,7 +2,7 @@
 window.sheetReady=()=>{
  const board=document.createElement('canvas'), ctx=board.getContext('2d')
  board.width=2160;board.height=1820
- const root=roots[0], L=root.userData.length, unit=L/985
+ const root=roots[0], L=root.userData.length, unit=Math.max(L/985,new T.Box3().setFromObject(root).getSize(new T.Vector3()).x/375)
  const [,title,role,,metres]=ships[selected]
  ctx.fillStyle='#11161e';ctx.fillRect(0,0,2160,1820)
  function caption(x,y,text,size=22,color='#b5c3d1'){
@@ -36,7 +36,7 @@ window.sheetReady=()=>{
  panel(1266,114,858,842,'04   TROIS QUARTS')
  panel(1266,966,424,804,'05   AVANT',[0,1,0])
  panel(1700,966,424,804,'06   ARRIÈRE',[0,-1,0])
- ctx.fillStyle='#ffdea4';ctx.fillRect(76,1257,985*50/metres,4)
+ ctx.fillStyle='#ffdea4';ctx.fillRect(76,1257,L/unit*50/metres,4)
  caption(76,1244,'50 m',20,'#ffdea4')
  return board.toDataURL('image/webp',.94)
 }

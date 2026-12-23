@@ -18,11 +18,12 @@ export function finishes(id){
  const colors=id==='vesper'?[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74]:
  [0x121921,({isthme:0x17606b,salve:0x9b3226,ecarlate:0x8f2d26,titan:0x924022})[id],
   0xb78653,0xffdc9f,id==='ecarlate'?0xc3b9ab:id==='titan'?0x687586:0xbab4a8,id==='ecarlate'?0x39404a:0x576379,0xff621a]
+ if(id==='isthme'||id==='vesper')return colors.map((c,i)=>machineFinish(alloy(c,i),i))
  return colors.map((c,i)=>i===6?new THREE.MeshBasicMaterial({color:c}):alloy(c,i))
 }
 export async function sections(id){
  const [response]=await Promise.all([fetch(new URL(id+'.json',import.meta.url)),
-  /^(salve|ecarlate)/.test(id)&&prepareFinish()])
+  id!=='titan'&&prepareFinish()])
  if(!response.ok)throw Error(response.status)
  return (await response.json()).map(([tag,m,v,f,ao,wear])=>{
   const g=new THREE.BufferGeometry()

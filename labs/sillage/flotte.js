@@ -19,6 +19,12 @@ let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer,detail=null
 // Local targets follow the same drawing stations as the Blender generators.
 const closeups=[
+ {id:'anneau',view:'anneau',hull:'vesper',at:[0,395-505,0],unit:9/790,yaw:2.27,pitch:.52,zoom:2.7},
+ {id:'ailettes',view:'ailettes',hull:'vesper',at:[-117,395-738,0],unit:9/790,yaw:4.24,pitch:.21,zoom:3.85},
+ {id:'tranchant',view:'tranchant',hull:'ecarlate-ii-c',at:[-17,435-167,-14],unit:12.2/870,yaw:2.33,pitch:.10,zoom:1.75},
+ {id:'fourche',view:'fourche',hull:'ecarlate-ii-c',at:[0,435-798,-132],unit:12.2/870,yaw:4.08,pitch:.17,zoom:3.25},
+ {id:'hangars',view:'hangars',hull:'isthme',at:[-124,420-481,0],unit:13/840,yaw:2.79,pitch:.044,zoom:2.57},
+ {id:'pistes',view:'pistes',hull:'isthme',at:[0,420-480,42],unit:13/840,yaw:1.96,pitch:.97,zoom:1.66},
  {id:'biseau',view:'biseau',hull:'ecarlate-ii-b',at:[-30,445-126,0],unit:12.2/890,yaw:2.22,pitch:-.12,zoom:2.72},
  {id:'passerelle',view:'passerelle',hull:'ecarlate-ii-b',at:[0,445-686,99],unit:12.2/890,yaw:2.37,pitch:.23,zoom:3.05},
  {id:'etrave',view:'etrave',hull:'ecarlate-ii-a',at:[-9,436-106,0],unit:12.2/818,yaw:2.08,pitch:-.086,zoom:2.54},
@@ -167,11 +173,9 @@ async function show(){
  $('#lance').hidden=dual||hull!=='ecarlate-c'
  $('#flagship').hidden=dual||hull!=='ecarlate-ii-a'
  $('#chisel').hidden=dual||hull!=='ecarlate-ii-b'
- const concept=hull==='ecarlate-ii-b'||hull==='ecarlate-ii-a'||hull==='ecarlate-c'||hull==='ecarlate-b'||hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
- if(concept)$('#concept').href='concepts/'+hull+'.png'
- $('#concept').hidden=!concept
- $('#planche').textContent=concept?'Modèle 3D · 6 vues':'Planche · 6 vues'
- $('#planche').hidden=selected<2
+ for(const c of closeups.slice(0,6))$('#'+c.id).hidden=dual||hull!==c.hull
+ $('#concept').href='concepts/'+hull+'.png'
+ $('#planche').textContent='Modèle 3D · 6 vues'
  $('#planche').href='planches/'+ships[selected][0]+'.webp'
  $('#dominion').href='dominion.html'+(selected>=2?'#'+ships[selected][0]:'')
  document.querySelectorAll('#variants button:not(#retro)').forEach((b,k)=>{
@@ -225,8 +229,8 @@ function frameHull(){
  for(const c of closeups)$('#'+c.id).setAttribute('aria-pressed','false')
  // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected===9?2.58:selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
- pitch=selected===9?-.084:selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
+ yaw=selected===10?2.54:id==='isthme'?2.29:id==='vesper'?2.44:selected===9?2.58:selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
+ pitch=selected===10?.05:id==='isthme'?.35:id==='vesper'?.66:selected===9?-.084:selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
  zoom=1
 }
 function reset(){frameHull();draw()}

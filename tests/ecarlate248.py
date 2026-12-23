@@ -5,14 +5,15 @@ from shutil import which
 from playwright.sync_api import sync_playwright
 
 parser=ArgumentParser()
-parser.add_argument('model',choices=['ecarlate','ecarlate-b','ecarlate-c','ecarlate-ii-a','ecarlate-ii-b'],nargs='?',default='ecarlate')
+parser.add_argument('model',choices=['ecarlate','ecarlate-b','ecarlate-c','ecarlate-ii-a','ecarlate-ii-b','ecarlate-ii-c'],nargs='?',default='ecarlate')
 model=parser.parse_args().model
 dock=model=='ecarlate-b'
 lance=model=='ecarlate-c'
 flagship=model=='ecarlate-ii-a'
 chisel=model=='ecarlate-ii-b'
-second=flagship or chisel
-views=['biseau','passerelle'] if chisel else ['dock'] if dock else ['lame','radiateurs'] if lance else ['etrave','verins'] if flagship else []
+cleaver=model=='ecarlate-ii-c'
+second=flagship or chisel or cleaver
+views=['tranchant','fourche'] if cleaver else ['biseau','passerelle'] if chisel else ['dock'] if dock else ['lame','radiateurs'] if lance else ['etrave','verins'] if flagship else []
 root=Path(__file__).resolve().parents[1]
 def local(route):
     path=root/route.request.url.split('localhost/')[1].split('?')[0]
@@ -28,7 +29,7 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text[:450]) if 'Shader Error' in m.text else None)
         p.route('http://localhost/**',local)
-        query=('?vue=cale' if dock else '?vue=lame' if lance else '?vue=biseau' if chisel else '?vue=etrave' if flagship else '') if touch else ''
+        query=('?vue=cale' if dock else '?vue=lame' if lance else '?vue=tranchant' if cleaver else '?vue=biseau' if chisel else '?vue=etrave' if flagship else '') if touch else ''
         p.goto('http://localhost/labs/sillage/flotte.html'+query+'#'+model)
         def ready():
             p.wait_for_function("document.querySelector('output').textContent===''")
@@ -65,7 +66,7 @@ with sync_playwright() as pw:
         action('#dominion')
         p.wait_for_url('**/dominion.html#'+model)
         p.wait_for_function("name=>document.getElementById('status').textContent.includes(name)",
-                            arg='Écarlate II B ·' if chisel else 'Écarlate II A ·' if flagship else 'Écarlate B ·' if dock else 'Écarlate C ·' if lance else 'Écarlate ·')
+                            arg='Écarlate II C ·' if cleaver else 'Écarlate II B ·' if chisel else 'Écarlate II A ·' if flagship else 'Écarlate B ·' if dock else 'Écarlate C ·' if lance else 'Écarlate ·')
         for title in ('Coupe','Rétros'):
             button=p.get_by_text(title,exact=True)
             if touch:button.tap()

@@ -1,5 +1,5 @@
 """From repo root: blender -b --python-exit-code 1 -P models/sillage/salve_blend.py
-Append -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate / -- ecarlate-b / -- ecarlate-c / -- ecarlate-ii-a / -- ecarlate-ii-b for the cruisers. Keep the production mesh in quads. The viewport palette stands in for WebGL.
+Append -- isthme or -- vesper for the prototypes, -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate / -- ecarlate-b / -- ecarlate-c / -- ecarlate-ii-a / -- ecarlate-ii-b / -- ecarlate-ii-c for the cruisers. Keep the production mesh in quads. The viewport palette stands in for WebGL.
 """
 import bpy
 import sys
@@ -8,10 +8,10 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(here))
-import series
+import series,prototypes
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
-build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship,'ecarlate-ii-b':series.chisel}[model]
+build={'vesper':prototypes.crescent,'isthme':prototypes.carrier,'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship,'ecarlate-ii-b':series.chisel,'ecarlate-ii-c':series.cleaver}[model]
 series.name=model
 series.engines=[]
 series.sockets[model]=[]
@@ -27,6 +27,8 @@ for label,color,metal,rough in [
     if model=='ecarlate-ii-b' and label=='Ambre':color=0xe69643
     if model=='ecarlate-c' and label=='Cuivre':color,metal=0xdc8248,.62
     if model=='ecarlate-b' and label=='Cuivre':label,color,metal='Jaune chantier',0xffb21c,.24
+    if model=='vesper':color=[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74][len(palette)]
+    if model=='isthme':color=[0x121921,0x17606b,0xb78653,0xffdc9f,0xbab4a8,0x576379][len(palette)]
     mat=bpy.data.materials.new(label)
     def linear(channel):
         v=channel/255
@@ -49,7 +51,7 @@ for (tag,m,bevel),obj in zip(series.parts,list(bpy.context.collection.objects),s
     assert obj.name.split('.')[0]==tag
     obj.data.materials.append(palette[m])
     obj.name=tag+' · '+palette[m].name+(' · chanfreins' if bevel else '')
-    obj.scale=((448 if model.startswith('ecarlate') else 216)/length,)*3
+    obj.scale=((392 if model=='vesper' else 624 if model=='isthme' else 448 if model.startswith('ecarlate') else 216)/length,)*3
 concept=bpy.data.images.load(str(here.parents[1]/f'labs/sillage/concepts/{model}.png'))
 concept.use_fake_user=True
 concept.pack()

@@ -3,7 +3,7 @@ import bpy, json, math
 from mathutils import Vector
 from pathlib import Path
 out=Path('labs/sillage')
-for name in ['isthme','vesper','titan']:
+for name in ['titan']:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  groups={}
  def plate(tag,mat,xy,z,h,b=.032):
@@ -15,7 +15,7 @@ for name in ['isthme','vesper','titan']:
   if name=='titan' and h<1.1:
    groups.setdefault((tag,mat),[]).append(obj)
    return
-  mod=obj.modifiers.new('Chanfrein','BEVEL');mod.width=min(h*.24,b);mod.segments=1 if name=="isthme" and h<.12 else 2
+  mod=obj.modifiers.new('Chanfrein','BEVEL');mod.width=min(h*.24,b);mod.segments=2
   groups.setdefault((tag,mat),[]).append(obj)
  def bar(tag,m,x,y,z,w,l,h):
   plate(tag,m,[(x+w*i*.5,y+l*j*.5) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]],z,h)
@@ -118,204 +118,6 @@ for name in ['isthme','vesper','titan']:
   shell('clamp',5,[(-.16,.19,0,.39,.18),(-.12,.19,.39,.31,.16),(.12,.19,.39,.31,.16),(.16,.19,0,.39,.18)])
   bar('clamp',2,.42,0,.41,.42,.26,.16)
   bar('clamp',3,.55,0,.52,.16,.12,.064)
- elif name=='isthme':
-  # Continuous double chine. Forward launch jaws extend beyond the flight lane.
-  frames=[(-5.72,1.94,.83),(-5.29,2.38,1),(-4.42,2.64,1.07),
-          (-3.81,2.64,1.07),(-3.52,2.42,1),(-2.31,2.42,1),
-          (-2.03,2.72,1),(-1.7,2.76,1),(.12,2.57,.96),
-          (.46,2.18,.92),(1.04,2.1,.9),(1.36,2.17,.9),
-          (2.92,1.87,.82),(3.25,1.67,.76),(5.86,1.1,.58),(6.37,.91,.49)]
-  for s in (-1,1):
-   def hull(y,r,h):
-    # A recessed hangar cut into the beam with a sloping sill, duct and keel.
-    profile=[(.41,.6),(.56,.68),(.62,.71),(.68,.65),(.84,.65),
-             (.91,.79),(r-.4,.79),(r-.34,.745),(r-.31,.745),(r-.24,.79),
-             (r,.48),(r,.32),(r-.12,.27),(r-.2,.32),(.62*r+.08,.32),
-             (.62*r,.26),(.62*r,-.23),(r-.25,-.28),(r-.14,-.2),
-             (r-.09,-.21),(r-.09,-.37),(r-.45,-.76),(r*.54,-.84),
-             (.61,-.95),(.41,-.67)]
-    # Narrow nose frames merge their inboard channels into a single chamfer.
-    if r<1.6:
-     p=hull(y,1.67,h)
-     return [(s*(.41+(abs(x)-.41)*(r-.41)/1.26),y,z) for x,y,z in p]
-    return [(s*x,y,z*h) for x,z in profile]
-   def colour(j,k):
-    if k in (1,7,13,14,15,16,19,22,24):return 0
-    if k in (2,12,17):return 2
-    if k in (3,6,8,11,21):return 5
-    return 1 if j in (2,6,9,12) else 4
-   skin('citadel',[hull(*f) for f in frames],colour,.016)
-   for j,((a,u,h),(b,v,g)) in enumerate(zip(frames,frames[1:])):
-    def station(t):
-     return a+t*(b-a),u+t*(v-u),h+t*(g-h)
-    if j in (5,8,11,13):
-     # Angled armour facets break the shoulder, and wrap the deck edges.
-     skin('pauldron',[[ (s*(r+dx),y,z*hh) for dx,z in
-       [(-.72,.77),(-.56,.87),(-.19,.87),(.052,.51),(.04,.37),(-.18,.35)]]
-       for y,r,hh in [station(.03),station(.19),station(.94)]],
-       lambda a,k:5 if k==0 or a==0 else 4)
-    if j in (1,4,7,11,13):
-     y,r,hh=station(.46)
-     # Transverse portal frames, with working depth behind each opening.
-     for t in (.08,.92):
-      yy,rr,ht=station(t)
-      shell('bulkhead',5,[(yy+d,s*rr*.784,0,rr*.162,.34*ht) for d in (-.04,.04)],.008)
-     for z in (-.19,.235):
-      shell('guides',3,[(yy,s*(rr*.67+.04),z*ht,.025,.018) for yy,rr,ht in [station(.12),station(.88)]],0)
-     for k in range(5):
-      yy,rr,ht=station(.19+.15*k)
-      bar('rib',5,s*rr*.695,yy,.02,.092,.046,.53*ht)
-    if j in (1,4,7,11):
-     for t in (.23,.66):
-      y,r,hh=station(t)
-      bar('vent',0,s*(r-.69),y,.79*hh,.32,.27,.038)
-      for k in range(4):bar('vent',5,s*(r-.69),y-.09+k*.06,.79*hh+.026,.27,.027,.039)
-   # Flared thrust chambers with an internal throat and three retaining rings.
-   for i in range(3):
-    x=s*(.38+i*.663)
-    rings=[(-5.46,.32),(-5.8,.34),(-5.85,.30),(-5.89,.31),(-5.96,.237),
-           (-6.14,.28),(-6.19,.323),(-6.28,.323),(-6.28,.27),(-6.17,.246),(-5.98,.17)]
-    skin('drive',[[(x+r*math.cos(t*.314159),y+.105*i,r*math.sin(t*.314159))
-                    for t in range(20)] for y,r in rings],
-         lambda j,k:[5,2,0,5,0,5,2,5,0,3][j],.005)
-   for y,x,z in [(-4.81,1.36,.836),(-3.91,1.37,.86),(1.78,1.12,.70),(2.78,1.05,.65)]:
-    x*=s
-    column('turret',0,x,y,z,.292,.11)
-    column('turret',2,x,y,z+.065,.235,.047)
-    shell('turret',4,[(y-.22,x,z+.17,.16,.09),(y-.11,x,z+.18,.245,.15),(y+.21,x,z+.14,.18,.091)])
-    for d in (-.084,.084):
-     bar('turret',0,x+d,y+.39,z+.17,.069,.62,.074)
-     bar('turret',5,x+d,y+.69,z+.17,.09,.13,.091)
-   for j in range(25):
-    bar('deck',3 if j%5==0 else 4,s*.37,-5.37+j*.39,.556,.036,.18,.018)
-   # Tapered ventral armour with an inset radiator.
-   shell('keel',0,[(-5.52,s*.58,-.58,.38,.32),(-3.67,s*.63,-.71,.56,.58),
-                   (.27,s*.51,-.71,.41,.42),(3.86,s*.46,-.47,.16,.22)])
-   for j in range(12):
-    bar('cooler',5,s*.66,-3.76+j*.21,-1.23+j*.009,.51,.084,.085)
-   # Recessed maintenance ports, cut from nested loops following the deck camber.
-   for j in (1,4,7,13):
-    a,u,h=frames[j];b,v,g=frames[j+1]
-    if s<0 and j==4:continue
-    for part in range(2 if j in (7,13) else 1):
-     f=.25+part*.5 if j in (7,13) else .5
-     span=.17 if j in (7,13) else .32
-     def hatch(scale,z):
-      loop=[]
-      for p,q in [(-1,-.82),(-.74,-1),(.48,-1),(1,-.53),(1,.82),(.77,1),(-.55,1),(-1,.58)]:
-       t=f+q*scale*span
-       r=u+t*(v-u)
-       x=1.29 if j!=13 else .767
-       w=.31 if j!=13 else .118
-       loop.append((s*(x+w*p*scale),a+t*(b-a),.79*(h+t*(g-h))+z))
-      return loop
-     skin('hatch',[hatch(1,-.037),hatch(.96,.042),hatch(.83,.063),hatch(.76,.064),
-                   hatch(.73,.022),hatch(.61,.022),hatch(.55,.049)],
-          lambda j,k:[5,4,5,0,0,2 if k==1 else 5][j],.004)
-   # Cantilevered service gantries mounted to the hangar ceiling.
-   for j in (4,7,11):
-    a,u,h=frames[j];b,v,g=frames[j+1]
-    def conduit(t,x,z,w,d):
-     return a+t*(b-a),s*(u+t*(v-u)+x),z,w,d
-    for z in (.141,.204,-.174):
-     shell('cable',2 if z==.141 else 5,[conduit(t,-.31,z,.031,.023) for t in (.05,.94)],.004)
-    for k in range(6):
-     t=.11+k*.145
-     y,x,_,_,_=conduit(t,-.285,0,0,0)
-     bar('clamp',0,x,y,.197,.082,.039,.159)
-     if k%2:bar('guide',3,x+s*.041,y,.159,.024,.083,.045)
-     shell('brace',5,[conduit(t,-.41,-.22,.058,.042),conduit(t+.068,-.41,.03,.046,.039),
-                       conduit(t+.068,-.41,.28,.046,.052)],.006)
-   for k in range(13):
-    y=-4.89+k*.66
-    bar('runway',2,s*.296,y,.551,.015,.51,.015)
-   for y in (-4.2,-1.2,2.4):
-    for k in range(5):bar('runway',4,s*(.062+k*.046),y,.551,.021,.252,.017)
-  # Separate the two hangar hulls. The port ship carries the island,
-  # the shorter starboard wing ends before the catapult.
-  for (tag,_),objects in groups.items():
-   for obj in objects:
-    for vert in obj.data.vertices:
-     x,y,z=vert.co
-     side=1 if x>0 else -1
-     vert.co.x+=side*1.03
-     vert.co.y=(y+6.3)*(.72 if side>0 else .9)-6.3
-  shell('deck',0,[(-5.96,0,0,1.56,.55),(-5.13,0,0,1.68,.56),(5.96,0,.03,1.38,.53),(6.51,0,.12,1.19,.43)])
-  for s in (-1,1):
-   for j in range(18):
-    y=-5.47+j*.655
-    bar('landing',5,s*.66,y,.57,1.12,.624,.035)
-    bar('lane',2,s*.84,y,.592,.048,.61,.012)
-    bar('lane',3 if j%3==0 else 4,s*1.13,y,.596,.039,.22,.02)
-   for i in range(2):
-    x=s*(.11+i*.19)
-    bar('track',0,x,.2,.6,.112,12.36,.083)
-    bar('maglev',3 if i==0 else 2,x,.2,.645,.029,12.35,.021)
-   for j in range(4):
-    bar('landing',4,s*(.42+.088*j),4.73,.601,.052,.81,.02)
-   for j in range(3):
-    y=2.9+j*1.12
-    shell('wing',0,[(y,s*1.4,-.23,.52,.33),(y+.99,s*1.35,-.2,.49,.32)])
-    for k in range(5):bar('radiator',5,s*1.74,y+k*.19,.095,.35,.086,.084)
-   for i in range(4):
-    y=-5.03+2.29*i
-    shell('floor',5,[(y,0,-.56,2.52,.23),(y+.37,0,-.54,2.52,.21)])
-  for j in range(3):drive((j-1)*.84,-5.88,0,.406)
-  # Raked command island. A recessed band wraps the glazing below the brow.
-  def bridge(z,x,y,w,l):
-   return [(x-1.03+u*w,y+v*l,z*1.46-.31) for u,v in [(-.72,-1),(.48,-1),(1,-.57),(.89,.64),
-           (.41,1),(-.78,.76),(-1,.52),(-1,-.7)]]
-  skin('bridge',[bridge(*f) for f in [
-   (.64,-1.03,-2.36,.74,1.52),(.97,-1.03,-2.51,.7,1.27),
-   (1.07,-1.09,-2.62,.49,.95),(1.39,-1.12,-2.79,.38,.76),
-   (1.51,-1.12,-2.84,.77,.94),(1.58,-1.12,-2.84,.76,.93),
-   (1.59,-1.12,-2.84,.65,.82),(1.71,-1.12,-2.84,.69,.86),
-   (1.73,-1.12,-2.84,.81,.97),(1.84,-1.12,-2.84,.74,.90),
-   (1.92,-1.12,-2.84,.42,.64)]],lambda j,k:[4,5,4,0,4,0,3 if k in (2,3,4,5) else 0,0,4,5][j])
-  for i in range(-2,3):
-   column('mast',5,-2.15+i*.147,-3.11,2.72,.033,.65 if i else 1.53)
-  for z in (2.27,2.47):bar('mast',0,-2.15,-3.11,z+.62,.64,.06,.066)
-  for j in range(5):bar('radar',5,-2.15,-2.84+j*.081,2.55,.5,.041,.09)
- elif name=='vesper':
-  # Lenticular induction yoke. The void goes all the way through the ship.
-  def orbit(tag,a,b,count,profile,finish):
-   loops=[]
-   for j in range(count+1):
-    t=a+(b-a)*j/count
-    loops.append([(r*math.cos(t),r*math.sin(t)+.36,z) for r,z in profile])
-   skin(tag,loops,lambda j,k:finish[k],0)
-  tau=math.tau
-  orbit('reactor',0,tau,80,[(1.18,-.34),(1.72,-.55),(1.86,.34),(1.5,.57),(1.18,.34)],[5,0,1,5,0])
-  for i in range(20):
-   t=i*tau/20
-   orbit('cap',t+.012,t+.301,4,[(1.27,.35),(1.34,.59),(1.62,.76),(1.96,.55),(2.09,.14),(1.8,.04)],[0,2,4 if i%5 else 2,1,0,0])
-   orbit('coil',t+.016,t+.298,4,[(1.22,-.28),(1.1,-.23),(1.1,.22),(1.22,.28)],[2,3,2,0])
-   orbit('iris',t+.02,t+.28,3,[(1.15,.12),(.92,-.1),(.89,-.22),(1.16,-.19)],[5,2,0,0])
-   for j in range(3):
-    a=t+.055+j*.08
-    orbit('teeth',a,a+.03,1,[(1.21,.38),(1.36,.63),(1.44,.69),(1.32,.42)],[0,5,2,0])
-  for side in (-1,1):
-   # Cranked shoulders blend into the reactor housing and sweep back to the drives.
-   frames=[(-4.3,3.98,.28,.13,.09),(-3.3,3.54,.21,.69,.34),(-1.86,2.9,.05,1.26,.68),(-.74,2.53,0,1.36,.86),(.26,2.52,0,.98,.79),(1.55,2.08,.06,.67,.59),(2.97,1.08,.29,.45,.32),(3.96,.36,.46,.16,.12)]
-   profile=[(-1,0),(-.84,.62),(-.47,1),(-.35,.96),(-.29,.75),(.07,.75),(.11,.94),(.31,.91),(.91,.18),(1,0),(.95,-.2),(.26,-.88),(-.54,-.84),(-.93,-.33)]
-   def lobe(f,scale):
-    y,x,z,w,h=f
-    return [(side*(x+u*w*scale),y,z+v*h*scale) for u,v in profile]
-   skin('mantle',[lobe(f,.96) for f in frames],lambda j,k:3 if k==4 else 0,.008)
-   for i,(a,b) in enumerate(zip(frames,frames[1:])):
-    def at(t):return [u+t*(v-u) for u,v in zip(a,b)]
-    skin('shell',[lobe(at(t),k) for t,k in [(.014,.98),(.05,1.04),(.89,1.04),(.967,.98)]],
-         lambda j,k:0 if k in (3,5,10) else 3 if k==4 else 2 if k in (2,8) else 4 if k in (1,7) and i not in (0,3) else 1,.009)
-   for i in range(9):
-    y=-2.76+i*.22
-    x=side*(2.76-i*.137)
-    shell('vane',5,[(y-.73,x,-.1,.055,.17),(y,x,-.06,.124,.23)],.008)
-   # Two converging ventral power paths physically join the ring.
-   for z in [-.44,.36]:
-    shell('link',2,[(-2.2,side*2.35,z,.29,.15),(-1.38,side*1.52,z,.29,.18),(-.82,side*1.26,z,.18,.13)])
-   drive(side*3.48,-3.04,.21,.38)
-  shell('stern',1,[(-2.91,0,-.17,.25,.19),(-1.87,0,-.05,1.22,.54),(-1.17,0,0,.82,.39)])
-  drive(0,-2.36,-.11,.48)
  graph=bpy.context.evaluated_depsgraph_get()
  data=[]
  for (tag,mat),objs in groups.items():
@@ -336,7 +138,6 @@ for name in ['isthme','vesper','titan']:
  # Retain destructible parts for Dominion and moving groups for Titan.
  batches={}
  for tag,mat,vertices,indices in data:
-  if name in ('vesper','isthme'):tag='hull'
   _,_,verts,ids=batches.setdefault((tag,mat),[tag,mat,[],[]])
   offset=len(verts)//3
   verts.extend(vertices);ids.extend(i+offset for i in indices)
@@ -345,3 +146,16 @@ for name in ['isthme','vesper','titan']:
 
 # The combat series has its own modular shipyard.
 exec(Path('models/sillage/series.py').read_text())
+
+# Keep the prototype meshes in sync with their editable Blender sources.
+import sys
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path('models/sillage').resolve()))
+import series,prototypes
+for name,build in [('isthme',prototypes.carrier),('vesper',prototypes.crescent)]:
+ bpy.ops.wm.read_factory_settings(use_empty=True)
+ series.name=name
+ series.engines=[]
+ series.parts.clear()
+ build()
+ series.export(name)

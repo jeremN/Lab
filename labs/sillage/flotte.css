@@ -53,3 +53,4 @@ body:not(.dual) dl div{display:contents}
 @media(max-width:420px){#tools button{padding-inline:8px}}
 #chisel:not([hidden]),#flagship:not([hidden]),#lance:not([hidden]){display:flex;gap:4px;margin-bottom:12px}
 #chisel button,#flagship button,#lance button{flex:1}
+#inspect{display:flex;gap:4px}#inspect button{flex:1;margin-bottom:12px}#inspect button[hidden]{display:none}

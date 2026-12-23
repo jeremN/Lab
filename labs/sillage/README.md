@@ -1,4 +1,34 @@
-# Sillage 24.12 · Écarlate II B
+# Sillage 24.13 · Écarlate II C, Isthme et Vesper
+
+Chaque vaisseau dispose de sa propre planche de conception et de six projections du maillage affiché en jeu. Dans le hangar, choisir un détail puis glisser pour tourner autour de la pièce. **Recentrer** rétablit la vue d’ensemble.
+
+| Coque | Inspection | Planches | Source Blender |
+| --- | --- | --- | --- |
+| [Écarlate II C](flotte.html#ecarlate-ii-c) · 448 m | [Tranchant](flotte.html?vue=tranchant#ecarlate-ii-c) · [Fourche](flotte.html?vue=fourche#ecarlate-ii-c) | [Concept](concepts/ecarlate-ii-c.png) · [WebGL](planches/ecarlate-ii-c.webp) | [29 262 triangles](../../models/sillage/ecarlate-ii-c.blend) |
+| [Isthme](flotte.html#isthme) · 624 m | [Hangars](flotte.html?vue=hangars#isthme) · [Pistes](flotte.html?vue=pistes#isthme) | [Concept](concepts/isthme.png) · [WebGL](planches/isthme.webp) | [44 460 triangles](../../models/sillage/isthme.blend) |
+| [Vesper](flotte.html#vesper) · 392 m | [Anneau](flotte.html?vue=anneau#vesper) · [Ailettes](flotte.html?vue=ailettes#vesper) | [Concept](concepts/vesper.png) · [WebGL](planches/vesper.webp) | [35 840 triangles](../../models/sillage/vesper.blend) |
+
+Le 03 conserve la lame haute du croquis initial, plus marquée que sur la vue de profil de la planche. Ses quatre sorties carrées sont ouvertes. Il est jouable dans [Dominion](dominion.html#ecarlate-ii-c).
+
+Isthme et Vesper sont des prototypes du hangar et du [survol de Titan](index.html#titan). Les quatre jets du porte-escadre suivent ses deux coques. Les hangars sur deux niveaux, la suspension du réacteur et les ailettes sont fixes. Les projections de dessus et de face fixent la largeur de Vesper. La planche comparative des [39 silhouettes](planches/revue.webp) utilise une échelle propre à chaque case.
+
+Depuis la racine du dépôt, régénérer les sources, contrôler les ouvertures et rendre les planches de jeu avec les commandes suivantes.
+
+```sh
+for ship in ecarlate-ii-c isthme vesper; do
+  blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- "$ship" || exit 1
+  blender -b "models/sillage/$ship.blend" --python-exit-code 1 -P tests/fleet2413.py || exit 1
+done
+blender -b -t 3 --python-exit-code 1 -P models/sillage/dominion.py
+python models/sillage/planches.py ecarlate-ii-c isthme vesper
+python models/sillage/revue.py
+python tests/patina.py
+python tests/ecarlate248.py ecarlate-ii-c
+python tests/prototypes.py
+python tests/titan.py
+```
+
+## Sillage 24.12 · Écarlate II B
 
 [Croiseur entier](flotte.html#ecarlate-ii-b) · [Biseau](flotte.html?vue=biseau#ecarlate-ii-b) · [Passerelle](flotte.html?vue=passerelle#ecarlate-ii-b) · [Concept en six vues](concepts/ecarlate-ii-b.png) · [Projections WebGL](planches/ecarlate-ii-b.webp) · [Dominion](dominion.html#ecarlate-ii-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-ii-b.blend)
 
@@ -6,9 +36,9 @@ Dans le hangar, choisir **Écarlate → Série II → B**. **Biseau** montre le 
 
 Le modèle de 448 m suit les contours du dessin de profil et la poupe à six moteurs, malgré les quatre sorties apparentes sur le dessus de la planche. La parabole et les tourelles sont fixes. Les 56 286 triangles sont répartis en 25 lots WebGL.
 
-## Revue de la flotte
+## Revue de la flotte en 24.12
 
-[Comparer les 39 silhouettes de dessus et de profil](planches/revue.webp). Chaque case utilise sa propre échelle. Les teintes servent à lire les volumes. Cette revue comprend 11 coques JSON du hangar et 28 modèles binaires, drone inclus. Elle exclut les éléments de décor et les versions procédurales du mode Éco. Les pièces mobiles sont représentées au repos.
+[Comparer les 39 silhouettes actualisées en 24.13](planches/revue.webp). Chaque case utilise sa propre échelle. Les teintes servent à lire les volumes. Cette revue comprend 11 coques JSON du hangar et 28 modèles binaires, drone inclus. Elle exclut les éléments de décor et les versions procédurales du mode Éco. Les pièces mobiles sont représentées au repos.
 
 | Priorité de reprise | Observation et travail proposé |
 | --- | --- |

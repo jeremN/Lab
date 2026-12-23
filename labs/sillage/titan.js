@@ -73,7 +73,7 @@ export async function titan(T,small){
   node.rotation.set(-Math.PI/2,-Math.PI/2,0,'YXZ')
   yard.add(node);ships.push({node,x,y,z})
  }
- // Exhaust originates at the carrier's central three recessed nozzles.
+ // Parent each plume to the uncentred carrier mesh in its own drawing units.
  const jets=[]
  const lightMat=new T.ShaderMaterial({
   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -91,11 +91,13 @@ export async function titan(T,small){
     gl_FragColor=vec4(mix(vec3(.94,1.,1.),vec3(.09,.48,1.),smoothstep(0.,.4,v.y)),glow);
    }`
  })
- const cone=new T.ConeGeometry(.26,1,16,1,true)
- for(const i of [-1,0,1]){
+ const carrier=bodies[0], unit=13/840
+ const cone=new T.ConeGeometry(23*unit,1,16,1,true)
+ for(const x of [-88,88])for(const z of [-30,30]){
   const plume=new T.Mesh(cone,lightMat)
-  plume.rotation.z=Math.PI/2;plume.position.z=-2+.66*i
-  jets.push(plume);yard.add(plume)
+  plume.rotation.z=Math.PI
+  plume.position.set(x*unit,-420*unit,z*unit)
+  jets.push(plume);carrier.add(plume)
  }
  const hot=new T.PointLight(0xff7629,62,18,2)
  hot.position.set(7,-6,0);yard.add(hot)
@@ -114,11 +116,10 @@ export async function titan(T,small){
   }
   lightMat.uniforms.clock.value=t
   for(const plume of jets){
-   const l=burn*(2.85+.22*Math.sin(t*37))
+   const l=burn*(2.85+.22*Math.sin(t*37))/ships[0].node.scale.x
    plume.visible=l>.001
    plume.scale.y=l
-   plume.position.x=ships[0].node.position.x-5.06-l/2
-   plume.position.y=ships[0].node.position.y-.36
+   plume.position.y=-420*unit-l/2
   }
   jet.position.copy(ships[0].node.position);jet.position.x-=5.7;jet.intensity=burn*44
   hot.intensity=42+36*release
