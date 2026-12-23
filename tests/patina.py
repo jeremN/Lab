@@ -36,7 +36,7 @@ for family in ('salve','ecarlate'):
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
         # The first surface must be the luminous injector, never the armour.
-        axes={'salve':[(-1.259,0),(1.259,0)],
+        axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
               'salve-b':[(x,-.047) for x in (-1.081,-.381,.381,1.081)],
               'salve-c':[(-1.143,0),(1.143,0)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}

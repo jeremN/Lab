@@ -1,4 +1,12 @@
-# Sillage 24.4 · Les neuf coques du Dominion
+# Sillage 24.5 · Salve A-731
+
+[Concept avant modélisation](concepts/salve.png) · [Modèle en six vues](planches/salve.webp) · [Hangar interactif](flotte.html#salve) · [Source Blender](../../models/sillage/salve.blend)
+
+La planche de conception fixe le contour en vue de dessus et les hauteurs de profil. La proue et la poupe sont des interprétations en perspective. Pour le modèle de 216 m, les axes des deux moteurs suivent la vue de dessus. Leur face avant est blindée. Les deux tuyères s’ouvrent vers l’arrière.
+
+Les panneaux ventraux, longerons, magasins et carénages sont modélisés. Les matériaux et l’usure sont calculés dans le jeu. Le fichier Blender contient les pièces avec une palette de travail et la planche dans l’éditeur d’images. Pour le régénérer depuis la racine du dépôt, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py`.
+
+## Sillage 24.4 · Les neuf coques du Dominion
 
 Dans [Flotte 3D](flotte.html#salve), **Planche · 6 vues** ouvre les projections du modèle sélectionné. Les vues de dessus, profil, dessous, face et arrière partagent la même échelle sur chaque planche. La vue de trois quarts montre le volume en perspective. Pour comparer les 216 m de Salve aux 448 m d’Écarlate à la même échelle, utilise **Comparer** dans le hangar.
 
