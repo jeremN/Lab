@@ -31,6 +31,16 @@ for family in ('salve','ecarlate'):
             guns=[pt for row in parts if row[0]=='gun' for pt in zip(*[iter(row[2])]*3)]
             assert min(abs(x) for x,y,z in guns)>25*unit
             assert abs(max(x for x,y,z in guns)+min(x for x,y,z in guns))<.001
+        if family+suffix=='salve-c':
+            # The slot between the blades must stay open forward of the saddle.
+            unit=9.2/839
+            for tag,_,verts,*_ in parts:
+                for x,y,z in zip(*[iter(verts)]*3):
+                    q=451.5-y/unit
+                    if q<613 or q>713:assert abs(x)>47*unit,(tag,x,q)
+                    if tag=='gun':assert abs(x)<21*unit and 613<q<695
+                    if tag=='core':assert 634<q<713
+            assert sum(len(row[3]) for row in parts)<20000*3
         if family=='ecarlate':
             # Hull-space proportions, independent of the inspection camera.
             points=[pt for row in parts for pt in zip(*[iter(row[2])]*3)]
@@ -49,7 +59,7 @@ for family in ('salve','ecarlate'):
         # The first surface must be the luminous injector, never the armour.
         axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
               'salve-b':[(x*9.2/834,17*9.2/834) for x in (-66,-22,22,66)],
-              'salve-c':[(-1.143,0),(1.143,0)],
+              'salve-c':[(x*9.2/839,11*9.2/839) for x in (-90,90)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):
             hits=[]

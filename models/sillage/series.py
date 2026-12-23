@@ -629,135 +629,125 @@ def salve_b():
             block('engine',4,k*128,820,z,1.5,29,14)
 
 def salve_c():
-    code='C-218'
-    rows=[(-2.579,.303,.211,-.271),(-1.863,.551,.401,-.408),(-.658,.559,.385,-.453),
-                 (1.442,.38,.217,-.36),(3.621,.149,-.012,-.239),(4.686,.009,-.139,-.159)]
-    def width(y):
-        for a,b in zip(rows,rows[1:]):
-            if y<=b[0]:break
-        return [v+(w-v)*(y-a[0])/(b[0]-a[0]) for v,w in zip(a[1:],b[1:])]
-    # The upper and lower chines meet at the waist. Map each plate corner
-    # onto a specific facet to keep identification marks flush with the taper.
-    def hull(y,u,v,offset=0):
-        w,hi,lo=width(y)
-        return s*(1.143+w*u+offset),y,lo+(hi-lo)*v
+    """C-218. Drawing coordinates, nose at column 32, centreline row 261."""
+    unit=9.2/839
+    def pos(x,q,z):return x*unit,(451.5-q)*unit,z*unit
+    def block(t,m,x,q,z,w,l,h):box(t,m,*pos(x,q,z),w*unit,l*unit,h*unit)
+    def loft(t,m,rows,cut=.32):
+        frames(t,m,[((451.5-q)*unit,x*unit,z*unit,w*unit,h*unit) for q,x,z,w,h in rows],cut)
+    # Column, inner and outer edge, deck, waist, keel relative to profile row 570.
+    stations=[(32,61,62,0,-.5,-1),(155,55,76,11,0,-13),(304,52,94,23,2,-23),
+              (437,50,109,31,3,-29),(573,49,127,39,4,-32),(650,49,136,40,4,-32),
+              (703,50,131,39,4,-31),(727,68,112,28,3,-19)]
+    def at(q):
+        for a,b in zip(stations,stations[1:]):
+            if q<=b[0]:break
+        return [v+(w-v)*(q-a[0])/(b[0]-a[0]) for v,w in zip(a[1:],b[1:])]
     for s,t in [(-1,'port'),(1,'starboard')]:
-        def strip(tag,m,a,b,profile,bevel=False):
-            surface(tag,m,[[hull(y,u,v,d) for u,v,d in profile] for y in (a,b)],bevel=bevel)
-        inner=-1
-        # The ventral half is continuous graphite with interrupted armor.
-        lower=[(inner*.67,.03,0),(.601,.03,0),(.935,.341,0),(.979,.518,0),
-               (.92,.616,0),(inner*.889,.616,0),(inner*.98,.413,0)]
-        upper=[(inner*.917,.482,0),(.978,.482,0),(.978,.734,0),(.649,.995,0),
-               (inner*.643,.995,0),(inner*.981,.741,0)]
-        for m,shape in [(0,lower),(4,upper)]:
-            surface(t,m,[[hull(y,u,v,d) for u,v,d in shape] for y,*_ in rows])
-        for j,(a,b) in enumerate(zip(rows,rows[1:])):
-            q,r=a[0]+.009,b[0]-.009
-            strip(t,5,q,r,[(.61,0,0),(.934,.308,0),(.954,.362,0),(.928,.389,0),(.525,.072,0)])
-            strip(t,4,q,r,[(.61,.948,0),(.61,1.007,0),(.71,.959,0),(.966,.756,0),(.987,.704,0),(.901,.691,0)])
-            strip(t,4,q,r,[(.913,.487,0),(.986,.492,0),(.986,.726,0),(.947,.76,0)])
-            strip(t,4,q,r,[(-.95,.404,0),(-1,.537,0),(-1,.739,0),(-.606,1,0),(-.531,.957,0)])
-        for k in range(12):
-            q=-1.87+k*.43
-            strip(t,5 if k%4 else 0,q,q+.409,[(.724,.112,0),(.958,.322,0),(.962,.353,0),(.735,.192,0)])
-            for j in range(3):
-                box(t,3 if k%3==0 else 2,*hull(q+.123+j*.061,.961,.391),.016,.031,.011)
-        # Split the upper skin around a black recessed magazine. The aft
-        # shutter covers five cells while the other three remain visible.
-        front=-.498
-        cell=.178
-        def hatch(y,u,v,d):
-            x,q,z=hull(y,u,v,d)
-            return x,q,z+d
-        def lid(m,a,b,left,right,d,thick):
-            def lip(y):
-                return [hatch(y,u,.995-(u-.649)*.793,h) for u,h in
-                        [(left,d-thick),(right,d-thick),(right,d),(left,d)]]
-            surface(t,m,[lip(a),lip(b)],bevel=thick>.022)
-        lid(0,front-8*cell,front,.647,.992,.038,.06)
-        for k in range(8):
-            y=front-k*cell
-            lid(5,y-cell+.014,y-.014,.699,.942,.05,.024)
-            lid(2,y-cell+.04,y-.04,.895,.913,.056,.008)
-        lid(5,front-8*cell+.016,front-3.1*cell,.654,.984,.072,.054)
-        lid(4,front-7.87*cell,front-3.19*cell,.668,.967,.085,.033)
-        for u in [.65,.976]:
-            lid(2,front-8*cell,front,u,u+.012,.066,.012)
-        for k in range(2):
-            q=front-.019-k*cell*7.83
-            lid(5,q-.036,q,.64,.993,.089,.033)
-        # One diagonal vermilion band bends over the shoulder and runs to
-        # the waist. Vary longitudinal station at every chine.
-        stripe=.434
-        path=[(.989,.487,.219),(.989,.722,.041),(.656,1.008,-.206),(.404,1.008,-.316)]
-        for p,q in zip(path,path[1:]):
-            surface(t,1,[[hatch(stripe+k+y,u,v,d) for u,v,y,d in
-                [(*p,-.012),(*q,-.012),(*q,.012),(*p,.012)]] for k in (0,-.262)])
-        # Paint the stencil on the actual side face.
-        y=2.477
-        start=len(parts.setdefault((t,0,False),([],[]))[0])
-        label(t,0,0,y,0,.162,code,s)
-        vs=parts[(t,0,False)][0]
-        for j in range(start,len(vs)):
-            _,q,z=vs[j];x,_,base=hull(q,.986,.609,.008)
-            vs[j]=(x,q,base+z)
-        # Canted reaction bells in a chamfered pocket set back from the tip.
-        pocket=2.891
-        r=.043
-        strip(t,0,pocket-.273,pocket+.232,[(.969,.503,0),(.986,.503,.023),(.986,.718,.025),(.951,.743,0)])
-        for k in (-1,1):
-            q=pocket+k*r*2.35
-            rcs(t,hull(q,.98,.617,.041),(s*.88,1,.063),r)
-        box(t,3,*hull(pocket+.203,.988,.619,.023),.021,.038,.017)
-        for k in range(6):
-            q=.847+.34*k
-            x,_,z=hull(q,.635,.995)
-            box(t,5,x,q,z,.05,.129,.023)
-            box(t,2,x,q,z+.01,.022,.047,.014)
-        # A long, narrow dorsal channel and covered latches.
-        for k in range(7):
-            q=-1.801+k*.551
-            strip(t,0,q,q+.539,[(.296,.95,0),(.387,.95,0),(.387,1.007,0),(.296,1.007,0)])
-            if k%2==0:
-                x,_,z=hull(q+.31,.34,1.001)
-                box(t,2,x,q+.31,z,.054,.096,.018)
-        # Empty waterline between the two blades except the aft saddle.
-        frames('core',0,[(-1.979,s*.587,.139,.608,.109),(-1.52,s*.58,.141,.624,.154),(-1.07,s*.581,.143,.615,.101)])
-        for k in range(4):
-            box('core',4,s*(.092+.18*k),-1.509,.284,.164,.709,.066)
-        for q in (-1.953,-1.092):
-            pipe('core',5,(0,q,.239),(s*.859,q,.239),.051)
-            pipe('core',2,(0,q,.176),(s*.769,q,.176),.023)
-        x=s*1.143
-        radius=.344
-        # Exposed triangular load paths, axial cylinder and separated engine pods.
-        for z in (-.127,.106):
-            frames(t,5,[(-3.583,x,z,.218,.088),(-2.835,x,z,.166,.079),(-1.846,s*1.101,z,.291,.122)])
-            pipe(t,2,(x+s*.152,-3.48,z+.049),(x+s*.096,-1.939,z+.049),.022)
-        for dx in [-.123,.123]:
-            pipe('engine',5,(x+dx,-3.547,.421),(x+dx,-2.613,.061),.056)
-            pipe('engine',2,(x+dx,-3.081,.236),(x+dx,-2.637,.073),.033)
-        frames('engine',0,[(-4.119,x,0,radius,radius),(-3.754,x,.023,radius+.035,radius+.048),
-                           (-3.129,x,.026,radius+.038,radius+.035),(-2.844,x,.025,.279,.201)],.488)
-        for k in range(2):
-            q=-4.119+.505*k
-            frames('engine',4,[(q,x,.026,radius+.067,radius+.073),(q+.447,x,.031,radius+.071,radius+.089)],.497)
-        frames('engine',5,[(-3.184,x,.216,.317,.141),(-2.967,x,.206,.256,.118),(-2.549,x,.059,.203,.033)])
-        drive(x,-4.65,0,radius)
-        label('engine',0,x+s*(radius+.083),-3.617,.042,.137,code,s)
-        for k in range(6):
-            box('engine',0,x,-4.009+k*.086,radius+.115,.218,.054,.029)
-        for k in range(5):
-            box('engine',2 if k==1 else 5,x+s*(radius+.071),-4.067+.04*k,-.05,.026,.022,.158)
-    frames('bridge',5,[(-1.925,0,.308,.342,.071),(-1.605,0,.359,.367,.104),(-1.21,0,.312,.24,.057)])
-    for s in (-1,1):turret('gun',s*1.14,-1.834,.391,.121)
-    for x,y,z,r in engines:
-        for i in range(12):
-            a=tau*i/12
-            pipe('engine',2,(x+.86*r*cos(a),y+.08*r,z+.86*r*sin(a)),
-                 (x+.456*r*cos(a),y+.925*r,z+.456*r*sin(a)),r*.014)
-        lathe('engine',5,(x,y+.832*r,z),(0,1,0),[(0,.53*r),(.044*r,.529*r),(.039*r,.432*r)],24,False)
+        def pt(q,f,v,d=0):
+            i,o,h,b,k=at(q)
+            return pos(s*(i+(o-i)*f+d),q,b+v*(h-b if v>=0 else b-k))
+        def skin(m,a,b,profile,bevel=False):
+            rows=[a]+[q for q,*_ in stations if a<q<b]+[b]
+            surface(t,m,[[pt(q,*p) for p in profile] for q in rows],bevel=bevel)
+        skin(0,32,727,[(0,0),(.044,-.51),(.21,-1),(.77,-1),(.966,-.57),(1,0)])
+        roof=[(0,0),(1,0),(1,.46),(.728,1),(.26,1),(0,.48)]
+        for a,b in [(32,437),(573,727)]:skin(4,a,b,roof)
+        # Cut both shoulders away. Four individual cassettes on each bevel.
+        skin(4,437,573,[(0,0),(1,0),(1,.18),(.75,.18),(.75,1),(.26,1),(.26,.2),(0,.2)])
+        for sign in (-1,1):
+            def bevel(m,a,b,f,g,d):
+                def edge(u,h):return (.5+sign*u,1-(u-.24)*2+h)
+                skin(m,a,b,[edge(f,d-.14),edge(g,d-.14),edge(g,d),edge(f,d)])
+            bevel(0,437,573,.232,.498,-.085)
+            edge=.5+.5*sign
+            skin(4,437,573,[(edge,.05),(edge,.41),(edge-sign*.028,.41),(edge-sign*.028,.05)])
+            for j in range(4):
+                q=440+33*j
+                bevel(5,q,q+30,.262,.484,-.032)
+                bevel(0,q+3,q+27,.29,.451,-.017)
+                bevel(2,q+4,q+6,.308,.428,-.004)
+                bevel(3,q+13,q+17,.341,.375,.002)
+            for f in (.231,.482):bevel(4,437,573,f,f+.022,.05)
+        for a,b in [(154,211),(213,272),(277,309),(406,435),(439,497),(500,572),(670,701)]:
+            skin(5,a,b,[(.28,.959),(.72,.959),(.72,1.008),(.28,1.008)])
+            skin(4,a+1,b-1,[(.29,1),(.71,1),(.71,1.023),(.29,1.023)])
+            for f in (.32,.68):box(t,5,*pt(a+5,f,1.026),unit,2*unit,.6*unit)
+        for a,b in [(134,210),(212,284),(286,366),(368,436),(439,517),(519,583),(585,646),(648,702)]:
+            skin(5,a,b,[(.18,-.88),(.8,-.88),(.78,-1.017),(.21,-1.017)])
+            if 439<=a<646:
+                for q in range(a+3,b-2,4):
+                    skin(2 if q%12==2 else 0,q,q+1.6,[(.24,-1),(.74,-1),(.74,-1.079),(.24,-1.079)])
+            else:skin(0,a+2,b-2,[(.25,-1),(.74,-1),(.74,-1.052),(.25,-1.052)])
+            skin(5,a,b,[(.805,-.87),(.942,-.56),(.965,-.62),(.81,-.965)])
+            for f in (.012,.989):box(t,3,*pt(a+13,f,-.16),2*unit,7*unit,1.5*unit)
+        # A single folded stripe across the crown, turning back towards the keel.
+        route=[(0,0,609),(0,.48,580),(.26,1,590),(.728,1,635),(1,.46,654),(1,0,674)]
+        for a,b in zip(route,route[1:]):
+            def ribbon(delta):
+                return [pt(q+delta,f,v+d*.024,(f-.5)*d*1.6)
+                        for f,v,q,d in [(*a,-1),(*b,-1),(*b,1),(*a,1)]]
+            surface(t,1,[ribbon(0),ribbon(23)])
+        for q in (226,242):rcs(t,pt(q,1,.208,3),(s,.71,.02),2.95*unit)
+        for dorsal in (False,True):
+            verts=parts.setdefault((t,0,False),([],[]))[0]
+            start=len(verts)
+            label(t,0,0,pos(0,357,0)[1],0,(22 if dorsal else 13)*unit,'C-218',-1 if dorsal else s)
+            for n in range(start,len(verts)):
+                _,y,z=verts[n];q=451.5-y/unit
+                i,o,h,b,k=at(q)
+                if dorsal:verts[n]=(s*(i+o)*unit/2+z,y,(h+.58)*unit)
+                else:
+                    v=.24+z/unit/(h-b)
+                    verts[n]=pt(q,1,v,.77)
+        # Flexible power bus and nested octagonal thrust collars.
+        x=90*s
+        loft(t,0,[(711,x,11,18,18),(780,x,11,18,18)])
+        for q in (731,737,765,770):
+            loft(t,5,[(q,x,11,20,20),(q+2,x,11,20,20)])
+        for dx in (-11,11):
+            pipe(t,2,pos(x+dx,725,29),pos(x+dx,774,29),1.2*unit)
+        loft('engine',5,[(772,x,11,23,23),(791,x,11,37,38),(835,x,11,37,38)],.53)
+        loft('engine',4,[(775,x,11,27,28),(793,x,11,39,41),(842,x,11,39,41)],.53)
+        # Open annular rear armour, preserving the bore even along the diagonal.
+        for a,b,m,w in [(842,845,0,39),(845,859,4,38),(859,863,5,35)]:
+            for j in range(8):
+                def corner(q,k,r):
+                    angle=tau*(k+.5)/8
+                    return pos(x+r*cos(angle),q,11+r*sin(angle))
+                surface('engine',m,[[corner(q,k,r) for k,r in
+                    [(j,33),(j+1,33),(j+1,w*1.08),(j,w*1.08)]] for q in (a,b)])
+        drive(*pos(x,871,11),26*unit)
+        for f in (-1,1):
+            for m,d in [(5,0),(4,2)]:
+                block('engine',m,x+f*(39+d*.36),816,11,1.5,42-d,29-d)
+                block('engine',m,x,816,11+f*(41+d*.36),28-d,42-d,1.5)
+            block('engine',3,x+f*40,838,2,1,4,2)
+            for q in (799,833):
+                for u in (-1,1):
+                    block('engine',5,x+f*40,q,11+u*10,1,2,2)
+                    block('engine',5,x+u*9,q,11+f*42,2,2,1)
+            block('engine',5,x+f*40,807,11,1.5,8,13)
+            block('engine',2,x+f*41,807,11,1,4,10)
+        for j in range(20):
+            a=tau*j/20
+            pipe('engine',2,pos(x+22*cos(a),868,11+22*sin(a)),pos(x+12*cos(a),848,11+12*sin(a)),.62*unit)
+    # Load-bearing crossbeam, command module and shared twin mount.
+    loft('core',0,[(635,0,12,62,11),(646,0,12,68,18),(704,0,12,68,18),(712,0,12,62,12)])
+    loft('bridge',5,[(640,0,32,55,5),(651,0,35,57,10),(703,0,35,57,10),(709,0,32,55,6)])
+    for s in (-1,1):
+        for m,z in [(0,45),(4,46),(5,-6)]:
+            block('bridge' if z>0 else 'core',m,s*35,675,z,27,46,2)
+        for q in (644,705):block('bridge',4,s*29,q,43,58,6,6)
+        for x in (16,25,34,43):block('core',3,s*x,636,14,5,2,2)
+        for x in (19,48):
+            block('core',3,s*x,711,14,8,2,2)
+        for q in (653,696):
+            block('bridge',5,s*35,q,47,23,2,1)
+            block('core',5,s*30,q,-7,38,3,2)
+        block('bridge',0,s*53,673,45,4,46,4)
+        block('bridge',2,s*53,673,47,2,33,1)
+    turret('gun',*pos(0,674,45),19*unit)
 
 def cruiser():
     frames('core',0,[(-4.22,0,0,.89,1.48),(-3.42,0,0,1.19,1.71),(-.17,0,0,1.05,1.43),(2.93,0,0,1.32,1.43),(4.81,0,0,.92,1.25)],.43)

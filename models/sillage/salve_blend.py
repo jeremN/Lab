@@ -1,5 +1,5 @@
 """From repo root: blender -b --python-exit-code 1 -P models/sillage/salve_blend.py
-Append -- salve-b for the B-406. Keep the production mesh in quads. The viewport palette stands in for WebGL.
+Append -- salve-b for the B-406 or -- salve-c for C-218. Keep the production mesh in quads. The viewport palette stands in for WebGL.
 """
 import bpy
 import sys
@@ -11,7 +11,7 @@ sys.path.insert(0,str(here))
 import series
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
-build={'salve':series.salve_a,'salve-b':series.salve_b}[model]
+build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c}[model]
 series.name=model
 series.engines=[]
 series.sockets[model]=[]

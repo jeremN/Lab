@@ -21,29 +21,25 @@ with sync_playwright() as pw:
   p.wait_for_function("document.querySelector('output').textContent===''")
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert p.locator('#planche').get_attribute('href')=='planches/'+code+'.webp'
-  assert p.locator('#concept').is_visible()==(code!='salve-c')
-  if code!='salve-c':
-   assert p.locator('#concept').get_attribute('href')=='concepts/'+code+'.png'
+  assert p.locator('#concept').is_visible()
+  assert p.locator('#concept').get_attribute('href')=='concepts/'+code+'.png'
  for i,code in enumerate(('salve','salve-b','salve-c'),1):
   if i>1:p.tap(f'#variants button:nth-child({i})')
   ready(code)
-  if i==3:break
   p.screenshot(path=f'/tmp/{code}245-mobile.png',full_page=True)
   for link in ['#concept','#planche']:
    p.tap(link)
    p.wait_for_function("document.images.length===1 && document.images[0].naturalWidth>1500")
    p.go_back()
    ready(code)
- p.tap('#variants button:nth-child(2)')
- ready('salve-b')
  p.tap('#retro')
  p.wait_for_timeout(500)
  p.tap('#retro')
  p.tap('#dominion')
- p.wait_for_url('**/dominion.html#salve-b')
- p.wait_for_function("document.getElementById('status').textContent.includes('Salve B')")
+ p.wait_for_url('**/dominion.html#salve-c')
+ p.wait_for_function("document.getElementById('status').textContent.includes('Salve C')")
  p.get_by_text('Coupe',exact=True).tap()
  p.get_by_text('Rétros',exact=True).tap()
- p.screenshot(path='/tmp/d33-mobile.png')
+ p.screenshot(path='/tmp/d34-mobile.png')
  assert not errors,errors
  b.close()

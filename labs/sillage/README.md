@@ -1,4 +1,12 @@
-# Sillage 24.6 · Salve B-406
+# Sillage 24.7 · Salve C-218
+
+[Concept en six vues](concepts/salve-c.png) · [Projections WebGL](planches/salve-c.webp) · [Hangar](flotte.html#salve-c) · [Dominion](dominion.html#salve-c) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve-c.blend)
+
+Les deux étraves de la corvette de 216 m restent séparées jusqu’à la traverse arrière. Celle-ci porte une tourelle à deux tubes. Chaque coque accueille deux rangées de quatre cellules, des échangeurs ventraux et un moteur sous un carénage octogonal. La vue de dessus fixe l’écartement des coques et le profil détermine leur hauteur. La vue avant du concept utilise une perspective.
+
+Le modèle compte 15 724 triangles. La source contient la planche et les matériaux de base. Les effets de surface sont appliqués en WebGL. Pour reconstruire la source et le maillage, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- salve-c`. Pour régénérer aussi les axes des rétrofusées, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py`.
+
+## Sillage 24.6 · Salve B-406
 
 [Concept en six vues](concepts/salve-b.png) · [Projections WebGL](planches/salve-b.webp) · [Hangar](flotte.html#salve-b) · [Dominion](dominion.html#salve-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve-b.blend)
 
