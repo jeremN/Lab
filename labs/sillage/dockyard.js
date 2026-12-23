@@ -15,10 +15,11 @@ export async function sections(id){
  const [response]=await Promise.all([fetch(new URL(id+'.json',import.meta.url)),
   /^(salve|ecarlate)/.test(id)&&prepareFinish()])
  if(!response.ok)throw Error(response.status)
- return (await response.json()).map(([tag,m,v,f,ao])=>{
+ return (await response.json()).map(([tag,m,v,f,ao,wear])=>{
   const g=new THREE.BufferGeometry()
   g.setAttribute('position',new THREE.Float32BufferAttribute(v,3))
   if(ao)g.setAttribute('clearance',new THREE.BufferAttribute(Uint8Array.from(atob(ao),c=>c.charCodeAt(0)),1,true))
+  if(wear)g.setAttribute('bevelWear',new THREE.BufferAttribute(Uint8Array.from(atob(wear),c=>c.charCodeAt(0)),1,true))
   g.setIndex(f);g.computeVertexNormals()
   return {tag,m,geo:g}
  })

@@ -1,4 +1,18 @@
-# Sillage 24.1 · Salve et Écarlate
+# Sillage 24.2 · Profils et mécanique du Dominion
+
+[Salve](flotte.html#salve) · [Écarlate A](flotte.html#ecarlate) · [B et sa cale](flotte.html#ecarlate-b) · [C et sa lame](flotte.html#ecarlate-c) · [Les six coques](series242.webp)
+
+Dans **Flotte 3D**, fais pivoter la coque ou sélectionne **Volume** pour examiner la forme sans peinture. **Rétros** allume les tuyères. Pour les trois variantes d’Écarlate, les cloches circulaires sont construites après la mise en forme du blindage.
+
+![Écarlate A, B et C. Anciennes formes à gauche, nouvelles formes à droite.](profils242.webp)
+
+La largeur maximale du quart avant, exprimée en pourcentage de la longueur du maillage, passe de 29,2 à 18,2 pour A, de 29,2 à 16,2 pour B et de 25,5 à 16,1 pour C. La lame de C garde sa hauteur. Les angles de prise de vue sont identiques dans chaque paire.
+
+Les magasins de Salve montrent leurs vérins et leurs verrous. Certains capots sont représentés en position fermée. Les jupes des moteurs sont segmentées et les anneaux internes apparaissent en vue arrière. Les capots et la navette de la cale de B sont fixes.
+
+Une texture d’environnement HDR commune aux six coques fournit les reflets. Son éclairage est fixe. La sixième entrée des groupes exportés par Blender contient le masque d’usure des chanfreins. Lancer `python tests/patina.py` pour contrôler les données exportées et les proportions.
+
+## Sillage 24.1 · Salve et Écarlate
 
 [Inspecter Salve](flotte.html#salve) · [Inspecter Écarlate](flotte.html#ecarlate) · [Les six variantes en haute définition](series241.webp)
 

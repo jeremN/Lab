@@ -13,7 +13,7 @@ const family=i=>i<2?i:2+i%2
 const $=s=>document.querySelector(s), canvas=$('canvas'),T=THREE
 let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer
-const camera=new T.PerspectiveCamera(36,1,.05,160)
+const camera=new T.PerspectiveCamera(36,1,.05,380)
 camera.up.set(0,0,1)
 const scene=new T.Scene()
 scene.add(new T.HemisphereLight(0xfff4ec,0x899bd5,1.36))
@@ -36,6 +36,40 @@ const starField=new T.Points(stars,new T.PointsMaterial({color:0xbacdee,size:.18
 scene.add(starField)
 const cache=new Map()
 let roots=[],burn=false,animation=0
+// No surfaces move during an exhaust preview. Keep the opaque image and
+// depth until the view changes. Jets still occlude correctly at grazing angles.
+let plate,copy,viewKey,shadowRoot
+function drawPreview(w,h){
+ if(!plate){
+  plate=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2})
+  copy=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+   uniforms:{picture:{value:plate.texture},depth:{value:plate.depthTexture}},
+   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`
+    varying vec2 v;
+    uniform sampler2D picture,depth;
+    void main(){
+     gl_FragColor=texture2D(picture,v);
+     gl_FragDepth=texture2D(depth,v).x;
+     #include <colorspace_fragment>
+    }`
+  }))
+  copy.frustumCulled=false
+ }
+ const key=[selected,w,h,yaw,pitch,zoom].join('/')
+ if(key!==viewKey){
+  plate.setSize(w,h)
+  renderer.setRenderTarget(plate)
+  renderer.clear()
+  renderer.render(scene,camera)
+  renderer.setRenderTarget(null)
+  viewKey=key
+ }
+ renderer.render(copy,camera)
+ camera.layers.set(1)
+ renderer.render(scene,camera)
+ camera.layers.set(0)
+}
 function animate(){
  animation=0
  draw()
@@ -51,6 +85,11 @@ $('#retro').onclick=()=>{
 function draw(){
  if(!renderer)return
  const firing=burn&&selected>=2&&!scene.overrideMaterial
+ const preview=firing&&!dual&&renderer.capabilities.isWebGL2
+ if(!preview&&plate){
+  plate.dispose();copy.geometry.dispose();copy.material.dispose()
+  plate=copy=viewKey=null
+ }
  if(firing&&!animation&&roots.length)animation=requestAnimationFrame(animate)
  const w=canvas.clientWidth,h=canvas.clientHeight
  const size=renderer.getSize(new T.Vector2())
@@ -60,7 +99,7 @@ function draw(){
  const vertical=dual&&w<h*1.22
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
- camera.fov=selected>=2?24:36
+ camera.fov=selected>=2?(dual?24:ships[selected][0].startsWith('ecarlate')?14:24):36
  camera.aspect=width/height;camera.updateProjectionMatrix()
  const metres=i=>ships[i?other:selected][4]
  const fov=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
@@ -74,7 +113,17 @@ function draw(){
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   camera.lookAt(0,0,0)
   root.userData.retro(performance.now()/1000,firing?1:0)
-  scene.add(root);renderer.render(scene,camera);scene.remove(root)
+  scene.add(root)
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.needsUpdate=shadowRoot!==root
+  shadowRoot=root
+  if(preview)drawPreview(canvas.width,canvas.height)
+  else{
+   camera.layers.enable(1)
+   renderer.render(scene,camera)
+   camera.layers.set(0)
+  }
+  scene.remove(root)
  })
  $('#labels').classList.toggle('stack',vertical)
 }
@@ -106,7 +155,7 @@ async function show(){
  try{
   if(!renderer)throw Error('WebGL')
   const result=await Promise.all(ids.map(i=>{
-   if(!cache.has(i))cache.set(i,buildHull(ships[i][0]).then(root=>{root.userData.retro=retro(root,ships[i][0]);return root}).catch(e=>{cache.delete(i);throw e}))
+   if(!cache.has(i))cache.set(i,buildHull(ships[i][0]).then(root=>{root.userData.retro=retro(root,ships[i][0],1);return root}).catch(e=>{cache.delete(i);throw e}))
    return cache.get(i)
   }))
   if(ticket!==revision)return
@@ -141,8 +190,8 @@ $('#clay').onclick=()=>{
 function frameHull(){
  // Show the repair berth from starboard and separate the catamaran bows.
  const id=ships[selected][0]
- yaw=id==='ecarlate-b'?.44:id.startsWith('salve')?2.54:id==='ecarlate-c'?2.74:2.86
- pitch=id==='salve-c'?.54:id.startsWith('salve')?.34:.145
+ yaw=id==='ecarlate-b'?.21:id.startsWith('salve')?2.54:id==='ecarlate-c'?2.88:2.96
+ pitch=id==='salve-c'?.54:id.startsWith('salve')?.34:.113
  zoom=1
 }
 function reset(){frameHull();draw()}
@@ -184,4 +233,4 @@ window.addEventListener('hashchange',()=>{
 })
 reset();show()
 new ResizeObserver(draw).observe(canvas)
-canvas.addEventListener('webglcontextrestored',draw)
+canvas.addEventListener('webglcontextrestored',()=>{shadowRoot=viewKey=null;draw()})

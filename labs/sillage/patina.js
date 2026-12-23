@@ -1,3 +1,28 @@
+// A small HDR lighting probe, prefiltered once per renderer by Three's PMREM.
+// The warm strip, cool limb and compact key reflect at different widths on
+// brushed liners, enamel, raw edges and oxidised copper.
+let probe
+function dockLight(){
+ if(probe)return probe
+ const T=THREE,w=256,h=128,data=new Uint16Array(w*h*4)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const lat=Math.PI*((j+.5)/h-.5),lon=2*Math.PI*((i+.5)/w-.5)
+  const x=Math.cos(lat)*Math.cos(lon),y=Math.sin(lat),z=Math.cos(lat)*Math.sin(lon)
+  const limb=Math.exp(-90*(z+.29)**2)*(.61-.45*y)
+  const strip=Math.exp(-390*(z-.33)**2)*Math.max(0,-x)**4
+  const key=60*Math.max(0,.37*x+.8*y+.47*z)**138
+  const rim=27*Math.max(0,-.12*x-.94*y+.312*z)**64
+  const sky=.042+.19*Math.max(0,z)
+  const rgb=[sky+key+strip*4+limb*.45+rim*.45,
+             sky+key*.77+strip*3+limb+rim*.72,
+             sky+key*.49+strip*2+limb*1.95+rim]
+  data.set([...rgb,1].map(T.DataUtils.toHalfFloat),4*(j*w+i))
+ }
+ probe=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType)
+ probe.mapping=T.EquirectangularReflectionMapping
+ probe.needsUpdate=true
+ return probe
+}
 // One linear, mipmapped surface for the whole series. Coordinates are local to
 // the rigid part, so exploded sections and flying debris keep their finish.
 let loading,atlas
@@ -10,15 +35,17 @@ export function prepareFinish(){
 }
 export function machineFinish(mat,i){
  if(i===3)return mat
- mat.roughness=i===0?.6:i===5?.39:.49
- mat.metalness=i===2?.76:i===5?.57:.25
+ mat.envMap=dockLight()
+ mat.envMapIntensity=.74
+ mat.roughness=[.48,.42,.33,1,.46,.32][i]
+ mat.metalness=[.61,.29,.82,0,.24,.68][i]
  mat.onBeforeCompile=shader=>{
   if(!atlas)return
   shader.uniforms.patina={value:atlas}
-  const link='varying vec3 localPos; varying float exposureAO;\n'
-  shader.vertexShader=link+'attribute float clearance;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  const link='varying vec3 localPos; varying float exposureAO,lip;\n'
+  shader.vertexShader=link+'attribute float clearance,bevelWear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   localPos=position;exposureAO=clearance;
+   localPos=position;exposureAO=clearance;lip=bevelWear;
   `)
   shader.fragmentShader=link+'uniform sampler2D patina;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
@@ -28,14 +55,20 @@ export function machineFinish(mat,i){
     vec2 st=face.z>=max(face.x,face.y)?localPos.yx:face.x>face.y?localPos.yz:localPos.xz;
     vec3 sheet=texture2D(patina,st*vec2(.39,.48)+.271).rgb;
     vec3 scuff=texture2D(patina,st.yx*.119+.42).rgb;
-    float metal=clamp(sheet.b*1.6+scuff.b*.61,0.,1.);
+    vec3 abrasion=texture2D(patina,st*vec2(.57,1.42)+vec2(.951,.481)).rgb;
+    float edge=smoothstep(.04,.77,lip)*smoothstep(.21,.76,abrasion.r);
+    float metal=clamp(sheet.b*1.3+scuff.b*.31+.72*edge,0.,1.);
+    float oil=(1.-exposureAO)*(.42+.51*scuff.r)+.19*(1.-abrasion.r);
+    float soot=smoothstep(3.43,4.59,-localPos.y)*(1.-metal)*(.36+.51*abrasion.r);
     float tone=clamp((sheet.r*1.84-.087)*(.68+.52*scuff.r),.069,1.52);
-    diffuseColor.rgb=mix(diffuseColor.rgb*tone,vec3(.39,.36,.33),metal);
+    diffuseColor.rgb*=tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.46,.415),metal);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.58,.69),soot);
     float relief=sheet.g+.32*scuff.g;
    `)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=clamp(roughnessFactor+.3*(.94-tone)-.15*metal,.22,.85);
+    roughnessFactor=clamp(roughnessFactor+.19*(.94-tone)-.22*metal+.19*oil+.13*soot,.145,.84);
    `)
    .replace('#include <metalnessmap_fragment>',`
     #include <metalnessmap_fragment>
@@ -50,14 +83,7 @@ export function machineFinish(mat,i){
     normal=normalize(normal-slope*.012);
    `)
    .replace('#include <opaque_fragment>',`
-    // Broad cool planetary reflection and the warm strip of the sunlit dock.
-    vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-    float cold=smoothstep(.43,.92,reflected.z);
-    float warm=pow(max(0.,dot(reflected,normalize(vec3(.4,.8,.58)))),12.);
-    float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
-    vec3 glint=vec3(.36,.51,.73)*cold+vec3(1.,.79,.58)*warm;
-    outgoingLight+=glint*(.47*fresnel+.16*metalnessFactor+.23*metal)*(1.-roughnessFactor);
-    outgoingLight*=mix(.17,1.,exposureAO*exposureAO);
+    outgoingLight*=mix(.12,1.,exposureAO);
     #include <opaque_fragment>
    `)
  }

@@ -1,7 +1,7 @@
 import {nozzles} from './nozzles.js'
 
 // Integrate the exhaust density through a small local volume at each exit.
-export function retro(root,id){
+export function retro(root,id,layer=0){
  const T=THREE, sockets=nozzles[id]
  if(!sockets)return ()=>{}
  const box=new T.BoxGeometry(2,2,1).translate(0,0,.5)
@@ -42,6 +42,7 @@ export function retro(root,id){
   for(const [side,x,y,z,a,b,c,r] of sockets){
    if(side!==tag)continue
    const plume=new T.Mesh(box,material)
+   plume.layers.set(layer)
    plume.position.set(x,y,z)
    plume.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(a,b,c).normalize())
    plume.scale.set(4*r,4*r,11*r)
