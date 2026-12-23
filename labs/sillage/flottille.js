@@ -10,7 +10,7 @@ export const fittings={
  supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
  miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
  salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,travel:.46},
- fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198},
+ fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198,anchor:[-1.11,.613,.306]},
  flagship:{name:'citadelle',label:'Ouvrir les baies',span:.63,radius:.235},
  destroyer:{name:'foudre',label:'Essai de recul',span:.43,radius:.204},
  corvette:{name:'epervier',label:'Déployer les ailes',span:.48,radius:.16,pivot:[-.293,.604],sweep:-.79},
@@ -90,8 +90,10 @@ export function operate({points,rig},amount,time=0){
    continue
   }
   if(fitting===fittings.fork){
-   const travel=Math.abs(id)<=2?.165:.326
-   for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+travel*t
+   // The outer carriage leads. The inner shoe then advances relative to it.
+   const carriage=.165*Math.min(1,t/.68)
+   const travel=carriage+(Math.abs(id)<=2?0:.161*Math.max(0,(t-.32)/.68))
+   for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+travel
    continue
   }
   if(fitting===fittings.flagship){

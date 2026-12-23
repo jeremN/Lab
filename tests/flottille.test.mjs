@@ -89,12 +89,29 @@ for(const [kind,fitting] of Object.entries(fittings)){
     assert.ok(Math.abs((points[k]-initial[k])*side-shift)<1e-6)
    }
   }
+  if(kind==='fork'){
+   assert.ok(!rig.parts.some(p=>p.type==='jaw'||p.type==='nozzle'))
+   assert.ok(ship([212,127,81],false,false,kind).rig.parts.some(p=>p.type==='jaw'))
+   for(const t of [.25,.5,.75]){
+    operate(mesh,t)
+    for(const {start,end,id} of rig.sections){
+     const x=.165*Math.min(1,t/.68)+(Math.abs(id)>2?.161*Math.max(0,(t-.32)/.68):0)
+     for(let k=start*10;k<end*10;k+=10){
+      assert.ok(Math.abs(points[k]-initial[k]-x)<1e-6)
+      assert.equal(points[k+1],initial[k+1])
+      assert.equal(points[k+2],initial[k+2])
+     }
+    }
+   }
+  }
   if(kind==='miner'){
    assert.ok(operate(mesh,1,.25))
    for(const {start,side} of rig.sections){
     const k=start*10
     const radius=a=>Math.hypot(a[k+1]-side*fitting.span,a[k+2])
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
+    const y=initial[k+1]-side*fitting.span,z=initial[k+2]
+    assert.ok(Math.abs(points[k+2]-(z*Math.cos(1.25)+side*y*Math.sin(1.25)))<1e-6)
     assert.ok(Math.abs(points[k]-initial[k]-.193)<1e-6)
    }
   }

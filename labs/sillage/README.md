@@ -1,3 +1,25 @@
+# Sillage 24.16 · Basalte et Élingue
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Basalte · 94 m](index.html#basalte) | Trépans contrarotatifs, mandrins, carters segmentés et cabine centrale | [Concept](concepts/basalte.png) · [WebGL](planches/basalte.webp) | [Blender](../../models/sillage/Basalte.blend) |
+| [Élingue · 67 m](index.html#elingue) | Fourches télescopiques à galets, portique en treillis et cabine décalée | [Concept](concepts/elingue.png) · [WebGL](planches/elingue.webp) | [Blender](../../models/sillage/Elingue.blend) |
+
+Dans **Réglages**, utiliser **Avance** ou **Course** pour examiner la translation à l’arrêt. **Lancer les trépans** déclenche trois tours avec accélération puis freinage. Sur Élingue, **Sortir les fourches** montre le coulissement du premier étage suivi de l’allongement du second. Les mécanismes détaillés sont animés dans le jeu. Le mode Éco utilise les formes simplifiées.
+
+Les planches WebGL montrent les outils rentrés. Chaque fichier Blender embarque sa planche de conception. Pour reconstruire les modèles et vérifier les commandes depuis la racine du dépôt, exécuter les commandes suivantes.
+
+```sh
+for ship in Basalte Elingue; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py basalte elingue
+python models/sillage/cale.py basalte elingue
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py basalte elingue
+```
+
 # Sillage 24.15 · Cabestan et Étau
 
 Dans **Réglages**, déplacer **Ouverture** pour immobiliser la pince à la position voulue. Le bouton de manœuvre lance un cycle complet. Sur les modèles détaillés, les deux mécanismes utilisent chacun douze groupes mobiles. Le mode Éco conserve les silhouettes simplifiées.

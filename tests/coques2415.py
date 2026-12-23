@@ -1,4 +1,5 @@
-"""Exercise both industrial rigs with touch and keyboard at production URLs."""
+"""Exercise industrial rigs with touch and keyboard at production URLs."""
+import sys
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -9,6 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):
@@ -21,7 +23,8 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text[:340]) if 'Shader Error' in m.text else None)
         click=p.tap if mobile else p.click
-        for ship,kind in [('cabestan','hauler'),('etau','salvager')]:
+        for ship in sys.argv[1:] or rigs:
+            kind=rigs[ship]
             p.goto(url+'labs/sillage/index.html#'+ship)
             p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"][data-grip="0"]')
             for link,path in [('sketch',f'concepts/{ship}.png'),('elevations',f'planches/{ship}.webp')]:
@@ -31,6 +34,10 @@ with sync_playwright() as pw:
             click('#toolsToggle')
             grip=p.locator('#grip')
             assert grip.is_visible()
+            click('#deploy')
+            p.wait_for_selector('#deploy[data-position="open"]')
+            click('#deploy')
+            p.wait_for_selector('#deploy[data-position="closed"]')
             if mobile:grip.tap()
             else:grip.press('End')
             p.wait_for_function("Number(document.querySelector('#dock').dataset.grip)>30")

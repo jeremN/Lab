@@ -40,7 +40,7 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
-        kind={"cabestan":"hauler","etau":"salvager"}.get(ship,ship)
+        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)

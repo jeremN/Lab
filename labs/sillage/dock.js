@@ -324,8 +324,9 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  const sheet={hauler:'cabestan',salvager:'etau'}[kind]||kind
+  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue'}[kind]||kind
   const industrial=sheet!==kind
+  $('gripLabel').textContent=kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
   $('gripControl').hidden=!industrial||!data.rig?.fitting
   $('grip').value=0
   const hasSheet=industrial||['bastide','orque','cathedrale'].includes(kind)
@@ -368,10 +369,12 @@ function createDock(T){
   if(keepPanel)tech.select(slot)
   if(special)return
   if(openBay){tech.select(0);openBay=false}
+  // Élingue cools through the dorsal cassettes only. Keep the cargo bay clear.
+  if(kind==='fork')return
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
    const leaves=[]
-   const h=({cruiser:.23,dread:.27,corvette:.22,courier:.21,survey:.23,salvager:.32,miner:.4,supply:.4})[kind]||.3
+   const h=({cruiser:.23,dread:.27,corvette:.22,courier:.21,survey:.23,salvager:.32,miner:.3,supply:.4})[kind]||.3
    for(let j=0;j<3;j++){
     const leaf=new T.Group()
     if(!j){leaf.position.set(-.65,.083*sign,-h-.105);body.add(leaf)}
@@ -487,7 +490,10 @@ function createDock(T){
    canvas.dataset.drones=String(count)
   }
   const travel=source.authored==='destroyer'?Math.max(recoil(cycle-.35),recoil(cycle-1.42),recoil(cycle-2.49)):opened
-  const moved=source.rig?.fitting?operate(source,travel,cycle):
+  // Three complete drill revolutions with acceleration and braking in the dock.
+  const phase=Math.min(1,cycle/duration)
+  const toolTime=shownKind==='miner'?phase*phase*(3-2*phase)*6*Math.PI/5:cycle
+  const moved=source.rig?.fitting?operate(source,travel,toolTime):
     source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
    return {bearing:m.side*opened*(m.x<0?1.12:.84),pitch:opened*.26,age}
@@ -505,7 +511,7 @@ function createDock(T){
   tech.overlay(mode!==4)
   const rotating=spinning&&!tech.open&&!pointers.size
   if(rotating)angle+=dt*Math.PI/9
-  const clearance=shownKind==='salvager'?1.24:shownKind==='hauler'?(camera.aspect>1?1.34:1.09):1
+  const clearance=shownKind==='fork'?1.16:shownKind==='miner'?1.12:shownKind==='salvager'?1.24:shownKind==='hauler'?(camera.aspect>1?1.34:1.09):1
   const radius=clearance*(mode===4?5.25:6.23)*Math.max(1,(mode===4?1.32:1.13)/camera.aspect)/zoom
   camera.position.set(Math.sin(angle)*Math.cos(elevation)*radius,Math.sin(elevation)*radius,Math.cos(angle)*Math.cos(elevation)*radius)
   cutaway.normal.copy(camera.position).normalize().negate()

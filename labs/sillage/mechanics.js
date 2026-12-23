@@ -15,7 +15,7 @@ function ease(t){
  const x=Math.min(1,Math.max(0,t))
  return x*x*(3-2*x)
 }
-export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive},anchor=mount[kind]){
+export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive,authored=false},anchor=mount[kind]){
  const nef=nefs[kind]
  if(nef)anchor=[-.88,nef.span,nef.deck]
  else if(!Object.hasOwn(mount,kind))return
@@ -35,7 +35,7 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
   }
   const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
   if(nef)part('nozzle',0,()=>drive(s*nef.span,nef.radius))
-  if(kind==='fork'){
+  if(kind==='fork'&&!authored){
    // Opposed sliding pads run inside the yellow guide at the tip of each fork.
    part('nozzle',0,()=>drive(s*.59,.235*.84))
    part('jaw',0,()=>{
