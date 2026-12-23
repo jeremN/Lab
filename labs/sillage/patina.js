@@ -35,12 +35,22 @@ export function prepareFinish(){
   return map
  })).then(maps=>{[atlas,tooling]=maps}).catch(()=>{loading=null})
 }
-export function machineFinish(mat,i){
+export function machineFinish(mat,i,ceramic=false){
  if(i===3)return mat
  mat.envMap=dockLight()
  mat.envMapIntensity=.74
  mat.roughness=[.48,.42,.33,1,.46,.32][i]
  mat.metalness=[.61,.29,.82,0,.24,.68][i]
+ // A-731 uses actual raised plate edges. Reserve the tile for microdetail.
+ if(ceramic){
+  mat.defines={...mat.defines,A731:1}
+  if(i===4||i===1){
+   mat.defines.ENAMEL=1
+   mat.metalness=.13
+   mat.roughness=.53
+   mat.envMapIntensity=.56
+  }
+ }
  mat.onBeforeCompile=shader=>{
   if(!atlas)return
   shader.uniforms.patina={value:atlas}
@@ -69,6 +79,20 @@ export function machineFinish(mat,i){
     float oil=(1.-exposureAO)*(.42+.51*scuff.r)+.19*(1.-abrasion.r);
     float soot=smoothstep(3.43,4.59,-localPos.y)*(1.-metal)*(.36+.51*abrasion.r);
     float tone=clamp((sheet.r*1.84-.087)*(.68+.52*scuff.r),.069,1.52);
+    #ifdef A731
+     // Keep the enamel broad and warm. Expose bright metal locally on the
+     // beveled lips and darken the oxidised edges of recessed hardware.
+     #ifdef ENAMEL
+      tone=clamp(.99+.47*(sheet.r-.57)+.14*(scuff.r-.53),.52,1.15);
+      oil*=.78;
+      metal=clamp(.28*sheet.b+edge*.62,0.,1.);
+      mill*=.58;
+      soot*=.49;
+     #else
+      tone=clamp(.96+.94*(sheet.r-.57),.32,1.27);
+      metal*=.72;
+     #endif
+    #endif
     diffuseColor.rgb*=max(.23,1.+mill.b*2.7*toolScale)*tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.46,.415),metal);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.58,.69),soot);
@@ -90,7 +114,11 @@ export function machineFinish(mat,i){
     vec3 slope=sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.0000001);
     vec2 toolNormal=mill.rg*toolScale*1.63;
     vec3 machining=sign(det)*(dot(toolNormal,dFdx(millUV))*a+dot(toolNormal,dFdy(millUV))*b)/max(abs(det),.0000001);
-    normal=normalize(normal-slope*.008+machining);
+    #ifdef ENAMEL
+     normal=normalize(normal-slope*.0045+machining);
+    #else
+     normal=normalize(normal-slope*.008+machining);
+    #endif
 
    `)
    .replace('#include <opaque_fragment>',`

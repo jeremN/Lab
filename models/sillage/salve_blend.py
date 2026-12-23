@@ -16,12 +16,26 @@ series.sockets["salve"]=[]
 series.salve_a()
 series.export('salve')
 palette=[]
-for label,color in [('Graphite',0x202126),('Vermillon',0xab3822),('Cuivre',0x96643b),
-                    ('Ambre',0xffd998),('Ivoire',0xcac7bf),('Acier',0x5a595b)]:
+# Match the hangar base coats. WebGL adds its own clearance and wear maps.
+for label,color,metal,rough in [
+        ('Graphite',0x19191c,.61,.48),('Vermillon',0x842e24,.13,.53),
+        ('Cuivre',0xa47643,.82,.33),('Ambre',0xffbb60,0,.4),
+        ('Ivoire',0xc0ad98,.13,.53),('Acier',0x474344,.68,.32)]:
     mat=bpy.data.materials.new(label)
-    mat.diffuse_color=tuple((((color>>n)&255)/255)**2.2 for n in (16,8,0))+(1,)
-    mat.metallic=.34 if label=='Ivoire' else .7
-    mat.roughness=.42
+    def linear(channel):
+        v=channel/255
+        return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
+    mat.diffuse_color=tuple(linear((color>>n)&255) for n in (16,8,0))+(1,)
+    mat.metallic=metal
+    mat.roughness=rough
+    mat.use_nodes=True
+    bsdf=mat.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value=mat.diffuse_color
+    bsdf.inputs['Metallic'].default_value=metal
+    bsdf.inputs['Roughness'].default_value=rough
+    if label=='Ambre':
+        bsdf.inputs['Emission Color'].default_value=mat.diffuse_color
+        bsdf.inputs['Emission Strength'].default_value=2.5
     palette.append(mat)
 bounds=[corner[1] for o in bpy.data.objects for corner in o.bound_box]
 length=max(bounds)-min(bounds)

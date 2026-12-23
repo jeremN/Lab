@@ -111,6 +111,14 @@ def salve_a():
             w,h,b,_=at(439-y/u)
             if s:verts[j]=(s*((w+.35)*u-.051*z),y,(b+.394*(h-b))*u+z)
             else:verts[j]=(z,y,(h+.65)*u)
+    # Small chamfered access plates, cut in the sloping deck plane.
+    def hatch(tag,m,a,b,left,right,rise,thick,clip=1.6):
+        path=[(left,a+clip),(left+clip,a),(right-clip,a),(right,a+clip),
+              (right,b-clip),(right-clip,b),(left+clip,b),(left,b-clip)]
+        skin(tag,m,[[(x,q,at(q)[1]+e) for x,q in path]
+                    for e in (rise-thick,rise)])
+    def fastener(tag,x,q,z,r=.74):
+        lathe(tag,5,(x*u,Y(q),z*u),(0,0,1),[(-.41*u,r*u),(.18*u,r*u)],6)
     # Continuous spine. Fork the last two shoulders around the aft bulkhead.
     loft('core',0,[(q,0,(h+k)/2,w*.43,(h-k)*.472) for q,w,h,b,k in stations if q<=562],.43)
     for s,t in [(-1,'port'),(1,'starboard')]:
@@ -169,6 +177,20 @@ def salve_a():
                     skin(t,5,[[face(y,*v) for v in [(.861,-.671),(.972,-.241),
                          (.976,-.241,.71),(.867,-.684,.62)]] for y in (q+1,q+(back-front)/2-1)])
                     block(t,3,*face(q+5,.949,-.316,1.3),1.2,3,1.3)
+        # Removable dorsal cladding. Joints end at the magazine, never
+        # through a stencil. Subdivide only along actual deck slope changes.
+        for a,b,lo,hi in [(219,264,16,28),(266,321,16,34),(326,390,16,42),
+                          (392,433,19,44),(436,470,32,45),(481,528,36,46),
+                          (532,559,24,44)]:
+            l,r=sorted((s*lo,s*hi))
+            hatch(t,0,a,b,l,r,.49,1.6)
+            hatch(t,4,a+.68,b-.68,l+.61,r-.61,1.23,1.4)
+            for q in (a+3,b-3):
+                fastener(t,s*(hi-3),q,at(q)[1]+1.23)
+            if a in (266,392,532):
+                q=a+6
+                block(t,0,s*(lo+4),q,at(q)[1]+1.5,2.4,6,.58)
+                block(t,2,s*(lo+4),q,at(q)[1]+1.94,1.4,4,.63)
         # Recessed reaction jets and narrow instrument slit.
         def recess(a,b,low,high,m,d):
             skin(t,m,[[face(q,1-.054*v,v,e) for v,e in
@@ -185,6 +207,13 @@ def salve_a():
                          (.114+(f-.702)*1.179)+h) for f,h in
                          [(lo,-2),(hi,-2),(hi,d),(lo,d)]] for q in (a,b)])
         stencil(t,s)
+        # The forward optical housing shares the chamfer of the nose.
+        for q in (71,116,203):
+            x=s*(at(q)[0]-.37)
+            block(t,5,x,q,1,.95,1.6,10)
+            block(t,2,x+s*.47,q,3,.8,1,1.6)
+        # Small anti-glare hood over the reaction jets.
+        recess(77,112,.521,.575,4,3.8)
         # Machined waist service boxes and keeper bars.
         for j in range(3):
             q=243+18*j
@@ -204,11 +233,23 @@ def salve_a():
             skin(t,m,[row(q) for q in cuts],bevel)
         for a,b in [(113,215),(215,265),(266,324),(324,340)]:
             rail(4,a,b,0,1,1,18,True)
+        # Small shoulder catches over the lower guide.
+        for q in (438,501,547):
+            rail(5,q-3,q+3,.803,.94,5.86,1)
+            rail(2,q-1.6,q+1.6,.828,.909,6.17,.73)
+        # Set the retracting caps over their runners, with a thin dark gasket.
+        for q in (125,203,231,286,325):
+            rail(5,q,q+4,.72,.879,1.51,1.64)
+            rail(2,q+.6,q+3.4,.74,.84,1.75,1.1)
         rail(0,341,563,0,.89,1,18)
         for i in range(8):
             q=344+27*i
             rail(5,q+1,q+24,.09,.979,2,15)
             rail(0,q+3,q+21,.22,.92,2.7,13)
+            if i<3:
+                rail(5,q+4,q+20,.285,.873,3.2,2)
+                rail(0,q+7,q+17,.31,.36,3.46,1)
+                rail(2,q+9,q+16,.73,.789,3.52,1)
             rail(2,q+6,q+7,.6,.87,3,3)
             rail(3,q+14,q+16,.51,.64,3.3,1)
             if i<3:
@@ -220,10 +261,14 @@ def salve_a():
         for q in (343,370,397,422):
             rail(5,q-1,q+1,.963,1.006,1,12)
         for a,b in [(422,511),(512,562)]:
-            rail(4,a,b,0,1,4,20,True)
+            rail(0,a,b,0,1,4,20)
+            rail(4,a+.68,b-.68,.012,.987,5.48,20,True)
+            for q in (a+4,b-4):
+                for f in (.1,.9):
+                    fastener(t,s*(53+32*f),q,at(q)[1]+5.48-4*f)
             rail(5,a+1,b-1,1,1.03,-12,2)
             rail(4,a+1,b-1,1,1.026,0,11,True)
-            rail(5,a+5,a+17,.025,.073,4.42,1)
+            rail(5,a+5,a+17,.025,.073,5.92,1)
         # Scarf joint under the magazine. Leave a real opening on the side.
         for a,b in [(342,401),(401,423),(423,479),(479,562)]:
             rail(5,a,b,.92,1.035,-11,5)
@@ -234,10 +279,31 @@ def salve_a():
                 return [(s*x,q,v) for x,v in [(89,h-20),(w-3,h-23),
                          (w-3,h-18),(89,h-14)]]
             skin(t,4,[plate(a),plate(b)],True)
+        # Sloped armour sweeps down from the rail into the darker lower hull.
+        for a,b in [(426,456),(457,478),(480,520),(521,557)]:
+            def chine(q):
+                w,h,z,k=at(q)
+                return [(s*x,q,v) for x,v in [(87,h-18),(w-2,h-21),
+                        (w-2,h-18),(w-6,h-15),(88,h-5),(87,h-5)]]
+            skin(t,4,[chine(a),chine(b)],True)
+            for q in (a+4,b-4):
+                fastener(t,s*(at(q)[0]-6),q,at(q)[1]-14.87)
+        for q in (204,308,467,544):
+            x=s*at(q)[0]
+            block(t,0,x,q,1,2.1,8,4.4)
+            block(t,3,x+s*1.17,q,1,1,4.7,1.85)
+        # Taper the outer cheek into the hatch track. Both lips meet the
+        # lower sill so there is no unsupported tip at the diagonal stripe.
+        for a,b in [(342,371),(371,401),(401,423),(423,426)]:
+            def fillet(q):
+                w,h,z,k=at(q)
+                return [(s*x,q,v) for x,v in [(85,h-21),(w-1,h-22),
+                        (w-1,h-19),(85,h-14)]]
+            skin(t,4,[fillet(a),fillet(b)])
         # Carry the red stripe across the slanted sill and the vertical flank.
         def stripe(delta):
             a,b,c=375+delta,394+delta,414+delta
-            return [(85,a,at(a)[1]-16),(at(b)[0]-1.1,b,at(b)[1]-19),
+            return [(85,a,at(a)[1]-13.9),(at(b)[0]-1.1,b,at(b)[1]-18.9),
                     (at(c)[0],c,at(c)[2]+.4)]
         for band in range(2):
             skin(t,1,[[(s*(row[i][0]+d),row[i][1],row[i][2]+d)
@@ -305,7 +371,28 @@ def salve_a():
         for q in (719,791):
             block('engine',0,x+s*42,q,-12,3,10,5)
             block('engine',3,x+s*44,q,-12,1,5,1.4)
+        # Octagonal front flange and circumferential clamp bands. All
+        # collar sections stay clear of the hot throat behind the armour.
+        for q,w,r in [(690,36,41),(713,42,46),(766,42,46),(814,42,46)]:
+            corner=[(-.45,-1),(.45,-1),(1,-.45),(1,.45),(.45,1),(-.45,1),(-1,.45),(-1,-.45)]
+            for j,(a,b) in enumerate(corner):
+                c,d=corner[(j+1)%8]
+                skin('engine',5,[[(x+f*(w+h),y,g*(r+h)) for f,g,h in
+                     [(a,b,-1),(c,d,-1),(c,d,.78),(a,b,.78)]]
+                     for y in (q-1.11,q+.42)])
+        for k in (-1,1):
+            for q in (722,758,775,807):
+                fastener('engine',x+k*10,q,47.87,1)
+            for z in (-11,11):
+                block('engine',5,x+k*23,682.62,z,1.62,1.07,1.62)
+            block('engine',0,x+k*18,823,30,4,9,3)
+        for q in (720,741,787):
+            block('engine',5,x+s*42,q,-18,3,7,3)
         drive(x*u,Y(832),0,36*u)
+        for j in range(16):
+            a=tau*(j+.5)/16
+            pipe('engine',5,((x+30*cos(a))*u,Y(829),30*sin(a)*u),
+                 ((x+14*cos(a))*u,Y(794),14*sin(a)*u),.83*u)
     block('engine',0,0,754,0,123,39,19)
     for i in range(6):
         for k in (-1,1):block('engine',5,-45+18*i,754,10*k,16,31,2)
@@ -319,6 +406,11 @@ def salve_a():
     for s in (-1,1):
         block('gun',0,s*9,45,-4,17,3,11)
         block('gun',3,s*9,43,-4,9,1.2,1.8)
+    for a,b,w in [(57,81,12),(83,111,15),(215,261,14),(263,324,14),(326,384,14)]:
+        hatch('core',5,a,b,-w,w,.45,1.1)
+        hatch('core',4,a+.55,b-.55,-w+.65,w-.65,1.09,1.4)
+        for x in (-w+2.7,w-2.7):
+            fastener('core',x,a+3.6,at(a+3.6)[1]+1.1)
     stencil('core',0)
     for a,b in [(83,134),(228,291),(297,452),(464,548)]:
         loft('core',5,[(q,0,at(q)[3]+1,22 if q<190 else 31,4) for q in (a,b)])
@@ -330,7 +422,15 @@ def salve_a():
             return [(s*r*w,q,39+v*h) for s,w,v in [(-1,w1,low),(1,w1,low),(1,w2,high),(-1,w2,high)]]
         skin('bridge',m,[bridge_section(*row) for row in
              [(435,14,4),(462,29,14),(481,34,19),(518,33,19),(535,23,12),(540,12,4)]],True)
-    loft('bridge',4,[(435,0,42,14,2),(462,0,46,26,6),(482,0,48,29,9)],.31)
+    # Inclined glacis closes the front of the window band without
+    # intersecting the roof. A narrow recessed instrument spans the slope.
+    loft('bridge',4,[(435,0,42,14,2),(462,0,47,26,7),(481,0,49,29,9.5)],.31)
+    for s in (-1,1):
+        skin('bridge',5,[[(s*x,q,h+v) for x,v in [(10,-2),(14,-2),(14,.39),(10,.39)]]
+                         for q,h in [(441,46.6),(461,54),(479,58.4)]])
+        block('bridge',0,s*21,501,57,6,24,2.1)
+        for q in (493,499,505,511):block('bridge',5,s*21,q,58,5.4,2.4,.78)
+        block('bridge',3,s*21,497,58.35,2.6,1.21,.66)
     for s in (-1,1):
         for q in (482,503,518):block('bridge',5,s*30,q,52,2,2,8)
         block('bridge',3,s*31,493,51,1.4,6,1)
@@ -338,9 +438,24 @@ def salve_a():
     for side in (-1,1):
         block('bridge',5,side*15,505,59,1.6,53,2)
         block('bridge',2,side*9,506,59,2,5,1)
-    mast(0,Y(507),59*u,9*u)
+    # Observation blister with an inset glass roof and a short aerial.
+    for q in (485,504,522):
+        block('bridge',5,0,q,59.38,29,1.56,1.25)
+    for x in (-10,10):
+        block('bridge',5,x,508,59.38,.8,44,1.14)
+    lathe('bridge',5,(0,Y(507),59*u),(0,0,1),[(0,2*u),(3*u,1.64*u),(4*u,.61*u),(12*u,.44*u)],8)
+    block('bridge',5,0,507,64,16,1,.83)
     turret('gun',0,Y(418),40*u,12*u)
     loft('gun',5,[(395,0,40,9,3),(403,0,41,14,5),(436,0,41,14,6)])
+    for side in (-1,1):
+        x=side*4.56
+        lathe('gun',0,(x*u,Y(410),48.4*u),(0,1,0),
+              [(0,2.27*u),(9*u,2.17*u),(11*u,1.6*u),(27*u,1.6*u),
+               (28*u,1.93*u),(33*u,1.93*u),(33*u,1.23*u),(30*u,1.21*u)],10,False)
+        loft('gun',5,[(404,side*8,48,2,2),(412,side*9,50,3,4),(426,side*8,49,3,4)],.42)
+        lathe('gun',5,(side*11*u,Y(416),50*u),(side,0,0),[(0,3*u),(1.4*u,3*u)],10)
+        block('gun',0,side*6,418,55,3,9,1.6)
+        block('gun',2,side*10,415,50,1.8,5,1.3)
 
 def salve():
     """B-406 needle and C-218 twin boom."""

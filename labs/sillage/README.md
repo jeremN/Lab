@@ -1,12 +1,16 @@
-# Sillage 24.5.1 · Salve A-731
+# Sillage 24.5.2 · Salve A-731
 
 [Concept avant modélisation](concepts/salve.png) · [Modèle en six vues](planches/salve.webp) · [Hangar interactif](flotte.html#salve) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve.blend)
+
+[Comparer les rendus du hangar](planches/salve-avant-apres.webp) · La version 24.5.1 est en haut et la version 24.5.2 en bas.
+
+Les plaques du pont, les joints des capots, les cadres de la verrière et les colliers des nacelles sont modélisés. Le maillage de Salve A compte 30 680 triangles. Sa finition ivoire réduit le contraste des gravures et concentre les éclats de métal sur les arêtes. Les autres variantes gardent leur finition.
 
 Les deux flancs de Salve A suivent désormais la même ligne de blindage depuis la proue. Trois cellules apparaissent de profil devant chaque capot de magasin. Le test `tests/salve_flanks.py` contrôle leur visibilité et l’alignement des plaques de chaque côté.
 
 La planche de conception fixe le contour en vue de dessus et les hauteurs de profil. La proue et la poupe sont des interprétations en perspective. Pour le modèle de 216 m, les axes des deux moteurs suivent la vue de dessus. Leur face avant est blindée. Les deux tuyères s’ouvrent vers l’arrière.
 
-Les panneaux ventraux, longerons, magasins et carénages sont modélisés. Les matériaux et l’usure sont calculés dans le jeu. Le fichier Blender contient les pièces avec une palette de travail et la planche dans l’éditeur d’images. Pour le régénérer depuis la racine du dépôt, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py`.
+Les panneaux ventraux, longerons, magasins et carénages sont modélisés. Les matériaux et l’usure sont calculés dans le jeu. Le fichier Blender contient les pièces avec les matériaux de base et la planche dans l’éditeur d’images. Pour le régénérer depuis la racine du dépôt, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py`.
 
 ## Sillage 24.4 · Les neuf coques du Dominion
 
