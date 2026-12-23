@@ -40,13 +40,18 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
+        kind={"cabestan":"hauler","etau":"salvager"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)
         p.on('pageerror',lambda e:print(e,flush=True))
         p.goto('http://localhost/labs/sillage/index.html#'+ship)
-        p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{ship}"][data-relief^="{ship}"]')
+        p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"]')
         p.wait_for_function('!!window.projectDock')
+        if ship=='etau':
+            # Separate the teeth enough to inspect their profile.
+            p.eval_on_selector('#grip',"(el)=>{el.value=55;el.dispatchEvent(new Event('input'))}")
+            p.wait_for_selector('#dock[data-grip="55"]')
         p.screenshot(path='/tmp/'+ship+'41.png')
         data=p.evaluate('window.projectDock()')
         assert data.startswith('data:image/webp;base64,')

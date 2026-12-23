@@ -1245,7 +1245,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
   }
   const fitting=fittings[kind]
   if((kind==='hangarship'||fitting)&&detail&&!heavy){
-    const api={vertex,vertices,indices,uv:[],shell,paint}
+    const api={vertex,vertices,indices,uv:[],shell,paint,livery}
     const sections=capitalModel(kind,yard,api)
     if(sections){
       for(const s of [-1,1])drive(s*(fitting?.span??.76),fitting?.radius??.253)

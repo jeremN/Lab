@@ -52,6 +52,10 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
  const palette=kind==='hive'?
   [[48,43,57],[128,120,136],[219,217,205],[173,174,181],[83,78,96],[174,93,48],[23,19,32],[186,191,200],[255,144,45,1],[255,221,133,1]]:
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
+ if(livery==='plain'){
+  if(kind==='hauler'&&yard==='kessler')palette[4]=[224,94,26]
+  if(kind==='salvager'&&yard==='orbis')palette[4]=[239,179,33]
+ }
  if(kind==='bastide'&&livery==='plain'&&yard==='kessler'){
   palette[3]=[38,69,75]
   palette[4]=[27,83,91]
@@ -100,7 +104,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
    }
    indices.push(colors.get(material))
   }
-  if(id&&kind!=='hive'&&kind!=='kite')hatch(faces)
+  if(id&&kind!=='hive'&&kind!=='kite'&&kind!=='hauler'&&kind!=='salvager')hatch(faces)
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
  if(nefs[kind]||kind==='dard'||kind==='orque'||kind==='kite'||kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor

@@ -9,12 +9,12 @@ export const fittings={
  tender:{name:'nourrice',label:'Sortir les bras',span:.56,radius:.214},
  supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
  miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
- salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,pivot:[.764,.694],sweep:.61},
+ salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,travel:.46},
  fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198},
  flagship:{name:'citadelle',label:'Ouvrir les baies',span:.63,radius:.235},
  destroyer:{name:'foudre',label:'Essai de recul',span:.43,radius:.204},
  corvette:{name:'epervier',label:'Déployer les ailes',span:.48,radius:.16,pivot:[-.293,.604],sweep:-.79},
- hauler:{name:'cabestan',label:'Manœuvrer les pinces',span:.64,radius:.253,pivot:[1.25,.64],sweep:.72},
+ hauler:{name:'cabestan',label:'Manœuvrer les pinces',span:.64,radius:.253,pivot:[.02,.32],sweep:.32},
  frigate:{name:'vigie',label:'Balayage optique',span:.38,radius:.185,pivot:[-.44,.39],sweep:1.04},
  tanker:{name:'atlas',label:'Sortir les raccords',span:.54,radius:.23}
 }
@@ -28,6 +28,37 @@ export function operate({points,rig},amount,time=0){
  const {fitting,sections,offset}=rig
  const base=rig.rest??=points.slice(offset)
  for(const {start,end,side,id} of sections){
+  if(fitting===fittings.hauler||fitting===fittings.salvager){
+   const part=Math.abs(id)
+   if(!t){
+    points.set(base.subarray(start*10-offset,end*10-offset),start*10)
+   }else if(fitting===fittings.salvager){
+    const dy=side*fitting.travel*t*(part===6?.5:1)
+    for(let i=start*10+1;i<end*10;i+=10)points[i]=base[i-offset]+dy
+   }else{
+    // Cabestan: solve the moving elbow first, then aim both ram halves along it.
+    const [px,py]=fitting.pivot,angle=fitting.sweep*t
+    const ex=.77,ey=.70,bx=-.06,by=.61
+    const dx=px+(ex-px)*Math.cos(angle)-(ey-py)*Math.sin(angle)
+    const dy=py+(ex-px)*Math.sin(angle)+(ey-py)*Math.cos(angle)
+    const ram=Math.atan2(dy-by,dx-bx)-Math.atan2(ey-by,ex-bx)
+    const drum=part===6,axis=drum?2:1
+    const a=drum?4.6*t:side*(part===1?angle:part<=3?angle+.46*t*t:ram)
+    const c=Math.cos(a),s=Math.sin(a)
+    const x=drum?-.35:part===1?px:part===4?bx:ex
+    const y=drum?.376:side*(part===1?py:part===4?by:ey)
+    const linked=part===2||part===3||part===5
+    const u=linked?dx:x,v=linked?side*dy:y
+    for(let i=start*10;i<end*10;i+=10){
+     const j=i-offset,l=base[j]-x,h=base[j+axis]-y
+     points[i]=u+l*c-h*s
+     points[i+axis]=v+l*s+h*c
+     points[i+3]=base[j+3]*c-base[j+3+axis]*s
+     points[i+3+axis]=base[j+3]*s+base[j+3+axis]*c
+    }
+   }
+   continue
+  }
   if(fitting===fittings.lab||fitting===fittings.carrier){
    const lab=fitting===fittings.lab
    const axis=lab?0:side*.636

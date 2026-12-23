@@ -1,0 +1,51 @@
+"""Exercise both industrial rigs with touch and keyboard at production URLs."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+url='http://localhost/'
+def local(route):
+    path=root/route.request.url.split(url)[1].split('?')[0]
+    if path.is_file():route.fulfill(path=path)
+    else:route.fulfill(status=404)
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
+    for mobile in (True,False):
+        screen='phone' if mobile else 'desktop'
+        p=browser.new_page(viewport=dict(width=390,height=844) if mobile else dict(width=1320,height=880),
+                           is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
+        p.route(url+'**',local)
+        p.set_default_timeout(120000)
+        errors=[]
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.on('console',lambda m:errors.append(m.text[:340]) if 'Shader Error' in m.text else None)
+        click=p.tap if mobile else p.click
+        for ship,kind in [('cabestan','hauler'),('etau','salvager')]:
+            p.goto(url+'labs/sillage/index.html#'+ship)
+            p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"][data-grip="0"]')
+            for link,path in [('sketch',f'concepts/{ship}.png'),('elevations',f'planches/{ship}.webp')]:
+                assert p.locator('#'+link).get_attribute('href')==path
+                assert p.locator('#'+link).is_visible()
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            click('#toolsToggle')
+            grip=p.locator('#grip')
+            assert grip.is_visible()
+            if mobile:grip.tap()
+            else:grip.press('End')
+            p.wait_for_function("Number(document.querySelector('#dock').dataset.grip)>30")
+            grip.press('End')
+            p.wait_for_selector('#dock[data-grip="100"]')
+            click('#toolsToggle')
+            p.screenshot(path='/tmp/'+ship+'-'+screen+'42.png')
+            click('#toolsToggle')
+            grip.press('Home')
+            p.wait_for_selector('#dock[data-grip="0"]')
+            click('#salute')
+            p.wait_for_selector('#dock[data-batteries="active"]')
+            p.wait_for_selector('#dock[data-batteries="rest"][data-grip="0"]')
+            click('#toolsToggle')
+            assert not errors,errors
+            print(screen,ship,'OK',flush=True)
+        p.close()
+    browser.close()

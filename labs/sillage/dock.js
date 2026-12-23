@@ -324,12 +324,16 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  const hasSheet=['bastide','orque','cathedrale'].includes(kind)
+  const sheet={hauler:'cabestan',salvager:'etau'}[kind]||kind
+  const industrial=sheet!==kind
+  $('gripControl').hidden=!industrial||!data.rig?.fitting
+  $('grip').value=0
+  const hasSheet=industrial||['bastide','orque','cathedrale'].includes(kind)
   $('designLinks').hidden=!hasSheet
   if(hasSheet){
-   $('sketch').href='concepts/'+kind+'.png'
-   $('elevations').href='planches/'+kind+'.webp'
-   if(shownKind!==kind){angle=kind==='cathedrale'?.43:.69;elevation=kind==='orque'?.33:.24}
+   $('sketch').href='concepts/'+sheet+'.png'
+   $('elevations').href='planches/'+sheet+'.webp'
+   if(shownKind!==kind){angle=kind==='cathedrale'?.43:.69;elevation=industrial?.67:kind==='orque'?.33:.24}
   }
   shuttle.visible=false
   $('deploy').textContent=data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
@@ -390,7 +394,9 @@ function createDock(T){
   healing=performance.now()
   $('wear').value=100;request()
  }
+ $('grip').oninput=()=>{salute=-1;request()}
  $('salute').onclick=()=>{
+  $('grip').value=0
   cycle=0;salute=performance.now()
   request()
  }
@@ -432,7 +438,9 @@ function createDock(T){
   const duration=source.rig?.petals?4.1:3.4
   if(cycle>=duration)salute=-1
   const turn=salute<0?0:Math.min(1,cycle/.82,(duration-cycle)/.85)
-  const opened=turn*turn*(3-2*turn)
+  const opened=salute<0&&!$('gripControl').hidden?Number($('grip').value)/100:turn*turn*(3-2*turn)
+  if(!$('gripControl').hidden)canvas.dataset.grip=String(Math.round(opened*100))
+  else if(canvas.dataset.grip)delete canvas.dataset.grip
   let angleJet=0
   if(source.rig?.passage){
    const steer=opened*Math.sin(cycle*2.9)
@@ -497,7 +505,8 @@ function createDock(T){
   tech.overlay(mode!==4)
   const rotating=spinning&&!tech.open&&!pointers.size
   if(rotating)angle+=dt*Math.PI/9
-  const radius=(mode===4?5.25:6.23)*Math.max(1,(mode===4?1.32:1.13)/camera.aspect)/zoom
+  const clearance=shownKind==='salvager'?1.24:shownKind==='hauler'?(camera.aspect>1?1.34:1.09):1
+  const radius=clearance*(mode===4?5.25:6.23)*Math.max(1,(mode===4?1.32:1.13)/camera.aspect)/zoom
   camera.position.set(Math.sin(angle)*Math.cos(elevation)*radius,Math.sin(elevation)*radius,Math.cos(angle)*Math.cos(elevation)*radius)
   cutaway.normal.copy(camera.position).normalize().negate()
   cutaway.constant=elevation<0?.65:1.55

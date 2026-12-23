@@ -1,3 +1,25 @@
+# Sillage 24.15 · Cabestan et Étau
+
+Dans **Réglages**, déplacer **Ouverture** pour immobiliser la pince à la position voulue. Le bouton de manœuvre lance un cycle complet. Sur les modèles détaillés, les deux mécanismes utilisent chacun douze groupes mobiles. Le mode Éco conserve les silhouettes simplifiées.
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Cabestan · 162 m](index.html#cabestan) | Bras articulés, vérins à double ancrage, patins et tambour de treuil | [Concept](concepts/cabestan.png) · [WebGL](planches/cabestan.webp) | [Blender](../../models/sillage/Cabestan.blend) |
+| [Étau · 73 m](index.html#etau) | Mors parallèles, guides, chemises télescopiques et dents rapportées | [Concept](concepts/etau.png) · [WebGL](planches/etau.webp) | [Blender](../../models/sillage/Etau.blend) |
+
+Les vues du dessus des concepts guident le sens de fermeture des deux outils. Les projections WebGL montrent la géométrie effectivement jouée, avec Étau ouvert à 55 % pour dégager les dents. Les fichiers Blender contiennent les planches et les éléments séparés. Le jeu anime les pièces dans `flottille.js`.
+
+```sh
+for ship in Cabestan Etau; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py cabestan etau
+python models/sillage/cale.py cabestan etau
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py
+```
+
 # Sillage 24.14 · Bastide, Orque et Cathédrale
 
 Dans le hangar 3D, les liens **Concept** et **Modèle · 6 vues** apparaissent sous les dimensions de chaque bâtiment. Les planches de contrôle utilisent le maillage texturé du hangar, sa livrée de série et un éclairage fixe. La rotation et les réglages de la partie restent indépendants de ces images.

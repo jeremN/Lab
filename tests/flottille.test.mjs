@@ -30,9 +30,14 @@ for(const [kind,fitting] of Object.entries(fittings)){
   assert.ok(points.every(Number.isFinite))
   const moved=points.slice(rig.offset,rig.cassetteOffset)
   assert.equal(operate(mesh,1),false)
-  for(const {start,side,id} of rig.sections){
+  for(const {start,end,side,id} of rig.sections){
    const k=start*10
-   assert.ok(Math.hypot(points[k]-initial[k],points[k+1]-initial[k+1])>.01)
+   // A pin centre can stay still even when the arm rotates.
+   let motion=0
+   for(let i=k;i<end*10&&motion<=.01;i+=10){
+    motion=Math.hypot(points[i]-initial[i],points[i+1]-initial[i+1],points[i+2]-initial[i+2])
+   }
+   assert.ok(motion>.01,kind+' part '+id)
    if(kind==='flagship')assert.ok((points[k+2]-initial[k+2])*(id%2?1:-1)>.14)
    if(kind==='destroyer')assert.ok(Math.abs(points[k]-initial[k]+.163)<1e-6)
    if(kind==='fork')assert.ok(Math.abs(points[k]-initial[k]-(Math.abs(id)<=2?.165:.326))<1e-6)
@@ -47,7 +52,26 @@ for(const [kind,fitting] of Object.entries(fittings)){
     assert.equal(points[k],initial[k])
    }
    if(kind==='survey')assert.ok(Math.abs(points[k]-initial[k]-.195)<1e-6)
-   if(kind==='corvette'||kind==='salvager'||kind==='cistern'||kind==='courier'){
+   if(kind==='salvager'){
+    assert.equal(points[k],initial[k])
+    assert.equal(points[k+2],initial[k+2])
+    assert.ok(Math.abs((points[k+1]-initial[k+1])*side-(Math.abs(id)===6?.23:.46))<1e-6)
+   }
+   if(kind==='hauler'){
+    const a=Math.abs(id),c=Math.cos(.32),s=Math.sin(.32)
+    const radius=(p,x,y)=>Math.hypot(p[k]-x,p[k+1]-side*y)
+    if(a===6){
+     const drum=p=>Math.hypot(p[k]+.35,p[k+2]-.376)
+     assert.equal(points[k+1],initial[k+1])
+     assert.ok(Math.abs(drum(points)-drum(initial))<1e-6)
+    }else if(a===1||a===4){
+     const pivot=a===1?[.02,.32]:[-.06,.61]
+     assert.ok(Math.abs(radius(points,...pivot)-radius(initial,...pivot))<1e-6)
+    }else{
+     assert.ok(Math.abs(radius(points,.02+.75*c-.38*s,.32+.75*s+.38*c)-radius(initial,.77,.7))<1e-6)
+    }
+   }
+   if(kind==='corvette'||kind==='cistern'||kind==='courier'){
     const [x,y]=fitting.pivot
     const radius=a=>Math.hypot(a[k]-x,a[k+1]-side*y)
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
