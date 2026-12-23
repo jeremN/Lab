@@ -45,6 +45,8 @@ export function decodeCapital(buffer,movingParts=12){
  if(parts.filter(p=>p.id).length!==movingParts)throw Error('Blindage incomplet')
  return parts
 }
+// These moving parts already have their own surface details in Blender.
+const finishedParts=new Set(['hive','kite','hauler','salvager','miner','fork','lab','survey','courier','carrier','cistern','tender'])
 export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
  if(!parts)return
  const alloy=[119,124,132],dark=[29,36,45],gold=[181,127,81],rim=[160,167,174]
@@ -54,6 +56,8 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
  if(kind==='survey')palette[5]=[244,178,65]
  if(livery==='plain'){
+  if(kind==='tender'&&yard==='kessler')palette[4]=[23,112,123]
+  if(kind==='cistern'&&yard==='helios')palette[4]=[174,48,31]
   if(kind==='courier'&&yard==='helios')palette[4]=[194,47,25]
   if(kind==='carrier'&&yard==='aster')palette[4]=[233,135,31]
   if(kind==='lab'&&yard==='meridian')palette[4]=[36,113,127]
@@ -111,7 +115,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
    }
    indices.push(colors.get(material))
   }
-  if(id&&kind!=='hive'&&kind!=='kite'&&kind!=='hauler'&&kind!=='salvager'&&kind!=='miner'&&kind!=='fork'&&kind!=='lab'&&kind!=='survey'&&kind!=='courier'&&kind!=='carrier')hatch(faces)
+  if(id&&!finishedParts.has(kind))hatch(faces)
   if(id)armor.push({id,side:Math.sign(id),x:centers[Math.abs(id)-1],start,end:vertices.length/10})
  }
  if(nefs[kind]||kind==='dard'||kind==='orque'||kind==='kite'||kind==='drone'||kind==='hive'||kind==='halo'||kind==='hangarship'||fittings[kind])return armor

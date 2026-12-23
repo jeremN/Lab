@@ -10,7 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
-rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier'}
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier','soute':'cistern','nourrice':'tender'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):

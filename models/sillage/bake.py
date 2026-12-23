@@ -75,7 +75,7 @@ def bake(name):
             paint[((abs(stripe)<.026)|(abs(stripe-.043)<.005))&(z>-.146)&(abs(y)>.1)]=225
         paint[(z>0)&(abs(y)>.64)&(abs(x+.96)<.094)&((u+v)%23<10)]=246
         # Keep each ship's primary silhouette free of the generic fleet stripes.
-        if name in ('fleche','essaim'):
+        if name in ('fleche','essaim','soute','nourrice'):
             paint.fill(0)
         if name in ('spectre','prisme'):
             paint.fill(0)

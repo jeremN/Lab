@@ -5,8 +5,8 @@ export const fittings={
  survey:{name:'prisme',label:'Déployer le télescope',span:.31,radius:.17,anchor:[-1.04,.31,.234]},
  courier:{name:'fleche',label:'Déployer les éventails',span:.31,radius:.152,anchor:[-1.04,.31,.221],pivot:[-.17,.355],sweep:-.075,step:-.137},
  carrier:{name:'essaim',label:'Lancer les drones',span:.68,radius:.232},
- cistern:{name:'soute',label:'Déployer les conduites',span:.57,radius:.24,pivot:[-.461,.694],sweep:.93},
- tender:{name:'nourrice',label:'Sortir les bras',span:.56,radius:.214},
+ cistern:{name:'soute',label:'Déployer les conduites',span:.265,radius:.183,anchor:[-1.11,.265,.279],pivot:[-.814,.531],sweep:.74},
+ tender:{name:'nourrice',label:'Sortir les bras',span:.274,radius:.176,anchor:[-1.052,.274,.249]},
  supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
  miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
  salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,travel:.46},
@@ -140,11 +140,33 @@ export function operate({points,rig},amount,time=0){
    for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]-.163*t
    continue
   }
-  if(fitting===fittings.tender||fitting===fittings.supply){
+  if(fitting===fittings.tender){
+   if(!t){
+    points.set(base.subarray(start*10-offset,end*10-offset),start*10)
+    continue
+   }
+   // The aft and forward arms are mirror images. The second link starts
+   // at the moving elbow, so the coupler stays attached when reversing.
+   const n=Math.abs(id)-1,fore=n<3?-1:1,distal=n%3!==0
+   const ax=.53*fore,ay=.52*side,bx=.088*fore,by=.78*side
+   const shoulder=-fore*side*t*Math.PI/2
+   const a=distal?-fore*side*t*Math.atan2(.29,.502):shoulder
+   const c=Math.cos(a),s=Math.sin(a)
+   const x=distal?bx:ax,y=distal?by:ay
+   const dx=ax+(x-ax)*Math.cos(shoulder)-(y-ay)*Math.sin(shoulder)
+   const dy=ay+(x-ax)*Math.sin(shoulder)+(y-ay)*Math.cos(shoulder)
+   for(let i=start*10;i<end*10;i+=10){
+    const j=i-offset,u=base[j]-x,v=base[j+1]-y
+    points[i]=dx+c*u-s*v
+    points[i+1]=dy+s*u+c*v
+    points[i+3]=c*base[j+3]-s*base[j+4]
+    points[i+4]=s*base[j+3]+c*base[j+4]
+   }
+   continue
+  }
+  if(fitting===fittings.supply){
    const n=Math.abs(id)-1
-   const travel=fitting===fittings.tender
-    ?(n%3===0?.2:.4)*Math.max(0,t)
-    :.2*Math.max(0,Math.min(1,1.6*t-.3*Math.floor(n/2)))
+   const travel=.2*Math.max(0,Math.min(1,1.6*t-.3*Math.floor(n/2)))
    for(let i=start*10+1;i<end*10;i+=10)points[i]=base[i-offset]+side*travel
    continue
   }

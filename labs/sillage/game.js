@@ -1877,7 +1877,7 @@ function render(dt){
       draw(illumination(),2)
       for(const side of [-1,1]){
         if(!fleet[kind])break
-        const a=inspectionAngle,sy=side*fleet[kind].span
+        const a=inspectionAngle,sy=side*(filmMesh.rig?.fitting?.span??fleet[kind].span)
         const u=x+r*(-1.676*Math.cos(a)-sy*Math.sin(a))
         const v=y+Math.cos(inspectionTilt)*r*(-1.676*Math.sin(a)+sy*Math.cos(a))
         const bright=Math.max(0,-Math.sin(a)*Math.sin(inspectionTilt))
@@ -1899,7 +1899,7 @@ function render(dt){
     displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])
     if(inspectRival)displayRival??=ship([255,95,34],true,true,"frigate",cinematic())
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
-    const span=inspectRival?.51:fleet[hull.value].span
+    const span=inspectRival?.51:(displayHull.rig?.fitting?.span??fleet[hull.value].span)
     for(const side of [-span,0,span]){
       const dx=side?-1.66:-1.6
       glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*Math.cos(inspectionTilt)*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),inspectRival?red:blue)

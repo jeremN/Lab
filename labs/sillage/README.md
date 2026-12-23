@@ -1,3 +1,25 @@
+# Sillage 24.19 · Soute et Nourrice
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Soute · 177 m](index.html#soute) | Trois cuves cryogéniques sur berceaux ouverts, deux conduites pivotantes | [Concept](concepts/soute.png) · [WebGL](planches/soute.webp) | [Blender](../../models/sillage/Soute.blend) |
+| [Nourrice · 139 m](index.html#nourrice) | Quatre bras à double articulation avec anneaux d’amarrage éclairés | [Concept](concepts/nourrice.png) · [WebGL](planches/nourrice.webp) | [Blender](../../models/sillage/Nourrice.blend) |
+
+Dans **Réglages**, déplacer **Conduites** ou **Bras** pour examiner les articulations à mi-course. Les planches WebGL montrent Soute en configuration de vol et Nourrice bras déployés. Les moteurs resserrés laissent passer les anneaux arrière pendant la manœuvre.
+
+Les fichiers Blender intègrent les planches de conception et les pièces éditables. Le jeu anime les mécanismes dans le hangar sans simuler le transfert de carburant. Le mode Éco conserve les silhouettes simplifiées.
+
+```sh
+for ship in Soute Nourrice; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py soute nourrice
+python models/sillage/cale.py soute nourrice
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py soute nourrice
+```
+
 # Sillage 24.18 · Flèche et Essaim
 
 | Hangar | Mécanisme | Six vues | Source |

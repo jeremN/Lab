@@ -14,7 +14,7 @@ window.projectDock=()=>{
  const rootMesh=mesh.clone()
  rootMesh.rotation.z=Math.PI/2
  if(id==='carrier'&&swarm)rootMesh.add(swarm.clone())
- if(['survey','lab','carrier','courier'].includes(id)){
+ if(['survey','lab','carrier','courier','cistern','tender'].includes(id)){
   rootMesh.userData.wide=true
   rootMesh.geometry.computeBoundingBox()
   scene.environment=world.environment
@@ -46,7 +46,7 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
-        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier"}.get(ship,ship)
+        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier","soute":"cistern","nourrice":"tender"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         p.goto('http://localhost/labs/sillage/index.html#'+ship)
         p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"]')
         p.wait_for_function('!!window.projectDock')
-        if ship in ('etau','prisme','fleche','essaim'):
+        if ship in ('etau','prisme','fleche','essaim','nourrice'):
             # Inspect the open telescope and leave the vise teeth visible.
             position=55 if ship=='etau' else 100
             p.eval_on_selector('#grip',"(el,x)=>{el.value=x;el.dispatchEvent(new Event('input'))}",position)

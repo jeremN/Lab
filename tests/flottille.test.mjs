@@ -41,8 +41,18 @@ for(const [kind,fitting] of Object.entries(fittings)){
    if(kind==='flagship')assert.ok((points[k+2]-initial[k+2])*(id%2?1:-1)>.14)
    if(kind==='destroyer')assert.ok(Math.abs(points[k]-initial[k]+.163)<1e-6)
    if(kind==='fork')assert.ok(Math.abs(points[k]-initial[k]-(Math.abs(id)<=2?.165:.326))<1e-6)
-   if(kind==='tender'||kind==='supply'){
-    const travel=kind==='supply'||(Math.abs(id)-1)%3===0?.2:.4
+   if(kind==='tender'){
+    const n=Math.abs(id)-1,d=n<3?-1:1,distal=n%3!==0
+    const radius=(p,i,x,y)=>Math.hypot(p[i]-d*x,p[i+1]-side*y)
+    for(let i=k;i<end*10;i+=10){
+     const before=distal?radius(initial,i,.088,.78):radius(initial,i,.53,.52)
+     const after=distal?radius(points,i,.79,.962):radius(points,i,.53,.52)
+     assert.ok(Math.abs(before-after)<1e-6)
+     assert.equal(points[i+2],initial[i+2])
+    }
+   }
+   if(kind==='supply'){
+    const travel=.2
     assert.ok(Math.abs((points[k+1]-initial[k+1])*side-travel)<1e-6)
    }
    if(kind==='carrier'){
@@ -275,4 +285,52 @@ test('Essaim · chaque drone quitte son rail et revient avant la fermeture',()=>
   }
   assert.ok(Math.abs(bayFlight(i,3.4).y-start.y)<1e-6)
  }
+})
+
+test('Nourrice · les quatre anneaux restent dégagés pendant la manœuvre',async()=>{
+ await loadShip('tender')
+ const mesh=ship([212,127,81],false,true,'tender',true)
+ const {points,rig}=mesh
+ const home=points.slice()
+ // Engine envelope from the authored fixed hull and the runtime nozzles.
+ let beam=0
+ for(let k=0;k<points.length;k+=10){
+  if(points[k]<-.86&&(k<rig.offset||k>=rig.sections.at(-1).end*10))beam=Math.max(beam,Math.abs(points[k+1]))
+ }
+ assert.ok(beam>.45&&beam<.54)
+ for(let step=0;step<=40;step++){
+  operate(mesh,step/40)
+  for(const {start,end,id,side} of rig.sections){
+   if(Math.abs(id)%3)continue
+   const d=id*side===3?-1:1
+   const a=step/40*Math.PI/2,b=step/40*Math.atan2(.29,.502)
+   const x=.53-.442*Math.cos(a)+.26*Math.sin(a)+.502*Math.cos(b)+.29*Math.sin(b)
+   const y=.52+.442*Math.sin(a)+.26*Math.cos(a)+.29*Math.cos(b)-.502*Math.sin(b)
+   for(let i=start*10;i<end*10;i+=10){
+    const u=d*points[i],v=side*points[i+1]
+    const r=Math.hypot(u-x,v-y)
+    assert.ok(r>.093&&r<.156)
+    if(d===-1&&u>.86)assert.ok(v>beam+.05,'marge moteur '+(v-beam))
+   }
+  }
+ }
+ operate(mesh,0)
+ assert.deepEqual(points,home)
+})
+
+test('Soute · symétrie des bras et dégagement des cuves',async()=>{
+ await loadShip('cistern')
+ const mesh=ship([212,127,81],false,true,'cistern',true)
+ const {points,rig}=mesh,rest=points.slice()
+ for(let step=0;step<=20;step++){
+  operate(mesh,step/20)
+  for(const {start,end,side} of rig.sections){
+   for(let k=start*10;k<end*10;k+=10){
+    assert.ok(points[k+1]*side>.38)
+    assert.equal(points[k+2],rest[k+2])
+   }
+  }
+ }
+ operate(mesh,0)
+ assert.deepEqual(points,rest)
 })

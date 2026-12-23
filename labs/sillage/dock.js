@@ -304,7 +304,14 @@ function createDock(T){
     totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);`)
  }
  let strokeStart=0,strokeFrom=0
- const framing={courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
+ const industrialViews={
+  hauler:['cabestan','Ouverture',.69,.67],salvager:['etau','Ouverture',.69,.67],
+  miner:['basalte','Avance',.69,.67],fork:['elingue','Course',.69,.67],
+  lab:['spectre','Angle',1.06,.33],survey:['prisme','Optique',1.06,.33],
+  courier:['fleche','Éventail',.69,1.06],carrier:['essaim','Baies',.48,.34],
+  cistern:['soute','Conduites',.5,.4],tender:['nourrice','Bras',.45,.89]
+ }
+ const framing={cistern:[1.36,1.25],tender:[1.32,1.23],courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
   salvager:[1.24,1.24],hauler:[1.34,1.09]}
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
@@ -341,18 +348,17 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue',lab:'spectre',survey:'prisme',courier:'fleche',carrier:'essaim'}[kind]||kind
-  const articulated=sheet!==kind
-  const science=kind==='lab'||kind==='survey'
-  $('gripLabel').textContent=kind==='courier'?'Éventail':kind==='carrier'?'Baies':kind==='lab'?'Angle':kind==='survey'?'Optique':kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
-  $('gripControl').hidden=!articulated||!data.rig?.fitting
+  const view=industrialViews[kind]
+  const [sheet,label,yaw,pitch]=view||[kind,'Ouverture',kind==='cathedrale'?.43:.69,kind==='orque'?.33:.24]
+  $('gripLabel').textContent=label
+  $('gripControl').hidden=!view||!data.rig?.fitting
   $('grip').value=0
-  const hasSheet=articulated||['bastide','orque','cathedrale'].includes(kind)
+  const hasSheet=!!view||['bastide','orque','cathedrale'].includes(kind)
   $('designLinks').hidden=!hasSheet
   if(hasSheet){
    $('sketch').href='concepts/'+sheet+'.png'
    $('elevations').href='planches/'+sheet+'.webp'
-   if(shownKind!==kind){angle=kind==='carrier'?.48:science?1.06:kind==='cathedrale'?.43:.69;elevation=kind==='carrier'?.34:kind==='courier'?1.06:science?.33:articulated?.67:kind==='orque'?.33:.24}
+   if(shownKind!==kind){angle=yaw;elevation=pitch}
   }
   shuttle.visible=false
   $('deploy').textContent=kind==='courier'&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
@@ -388,7 +394,7 @@ function createDock(T){
   if(special)return
   if(openBay){tech.select(0);openBay=false}
   // No ventral hinges below the cargo bay or scientific instruments.
-  if(kind==='fork'||science||kind==='courier'||kind==='carrier')return
+  if(view&&!['hauler','salvager','miner'].includes(kind))return
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
    const leaves=[]
@@ -475,7 +481,7 @@ function createDock(T){
    canvas.dataset.transit=shuttle.visible?String(shuttle.position.x):''
    renderer.shadowMap.needsUpdate=true
   }else canvas.dataset.transit=''
-  runJets(shownKind,fleet[shownKind]?.span,elapsed.value,
+  runJets(shownKind,source.rig?.fitting?.span??fleet[shownKind]?.span,elapsed.value,
     fleet[shownKind]&&!tech.open&&!latch?opened*.74:0,angleJet)
   if(source.rig?.petals){
    hatch.value=opened
