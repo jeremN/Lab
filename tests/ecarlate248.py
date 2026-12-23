@@ -1,14 +1,16 @@
-"""Inspect the three series I variants on both viewports and exercise the Dominion handoff."""
+"""Inspect Écarlate variants on both viewports and exercise the Dominion handoff."""
 from pathlib import Path
 from argparse import ArgumentParser
 from shutil import which
 from playwright.sync_api import sync_playwright
 
 parser=ArgumentParser()
-parser.add_argument('model',choices=['ecarlate','ecarlate-b','ecarlate-c'],nargs='?',default='ecarlate')
+parser.add_argument('model',choices=['ecarlate','ecarlate-b','ecarlate-c','ecarlate-ii-a'],nargs='?',default='ecarlate')
 model=parser.parse_args().model
 dock=model=='ecarlate-b'
 lance=model=='ecarlate-c'
+flagship=model=='ecarlate-ii-a'
+views=['dock'] if dock else ['lame','radiateurs'] if lance else ['etrave','verins'] if flagship else []
 root=Path(__file__).resolve().parents[1]
 def local(route):
     path=root/route.request.url.split('localhost/')[1].split('?')[0]
@@ -24,30 +26,31 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text[:450]) if 'Shader Error' in m.text else None)
         p.route('http://localhost/**',local)
-        query=('?vue=cale' if dock else '?vue=lame' if lance else '') if touch else ''
+        query=('?vue=cale' if dock else '?vue=lame' if lance else '?vue=etrave' if flagship else '') if touch else ''
         p.goto('http://localhost/labs/sillage/flotte.html'+query+'#'+model)
         def ready():
             p.wait_for_function("document.querySelector('output').textContent===''")
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         ready()
         if query:
-            assert p.locator('#dock' if dock else '#lame').get_attribute('aria-pressed')=='true'
+            assert p.locator('#'+views[0]).get_attribute('aria-pressed')=='true'
             p.tap('#reset')
         p.screenshot(path=f'/tmp/{model}-{width}.png',full_page=True)
         action=p.tap if touch else p.click
         assert p.locator('#dock').is_visible()==dock
         assert p.locator('#lance').is_visible()==lance
-        for view in (['dock'] if dock else ['lame','radiateurs'] if lance else []):
+        assert p.locator('#flagship').is_visible()==flagship
+        for view in views:
             action('#'+view)
             p.screenshot(path=f'/tmp/{view}-{width}.png')
             assert p.locator('#'+view).get_attribute('aria-pressed')=='true'
             action('#reset')
             assert p.locator('#'+view).get_attribute('aria-pressed')=='false'
         if touch:
-            p.tap('#series button:last-child')
+            p.tap('#series button:first-child' if flagship else '#series button:last-child')
             ready()
-            assert p.locator('#concept').is_hidden()
-            p.tap('#series button:first-child')
+            assert p.locator('#concept').is_visible()==(flagship or model=='ecarlate')
+            p.tap('#series button:last-child' if flagship else '#series button:first-child')
             ready()
             for key,path in [('concept',f'concepts/{model}.png'),('planche',f'planches/{model}.webp')]:
                 assert p.locator('#'+key).get_attribute('href')==path
@@ -59,7 +62,7 @@ with sync_playwright() as pw:
         action('#dominion')
         p.wait_for_url('**/dominion.html#'+model)
         p.wait_for_function("name=>document.getElementById('status').textContent.includes(name)",
-                            arg='Écarlate B ·' if dock else 'Écarlate C ·' if lance else 'Écarlate ·')
+                            arg='Écarlate II A ·' if flagship else 'Écarlate B ·' if dock else 'Écarlate C ·' if lance else 'Écarlate ·')
         for title in ('Coupe','Rétros'):
             button=p.get_by_text(title,exact=True)
             if touch:button.tap()

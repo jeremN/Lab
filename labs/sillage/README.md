@@ -1,4 +1,22 @@
-# Sillage 24.10 · Écarlate I C
+# Sillage 24.11 · Écarlate II A
+
+[Croiseur entier](flotte.html#ecarlate-ii-a) · [Étrave](flotte.html?vue=etrave#ecarlate-ii-a) · [Vérins](flotte.html?vue=verins#ecarlate-ii-a) · [Concept en six vues](concepts/ecarlate-ii-a.png) · [Projections WebGL](planches/ecarlate-ii-a.webp) · [Dominion](dominion.html#ecarlate-ii-a) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-ii-a.blend)
+
+Dans le hangar, choisir **Écarlate → Série II → A**. Le bouton **Étrave** cadre les deux lèvres métalliques du rail et le blindage écarlate. **Vérins** permet de voir les tiges, bagues et conduites dans les logements latéraux. Glisser pour tourner autour du détail, pincer pour zoomer et toucher **Recentrer** pour revenir au croiseur entier.
+
+Le croiseur de 448 m porte quatre vérins fixes, des persiennes inclinées et une passerelle en gradins. Pour résoudre la différence entre le dessus et l’arrière de la planche, le modèle suit la poupe et le profil avec deux colonnes de trois moteurs. Le maillage WebGL regroupe 69 140 triangles en 26 lots.
+
+Pour reconstruire la source avec sa planche incorporée et contrôler la géométrie depuis la racine du dépôt, utiliser les commandes suivantes.
+
+```sh
+blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- ecarlate-ii-a
+blender -b models/sillage/ecarlate-ii-a.blend --python-exit-code 1 -P tests/ecarlate_prow.py
+python tests/patina.py
+python models/sillage/planches.py ecarlate-ii-a
+python tests/ecarlate248.py ecarlate-ii-a
+```
+
+## Sillage 24.10 · Écarlate I C
 
 [Croiseur entier](flotte.html#ecarlate-c) · [Lame](flotte.html?vue=lame#ecarlate-c) · [Radiateurs](flotte.html?vue=radiateurs#ecarlate-c) · [Concept en six vues](concepts/ecarlate-c.png) · [Projections WebGL](planches/ecarlate-c.webp) · [Dominion](dominion.html#ecarlate-c) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-c.blend)
 

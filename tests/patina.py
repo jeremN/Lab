@@ -78,7 +78,7 @@ for family in ('salve','ecarlate'):
                 # Both radiator booms must stay separated at the midline.
                 assert min(abs(z) for x,y,z in points if y<(435.5-622)*u)>4*u
             low,high={'':(.185,.205),'-b':(.125,.14),'-c':(.37,.38),
-                      '-ii-a':(.31,.35),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
+                      '-ii-a':(.23,.25),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
         # The first surface must be the luminous injector, never the armour.
@@ -88,6 +88,7 @@ for family in ('salve','ecarlate'):
               'ecarlate-c':[(0,z*12.1/811) for z in (-34,34)],
               'ecarlate-b':[(0,z*12.2/818) for z in (-29,12,53)],
               'ecarlate':[(0,z*11.32/855) for z in (-63,-21,21,63)],
+              'ecarlate-ii-a':[(x*12.2/818,z*12.2/818) for x in (-30,30) for z in (-39,5,49)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):
             hits=[]

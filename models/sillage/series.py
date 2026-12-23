@@ -1418,13 +1418,204 @@ def service_port(t,p,d,r):
     c=Vector(p)+Vector(d)*(.182*r)
     pipe(t,0,c-a*r*.48,c+a*r*.48,r*.069)
 
+def flagship():
+    """Écarlate II 01. Longitudinal stations 27..845, Z up at the louver line."""
+    u=12.2/818
+    def p(x,q,z):return x*u,(436-q)*u,z*u
+    def block(t,m,x,q,z,w,l,h):box(t,m,*p(x,q,z),w*u,l*u,h*u)
+    def rod(t,m,a,b,r):pipe(t,m,p(*a),p(*b),r*u)
+    def loft(t,m,rows,cut=.32,bev=True):
+        frames(t,m,[((436-q)*u,x*u,z*u,w*u,h*u) for q,x,z,w,h in rows],cut,bev)
+    def shell(t,m,rings,bev=False):
+        surface(t,m,[[p(*pt) for pt in loop] for loop in rings],bevel=bev)
+    def shaft(t,m,x,q,z,axis,profile,n=12,cap=True):
+        lathe(t,m,p(x,q,z),axis,[(d*u,r*u) for d,r in profile],n,cap)
+    def lamps(t,x,q,z,n):
+        block(t,0,x,q,z,2,n*4+2,4.2)
+        for k in range(n):block(t,3,x+(1 if x>0 else -1)*1.1,q+4*k-2*(n-1),z,1,1.9,1.2)
+    # Continuous taper from the two steel shoes to the armoured shoulders.
+    def beam(q):return 10+(q-27)*.173
+    def height(q):return 98-(q-27)*.137
+    def leading(z):return 29+.02*z
+    loft('core',0,[(111,0,0,17,68),(201,0,0,34,65),(297,0,0,41,52),
+         (511,0,0,46,54),(705,0,4,50,59),(764,0,5,49,53),(797,0,6,42,45)])
+    # The rail bed is recessed between the lips, never capped by a nose plate.
+    shell('gun:Rail',0,[[(-6,leading(z)+6,z),(6,leading(z)+6,z),(12,57,z),(-12,57,z)]
+                        for z in (-93,93)])
+    for s,t in ((-1,'port'),(1,'starboard')):
+        bow=t+':Étrave'
+        def face(tag,m,outline,offset,depth,bev=False):
+            shell(tag,m,[[(s*(beam(q)+d),q,z) for q,z in outline]
+                         for d in (offset-depth,offset)],bev)
+        def panel(m,x,d,shape,tag=t):
+            cheek(tag,s,m,x*u,[((436-q)*u,z*u) for q,z in shape],d*u)
+        for a,b in zip((-97,-70,-41,-13,15,43,71),(-70,-41,-13,15,43,71,97)):
+            shell(bow,4,[[(s*x,leading(z)+d,z) for x,d in
+                  ((3,0),(7,0),(10,4),(12,13),(10,16),(3,7))] for z in (a+.24,b-.24)],True)
+            rod('gun:Rail',2,(s*2,leading(a)+5,a),(s*2,leading(b)+5,b),.68)
+            if s==1:block('gun:Rail',5,0,leading(a+7)+6,a+7,4,3,7)
+            if s==1:block('gun:Rail',3,0,leading(a+7)+4,a+7,1.2,1.6,2.4)
+            for z in (a+4,b-4):block(bow,0,s*7,leading(z),z,1.25,1.1,1.35)
+        # Separate solid courses above, below and between the two apertures.
+        for a,b in ((36,56),(56,111),(111,135),(135,204),(204,231)):
+            for v in (-1,1):
+                rings=[]
+                for q in (a,b):
+                    w=beam(q);h=height(q)
+                    low=43 if a==56 else 0
+                    rings.append([(s*x,q,v*z) for x,z in
+                       [(0,low),(w,low),(w,.63*h),(.64*w,.9*h),(.34*w,h),(0,h)]])
+                shell(bow,1,rings)
+                # Shoulders wrap over two bends with a stepped shadow gap.
+                for j in range(2):
+                    def cap(q):
+                        w=beam(q);h=height(q)
+                        f,g=((1,.63),(.64,.9),(.34,1))[j:j+2]
+                        return [(s*(w*x+d),q,v*(h*z+d)) for (x,z),d in
+                                 [(f,-1),(g,-1),(g,1.3),(f,1.3)]]
+                    shell(bow,1,[cap(a+.55),cap(b-.55)])
+        if s==1:loft(bow,1,[(55,0,0,15,10),(112,0,0,25,10)],.08,False)
+        for v in (-1,1):
+            # Service pockets and coaxial stepped actuators follow the wedge.
+            bank=t+(':Vérin haut' if v>0 else ':Vérin bas')
+            z=v*26.5
+            face(bank,0,[(55,z-17),(112,z-17),(112,z+17),(55,z+17)],-12,4)
+            for d in (-1,1):
+                face(bank,5,[(56,z+14*d),(111,z+14*d),(111,z+17*d),(56,z+17*d)],.92,14)
+            for q in (57,108):
+                face(bank,5,[(q,z-15),(q+3,z-15),(q+3,z+15),(q,z+15)],1,14)
+            for q in range(64,106,7):
+                block(bank,5,s*(beam(q)-10),q,z,2,2,27)
+            for k in (-1,1):
+                rod(bank,2,(s*11,64,z+k*9),(s*18,106,z+k*9),.77)
+                for q in (72,98):
+                    block(bank,5,s*(beam(q)-6),q,z+k*9,3,1.4,3)
+            for m,profile in [(0,[(0,6),(5,6),(6,5),(21,5),(23,4)]),
+                              (4,[(19,3.1),(43,3.1)]),(5,[(36,5),(40,5),(42,6),(46,6)])]:
+                shaft(bank,m,s*12,62,z,(s*.173,-1,0),profile,16)
+            for d in (6,17,34,39):
+                shaft(bank,2,s*12,62,z,(s*.173,-1,0),[(d,5.25),(d+1.3,5.25)],16)
+            face(bank,5,[(56,z-16),(64,z-13),(64,z+13),(56,z+16)],2,10,True)
+            for k in (-1,0,1):block(bank,3,s*(beam(60)+2.5),60,z+4*k,1.3,2.6,2.8)
+            for q in (58,108):
+                for h in (-12,12):
+                    shaft(bank,2,s*beam(q),q,z+h,(s,0,0),[(0,1.5),(2.6,1.5)],8)
+            for a,b in ((39,68),(69,107),(108,138),(139,190),(191,227)):
+                face(bow,1,[(a,44*v),(b,44*v),(b,.638*height(b)*v),(a,.638*height(a)*v)],1.35,2.2)
+            for q in (48,92,122,204):
+                face(bow,0,[(q-4,46*v),(q+5,46*v),(q+5,50*v),(q-4,50*v)],1.65,1)
+                block(bow,2,s*(beam(q)+2),q,48*v,1.2,5,1.4)
+            for q in (116,128):rcs(t,p(s*(beam(q)+3),q,33*v),(s,.56,.05*v),4.1*u)
+        for profile in [[(37,-53),(54,-42),(54,42),(37,57)],[(55,-9),(111,-9),(111,9),(55,9)],
+                        [(112,-42),(129,-42),(137,-21),(137,43),(112,43)],
+                        [(138,-20),(150,-27),(199,-27),(205,29),(196,43),(138,43)],
+                        [(200,-28),(217,-29),(231,16),(231,43),(201,43),(207,29)],
+                        [(116,-43),(147,-29),(216,-30),(211,-43)]]:
+            face(bow,1,profile,1.45,3.6,True)
+        # Stencil cut into straight runs instead of floating type on the taper.
+        badge=t+':Indicatif 01'
+        for shape in [[(142,-12),(142,27),(148,34),(152,34),(152,-19),(148,-19)],
+                      [(154,34),(168,34),(174,28),(174,-13),(168,-19),(154,-19),
+                       (154,-10),(163,-10),(164,-8),(164,23),(162,25),(154,25)],
+                      [(182,26),(191,34),(198,34),(198,-10),(202,-10),(202,-19),
+                       (180,-19),(180,-10),(188,-10),(188,21),(182,17)]]:
+            face(badge,4,[(q if s<0 else 344-q,z) for q,z in shape],2.08,.72)
+        for q in (146,164):
+            shell(bow,4,[[(s*(beam(a)*f+d),a,-height(a)*h-d) for f,h,d in
+                          [(1,.646,.5),(.69,.87,.5),(.69,.87,2),(1,.646,2)]]
+                          for a in (q,q+17)])
+        # Transition to the narrow recessed cooling gallery.
+        panel(1,48,18,[(225,49),(323,39),(332,21),(265,17),(235,-22),(213,-22)])
+        panel(1,47,19,[(219,-24),(286,-24),(269,-47),(203,-58)])
+        panel(1,45,19,[(213,53),(226,67),(298,57),(331,43),(314,36)])
+        # Louvers lean aft at the top. Individual extruded vanes cast shadows.
+        bank=t+':Persiennes'
+        block(bank,0,s*48,515,-2,7,532,37)
+        for i in range(56):
+            q=247+9.34*i
+            strip=[(q,-16),(q+3,-16),(q+18,12),(q+15,12)]
+            shell(bank,5,[[(s*x,y,z) for y,z in strip] for x in (51,60)])
+            rod(bank,0,(s*60,q,-16),(s*60,q+15,12),.88)
+            if i%7==0:
+                rod(bank,2,(s*58,q+5,-15),(s*58,q+20,11),.7)
+                block(bank,3,s*61,q+8,-14,1.4,2,1.3)
+        for z in (-18,15):
+            block(bank,5,s*55,516,z,15,525,4)
+            rod(bank,2,(s*57,258,z),(s*57,770,z),.7)
+        for q in (257,318,387,461,522,593,653,715,762):
+            lamps(t,s*60,q,22,4)
+            lamps(t,s*60,q,-24,3)
+        for v in (-1,1):
+            for a,b in ((237,318),(319,392),(393,451),(452,514),(515,584),(585,609),
+                        (610,666),(667,716),(717,772)):
+                m=1 if a<300 else 4 if a==585 else 5
+                outer=54 if a<390 else 62
+                h=57+max(0,(a-350)*.028)
+                x=outer-8
+                loft(t,m,[(a,s*x,v*37,9,10),(a+7,s*x,v*37,12,15),(b,s*x,v*36,12,14)],.27)
+                panel(m,outer+4,18,[(a,27*v),(a+11,48*v),(b,47*v),(b-6,29*v)])
+                if s==1:loft(t,m,[(a,0,v*(h-9),outer-12,10),(b,0,v*(h-8),outer-11,10)],.42,False)
+                for q in (a+12,b-11):
+                    block(t,0,s*(outer+4),q,35*v,2,7,3)
+                    block(t,2,s*(outer+5),q,35*v,1.3,4,1.7)
+                for q in range(a+7,b-4,14):
+                    block(t,5,s*(outer-14),q,v*h,9,10,3)
+            for q in (325,407,488,550,632,705):
+                block(t,0,s*24,q,v*59,17,46,6)
+                for i in range(7):block(t,5,s*24,q-17+i*5,v*62,16,2,3)
+        for q in (336,443,543,635,726):
+            block(t,5,s*61,q,-41,10,39,14)
+            lamps(t,s*67,q,-41,4)
+        # Staggered armour keys interrupt the gallery at the main bulkheads.
+        for q,v,length in ((360,-1,37),(451,1,26),(550,-1,57),(604,1,42),(704,-1,33)):
+            panel(5,69,17,[(q-8,16*v),(q+1,7*v),(q+length,7*v),
+                           (q+length+10,30*v),(q+length-6,43*v),(q,38*v)])
+            panel(0,70,6,[(q+3,13*v),(q+length-3,13*v),(q+length,19*v),(q+6,19*v)])
+            lamps(t,s*71,q+length*.5,v*16,3)
+            for k in range(3):
+                block(t,2,s*70,q+8+k*5,31*v,2,2,6)
+        for q in (698,741):
+            panel(5,70,21,[(q-16,25),(q-12,54),(q+11,55),(q+18,27)])
+            panel(0,71,4,[(q-11,30),(q-11,46),(q+9,46),(q+9,30)])
+            lamps(t,s*72,q,38,3)
+    finish_bells()
+    # Flattened dorsal gun beds and the command island.
+    for q,z in ((289,61),(366,60),(453,64),(544,66)):
+        loft('gun',5,[(q-32,0,z-5,10,4),(q-19,0,z,18,6),(q+21,0,z,18,6)])
+        turret('gun',*p(0,q,z+5),13*u)
+    for a,b,z,w,h in ((639,780,66,45,11),(667,737,81,35,12),(675,725,96,26,8),(688,719,106,17,5)):
+        loft('bridge',5,[(a,0,z-5,.74*w,.52*h),(a+12,0,z,w,h),(b,0,z-2,.94*w,h)])
+        for s in (-1,1):lamps('bridge',s*w,a+(b-a)*.48,z,int((b-a)/7))
+    for s in (-1,1):
+        for a,b,z,w in ((566,655,68,31),(620,686,78,41),(669,740,94,34)):
+            loft('bridge',5,[(a,s*w,z-6,6,5),(a+18,s*w,z,10,9),(b,s*w,z-1,9,8)])
+            block('bridge',0,s*(w+9),a+35,z,3,33,5)
+            lamps('bridge',s*(w+11),a+35,z,6)
+            for q in (a+19,b-7):
+                rod('bridge',2,(s*(w+10),q,z+6),(s*(w+10),q-5,z-7),1)
+    for q,h in ((692,127),(705,154),(714,136)):
+        shaft('bridge',5,0,q,106,(0,0,1),[(0,3),(10,3),(12,1.2),(h-106,.74)])
+        for z in (h-6,h-13):rod('bridge',2,(-9,q,z),(9,q,z),.62)
+        block('bridge',3,0,q,h,2,2,2)
+    # Two stacks of three drives. Each annular collar leaves the bell open.
+    for x in (-30,30):
+        for z in (-39,5,49):
+            tag='engine:'+('Bâbord' if x<0 else 'Tribord')+' '+str(z)
+            loft(tag,0,[(747,x,z,28,21),(785,x,z,24,21),(808,x,z,21,20)])
+            drive(*p(x,845,z),18*u)
+            for m,q,w,l in ((5,779,22,11),(0,791,21,6),(5,797,21,10),(1,807,21,14),
+                            (2,821,20,2),(5,823,20,10),(0,833,19,5)):
+                shaft(tag,m,x,q,z,(0,-1,0),[(0,w-2),(1,w),(l-1,w),(l,w-1),(l,w-3)],20,False)
+            for i in range(12):
+                a=tau*i/12
+                rod(tag,5,(x+22*cos(a),784,z+22*sin(a)),(x+21*cos(a),798,z+21*sin(a)),.85)
+                block(tag,3,x+21*cos(a),802,z+21*sin(a),1.6,3,1.6)
+
 def second_series(variant):
     """Numbered rail cruisers. Hull stations in Y, half-beam, top and bottom."""
     low=variant=='b'
     fan=variant=='c'
     stations={
-        'a':[(-4.75,.618,.974,-.977),(-3.39,.908,1.119,-1.03),(-1.88,.89,1.039,-1.009),
-             (1.34,.813,1.13,-1.188),(3.13,.755,1.436,-1.456),(5.96,.454,1.866,-2.015)],
         'b':[(-4.81,.61,.898,-.822),(-3.17,.943,1.051,-1.022),(-.89,.927,1.034,-1.041),
              (1.69,.874,.946,-.965),(3.12,.816,1.013,-.923),(5.97,.663,.972,-1.158)],
         'c':[(-3.94,.449,.601,-.578),(-2.817,.617,.718,-.655),(-.126,.767,1.195,-1.04),
@@ -1508,26 +1699,18 @@ def second_series(variant):
             for j in range(4):
                 y=2.291+.852*j
                 armour(1,y,y+.827,.082,.703,.209,.242,.11)
-                armour(1 if not low else 5,y,y+.827,-.691,.066,.15,.187,.116)
+                armour(5,y,y+.827,-.691,.066,.15,.187,.116)
                 for k in range(3):
                     box(t,0,*point(y+.636,s,.191+k*.147,.226),.038,.089,.057)
                 for k in range(2):
                     box(t,2,*point(y+.227+k*.128,s,-.47,.172),.056,.05,.043)
             armour(1,2.693,4.79,.069,.655,.276,.157,.087)
-            if not low:
-                armour(4,2.815,3.817,-.857,-.603,.192,.25,.338)
-                armour(5,2.164,3.179,-.725,-.237,.234,.21,.451)
-                armour(1,1.942,3.019,.043,.643,.292,.136,-.26)
-                for j in range(3):
-                    q=3.206+j*.794
-                    armour(1,q,q+.772,-.561,.011,.217,.108,.166)
-            else:
-                armour(5,4.596,5.82,-.398,-.101,.311,.237,.066)
-                armour(1,2.145,5.704,.486,.812,.272,.204,.071)
-                armour(0,4.143,5.192,-.547,-.183,.318,.236,.132)
-                for j in range(7):
-                    q=4.273+j*.113
-                    pipe(t,5,point(q,s,-.51,.335),point(q+.12,s,-.204,.335),.026)
+            armour(5,4.596,5.82,-.398,-.101,.311,.237,.066)
+            armour(1,2.145,5.704,.486,.812,.272,.204,.071)
+            armour(0,4.143,5.192,-.547,-.183,.318,.236,.132)
+            for j in range(7):
+                q=4.273+j*.113
+                pipe(t,5,point(q,s,-.51,.335),point(q+.12,s,-.204,.335),.026)
         # Overlapping strip armour, fairleads and illuminated maintenance
         # channels. Two different stations carry the ivory identification band.
         if not fan:
@@ -1546,8 +1729,8 @@ def second_series(variant):
                     for k in range(4):
                         box(t,0,*point(y+.101,s,-.277+.097*k,.361),.032,.137,.029)
             for k in range(2):
-                start=(.592 if low else -2.597)+k*.373
-                armour(4,start,start+.35,-.121 if low else .13,.792,.36,.158,.248)
+                start=.592+k*.373
+                armour(4,start,start+.35,-.121,.792,.36,.158,.248)
             for j in range(4):
                 y=2.258+j*.856
                 armour(1,y,y+.792,.706,.833,-.014,.158,.071)
@@ -1555,19 +1738,13 @@ def second_series(variant):
                     q=y+.244+.197*k
                     box(t,0,*point(q,s,.624,.235),.018,.126,.038)
                     box(t,2,*point(q,s,.624,.249),.017,.046,.017)
-            if low:
-                armour(5,2.351,5.641,-.656,-.118,.215,.247,.28)
-                armour(0,2.394,4.677,-.101,.065,.258,.169,.112)
-                for k in range(13):
-                    q=2.544+.154*k
-                    box(t,2,*point(q,s,-.041,.272),.024,.029,.063)
-                frames(t,5,[(-2.51,.839*s,-.6,.274,.298),(-1.716,.896*s,-.904,.29,.514),
-                             (.071,.821*s,-.867,.328,.408),(.831,.723*s,-.696,.223,.201)])
-            else:
-                for k in range(3):
-                    y=-1.173+k*.955
-                    frames(t,5,[(y,.513*s,-.853,.269,.211),(y+.654,.561*s,-.965,.324,.22),
-                                (y+.904,.573*s,-.872,.237,.147)],.34,False)
+            armour(5,2.351,5.641,-.656,-.118,.215,.247,.28)
+            armour(0,2.394,4.677,-.101,.065,.258,.169,.112)
+            for k in range(13):
+                q=2.544+.154*k
+                box(t,2,*point(q,s,-.041,.272),.024,.029,.063)
+            frames(t,5,[(-2.51,.839*s,-.6,.274,.298),(-1.716,.896*s,-.904,.29,.514),
+                         (.071,.821*s,-.867,.328,.408),(.831,.723*s,-.696,.223,.201)])
             for j in range(3):
                 z=(j-1)*.716
                 for k in range(4):
@@ -1590,8 +1767,8 @@ def second_series(variant):
                 for j in range(5):box(t,0,*point(y+.154,s,-.371+j*.069,.277),.026,.167,.051)
         # Painted hull number follows the local panel taper.
         start=len(parts.setdefault((t,4,False),([],[]))[0])
-        label(t,4,0,3.681,.981 if fan else .354 if low else .483,
-              .646 if fan else .592 if low else .791,'0'+str('abc'.index(variant)+1),s)
+        label(t,4,0,3.681,.981 if fan else .354,
+              .646 if fan else .592,'0'+str('abc'.index(variant)+1),s)
         vertices=parts[(t,4,False)][0]
         for j in range(start,len(vertices)):
             _,y,z=vertices[j]
@@ -1600,10 +1777,10 @@ def second_series(variant):
             # Twin vertical pockets with a recessed reaction bell and brass lock.
             z=.187*k if not low else .185*k
             armour(0,4.963,5.619,z-.094,z+.094,.251,.148)
-            for j in range(1 if variant=="a" else 2):
-                y=5.272 if variant=="a" else 5.164+j*.274
+            for j in range(2):
+                y=5.164+j*.274
                 p=point(y,s,z,.314)
-                r=.132 if fan else .101 if low else .124
+                r=.132 if fan else .101
                 rcs(t,p,(s*.979,.611,.029*k),r)
                 box(t,3,*point(y,s,z+.078,.267),.021,.046,.023)
             for j in range(4):
@@ -1648,18 +1825,13 @@ def second_series(variant):
         frames('bridge',5,[(-3.331,0,.632,.322,.133),(-2.427,0,.799,.404,.173),(-1.618,0,.858,.297,.093)])
         bridge(0,-2.517,.942,.287)
     else:
-        y=-3.507 if low else -3.246
-        h=2.238 if low else 1.913
+        y=-3.507
+        h=2.238
         frames('bridge',5,[(y-.812,0,1.075,.652,.339),(y-.38,0,h*.732,.751,h*.281),
                              (y+.385,0,h*.735,.694,h*.255),(y+1.151,0,1.172,.533,.368),
                              (y+2.572,0,1.048,.302,.154)])
-        if low:
-            bridge(0,y+.254,h,.782)
-            frames('bridge',5,[(y-.68,0,1.647,.796,.213),(y+.417,0,1.759,.833,.265),(y+1.407,0,1.723,.66,.095)])
-        else:
-            frames('bridge',5,[(-2.814,0,1.275,.649,.323),(-2.008,0,1.436,.732,.264),(-1.531,0,1.364,.674,.299),(-.923,0,1.103,.51,.147)])
-            bridge(0,y,h,.491)
-            turret('gun',0,-1.804,1.697,.174)
+        bridge(0,y+.254,h,.782)
+        frames('bridge',5,[(y-.68,0,1.647,.796,.213),(y+.417,0,1.759,.833,.265),(y+1.407,0,1.723,.66,.095)])
         for s in (-1,1):
             for k in range(4):
                 q=y-.542+k*.387
@@ -1674,7 +1846,7 @@ def second_series(variant):
     # circular bells in that final frame instead of flattening their throats.
     def sweep(x,y,z):
         f=max(0,min(1,(y-1.139)/4.716))
-        return Vector((x,y+f*z*(.394 if low else .241 if fan else -.064),z))
+        return Vector((x,y+f*z*(.394 if low else .241),z))
     for vs,_ in parts.values():vs[:]=[sweep(*p) for p in vs]
     finish_bells(sweep)
 
@@ -1750,6 +1922,7 @@ if __name__=='__main__':
         if name=='salve':salve_a()
         elif name=='salve-b':salve_b()
         elif name=='salve-c':salve_c()
+        elif name=='ecarlate-ii-a':flagship()
         elif name.startswith('ecarlate-ii-'):
             second_series(name[-1])
         elif name=='ecarlate-b':dock_cruiser()
