@@ -35,12 +35,16 @@ export function prepareFinish(){
   return map
  })).then(maps=>{[atlas,tooling]=maps}).catch(()=>{loading=null})
 }
-export function machineFinish(mat,i,ceramic=false){
+export function machineFinish(mat,i,ceramic=false,dock=false){
  if(i===3)return mat
  mat.envMap=dockLight()
  mat.envMapIntensity=.74
  mat.roughness=[.48,.42,.33,1,.46,.32][i]
  mat.metalness=[.61,.29,.82,0,.24,.68][i]
+ if(dock){
+  mat.defines={...mat.defines,PORT_DOCK:1}
+  if(i===2){mat.metalness=.22;mat.roughness=.43}
+ }
  // A-731 uses actual raised plate edges. Reserve the tile for microdetail.
  if(ceramic){
   mat.defines={...mat.defines,A731:1}
@@ -123,6 +127,18 @@ export function machineFinish(mat,i,ceramic=false){
    `)
    .replace('#include <opaque_fragment>',`
     outgoingLight*=mix(.12,1.,exposureAO);
+    #ifdef PORT_DOCK
+     // Fixed work lamps in ship space. Fade across the opening and isolate
+     // the port well without per-lamp shadow maps or additional draw calls.
+     vec3 bay=localPos*(818./12.2);
+     float well=smoothstep(30.,46.,-bay.x)*(1.-smoothstep(102.,129.,-bay.x))
+                *(1.-smoothstep(96.,114.,abs(bay.y+122.)))
+                *(1.-smoothstep(27.,36.,abs(bay.z+17.)));
+     float lamp=abs(mod(bay.y+34.,16.)-8.);
+     vec3 d=vec3((bay.x+82.)*.47,lamp,bay.z-10.);
+     float glow=1./(1.+.014*dot(d,d));
+     outgoingLight+=well*vec3(1.,.51,.19)*(.042+.65*glow)*(.28+diffuseColor.rgb);
+    #endif
     #include <opaque_fragment>
    `)
  }

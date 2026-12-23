@@ -62,7 +62,13 @@ for family in ('salve','ecarlate'):
                         bank=[row for row in sockets if row[0]==tag and side*row[3]>0]
                         assert len(bank)==6 and len({row[2] for row in bank})==3
                         assert all(sign*row[4]>0 and row[5]>0 for row in bank)
-            low,high={'':(.185,.205),'-b':(.14,.18),'-c':(.53,.56),
+            if suffix=='-b':
+                # Profile 23..841, forward quarter roughly 107 px high.
+                assert abs(length-12.2)<.01
+                for axis,expected in [(0,216),(2,303)]:
+                    coords=[pt[axis] for pt in points]
+                    assert abs((max(coords)-min(coords))*818/length-expected)<3
+            low,high={'':(.185,.205),'-b':(.125,.14),'-c':(.53,.56),
                       '-ii-a':(.31,.35),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
@@ -70,6 +76,7 @@ for family in ('salve','ecarlate'):
         axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
               'salve-b':[(x*9.2/834,17*9.2/834) for x in (-66,-22,22,66)],
               'salve-c':[(x*9.2/839,11*9.2/839) for x in (-90,90)],
+              'ecarlate-b':[(0,z*12.2/818) for z in (-29,12,53)],
               'ecarlate':[(0,z*11.32/855) for z in (-63,-21,21,63)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):

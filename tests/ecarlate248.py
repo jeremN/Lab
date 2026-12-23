@@ -1,8 +1,13 @@
 """Inspect the split bow on both viewports and exercise the Dominion handoff."""
 from pathlib import Path
+from argparse import ArgumentParser
 from shutil import which
 from playwright.sync_api import sync_playwright
 
+parser=ArgumentParser()
+parser.add_argument('model',choices=['ecarlate','ecarlate-b'],nargs='?',default='ecarlate')
+model=parser.parse_args().model
+dock=model=='ecarlate-b'
 root=Path(__file__).resolve().parents[1]
 def local(route):
     path=root/route.request.url.split('localhost/')[1].split('?')[0]
@@ -18,29 +23,41 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text[:450]) if 'Shader Error' in m.text else None)
         p.route('http://localhost/**',local)
-        p.goto('http://localhost/labs/sillage/flotte.html#ecarlate')
+        query='?vue=cale' if dock and touch else ''
+        p.goto('http://localhost/labs/sillage/flotte.html'+query+'#'+model)
         def ready():
             p.wait_for_function("document.querySelector('output').textContent===''")
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         ready()
-        p.screenshot(path=f'/tmp/ecarlate-{width}.png',full_page=True)
+        if query:
+            assert p.locator('#dock').get_attribute('aria-pressed')=='true'
+            p.tap('#reset')
+        p.screenshot(path=f'/tmp/{model}-{width}.png',full_page=True)
+        action=p.tap if touch else p.click
+        assert p.locator('#dock').is_visible()==dock
+        if dock:
+            action('#dock')
+            p.screenshot(path=f'/tmp/dock-{width}.png')
+            assert p.locator('#dock').get_attribute('aria-pressed')=='true'
+            action('#reset')
+            assert p.locator('#dock').get_attribute('aria-pressed')=='false'
         if touch:
             p.tap('#series button:last-child')
             ready()
             assert p.locator('#concept').is_hidden()
             p.tap('#series button:first-child')
             ready()
-            for key,path in [('concept','concepts/ecarlate.png'),('planche','planches/ecarlate.webp')]:
+            for key,path in [('concept',f'concepts/{model}.png'),('planche',f'planches/{model}.webp')]:
                 assert p.locator('#'+key).get_attribute('href')==path
                 p.tap('#'+key)
                 p.wait_for_function('document.images.length===1 && document.images[0].naturalWidth>1500')
                 p.go_back()
                 ready()
-        action=p.tap if touch else p.click
         action('#retro')
         action('#dominion')
-        p.wait_for_url('**/dominion.html#ecarlate')
-        p.wait_for_function("document.getElementById('status').textContent.includes('Écarlate ·')")
+        p.wait_for_url('**/dominion.html#'+model)
+        p.wait_for_function("name=>document.getElementById('status').textContent.includes(name)",
+                            arg='Écarlate B ·' if dock else 'Écarlate ·')
         for title in ('Coupe','Rétros'):
             button=p.get_by_text(title,exact=True)
             if touch:button.tap()

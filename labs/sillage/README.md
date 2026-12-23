@@ -1,4 +1,23 @@
-# Sillage 24.8 · Écarlate I A
+# Sillage 24.9 · Écarlate I B
+
+[Inspecter la cale](flotte.html?vue=cale#ecarlate-b) · [Croiseur entier](flotte.html#ecarlate-b) · [Concept en six vues](concepts/ecarlate-b.png) · [Projections WebGL](planches/ecarlate-b.webp) · [Dominion](dominion.html#ecarlate-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-b.blend)
+
+Dans le hangar, choisir **Écarlate → Série I → B → Cale**. Faire glisser pour tourner autour du berceau et pincer pour examiner le palan. **Recentrer** rétablit la vue d’ensemble du croiseur de 448 m.
+
+La cale s’ouvre sur bâbord. Deux rails bordent le berceau de lancement et une coursive protégée surplombe la navette. La grue jaune repose sur une couronne de rotation. Son crochet passe dans l’anneau de levage. La grue et la navette sont statiques. L’éclairage des lampes de la cale est calculé dans le matériau WebGL.
+
+La source Blender contient la planche et les sous-ensembles de bâbord séparés par fonction. Le jeu les regroupe par matériau pour la vue éclatée et les dégâts. Le maillage compte 41 384 triangles. Pour le reconstruire et vérifier les dégagements depuis la racine du dépôt, utiliser les commandes suivantes.
+
+```sh
+blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- ecarlate-b
+blender -b models/sillage/ecarlate-b.blend --python-exit-code 1 -P tests/ecarlate_dock.py
+blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py
+python tests/patina.py
+python models/sillage/planches.py ecarlate-b
+python tests/ecarlate248.py ecarlate-b
+```
+
+## Sillage 24.8 · Écarlate I A
 
 [Concept en six vues](concepts/ecarlate.png) · [Projections WebGL](planches/ecarlate.webp) · [Hangar](flotte.html#ecarlate) · [Dominion](dominion.html#ecarlate) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate.blend)
 

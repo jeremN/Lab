@@ -50,3 +50,4 @@ body:not(.dual) dl div{display:contents}
 #series:not([hidden]){display:flex;gap:4px;margin-bottom:6px}
 #series button{flex:1;padding:9px 5px}
 #concept[hidden],#planche[hidden]{display:none}#concept,#planche{margin:0 0 12px;padding:10px;border:1px solid #495a71;border-radius:8px}
+@media(max-width:420px){#tools button{padding-inline:8px}}

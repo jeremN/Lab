@@ -1,5 +1,5 @@
 """From repo root: blender -b --python-exit-code 1 -P models/sillage/salve_blend.py
-Append -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate for the cruiser. Keep the production mesh in quads. The viewport palette stands in for WebGL.
+Append -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate / -- ecarlate-b for the cruisers. Keep the production mesh in quads. The viewport palette stands in for WebGL.
 """
 import bpy
 import sys
@@ -11,7 +11,7 @@ sys.path.insert(0,str(here))
 import series
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
-build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser}[model]
+build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser}[model]
 series.name=model
 series.engines=[]
 series.sockets[model]=[]
@@ -23,7 +23,8 @@ for label,color,metal,rough in [
         ('Graphite',0x19191c,.61,.48),('Vermillon',0x842e24,.13,.53),
         ('Cuivre',0xa47643,.82,.33),('Ambre',0xffbb60,0,.4),
         ('Ivoire',0xc0ad98,.13,.53),('Acier',0x474344,.68,.32)]:
-    if model=='ecarlate':color=[0x202126,0x862321,0x96643b,0xffd998,0xaea391,0x5a595b][len(palette)]
+    if model.startswith('ecarlate'):color=[0x202126,0x862321,0x96643b,0xffd998,0xaea391,0x5a595b][len(palette)]
+    if model=='ecarlate-b' and label=='Cuivre':label,color,metal='Jaune chantier',0xffb21c,.24
     mat=bpy.data.materials.new(label)
     def linear(channel):
         v=channel/255
@@ -46,7 +47,7 @@ for (tag,m,bevel),obj in zip(series.parts,list(bpy.context.collection.objects),s
     assert obj.name.split('.')[0]==tag
     obj.data.materials.append(palette[m])
     obj.name=tag+' · '+palette[m].name+(' · chanfreins' if bevel else '')
-    obj.scale=((448 if model=='ecarlate' else 216)/length,)*3
+    obj.scale=((448 if model.startswith('ecarlate') else 216)/length,)*3
 concept=bpy.data.images.load(str(here.parents[1]/f'labs/sillage/concepts/{model}.png'))
 concept.use_fake_user=True
 concept.pack()
@@ -57,7 +58,7 @@ for area in bpy.context.screen.areas:
         space.shading.color_type='MATERIAL'
         space.shading.show_cavity=True
         space.overlay.show_overlays=False
-        space.region_3d.view_distance=630 if model=='ecarlate' else 305
+        space.region_3d.view_distance=630 if model.startswith('ecarlate') else 305
         from mathutils import Vector
         space.region_3d.view_rotation=Vector((.79,-.67,-.44)).to_track_quat('-Z','Y')
 bpy.context.preferences.filepaths.save_version=0

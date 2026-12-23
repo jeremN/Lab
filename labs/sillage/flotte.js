@@ -16,7 +16,7 @@ const family=i=>i<2?i:i>=8?2:2+i%2
 const variantOf=i=>i>=8?i-8:Math.floor((i-2)/2)
 const $=s=>document.querySelector(s), canvas=$('canvas'),T=THREE
 let selected=0,other=1,dual=false,revision=0
-let yaw,pitch,zoom,renderer
+let yaw,pitch,zoom,renderer,inspectDock=false
 const camera=new T.PerspectiveCamera(36,1,.05,380)
 camera.up.set(0,0,1)
 const scene=new T.Scene()
@@ -60,7 +60,7 @@ function drawPreview(w,h){
   }))
   copy.frustumCulled=false
  }
- const key=[selected,w,h,yaw,pitch,zoom].join('/')
+ const key=[selected,w,h,yaw,pitch,zoom,inspectDock].join('/')
  if(key!==viewKey){
   plate.setSize(w,h)
   renderer.setRenderTarget(plate)
@@ -115,7 +115,11 @@ function draw(){
   const length=metres(i)
   const distance=fit*root.userData.length/length*(dual?1.26:selected>=2?1.063:1.16)/Math.sin(fov)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
-  camera.lookAt(0,0,0)
+  // Port balcony in profile coordinates, relative to the centred mesh.
+  const target=new T.Vector3()
+  if(inspectDock)target.set(-96,432-560,-1).multiplyScalar(12.2/818).add(root.position)
+  camera.position.add(target)
+  camera.lookAt(target)
   root.userData.retro(performance.now()/1000,firing?1:0)
   scene.add(root)
   renderer.shadowMap.autoUpdate=false
@@ -135,7 +139,7 @@ function sheet(i,second){
  const [,name,role,faction,length,hp,weapon,equipment]=ships[i]
  const title=second?'<select aria-label="Second vaisseau">'+ships.map((s,k)=>k===selected?'':'<option value="'+k+'" '+(i===k?'selected':'')+'>'+s[1]+'</option>').join('')+'</select>':'<h2>'+name+'</h2>'
  return '<article>'+title+'<small>'+faction+' · '+role+'</small><dl>'+
- [['Longueur',length+' m'],['Coque',hp+' PV'],['Armement',weapon],['Équipement',equipment],['Statut',i<2?'Prototype':'Jouable dans Dominion']].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></article>'
+ [['Longueur',length+' m'],['Coque',hp+' PV'],['Armement',weapon],['Équipement',ships[i][0]==='ecarlate-b'?'Cale et grue de bâbord':equipment],['Statut',i<2?'Prototype':'Jouable dans Dominion']].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></article>'
 }
 async function show(){
  const ticket=++revision
@@ -150,7 +154,8 @@ async function show(){
   b.onclick=()=>choose(k?8+variantOf(selected):2+2*variantOf(selected))
  })
  const hull=ships[selected][0]
- const concept=hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
+ $('#dock').hidden=dual||hull!=='ecarlate-b'
+ const concept=hull==='ecarlate-b'||hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
  if(concept)$('#concept').href='concepts/'+hull+'.png'
  $('#concept').hidden=!concept
  $('#planche').textContent=concept?'Modèle 3D · 6 vues':'Planche · 6 vues'
@@ -193,7 +198,7 @@ ships.slice(0,4).forEach((s,i)=>{
  b.onclick=()=>choose(i)
  $('#list').append(b)
 })
-$('#compare').onclick=()=>{dual=!dual;show()}
+$('#compare').onclick=()=>{if(inspectDock)frameHull();dual=!dual;show()}
 const neutral=new T.MeshStandardMaterial({color:0xb6b9bf,roughness:.72,flatShading:true,side:T.DoubleSide})
 $('#clay').onclick=()=>{
  if(burn)$('#retro').click()
@@ -204,15 +209,24 @@ $('#clay').onclick=()=>{
  draw()
 }
 function frameHull(){
+ inspectDock=false
+ $('#dock').setAttribute('aria-pressed','false')
  // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-b'?2.97:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
- pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
+ yaw=selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
+ pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
  zoom=1
 }
 function reset(){frameHull();draw()}
-function scale(f){zoom=Math.max(.56,Math.min(3.2,zoom*f));draw()}
+function scale(f){zoom=Math.max(.56,Math.min(inspectDock?6:3.2,zoom*f));draw()}
 function rotate(x,y){yaw-=x*.01;pitch=Math.max(-1.54,Math.min(1.54,pitch+y*.01));draw()}
+$('#dock').onclick=()=>{
+ if(inspectDock)return reset()
+ inspectDock=true
+ $('#dock').setAttribute('aria-pressed','true')
+ yaw=2.96;pitch=.12;zoom=2.88
+ draw()
+}
 $('#reset').onclick=reset
 $('#plus').onclick=()=>scale(1.2)
 $('#minus').onclick=()=>scale(1/1.2)
@@ -247,6 +261,8 @@ window.addEventListener('hashchange',()=>{
  const index=ships.findIndex(([id])=>location.hash==='#'+id)
  if(index>=0&&index!==selected)choose(index)
 })
-reset();show()
+reset()
+if(ships[selected][0]==='ecarlate-b'&&new URLSearchParams(location.search).get('vue')==='cale')$('#dock').click()
+show()
 new ResizeObserver(draw).observe(canvas)
 canvas.addEventListener('webglcontextrestored',()=>{shadowRoot=viewKey=null;draw()})
