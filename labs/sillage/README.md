@@ -1,4 +1,35 @@
-# Sillage 24.11 · Écarlate II A
+# Sillage 24.12 · Écarlate II B
+
+[Croiseur entier](flotte.html#ecarlate-ii-b) · [Biseau](flotte.html?vue=biseau#ecarlate-ii-b) · [Passerelle](flotte.html?vue=passerelle#ecarlate-ii-b) · [Concept en six vues](concepts/ecarlate-ii-b.png) · [Projections WebGL](planches/ecarlate-ii-b.webp) · [Dominion](dominion.html#ecarlate-ii-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-ii-b.blend)
+
+Dans le hangar, choisir **Écarlate → Série II → B**. **Biseau** montre le retrait de la quille sous le rail et les joues portant le 02. **Passerelle** cadre les deux ponts vitrés, le réflecteur et ses supports. Glisser pour tourner, pincer pour zoomer et toucher **Recentrer** pour retrouver la vue d’ensemble.
+
+Le modèle de 448 m suit les contours du dessin de profil et la poupe à six moteurs, malgré les quatre sorties apparentes sur le dessus de la planche. La parabole et les tourelles sont fixes. Les 56 286 triangles sont répartis en 25 lots WebGL.
+
+## Revue de la flotte
+
+[Comparer les 39 silhouettes de dessus et de profil](planches/revue.webp). Chaque case utilise sa propre échelle. Les teintes servent à lire les volumes. Cette revue comprend 11 coques JSON du hangar et 28 modèles binaires, drone inclus. Elle exclut les éléments de décor et les versions procédurales du mode Éco. Les pièces mobiles sont représentées au repos.
+
+| Priorité de reprise | Observation et travail proposé |
+| --- | --- |
+| Écarlate II C | Distinguer sa lame et ses bras de ceux du I C, dernière variante sans concept dédié de cette série. |
+| Isthme, Vesper | Rendre lisibles les accès aux hangars et la suspension de l’anneau en vue de côté. |
+| Bastide, Orque, Cathédrale | Différencier les entrées, la hauteur des ponts et la découpe des trois coques traversantes. |
+| Cabestan, Étau | Distinguer les articulations des pinces de remorquage et des mors de récupération. |
+| Rempart, Zénith, Chrysalide | Reprendre les surfaces en conservant les profils propres aux trois bâtiments et les points d’attache. |
+
+Pour chaque reprise, valider le concept à six vues avant Blender, puis contrôler la silhouette de jeu, les attaches, la variante économique et la lisibilité sur écran tactile.
+
+```sh
+blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- ecarlate-ii-b
+blender -b models/sillage/ecarlate-ii-b.blend --python-exit-code 1 -P tests/ecarlate_chisel.py
+python tests/patina.py
+python models/sillage/planches.py ecarlate-ii-b
+python tests/ecarlate248.py ecarlate-ii-b
+python models/sillage/revue.py
+```
+
+## Sillage 24.11 · Écarlate II A
 
 [Croiseur entier](flotte.html#ecarlate-ii-a) · [Étrave](flotte.html?vue=etrave#ecarlate-ii-a) · [Vérins](flotte.html?vue=verins#ecarlate-ii-a) · [Concept en six vues](concepts/ecarlate-ii-a.png) · [Projections WebGL](planches/ecarlate-ii-a.webp) · [Dominion](dominion.html#ecarlate-ii-a) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-ii-a.blend)
 

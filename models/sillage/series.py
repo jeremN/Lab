@@ -1611,6 +1611,194 @@ def flagship():
                 rod(tag,5,(x+22*cos(a),784,z+22*sin(a)),(x+21*cos(a),798,z+21*sin(a)),.85)
                 block(tag,3,x+21*cos(a),802,z+21*sin(a),1.6,3,1.6)
 
+def chisel():
+    """02, profile columns 18..908, datum at row 579. Plan sets transverse stations."""
+    u=12.2/890
+    def p(x,q,z):return x*u,(445-q)*u,z*u
+    def block(t,m,x,q,z,w,l,h):box(t,m,*p(x,q,z),w*u,l*u,h*u)
+    def rod(t,m,a,b,r):pipe(t,m,p(*a),p(*b),r*u)
+    def shaft(t,m,x,q,z,d,rows,n=12,cap=True):
+        lathe(t,m,p(x,q,z),d,[(a*u,r*u) for a,r in rows],n,cap)
+    def loft(t,m,rows,cut=.32,bev=True):
+        frames(t,m,[((445-q)*u,x*u,z*u,w*u,h*u) for q,x,z,w,h in rows],cut,bev)
+    def skin(t,m,rings,bev=False):
+        surface(t,m,[[p(*v) for v in loop] for loop in rings],bevel=bev)
+    def width(q):return 27+.239*min(q,250)
+    loft('core',0,[(66,0,6,36,23),(145,0,1,53,32),(259,0,-6,77,43),
+                   (626,0,-4,79,44),(797,0,0,81,48),(849,0,3,69,46)])
+    # Inclined central rail and twin projecting shoes. Each ring traces a half section.
+    block('gun:Conduit',0,0,56,28,28,73,9)
+    for i in range(10):
+        block('gun:Rail',3,0,37+i*3.4,23-i*4.65,2.4,3.8,2.7)
+    for s,t in ((-1,'port'),(1,'starboard')):
+        bow=t+':Biseau'
+        def face(tag,m,outline,d=0,depth=4,bev=False):
+            skin(tag,m,[[(s*(width(q)+k),q,z) for q,z in outline] for k in (d-depth,d)],bev)
+        def panel(m,x,outline,depth=12,tag=t):
+            cheek(tag,s,m,x*u,[((445-q)*u,z*u) for q,z in outline],depth*u)
+        def lights(tag,x,q,z,n):
+            block(tag,0,s*x,q,z,2,n*4+3,4)
+            for k in range(n):block(tag,3,s*(x+1),q+4*k-2*(n-1),z,1,2.3,1.3)
+        skin(bow,5,[[(s*x,q,z) for x,q in ring] for ring,z in
+                     [([(4,31),(10,30),(10,69),(4,69)],28), ([(4,68),(12,66),(12,94),(4,94)],-23)]],True)
+        rod('gun:Rail',2,(s*3,36,25),(s*3,71,-20),.77)
+        skin('gun:Rail',0,[[(s*x,q,z) for x,q in ring] for ring,z in
+             [([(0,38),(6,38),(6,76),(0,76)],26), ([(0,72),(6,72),(6,93),(0,93)],-24)]])
+        for a,b in ((0,.22),(.225,.52),(.525,.78),(.785,1)):
+            def chin(f):
+                q=36+221*f
+                rear=73+184*f
+                return [(s*x,y,z) for x,y,z in [(8,q,29),(width(q)-3,q,27),
+                    (width(rear)-1,rear,-19*f),(width(rear)*.60,rear,-22-28*f),
+                    (7,rear,-22-28*f),(7,q,18)]]
+            skin(bow,5,[chin(a),chin(b)],True)
+        for a,b in ((18,72),(73,151),(152,199),(200,251)):
+            def lip(q):
+                h=32+.036*q;w=width(q)
+                return [(s*x,q,z) for x,z in [(0,h-6),(w-4,h-11),(w,h-5),(w-4,h),(0,h)]]
+            skin(bow,1,[lip(a),lip(b)],True)
+        # Cheek plates are skewed along the same plane as the serial.
+        for shape in [[(23,28),(75,31),(111,-6),(95,-5)],[(76,31),(168,34),(206,-8),(113,-6)],
+                      [(170,34),(227,0),(237,-9),(208,-8)]]:
+            face(bow,1,shape,3,7,True)
+        face(bow,5,[(18,29),(20,33),(167,37),(170,34)],3.3,6)
+        for q in (57,78,172,184):
+            for z in (21,25):block(bow,2,s*(width(q)+3.2),q,z,1.1,1.8,1.1)
+        # Project the stencil onto the sloped flank instead of a vertical billboard.
+        tag=t+':Indicatif 02'
+        label(tag,4,0,(445-135)*u,13*u,34*u,'02',s)
+        vs=parts[tag,4,False][0]
+        for i,(_,y,z) in enumerate(vs):vs[i]=(s*(width(445-y/u)+3.55)*u,y,z)
+        for q in (208,221):rcs(t,p(s*(width(q)+3),q,-17),(s,.65,-.08),4*u)
+        for a,b in ((182,233),(234,297),(298,360),(361,428),(429,495),(496,554),
+                    (555,617),(618,688),(689,731),(732,792),(793,827)):
+            w=width(a)-8
+            h=39 if a<555 else 48
+            loft(t,5,[(a,s*w,25,9,10),(a+7,s*w,26,12,h-26),(b,s*(width(b)-8),25,12,h-25)])
+            face(t,5,[(a,17),(b-6,17),(b,29),(a+7,32)],6,10,True)
+            face(t,0,[(a+9,21),(a+23,21),(a+23,25),(a+9,25)],6.4,2)
+            for q in range(a+11,b-5,13):
+                block(t,5,s*(width(q)-10),q,h,12,10,3)
+            if a>=234:
+                loft(t,5,[(a,s*61,-28,24,16),(b-6,s*61,-28,24,18),(b,s*60,-27,20,13)])
+                panel(5,89,[(a,-18),(a+14,-41),(b,-37),(b-9,-18)])
+                lights(t,88,a+21,-32,4)
+                block(t,5,s*31,(a+b)/2,-48,32,b-a-3,7)
+                block(t,0,s*32,a+16,-52,17,14,2)
+                for k in range(4):block(t,5,s*32,a+11+k*3,-53,15,1,2)
+        panel(5,91,[(245,14),(387,14),(365,-19),(255,-19)])
+        panel(4,94,[(330,30),(353,30),(319,-21),(296,-21)])
+        panel(5,95,[(744,16),(793,17),(817,-22),(768,-23)])
+        bank=t+':Échangeurs'
+        for z in (-16,14):block(bank,5,s*84,563,z,16,405,5)
+        for j,(a,b) in enumerate(((378,467),(470,568),(571,613),(616,699),(702,750))):
+            block(bank,0,s*79,(a+b)/2,0,6,b-a,28)
+            if j in (1,3):
+                for z in (-8,-2,4,10):rod(bank,2,(s*84,a,z),(s*84,b,z),1.5)
+                for q in range(a+3,b,6):block(bank,5,s*86,q,0,2,1.4,23)
+            else:
+                for q in range(a,b-25,40):
+                    for d in (-1,1):rod(bank,5,(s*88,q+20,11),(s*88,q+20+d*16,-13),2)
+            block(bank,5,s*86,a,0,11,5,28)
+            for z in (-9,8):block(bank,2,s*92,a,z,2,2,2)
+        for q in (252,374,516,690,762):
+            lights(t,93,q,35,5)
+        for q in (638,705,766):
+            panel(5,99,[(q-23,24),(q-11,49),(q+19,48),(q+25,21)])
+            lights(t,100,q,34,4)
+        for q in (297,418,542):
+            block(t,0,s*48,q,40,25,75,5)
+            for i in range(10):block(t,5,s*48,q-32+7*i,43,23,3,4)
+        skin(t,4,[[(s*x,q,z) for x,q in ((85,331),(85,354),(27,396),(27,373))]
+                  for z in (38,45)],True)
+        # Recessed locks and external attachment points on the sloping jaw.
+        for q in (102,167):
+            face(bow,0,[(q,24),(q+11,24),(q+11,28),(q,28)],3.8,1)
+            face(bow,2,[(q+2,25),(q+8,25),(q+8,27),(q+2,27)],4,1)
+        for q in (107,141,175,209):
+            face(bow,5,[(q,-13),(q+29,-14),(q+21,-27),(q+5,-26)],-3,13,True)
+            rod(bow,2,(s*(width(q)-5),q,-12),(s*(width(q+27)-5),q+27,-13),.8)
+        for q in (48,63,79):
+            block(bow,0,s*13,q,35,13,10,3)
+            for k in (-3,0,3):block(bow,5,s*13,q+k,37,11,1.3,1.5)
+    finish_bells()
+    for q in (229,323,413,505):
+        loft('gun',5,[(q-44,0,37,21,5),(q-27,0,40,29,6),(q+40,0,40,28,6)])
+        turret('gun',*p(0,q,46),20*u)
+        for s in (-1,1):
+            shaft('gun',5,s*7.6,q,60,(0,1,0),[(16,4),(27,4),(30,3),(37,3)],10)
+            block('gun',2,s*17,q,60,3,6,3)
+    # Two independent octagonal glass belts below cantilevered brows.
+    loft('bridge',5,[(531,0,39,39,6),(590,0,47,63,12),(730,0,56,71,22),(804,0,45,57,14)])
+    for s in (-1,1):
+        for a,b,z in ((553,616,52),(595,666,61),(744,812,55)):
+            loft('bridge',5,[(a,s*49,z-6,9,5),(a+15,s*49,z,17,9),(b,s*49,z,14,9)])
+            lights('bridge',66,a+30,z,5)
+    for a,b,w,z,h in ((579,815,71,69,13),(636,775,49,94,10)):
+        deck='bridge:Pont '+str(z)
+        def ring(k,level):
+            return [(x*k,(a+b)/2+y*k*(b-a)/2,level) for x,y in
+               [(-w*.54,-1),(w*.54,-1),(w,-.66),(w,.66),(.61*w,1),(-.61*w,1),(-w,.66),(-w,-.66)]]
+        for m,rows in ((5,[(.66,z-18),(.81,z-2),(.94,z)]),(0,[(.93,z),(.91,z+h)]),
+                       (5,[(1,z+h-2),(1.04,z+h+2),(.94,z+h+8),(.74,z+h+10)])):
+            skin(deck,m,[ring(k,l) for k,l in rows],True)
+        corners=ring(.94,z)
+        for i,(x,y,_) in enumerate(corners):
+            X,Y,_=corners[(i+1)%8]
+            n=int(((X-x)**2+(Y-y)**2)**.5/7)
+            def window(f,l,k):return (k*(x+(X-x)*f),(a+b)/2+k*(y+(Y-y)*f-(a+b)/2),z+l)
+            for j in range(n):
+                f=(j+.19)/n;g=(j+.81)/n
+                if j%5==0:
+                    rod(deck,5,window(f,0,1.01),window(f,h,1.02),1.6)
+                else:
+                    skin(deck,3,[[window(u1,l,k) for u1,l in ((f,2.4),(g,2.4),(g,h-5),(f,h-5))]
+                                 for k in (.95,1)])
+        for s in (-1,1):
+            for q in range(a+43,b-36,24):
+                block(deck,5,s*w*.77,q,z+h+8,14,18,5)
+                block(deck,2,s*w*.77,q,z+h+11,7,3,1)
+        for s in (-1,1):
+            for q in range(a+46,b-40,33):
+                block(deck,5,s*w,q,z+h+2,7,17,5)
+                lights(deck,w+4,q,z+h+2,2)
+    for s in (-1,1):
+        block('bridge',0,s*19,669,114,12,26,3)
+        for k in range(7):block('bridge',5,s*19,658+k*3.5,116,11,2,3)
+        for k in range(3):
+            rod('bridge',2,(s*(28+k*2),692,115),(s*(28+k*2),733,115),.72)
+        loft('bridge',5,[(717,s*24,114,8,2),(730,s*24,117,10,6),(750,s*24,117,10,6)])
+        shaft('bridge',5,s*24,737,121,(0,0,1),[(0,6),(3,6),(6,3),(7,1)],12)
+    # Tilted reflector, feed horn and support struts.
+    rad='bridge:Parabole'
+    shaft(rad,5,-21,699,109,(0,0,1),[(0,14),(12,14),(14,7),(27,7)])
+    axis=Vector((-.38,.53,.76)).normalized()
+    hub=Vector(p(-21,699,137))
+    lathe(rad,5,hub,axis,[(d*u,r*u) for d,r in [(0,3),(2,12),(7,22),(10,25),(11,24),(5,13),(2,3)]],24,False)
+    ax=axis.orthogonal().normalized();ay=axis.cross(ax)
+    for i in range(12):
+        v=ax*cos(i*tau/12)+ay*sin(i*tau/12)
+        rim=hub+(axis*10+v*24)*u
+        pipe(rad,0,hub+v*5*u,rim,.72*u)
+        if i%4==0:pipe(rad,2,rim,hub+axis*24*u,.53*u)
+    lathe(rad,2,hub,axis,[(19*u,2*u),(25*u,2*u)],8)
+    for q,h in ((739,156),(749,182),(762,166)):
+        shaft('bridge',5,11,q,107,(0,0,1),[(0,6),(20,6),(26,2),(h-107,.8)],8)
+        block('bridge',3,11,q,h,2,2,2)
+    for z in (134,147,158):
+        rod('bridge',5,(-7,749,z),(29,749,z),1)
+        for s in (-1,1):rod('bridge',2,(11+s*15,749,z),(11+s*15,749,z+7),.65)
+    for x in (-38,38):
+        for z in (-34,3,40):
+            tag='engine:Bloc '+str(x)+' '+str(z)
+            loft(tag,5,[(787,x,z,36,19),(826,x,z,31,20),(866,x,z,20,17)])
+            drive(*p(x,890,z),16*u)
+            for q,m,r in ((836,0,20),(844,5,20),(852,2,18),(861,5,18),(870,5,17)):
+                shaft(tag,m,x,q,z,(0,-1,0),[(0,r-2),(1,r),(7,r),(8,r-2)],20,False)
+            for i in range(12):
+                a=tau*i/12
+                rod(tag,5,(x+20*cos(a),846,z+20*sin(a)),(x+17*cos(a),873,z+17*sin(a)),.85)
+
 def second_series(variant):
     """Numbered rail cruisers. Hull stations in Y, half-beam, top and bottom."""
     low=variant=='b'
@@ -1923,6 +2111,7 @@ if __name__=='__main__':
         elif name=='salve-b':salve_b()
         elif name=='salve-c':salve_c()
         elif name=='ecarlate-ii-a':flagship()
+        elif name=='ecarlate-ii-b':chisel()
         elif name.startswith('ecarlate-ii-'):
             second_series(name[-1])
         elif name=='ecarlate-b':dock_cruiser()

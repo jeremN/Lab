@@ -2,10 +2,11 @@ import {prepareFinish,machineFinish} from './patina.js'
 import {alloy} from './alloy.js'
 export function finishes(id){
  const ceramic=id==='salve'||id==='salve-b'||id==='salve-c'
- const dock=id==='ecarlate-b',lance=id==='ecarlate-c'
+ const chisel=id==='ecarlate-ii-b',dock=id==='ecarlate-b',lance=id==='ecarlate-c'
  id=id.split('-')[0]
  if(id==='salve'||id==='ecarlate'){
   const colors=ceramic?[0x19191c,0x842e24,0xa47643,0xffbb60,0xc0ad98,0x474344]:[0x202126,id==='salve'?0xab3822:0x862321,0x96643b,0xffd998,id==='ecarlate'?0xaea391:0xcac7bf,0x5a595b]
+  if(chisel)colors[3]=0xe69643
   if(dock)colors[2]=0xffb21c
   if(lance)colors[2]=0xdc8248
   return colors.map((c,i)=>{

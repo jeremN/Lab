@@ -49,7 +49,11 @@ for family in ('salve','ecarlate'):
             nose=[p for p in points if p[1]>=end-length*.25]
             def span(axis):
                 return (max(p[axis] for p in nose)-min(p[axis] for p in nose))/length
-            assert span(0)<.20
+            if suffix=='-ii-b':
+                # Broad shoulders and the first double turret enter the forward quarter.
+                assert .199<span(0)<.206
+                assert abs(length-872*12.2/890)<.001
+            else:assert span(0)<.20
             # The split jaw has more depth than the dry dock. Each series
             # has independent limits so a copied profile cannot pass as 01-03.
             # I A profile spans about 170 px over 855 px at the first quarter.
@@ -78,7 +82,7 @@ for family in ('salve','ecarlate'):
                 # Both radiator booms must stay separated at the midline.
                 assert min(abs(z) for x,y,z in points if y<(435.5-622)*u)>4*u
             low,high={'':(.185,.205),'-b':(.125,.14),'-c':(.37,.38),
-                      '-ii-a':(.23,.25),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
+                      '-ii-a':(.23,.25),'-ii-b':(.137,.145),'-ii-c':(.49,.52)}[suffix]
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
         # The first surface must be the luminous injector, never the armour.
@@ -89,6 +93,7 @@ for family in ('salve','ecarlate'):
               'ecarlate-b':[(0,z*12.2/818) for z in (-29,12,53)],
               'ecarlate':[(0,z*11.32/855) for z in (-63,-21,21,63)],
               'ecarlate-ii-a':[(x*12.2/818,z*12.2/818) for x in (-30,30) for z in (-39,5,49)],
+              'ecarlate-ii-b':[(x*12.2/890,z*12.2/890) for x in (-38,38) for z in (-34,3,40)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):
             hits=[]

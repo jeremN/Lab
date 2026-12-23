@@ -19,6 +19,8 @@ let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer,detail=null
 // Local targets follow the same drawing stations as the Blender generators.
 const closeups=[
+ {id:'biseau',view:'biseau',hull:'ecarlate-ii-b',at:[-30,445-126,0],unit:12.2/890,yaw:2.22,pitch:-.12,zoom:2.72},
+ {id:'passerelle',view:'passerelle',hull:'ecarlate-ii-b',at:[0,445-686,99],unit:12.2/890,yaw:2.37,pitch:.23,zoom:3.05},
  {id:'etrave',view:'etrave',hull:'ecarlate-ii-a',at:[-9,436-106,0],unit:12.2/818,yaw:2.08,pitch:-.086,zoom:2.54},
  {id:'verins',view:'verins',hull:'ecarlate-ii-a',at:[-21,436-98,0],unit:12.2/818,yaw:2.79,pitch:.10,zoom:4.15},
  {id:'dock',view:'cale',hull:'ecarlate-b',at:[-96,432-560,-1],unit:12.2/818,yaw:2.96,pitch:.12,zoom:2.88},
@@ -111,7 +113,7 @@ function draw(){
  const vertical=dual&&w<h*1.22
  const width=dual&&!vertical?w/2:w,height=vertical?h/2:h
  camera.clearViewOffset();if(vertical)camera.setViewOffset(width,height,0,14,width,height)
- camera.fov=selected>=2?(dual?24:selected===6&&!detail?28:selected===8&&!detail?39:ships[selected][0].startsWith('ecarlate')?14:17):36
+ camera.fov=selected>=2?(dual?24:selected===6&&!detail?28:selected===9&&!detail?30:selected===8&&!detail?39:ships[selected][0].startsWith('ecarlate')?14:17):36
  camera.aspect=width/height;camera.updateProjectionMatrix()
  const metres=i=>ships[i?other:selected][4]
  const fov=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
@@ -164,7 +166,8 @@ async function show(){
  $('#dock').hidden=dual||hull!=='ecarlate-b'
  $('#lance').hidden=dual||hull!=='ecarlate-c'
  $('#flagship').hidden=dual||hull!=='ecarlate-ii-a'
- const concept=hull==='ecarlate-ii-a'||hull==='ecarlate-c'||hull==='ecarlate-b'||hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
+ $('#chisel').hidden=dual||hull!=='ecarlate-ii-b'
+ const concept=hull==='ecarlate-ii-b'||hull==='ecarlate-ii-a'||hull==='ecarlate-c'||hull==='ecarlate-b'||hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
  if(concept)$('#concept').href='concepts/'+hull+'.png'
  $('#concept').hidden=!concept
  $('#planche').textContent=concept?'Modèle 3D · 6 vues':'Planche · 6 vues'
@@ -222,8 +225,8 @@ function frameHull(){
  for(const c of closeups)$('#'+c.id).setAttribute('aria-pressed','false')
  // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
- pitch=selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
+ yaw=selected===9?2.58:selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
+ pitch=selected===9?-.084:selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
  zoom=1
 }
 function reset(){frameHull();draw()}

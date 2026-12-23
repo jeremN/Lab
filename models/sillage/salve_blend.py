@@ -1,5 +1,5 @@
 """From repo root: blender -b --python-exit-code 1 -P models/sillage/salve_blend.py
-Append -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate / -- ecarlate-b / -- ecarlate-c / -- ecarlate-ii-a for the cruisers. Keep the production mesh in quads. The viewport palette stands in for WebGL.
+Append -- salve-b for the B-406 or -- salve-c for C-218 or -- ecarlate / -- ecarlate-b / -- ecarlate-c / -- ecarlate-ii-a / -- ecarlate-ii-b for the cruisers. Keep the production mesh in quads. The viewport palette stands in for WebGL.
 """
 import bpy
 import sys
@@ -11,7 +11,7 @@ sys.path.insert(0,str(here))
 import series
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
-build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship}[model]
+build={'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship,'ecarlate-ii-b':series.chisel}[model]
 series.name=model
 series.engines=[]
 series.sockets[model]=[]
@@ -24,6 +24,7 @@ for label,color,metal,rough in [
         ('Cuivre',0xa47643,.82,.33),('Ambre',0xffbb60,0,.4),
         ('Ivoire',0xc0ad98,.13,.53),('Acier',0x474344,.68,.32)]:
     if model.startswith('ecarlate'):color=[0x202126,0x862321,0x96643b,0xffd998,0xaea391,0x5a595b][len(palette)]
+    if model=='ecarlate-ii-b' and label=='Ambre':color=0xe69643
     if model=='ecarlate-c' and label=='Cuivre':color,metal=0xdc8248,.62
     if model=='ecarlate-b' and label=='Cuivre':label,color,metal='Jaune chantier',0xffb21c,.24
     mat=bpy.data.materials.new(label)
