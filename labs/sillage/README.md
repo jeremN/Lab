@@ -1,3 +1,27 @@
+# Sillage 24.22 · Vigie et Atlas
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Vigie · 80 m](index.html#vigie) | Deux têtes binoculaires sur couronnes tournantes | [Concept](concepts/vigie.png) · [WebGL](planches/vigie.webp) | [Blender](../../models/sillage/Vigie.blend) |
+| [Atlas · 146 m](index.html#tanker) | Deux cuves longitudinales et deux raccords à trois étages | [Concept](concepts/atlas.png) · [WebGL](planches/atlas.webp) | [Blender](../../models/sillage/Atlas.blend) |
+
+Dans **Réglages**, déplacer **Balayage** pour orienter les quatre lentilles de Vigie vers les flancs. Les pare-soleil et les télémètres tournent avec les têtes optiques. **Ouïes moteur** relève les volets au-dessus des deux nacelles.
+
+Sur Atlas, déplacer **Raccords** pour observer les manchons télescopiques et les griffes de fermeture. Les raccords sortent latéralement sous les conduites de vapeur. Le lien du [hangar](index.html#tanker) reste distinct de la [carte du vol libre](index.html#atlas).
+
+Les planches WebGL montrent les mécanismes au repos. Les sources Blender contiennent les concepts, les pièces éditables et les UV. Le jeu anime les pièces et ajoute les tuyères et les éléments de refroidissement. Le mode Éco conserve les silhouettes simplifiées.
+
+```sh
+for ship in Vigie Atlas; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py vigie atlas
+python models/sillage/cale.py vigie atlas
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py vigie atlas
+```
+
 # Sillage 24.21 · Citadelle et Épervier
 
 | Hangar | Mécanisme | Six vues | Source |

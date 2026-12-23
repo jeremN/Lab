@@ -10,7 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
-rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier','soute':'cistern','nourrice':'tender','noria':'supply','foudre':'destroyer','citadelle':'flagship','epervier':'corvette'}
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier','soute':'cistern','nourrice':'tender','noria':'supply','foudre':'destroyer','citadelle':'flagship','epervier':'corvette','vigie':'frigate','atlas':'tanker'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):
@@ -25,12 +25,13 @@ with sync_playwright() as pw:
         click=p.tap if mobile else p.click
         for ship in sys.argv[1:] or rigs:
             kind=rigs[ship]
-            p.goto(url+'labs/sillage/index.html#'+ship)
+            p.goto(url+'labs/sillage/index.html#'+('tanker' if ship=='atlas' else ship))
             p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"][data-grip="0"]')
             for link,path in [('sketch',f'concepts/{ship}.png'),('elevations',f'planches/{ship}.webp')]:
                 assert p.locator('#'+link).get_attribute('href')==path
                 assert p.locator('#'+link).is_visible()
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert not p.locator("dialog[open]").count(), "Dialogue devant le hangar"
             click('#toolsToggle')
             grip=p.locator('#grip')
             assert grip.is_visible()

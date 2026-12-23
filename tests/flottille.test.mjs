@@ -413,3 +413,55 @@ test('Épervier · ailes solidaires du pivot, nacelles dégagées et ouïes mobi
  operate(mesh,0)
  assert.deepEqual(points,rest)
 })
+
+test('Atlas · les manchons restent emboîtés et les griffes suivent la bride',async()=>{
+ await loadShip('tanker')
+ const mesh=ship([212,127,81],false,true,'tanker',true)
+ const {points,rig}=mesh,rest=points.slice()
+ for(let step=0;step<=40;step++){
+  const t=step/40
+  operate(mesh,t)
+  const bounds=new Map()
+  for(const {start,end,side,id} of rig.sections){
+   const travel=[.09,.16,.205,.205,.205,.205][Math.abs(id)-1]*t
+   let lo=Infinity,hi=-Infinity
+   for(let i=start*10;i<end*10;i+=10){
+    const y=side*points[i+1]
+    lo=Math.min(lo,y);hi=Math.max(hi,y)
+    assert.ok(Math.abs(y-side*rest[i+1]-travel)<1e-6)
+    assert.equal(points[i],rest[i])
+    assert.equal(points[i+2],rest[i+2])
+   }
+   bounds.set(id,{lo,hi})
+  }
+  for(const s of [-1,1]){
+   assert.ok(bounds.get(s).lo<.869)
+   for(let i=1;i<=3;i++)assert.ok(bounds.get(i*s).hi>bounds.get((i+1)*s).lo)
+  }
+ }
+ operate(mesh,0)
+ assert.deepEqual(points,rest)
+})
+
+test('Vigie · les quatre objectifs suivent la rotation des deux couronnes',async()=>{
+ await loadShip('frigate')
+ const mesh=ship([212,127,81],false,true,'frigate',true)
+ const {points,rig}=mesh,rest=points.slice()
+ const {pivot:[x,y],sweep}=rig.fitting
+ for(let step=0;step<=40;step++){
+  const t=step/40
+  operate(mesh,t)
+  for(const {start,end,side,id} of rig.sections){
+   const c=Math.cos(sweep*t),s=side*Math.sin(sweep*t)
+   for(let i=start*10;i<end*10;i+=10){
+    const u=rest[i]-x,v=rest[i+1]-side*y
+    assert.ok(Math.abs(points[i]-x-u*c+v*s)<1e-6)
+    assert.ok(Math.abs(points[i+1]-side*y-u*s-v*c)<1e-6)
+    assert.equal(points[i+2],rest[i+2])
+    if([4,5].includes(Math.abs(id)))assert.ok(points[i+2]>.32&&side*points[i+1]>.3)
+   }
+  }
+ }
+ operate(mesh,0)
+ assert.deepEqual(points,rest)
+})

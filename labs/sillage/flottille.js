@@ -15,7 +15,7 @@ export const fittings={
  destroyer:{name:'foudre',label:'Essai de recul',span:.43,radius:.204},
  corvette:{name:'epervier',label:'Déployer les ailes',span:.376,radius:.16,pivot:[-.18,.54],sweep:-.66,anchor:[-.842,.376,.187]},
  hauler:{name:'cabestan',label:'Manœuvrer les pinces',span:.64,radius:.253,pivot:[.02,.32],sweep:.32},
- frigate:{name:'vigie',label:'Balayage optique',span:.38,radius:.185,pivot:[-.44,.39],sweep:1.04},
+ frigate:{name:'vigie',label:'Balayage optique',span:.23,radius:.148,anchor:[-1.11,.23,.186],pivot:[-.55,.483],sweep:1.04},
  tanker:{name:'atlas',label:'Sortir les raccords',span:.54,radius:.23}
 }
 
