@@ -97,6 +97,9 @@ export function machineFinish(mat,i,ceramic=false,dock=false){
       metal*=.72;
      #endif
     #endif
+    #ifdef HEAT_FIN
+     tone=.92+.35*(sheet.r-.5);metal*=.32;soot*=.21;mill*=.24;
+    #endif
     diffuseColor.rgb*=max(.23,1.+mill.b*2.7*toolScale)*tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.46,.415),metal);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.58,.69),soot);
@@ -127,6 +130,13 @@ export function machineFinish(mat,i,ceramic=false,dock=false){
    `)
    .replace('#include <opaque_fragment>',`
     outgoingLight*=mix(.12,1.,exposureAO);
+    #ifdef HEAT_FIN
+     // The hot copper plates fade to dark metal at the supply headers.
+     vec3 boom=localPos*(811./12.1);
+     float bank=smoothstep(199.,205.,-boom.y)*(1.-smoothstep(336.,343.,-boom.y));
+     float core=1.-smoothstep(5.,19.,abs(abs(boom.z)-34.));
+     outgoingLight+=bank*(.56+.44*core)*vec3(.39,.115,.028)*(.35+.65*exposureAO);
+    #endif
     #ifdef PORT_DOCK
      // Fixed work lamps in ship space. Fade across the opening and isolate
      // the port well without per-lamp shadow maps or additional draw calls.

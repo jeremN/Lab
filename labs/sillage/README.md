@@ -1,4 +1,23 @@
-# Sillage 24.9 · Écarlate I B
+# Sillage 24.10 · Écarlate I C
+
+[Croiseur entier](flotte.html#ecarlate-c) · [Lame](flotte.html?vue=lame#ecarlate-c) · [Radiateurs](flotte.html?vue=radiateurs#ecarlate-c) · [Concept en six vues](concepts/ecarlate-c.png) · [Projections WebGL](planches/ecarlate-c.webp) · [Dominion](dominion.html#ecarlate-c) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-c.blend)
+
+Dans le hangar, choisir **Écarlate → Série I → C**, puis **Lame** ou **Radiateurs**. Le glissement fait tourner la vue autour de la pièce choisie. Pincer pour examiner les détails. **Recentrer** rétablit le cadrage d’ensemble.
+
+La lame du croiseur de 448 m présente deux lèvres métalliques autour du rail axial. Ses plaques rouges suivent la pente du tranchant. À l’arrière, chaque bras porte deux rangées de 32 ailettes de cuivre reliées aux collecteurs. La teinte chaude des ailettes est un effet de matériau fixe. Le jeu rassemble les pièces éditables dans Blender en 26 lots pour un total de 42 932 triangles.
+
+Pour reconstruire la source et vérifier les ouvertures des radiateurs depuis la racine du dépôt, utiliser les commandes suivantes.
+
+```sh
+blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- ecarlate-c
+blender -b models/sillage/ecarlate-c.blend --python-exit-code 1 -P tests/ecarlate_lance.py
+blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py
+python tests/patina.py
+python models/sillage/planches.py ecarlate-c
+python tests/ecarlate248.py ecarlate-c
+```
+
+## Sillage 24.9 · Écarlate I B
 
 [Inspecter la cale](flotte.html?vue=cale#ecarlate-b) · [Croiseur entier](flotte.html#ecarlate-b) · [Concept en six vues](concepts/ecarlate-b.png) · [Projections WebGL](planches/ecarlate-b.webp) · [Dominion](dominion.html#ecarlate-b) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate-b.blend)
 

@@ -68,7 +68,16 @@ for family in ('salve','ecarlate'):
                 for axis,expected in [(0,216),(2,303)]:
                     coords=[pt[axis] for pt in points]
                     assert abs((max(coords)-min(coords))*818/length-expected)<3
-            low,high={'':(.185,.205),'-b':(.125,.14),'-c':(.53,.56),
+            if suffix=='-c':
+                # I C: 304 px of height over 811 px from blade to exhaust.
+                assert abs(length-12.1)<.01 and span(0)<.10
+                u=12.1/811
+                top=max(nose,key=lambda v:v[2])
+                heel=min(nose,key=lambda v:v[2])
+                assert 97<(top[1]-heel[1])/u<104
+                # Both radiator booms must stay separated at the midline.
+                assert min(abs(z) for x,y,z in points if y<(435.5-622)*u)>4*u
+            low,high={'':(.185,.205),'-b':(.125,.14),'-c':(.37,.38),
                       '-ii-a':(.31,.35),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
@@ -76,6 +85,7 @@ for family in ('salve','ecarlate'):
         axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
               'salve-b':[(x*9.2/834,17*9.2/834) for x in (-66,-22,22,66)],
               'salve-c':[(x*9.2/839,11*9.2/839) for x in (-90,90)],
+              'ecarlate-c':[(0,z*12.1/811) for z in (-34,34)],
               'ecarlate-b':[(0,z*12.2/818) for z in (-29,12,53)],
               'ecarlate':[(0,z*11.32/855) for z in (-63,-21,21,63)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}

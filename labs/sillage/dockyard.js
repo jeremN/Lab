@@ -2,12 +2,17 @@ import {prepareFinish,machineFinish} from './patina.js'
 import {alloy} from './alloy.js'
 export function finishes(id){
  const ceramic=id==='salve'||id==='salve-b'||id==='salve-c'
- const dock=id==='ecarlate-b'
+ const dock=id==='ecarlate-b',lance=id==='ecarlate-c'
  id=id.split('-')[0]
  if(id==='salve'||id==='ecarlate'){
   const colors=ceramic?[0x19191c,0x842e24,0xa47643,0xffbb60,0xc0ad98,0x474344]:[0x202126,id==='salve'?0xab3822:0x862321,0x96643b,0xffd998,id==='ecarlate'?0xaea391:0xcac7bf,0x5a595b]
   if(dock)colors[2]=0xffb21c
-  return colors.map((c,i)=>machineFinish(alloy(c,i),i,ceramic,dock))
+  if(lance)colors[2]=0xdc8248
+  return colors.map((c,i)=>{
+   const mat=machineFinish(alloy(c,i),i,ceramic,dock)
+   if(lance&&i===2){mat.metalness=.57;mat.roughness=.38;mat.defines={...mat.defines,HEAT_FIN:1}}
+   return mat
+  })
  }
  const colors=id==='vesper'?[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74]:
  [0x121921,({isthme:0x17606b,salve:0x9b3226,ecarlate:0x8f2d26,titan:0x924022})[id],
