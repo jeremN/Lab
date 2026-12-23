@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {prepareCapital} from '../labs/sillage/capital.js'
 import {articulate} from '../labs/sillage/mechanics.js'
 import {ship} from '../labs/sillage/render.js'
-import {fittings,operate,flightPose} from '../labs/sillage/flottille.js'
+import {fittings,operate,flightPose,bayFlight} from '../labs/sillage/flottille.js'
 import {fracture} from '../labs/sillage/fracture.js'
 
 async function loadShip(kind){
@@ -45,9 +45,16 @@ for(const [kind,fitting] of Object.entries(fittings)){
     const travel=kind==='supply'||(Math.abs(id)-1)%3===0?.2:.4
     assert.ok(Math.abs((points[k+1]-initial[k+1])*side-travel)<1e-6)
    }
-   if(kind==='lab'||kind==='carrier'){
-    const axis=kind==='lab'?0:side*.636
-    const radius=a=>Math.hypot(a[k+1]-axis,a[k+2])
+   if(kind==='carrier'){
+    const dz=Math.abs(id)%2?.142:-.142
+    for(let i=k;i<end*10;i+=10){
+     assert.equal(points[i],initial[i])
+     assert.equal(points[i+1],initial[i+1])
+     assert.ok(Math.abs(points[i+2]-initial[i+2]-dz)<1e-6)
+    }
+   }
+   if(kind==='lab'){
+    const radius=a=>Math.hypot(a[k+1],a[k+2])
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
     assert.equal(points[k],initial[k])
    }
@@ -82,6 +89,15 @@ for(const [kind,fitting] of Object.entries(fittings)){
      assert.ok(Math.abs(radius(points,...pivot)-radius(initial,...pivot))<1e-6)
     }else{
      assert.ok(Math.abs(radius(points,.02+.75*c-.38*s,.32+.75*s+.38*c)-radius(initial,.77,.7))<1e-6)
+    }
+   }
+   if(kind==='courier'){
+    const a=side*(-.075-.137*(Math.abs(id)-1))
+    for(let i=k;i<end*10;i+=10){
+     const u=initial[i]+.17,v=initial[i+1]-side*.355
+     assert.ok(Math.abs(points[i]+.17-u*Math.cos(a)+v*Math.sin(a))<1e-6)
+     assert.ok(Math.abs(points[i+1]-side*.355-u*Math.sin(a)-v*Math.cos(a))<1e-6)
+     assert.equal(points[i+2],initial[i+2])
     }
    }
    if(kind==='corvette'||kind==='cistern'||kind==='courier'){
@@ -241,4 +257,22 @@ test('Observation et dissipation thermique',()=>{
  assert.equal(flightPose('survey',{thrust:1},{scan:true},0),1)
  assert.equal(flightPose('courier',{thrust:.1,radiator:.74},null,0),.74)
  assert.equal(flightPose('lab',{},null,2),1)
+})
+
+test('Essaim · chaque drone quitte son rail et revient avant la fermeture',()=>{
+ for(let i=0;i<3;i++){
+  const start=bayFlight(i,0)
+  assert.equal(start.x,-.488+.57*i)
+  assert.ok(bayFlight(i,1.69).y>1.5)
+  for(let frame=0;frame<=204;frame++){
+   const t=frame/60,p=bayFlight(i,t)
+   if(p.flying)assert.ok(t>=.82&&t<=3.4-.85)
+   if(p.y<1.10){
+    assert.equal(p.x,start.x)
+    assert.equal(p.z,start.z)
+    assert.equal(p.turn,0)
+   }
+  }
+  assert.ok(Math.abs(bayFlight(i,3.4).y-start.y)<1e-6)
+ }
 })

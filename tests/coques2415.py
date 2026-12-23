@@ -10,7 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
-rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey'}
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):
@@ -50,6 +50,8 @@ with sync_playwright() as pw:
             p.wait_for_selector('#dock[data-grip="0"]')
             click('#salute')
             p.wait_for_selector('#dock[data-batteries="active"]')
+            if kind=='carrier':
+                p.wait_for_function("document.querySelector('#dock').dataset.drones==='6'")
             p.wait_for_selector('#dock[data-batteries="rest"][data-grip="0"]')
             click('#toolsToggle')
             assert not errors,errors

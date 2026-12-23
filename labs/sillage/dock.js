@@ -1,6 +1,6 @@
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
-import {operate,recoil} from './flottille.js'
+import {operate,recoil,bayFlight} from './flottille.js'
 import {ship} from './render.js'
 import {broodDisplay,openHive} from './hive.js'
 import {aimBatteries} from './batteries.js'
@@ -304,7 +304,7 @@ function createDock(T){
     totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);`)
  }
  let strokeStart=0,strokeFrom=0
- const framing={lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
+ const framing={courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
   salvager:[1.24,1.24],hauler:[1.34,1.09]}
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
@@ -341,10 +341,10 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue',lab:'spectre',survey:'prisme'}[kind]||kind
+  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue',lab:'spectre',survey:'prisme',courier:'fleche',carrier:'essaim'}[kind]||kind
   const articulated=sheet!==kind
   const science=kind==='lab'||kind==='survey'
-  $('gripLabel').textContent=kind==='lab'?'Angle':kind==='survey'?'Optique':kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
+  $('gripLabel').textContent=kind==='courier'?'Éventail':kind==='carrier'?'Baies':kind==='lab'?'Angle':kind==='survey'?'Optique':kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
   $('gripControl').hidden=!articulated||!data.rig?.fitting
   $('grip').value=0
   const hasSheet=articulated||['bastide','orque','cathedrale'].includes(kind)
@@ -352,10 +352,10 @@ function createDock(T){
   if(hasSheet){
    $('sketch').href='concepts/'+sheet+'.png'
    $('elevations').href='planches/'+sheet+'.webp'
-   if(shownKind!==kind){angle=science?1.06:kind==='cathedrale'?.43:.69;elevation=science?.33:articulated?.67:kind==='orque'?.33:.24}
+   if(shownKind!==kind){angle=kind==='carrier'?.48:science?1.06:kind==='cathedrale'?.43:.69;elevation=kind==='carrier'?.34:kind==='courier'?1.06:science?.33:articulated?.67:kind==='orque'?.33:.24}
   }
   shuttle.visible=false
-  $('deploy').textContent=data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
+  $('deploy').textContent=kind==='courier'&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
   $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
   $('salute').textContent=data.rig?.passage?'Transit et poussée':data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
@@ -388,7 +388,7 @@ function createDock(T){
   if(special)return
   if(openBay){tech.select(0);openBay=false}
   // No ventral hinges below the cargo bay or scientific instruments.
-  if(kind==='fork'||science)return
+  if(kind==='fork'||science||kind==='courier'||kind==='carrier')return
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
    const leaves=[]
@@ -487,7 +487,7 @@ function createDock(T){
     const drone=geometry(ship([255,146,62],false,true,'drone'))
     const finish=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.36})
     swarm=new T.Group()
-    for(let i=0;i<8;i++)swarm.add(new T.Mesh(drone,finish))
+    for(let i=0;i<6;i++)swarm.add(new T.Mesh(drone,finish))
     body.add(swarm)
    }
    let count=0
@@ -495,14 +495,11 @@ function createDock(T){
     swarm.visible=opened>0
     swarm.children.forEach((unit,i)=>{
      const side=i%2?1:-1,pair=Math.floor(i/2)
-     const t=(cycle-.63-pair*.19)/1.52
-     unit.visible=opened>0&&t>0&&t<1
-     if(!unit.visible)return
-     count++
-     const arc=Math.sin(t*Math.PI)
-     unit.position.set(-.37+.528*(pair%3)+.36*arc,side*(.91+.51*arc),arc*(.24+.12*pair))
-     unit.rotation.set(side*t*.6,-.31*arc,side*Math.PI*(.5-t))
-     unit.scale.setScalar(.102)
+     const pose=bayFlight(pair,cycle)
+     if(pose.flying)count++
+     unit.position.set(pose.x,side*pose.y,pose.z)
+     unit.rotation.set(side*pose.bank,-pose.bank*.56,side*(Math.PI/2-pose.turn))
+     unit.scale.setScalar(.143)
     })
    }
    canvas.dataset.drones=String(count)

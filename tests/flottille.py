@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     print('Galerie et changement de lien OK',flush=True)
     for name,label in [
         ('spectre','Faire tourner l’anneau'),('prisme','Déployer le télescope'),
-        ('fleche','Ouvrir les radiateurs'),('essaim','Lancer les drones'),
+        ('fleche','Déployer les éventails'),('essaim','Lancer les drones'),
         ('soute','Déployer les conduites'),('nourrice','Sortir les bras'),('noria','Présenter le fret'),
         ('basalte','Lancer les trépans'),('etau','Ouvrir les mors'),('elingue','Sortir les fourches'),
         ('citadelle','Ouvrir les baies'),('foudre','Essai de recul'),('epervier','Déployer les ailes'),

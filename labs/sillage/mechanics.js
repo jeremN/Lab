@@ -20,6 +20,20 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
  if(nef)anchor=[-.88,nef.span,nef.deck]
  else if(!Object.hasOwn(mount,kind))return
  const [x,y,z]=anchor,parts=[]
+ // The courier's large cooling surfaces are the lateral fans. Only small
+ // hinged exhaust louvers sit on the two nacelles, clear of the stacked blades.
+ if(authored&&kind==='courier'){
+  const offset=vertices.length
+  for(const s of [-1,1]){
+   panel(x,s*y,.18,.31,.081,.013,coal)
+   for(let j=0;j<7;j++){
+    const start=vertices.length
+    panel(x-.126+j*.042,s*y,.199,.037,.076,.006,j===0?paint:steel)
+    parts.push({type:'louver',start,end:vertices.length,s,j})
+   }
+  }
+  return {offset,parts,x,y,z,version:0,pose:0}
+ }
  const at=()=>vertices.length
  for(const s of [-1,1]){
   const block=(u,v,w,l,b,h,c)=>panel(x+u,s*(y+v),z+w,l,b,h,c)
@@ -87,6 +101,18 @@ export function articulate(data,amount,grip=amount,steer=0){
   return
  }
  for(const {start,end,type,j,s} of rig.parts){
+  if(type==='louver'){
+   const co=Math.cos(t*1.12),si=Math.sin(t*1.12)
+   for(let i=start;i<end;i+=10){
+    const k=i-offset
+    const u=rest[k]-(x-.145+j*.042),w=rest[k+2]-.199
+    a[i]=rest[k]+(co-1)*u-si*w
+    a[i+2]=.199+si*u+co*w
+    a[i+3]=co*rest[k+3]-si*rest[k+5]
+    a[i+5]=si*rest[k+3]+co*rest[k+5]
+   }
+   continue
+  }
   if(type==='jaw'||type==='nozzle'){
    const span=rig.passage?.span??.59
    const co=Math.cos(turn*.22),si=Math.sin(turn*.22)

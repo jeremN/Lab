@@ -3,7 +3,7 @@
 export const fittings={
  lab:{name:'spectre',label:'Faire tourner l’anneau',span:.36,radius:.2},
  survey:{name:'prisme',label:'Déployer le télescope',span:.31,radius:.17,anchor:[-1.04,.31,.234]},
- courier:{name:'fleche',label:'Ouvrir les radiateurs',span:.31,radius:.152,anchor:[-1.04,.31,.221],pivot:[.481,.349],sweep:-1.07},
+ courier:{name:'fleche',label:'Déployer les éventails',span:.31,radius:.152,anchor:[-1.04,.31,.221],pivot:[-.17,.355],sweep:-.075,step:-.137},
  carrier:{name:'essaim',label:'Lancer les drones',span:.68,radius:.232},
  cistern:{name:'soute',label:'Déployer les conduites',span:.57,radius:.24,pivot:[-.461,.694],sweep:.93},
  tender:{name:'nourrice',label:'Sortir les bras',span:.56,radius:.214},
@@ -59,10 +59,14 @@ export function operate({points,rig},amount,time=0){
    }
    continue
   }
-  if(fitting===fittings.lab||fitting===fittings.carrier){
-   const lab=fitting===fittings.lab
-   const axis=lab?0:side*.636
-   const angle=lab?(spin||t)*Math.PI*2/3.4:t*(Math.abs(id)%2?1:-1)*1.45
+  if(fitting===fittings.carrier){
+   const dz=(Math.abs(id)%2?1:-1)*.142*t
+   for(let i=start*10+2;i<end*10;i+=10)points[i]=base[i-offset]+dz
+   continue
+  }
+  if(fitting===fittings.lab){
+   const axis=0
+   const angle=(spin||t)*Math.PI*2/3.4
    const c=Math.cos(angle),s=Math.sin(angle)
    for(let i=start*10;i<end*10;i+=10){
     const j=i-offset,y=base[j+1]-axis,z=base[j+2]
@@ -151,7 +155,9 @@ export function operate({points,rig},amount,time=0){
    continue
   }
   const [x,y]=fitting.pivot
-  const angle=side*t*fitting.sweep,c=Math.cos(angle),s=Math.sin(angle)
+  // The six leaves share a spindle but have different angular stops.
+  const limit=fitting.sweep+(fitting.step??0)*(Math.abs(id)-1)
+  const angle=side*t*limit,c=Math.cos(angle),s=Math.sin(angle)
   for(let i=start*10;i<end*10;i+=10){
    const j=i-offset,u=base[j]-x,v=base[j+1]-side*y
    points[i]=t?x+u*c-v*s:base[j]
@@ -197,4 +203,15 @@ export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
    (kind==='salvager'?Math.max(0,1-(route.hold||0)*2):1)
  }
  return kind==='hauler'?near*Math.max(0,1-(route.hold||0)*2):near*Math.max(0,Math.min(1,(4-(route.relative??4))/3))
+}
+
+// Local hangar coordinates. Remain on the guide until clear of the sill.
+// With no active cycle the inspection slider exposes six parked drones.
+export function bayFlight(pair,cycle){
+ const phase=Math.min(1,Math.max(0,(cycle-.82-.13*pair)/1.45))
+ const lift=Math.sin(Math.PI*phase)
+ const free=Math.max(0,(lift-.39)/.61)
+ return {x:-.488+.57*pair+.24*free*free,y:.775+.853*lift,
+         z:-.051+free*(.36+.133*pair),bank:free*.39,turn:free*1.14,
+         flying:phase>0&&phase<1}
 }

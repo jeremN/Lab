@@ -1,3 +1,27 @@
+# Sillage 24.18 · Flèche et Essaim
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Flèche · 38 m](index.html#fleche) | Deux éventails de six lames, axes étagés et ouïes moteur | [Concept](concepts/fleche.png) · [WebGL](planches/fleche.webp) | [Blender](../../models/sillage/Fleche.blend) |
+| [Essaim · 186 m](index.html#essaim) | Six baies traversées par des rails de lancement, douze portes et six drones | [Concept](concepts/essaim.png) · [WebGL](planches/essaim.webp) | [Blender](../../models/sillage/Essaim.blend) |
+
+Dans **Réglages**, déplacer **Éventail** pour contrôler les lames de Flèche. Leurs angles de butée diffèrent pour que les lames se superposent au repos et se séparent en mouvement. **Ouïes moteur** commande les volets au-dessus des deux propulseurs.
+
+Sur Essaim, déplacer **Baies** pour inspecter les drones stationnés. **Lancer les drones** déclenche une sortie par paires puis leur rappel avant la fermeture. Cette démonstration du hangar utilise six instances du [drone existant](../../models/sillage/Drone.blend). Elle ne change pas les effectifs en combat.
+
+Les planches WebGL montrent les lames déployées et les portes ouvertes. Les fichiers Blender contiennent les pièces éditables des coques et les planches de conception. Le jeu anime les mécanismes et ajoute les drones et les ouïes. Le mode Éco conserve les silhouettes simplifiées.
+
+```sh
+for ship in Fleche Essaim; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py fleche essaim
+python models/sillage/cale.py fleche essaim
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py fleche essaim
+```
+
 # Sillage 24.17 · Spectre et Prisme
 
 | Hangar | Mécanisme | Six vues | Source |
