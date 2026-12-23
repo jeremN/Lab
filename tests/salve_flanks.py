@@ -27,3 +27,11 @@ for column,height,material in [(332,29,4),(355,29,5),(382,29,5),(409,29,5),(433,
     left,right=[visible(s,column,height) for s in (-1,1)]
     assert left[1]==right[1]==material,(column,left,right)
     assert abs(left[0]-right[0])<.001,(column,left,right)
+
+# In cross section the outboard plate should climb towards the hatch.
+# Guard against a return to a near-vertical slab on either side.
+for column in (455,505,534):
+    for side in (-1,1):
+        widths=[visible(side,column,z)[0]/scale for z in (7,17,25,31)]
+        assert all(a>b for a,b in zip(widths,widths[1:])),(column,side,widths)
+        assert 24<widths[0]-widths[-1]<37,(column,side,widths)

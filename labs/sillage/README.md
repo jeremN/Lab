@@ -1,10 +1,14 @@
-# Sillage 24.5.2 · Salve A-731
+# Sillage 24.5.3 · Salve A-731
 
 [Concept avant modélisation](concepts/salve.png) · [Modèle en six vues](planches/salve.webp) · [Hangar interactif](flotte.html#salve) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve.blend)
 
+[Comparer les flancs avant et après](planches/salve-flancs.webp) · En haut, la 24.5.2. En bas, la 24.5.3.
+
+Les plaques latérales s’inclinent depuis les capots jusqu’à la ceinture de coque. La bande rouge épouse le pli du blindage. Les trappes du dessous suivent la pente du ventre et le canon dorsal conserve une seule paire de tubes. Le test des flancs mesure la pente à trois endroits sur chaque bord.
+
 [Comparer les rendus du hangar](planches/salve-avant-apres.webp) · La version 24.5.1 est en haut et la version 24.5.2 en bas.
 
-Les plaques du pont, les joints des capots, les cadres de la verrière et les colliers des nacelles sont modélisés. Le maillage de Salve A compte 30 680 triangles. Sa finition ivoire réduit le contraste des gravures et concentre les éclats de métal sur les arêtes. Les autres variantes gardent leur finition.
+Les plaques du pont, les joints des capots, les cadres de la verrière et les colliers des nacelles sont modélisés. Le maillage de Salve A compte 31 768 triangles. Sa finition ivoire réduit le contraste des gravures et concentre les éclats de métal sur les arêtes. Les autres variantes gardent leur finition.
 
 Les deux flancs de Salve A suivent désormais la même ligne de blindage depuis la proue. Trois cellules apparaissent de profil devant chaque capot de magasin. Le test `tests/salve_flanks.py` contrôle leur visibilité et l’alignement des plaques de chaque côté.
 

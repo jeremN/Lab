@@ -130,6 +130,12 @@ def salve_a():
         def rail_edges(q):
             t=min(1,max(0,(q-113)/229))
             return 24+29*t,34+51*t
+        # Roll the ivory shoulder down into the rub strip. The magazine
+        # opening, stripe and outer plating share these same two heights.
+        def roll(q):
+            w,h,z,_=at(q)
+            rise=max(0,min(1,(q-324)/99))
+            return (w-1.1-2.9*rise,h-20-10*rise)
         def section(q,top):
             w,h,z,k=at(q)
             inner,outer=rail_edges(q)
@@ -142,7 +148,8 @@ def salve_a():
                 # The armour below the launch bay stops at its lower sill.
                 # A continuous narrow spine carries the upper deck.
                 sill=h-17 if q>=342 else h-6-(q-113)*11/229
-                points=[(start,z),(w,z),(w-1.1,sill-3),(outer,sill),
+                lip=roll(q) if q>=342 else (w-1.1,sill-3)
+                points=[(start,z),(w,z),lip,(outer,sill),
                         (inner,sill),(inner-2,h-3),(inner-7,h),(start,h)]
             else:
                 points=[(start,z),(w,z),(.97*w,z+.57*(h-z)),
@@ -159,7 +166,7 @@ def salve_a():
                     def shoulder(q):
                         w,h,z,k=at(q)
                         start=24+34*(q-562)/39
-                        return [(s*x,q,v) for x,v in [(start,z),(w,z),(w-1,h-19),
+                        return [(s*x,q,v) for x,v in [(start,z),(w,z),(w-4,h-30),
                              (85,h-16),(80,h-4),(75,h),(start+3,h),(start,h)]]
                     skin(t,4,[shoulder(front),shoulder(back)])
                     continue
@@ -199,7 +206,7 @@ def salve_a():
         for q in [85,102]:
             x,_,z=face(q,.985,.319,3.8)
             rcs(t,(x*u,Y(q),z*u),(s,.87,.054),3.57*u)
-        recess(90,98,.257,.368,3,2.1)
+        recess(90,98,.257,.368,5,2.1)
         # Amber rangefinder let into the upper bevel, visible in plan view.
         for m,a,b,lo,hi,d in [(5,76,114,.644,.947,.7),(0,78,112,.665,.924,1.3),
                               (3,88,102,.766,.816,1.9),(5,128,149,.735,.913,.9)]:
@@ -213,7 +220,7 @@ def salve_a():
             block(t,5,x,q,1,.95,1.6,10)
             block(t,2,x+s*.47,q,3,.8,1,1.6)
         # Small anti-glare hood over the reaction jets.
-        recess(77,112,.521,.575,4,3.8)
+        recess(77,112,.435,.595,4,4.2)
         # Machined waist service boxes and keeper bars.
         for j in range(3):
             q=243+18*j
@@ -272,71 +279,86 @@ def salve_a():
         # Scarf joint under the magazine. Leave a real opening on the side.
         for a,b in [(342,401),(401,423),(423,479),(479,562)]:
             rail(5,a,b,.92,1.035,-11,5)
-        # Flush shoulder plates on either side of the aft hatch.
-        for a,b in [(425,477),(479,509),(511,557)]:
-            def plate(q):
-                w,h,z,k=at(q)
-                return [(s*x,q,v) for x,v in [(89,h-20),(w-3,h-23),
-                         (w-3,h-18),(89,h-14)]]
-            skin(t,4,[plate(a),plate(b)],True)
-        # Sloped armour sweeps down from the rail into the darker lower hull.
-        for a,b in [(426,456),(457,478),(480,520),(521,557)]:
-            def chine(q):
-                w,h,z,k=at(q)
-                return [(s*x,q,v) for x,v in [(87,h-18),(w-2,h-21),
-                        (w-2,h-18),(w-6,h-15),(88,h-5),(87,h-5)]]
-            skin(t,4,[chine(a),chine(b)],True)
-            for q in (a+4,b-4):
-                fastener(t,s*(at(q)[0]-6),q,at(q)[1]-14.87)
+        # The end of each panel is cut on the same frame as the plate
+        # beneath it. Joints remain narrow even at the change of slope.
+        def shoulder_panel(q):
+            x,z=roll(q)
+            h=at(q)[1]
+            root=h-14+10*max(0,min(1,(q-423)/19))-5*max(0,(q-520)/41)
+            return [(s*v,q,d) for v,d in [(85,h-20),(x+.2,z-2),
+                    (x+.3,z+.7),(x-1,z+2),(86,root),(85,root)]]
+        for a,b in [(342,371),(371,401),(401,423),(423,442),(442,478),
+                    (479,519),(520,561)]:
+            skin(t,4,[shoulder_panel(a),shoulder_panel(b)],a>=423)
+            if a>=442:
+                for q in (a+4,b-4):
+                    x,z=roll(q)
+                    fastener(t,s*(x-1.8),q,z+2.51)
+        # A recessed lock secures each outboard service door. Fit the
+        # metal insert to the same two planes as the surrounding casing.
+        for q in (451,498,534):
+            def keeper(m,a,b,lo,hi,d):
+                def edge(v):
+                    root,tip=shoulder_panel(v)[4],shoulder_panel(v)[3]
+                    return [(root[0]+f*(tip[0]-root[0]),v,
+                             root[2]+f*(tip[2]-root[2])+e)
+                            for f,e in [(lo,-1),(hi,-1),(hi,d),(lo,d)]]
+                skin(t,m,[edge(a),edge(b)])
+            keeper(5,q,q+8,.68,.81,.48)
+            keeper(2,q+2,q+6,.71,.775,.83)
+        # Tapered end stops terminate the two guides above the aft spar.
+        for x in (68,78):
+            loft(t,5,[(562,s*x,40,3,2),(577,s*x,39,3,2),(591,s*x,34,3,1)])
+        for q in (568,583):
+            w,h,z,k=at(q)
+            block(t,2,s*73,q,h+.55,4,2,1.4)
         for q in (204,308,467,544):
-            x=s*at(q)[0]
+            w,h,z,k=at(q)
+            x=s*(w-(1.4 if q>423 else .34))
             block(t,0,x,q,1,2.1,8,4.4)
             block(t,3,x+s*1.17,q,1,1,4.7,1.85)
-        # Taper the outer cheek into the hatch track. Both lips meet the
-        # lower sill so there is no unsupported tip at the diagonal stripe.
-        for a,b in [(342,371),(371,401),(401,423),(423,426)]:
-            def fillet(q):
-                w,h,z,k=at(q)
-                return [(s*x,q,v) for x,v in [(85,h-21),(w-1,h-22),
-                        (w-1,h-19),(85,h-14)]]
-            skin(t,4,[fillet(a),fillet(b)])
-        # Carry the red stripe across the slanted sill and the vertical flank.
-        def stripe(delta):
-            a,b,c=375+delta,394+delta,414+delta
-            return [(85,a,at(a)[1]-13.9),(at(b)[0]-1.1,b,at(b)[1]-18.9),
-                    (at(c)[0],c,at(c)[2]+.4)]
-        for band in range(2):
-            skin(t,1,[[(s*(row[i][0]+d),row[i][1],row[i][2]+d)
-                       for i,d in [(band,-1),(band+1,-1),(band+1,1),(band,1)]]
-                      for row in (stripe(0),stripe(22))])
+        # Split the stripe on the crease so it follows the shoulder instead
+        # of bridging the bend with a single unsupported triangle.
+        def slash(tip,delta):
+            a,b,c=373+delta,403+delta,414+delta
+            x,z=roll(b)
+            return [(85,a,at(a)[1]-14),(x,b,z+1),(at(c)[0],c,at(c)[2]+.4)][tip]
+        for band in (0,1):
+            def band_end(delta):
+                row=[]
+                for i,d in [(band,-1),(band+1,-1),(band+1,1),(band,1)]:
+                    x,q,z=slash(i,delta)
+                    row.append((s*(x+d*.78),q,z+d*1.25))
+                return row
+            skin(t,1,[band_end(0),band_end(23)])
         # Lower radiator cassettes on the broad graphite wing roots.
         for x,q in [(15,189),(54,524)]:
             z=at(q)[3]+5
             block(t,0,s*x,q,z,30,59,15)
             for i in range(13):
                 block(t,5,s*x,q-25+4*i,z-7.9,26,1.4,2)
-        for q in [349,422,503,547]:
-            w,h,z,k=at(q)
-            x=.678*w
-            block(t,5,s*x,q,k+5,.26*w,39,9)
-            block(t,0,s*x,q,k,.22*w,33,2)
-            block(t,5,s*x,q,k-1,.18*w,29,1.4)
-            block(t,3,s*(x-5),q-9,k-2,2,4,1)
-        # Ventral keel tracks, heat exchangers and maintenance latches.
+        # The belly changes depth and beam at each frame. Use fractional
+        # positions on its inclined facet for the gasket, cover and latch.
+        def belly(m,a,b,l,r,depth,thickness):
+            def row(q):
+                w,h,z,k=at(q)
+                return [(s*w*f,q,k+(z-k)*.37*(f-.59)/(.882-.59)-d)
+                        for f,d in [(l,depth-thickness),(r,depth-thickness),
+                                    (r,depth),(l,depth)]]
+            cuts=[a]+[q for q,*_ in stations if a<q<b]+[b]
+            skin(t,m,[row(q) for q in cuts])
+        for a,b in [(81,117),(132,208),(219,287),(295,340),(343,398),
+                    (404,475),(481,524),(528,558)]:
+            belly(0,a,b,.594,.876,1.3,2.6)
+            belly(5,a+1,b-1,.605,.866,2,1.6)
+            belly(0,a+4,a+11,.646,.709,2.41,1)
+            belly(2,a+5,a+9,.655,.685,2.76,.7)
+            if a in (81,343,481):
+                belly(0,a+12,a+29,.73,.84,2.59,1.1)
+                belly(3,a+15,a+26,.77,.799,3,1)
         for a,b in [(227,291),(297,452),(464,548)]:
             loft(t,0,[(q,s*35,at(q)[3]+1,4,4) for q in (a,b)])
             loft(t,5,[(q,s*35,at(q)[3]-3,2,1) for q in (a+2,b-2)])
-        for q in [98,351,513]:
-            w,h,z,k=at(q)
-            x=.666*w
-            block(t,0,s*x,q,k,15,26,4)
-            block(t,3,s*x,q,k-2.3,3,11,1)
-        # Recessed inspection covers beside the aft radiators.
-        for x,q in [(91,500),(91,544),(23,486),(23,524)]:
-            k=at(q)[3]
-            block(t,0,s*x,q,k-2,26,34,2)
-            block(t,5,s*x,q,k-3,23,30,1)
-            block(t,2,s*(x-6),q-9,k-4,2,4,1)
         # Parallel spars step inboard at the hull. A transverse brace ties the pods.
         loft(t,0,[(574,s*71,0,17,16),(608,s*71,0,12,13),(682,s*71,0,12,13),(705,s*76,0,14,16)])
         for q in (616,641,666):
@@ -416,6 +438,11 @@ def salve_a():
         loft('core',5,[(q,0,at(q)[3]+1,22 if q<190 else 31,4) for q in (a,b)])
         loft('core',0,[(q,0,at(q)[3]-3,18 if q<190 else 27,1) for q in (a+3,b-3)])
         loft('core',5,[(q,0,at(q)[3]-4,16 if q<190 else 24,1) for q in (a+6,b-6)])
+    for x in (-1,1):
+        for q in (487,525):
+            block('core',0,13*x,q,-49,22,32,5.6)
+            block('core',5,13*x,q,-52,19,29,1)
+            block('core',2,18*x,q-8,-52.7,2,4,.8)
     # Low observation blister, continuous recessed window band and central gun.
     for m,low,high,w1,w2 in [(5,0,.24,1,.997),(0,.24,.71,.997,.898),(4,.71,1,.898,.73)]:
         def bridge_section(q,r,h):
@@ -445,7 +472,8 @@ def salve_a():
         block('bridge',5,x,508,59.38,.8,44,1.14)
     lathe('bridge',5,(0,Y(507),59*u),(0,0,1),[(0,2*u),(3*u,1.64*u),(4*u,.61*u),(12*u,.44*u)],8)
     block('bridge',5,0,507,64,16,1,.83)
-    turret('gun',0,Y(418),40*u,12*u)
+    lathe('gun',0,(0,Y(418),44*u),(0,0,1),[(0,12*u),(2*u,12*u),(3*u,10*u)],12)
+    loft('gun',0,[(405,0,49,7,3),(413,0,51,10,5),(427,0,50,9,4)],.38)
     loft('gun',5,[(395,0,40,9,3),(403,0,41,14,5),(436,0,41,14,6)])
     for side in (-1,1):
         x=side*4.56
