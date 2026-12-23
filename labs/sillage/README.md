@@ -1,4 +1,18 @@
-# Sillage 24.2 · Profils et mécanique du Dominion
+# Sillage 24.3 · Les deux séries d’Écarlate
+
+Dans **Flotte 3D**, sélectionne Écarlate, puis **Série I** ou **Série II**. Le changement de série conserve la lettre. **Comparer** montre deux coques à la même échelle. **Ouvrir Dominion** embarque la coque principale. Les variantes partagent les mêmes caractéristiques de vol et de combat.
+
+| Variante | Série I | Série II |
+| --- | --- | --- |
+| A | [Batteries en galerie et proue fendue](flotte.html#ecarlate) | [01 · Face verticale et trois étages de moteurs](flotte.html#ecarlate-ii-a) |
+| B | [Cale de réparation et portiques](flotte.html#ecarlate-b) | [02 · Étrave inclinée et passerelle haute](flotte.html#ecarlate-ii-b) |
+| C | [Lame verticale et poupe bifide](flotte.html#ecarlate-c) | [03 · Coque en éventail et deux bras propulseurs](flotte.html#ecarlate-ii-c) |
+
+[Les six Écarlate dans le moteur WebGL](ecarlate243.webp) · [Les trois Salve](salve243.webp)
+
+Les trappes, conduites, couronnes de verrouillage et supports des magasins sont modélisés. Les vis, fines rainures et grilles de surface utilisent une texture de relief filtrée selon la distance. Le script `models/sillage/finish.py` produit les deux textures partagées. Les modèles et les axes des rétrofusées sont générés par `models/sillage/series.py`. Les tests `tests/patina.py` et `tests/series243.py` contrôlent respectivement les maillages et le passage du hangar à Dominion.
+
+## Sillage 24.2 · Profils et mécanique du Dominion
 
 [Salve](flotte.html#salve) · [Écarlate A](flotte.html#ecarlate) · [B et sa cale](flotte.html#ecarlate-b) · [C et sa lame](flotte.html#ecarlate-c) · [Les six coques](series242.webp)
 

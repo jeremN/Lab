@@ -481,10 +481,6 @@ def insignia():
                 frames(t,0,[(2.82,s*.909,.021,.078,.115),(3.29,s*.778,.021,.081,.099),(3.71,s*.674,.02,.062,.047)])
                 for j in range(4):
                     box(t,3 if j==0 else 5,s*(.973-.035*j),2.938+j*.115,.023,.064,.052,.095)
-                # Diagonal red shoulder paint crosses the raised housing.
-                for j in range(2):
-                    y=-1.944+j*.194
-                    surface(t,1,[[(s*x,q,z) for x,q in [(1.078,y),(1.442,y+.31),(1.442,y+.418),(1.078,y+.11)]] for z in [.376,.494]])
             continue
         if name=='ecarlate-c':
             for k in [-1,1]:
@@ -792,6 +788,324 @@ def machinery():
             pipe(t,5,(2.82,y,.99),(2.82,y+.106,1.26),.023)
 
 
+def service_port(t,p,d,r):
+    # Recessed docking hatch with keyways, annular seals and a locking bar.
+    for m,shape in [(0,[(0,1.08),(.09,1.13),(.16,1.04),(.16,.76)]),
+                    (5,[(.13,1.04),(.24,.98),(.25,.83),(.11,.76)]),
+                    (2,[(.129,.801),(.168,.793),(.167,.706)]),
+                    (5,[(.12,.695),(.17,.61)])]:
+        lathe(t,m,p,d,[(u*r,v*r) for u,v in shape],16,cap=m==5 and len(shape)==2)
+    a=Vector(d).orthogonal().normalized()
+    b=a.cross(Vector(d))
+    for j in range(8):
+        v=tau*j/8
+        pos=Vector(p)+r*(Vector(d)*.22+.902*(a*cos(v)+b*sin(v)))
+        lathe(t,3 if j==0 else 0,pos,d,[(0,.068*r),(.052*r,.068*r)],6)
+    c=Vector(p)+Vector(d)*(.182*r)
+    pipe(t,0,c-a*r*.48,c+a*r*.48,r*.069)
+
+def fittings():
+    # Thermal expansion gaps in the ceramic stator, with offset inner seams.
+    for x,y,z,r in engines:
+        for j in range(12):
+            a=tau*(j+.5)/12
+            def wall(angle,q,h):return x+r*q*cos(angle),y+r*h,z+r*q*sin(angle)
+            pipe('engine',0,wall(a,.842,.061),wall(a,.411,.928),r*.026)
+            pipe('engine',2,wall(a+.07,.845,.084),wall(a+.07,.709,.325),r*.013)
+            lathe('engine',5,wall(a,.962,-.015),(0,1,0),[(0,r*.036),(.077*r,r*.037)],6)
+    for s,t in [(-1,'port'),(1,'starboard')]:
+        if name.startswith('salve'):
+            # Magazine spine with dual bus lines, saddles and a ventral actuator.
+            def track(y):
+                if name=='salve':return 1.59-.083*(y+1)
+                return (1.19-.043*y if name=='salve-c' else 1.046-.245*y)+.55-.049*y-.051
+            for z in (-.287,-.257):
+                pipe(t,2,(s*(track(-1.688)+.214),-1.688,z),(s*(track(.69)+.214),.69,z),.012)
+            for k in range(9):
+                y=-1.659+.282*k
+                x=s*(track(y)+.21)
+                box(t,5,x,y,-.273,.069,.038,.09)
+                box(t,0,x+s*.041,y,-.268,.021,.022,.042)
+                if k%2==0:
+                    box(t,3,x,y,.253,.061,.041,.013)
+            y=-3.137
+            x=1.28 if name=='salve' else 1.325 if name=='salve-c' else 1.81
+            service_port('engine',(s*x,y,.574),(0,0,1),.213)
+            for j in range(4):
+                y=-3.624+.294*j
+                for direction in [-1,1]:
+                    box('engine',5,s*x+direction*.3,y,.509,.071,.148,.073)
+            if name=='salve':
+                # Continuous diagonal paint and chamfered shoulder, above the exposed struts.
+                for k in range(2):
+                    y=-2.056+.237*k
+                    surface(t,1,[[(s*u,q,z) for u,q in [(.764,y),(1.386,y+.516),(1.386,y+.664),(.764,y+.148)]] for z in [.37,.503]])
+                for i in range(4):
+                    y=-2.918+i*.21
+                    pipe(t,5,(s*.968,y,.247),(s*1.29,y+.12,.452),.029)
+            elif name=='salve-c':
+                # Interrupted bridge over the open slot between the tapered bows.
+                truss(t,(s*.55,-1.286,.282),(s*.984,-.67,.323),(s*.75,-1.529,.29),(s*1.089,-.99,.332),.026,5)
+            else:
+                frames(t,5,[(-3.78,s*1.16,.411,.141,.104),(-3.33,s*1.077,.476,.16,.115),(-1.366,s*.67,.444,.074,.065)])
+            continue
+        if name=='ecarlate-c':
+            for j in range(3):
+                service_port(t,(s*.959,-2.61+.366*j,0),(s,0,0),.142)
+            for sign in (-1,1):
+                for j in range(8):
+                    y=-4.913+.399*j
+                    z=sign*(1.569-.11*y)
+                    box(t,0,s*.899,y,z,.152,.261,.071)
+                    box(t,3,s*.983,y,z,.034,.057,.024)
+            continue
+        # The upper and lower housings have visible bearing caps, hydraulic
+        # hoses and cable bridges across the two return ducts.
+        for sign in [-1,1]:
+            for y in (-.451,.47):
+                service_port(t,(s*1.907,y-.056,sign*1.102),(s,0,0),.093)
+                for k in range(2):
+                    z=sign*(1.003+.138*k)
+                    pipe(t,2,(s*1.567,y-.364,z),(s*1.834,y-.264,z),.018)
+                    pipe(t,2,(s*1.834,y-.264,z),(s*1.864,y-.114,z),.018)
+            for y in [-3.34,-2.856,-2.371]:
+                service_port(t,(s*1.813,y,sign*.948),(s,0,0),.128)
+            for j in range(6):
+                y=.986+j*.399
+                box(t,5,s*.682,y,sign*1.724,.191,.262,.074)
+                box(t,0,s*.69,y,sign*1.765,.114,.179,.037)
+                for k in range(2):
+                    box(t,2,s*.695,y-.042+.084*k,sign*1.784,.094,.027,.014)
+            for j in range(5):
+                y=1.84+j*.379
+                box(t,0,s*1.584,y,sign*.585,.042,.237,.066)
+                box(t,2,s*1.612,y,sign*.588,.017,.103,.015)
+
+def second_series(variant):
+    """Numbered rail cruisers. Hull stations in Y, half-beam, top and bottom."""
+    low=variant=='b'
+    fan=variant=='c'
+    stations={
+        'a':[(-4.75,.618,.974,-.977),(-3.39,.908,1.119,-1.03),(-1.88,.89,1.039,-1.009),
+             (1.34,.813,1.13,-1.188),(3.13,.782,1.376,-1.51),(5.96,.586,1.795,-1.91)],
+        'b':[(-4.81,.61,.898,-.822),(-3.17,.943,1.051,-1.022),(-.89,.927,1.034,-1.041),
+             (1.69,.874,.946,-.965),(3.12,.776,.819,-.996),(5.97,.514,.571,-1.264)],
+        'c':[(-3.94,.449,.601,-.578),(-2.817,.617,.718,-.655),(-.126,.767,1.195,-1.04),
+             (1.27,.862,1.681,-1.237),(3.71,.78,2.273,-1.918),(5.864,.541,2.769,-2.61)]
+    }[variant]
+    def at(y):
+        for a,b in zip(stations,stations[1:]):
+            if y<=b[0]:break
+        u=(y-a[0])/(b[0]-a[0])
+        return [v+u*(w-v) for v,w in zip(a[1:],b[1:])]
+    def point(y,side,h,over=0):
+        w,top,bottom=at(y)
+        return (side*(w+over),y,h*(top if h>=0 else -bottom))
+    # Recessed load-bearing core and layered vertical launch rail.
+    frames('core',0,[(y,0,(a+b)*.5,w,(a-b)*.5) for y,w,a,b in stations],.372)
+    tip=stations[-1][0]
+    for s,t in [(-1,'port'),(1,'starboard')]:
+        def armour(m,y,q,a,b,depth,thick=.093,slant=0):
+            outline=[(y,a),(q,a),(q+slant,b),(y+slant,b)]
+            surface(t,m,[[point(v,s,h,d) for v,h in outline] for d in (depth-thick,depth)],bevel=True)
+        for k in (-1,1):
+            # Faceted sloped glacis between the flat flank and the spine.
+            for j,(a,b) in enumerate(zip(stations,stations[1:])):
+                start,end=a[0]+.018,b[0]-.018
+                paint=1 if (fan and j==4 or not fan and j>=3 and (not low or k>0)) else 5
+                rolls=[]
+                for y in (start,end):
+                    rolls.append([point(y,s*x,k*z,d) for x,z,d in
+                                [(1,.597,.028),(1,.631,.129),(.54,1.021,.029),(.08,1.038,.017),(.08,.897,0),(.501,.873,0)]])
+                surface(t,paint,rolls,bevel=True)
+        if fan:
+            # Splayed bow with a long dorsal pick. Deep vertical machinery wells.
+            for j in range(10):
+                y=-3.43+j*.873
+                for sign in (-1,1):
+                    armour(1 if j in [7,9] else 5,y,y+.837,.17*sign,.68*sign,.167,.216,.041)
+                armour(0,y,y+.84,-.169,.169,.072,.126)
+                for k in range(6):
+                    q=y+.081+k*.129
+                    pipe(t,5,point(q,s,-.21,.13),point(q+.029,s,.21,.13),.028)
+                if j in [2,3,5,6]:
+                    armour(0,y+.112,y+.677,-.68,.185,.217,.092)
+                    for k in range(5):
+                        q=y+.178+k*.101
+                        pipe(t,5,point(q,s,-.661,.246),point(q,s,.14,.246),.029)
+                    for k in range(3):
+                        box(t,3,*point(y+.238+.108*k,s,-.557,.286),.027,.049,.026)
+            armour(5,2.94,4.353,.117,.752,.267,.147)
+            armour(1,4.379,5.723,-.77,.779,.226,.229)
+            armour(4,.97,1.382,.215,.732,.244,.124)
+            armour(4,-.876,-.524,.288,.659,.202,.111)
+        else:
+            # Ventilation slots between the stepped sheer strakes.
+            for j in range(8):
+                y=-4.321+j*.833
+                armour(0,y,y+.807,-.461,.167,.112,.166)
+                for k in range(9):
+                    q=y+.049+k*.083
+                    pipe(t,5,point(q,s,-.398,.139),point(q+.126,s,.091,.139),.027)
+                armour(5,y,y+.773,-.713,-.347,.243,.239,.138)
+                armour(5,y,y+.792,.083,.664,.236,.241,.108)
+                armour(0,y+.071,y+.633,.549,.61,.251,.04)
+                for k in range(3):
+                    box(t,3,*point(y+.122+k*.105,s,.511,.254),.037,.04,.019)
+                    box(t,2,*point(y+.181+k*.082,s,-.494,.251),.026,.028,.064)
+                if j in (0,1,4,5):
+                    armour(5,y+.168,y+.79,-.025,.298,.301,.154,.086)
+                    service_port(t,point(y+.542,s,.106,.302),(s,0,0),.089)
+            for j in range(4):
+                y=2.291+.852*j
+                armour(1,y,y+.827,.082,.703,.209,.242,.11)
+                armour(1 if not low else 5,y,y+.827,-.691,.066,.15,.187,.116)
+                for k in range(3):
+                    box(t,0,*point(y+.636,s,.191+k*.147,.226),.038,.089,.057)
+                for k in range(2):
+                    box(t,2,*point(y+.227+k*.128,s,-.47,.172),.056,.05,.043)
+            armour(1,2.693,4.79,.069,.655,.276,.157,.087)
+            armour(4,2.486,3.54,-.857,-.603,.192,.25,.338)
+        # Overlapping strip armour, fairleads and illuminated maintenance
+        # channels. Two different stations carry the ivory identification band.
+        if not fan:
+            for j in range(7):
+                y=-4.164+j*.913
+                level=.457 if j%3==0 else .599
+                armour(0,y,y+.836,level-.113,level+.031,.274,.111,.023)
+                armour(5,y+.084,y+.927,level,level+.234,.312,.219,.152)
+                armour(5,y+.137,y+.812,-.714,-.526,.316,.242,.11)
+                for k in range(4):
+                    q=y+.197+k*.151
+                    box(t,3 if k!=1 else 2,*point(q,s,level-.043,.292),.037,.033,.014)
+                    box(t,0,*point(q,s,-.615,.322),.02,.079,.053)
+                if j%2==0:
+                    armour(5,y-.163,y+.231,-.366,.169,.357,.236,.13)
+                    for k in range(4):
+                        box(t,0,*point(y+.101,s,-.277+.097*k,.361),.032,.137,.029)
+            for k in range(2):
+                start=(1.571 if low else -2.184)+k*.373
+                armour(4,start,start+.35,-.181 if low else .13,.733,.36,.158,.138)
+            for j in range(4):
+                y=2.258+j*.856
+                armour(1,y,y+.792,.706,.833,-.014,.158,.071)
+                for k in range(2):
+                    q=y+.244+.197*k
+                    box(t,0,*point(q,s,.624,.235),.018,.126,.038)
+                    box(t,2,*point(q,s,.624,.249),.017,.046,.017)
+            if low:
+                armour(5,2.351,5.641,-.656,-.118,.215,.247,.28)
+                armour(0,2.394,4.677,-.101,.065,.258,.169,.112)
+                for k in range(13):
+                    q=2.544+.154*k
+                    box(t,2,*point(q,s,-.041,.272),.024,.029,.063)
+                frames(t,5,[(-2.51,.839*s,-.6,.274,.298),(-1.716,.896*s,-.904,.29,.514),
+                             (.071,.821*s,-.867,.328,.408),(.831,.723*s,-.696,.223,.201)])
+            else:
+                for k in range(3):
+                    y=-1.173+k*.955
+                    frames(t,5,[(y,.513*s,-.853,.269,.211),(y+.654,.561*s,-.965,.324,.22),
+                                (y+.904,.573*s,-.872,.237,.147)],.34,False)
+            for j in range(3):
+                z=(j-1)*.716
+                for k in range(4):
+                    y=-5.764+.31*k
+                    lathe('engine',5,(s*.452,y,z),(0,1,0),[(0,.342),(.032,.372),(.072,.372),(.085,.336)],16,False)
+                pipe('engine',2,(s*.794,-5.549,z+.061),(s*.961,-4.143,z+.161),.021)
+                for u in (-1,1):
+                    pipe('engine',5,(s*.789,-5.623,z+.161*u),(s*.93,-4.493,z+.199*u),.029)
+        else:
+            for k in range(6):
+                y=-2.119+.764*k
+                armour(5,y,y+.612,.61,.774,.206,.239,.133)
+                armour(5,y+.078,y+.687,-.727,-.589,.189,.231,.093)
+                for j in range(4):
+                    box(t,0,*point(y+.152+j*.11,s,.681,.216),.024,.041,.086)
+                box(t,3,*point(y+.213,s,-.602,.199),.021,.067,.017)
+            for k in range(3):
+                y=2.616+.414*k
+                armour(5,y,y+.287,-.428,.084,.269,.188,.021)
+                for j in range(5):box(t,0,*point(y+.154,s,-.371+j*.069,.277),.026,.167,.051)
+        # Painted hull number follows the local panel taper.
+        start=len(parts.setdefault((t,4,False),([],[]))[0])
+        label(t,4,0,3.681,.858 if fan else .288 if low else .49,
+              .536 if fan else .52 if low else .649,'0'+str('abc'.index(variant)+1),s)
+        vertices=parts[(t,4,False)][0]
+        for j in range(start,len(vertices)):
+            _,y,z=vertices[j]
+            vertices[j]=(s*(at(y)[0]+(.282 if fan else .292)),y,z)
+        for k in [-1,1]:
+            # Twin vertical pockets with a recessed reaction bell and brass lock.
+            z=.187*k
+            armour(0,4.963,5.619,z-.094,z+.094,.251,.148)
+            for j in range(2):
+                y=5.164+j*.274
+                p=point(y,s,z,.314)
+                r=.132 if fan else .101 if low else .124
+                rcs(t,p,(s*.979,.611,.029*k),r)
+                box(t,3,*point(y,s,z+.078,.267),.021,.046,.023)
+            for j in range(4):
+                q=1.097+j*.836
+                pipe(t,5,point(q,s,.616*k,.221),point(q+.823,s,.616*k,.221),.036)
+        # Inner and outer rail lips, with clear muzzle gap visible head on.
+        frames('gun',5,[(tip-.327,s*.502,0,.209,at(tip)[1]*.792),
+                        (tip-.058,s*.391,0,.176,at(tip)[1]*.987),
+                        (tip+.069,s*.257,0,.152,at(tip)[1]*.96)],.118)
+        for j in range(12):
+            q=-.863+j*.149
+            box('gun',2,s*.128,tip+.079,at(tip)[1]*q,.031,.045,.147)
+            box('gun',0,s*.269,tip+.076,at(tip)[1]*q,.162,.042,.084)
+        # Engine banks and dorsal guns.
+        for j in ([-1,1] if fan else [-1,0,1]):
+            z=j*(.804 if fan else .716)
+            x=.452*s
+            if fan:
+                frames('engine',5,[(-5.952,x,z,.388,.385),(-5.243,x,z,.437,.472),
+                   (-4.213,x,z*.784,.368,.343),(-2.957,x,z*.597,.365,.325)])
+                frames('engine',1,[(-5.968,x,z,.383,.405),(-5.674,x,z,.419,.43)])
+                drive(x,-6.29,z,.329)
+            else:
+                drive(x,-6.12,z,.332)
+                for y,m,r in [(-5.731,0,.332),(-5.432,5,.351),(-5.111,1,.364),(-4.791,5,.377)]:
+                    lathe('engine',m,(x,y,z),(0,1,0),[(0,r),(.028,r*1.04),(.249,r*1.04),(.318,r)],16)
+                frames('engine',5,[(-4.677,x,z,.37,.391),(-4.28,x,z,.482,.448),(-3.529,x,z,.388,.341)])
+            for k in range(5):
+                y=-5.533+.241*k
+                box('engine',0,s*.839,y,z,.096,.121,.422)
+                box('engine',2,s*.891,y,z,.031,.027,.341)
+            truss(t,(s*.81,-4.779,z-.17),(s*1.027,-3.35,z*.801-.18),
+                  (s*.81,-4.779,z+.17),(s*1.027,-3.35,z*.801+.18),.027,5)
+        for y in ([.812,1.937] if not fan else [-1.814,-.899]):
+            turret('gun',s*.436,y,at(y)[1]*.943,.207)
+    y=-3.074 if not fan else -2.937
+    h=1.169 if fan else 2.147 if low else 1.854
+    frames('bridge',5,[(y-1.144,0,h*.591,.584,h*.211),(y-.432,0,h*.758,.636,h*.283),
+          (y+.179,0,h*.756,.562,h*.256),(y+1.037,0,h*.627,.474,h*.153),(y+1.942,0,h*.55,.316,.111)])
+    for k in range(3):
+        bridge(0,y+.412*k,h-.213*k,.593-.055*k)
+    for s in [-1,1]:
+        mast(s*.334,y-.064,h+.098,.39 if fan else .67)
+        for k in range(3):
+            q=y-.971+k*.359
+            frames('bridge',5,[(q,.522*s,h*.693,.115,.208),(q+.176,.574*s,h*.778,.171,.218),
+                               (q+.305,.539*s,h*.751,.122,.179)],.37,False)
+            box('bridge',0,s*.735,q+.163,h*.782,.057,.142,.112)
+            box('bridge',3,s*.77,q+.163,h*.795,.023,.064,.023)
+        for j in range(6):
+            box('bridge',0,s*.604,y-.637+.14*j,h*.816,.097,.113,.296)
+            box('bridge',3,s*.654,y-.637+.14*j,h*.861,.021,.061,.033)
+    # Shear is applied to every plate and nozzle location together. Rebuild
+    # circular bells in that final frame instead of flattening their throats.
+    def sweep(x,y,z):
+        f=max(0,min(1,(y-1.139)/4.716))
+        return Vector((x,y+f*z*(.431 if low else .279 if fan else -.041),z))
+    for vs,_ in parts.values():vs[:]=[sweep(*p) for p in vs]
+    for row in sockets[name]:
+        p=Vector(row[1:4]);axis=Vector(row[4:7])
+        q=sweep(*p);d=(sweep(*(p+axis*.01))-q).normalized()
+        row[1:7]=[round(c,6) for c in (*q,*d)]
+        bell(row[0],q,d,row[7])
+
 def occlusion(batch):
     # Bake short-range ambient visibility once. A byte per vertex travels with each detachable module.
     from mathutils.bvhtree import BVHTree
@@ -855,20 +1169,24 @@ def export(name):
     for key,row in batch.items():row.append(b64encode(edges_by_part[key]).decode())
     (out/(name+'.json')).write_text(json.dumps(list(batch.values()),separators=(',',':')))
     print(name,len(batch),sum(len(f)//3 for t,m,v,f,ao,edge in batch.values()),'triangles')
-for name in ['salve','salve-b','salve-c','ecarlate','ecarlate-b','ecarlate-c']:
+for name in ['salve','salve-b','salve-c','ecarlate','ecarlate-b','ecarlate-c','ecarlate-ii-a','ecarlate-ii-b','ecarlate-ii-c']:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     engines=[]
     sockets[name]=[];parts.clear()
-    if name=='salve':corvette()
-    elif name.startswith('salve'):delta(name.endswith('-c'))
-    elif name=='ecarlate-c':axe()
-    else:cruiser()
-    plating()
-    mechanics()
-    insignia()
-    command()
-    if name.startswith('salve'):corvette_deck()
-    machinery()
-    if name.startswith('ecarlate'):form_cruiser()
+    if name.startswith('ecarlate-ii-'):
+        second_series(name[-1])
+    else:
+        if name=='salve':corvette()
+        elif name.startswith('salve'):delta(name.endswith('-c'))
+        elif name=='ecarlate-c':axe()
+        else:cruiser()
+        plating()
+        mechanics()
+        insignia()
+        command()
+        if name.startswith('salve'):corvette_deck()
+        machinery()
+        fittings()
+        if name.startswith('ecarlate'):form_cruiser()
     export(name)
 (out/'nozzles.js').write_text('// Generated by models/sillage/series.py. Local exit points, directions and radii.\nexport const nozzles='+json.dumps(sockets,indent=1)+'\n')

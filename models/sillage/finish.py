@@ -51,3 +51,41 @@ tone=base+fine*20+mottle*12+oxide*15+grain*10-42*np.exp(-edge*.16)
 height=blur(height,.81,mode='wrap')+fine*3+grain*2-chips*.13
 atlas=np.stack([tone,height,chips],axis=-1).clip(0,255).astype('uint8')
 Image.fromarray(atlas).save(Path('labs/sillage/patina.webp'),quality=94,method=6)
+
+# A second tile in linear space. Keep the two slope channels independent
+# (lossy chroma subsampling would smear the screw heads and narrow grooves).
+die=Image.new('L',(size,size),128)
+tool=ImageDraw.Draw(die)
+for j in range(8):
+    for i in range(4):
+        x,y=i*256,j*128
+        cut=int(rand(8,29))
+        border=[(x+cut,y+3),(x+245,y+3),(x+253,y+11),(x+253,y+109),
+                (x+235,y+125),(x+3,y+125),(x+3,y+cut)]
+        tool.polygon(border,fill=143,outline=33,width=2)
+        for u,v in [(11,34),(11,111),(240,13),(240,90)]:
+            tool.ellipse(rect(x+u-4,y+v-4,9,9),191,outline=32)
+            tool.line((x+u-2,y+v-1,x+u+2,y+v+1),83,width=2)
+        k=rand(5)
+        if k==1:
+            tool.rounded_rectangle(rect(x+31,y+23,106,82),11,95,outline=51,width=3)
+            for u in range(8):
+                tool.rectangle(rect(x+40+u*12,y+31,7,66),158)
+        elif k==2:
+            for r,h in [(42,55),(36,175),(29,83),(26,151),(11,56)]:
+                tool.ellipse(rect(x+79-r,y+65-r,r*2,r*2),h)
+            tool.line((x+62,y+64,x+96,y+64),78,width=4)
+        elif k==3:
+            tool.rounded_rectangle(rect(x+32,y+23,163,81),7,130,outline=42,width=3)
+            for u in (41,163):
+                for v in (30,87):
+                    tool.rectangle(rect(x+u,y+v,21,8),55)
+                    tool.rectangle(rect(x+u+3,y+v,12,5),163)
+        for v in range(4):
+            tool.rectangle(rect(x+203,y+75+v*6,int(rand(8,25)),2),91)
+h=blur(np.asarray(die,dtype=float),.96,mode='wrap')
+dx,dy=[np.roll(h,1,axis=a)-np.roll(h,-1,axis=a) for a in (1,0)]
+brushed=noise((.56,8))
+slope=np.stack([128+1.6*dx,128-1.6*dy,128+(h-143)*1.44+brushed*7],axis=-1)
+slope=(np.round(slope/4)*4).clip(0,255).astype('uint8')
+Image.fromarray(slope).save(Path('labs/sillage/tooling.webp'),lossless=True,method=6)

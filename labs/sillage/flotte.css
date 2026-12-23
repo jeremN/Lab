@@ -47,3 +47,5 @@ body:not(.dual) dl div{display:contents}
 #variants:not([hidden]){display:flex;gap:4px;margin:0 0 12px}
 #variants button{padding:10px 4px;flex:1}
 #variants #retro{flex:2}
+#series:not([hidden]){display:flex;gap:4px;margin-bottom:6px}
+#series button{flex:1;padding:9px 5px}

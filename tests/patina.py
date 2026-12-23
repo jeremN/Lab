@@ -6,7 +6,7 @@ from math import isfinite
 
 root=Path(__file__).resolve().parents[1]/'labs/sillage'
 for family in ('salve','ecarlate'):
-    for suffix in ('','-b','-c'):
+    for suffix in (('','-b','-c') if family=='salve' else ('','-b','-c','-ii-a','-ii-b','-ii-c')):
         parts=json.loads((root/(family+suffix+'.json')).read_text())
         tags=set()
         for tag,material,verts,indices,encoded,edges in parts:
@@ -29,5 +29,8 @@ for family in ('salve','ecarlate'):
             def span(axis):
                 return (max(p[axis] for p in nose)-min(p[axis] for p in nose))/length
             assert span(0)<.20
+            if suffix.startswith('-ii-'):
+                assert .12<span(2)<.54
+                continue
             low,high={'':(.18,.24),'-b':(.12,.18),'-c':(.53,.63)}[suffix]
             assert low<span(2)<high

@@ -25,13 +25,15 @@ function dockLight(){
 }
 // One linear, mipmapped surface for the whole series. Coordinates are local to
 // the rigid part, so exploded sections and flying debris keep their finish.
-let loading,atlas
+let loading,atlas,tooling
 export function prepareFinish(){
- return loading??=new THREE.TextureLoader().loadAsync(new URL('patina.webp',import.meta.url).href).then(map=>{
+ const loader=new THREE.TextureLoader()
+ return loading??=Promise.all(['patina.webp','tooling.webp'].map(async file=>{
+  const map=await loader.loadAsync(new URL(file,import.meta.url).href)
   map.wrapS=map.wrapT=THREE.RepeatWrapping
   map.anisotropy=4
-  atlas=map
- }).catch(()=>{loading=null})
+  return map
+ })).then(maps=>{[atlas,tooling]=maps}).catch(()=>{loading=null})
 }
 export function machineFinish(mat,i){
  if(i===3)return mat
@@ -42,12 +44,14 @@ export function machineFinish(mat,i){
  mat.onBeforeCompile=shader=>{
   if(!atlas)return
   shader.uniforms.patina={value:atlas}
+  shader.uniforms.tooling={value:tooling}
+  shader.uniforms.toolScale={value:[.36,.27,.12,0,.24,.31][i]}
   const link='varying vec3 localPos; varying float exposureAO,lip;\n'
   shader.vertexShader=link+'attribute float clearance,bevelWear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    localPos=position;exposureAO=clearance;lip=bevelWear;
   `)
-  shader.fragmentShader=link+'uniform sampler2D patina;\n'+shader.fragmentShader
+  shader.fragmentShader=link+'uniform sampler2D patina,tooling;uniform float toolScale;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
     vec3 dp=cross(dFdx(localPos),dFdy(localPos));
@@ -56,19 +60,23 @@ export function machineFinish(mat,i){
     vec3 sheet=texture2D(patina,st*vec2(.39,.48)+.271).rgb;
     vec3 scuff=texture2D(patina,st.yx*.119+.42).rgb;
     vec3 abrasion=texture2D(patina,st*vec2(.57,1.42)+vec2(.951,.481)).rgb;
+    // A cut pattern fixed in part space. Decode prefiltered slopes, which
+    // fade to a neutral tangent as the panel passes below pixel size.
+    vec2 millUV=st*vec2(.367,.448)+vec2(.12,.21)+toolScale;
+    vec3 mill=texture2D(tooling,millUV).rgb-vec3(128./255.);
     float edge=smoothstep(.04,.77,lip)*smoothstep(.21,.76,abrasion.r);
     float metal=clamp(sheet.b*1.3+scuff.b*.31+.72*edge,0.,1.);
     float oil=(1.-exposureAO)*(.42+.51*scuff.r)+.19*(1.-abrasion.r);
     float soot=smoothstep(3.43,4.59,-localPos.y)*(1.-metal)*(.36+.51*abrasion.r);
     float tone=clamp((sheet.r*1.84-.087)*(.68+.52*scuff.r),.069,1.52);
-    diffuseColor.rgb*=tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
+    diffuseColor.rgb*=max(.23,1.+mill.b*2.7*toolScale)*tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.46,.415),metal);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.58,.69),soot);
     float relief=sheet.g+.32*scuff.g;
    `)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=clamp(roughnessFactor+.19*(.94-tone)-.22*metal+.19*oil+.13*soot,.145,.84);
+    roughnessFactor=clamp(roughnessFactor-mill.b*.28+.19*(.94-tone)-.22*metal+.19*oil+.13*soot,.145,.84);
    `)
    .replace('#include <metalnessmap_fragment>',`
     #include <metalnessmap_fragment>
@@ -80,7 +88,10 @@ export function machineFinish(mat,i){
     vec3 a=cross(dv,normal),b=cross(normal,du);
     float det=dot(du,a);
     vec3 slope=sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.0000001);
-    normal=normalize(normal-slope*.012);
+    vec2 toolNormal=mill.rg*toolScale*1.63;
+    vec3 machining=sign(det)*(dot(toolNormal,dFdx(millUV))*a+dot(toolNormal,dFdy(millUV))*b)/max(abs(det),.0000001);
+    normal=normalize(normal-slope*.008+machining);
+
    `)
    .replace('#include <opaque_fragment>',`
     outgoingLight*=mix(.12,1.,exposureAO);

@@ -9,7 +9,11 @@ const ships=[
 for(const variant of ['B','C']){
  for(const [id,title,...spec] of ships.slice(2,4))ships.push([id+'-'+variant.toLowerCase(),title+' '+variant,...spec])
 }
-const family=i=>i<2?i:2+i%2
+for(const variant of ['A','B','C']){
+ ships.push(['ecarlate-ii-'+variant.toLowerCase(),'Écarlate II '+variant,...ships[2].slice(2)])
+}
+const family=i=>i<2?i:i>=8?2:2+i%2
+const variantOf=i=>i>=8?i-8:Math.floor((i-2)/2)
 const $=s=>document.querySelector(s), canvas=$('canvas'),T=THREE
 let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer
@@ -140,9 +144,14 @@ async function show(){
  $('#compare').textContent=dual?'Vue solo':'Comparer'
  document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',family(selected)===k))
  $('#variants').hidden=selected<2
+ $('#series').hidden=family(selected)!==2
+ document.querySelectorAll('#series button').forEach((b,k)=>{
+  b.setAttribute('aria-pressed',k===Number(selected>=8))
+  b.onclick=()=>choose(k?8+variantOf(selected):2+2*variantOf(selected))
+ })
  $('#dominion').href='dominion.html'+(selected>=2?'#'+ships[selected][0]:'')
  document.querySelectorAll('#variants button:not(#retro)').forEach((b,k)=>{
-  const index=family(selected)+2*k
+  const index=selected>=8?8+k:family(selected)+2*k
   b.setAttribute('aria-pressed',selected===index)
   b.onclick=()=>choose(index)
  })
@@ -190,8 +199,8 @@ $('#clay').onclick=()=>{
 function frameHull(){
  // Show the repair berth from starboard and separate the catamaran bows.
  const id=ships[selected][0]
- yaw=id==='ecarlate-b'?.21:id.startsWith('salve')?2.54:id==='ecarlate-c'?2.88:2.96
- pitch=id==='salve-c'?.54:id.startsWith('salve')?.34:.113
+ yaw=selected>=8?2.86:id==='ecarlate-b'?.21:id.startsWith('salve')?2.54:id.endsWith('-c')?2.88:2.96
+ pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='salve-c'?.54:id.startsWith('salve')?.34:.113
  zoom=1
 }
 function reset(){frameHull();draw()}

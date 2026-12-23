@@ -49,8 +49,23 @@ const fragments=fragmentPool(96)
 const metal=new T.InstancedMesh(new T.BoxGeometry(.14,.46,.25),new T.MeshStandardMaterial({color:0xb8a095}),96)
 metal.frustumCulled=false;metal.count=0;scene.add(metal)
 const tumble=new T.Object3D()
-const modelIds=['ecarlate','salve'].map(id=>['-b','-c'].map(s=>id+s).find(v=>location.hash==='#'+v)||id)
+const modelIds=['ecarlate','salve'].map(id=>{
+ const choices=id==='ecarlate'?['-b','-c','-ii-a','-ii-b','-ii-c']:['-b','-c']
+ return choices.map(s=>id+s).find(v=>location.hash==='#'+v)||id
+})
+const variantNames=modelIds.map(id=>id.split('-').slice(1).map(s=>' '+s.toUpperCase()).join(''))
 const templates=await Promise.all(modelIds.map(sections))
+// Orbit is centred at the ship origin. Include the swept tips rather than
+// assuming the same hull envelope for all versions of a class.
+const inspectionRadii=templates.map(parts=>{
+ let r2=0
+ const point=new V()
+ for(const {geo} of parts){
+  const vertices=geo.getAttribute('position')
+  for(let i=0;i<vertices.count;i++)r2=Math.max(r2,point.fromBufferAttribute(vertices,i).lengthSq())
+ }
+ return Math.sqrt(r2)
+})
 const finishesByType=modelIds.map(finishes)
 let exhaust
 const mats=paint.map(color=>[0x273342,color,0xc3894c,0x93edff,0xd1cdc0,0x8293a4].map(alloy))
@@ -332,13 +347,14 @@ function frame(now){
    m.position.x+=((m.userData.mount||0)+side*(cut?2:0)-m.position.x)*shift
    m.position.z+=((cut&&m.name==='bridge'?1.5:0)-m.position.z)*shift
   }
-  const dist=Math.max(type?11.8:13.9,(type?9.8:11.2)/camera.aspect)*(cut?1.39:1)
+  const halfAngle=Math.atan(Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360))
+  const dist=inspectionRadii[type]*(cut?1.39:1.074)/Math.sin(halfAngle)
   if(inside){pitch=Math.max(-1.5/dist,Math.min(pitch,10/dist));dock.reflect(player)}
   camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
  }
  advance(dt);timer-=dt
  const fault=player.userData.blackout>0?'Panne '+Math.ceil(player.userData.blackout)+' s':player.userData.fire>0?'Feu · cesse tir et poussée':''
- $('status').textContent=(type?'Salve':'Écarlate')+(modelIds[type].includes('-')?' '+modelIds[type].slice(-1).toUpperCase():'')+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
+ $('status').textContent=(type?'Salve':'Écarlate')+variantNames[type]+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
  r.render(scene,camera);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
