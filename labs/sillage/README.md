@@ -1,6 +1,8 @@
-# Sillage 24.5 · Salve A-731
+# Sillage 24.5.1 · Salve A-731
 
 [Concept avant modélisation](concepts/salve.png) · [Modèle en six vues](planches/salve.webp) · [Hangar interactif](flotte.html#salve) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve.blend)
+
+Les deux flancs de Salve A suivent désormais la même ligne de blindage depuis la proue. Trois cellules apparaissent de profil devant chaque capot de magasin. Le test `tests/salve_flanks.py` contrôle leur visibilité et l’alignement des plaques de chaque côté.
 
 La planche de conception fixe le contour en vue de dessus et les hauteurs de profil. La proue et la poupe sont des interprétations en perspective. Pour le modèle de 216 m, les axes des deux moteurs suivent la vue de dessus. Leur face avant est blindée. Les deux tuyères s’ouvrent vers l’arrière.
 

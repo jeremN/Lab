@@ -88,7 +88,8 @@ def salve_a():
     def Y(q):return (439-q)*u
     # column, half breadth, crown, waterline, keel relative to profile row 582
     stations=[(46,24,4,-10,-13),(53,34,7,-9,-18),(113,46,19,-8,-32),
-              (215,62,27,-7,-39),(324,84,36,-6,-43),(401,107,40,-5,-45),
+              (215,62,27,-7,-39),(324,84,36,-6,-43),(342,89,37,-6,-43.5),
+              (401,107,40,-5,-45),(423,114,40.5,-5,-45.3),
               (479,132,42,-5,-46),(562,132,42,-5,-44),(579,123,40,-5,-36),
               (601,111,28,-5,-20)]
     def at(q):
@@ -104,26 +105,64 @@ def salve_a():
     def stencil(t,s):
         verts=parts.setdefault((t,0,False),([],[]))[0]
         i=len(verts)
-        label(t,0,0,Y(162),0,(17 if s else 26)*u,'A-731',s or -1)
+        label(t,0,0,Y(162),0,(20 if s else 28)*u,'A-731',s or -1)
         for j in range(i,len(verts)):
             _,y,z=verts[j]
             w,h,b,_=at(439-y/u)
-            if s:verts[j]=(s*((w+.59)*u-.15*z),y,(b+.44*(h-b))*u+z)
+            if s:verts[j]=(s*((w+.35)*u-.051*z),y,(b+.394*(h-b))*u+z)
             else:verts[j]=(z,y,(h+.65)*u)
     # Continuous spine. Fork the last two shoulders around the aft bulkhead.
-    loft('core',0,[(q,0,(h+k)/2,w*.68,(h-k)*.472) for q,w,h,b,k in stations],.43)
+    loft('core',0,[(q,0,(h+k)/2,w*.43,(h-k)*.472) for q,w,h,b,k in stations if q<=562],.43)
     for s,t in [(-1,'port'),(1,'starboard')]:
         def face(q,a,b,d=0):
             w,h,z,k=at(q)
             return s*(w*a+d),q,z+b*(h-z if b>=0 else z-k)
+        # Both flanks share one chine, with continuous inner and outer rails.
+        # The right and left sections differ only by reflection about X = 0.
+        def rail_edges(q):
+            t=min(1,max(0,(q-113)/229))
+            return 24+29*t,34+51*t
+        def section(q,top):
+            w,h,z,k=at(q)
+            inner,outer=rail_edges(q)
+            # A short flat transom followed by swept inner walls.
+            start=0 if q<=562 else 24+34*(q-562)/39
+            if not top:
+                points=[(start,k),(.59*w,k),(.882*w,z+.63*(k-z)),
+                        (w,z+.091*(k-z)),(w,z),(start,z)]
+            elif 113<=q<=562:
+                # The armour below the launch bay stops at its lower sill.
+                # A continuous narrow spine carries the upper deck.
+                sill=h-17 if q>=342 else h-6-(q-113)*11/229
+                points=[(start,z),(w,z),(w-1.1,sill-3),(outer,sill),
+                        (inner,sill),(inner-2,h-3),(inner-7,h),(start,h)]
+            else:
+                points=[(start,z),(w,z),(.97*w,z+.57*(h-z)),
+                        (.702*w,z+.886*(h-z)),(max(start+3,.389*w),h),(start,h)]
+            return [(s*x,q,v) for x,v in points]
         for j,(a,b) in enumerate(zip(stations,stations[1:])):
             front,back=a[0],b[0]
-            def panel(m,outline,tag=t):
-                skin(tag,m,[[face(q,*pt) for pt in outline] for q in (front,back)])
-            panel(0,[(0,-1),(.591,-1),(.882,-.63),(1,-.091),(1,0),(0,0)])
-            panel(4,[(0,0),(1,0),(.97,.57),(.702,.886),(.389,1),(0,1)])
-            panel(5,[(.961,-.189),(.998,-.099,.58),(1,.024,.52),(.97,.022)])
-            # Side access hatches lie flush with the sloping lower chine.
+            for top in (False,True):
+                if top and back==113:
+                    end=[(s*x,113,z) for x,z in [(0,-8),(46,-8),(44.9,10),
+                        (34,13),(17,19),(0,19)]]
+                elif top and front>=562:
+                    # Terminate the projecting rail in a chamfered aft plate.
+                    def shoulder(q):
+                        w,h,z,k=at(q)
+                        start=24+34*(q-562)/39
+                        return [(s*x,q,v) for x,v in [(start,z),(w,z),(w-1,h-19),
+                             (85,h-16),(80,h-4),(75,h),(start+3,h),(start,h)]]
+                    skin(t,4,[shoulder(front),shoulder(back)])
+                    continue
+                else:end=section(back,top)
+                begin=section(front,top)
+                if not top and front==562:
+                    begin=[(s*max(24,abs(x)),q,z) for x,q,z in begin]
+                skin(t,4 if top else 0,[begin,end])
+            # A single waist datum also locates the rub strip and the access panels.
+            skin(t,5,[[face(q,*p) for p in [(.961,-.189),(.998,-.099,.58),
+                    (1,.024,.52),(.97,.022)]] for q in (front,back)])
             if j>1:
                 for i in range(2):
                     q=front+(back-front)*i/2
@@ -153,43 +192,60 @@ def salve_a():
             loft(t,0,[(v,s*at(v)[0],z-3,3,9) for v in (q-9,q+8)],.23)
             block(t,5,s*(w+3.1),q,z-3,1.6,13,13)
             block(t,2,s*(w+4.3),q,z-1,1,6,1)
-        # Vermilion slash wraps from the upper shoulder to the waist.
-        path=[(1,.018,413),(.97,.57,393),(.702,.886,375),(.61,.895,370)]
-        for a,b in zip(path,path[1:]):
-            skin(t,1,[[face(q+offset,x,z,d) for x,z,q,d in
-                  [(*a,-.9),(*b,-.9),(*b,1.82),(*a,1.82)]] for offset in (0,22)])
-        # Eight silos per shoulder. Three open pockets and a sliding five-cell lid.
-        def rail(m,a,b,x,w,z,depth,bevel=False):
-            def section(q):
+        # The upper run tapers into the bay. Its top edge and hatch share
+        # the same station heights and the same transverse slope.
+        def rail(m,a,b,left,right,z,depth,bevel=False):
+            def row(q):
+                l,r=rail_edges(q)
                 h=at(q)[1]
-                return [(s*v,q,h+e-.22*(v-53)-max(0,(424-q)*.084)) for v,e in
-                    [(x,z-depth),(x+w,z-depth),(x+w,z),(x,z)]]
-            skin(t,m,[section(a),section(b)],bevel)
-        rail(0,342,563,53,33,3,19)
+                return [(s*(l+f*(r-l)),q,h+v-4*f) for f,v in
+                    [(left,z-depth),(right,z-depth),(right,z),(left,z)]]
+            cuts=[a]+[q for q,*_ in stations if a<q<b]+[b]
+            skin(t,m,[row(q) for q in cuts],bevel)
+        for a,b in [(113,215),(215,265),(266,324),(324,340)]:
+            rail(4,a,b,0,1,1,18,True)
+        rail(0,341,563,0,.89,1,18)
         for i in range(8):
             q=344+27*i
-            rail(5,q+1,q+24,57,24,4.2,3)
-            rail(0,q+3,q+21,60,17,4.9,1)
-            rail(2,q+6,q+8,61,13,5.4,1)
-            rail(3,q+14,q+16,64,3,5.4,1)
-        for x in (52,84):rail(5,340,564,x,2,6,7)
+            rail(5,q+1,q+24,.09,.979,2,15)
+            rail(0,q+3,q+21,.22,.92,2.7,13)
+            rail(2,q+6,q+7,.6,.87,3,3)
+            rail(3,q+14,q+16,.51,.64,3.3,1)
+            if i<3:
+                rail(2,q+4,q+6,.974,.998,-1,7)
+                rail(3,q+17,q+19,.977,.996,-6,1.3)
+        rail(5,340,564,0,.063,5,7)
+        rail(4,340,423,.966,1.04,4,3.4,True)
+        rail(4,340,423,.94,1.04,-10,5,True)
+        for q in (343,370,397,422):
+            rail(5,q-1,q+1,.963,1.006,1,12)
         for a,b in [(422,511),(512,562)]:
-            rail(4,a,b,53,31,7,9,True)
-            rail(5,a+5,a+17,54,1.4,7.42,1)
-        for a,b in [(209,267),(268,341)]:
-            skin(t,4,[[face(q,f,v,d) for f,v,d in [(.53,.71,0),(.877,.52,0),
-                     (.877,.732,1.1),(.53,.988,1.1)]] for q in (a,b)],True)
-        # Close the magazine sill against the sloping shoulder.
-        for a,b in [(342,400),(401,478),(479,560)]:
-            skin(t,4,[[ (s*x,q,at(q)[1]+e) for x,e in
-                [(82,-23),(91,-23),(88,-7),(82,-8)]] for q in (a,b)],True)
-        # Recessed inner slide, raised outer gunwale.
-        for a,b in [(341,400),(401,478),(479,560)]:
-            skin(t,4,[[ (s*x,q,at(q)[1]+e) for x,e in
-                [(85,-19),(89,-19),(89,-4),(85,-1)]] for q in (a,b)],True)
+            rail(4,a,b,0,1,4,20,True)
+            rail(5,a+1,b-1,1,1.03,-12,2)
+            rail(4,a+1,b-1,1,1.026,0,11,True)
+            rail(5,a+5,a+17,.025,.073,4.42,1)
+        # Scarf joint under the magazine. Leave a real opening on the side.
+        for a,b in [(342,401),(401,423),(423,479),(479,562)]:
+            rail(5,a,b,.92,1.035,-11,5)
+        # Flush shoulder plates on either side of the aft hatch.
+        for a,b in [(425,477),(479,509),(511,557)]:
+            def plate(q):
+                w,h,z,k=at(q)
+                return [(s*x,q,v) for x,v in [(89,h-20),(w-3,h-23),
+                         (w-3,h-18),(89,h-14)]]
+            skin(t,4,[plate(a),plate(b)],True)
+        # Carry the red stripe across the slanted sill and the vertical flank.
+        def stripe(delta):
+            a,b,c=375+delta,394+delta,414+delta
+            return [(85,a,at(a)[1]-16),(at(b)[0]-1.1,b,at(b)[1]-19),
+                    (at(c)[0],c,at(c)[2]+.4)]
+        for band in range(2):
+            skin(t,1,[[(s*(row[i][0]+d),row[i][1],row[i][2]+d)
+                       for i,d in [(band,-1),(band+1,-1),(band+1,1),(band,1)]]
+                      for row in (stripe(0),stripe(22))])
         # Lower radiator cassettes on the broad graphite wing roots.
-        for x,q in [(15,189),(57,524)]:
-            z=at(q)[3]+(7 if x==57 else 5)
+        for x,q in [(15,189),(54,524)]:
+            z=at(q)[3]+5
             block(t,0,s*x,q,z,30,59,15)
             for i in range(13):
                 block(t,5,s*x,q-25+4*i,z-7.9,26,1.4,2)
@@ -200,6 +256,21 @@ def salve_a():
             block(t,0,s*x,q,k,.22*w,33,2)
             block(t,5,s*x,q,k-1,.18*w,29,1.4)
             block(t,3,s*(x-5),q-9,k-2,2,4,1)
+        # Ventral keel tracks, heat exchangers and maintenance latches.
+        for a,b in [(227,291),(297,452),(464,548)]:
+            loft(t,0,[(q,s*35,at(q)[3]+1,4,4) for q in (a,b)])
+            loft(t,5,[(q,s*35,at(q)[3]-3,2,1) for q in (a+2,b-2)])
+        for q in [98,351,513]:
+            w,h,z,k=at(q)
+            x=.666*w
+            block(t,0,s*x,q,k,15,26,4)
+            block(t,3,s*x,q,k-2.3,3,11,1)
+        # Recessed inspection covers beside the aft radiators.
+        for x,q in [(91,500),(91,544),(23,486),(23,524)]:
+            k=at(q)[3]
+            block(t,0,s*x,q,k-2,26,34,2)
+            block(t,5,s*x,q,k-3,23,30,1)
+            block(t,2,s*(x-6),q-9,k-4,2,4,1)
         # Parallel spars step inboard at the hull. A transverse brace ties the pods.
         loft(t,0,[(574,s*71,0,17,16),(608,s*71,0,12,13),(682,s*71,0,12,13),(705,s*76,0,14,16)])
         for q in (616,641,666):
@@ -238,11 +309,12 @@ def salve_a():
     block('engine',0,0,754,0,123,39,19)
     for i in range(6):
         for k in (-1,1):block('engine',5,-45+18*i,754,10*k,16,31,2)
-    # Dark recessed transom between the shoulders, with a pair of aft locks.
-    loft('core',0,[(566,0,9,41,33),(581,0,9,49,32),(602,0,5,45,24)],.21)
-    for s in (-1,1):
-        block('core',5,s*31,585,38,12,24,4)
-        block('core',2,s*31,585,40,4,12,1)
+    # Dark aft recess follows the diagonal cuts between the two shoulders.
+    loft('core',0,[(562,0,-1,26,32),(580,0,-1,42,29),(601,0,-1,58,18)],.11)
+    for side in (-1,1):
+        for i in range(3):
+            block('core',5,side*(9+i*16),591,20,14,15,4)
+            block('core',2,side*(9+i*16),593,22,3,6,1)
     # Paired forward running lights in the armoured nose.
     for s in (-1,1):
         block('gun',0,s*9,45,-4,17,3,11)
@@ -262,9 +334,13 @@ def salve_a():
     for s in (-1,1):
         for q in (482,503,518):block('bridge',5,s*30,q,52,2,2,8)
         block('bridge',3,s*31,493,51,1.4,6,1)
-    block('bridge',5,0,501,58,27,36,2)
+    block('bridge',0,0,505,58,31,53,2)
+    for side in (-1,1):
+        block('bridge',5,side*15,505,59,1.6,53,2)
+        block('bridge',2,side*9,506,59,2,5,1)
     mast(0,Y(507),59*u,9*u)
-    turret('gun',0,Y(418),40*u,11*u)
+    turret('gun',0,Y(418),40*u,12*u)
+    loft('gun',5,[(395,0,40,9,3),(403,0,41,14,5),(436,0,41,14,6)])
 
 def salve():
     """B-406 needle and C-218 twin boom."""
