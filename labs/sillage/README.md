@@ -1,3 +1,27 @@
+# Sillage 24.17 · Spectre et Prisme
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Spectre · 88 m](index.html#spectre) | Laboratoire à douze modules, six rayons en treillis et moyeu tournant | [Concept](concepts/spectre.png) · [WebGL](planches/spectre.webp) | [Blender](../../models/sillage/Spectre.blend) |
+| [Prisme · 64 m](index.html#prisme) | Observatoire à dix-huit facettes, six volets et trépied télescopique | [Concept](concepts/prisme.png) · [WebGL](planches/prisme.webp) | [Blender](../../models/sillage/Prisme.blend) |
+
+Dans **Réglages**, déplacer **Angle** pour orienter l’anneau de Spectre ou **Optique** pour arrêter le déploiement de Prisme à mi-course. Les boutons **Faire tourner l’anneau** et **Déployer le télescope** lancent les cycles complets. Le mode Éco conserve les silhouettes simplifiées.
+
+L’anneau tourne autour du tunnel fixe. Sur Prisme, les volets commencent à s’écarter avant que les trois glissières n’avancent le miroir secondaire. Le hangar distingue le poli des facettes de la couverture thermique. Ces mécanismes sont animés dans le jeu. Les fichiers Blender contiennent les pièces éditables, les UV et la planche de conception de chaque appareil.
+
+Les planches WebGL utilisent les modèles du hangar. Les cinq projections orthographiques partagent une échelle par vaisseau. Prisme est présenté déployé. Pour reproduire cette passe depuis la racine du dépôt, exécuter les commandes suivantes.
+
+```sh
+for ship in Spectre Prisme; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py spectre prisme
+python models/sillage/cale.py spectre prisme
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py spectre prisme
+```
+
 # Sillage 24.16 · Basalte et Élingue
 
 | Hangar | Mécanisme | Six vues | Source |

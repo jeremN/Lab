@@ -51,7 +51,20 @@ for(const [kind,fitting] of Object.entries(fittings)){
     assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
     assert.equal(points[k],initial[k])
    }
-   if(kind==='survey')assert.ok(Math.abs(points[k]-initial[k]-.195)<1e-6)
+   if(kind==='survey'){
+    if(id<0){
+     const stroke=id<=-5?.16:.32
+     assert.ok(Math.abs(points[k]-initial[k]-stroke)<1e-6)
+    }else{
+     const az=(id-1)*Math.PI/3,u=Math.cos(az),v=Math.sin(az)
+     for(let q=start*10;q<end*10;q+=10){
+      const radius=p=>Math.hypot(p[q]-.626,u*p[q+1]+v*p[q+2]-.539)
+      const tangent=p=>u*p[q+2]-v*p[q+1]
+      assert.ok(Math.abs(radius(points)-radius(initial))<1e-6)
+      assert.ok(Math.abs(tangent(points)-tangent(initial))<1e-6)
+     }
+    }
+   }
    if(kind==='salvager'){
     assert.equal(points[k],initial[k])
     assert.equal(points[k+2],initial[k+2])
@@ -81,6 +94,25 @@ for(const [kind,fitting] of Object.entries(fittings)){
   }
   articulate(mesh,.75);articulate(mesh,0)
   assert.deepEqual(points.slice(rig.offset,rig.cassetteOffset),moved)
+  if(kind==='lab'){
+   for(const time of [.85,1.7,2.55,3.4]){
+    operate(mesh,1,time)
+    const a=2*Math.PI*time/3.4
+    for(const {start,end} of rig.sections){
+     for(let k=start*10;k<end*10;k+=10){
+      assert.ok(Math.abs(points[k+1]-Math.cos(a)*initial[k+1]+Math.sin(a)*initial[k+2])<1e-6)
+      assert.ok(Math.abs(points[k+2]-Math.sin(a)*initial[k+1]-Math.cos(a)*initial[k+2])<1e-6)
+     }
+    }
+   }
+  }
+  if(kind==='survey'){
+   operate(mesh,.25)
+   for(const {start,end,id} of rig.sections){
+    if(id<0)assert.deepEqual(points.slice(start*10,end*10),initial.slice(start*10,end*10))
+    else assert.notDeepEqual(points.slice(start*10,end*10),initial.slice(start*10,end*10))
+   }
+  }
   if(kind==='supply'){
    operate(mesh,.25)
    for(const {start,id,side} of rig.sections){

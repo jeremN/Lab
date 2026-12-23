@@ -13,6 +13,11 @@ window.projectDock=()=>{
  const scene=new T.Scene(),starField=new T.Group()
  const rootMesh=mesh.clone()
  rootMesh.rotation.z=Math.PI/2
+ if(id==='survey'||id==='lab'){
+  rootMesh.userData.wide=true
+  rootMesh.geometry.computeBoundingBox()
+  scene.environment=world.environment
+ }
  const bounds=new T.Box3().setFromObject(rootMesh),size=bounds.getSize(new T.Vector3())
  rootMesh.position.copy(bounds.getCenter(new T.Vector3())).negate()
  rootMesh.userData.length=size.y
@@ -40,7 +45,7 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
-        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork"}.get(ship,ship)
+        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)
@@ -48,10 +53,11 @@ with sync_playwright() as pw:
         p.goto('http://localhost/labs/sillage/index.html#'+ship)
         p.wait_for_selector(f'#dock[data-model="blender"][data-hull="{kind}"][data-relief^="{ship}"]')
         p.wait_for_function('!!window.projectDock')
-        if ship=='etau':
-            # Separate the teeth enough to inspect their profile.
-            p.eval_on_selector('#grip',"(el)=>{el.value=55;el.dispatchEvent(new Event('input'))}")
-            p.wait_for_selector('#dock[data-grip="55"]')
+        if ship in ('etau','prisme'):
+            # Inspect the open telescope and leave the vise teeth visible.
+            position=55 if ship=='etau' else 100
+            p.eval_on_selector('#grip',"(el,x)=>{el.value=x;el.dispatchEvent(new Event('input'))}",position)
+            p.wait_for_selector(f'#dock[data-grip="{position}"]')
         p.screenshot(path='/tmp/'+ship+'41.png')
         data=p.evaluate('window.projectDock()')
         assert data.startswith('data:image/webp;base64,')

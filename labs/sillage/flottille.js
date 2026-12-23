@@ -74,7 +74,33 @@ export function operate({points,rig},amount,time=0){
    continue
   }
   if(fitting===fittings.survey){
-   for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+.195*t
+   // First open the six baffles about their tangents. Then extend the
+   // secondary mirror tripod, keeping its three feet on the axial guides.
+   if(!t){
+    points.set(base.subarray(start*10-offset,end*10-offset),start*10)
+   }else if(id<0){
+    const stroke=Math.max(0,(t-.32)/.68)
+    const dx=(id<=-5?.16:.32)*stroke*stroke*(3-2*stroke)
+    for(let i=start*10;i<end*10;i+=10)points[i]=base[i-offset]+dx
+   }else{
+    const az=(id-1)*Math.PI/3,u=Math.cos(az),v=Math.sin(az)
+    const f=Math.min(1,t/.65),angle=.41*f*f*(3-2*f)
+    const c=Math.cos(angle),s=Math.sin(angle)
+    for(let i=start*10;i<end*10;i+=10){
+     const j=i-offset
+     // Rotate the axial/radial components, preserving the tangent.
+     const x=base[j]-.626,r=u*base[j+1]+v*base[j+2]-.539
+     const dr=s*x+(c-1)*r
+     points[i]=.626+c*x-s*r
+     points[i+1]=base[j+1]+u*dr
+     points[i+2]=base[j+2]+v*dr
+     const nx=base[j+3],nr=u*base[j+4]+v*base[j+5]
+     const dn=s*nx+(c-1)*nr
+     points[i+3]=c*nx-s*nr
+     points[i+4]=base[j+4]+u*dn
+     points[i+5]=base[j+5]+v*dn
+    }
+   }
    continue
   }
   if(fitting===fittings.miner){

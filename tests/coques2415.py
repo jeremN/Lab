@@ -1,4 +1,4 @@
-"""Exercise industrial rigs with touch and keyboard at production URLs."""
+"""Exercise articulated rigs with touch and keyboard at production URLs."""
 import sys
 from pathlib import Path
 from shutil import which
@@ -10,7 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
-rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork'}
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):

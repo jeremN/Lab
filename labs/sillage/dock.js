@@ -249,7 +249,15 @@ function createDock(T){
     float grain=fract(sin(dot(floor(hullPos*760.),vec3(73.3,19.7,52.3)))*416.73)-.5;
     grain*=1.-smoothstep(.4,2.,length(fwidth(hullPos*760.)));
     float chipped=smoothstep(.72,.97,lot+grain*.32)*seam*condition;
-    if(nacre){
+    if(finish.y>.90){
+     // No etched plating or hull seams on an optical surface.
+     grooves=vec3(.5);
+     ink=vec3(.5,0.,0.);
+     brush=weld=wear=chipped=grain=etch=0.;
+     vec3 ray=reflect(-normalize(vViewPosition),normalize(vNormal));
+     float glint=smoothstep(.22,.96,dot(ray,normalize(vec3(-.6,.35,.92))));
+     diffuseColor.rgb=vec3(1.,.51,.086)*(.74+.26*glint);
+    }else if(nacre){
      float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
      diffuseColor.rgb*=mix(vec3(1.05,.99,.96),vec3(.69,.85,1.17),rim*ink.b);
      diffuseColor.rgb*=1.+etch*1.35;
@@ -284,6 +292,7 @@ function createDock(T){
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
     totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),nacre?0.:cabin);
+    if(finish.y>.90)totalEmissiveRadiance+=.34*diffuseColor.rgb;
     if(nacre){
      float wave=.5+.5*cos(5.*hullPos.x-2.8*elapsed);
      float power=.54+.35*wave+1.1*hatch;
@@ -295,6 +304,8 @@ function createDock(T){
     totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);`)
  }
  let strokeStart=0,strokeFrom=0
+ const framing={lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
+  salvager:[1.24,1.24],hauler:[1.34,1.09]}
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
   const geo=new T.BufferGeometry(),n=data.points.length/10
@@ -310,6 +321,12 @@ function createDock(T){
    c.multiplyScalar(.34+.66*ao).toArray(colors,b)
    surface[b]=v[a+6]===Math.fround(18/255)&&v[a+7]===Math.fround(62/255)?.13:ceramic?.48:paint?.39:metal?.31:.33
    surface[b+1]=ceramic?.16:paint?.32:metal?.57:.76
+   // The polished primary shares its alloy with the textured thermal blanket.
+   // Only the forward, gold-coated facets get the optical finish.
+   if(data.authored==='survey'&&v[a]>.58&&v[a]<.664&&Math.hypot(v[a+1],v[a+2])<.475&&v[a+6]===Math.fround(244/255)&&v[a+7]===Math.fround(178/255)){
+    surface[b]=.17
+    surface[b+1]=.93
+   }
    surface[b+2]=v[a+9]
   }
   for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
@@ -324,17 +341,18 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
-  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue'}[kind]||kind
-  const industrial=sheet!==kind
-  $('gripLabel').textContent=kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
-  $('gripControl').hidden=!industrial||!data.rig?.fitting
+  const sheet={hauler:'cabestan',salvager:'etau',miner:'basalte',fork:'elingue',lab:'spectre',survey:'prisme'}[kind]||kind
+  const articulated=sheet!==kind
+  const science=kind==='lab'||kind==='survey'
+  $('gripLabel').textContent=kind==='lab'?'Angle':kind==='survey'?'Optique':kind==='miner'?'Avance':kind==='fork'?'Course':'Ouverture'
+  $('gripControl').hidden=!articulated||!data.rig?.fitting
   $('grip').value=0
-  const hasSheet=industrial||['bastide','orque','cathedrale'].includes(kind)
+  const hasSheet=articulated||['bastide','orque','cathedrale'].includes(kind)
   $('designLinks').hidden=!hasSheet
   if(hasSheet){
    $('sketch').href='concepts/'+sheet+'.png'
    $('elevations').href='planches/'+sheet+'.webp'
-   if(shownKind!==kind){angle=kind==='cathedrale'?.43:.69;elevation=industrial?.67:kind==='orque'?.33:.24}
+   if(shownKind!==kind){angle=science?1.06:kind==='cathedrale'?.43:.69;elevation=science?.33:articulated?.67:kind==='orque'?.33:.24}
   }
   shuttle.visible=false
   $('deploy').textContent=data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
@@ -369,8 +387,8 @@ function createDock(T){
   if(keepPanel)tech.select(slot)
   if(special)return
   if(openBay){tech.select(0);openBay=false}
-  // Élingue cools through the dorsal cassettes only. Keep the cargo bay clear.
-  if(kind==='fork')return
+  // No ventral hinges below the cargo bay or scientific instruments.
+  if(kind==='fork'||science)return
   // Two articulated radiator leaves swing away from the ventral service spine.
   for(const sign of [-1,1]){
    const leaves=[]
@@ -492,7 +510,7 @@ function createDock(T){
   const travel=source.authored==='destroyer'?Math.max(recoil(cycle-.35),recoil(cycle-1.42),recoil(cycle-2.49)):opened
   // Three complete drill revolutions with acceleration and braking in the dock.
   const phase=Math.min(1,cycle/duration)
-  const toolTime=shownKind==='miner'?phase*phase*(3-2*phase)*6*Math.PI/5:cycle
+  const toolTime=shownKind==='lab'?(salute<0?opened*duration:cycle):shownKind==='miner'?phase*phase*(3-2*phase)*6*Math.PI/5:cycle
   const moved=source.rig?.fitting?operate(source,travel,toolTime):
     source.rig?.bays?slideBays(source,opened):source.rig?.petals?openHive(source,opened,cycle-1.42):aimBatteries(source,m=>{
    const age=cycle-1.08-(m.side>0?.27:0)-(m.x<0?.55:0)
@@ -511,7 +529,7 @@ function createDock(T){
   tech.overlay(mode!==4)
   const rotating=spinning&&!tech.open&&!pointers.size
   if(rotating)angle+=dt*Math.PI/9
-  const clearance=shownKind==='fork'?1.16:shownKind==='miner'?1.12:shownKind==='salvager'?1.24:shownKind==='hauler'?(camera.aspect>1?1.34:1.09):1
+  const clearance=framing[shownKind]?.[camera.aspect>1?0:1]??1
   const radius=clearance*(mode===4?5.25:6.23)*Math.max(1,(mode===4?1.32:1.13)/camera.aspect)/zoom
   camera.position.set(Math.sin(angle)*Math.cos(elevation)*radius,Math.sin(elevation)*radius,Math.cos(angle)*Math.cos(elevation)*radius)
   cutaway.normal.copy(camera.position).normalize().negate()
