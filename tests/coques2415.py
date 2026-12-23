@@ -10,7 +10,7 @@ def local(route):
     if path.is_file():route.fulfill(path=path)
     else:route.fulfill(status=404)
 
-rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier','soute':'cistern','nourrice':'tender','noria':'supply','foudre':'destroyer','citadelle':'flagship','epervier':'corvette','vigie':'frigate','atlas':'tanker'}
+rigs={'cabestan':'hauler','etau':'salvager','basalte':'miner','elingue':'fork','spectre':'lab','prisme':'survey','fleche':'courier','essaim':'carrier','soute':'cistern','nourrice':'tender','noria':'supply','foudre':'destroyer','citadelle':'flagship','epervier':'corvette','vigie':'frigate','vigie-a':'vigie-a','vigie-c':'vigie-c','atlas':'tanker'}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for mobile in (True,False):
@@ -55,6 +55,12 @@ with sync_playwright() as pw:
                 p.wait_for_function("document.querySelector('#dock').dataset.drones==='6'")
             p.wait_for_selector('#dock[data-batteries="rest"][data-grip="0"]')
             click('#toolsToggle')
+            if ship.startswith('vigie'):
+                click('#back')
+                assert p.evaluate("localStorage.getItem('sillage-vigie')")==kind
+                assert p.locator('#hull').input_value()=='frigate'
+                p.evaluate("document.getElementById('cinema').click()")
+                p.wait_for_selector(f'#dock[data-hull="{kind}"][data-model="blender"]')
             assert not errors,errors
             print(screen,ship,'OK',flush=True)
         p.close()

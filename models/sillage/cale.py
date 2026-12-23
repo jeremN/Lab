@@ -14,7 +14,7 @@ window.projectDock=()=>{
  const rootMesh=mesh.clone()
  rootMesh.rotation.z=Math.PI/2
  if(id==='carrier'&&swarm)rootMesh.add(swarm.clone())
- if(['survey','lab','carrier','courier','cistern','tender','supply','destroyer','flagship','corvette','frigate','tanker'].includes(id)){
+ if(['survey','lab','carrier','courier','cistern','tender','supply','destroyer','flagship','corvette','frigate','vigie-a','vigie-c','tanker'].includes(id)){
   rootMesh.userData.wide=true
   rootMesh.geometry.computeBoundingBox()
   scene.environment=world.environment
@@ -32,7 +32,7 @@ window.projectDock=()=>{
  renderer.localClippingEnabled=false
  renderer.shadowMap.enabled=false
  renderer.toneMappingExposure=1
-""" + (here/'planches.js').read_text().replace('L/985','L/985,size.z/654').replace('cam.fov=18','cam.up.set(0,0,1);cam.fov=18') + """
+""" + (here/'planches.js').read_text().replace('cam.position.set(-1,wide', "cam.position.set(id==='vigie-c'?1:-1,wide").replace("'02   PROFIL',[-1,0,0]", "'02   PROFIL',[id==='vigie-c'?1:-1,0,0]").replace('L/985','L/985,size.z/654').replace('cam.fov=18','cam.up.set(0,0,1);cam.fov=18') + """
  return window.sheetReady()
 }
 """
@@ -46,7 +46,7 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
-        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier","soute":"cistern","nourrice":"tender","noria":"supply","foudre":"destroyer","citadelle":"flagship","epervier":"corvette","vigie":"frigate","atlas":"tanker"}.get(ship,ship)
+        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier","soute":"cistern","nourrice":"tender","noria":"supply","foudre":"destroyer","citadelle":"flagship","epervier":"corvette","vigie":"frigate","vigie-a":"vigie-a","vigie-c":"vigie-c","atlas":"tanker"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)

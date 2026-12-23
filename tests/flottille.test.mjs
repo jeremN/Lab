@@ -443,25 +443,42 @@ test('Atlas · les manchons restent emboîtés et les griffes suivent la bride',
  assert.deepEqual(points,rest)
 })
 
-test('Vigie · les quatre objectifs suivent la rotation des deux couronnes',async()=>{
+test('Vigie B · rotation des deux antennes autour de leurs longerons',async()=>{
  await loadShip('frigate')
  const mesh=ship([212,127,81],false,true,'frigate',true)
  const {points,rig}=mesh,rest=points.slice()
- const {pivot:[x,y],sweep}=rig.fitting
+ const {pivot:[y,z],sweep}=rig.fitting
  for(let step=0;step<=40;step++){
   const t=step/40
   operate(mesh,t)
-  for(const {start,end,side,id} of rig.sections){
+  for(const {start,end,side} of rig.sections){
    const c=Math.cos(sweep*t),s=side*Math.sin(sweep*t)
    for(let i=start*10;i<end*10;i+=10){
-    const u=rest[i]-x,v=rest[i+1]-side*y
-    assert.ok(Math.abs(points[i]-x-u*c+v*s)<1e-6)
-    assert.ok(Math.abs(points[i+1]-side*y-u*s-v*c)<1e-6)
-    assert.equal(points[i+2],rest[i+2])
-    if([4,5].includes(Math.abs(id)))assert.ok(points[i+2]>.32&&side*points[i+1]>.3)
+    const u=rest[i+1]-side*y,v=rest[i+2]-z
+    assert.equal(points[i],rest[i])
+    assert.ok(Math.abs(points[i+1]-side*y-u*c+v*s)<1e-6)
+    assert.ok(Math.abs(points[i+2]-z-u*s-v*c)<1e-6)
    }
   }
  }
  operate(mesh,0)
+ assert.deepEqual(points,rest)
+})
+
+for(const kind of ['vigie-a','vigie-c'])test(kind+' · course verticale des lames',async()=>{
+ await loadShip(kind)
+ const mesh=ship([212,127,81],false,true,kind,true)
+ const {points,rig}=mesh,rest=points.slice()
+ for(const t of [.5,1,.25,0]){
+  operate(mesh,t)
+  for(const {start,end,side} of rig.sections){
+   const dz=t*(kind==='vigie-a'?.046:-side*.077)
+   for(let i=start*10;i<end*10;i+=10){
+    assert.equal(points[i],rest[i])
+    assert.equal(points[i+1],rest[i+1])
+    assert.ok(Math.abs(points[i+2]-rest[i+2]-dz)<1e-6)
+   }
+  }
+ }
  assert.deepEqual(points,rest)
 })

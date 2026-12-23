@@ -7,7 +7,7 @@ import {capitalShip,colony} from './keels.js'
 import {structures} from './structures.js'
 import {cassette} from './mechanics.js'
 import {atlasParts} from './orbital.js'
-import {architecture,catalog,yards} from './architecture.js'
+import {architecture,catalog,yards,exhibits} from './architecture.js'
 import {shipyard} from './shipyard.js'
 // Shared material shader. Local coordinates keep surface detail anchored to the model.
 const wgsl=`
@@ -393,7 +393,7 @@ export function rock(detail,moon=false,comet=false){
   }
   return {points,faces}
 }
-export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false,livery="plain",yard=catalog[kind]?.[2]){
+export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false,livery="plain",yard=exhibits[kind]?.[2]){
   const coal=[32,47,63],steel=[87,108,124],silver=[163,177,177]
   const tint=n=>[n>>16,(n>>8)&255,n&255]
   const factory=yards[yard]
@@ -1248,7 +1248,8 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const api={vertex,vertices,indices,uv:[],shell,paint,livery}
     const sections=capitalModel(kind,yard,api)
     if(sections){
-      for(const s of [-1,1])drive(s*(fitting?.span??.76),fitting?.radius??.253)
+      if(kind==='vigie-c')drive(0,fitting.radius)
+      else if(kind!=='vigie-a')for(const s of [-1,1])drive(s*(fitting?.span??.76),fitting?.radius??.253)
       const rig=cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive,authored:true},fitting?.anchor)
       rig.cassetteOffset=rig.offset
       rig.offset=sections[0].start*10
@@ -1259,6 +1260,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       return {points,faces,authored:kind,rig,uv:new Float32Array(api.uv)}
     }
   }
+  if(kind==='vigie-a'||kind==='vigie-c')return ship(accent,heavy,false,'frigate',cinema,livery,yard)
   if(kind==='halo'){
     const api={vertex,vertices,indices,uv:[],shell,paint}
     const built=detail&&capitalModel(kind,yard,api)

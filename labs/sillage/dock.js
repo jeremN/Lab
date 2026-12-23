@@ -309,12 +309,13 @@ function createDock(T){
   miner:['basalte','Avance',.69,.67],fork:['elingue','Course',.69,.67],
   lab:['spectre','Angle',1.06,.33],survey:['prisme','Optique',1.06,.33],
   courier:['fleche','Éventail',.69,1.06],carrier:['essaim','Baies',.48,.34],
-  frigate:['vigie','Balayage',.64,.52],tanker:['atlas','Raccords',.54,.56],
+  frigate:['vigie','Repli radar',.76,.53],
+  'vigie-a':['vigie-a','Évents',.57,.48],'vigie-c':['vigie-c','Obturateur',.54,.48],tanker:['atlas','Raccords',.54,.56],
   flagship:['citadelle','Hangars',.61,.39],corvette:['epervier','Flèche des ailes',.68,.78],
   supply:['noria','Fret',.53,.61],destroyer:['foudre','Recul',.69,.55],
   cistern:['soute','Conduites',.5,.4],tender:['nourrice','Bras',.45,.89]
  }
- const framing={frigate:[1.28,1.19],tanker:[1.36,1.26],flagship:[1.37,1.28],corvette:[1.43,1.32],supply:[1.28,1.19],destroyer:[1.2,1.12],cistern:[1.36,1.25],tender:[1.32,1.23],courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
+ const framing={'vigie-a':[1.27,1.21],'vigie-c':[1.32,1.21],frigate:[1.28,1.19],tanker:[1.36,1.26],flagship:[1.37,1.28],corvette:[1.43,1.32],supply:[1.28,1.19],destroyer:[1.2,1.12],cistern:[1.36,1.25],tender:[1.32,1.23],courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
   salvager:[1.24,1.24],hauler:[1.34,1.09]}
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
@@ -364,7 +365,7 @@ function createDock(T){
    if(shownKind!==kind){angle=yaw;elevation=pitch}
   }
   shuttle.visible=false
-  $('deploy').textContent=(['courier','corvette','frigate'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
+  $('deploy').textContent=(['courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
   $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
   $('salute').textContent=data.rig?.passage?'Transit et poussée':data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
@@ -379,9 +380,9 @@ function createDock(T){
   $('sky').classList.toggle('organic',organic)
   if(special){deploy=desired=0;$('deploy').dataset.position='closed';$('deploy').setAttribute('aria-pressed','false')}
   engines.forEach((lamp,i)=>{
-   lamp.visible=!special&&(i<2||kind==='flagship'&&!data.authored||kind==='dread'&&i===2)
+   lamp.visible=!special&&(i<(kind==='vigie-c'?1:2)||kind==='flagship'&&!data.authored||kind==='dread'&&i===2)
    if(special)return
-   lamp.position.set(-1.69,(i%2?1:-1)*(i<2?(data.rig?.fitting?.span??fleet[kind].span):kind==='dread'?0:.23),0)
+   lamp.position.set(-1.69,(i%2?1:-1)*(i<2?(data.rig?.fitting?.span??fleet[kind]?.span??.38):kind==='dread'?0:.23),0)
    lamp.scale.setScalar(i<2?.83:.44)
   })
   if(mesh){body.remove(mesh);mesh.geometry.dispose()}
@@ -392,7 +393,7 @@ function createDock(T){
   const keepPanel=tech.open&&shownKind===kind
   const slot=Number($('slot').value)
   if(!keepPanel)tech.close()
-  tech.mount(mesh,kind);shownKind=kind
+  tech.mount(mesh,kind.startsWith('vigie-')?'frigate':kind);shownKind=kind
   if(keepPanel)tech.select(slot)
   if(special)return
   if(openBay){tech.select(0);openBay=false}
@@ -485,7 +486,7 @@ function createDock(T){
    renderer.shadowMap.needsUpdate=true
   }else canvas.dataset.transit=''
   runJets(shownKind,source.rig?.fitting?.span??fleet[shownKind]?.span,elapsed.value,
-    fleet[shownKind]&&!tech.open&&!latch?opened*.74:0,angleJet)
+    (fleet[shownKind]||source.rig?.fitting)&&!tech.open&&!latch?opened*.74:0,angleJet)
   if(source.rig?.petals){
    hatch.value=opened
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))

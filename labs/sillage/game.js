@@ -66,6 +66,14 @@ const gravity=$('gravity')
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 const hull=$('hull'),swarm=$('swarm')
 let droneHull
+// Keep the simulated ship and campaign saves on the existing frigate class.
+const vigies=['frigate','vigie-a','vigie-c']
+let vigie='frigate'
+try{
+ const saved=localStorage.getItem('sillage-vigie')
+ if(vigies.includes(saved))vigie=saved
+}catch{}
+const playerModel=()=>hull.value==='frigate'?vigie:hull.value
 try{
   const saved=localStorage.getItem('sillage-hull')
   if(Object.hasOwn(fleet,saved))hull.value=saved
@@ -227,8 +235,9 @@ try{
  if(style&&[...$('paint').options].some(o=>o.value===style.color))$('paint').value=style.color
 }catch{}
 function requestModel(kind){
+  if(!viewer&&kind==='frigate')kind=vigie
   prepareCapital(kind,graphics.value,()=>{
-    if(kind===hull.value){
+    if(kind===playerModel()){
       displayHull=null
       if(kind==='carrier')droneHull=ship(hue,false,graphics.value!=='eco','drone')
     }
@@ -891,6 +900,9 @@ galleryGroup('Série 13.7 et 13.6',['carrier','lab','survey','courier'])
 galleryGroup('Série 13.5',['cistern','tender','supply'])
 galleryGroup('Série 13.4',['miner','salvager','fork'])
 galleryGroup('Série 13.3',['flagship','destroyer','corvette'])
+const scouts=galleryGroup('Vigie · 80 m',['frigate'])
+scouts.firstChild.textContent=exhibits.frigate[0]
+for(const id of vigies.slice(1))scouts.append(new Option(exhibits[id][0],id))
 const other=galleryGroup('Autres coques',[...remaining.keys()])
 other.append(new Option('Halo · Porte-habitat','halo'))
 other.append(new Option('Chrysalide · Vaisseau-ruche','hive'))
@@ -914,7 +926,7 @@ $('closeup').onclick=()=>{
   filmZoom=!filmZoom;redraw=true
   $('closeup').textContent=filmZoom?'Zoom −':'Zoom +'
 }
-function preview(show,id=hull.value){
+function preview(show,id=playerModel()){
   viewer=show;redraw=true;turn=null
   $('viewer').hidden=!show;$('panel').hidden=show
   $('pause').hidden=show||mode==='intro'||mode==='end'||hangar
@@ -924,6 +936,11 @@ function preview(show,id=hull.value){
     $('finish7').value=livery.value
     $('previewKind').value=id
     $('previewKind').onchange()
+  }else if(mode==='intro'&&vigies.includes($('previewKind').value)){
+    vigie=$('previewKind').value
+    try{localStorage.setItem('sillage-vigie',vigie)}catch{}
+    hull.value='frigate'
+    hull.onchange()
   }else if(mode==='intro'&&catalog[$('previewKind').value]&&hull.value!==$('previewKind').value){
     hull.value=$('previewKind').value
     hull.onchange()
@@ -947,7 +964,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
-const galleryLinks={'#bastide':'bastide','#mante':'mante','#cathedrale':'cathedrale','#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#tanker':'tanker'}
+const galleryLinks={'#bastide':'bastide','#mante':'mante','#cathedrale':'cathedrale','#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#vigie-b':'frigate','#vigie-a':'vigie-a','#vigie-c':'vigie-c','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -1296,7 +1313,7 @@ function hud(p,c,span){
   if(forward<-.15)for(const v of [-.15,.15])jet(1.48,v,-forward,v)
   if(mode==='run'&&!reducedMotion.matches&&quality>.75&&!viewMode)wake(ctx,p,span,profile,world.time,X,Y,scale,gain)
   if(mode==='run'&&gain<=.01)return
-  for(const s of [-1,1]){
+  for(const s of span===0?[1]:[-1,1]){
     const turn=nefs[kind]?vectorAngle(p):0
     const u=-1.19-.47*Math.cos(turn),v=s*span-.47*Math.sin(turn)
     const a=x+r*(u*co-v*si),b=y+r*(u*si+v*co)*.84
@@ -1896,11 +1913,11 @@ function render(dt){
     $('swap').textContent=inspectRival?'Voir ma coque':'Voir le rival'
     $('magnify').textContent=zoom===1?'Zoom +':'Zoom −'
     const a=inspectionAngle,x=w*.5,y=h*(h<540?.22:w<h?.32:.29)
-    displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])
+    displayHull??=ship(hue,false,true,playerModel(),cinematic(),livery.value,finishes[playerModel()])
     if(inspectRival)displayRival??=ship([255,95,34],true,true,"frigate",cinematic())
     model(inspectRival?displayRival:displayHull,x,y,a,radius,w,h,inspectionTilt)
     const span=inspectRival?.51:(displayHull.rig?.fitting?.span??fleet[hull.value].span)
-    for(const side of [-span,0,span]){
+    for(const side of span===0?[0]:[-span,0,span]){
       const dx=side?-1.66:-1.6
       glow(x+radius*(dx*Math.cos(a)-side*Math.sin(a)),y+radius*Math.cos(inspectionTilt)*(dx*Math.sin(a)+side*Math.cos(a)),radius*(side?.29:.14),inspectRival?red:blue)
     }
@@ -1988,7 +2005,7 @@ function render(dt){
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(!o.hp||(trip||world.front)&&o===b)continue
-    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||(nefs[world.kind]||['kite','dard','orque'].includes(world.kind))&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,hull.value,cinematic(),livery.value,finishes[hull.value])):m
+    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||(nefs[world.kind]||['kite','dard','orque'].includes(world.kind))&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,playerModel(),cinematic(),livery.value,finishes[playerModel()])):m
     const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh

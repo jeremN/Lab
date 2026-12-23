@@ -16,7 +16,7 @@ export function wake(ctx,p,span,profile,time,X,Y,scale,gain){
  }
  ctx.save()
  ctx.globalCompositeOperation='lighter'
- for(const side of [-1,1]){
+ for(const side of span===0?[1]:[-1,1]){
    let last
    for(const a of samples){
      const t=(time-a.time)/profile.wake
@@ -57,7 +57,7 @@ export function testJets(T,body){
    mat.uniforms.tint.value.set(profile.color)
    mat.uniforms.phase.value=t*19
    for(const {jet,side,core} of jets){
-     jet.visible=power>.01
+     jet.visible=power>.01&&(span!==0||side<0)
      if(!jet.visible)continue
      jet.rotation.z=angle
      jet.position.set(-1.19-.44*Math.cos(angle),span*side-.44*Math.sin(angle),0)

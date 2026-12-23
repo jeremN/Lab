@@ -1,8 +1,35 @@
+# Sillage 24.23 · Les trois Vigie
+
+[Planche des trois silhouettes](concepts/vigie-abc.png) · [Revue de la flotte](planches/revue.webp)
+
+| Hangar | Commande dans Réglages | Six vues | Source |
+| --- | --- | --- | --- |
+| [Vigie B · Renseignement](index.html#vigie) | **Repli radar** fait pivoter les deux antennes autour de leurs longerons. | [Concept](concepts/vigie.png) · [WebGL](planches/vigie.webp) | [Blender](../../models/sillage/Vigie.blend) |
+| [Vigie A · Furtif](index.html#vigie-a) | **Évents** soulève les douze lames devant les deux tuyères plates. | [Concept](concepts/vigie-a.png) · [WebGL](planches/vigie-a.webp) | [Blender](../../models/sillage/Vigie-A.blend) |
+| [Vigie C · Interception](index.html#vigie-c) | **Obturateur** protège la lentille verte de la nacelle déportée. | [Concept](concepts/vigie-c.png) · [WebGL](planches/vigie-c.webp) | [Blender](../../models/sillage/Vigie-C.blend) |
+
+Depuis le menu principal, choisir une coque dans le hangar puis toucher **Retour**. Le jeu mémorise la variante sur cet appareil pour les vues détaillées. Les trois versions gardent les caractéristiques de la frégate de 80 m et les mêmes sauvegardes. Le mode Éco utilise une silhouette simplifiée commune. Les spécialités sont visuelles.
+
+Chaque fichier Blender contient la planche de conception, les pièces éditables et les UV. Les vues WebGL montrent la coque au repos avec ses équipements de jeu. Les volets moteur restent indépendants de la commande principale.
+
+```sh
+for ship in Vigie Vigie-A Vigie-C; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py vigie vigie-a vigie-c
+python models/sillage/cale.py vigie vigie-a vigie-c
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py vigie vigie-a vigie-c
+```
+
 # Sillage 24.22 · Vigie et Atlas
+
+La [Vigie d’origine](https://github.com/jeremN/Lab/blob/7aec7fd/models/sillage/Vigie.blend) a été remplacée en 24.23.
 
 | Hangar | Mécanisme | Six vues | Source |
 | --- | --- | --- | --- |
-| [Vigie · 80 m](index.html#vigie) | Deux têtes binoculaires sur couronnes tournantes | [Concept](concepts/vigie.png) · [WebGL](planches/vigie.webp) | [Blender](../../models/sillage/Vigie.blend) |
+| Vigie · 80 m | Deux têtes binoculaires sur couronnes tournantes | [Concept](https://github.com/jeremN/Lab/blob/7aec7fd/labs/sillage/concepts/vigie.png) · [WebGL](https://github.com/jeremN/Lab/blob/7aec7fd/labs/sillage/planches/vigie.webp) | [Blender](https://github.com/jeremN/Lab/blob/7aec7fd/models/sillage/Vigie.blend) |
 | [Atlas · 146 m](index.html#tanker) | Deux cuves longitudinales et deux raccords à trois étages | [Concept](concepts/atlas.png) · [WebGL](planches/atlas.webp) | [Blender](../../models/sillage/Atlas.blend) |
 
 Dans **Réglages**, déplacer **Balayage** pour orienter les quatre lentilles de Vigie vers les flancs. Les pare-soleil et les télémètres tournent avec les têtes optiques. **Ouïes moteur** relève les volets au-dessus des deux nacelles.
@@ -679,7 +706,9 @@ Dans la galerie, ouvre **Réglages** et utilise la commande propre au vaisseau. 
 | [Foudre](index.html#foudre) | Essai de recul | 15 756 | Les canons reculent sur leurs rails à chaque tir. |
 | [Épervier](index.html#epervier) | Déployer les ailes | 13 456 | Les ailes pivotent avec la poussée. |
 | [Cabestan](index.html#cabestan) | Manœuvrer les pinces | 19 580 | Les mors s’écartent à l’approche du cargo ou du quai et se referment pendant la prise. |
-| [Vigie](index.html#vigie) | Balayage optique | 15 940 | Deux têtes optiques balaient les flancs. Leur ouverture dépend de l’angle de tir. |
+| [Vigie B](index.html#vigie) | Replier les radars | 22 060 | L’angle de tir modifie l’inclinaison des antennes. |
+| [Vigie A](index.html#vigie-a) | Ouvrir les évents | 10 075 | Les lames suivent la poussée et le refroidissement. |
+| [Vigie C](index.html#vigie-c) | Fermer le viseur | 15 966 | Les lames protègent le capteur en garde. |
 | [Atlas](index.html#tanker) | Sortir les raccords | 23 140 | Les manchons télescopiques sortent en approche lente du quai. |
 
 Sur Soute, Nourrice et Noria, les équipements se déploient à faible vitesse à proximité du cargo ou du quai. Ces animations sont visuelles. Les conditions de livraison, les collisions et les capacités de tir restent les mêmes. Le profil Économie et les vues éloignées conservent les coques procédurales. La réduction des animations désactive les mouvements automatiques des seize mécanismes en vol.

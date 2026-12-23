@@ -18,21 +18,21 @@ function ease(t){
 export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,silver,detail,drive,authored=false},anchor=mount[kind]){
  const nef=nefs[kind]
  if(nef)anchor=[-.88,nef.span,nef.deck]
- else if(!Object.hasOwn(mount,kind))return
+ else if(!anchor)return
  const [x,y,z]=anchor,parts=[]
  // Flèche, Épervier and Vigie share compact cooling banks. Only small
  // hinged exhaust louvers sit on the two nacelles, clear of the stacked blades.
- if(authored&&(['courier','corvette','frigate'].includes(kind))){
-  const offset=vertices.length
+ if(authored&&(['courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))){
+  const offset=vertices.length,seat=kind==='vigie-a'?.138:.18
   for(const s of [-1,1]){
-   panel(x,s*y,.18,.31,.081,.013,coal)
+   panel(x,s*y,seat,.31,.081,.013,coal)
    for(let j=0;j<7;j++){
     const start=vertices.length
-    panel(x-.126+j*.042,s*y,.199,.037,.076,.006,j===0?paint:steel)
+    panel(x-.126+j*.042,s*y,seat+.019,.037,.076,.006,j===0?paint:steel)
     parts.push({type:'louver',start,end:vertices.length,s,j})
    }
   }
-  return {offset,parts,x,y,z,version:0,pose:0}
+  return {offset,parts,x,y,z,hinge:seat+.019,version:0,pose:0}
  }
  const at=()=>vertices.length
  for(const s of [-1,1]){
@@ -105,9 +105,9 @@ export function articulate(data,amount,grip=amount,steer=0){
    const co=Math.cos(t*1.12),si=Math.sin(t*1.12)
    for(let i=start;i<end;i+=10){
     const k=i-offset
-    const u=rest[k]-(x-.145+j*.042),w=rest[k+2]-.199
+    const u=rest[k]-(x-.145+j*.042),w=rest[k+2]-rig.hinge
     a[i]=rest[k]+(co-1)*u-si*w
-    a[i+2]=.199+si*u+co*w
+    a[i+2]=rig.hinge+si*u+co*w
     a[i+3]=co*rest[k+3]-si*rest[k+5]
     a[i+5]=si*rest[k+3]+co*rest[k+5]
    }

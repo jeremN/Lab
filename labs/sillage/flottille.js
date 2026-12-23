@@ -15,7 +15,9 @@ export const fittings={
  destroyer:{name:'foudre',label:'Essai de recul',span:.43,radius:.204},
  corvette:{name:'epervier',label:'Déployer les ailes',span:.376,radius:.16,pivot:[-.18,.54],sweep:-.66,anchor:[-.842,.376,.187]},
  hauler:{name:'cabestan',label:'Manœuvrer les pinces',span:.64,radius:.253,pivot:[.02,.32],sweep:.32},
- frigate:{name:'vigie',label:'Balayage optique',span:.23,radius:.148,anchor:[-1.11,.23,.186],pivot:[-.55,.483],sweep:1.04},
+ frigate:{name:'vigie',label:'Replier les radars',span:.267,radius:.149,anchor:[-1.14,.267,.18],pivot:[.55,.177],sweep:.86},
+ 'vigie-a':{name:'vigie-a',label:'Ouvrir les évents',span:.337,radius:.1,anchor:[-1.04,.077,.138]},
+ 'vigie-c':{name:'vigie-c',label:'Fermer le viseur',span:0,radius:.202,anchor:[-.894,.108,.18]},
  tanker:{name:'atlas',label:'Sortir les raccords',span:.54,radius:.23}
 }
 
@@ -28,6 +30,23 @@ export function operate({points,rig},amount,time=0){
  const {fitting,sections,offset}=rig
  const base=rig.rest??=points.slice(offset)
  for(const {start,end,side,id} of sections){
+  if(fitting===fittings.frigate){
+   if(!t){points.set(base.subarray(start*10-offset,end*10-offset),start*10);continue}
+   const [y,z]=fitting.pivot,a=side*t*fitting.sweep,c=Math.cos(a),s=Math.sin(a)
+   for(let i=start*10;i<end*10;i+=10){
+    const j=i-offset,u=base[j+1]-side*y,v=base[j+2]-z
+    points[i+1]=side*y+c*u-s*v
+    points[i+2]=z+s*u+c*v
+    points[i+4]=c*base[j+4]-s*base[j+5]
+    points[i+5]=s*base[j+4]+c*base[j+5]
+   }
+   continue
+  }
+  if(fitting===fittings['vigie-a']||fitting===fittings['vigie-c']){
+   const dz=fitting===fittings['vigie-a']?.046*t:-side*.077*t
+   for(let i=start*10+2;i<end*10;i+=10)points[i]=base[i-offset]+dz
+   continue
+  }
   if(fitting===fittings.hauler||fitting===fittings.salvager){
    const part=Math.abs(id)
    if(!t){
@@ -210,6 +229,8 @@ export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
  if(kind==='flagship'||kind==='carrier')return drones.some(d=>d.age<1.1||d.age>3.9)?1:0
  if(kind==='destroyer')return recoil(time-(p.firedAt??-1))
  if(kind==='corvette')return Math.min(1,Math.abs(p.thrust??p.main??0))
+ if(kind==='vigie-a')return Math.max(p.radiator||0,Math.abs(p.thrust||0))
+ if(kind==='vigie-c')return p.guard?1:0
  if(kind==='frigate'){
   const relative=(p.fireBearing??p.a)-p.a
   return Math.min(1,Math.abs(Math.atan2(Math.sin(relative),Math.cos(relative))))*.7+
