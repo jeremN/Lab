@@ -1,3 +1,25 @@
+# Sillage 24.20 · Noria et Foudre
+
+| Hangar | Mécanisme | Six vues | Source |
+| --- | --- | --- | --- |
+| [Noria · 108 m](index.html#noria) | Trois paires de caisses sur fourches télescopiques | [Concept](concepts/noria.png) · [WebGL](planches/noria.webp) | [Blender](../../models/sillage/Noria.blend) |
+| [Foudre · 112 m](index.html#foudre) | Deux canons à recul axial avec bobines de cuivre et rails de guidage | [Concept](concepts/foudre.png) · [WebGL](planches/foudre.webp) | [Blender](../../models/sillage/Foudre.blend) |
+
+Dans **Réglages**, déplacer **Fret** pour écarter les caisses de Noria en commençant par l’arrière. La vue arrière du concept fixe le nombre de tuyères à deux. Les portes et leurs crémones restent solidaires des cadres. **Présenter le fret** joue un cycle complet.
+
+Sur Foudre, **Recul** permet d’examiner les glissières à mi-course. **Essai de recul** enchaîne trois impulsions. Les deux planches WebGL montrent les coques au repos, avec les radiateurs du jeu au-dessus des moteurs. Les sources Blender contiennent les planches de conception et les pièces éditables. Les animations utilisent les groupes de pièces dans `flottille.js`. Le mode Éco conserve les silhouettes légères.
+
+```sh
+for ship in Noria Foudre; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- "$ship"
+done
+python models/sillage/bake.py noria foudre
+python models/sillage/cale.py noria foudre
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py noria foudre
+```
+
 # Sillage 24.19 · Soute et Nourrice
 
 | Hangar | Mécanisme | Six vues | Source |

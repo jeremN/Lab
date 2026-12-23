@@ -334,3 +334,33 @@ test('Soute · symétrie des bras et dégagement des cuves',async()=>{
  operate(mesh,0)
  assert.deepEqual(points,rest)
 })
+
+for(const kind of ['supply','destroyer']){
+ test(fittings[kind].name+' · course des ensembles mobiles et retour au repos',async()=>{
+  await loadShip(kind)
+  const mesh=ship([212,127,81],false,true,kind,true)
+  const {rig,points}=mesh,rest=points.slice()
+  const freight=kind==='supply'
+  for(let step=0;step<=40;step++){
+   const t=step/40
+   operate(mesh,t)
+   const spans=Array.from({length:3},()=>[Infinity,-Infinity])
+   for(const {start,end,side,id} of rig.sections){
+    const row=Math.floor((Math.abs(id)-1)/2)
+    const dy=freight?side*.2*Math.min(1,Math.max(0,1.6*t-.3*row)):0
+    for(let i=start*10;i<end*10;i+=10){
+     assert.ok(Math.abs(points[i]-rest[i]+(freight?0:.163*t))<1e-6)
+     assert.ok(Math.abs(points[i+1]-rest[i+1]-dy)<1e-6)
+     assert.equal(points[i+2],rest[i+2])
+     if(freight){
+      spans[row][0]=Math.min(spans[row][0],points[i])
+      spans[row][1]=Math.max(spans[row][1],points[i])
+     }else assert.ok(side*points[i+1]>.14,'Passage entre les deux canons')
+    }
+   }
+   if(freight)for(let j=1;j<3;j++)assert.ok(spans[j][0]-spans[j-1][1]>.003,'Jeu entre les portes')
+  }
+  operate(mesh,0)
+  assert.deepEqual(points,rest)
+ })
+}

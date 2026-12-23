@@ -14,7 +14,7 @@ window.projectDock=()=>{
  const rootMesh=mesh.clone()
  rootMesh.rotation.z=Math.PI/2
  if(id==='carrier'&&swarm)rootMesh.add(swarm.clone())
- if(['survey','lab','carrier','courier','cistern','tender'].includes(id)){
+ if(['survey','lab','carrier','courier','cistern','tender','supply','destroyer'].includes(id)){
   rootMesh.userData.wide=true
   rootMesh.geometry.computeBoundingBox()
   scene.environment=world.environment
@@ -46,7 +46,7 @@ def local(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
     for ship in sys.argv[1:] or ('bastide','orque','cathedrale'):
-        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier","soute":"cistern","nourrice":"tender"}.get(ship,ship)
+        kind={"cabestan":"hauler","etau":"salvager","basalte":"miner","elingue":"fork","spectre":"lab","prisme":"survey","fleche":"courier","essaim":"carrier","soute":"cistern","nourrice":"tender","noria":"supply","foudre":"destroyer"}.get(ship,ship)
         p=browser.new_page(viewport=dict(width=1320,height=880),reduced_motion='reduce')
         p.set_default_timeout(120000)
         p.route('http://localhost/**',local)

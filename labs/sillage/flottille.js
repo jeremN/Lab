@@ -7,7 +7,7 @@ export const fittings={
  carrier:{name:'essaim',label:'Lancer les drones',span:.68,radius:.232},
  cistern:{name:'soute',label:'Déployer les conduites',span:.265,radius:.183,anchor:[-1.11,.265,.279],pivot:[-.814,.531],sweep:.74},
  tender:{name:'nourrice',label:'Sortir les bras',span:.274,radius:.176,anchor:[-1.052,.274,.249]},
- supply:{name:'noria',label:'Présenter le fret',span:.42,radius:.181,anchor:[-1.047,.42,.253]},
+ supply:{name:'noria',label:'Présenter le fret',span:.24,radius:.16,anchor:[-1.128,.24,.218]},
  miner:{name:'basalte',label:'Lancer les trépans',span:.59,radius:.22},
  salvager:{name:'etau',label:'Ouvrir les mors',span:.454,radius:.192,travel:.46},
  fork:{name:'elingue',label:'Sortir les fourches',span:.613,radius:.198,anchor:[-1.11,.613,.306]},
