@@ -1,4 +1,31 @@
-# Sillage 24.13 · Écarlate II C, Isthme et Vesper
+# Sillage 24.14 · Bastide, Orque et Cathédrale
+
+Dans le hangar 3D, les liens **Concept** et **Modèle · 6 vues** apparaissent sous les dimensions de chaque bâtiment. Les planches de contrôle utilisent le maillage texturé du hangar, sa livrée de série et un éclairage fixe. La rotation et les réglages de la partie restent indépendants de ces images.
+
+| Vaisseau | Détail à examiner | Planches | Source |
+| --- | --- | --- | --- |
+| [Bastide · 312 m](index.html#bastide) | Bouclier frontal, couloir traversant, conduites et passerelle décalée | [Concept](concepts/bastide.png) · [WebGL](planches/bastide.webp) | [Blender](../../models/sillage/Bastide.blend) |
+| [Orque · 219 m](index.html#orque) | Proue arrondie, courbure des ailes, dérive et ventre ivoire | [Concept](concepts/orque.png) · [WebGL](planches/orque.webp) | [Blender](../../models/sillage/Orque.blend) |
+| [Cathédrale · 504 m](index.html#cathedrale) | Cinq travées, contreforts, antennes et nacelles arrière | [Concept](concepts/cathedrale.png) · [WebGL](planches/cathedrale.webp) | [Blender](../../models/sillage/Cathedrale.blend) |
+
+Dans **Réglages**, essayer **Blindage** puis **Transit et poussée** sur les deux nefs. Sur Orque, ouvrir les radiateurs. Le mode Éco utilise des profils simplifiés. Le modèle détaillé charge les textures de couleur et de relief adaptées à la qualité choisie, de 1 024 à 4 096 pixels. Les pièces animées du moteur de jeu complètent la structure exportée depuis Blender.
+
+[Comparer les 39 silhouettes](planches/revue.webp)
+
+Pour reconstruire et contrôler cette passe depuis la racine du dépôt, utiliser les commandes suivantes.
+
+```sh
+for ship in Bastide Orque Cathedrale; do
+  blender -b -t 4 --python-exit-code 1 -P models/sillage/arsenal.py -- "$ship" || exit 1
+done
+python models/sillage/bake.py bastide orque cathedrale
+python models/sillage/cale.py
+python models/sillage/revue.py
+node --test tests/nefs.test.mjs tests/pressure.test.mjs tests/sillage*.test.mjs
+python tests/coques2414.py
+```
+
+## Sillage 24.13 · Écarlate II C, Isthme et Vesper
 
 Chaque vaisseau dispose de sa propre planche de conception et de six projections du maillage affiché en jeu. Dans le hangar, choisir un détail puis glisser pour tourner autour de la pièce. **Recentrer** rétablit la vue d’ensemble.
 

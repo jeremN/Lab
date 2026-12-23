@@ -52,6 +52,10 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
  const palette=kind==='hive'?
   [[48,43,57],[128,120,136],[219,217,205],[173,174,181],[83,78,96],[174,93,48],[23,19,32],[186,191,200],[255,144,45,1],[255,221,133,1]]:
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
+ if(kind==='bastide'&&livery==='plain'&&yard==='kessler'){
+  palette[3]=[38,69,75]
+  palette[4]=[27,83,91]
+ }
  const centers=kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
  // Riveted access covers sit in the tangent plane of the largest armor facet.
  // Keep vertices in the plate range so hinges and ejection carry the fittings.

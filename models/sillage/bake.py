@@ -74,6 +74,19 @@ def bake(name):
             stripe=(x-start+.11*abs(y))
             paint[((abs(stripe)<.026)|(abs(stripe-.043)<.005))&(z>-.146)&(abs(y)>.1)]=225
         paint[(z>0)&(abs(y)>.64)&(abs(x+.96)<.094)&((u+v)%23<10)]=246
+        # Keep each ship's primary silhouette free of the generic fleet stripes.
+        if name in ('bastide','orque','cathedrale'):
+            paint.fill(0)
+            if name=='bastide':
+                paint[(abs(x+.93)<.037)&(abs(y)>.425)&(z<.27)]=194
+                paint[(abs(x-.72)<.047)&(abs(y)>.65)&((u+v)%29<12)]=171
+            elif name=='orque':
+                paint[(abs(x+.634)<.043)&(abs(y)>.91)&(z<.12)]=137
+                value[x>.69]=128+.45*(value[x>.69]-128)
+            else:
+                paint[(abs(x+.947)<.026)&(abs(y)>.92)]=165
+                paint[(abs(z+.068)<.012)&(abs(y)>.74)]=129
+            paint[mottled<-.12]*=.42
         if name=='rempart':
             # Broad ceramic faces, shadowed manifolds and worn inspection stripes.
             flank=np.abs(y)

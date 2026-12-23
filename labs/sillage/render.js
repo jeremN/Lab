@@ -1285,11 +1285,24 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const armor=detail&&capitalModel(kind,yard,api)
     for(const s of [-1,1]){
       if(!armor){
-        loft(span*s,0,[[-1.28,.19,.16],[-.65,.3,deck],[.6,.18,deck*.68],[1.61,.12,.08]],shell)
+        if(kind==='bastide'){
+          loft(span*s,0,[[-1.28,.27,.25],[-.55,.29,.34],[-.47,.07,.17],[.53,.07,.17],[.68,.22,.33],[1.61,.13,.28]],shell)
+          panel(1.11,0,.26,.99,.54,.07,silver)
+          if(s<0)panel(-.84,-.35,.49,.21,.17,.16,steel)
+        }else loft(span*s,0,[[-1.28,.19,.16],[-.65,.3,deck],[.6,.18,deck*.68],[1.61,.12,.08]],shell)
+        if(kind==='cathedrale'&&s>0){
+          loft(0,.37,[[-1.15,.13,.15],[-.84,.17,.28],[.22,.13,.12],[.92,.1,.047]],steel)
+          for(let j=0;j<5;j++)panel(.61-.37*j,0,.46+.047*j,.037,.13,.12+.058*j,paint)
+        }
         panel(0,s*.19,-.18,2.52,.38,.045,steel)
       }
       const ribs=3+Object.keys(yards).indexOf(yard)
-      for(let j=0;j<ribs;j++)panel(-.68+.54*j/ribs,span*s,-deck*.72,.031,.18,.057,silver)
+      for(let j=0;j<ribs;j++)panel(-.68+.54*j/ribs,(kind==='mante'?span:.33)*s,kind==='mante'?-deck*.72:-.2,.031,.18,.057,silver)
+    }
+    if(kind!=='mante'){
+      // Ventral radiator hinges are carried by a beam under the transit lane.
+      panel(-.65,0,-.309,.39,.118,.098,coal)
+      for(const s of [-1,1])panel(-.65,s*.085,-.37,.381,.021,.043,steel)
     }
     const rig=cassette(kind,{...api,lamp})
     if(armor){
@@ -1304,11 +1317,19 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const wide=kind==='orque',span=wide?.57:.39
     const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}
     const armor=detail&&capitalModel(kind,yard,api)
-    if(!armor)loft(0,0,[[-1.32,.19,.12],[-.65,span,.26],[.18,.18,.12]],steel)
+    if(!armor&&wide){
+      loft(0,0,[[-1.32,.26,.12],[-.65,.59,.26],[.31,.65,.29],[1.22,.36,.19],[1.61,.084,.085]],coal)
+      loft(0,.34,[[-1.24,.018,.32],[-.84,.06,.22],[.06,.08,.04]],coal)
+      for(const s of [-1,1])face([[-1.25,1.26*s,-.17],[.34,.4*s,0],[-.56,.43*s,0]],steel)
+    }else if(!armor)loft(0,0,[[-1.32,.19,.12],[-.65,span,.26],[.18,.18,.12]],steel)
     for(const s of [-1,1]){
-      if(!armor){
+      if(!armor&&!wide){
         loft(span*s,0,[[-1.36,.18,.16],[-.78,.24,.21],[.08,.15,.13],[wide?1.49:1.77,.04,.055]],shell)
         panel(-.44,span*s,.21,.38,.16,.045,paint)
+      }
+      if(wide){
+        panel(-.65,s*.081,-.328,.387,.024,.083,steel)
+        panel(-.89,s*.63,.216,.315,.094,.069,coal)
       }
       drive(span*s,wide?.24:.182)
       const ribs=3+Object.keys(yards).indexOf(yard)

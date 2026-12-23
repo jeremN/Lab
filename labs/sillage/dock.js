@@ -324,6 +324,13 @@ function createDock(T){
   if(source===data)return
   renderer.shadowMap.needsUpdate=true
   source=data;length=exhibits[kind][1]
+  const hasSheet=['bastide','orque','cathedrale'].includes(kind)
+  $('designLinks').hidden=!hasSheet
+  if(hasSheet){
+   $('sketch').href='concepts/'+kind+'.png'
+   $('elevations').href='planches/'+kind+'.webp'
+   if(shownKind!==kind){angle=kind==='cathedrale'?.43:.69;elevation=kind==='orque'?.33:.24}
+  }
   shuttle.visible=false
   $('deploy').textContent=data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
   $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
