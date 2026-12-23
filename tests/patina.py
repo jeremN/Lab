@@ -52,7 +52,17 @@ for family in ('salve','ecarlate'):
             assert span(0)<.20
             # The split jaw has more depth than the dry dock. Each series
             # has independent limits so a copied profile cannot pass as 01-03.
-            low,high={'':(.25,.28),'-b':(.14,.18),'-c':(.53,.56),
+            # I A profile spans about 170 px over 855 px at the first quarter.
+            if not suffix:
+                assert .15<span(0)<.17
+                sockets=json.loads((root/'nozzles.js').read_text().split('nozzles=')[1])['ecarlate']
+                assert len(sockets)==24
+                for sign,tag in [(-1,'port'),(1,'starboard')]:
+                    for side in (-1,1):
+                        bank=[row for row in sockets if row[0]==tag and side*row[3]>0]
+                        assert len(bank)==6 and len({row[2] for row in bank})==3
+                        assert all(sign*row[4]>0 and row[5]>0 for row in bank)
+            low,high={'':(.185,.205),'-b':(.14,.18),'-c':(.53,.56),
                       '-ii-a':(.31,.35),'-ii-b':(.18,.21),'-ii-c':(.49,.52)}[suffix]
             assert low<span(2)<high,(suffix,span(2))
         # Cast a ray from astern through the centre of each exhaust.
@@ -60,6 +70,7 @@ for family in ('salve','ecarlate'):
         axes={'salve':[(-89*9.2/786,0),(89*9.2/786,0)],
               'salve-b':[(x*9.2/834,17*9.2/834) for x in (-66,-22,22,66)],
               'salve-c':[(x*9.2/839,11*9.2/839) for x in (-90,90)],
+              'ecarlate':[(0,z*11.32/855) for z in (-63,-21,21,63)],
               'ecarlate-ii-c':[(x,z) for x in (-.452,.452) for z in (-.804,.804)]}
         for x,z in axes.get(family+suffix,[]):
             hits=[]

@@ -750,59 +750,164 @@ def salve_c():
     turret('gun',*pos(0,674,45),19*unit)
 
 def cruiser():
-    frames('core',0,[(-4.22,0,0,.89,1.48),(-3.42,0,0,1.19,1.71),(-.17,0,0,1.05,1.43),(2.93,0,0,1.32,1.43),(4.81,0,0,.92,1.25)],.43)
-    # Twin armoured lips, divided by a deep recessed axial weapon.
-    frames('gun',0,[(3.12,0,0,.98,.423),(5.34,0,0,.719,.265)])
-    for sign in (-1,1):
-        frames('gun',1,[(1.18,0,sign*.84,1.24,.81),(3.18,0,sign*.875,1.42,.9),(4.64,0,sign*.86,1.26,.73),(5.71,0,sign*.79,.846,.583)],.48)
-        box('gun',5,0,5.36,sign*.139,1.15,.095,.044)
-        for j in range(4):
-            x=(j-1.5)*.291
-            box('gun',2,x,5.416,sign*.141,.126,.024,.021)
-    for i in range(4):
-        z=(i-1.5)*.953
-        drive(0,-5.61,z,.464)
-        frames('engine',5,[(-4.99,0,z,.438,.453),(-4.42,0,z,.62,.47),(-3.62,0,z,.58,.376)])
+    """Écarlate I A. Profile columns 20..875, rail at row 550, Z up."""
+    u=11.32/855
+    def p(x,q,z):return x*u,(447.5-q)*u,z*u
+    def block(t,m,x,q,z,w,l,h):box(t,m,*p(x,q,z),w*u,l*u,h*u)
+    def rod(t,m,a,b,r):pipe(t,m,p(*a),p(*b),r*u)
+    def hull(t,m,rows,cut=.32,bev=True):
+        frames(t,m,[((447.5-q)*u,x*u,z*u,w*u,h*u) for q,x,z,w,h in rows],cut,bev)
+    def drum(t,m,q,z,profile):
+        lathe(t,m,p(0,q,z),(0,-1,0),[(a*u,b*u) for a,b in profile],20,False)
+    hull('core',0,[(186,0,0,32,47),(264,0,-3,52,69),(453,0,-3,50,69),
+                   (608,0,0,53,61),(702,0,0,55,58),(748,0,0,35,46)])
+    # The two lips follow the taper in plan and leave a continuous axial slit.
+    for v in (-1,1):
+        sections=[(20,16,30,32),(38,21,12,60),(109,34,10,68),(195,46,8,77),
+                  (239,55,5,81),(307,61,7,72),(359,58,11,64)]
+        hull('gun',1,[(q,0,v*(a+b)/2,w,(b-a)/2) for q,w,a,b in sections],.24)
+        hull('gun',0,[(38,0,v*12,16,2),(187,0,v*7,43,3)])
         for s in (-1,1):
-            for dz in (-.26,.26):
-                pipe('engine',5,(s*.42,-4.82,z+dz),(s*1.085,-3.41,z-dz),.069)
-            pipe('engine',2,(s*.47,-4.92,z),(s*.76,-3.5,z),.042)
+            rod('gun',2,(s*11,39,v*10),(s*11,184,v*6),1.25)
+            for q in range(50,180,18):block('gun',3,s*12,q,v*9,2,4,1)
+            for q,w,h in [(55,22,62),(97,29,67),(144,36,71),(189,43,76)]:
+                hull('gun',1,[(q,s*w*.45,v*(h-2),w*.33,3),
+                              (q+39,s*(w+6)*.45,v*(h+2),(w+6)*.33,3)],.25,False)
+        hull('gun',0,[(42,0,v*61,4,1),(230,0,v*82,7,2)])
+    hull('gun',0,[(41,0,0,9,10),(187,0,0,38,10)])
+    for q in range(48,181,19):block('gun',3,0,q,0,21,3,1)
     for s,t in [(-1,'port'),(1,'starboard')]:
-        for side in (-1,1):
-            def flank(rows,mat,tag=t):
-                frames(tag,mat,[(y,x*s,z*side,w,h) for y,x,z,w,h in rows])
-            # Recessed fin bank, bounded by two gun galleries.
-            flank([(-3.83,.77,.91,.381,.46),(-2.52,.88,.95,.53,.62),(-1.73,.92,.911,.453,.53),(.95,.94,.883,.436,.49),(1.95,1,.86,.54,.69)],5)
-            flank([(-2.96,1.22,.93,.191,.39),(-2.51,1.31,1.01,.15,.449),(-1.21,1.29,.89,.16,.31),(.28,1.264,.861,.151,.277)],0)
-            flank([(-1.99,1.211,.608,.345,.115),(.91,1.26,.61,.387,.179),(1.72,1.14,.634,.24,.213)],5)
-            flank([(.75,1.06,.99,.345,.32),(1.84,1.132,1.05,.47,.534),(3.69,1.114,1.063,.44,.51),(4.037,1.09,1,.333,.364)],1)
-            # Rim over and under an actual pocket. Tubes face forwards and outwards.
-            flank([(3.61,1.188,1.371,.358,.18),(4.46,1.169,1.33,.266,.144),(5.34,.874,1.22,.194,.113)],1)
-            flank([(3.59,1.188,.7,.398,.145),(4.46,1.169,.683,.293,.154),(5.34,.874,.632,.191,.126)],1)
-            flank([(3.78,1.291,1.01,.224,.299),(4.56,1.16,.98,.143,.258),(5.01,.98,.96,.154,.242)],0)
-            flank([(4.9,1.022,.911,.21,.396),(5.51,.817,.848,.198,.427)],1)
-            for k in range(3):
-                for l in (-1,1):
-                    rcs(t,(s*(1.619-.119*k),4.096+k*.306,side*(1.023+l*.148)),(s*.84,1,side*.098),.136)
-            for j in range(4):
-                y=-2.76+j*.912
-                flank([(y,1.19,.923,.197,.238),(y+.186,1.31,.91,.166,.25),(y+.74,1.29,.91,.183,.245)],5 if j!=1 else 0)
-                for k in range(4):
-                    box(t,0,s*1.473,y+.22+.112*k,side*.93,.04,.067,.32)
-                box(t,3,s*1.481,y+.136,side*.79,.034,.075,.025)
-
-            for k in range(5):box(t,5,s*.963,1.84+.271*k,side*1.571,.45,.205,.08)
-            for x in [.65,.89]:
-                pipe(t,2,(s*x,-3.55,side*1.39),(s*x,1.28,side*1.368),.029)
-        for j in range(5):
-            y=-3.04+j*.823
-            for k in range(9):
-                pipe(t,2 if k%4 else 5,(s*1.207,y+.074*k,-.413),(s*1.207,y+.074*k+.19,.42),.023)
-            pipe(t,5,(s*1.31,y-.08,-.53),(s*1.31,y+.23,.53),.063)
-            box(t,3,s*1.34,y,.382,.031,.087,.022)
-        label(t,4,s*1.614,2.988,1.064,.226,'ECARLATE',s)
-        label(t,4,s*1.614,2.904,-1.02,.244,'448',s)
-    frames('bridge',5,[(-3.45,0,1.43,.59,.429),(-2.119,0,1.71,.671,.386),(-1.53,0,1.6,.46,.274),(.391,0,1.28,.27,.12)])
+        # Profile plates have separate inboard/outboard faces. The chine narrows
+        # towards the muzzle, exposing the back wall of each bell recess.
+        def plate(m,x,depth,outline,tag=t,bev=True):
+            surface(tag,m,[[p(s*((x(q) if callable(x) else x)-d),q,z)
+                    for q,z in outline] for d in (depth,0)],bevel=bev)
+        def width(q):return min(69,13+.32*q)
+        def light(x,q,z,n=3):
+            block(t,0,s*x,q,z,2,n*5+3,4)
+            for j in range(n):block(t,3,s*(x+1.2),q+5*j-(n-1)*2.5,z,1,2.4,1.45)
+        plate(1,66,27,[(183,26),(248,30),(306,16),(306,-17),(249,-35),(183,-25)])
+        block(t,0,s*67,268,10,3,31,8)
+        light(69,268,10,4)
+        for v in (-1,1):
+            def slab(m,x,d,points,**kw):plate(m,x,d,[(q,v*z) for q,z in points],**kw)
+            slab(1,width,14,[(20,31),(37,62),(51,61),(81,42),(112,34),(151,31),
+                             (194,23),(194,7),(45,11),(32,13)])
+            slab(1,width,15,[(39,62),(49,66),(181,77),(185,67),(92,62)])
+            slab(0,lambda q:width(q)-10,14,[(60,61),(165,67),(164,28),(81,38)])
+            for j in range(3):
+                q=112+j*15
+                for k in (-1,1):
+                    rcs(t,p(s*(width(q)-1),q,v*(48+k*7)),(s,.49,v*.04),6.4*u)
+            light(width(94)-6,94,v*49,1)
+            slab(1,69,23,[(145,33),(166,66),(232,68),(251,61),(312,60),
+                           (339,44),(325,23),(305,18),(174,22)])
+            slab(1,64,19,[(164,68),(180,75),(242,80),(288,79),(288,64),(246,62),(231,68)])
+            slab(1,67,18,[(289,61),(289,78),(353,72),(384,48),(337,42),(326,50)])
+            slab(1,66,10,[(312,22),(328,24),(344,36),(384,35),(374,26),(345,18)])
+            for q,z in [(177,64),(246,22),(300,55),(223,74)]:
+                block(t,0,s*69,q,v*z,2,10,3)
+                block(t,2,s*70,q,v*z,1,6,1.3)
+            # Layered gallery edge and discontinuous shoulder plates.
+            slab(5,69,24,[(320,14),(359,18),(475,18),(492,30),(556,26),(574,15),(675,15),
+                           (674,23),(594,27),(561,41),(478,45),(465,35),(338,33)])
+            slab(5,60,28,[(332,51),(354,75),(432,77),(461,53),(409,50)])
+            slab(5,62,22,[(431,77),(500,74),(534,53),(520,43),(461,49)])
+            slab(5,68,23,[(515,69),(619,70),(640,46),(565,38),(541,41)])
+            slab(5,76,24,[(571,60),(628,58),(635,26),(589,28),(575,35)])
+            slab(5,70,22,[(633,57),(696,63),(742,50),(762,30),(687,29),(648,37)])
+            slab(5,73,25,[(639,31),(709,29),(732,8),(713,1),(667,2),(654,18),(640,19)])
+            for q,z,x in [(400,45,55),(485,42,60),(548,34,65),(664,26,71),(692,23,71)]:
+                light(x,q,v*z,4)
+            for q in (377,437):
+                # A matched pair above and below the radiator gallery.
+                block(t,0,s*70,q,v*32,17,38,6)
+                block(t,5,s*72,q,v*30,22,44,3)
+                lathe(t,2,p(s*78,q,v*33),(0,0,v),[(0,10*u),(2*u,10*u)],12)
+                hull(t,5,[(q-14,s*74,v*37,7,5),(q-8,s*78,v*41,11,9),
+                          (q+11,s*80,v*41,10,8),(q+15,s*82,v*41,7,6)])
+                for k in (-1,1):
+                    lathe(t,0,p(s*(82+4*k),q+10,v*41),(s*.38,-1,0),
+                          [(a*u,b*u) for a,b in [(0,2.7),(8,2.7),(10,1.9),(27,1.9),(28,2.4),(32,2.4),(32,1.2),(29,1.2)]],10,False)
+                block(t,2,s*89,q,v*41,1,7,2)
+                block(t,5,s*78,q,v*50,12,11,2)
+                light(90,q+4,v*43,1)
+            for q in (386,467,534,617,677):
+                hull(t,5,[(q-24,s*34,v*65,13,5),(q-14,s*35,v*69,16,8),
+                         (q+24,s*35,v*68,15,7)],.32,False)
+                block(t,0,s*35,q,v*76,14,24,2)
+                for j in range(5):block(t,5,s*35,q-9+j*4.5,v*77,13,2,2)
+        for z,word,size in [(43,'ÉCARLATE',16),(-39,'448',17)]:
+            label(t,4,*p(s*70,236,z),size*u,word,s)
+        for q in (284,293):plate(4,70,1,[(q,32),(q+5,32),(q+16,46),(q+11,46)],bev=False)
+        # Copper cooling fins behind the armour, protected by diagonal braces.
+        block(t,0,s*54,486,0,8,355,34)
+        for a,b in [(354,404),(409,463),(527,577),(581,629)]:
+            for j in range(a,b,3):rod(t,2,(s*60,j,-12),(s*60,j+5,10),.85)
+            for v in (-1,1):block(t,5,s*62,(a+b)/2,v*13,7,b-a,3)
+        for q in (313,331,470,494,634):
+            rod(t,5,(s*64,q,-14),(s*64,q+17,13),2.4)
+            light(65,q+12,10,2)
+        # Stepped rebates over the aft bulkhead tie the lattice into the keel.
+        for v in (-1,1):
+            slab(5,63,32,[(646,48),(686,75),(718,83),(730,72),(730,44),(701,35)])
+            slab(0,65,11,[(675,50),(684,60),(724,60),(724,48)])
+            light(66,708,v*54,5)
+            slab(5,75,21,[(676,6),(687,30),(728,33),(749,18),(742,9)])
+            slab(5,71,20,[(410,57),(436,65),(461,47),(532,47),(546,33),(476,36),(460,42),(431,43)])
+            slab(5,66,24,[(466,63),(483,79),(529,79),(543,60)])
+            for q in (340,484,562,645,698):
+                block(t,0,s*68,q,v*21,5,13,6)
+                light(71,q,v*21,2)
+        # Open lattice transmits the load from the engine frames.
+        for z in (-63,-21,21,63):
+            for v in (-1,1):
+                rod('engine',5,(s*58,700,z+v*16),(s*23,810,z+v*15),3.5)
+                rod('engine',5,(s*48,737,z+v*16),(s*26,791,z-v*15),2.5)
+            block('engine',5,s*48,727,z,12,8,34)
+            block('engine',0,s*29,789,z,8,8,34)
+            rod('engine',2,(s*35,713,z),(s*20,798,z),1.5)
+    finish_bells()
+    for z in (-63,-21,21,63):
+        hull('engine',0,[(724,0,z*.8,16,14),(796,0,z,16,15),(832,0,z,19,18)])
+        hull('engine',5,[(783,0,z,19,15),(797,0,z,28,21),(822,0,z,27,21),(831,0,z,21,18)],.41)
+        drive(*p(0,875,z),18*u)
+        for m,q,r in [(0,823,21),(5,829,20),(2,834,20),(5,840,19),(5,855,18.8)]:
+            drum('engine',m,q,z,[(0,r-2),(1,r),(4,r),(4,r-2)])
+        for j in range(16):
+            a=j*tau/16
+            rod('engine',2,(15*cos(a),873,z+15*sin(a)),(8*cos(a),858,z+8*sin(a)),.46)
+        for s in (-1,1):
+            block('engine',5,s*28,809,z,3,19,23)
+            for j in (-1,0,1):block('engine',0,s*30,808+j*5,z,1,2,15)
+            for j in range(4):block('engine',3,s*20,836,z-8+j*5,2,2,2)
+    # Raised axial housings, light ports, tiered island and aerials.
+    for v in (-1,1):
+        for a,b in [(242,322),(324,414),(416,503),(508,585),(587,688)]:
+            hull('core',5,[(a,0,v*68,19,6),(a+12,0,v*72,23,8),(b,0,v*72,21,7)])
+            block('core',0,0,(a+b)/2,v*80,14,b-a-12,2)
+        for q in (357,421):
+            block('core',5,0,q,v*81,29,29,4)
+            hull('core',0,[(q-12,0,v*84,9,4),(q+12,0,v*84,12,5)])
+            for s in (-1,1):rod('core',5,(s*5,q-10,v*85),(s*5,q-39,v*85),2.2)
+    for a,b,z,w,h in [(517,715,73,43,11),(551,673,87,33,10),(656,738,89,29,16),
+                      (678,733,108,23,7),(689,732,118,17,5)]:
+        hull('bridge',5,[(a,0,z-4,w*.76,h*.56),(a+10,0,z,w,h),(b,0,z-2,w*.94,h*.84)])
+        for s in (-1,1):
+            block('bridge',0,s*w,(a+b)/2,z,2,(b-a)*.7,5)
+            for q in range(a+11,b-6,7):block('bridge',3,s*(w+1),q,z,1.4,3,1.5)
+    for s in (-1,1):
+        for q in (565,608,647):
+            hull('bridge',5,[(q-17,s*32,84,9,8),(q-9,s*33,90,10,9),(q+17,s*33,86,10,9)])
+            block('bridge',0,s*43,q,87,2,23,4)
+            for j in (-1,0,1):block('bridge',3,s*44,q+j*6,87,1,3,1)
+        hull('bridge',5,[(664,s*31,77,9,11),(678,s*30,86,10,21),(708,s*31,82,9,20)])
+        block('bridge',0,s*40,691,81,3,5,27)
+        block('bridge',2,s*42,691,80,1,2,20)
+    for q,h in [(702,139),(715,156),(726,146)]:
+        rod('bridge',5,(0,q,120),(0,q,h),1.1)
+        rod('bridge',2,(-8,q,h-6),(8,q,h-6),.6)
+        block('bridge',3,0,q,h,1.7,1.7,2)
 
 def cheek(t,s,m,x,points,depth=.07):
     """Side armour cut to the profile drawing. Points are longitudinal Y, Z."""
@@ -1004,27 +1109,6 @@ def finish_bells(transform=lambda x,y,z:Vector((x,y,z))):
         row[1:7]=[round(c,6) for c in (*q,*d)]
         bell(row[0],q,d,row[7])
 
-def plating():
-    # Clipped service plates, recessed locks and wear strips follow the actual loft.
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        for side in (-1,1):
-            for j in range(6):
-                y=1.95+j*.281
-                x=1.606-.023*(y-1.84)
-                for sign in (-1,1):
-                    z=side*(1.058+sign*.255)
-                    frames(t,1,[(y,s*x,z,.028,.096),(y+.247,s*(x-.006),z,.024,.093)],.31,False)
-                    box(t,0,s*(x+.026),y+.069,z,.017,.084,.024)
-            for k in range(6):
-                y=3.22+.224*k
-                z=side*(1.775-.126*(y-3.18))
-                frames(t,1,[(y,.468*s,z,.231,.044),(y+.204,.468*s,z-.026*side,.226,.041)],.29,False)
-                box(t,0,.45*s,y+.045,z+.041*side,.23,.04,.021)
-            for j in range(7):
-                y=-3.18+j*.309
-                z=side*(1.71-.086*(y+3.42))
-                frames(t,5,[(y,s*.528,z,.176,.057),(y+.264,s*.528,z-.023*side,.176,.048)],.28,False)
-                box(t,0,.53*s,y+.133,z+.041*side,.205,.12,.02)
 def truss(t,a,b,c,d,r,n):
     # Two chords and alternating diagonal webs along a tapered frame.
     a,b,c,d=map(Vector,(a,b,c,d))
@@ -1035,219 +1119,6 @@ def truss(t,a,b,c,d,r,n):
         pipe(t,5,p if k%2 else q,v if k%2 else u,r*.72)
         if k%2==0:pipe(t,0,p,q,r*.7)
 
-def mechanics():
-    # Ribbed collars, external coolant feed and bolted radial clamps.
-    for x,y,z,r in engines:
-        for i in range(4):
-            a=.28+i*.19
-            lathe('engine',5 if i!=2 else 2,(x,y,z),(0,1,0),
-                  [(r*a,.973*r),(r*(a+.028),1.043*r),(r*(a+.072),1.033*r),(r*(a+.095),.96*r)],24,False)
-        for i in range(8):
-            a=tau*(i+.5)/8
-            def radial(k,l):return x+k*r*cos(a),y+l*r,z+k*r*sin(a)
-            pipe('engine',5,radial(1.038,.16),radial(1.17,1.39),r*.071)
-            pipe('engine',2,radial(1.09,.79),radial(1.22,1.63),r*.034)
-            lathe('engine',0,radial(1.149,1.17),(0,1,0),[(0,.11*r),(.43*r,.11*r)],8)
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        for sign in [-1,1]:
-            def skin(m,*rows):frames(t,m,[(y,s*x,z*sign,w,h) for y,x,z,w,h in rows],.37)
-            # Stepped gallery with a recessed black channel, armored lip and inverted ventral mount.
-            skin(0,(-2.87,1.366,1.13,.14,.268),(-1.32,1.325,1.088,.291,.298),(1.54,1.343,1.07,.277,.251))
-            skin(5,(-3.71,.89,1.16,.22,.212),(-2.61,1.29,1.314,.32,.249),(-1.31,1.357,1.41,.335,.207),(.966,1.32,1.382,.309,.139),(1.711,1.124,1.474,.237,.207))
-            skin(5,(-3.41,1.09,.616,.266,.24),(-2.58,1.394,.642,.274,.211),(-.83,1.426,.586,.287,.192),(.981,1.422,.58,.227,.157),(1.763,1.237,.548,.224,.189))
-            skin(1,(.807,1.224,.761,.243,.177),(1.627,1.44,.933,.259,.471),(2.837,1.311,.881,.228,.329))
-            for j in range(6):
-                y=-3.18+j*.42
-                skin(5,(y,1.452,.972,.224,.253),(y+.28,1.476,.998,.262,.312),(y+.39,1.47,.982,.239,.29))
-                for k in range(3):
-                    box(t,0,s*1.742,y+.11+.074*k,sign*.984,.035,.037,.327)
-                box(t,3,s*1.751,y+.211,sign*.779,.04,.063,.021)
-            for y in [-.451,.47]:
-                # Two barrels, mantlet, recoil sleeves and inspection sight.
-                skin(5,(y-.364,1.579,.897,.212,.089),(y+.296,1.589,.891,.246,.086))
-                lathe(t,0,(s*1.688,y,sign*.956),(0,0,sign),[(0,.247),(.086,.237)],12)
-                skin(4,(y-.282,1.649,1.091,.131,.118),(y-.104,1.689,1.126,.21,.173),(y+.186,1.716,1.105,.157,.114))
-                for k in (-1,1):
-                    lathe(t,0,(s*(1.723+.088*k),y,sign*1.109),(0,1,0),[(.11,.073),(.311,.068),(.34,.042),(.621,.041),(.636,.056),(.738,.056),(.739,.029),(.668,.028)],10,False)
-                box(t,5,s*1.894,y-.079,sign*1.126,.059,.172,.12)
-                box(t,3,s*1.927,y-.02,sign*1.147,.018,.036,.023)
-            for k in range(4):
-                y=-3.17+k
-                truss(t,(s*1.398,y,.045*sign),(s*1.398,y+.318,.452*sign),
-                      (s*1.398,y+.134,.045*sign),(s*1.398,y+.451,.452*sign),.036,3)
-                for j in range(3):box(t,3,s*1.516,y+.41+j*.117,sign*.441,.027,.074,.022)
-            for k in range(2):
-                z=sign*(.477+.953*k)
-                truss('engine',(s*.469,-4.991,z-.296),(s*1.273,-3.389,z-.312),
-                      (s*.469,-4.991,z+.296),(s*1.273,-3.389,z+.312),.058,4)
-                for j in range(2):
-                    pipe('engine',2,(s*.483,-4.956,z+.101*j),(s*1.121,-3.282,z+.101*j),.031)
-            for j in range(3):
-                y=-2.56+j*.784
-                skin(5,(y,.779,1.456,.393,.173),(y+.471,.809,1.529,.412,.194),(y+.727,.804,1.434,.376,.159))
-                for k in range(4):box(t,0,s*.827,y+.193+k*.083,1.706*sign,.374,.043,.05)
-            # Lips project past the six nozzles, leaving their mouths exposed.
-            skin(1,(3.351,1.321,1.438,.318,.142),(4.537,1.283,1.389,.257,.117),(5.317,.95,1.252,.153,.079))
-            skin(1,(3.294,1.319,.621,.293,.177),(4.493,1.317,.618,.244,.079),(5.345,.957,.591,.16,.089))
-            for j in range(2):
-                skin(4,(2.12+.157*j,1.634,1.05,.023,.174),(2.18+.157*j,1.63,1.05,.023,.174))
-            for j in range(8):
-                y=1.784+j*.286
-                box(t,5,s*1.19,y,sign*.275,.074,.202,.191)
-                box(t,2,s*1.237,y,sign*.271,.039,.148,.029)
-    if name=='ecarlate':
-        frames('bridge',5,[(-3.31,0,1.987,.468,.351),(-2.716,0,2.158,.514,.418),(-2.074,0,1.924,.363,.331)])
-        mast(0,-2.785,2.896,.768)
-        for s in [-1,1]:
-            for k in range(6):
-                box('bridge',0,s*.501,-3.059+.132*k,2.295,.113,.083,.256)
-                box('bridge',3,s*.56,-3.059+.132*k,2.379,.019,.042,.023)
-
-def insignia():
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        for sign in (-1,1):
-            # Layered brow, recessed rangefinders and a leading sacrificial shoe.
-            for j in range(3):
-                y=4.94+.242*j
-                x=1.28-.398*(y-4.64)
-                frames(t,1,[(y,s*x,sign*.877,.106,.315),(y+.214,s*(x-.087),sign*.858,.096,.292)],.32)
-                for k in range(2):
-                    box(t,0,s*(x+.074),y+.074,sign*(.758+k*.268),.086,.072,.077)
-            for j in range(3):
-                x=s*(.096+j*.182)
-                box('gun',0,x,5.699,sign*.781,.159,.059,.685)
-                box('gun',1,x,5.727,sign*.81,.147,.053,.545)
-                box('gun',5,x,5.744,sign*.49,.134,.05,.063)
-                box('gun',3,x,5.769,sign*.49,.044,.013,.021)
-            for j in range(4):
-                box(t,3,s*(1.536-.026*j),4.013+.089*j,sign*1.261,.047,.034,.019)
-            for j in range(7):
-                box('gun',5,s*.677,4.141+.223*j,.196*sign,.126,.162,.061)
-            for j in range(9):
-                y=-3.48+j*.439
-                frames(t,5,[(y,s*1.343,sign*1.464,.196,.087),(y+.331,s*1.313,sign*1.472,.259,.126)],.37,False)
-                box(t,2 if j==5 else 0,s*1.463,y+.204,sign*1.595,.092,.071,.019)
-        for k in range(5):
-            y=-3.371+k*.244
-            box('bridge',5,s*.59,y,1.83,.237,.181,.336)
-            box('bridge',3,s*.715,y,1.89,.019,.081,.022)
-
-def command():
-    # Deep axial slot with an armoured breech and narrow rails. The gun stays
-    # with the central module while the cheeks separate in section view.
-    frames('gun',1,[(1.62,0,0,1.151,.491),(2.369,0,0,1.439,.583),(3.711,0,0,1.411,.522),(4.013,0,0,1.209,.394)])
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        for k in range(4):
-            y=2.197+.422*k
-            frames('gun',1,[(y,s*1.362,0,.096,.441),(y+.381,s*1.384,0,.098,.438)],.18)
-            for sign in (-1,1):
-                box('gun',0,s*1.479,y+.22,.321*sign,.022,.253,.057)
-                box('gun',2,s*1.495,y+.143,.321*sign,.019,.058,.021)
-        for sign in (-1,1):
-            frames(t,1,[(3.614,s*1.234,.379*sign,.266,.221),(4.306,s*1.162,.342*sign,.273,.197),(5.586,s*.774,.31*sign,.177,.152)],.3)
-            for j in range(8):
-                box('gun',2 if j==1 else 5,s*.963,3.983+.183*j,sign*.156,.154,.093,.092)
-            box('gun',3,s*1.188,4.013,.061*sign,.053,.043,.071)
-        for k in range(7):
-            y=-3.178+.427*k
-            frames(t,5,[(y,s*1.536,.612,.205,.117),(y+.36,s*1.531,.641,.186,.166)],.3,False)
-            box(t,0,s*1.742,y+.161,.664,.033,.179,.046)
-        # Bridge buttresses and cable trunks.
-        frames('bridge',5,[(-3.64,s*.421,1.619,.243,.315),(-3.145,s*.53,1.962,.224,.426),(-2.486,s*.555,1.913,.207,.344),(-1.338,s*.471,1.588,.204,.195)])
-        for k in range(3):
-            y=-3.098+.232*k
-            pipe('bridge',5,(s*.492,y,2.383),(s*.907,y+.203,1.521),.053)
-            pipe('bridge',2,(s*.548,y,2.264),(s*.937,y+.271,1.515),.019)
-    x,y,z=0,-2.785,2.559
-    frames('bridge',5,[(y-.642,x,z-.083,.447,.174),(y-.266,x,z+.044,.674,.207),(y+.392,x,z+.027,.662,.191),(y+.88,x,z-.238,.329,.127)])
-    frames('bridge',0,[(y-.641,x,z+.17,.451,.084),(y-.318,x,z+.224,.682,.086),(y+.53,x,z+.218,.603,.078)])
-    frames('bridge',5,[(y-.58,x,z+.286,.48,.07),(y-.207,x,z+.331,.71,.051),(y+.562,x,z+.306,.636,.062)])
-    for s in [-1,1]:
-        for k in range(8):
-            box('bridge',3,x+s*(.683-k*.009),y-.279+.112*k,z+.232,.036,.058,.036)
-        mast(x+s*.311,y-.12,z+.317,.427)
-        for k in range(3):
-            box('bridge',5,x+s*.691,y-.131+k*.198,z+.042,.122,.163,.173)
-
-def profile(x,y,z):
-    # Hold the red cheeks at full depth until the final chamfer of each jaw.
-    nose=max(0,min(1,(y-4.9)/.84))
-    shoulder=max(0,min(1,(y-.65)/3.2))
-    beam=.817-.162*shoulder-.071*nose
-    depth=.824+.138*shoulder+.097*nose
-    return Vector((x*beam,y*1.092-.491*abs(abs(z)-.677)*nose,z*depth))
-
-def form_cruiser():
-    for s in (-1,1):
-        # Solid bevel closing the two forward jaws.
-        for k in (-1,1):
-            frames('gun',1,[(5.254,s*.618,k*.792,.429,.601),
-                           (5.616,s*.527,k*.769,.361,.572),
-                           (5.788,s*.433,k*.721,.26,.289)],.27)
-            for j in range(3):
-                z=k*(.491+.204*j)
-                box('gun',5,s*.691,5.719,z,.089,.08,.07)
-    for vs,_ in parts.values():
-        vs[:]=[profile(*p) for p in vs]
-    for row in sockets[name]:
-        p=Vector(row[1:4]);d=Vector(row[4:7])
-        axis=(profile(*(p+d*.01))-profile(*p)).normalized()
-        point=profile(*p)
-        # Keep round bells, even where the support plate is swept or tapered.
-        # The same final exit coordinates drive the exhaust shader.
-        r=row[7]*.974
-        point.x+=.028 if point.x>0 else -.028
-        bell(row[0],point,axis,r)
-        row[1:]=[round(c,5) for c in (*point,*axis,r)]
-
-def machinery():
-    for x,y,z,r in engines:
-        if name in ('ecarlate','ecarlate-b'):
-            # Projecting, stepped skirt with exposed bolted seams.
-            for k in range(3):
-                q=y-.378+.134*k
-                lathe('engine',5 if k!=1 else 0,(x,q,z),(0,1,0),
-                      [(0,r*.976),(.031,r*1.004),(.124,r*.967),(.159,r*.945),(.159,r*.862),(0,r*.878)],24,False)
-            for k in range(12):
-                a=tau*k/12
-                pipe('engine',5,(x+r*cos(a),y-.345,z+r*sin(a)),(x+r*.98*cos(a),y+.081,z+r*.98*sin(a)),.015)
-        # Segmented inner heat shield, fuel manifolds and injector ring.
-        for j in range(12):
-            a=tau*j/12
-            loops=[]
-            for l,w in [(.03,.89),(.34,.779),(.91,.462)]:
-                loops.append([(x+r*(w+dw)*cos(a+da),y+l*r,z+r*(w+dw)*sin(a+da))
-                    for dw,da in [(0,-.239),(0,.239),(-.048,.239),(-.048,-.239)]])
-            surface('engine',2 if j%4==0 else 5,loops)
-        for k in range(2):
-            lathe('engine',2 if k else 0,(x,y+.933*r,z),(0,1,0),
-                [(0,r*(.492-.094*k)),(.04*r,r*(.418-.091*k))],24,False)
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        # Service lighting behind the armor lips and radiator crossbeams.
-        for k in range(4):
-            y=-3.091+k*.99
-            box(t,0,s*1.368,y+.39,0,.134,.627,.767)
-            for j in range(9):
-                pipe(t,2,(s*1.446,y+.064*j,-.362),(s*1.446,y+.141+.064*j,.361),.016)
-            for sign in [-1,1]:
-                for j in range(3):box(t,3,s*1.539,y+.089+j*.106,sign*.428,.056,.046,.026)
-            pipe(t,5,(s*1.515,y-.068,-.421),(s*1.515,y+.21,.421),.048)
-        for sign in (-1,1):
-            for y in (-.451,.47):
-                for k in (-1,1):
-                    lathe(t,5,(s*(1.723+.088*k),y,sign*1.109),(0,1,0),
-                        [(.29,.081),(.38,.083),(.41,.058),(.53,.053)],10,False)
-                box(t,0,s*1.872,y-.081,sign*1.224,.052,.12,.042)
-                pipe(t,2,(s*1.894,y-.136,sign*1.046),(s*1.894,y+.127,sign*1.046),.014)
-            for k in range(3):
-                y=-3.736+.51*k
-                frames(t,5,[(y,s*1.367,sign*.912,.226,.504),(y+.397,s*1.523,sign*.955,.302,.493)],.34,False)
-                for j in range(4):box(t,0,s*1.818,y+.356,sign*(.783+j*.106),.048,.085,.044)
-                box(t,3,s*1.835,y+.381,sign*1.246,.027,.07,.029)
-            for k in range(4):
-                y=1.49+.379*k
-                box(t,0,s*1.255,y,sign*1.572,.283,.316,.083)
-                for j in range(5):box(t,5,s*1.255,y-.103+j*.051,sign*1.632,.276,.029,.064)
 def service_port(t,p,d,r):
     # Recessed docking hatch with keyways, annular seals and a locking bar.
     for m,shape in [(0,[(0,1.08),(.09,1.13),(.16,1.04),(.16,.76)]),
@@ -1263,38 +1134,6 @@ def service_port(t,p,d,r):
         lathe(t,3 if j==0 else 0,pos,d,[(0,.068*r),(.052*r,.068*r)],6)
     c=Vector(p)+Vector(d)*(.182*r)
     pipe(t,0,c-a*r*.48,c+a*r*.48,r*.069)
-
-def fittings():
-    # Thermal expansion gaps in the ceramic stator, with offset inner seams.
-    for x,y,z,r in engines:
-        for j in range(12):
-            a=tau*(j+.5)/12
-            def wall(angle,q,h):return x+r*q*cos(angle),y+r*h,z+r*q*sin(angle)
-            pipe('engine',0,wall(a,.842,.061),wall(a,.411,.928),r*.026)
-            pipe('engine',2,wall(a+.07,.845,.084),wall(a+.07,.709,.325),r*.013)
-            lathe('engine',5,wall(a,.962,-.015),(0,1,0),[(0,r*.036),(.077*r,r*.037)],6)
-    for s,t in [(-1,'port'),(1,'starboard')]:
-        # The upper and lower housings have visible bearing caps, hydraulic
-        # hoses and cable bridges across the two return ducts.
-        for sign in [-1,1]:
-            for y in (-.451,.47):
-                service_port(t,(s*1.907,y-.056,sign*1.102),(s,0,0),.093)
-                for k in range(2):
-                    z=sign*(1.003+.138*k)
-                    pipe(t,2,(s*1.567,y-.364,z),(s*1.834,y-.264,z),.018)
-                    pipe(t,2,(s*1.834,y-.264,z),(s*1.864,y-.114,z),.018)
-            for y in [-3.34,-2.856,-2.371]:
-                service_port(t,(s*1.813,y,sign*.948),(s,0,0),.128)
-            for j in range(6):
-                y=.986+j*.399
-                box(t,5,s*.682,y,sign*1.724,.191,.262,.074)
-                box(t,0,s*.69,y,sign*1.765,.114,.179,.037)
-                for k in range(2):
-                    box(t,2,s*.695,y-.042+.084*k,sign*1.784,.094,.027,.014)
-            for j in range(5):
-                y=1.84+j*.379
-                box(t,0,s*1.584,y,sign*.585,.042,.237,.066)
-                box(t,2,s*1.612,y,sign*.588,.017,.103,.015)
 
 def second_series(variant):
     """Numbered rail cruisers. Hull stations in Y, half-beam, top and bottom."""
@@ -1633,12 +1472,5 @@ if __name__=='__main__':
         elif name=='ecarlate-c':lance()
         else:
             cruiser()
-            plating()
-            mechanics()
-            insignia()
-            command()
-            machinery()
-            fittings()
-            form_cruiser()
         export(name)
     (out/'nozzles.js').write_text('// Generated by models/sillage/series.py. Local exit points, directions and radii.\nexport const nozzles='+json.dumps(sockets,indent=1)+'\n')

@@ -1,4 +1,12 @@
-# Sillage 24.7 · Salve C-218
+# Sillage 24.8 · Écarlate I A
+
+[Concept en six vues](concepts/ecarlate.png) · [Projections WebGL](planches/ecarlate.webp) · [Hangar](flotte.html#ecarlate) · [Dominion](dominion.html#ecarlate) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/ecarlate.blend)
+
+Les mâchoires rouges encadrent le rail axial. Sur chaque flanc, deux groupes de six rétrofusées précèdent les batteries et les radiateurs en cuivre. La passerelle surplombe les treillis de poupe. Pour les cotes du croiseur de 448 m, le profil et la vue arrière du concept priment sur le dessus et le dessous qui montrent les moteurs côte à côte. Les quatre moteurs sont superposés sur le modèle. Les projections WebGL donnent les dimensions relatives réelles.
+
+Le maillage passe de 113 188 à 61 848 triangles. La source contient la planche et les matériaux de base. Le jeu ajoute l’usure et les effets lumineux. Pour régénérer la source, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/salve_blend.py -- ecarlate`. Pour recalculer aussi les sorties des rétrofusées des neuf coques, lancer `blender -b -t 3 --python-exit-code 1 -P models/sillage/series.py`.
+
+## Sillage 24.7 · Salve C-218
 
 [Concept en six vues](concepts/salve-c.png) · [Projections WebGL](planches/salve-c.webp) · [Hangar](flotte.html#salve-c) · [Dominion](dominion.html#salve-c) · [Source Blender](https://raw.githubusercontent.com/jeremN/Lab/main/models/sillage/salve-c.blend)
 

@@ -150,7 +150,7 @@ async function show(){
   b.onclick=()=>choose(k?8+variantOf(selected):2+2*variantOf(selected))
  })
  const hull=ships[selected][0]
- const concept=hull==='salve'||hull==='salve-b'||hull==='salve-c'
+ const concept=hull==='ecarlate'||hull==='salve'||hull==='salve-b'||hull==='salve-c'
  if(concept)$('#concept').href='concepts/'+hull+'.png'
  $('#concept').hidden=!concept
  $('#planche').textContent=concept?'Modèle 3D · 6 vues':'Planche · 6 vues'
@@ -206,8 +206,8 @@ $('#clay').onclick=()=>{
 function frameHull(){
  // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected>=8?2.86:id==='ecarlate-b'?2.97:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
- pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
+ yaw=selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-b'?2.97:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
+ pitch=selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
  zoom=1
 }
 function reset(){frameHull();draw()}
