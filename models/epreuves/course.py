@@ -1,6 +1,6 @@
-"""Rig de Mica, appelé par portraits.py. Angles locaux en degrés autour de X monde."""
+"""Rig de Mica et Rune, appelé par portraits.py. Angles locaux en degrés autour de X monde."""
 from mathutils import Matrix
-data=b.data.armatures.new('Mica')
+data=b.data.armatures.new(name.capitalize())
 rig=b.data.objects.new('Course',data)
 sc.collection.objects.link(rig)
 b.context.view_layer.objects.active=rig
@@ -20,13 +20,16 @@ for side in [-1,1]:
     bone('Bras'+p,shoulder,elbow,'Dos',43 if side>0 else -66)
     bone('Coude'+p,elbow,(.64*side,-.12,2.45),'Bras'+p,-24 if side>0 else -55)
     bone('Cuisse'+p,hip,knee,'Hanches',-59 if side>0 else 21)
+    bone('Pied'+p,(.24*side,0,.4),(.24*side,-.36,.16),'Cuisse'+p,0)
     bone('Genou'+p,knee,(.26*side,0,.46),'Cuisse'+p,69 if side>0 else 76)
 b.ops.object.mode_set(mode='OBJECT')
 for collection in sc.collection.children:collection.hide_viewport=False
 b.context.view_layer.update()
 for o in meshes:
     arm=o.get('arm');leg=o.get('leg')
-    if arm:a,z,h='Bras'+str(arm),'Coude'+str(arm),3.17
+    if o.get('boot'):a=z='Pied'+str(leg);h=0
+    elif o.get('neck'):a=z='Dos';h=0
+    elif arm:a,z,h='Bras'+str(arm),'Coude'+str(arm),3.17
     elif leg:a,z,h='Cuisse'+str(leg),'Genou'+str(leg),1.63
     elif o.get('head') or o.get('pose'):a=z='Tête';h=0
     else:a,z,h='Dos','Hanches',3.07
@@ -35,25 +38,60 @@ for o in meshes:
         t=min(1,max(0,.5+(v.co.z-h)/.46))
         if t:groups[a].add([v.index],t,'REPLACE')
         if t<1:groups[z].add([v.index],1-t,'REPLACE')
+    if o.get('cape'):
+        for sign in (-1,1):
+            sleeve=o.vertex_groups.new(name='Bras'+str(sign))
+            for v in o.data.vertices:
+                w=min(1.,max(0.,(sign*v.co.x-.31)/.36))
+                weight=.84*w*w*(3-2*w)
+                if weight:
+                    sleeve.add([v.index],weight,'REPLACE')
+                    groups['Dos'].add([v.index],1-weight,'REPLACE')
     mod=o.modifiers.new('Pose','ARMATURE');mod.object=rig
     mod.use_deform_preserve_volume=True
-# Deux poses clés. La rotation du buste entraîne bras et tête.
+# Trois poses clés. La rotation du buste entraîne bras et tête.
 data.pose_position='POSE'
-for frame,file in [(1,'mica-course'),(2,'mica-revers')]:
+# Les deux silhouettes n'ont pas la même jambe porteuse.
+appui={'Dos':(3,-5,18),'Tête':(-3,9,-14),'Bras1':(6,-6,9),'Coude1':(-12,0,0),
+       'Bras-1':(7,15,0),'Coude-1':(-31,-47,12),'Cuisse1':(-11,-10,10),'Genou1':(10,0,0)}
+salut={'Dos':(4,-5,-11),'Tête':(-8,10,20),'Bras-1':(-9,2,0),'Coude-1':(-10,0,0),
+       'Bras1':(-48,-53,0),'Coude1':(-112,49,0),'Cuisse-1':(-13,10,-10),'Genou-1':(18,0,0)}
+for frame,suffix in [(1,'-course'),(2,'-revers'),(3,'-appui')]:
+    file=name+suffix
     sc.frame_set(frame)
     for k,angle in angles.items():
         pose=rig.pose.bones[k]
         axes=pose.bone.matrix_local.to_3x3()
-        if frame==1:
+        if frame==1 and not rune:
             rotation=Matrix.Rotation(radians(angle),3,'X')
         else:
             x,y,z={'Dos':(4,-4,23),'Tête':(-10,7,67),'Coude1':(-19,0,0),
                    'Bras1':(8,0,0),'Coude-1':(-32,0,0)}.get(k,(0,0,0))
+            if frame!=2:
+                x,y,z=(salut if frame==1 else appui).get(k,(0,0,0))
+                if rune and frame==3:
+                    x,y,z=appui.get(k[:-2]+'1' if k.endswith('-1') else k[:-1]+'-1' if k.endswith('1') else k,(0,0,0))
+                    y,z=-y,-z
             rotation=Matrix.Rotation(radians(z),3,'Z') @ Matrix.Rotation(radians(y),3,'Y') @ Matrix.Rotation(radians(x),3,'X')
         pose.rotation_quaternion=(axes.inverted() @ rotation @ axes).to_quaternion()
         pose.keyframe_insert('rotation_quaternion',frame=frame)
+    # Planter les semelles au sol et orienter les pointes séparément.
+    b.context.view_layer.update()
+    for side in (-1,1):
+        foot=rig.pose.bones['Pied'+str(side)]
+        shin=rig.pose.bones['Genou'+str(side)]
+        displacement=shin.matrix @ shin.bone.matrix_local.inverted()
+        matrix=displacement @ foot.bone.matrix_local
+        if frame!=1 or rune:
+            matrix=Matrix.Rotation(radians(side*23),4,'Z') @ foot.bone.matrix_local
+            location=displacement @ Vector((.24*side,0,.4))
+            location.z=.4
+            matrix.translation=location
+        foot.matrix=matrix
+        foot.keyframe_insert('location',frame=frame)
+        foot.keyframe_insert('rotation_quaternion',frame=frame)
     export(file)
 sc.frame_set(1)
-sc.frame_end=2
+sc.frame_end=3
 data.pose_position='REST'
 for collection in sc.collection.children:collection.hide_viewport=collection.hide_render

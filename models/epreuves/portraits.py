@@ -58,7 +58,7 @@ if not rune:
         if y<0:v.co.y-=.088*exp(-((z-3.87)/.22)**2-(x/.24)**2)
     faceMesh.data.update()
 cyl(0,0,3.728,.139,.388,skin)
-if not rune: list(sc.collection.objects)[-1]['neck']=1
+list(sc.collection.objects)[-1]['neck']=1
 # Dessin sur la surface réelle du visage. Les couches sont très proches
 # pour conserver une ligne continue en vue rasante.
 from mathutils.bvhtree import BVHTree
@@ -92,22 +92,22 @@ def look(s,pose):
     fierce=pose==2
     wide=pose==3
     laugh=pose==4
-    def X(t):return x+s*.268*(t-.5)
+    def X(t):return x+s*.244*(t-.5)
     def lid(t):
-        return z+(.081 if not wide else .112)*sin(pi*t)**.74+(.094 if fierce else .024)*(t-.48)+(.016 if wide else 0)
-    def low(t):return z-.079*sin(pi*t)**.8-.008+.026*t
+        return z+(.069 if not wide else .098)*sin(pi*t)**.74+(.094 if fierce else .024)*(t-.48)+(.016 if wide else 0)
+    def low(t):return z-.065*sin(pi*t)**.8-.008+.026*t
     if not laugh:
         ribbon('fffaf4',lambda t:(X(t),min(lid(t),low(t))),lambda t:(X(t),lid(t)),2)
         # Disque de l'iris découpé par les deux paupières
         def iris(dx,dz,w,h,c,depth):
             def point(t,sign):
                 u=dx+w*cos(t*pi)
-                a=.5+u/.268
+                a=.5+u/.244
                 return x+s*u,min(lid(a),max(low(a),z+dz+sign*h*sin(pi*t)))
             ribbon(c,lambda t:point(t,-1),lambda t:point(t,1),depth)
         if not rune:
             ribbon('a66155',lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049),lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049+.006*sin(pi*t)),3)
-        k=.78 if wide else (.95 if rune else .88)
+        k=.78 if wide else (.81 if rune else .79)
         off=-.021 if fierce else -.009
         iris(off,.007,.084*k,.108*k,outline,3)
         iris(off,.004,.073*k,.098*k,'177a89' if rune else '8455c1',4)
@@ -170,10 +170,8 @@ for s in (-1,1):
         bar((s*.409,-.472,4.19),(s*.502,.021,4.192),.013,bronze)
         dot(s*.409,-.479,4.19,.023,.013,.022,bronze)
 if rune:bar((-.03,-.472,4.19),(.03,-.472,4.19),.012,bronze)
-if rune:dot(0,-.425,4.068,.011,.012,.008,'e8967e')
-else:
-    loft([(4.047,0,-.406,.02,.017),(4.074,0,-.429,.032,.036),(4.16,0,-.401,.043,.027)],skin,12)
-    bar((-.008,-.458,4.076),(.007,-.449,4.061),.004,'ad6357')
+loft([(4.047,0,-.406,.02,.017),(4.074,0,-.429,.032,.036),(4.16,0,-.401,.043,.027)],skin,12)
+bar((-.008,-.458,4.076),(.007,-.449,4.061),.004,'ad6357')
 # Bonnet de cheveux, mèches effilées et contre-jour coloré
 if rune:
     dot(0,.154,4.329,.572,.466,.633,hair,3)
@@ -194,6 +192,12 @@ if rune:
         strand(points,.101,hair if i%3 else hair2)
         if i%2:
             strand([(x*.79-.072,-.457,4.768),(x-.109,-.54,4.64),(x-.047,-.534,4.55),(x+.018,-.507,4.51)],.024,shine)
+    for s in (-1,1):
+        for j in range(6):
+            a=.036*j
+            strand([(s*.14,-.28,4.78),(s*(.55+a),-.39,4.61),
+                    (s*(.39+a),-.36,3.91),(s*(.36+a*2),-.306,3.71-.064*j)],
+                   .011 if j%2 else .032,['c14d4d','83243e','b03446'][j%3])
     if rune:
         # Béret d'astronome et épingle en croissant
         loft([(4.628,0,0,.564,.526),(4.733,0,0,.593,.558),(4.884,-.096,0,.724,.652),(5.022,-.145,0,.677,.597),(5.142,-.152,0,.418,.374),(5.19,-.178,0,.081,.077)],night,48,.01)
@@ -205,17 +209,34 @@ if rune:
             strand([(-.45,-.39,4.932),(-.73,-.367,5.022),(-.67,-.255,5.223),(-.704-j*.119,-.24,5.425-.131*j)],.075,[tint,chalk,bronze][j])
 else:
     exec((base/'coiffure.py').read_text())
-    for o in set(sc.objects)-headStart:o['head']=1
+for o in set(sc.objects)-headStart:o['head']=1
 def drape(rows,c,s,phase=0):
     # Anneaux de tissu inclinés et déphasés aux articulations.
-    vs=[];fs=[];n=24
+    vs=[];fs=[];n=40
     for i,(z,x,y,w,d,slope,slack) in enumerate(rows):
         for j in range(n):
             t=tau*j/n
             a=t+phase+s*.28
-            crease=cos(4*a+i*.67)*.55+.45*sin(7*a-i*.84)
-            r=1+slack*crease*(1 if rune else 1.45)
-            vs.append((s*(x+w*r*sin(t)),y-d*r*cos(t),z+slope*sin(a+.45)+slack*.24*cos(3*a+i*.7)))
+            # Plis diagonaux en éventail depuis les articulations.
+            q=i/(len(rows)-1)
+            crease=.58*cos(5*a+3.1*q)+.28*sin(9*a-2*q)+.18*sin(14*a+q)
+            fold=sin(3*a+q*7+s*.4)
+            gathers=sin(2*a+.63*i)+.28*sin(6*a-.74*i)
+            r=1+slack*(crease+fold*.36)+.037*crease
+            r*=1+.105*sin(pi*q)**.6
+            # Interrompre les plis du coude et du genou sur la partie tendue.
+            if len(rows)>10:
+                pressure=.5+.5*cos(t+.43*s+1.65*q)
+                ridge=sin(2.4*i+1.88*sin(t+s*.71)+.6*s)
+                r+=slack*(.72*pressure*ridge+.23*sin(13*a+q*7))
+                limit=(.91 if z>2 else .67)
+                w=rows[i][3]
+                d=rows[i][4]
+                meanW=sum(row[3] for row in rows[max(0,i-1):i+2])/len(rows[max(0,i-1):i+2])
+                meanD=sum(row[4] for row in rows[max(0,i-1):i+2])/len(rows[max(0,i-1):i+2])
+                w+=(meanW-w)*limit*(1-pressure)
+                d+=(meanD-d)*limit*(1-pressure)
+            vs.append((s*(x+w*r*sin(t)),y-d*r*cos(t),z+slope*sin(a+.45)+slack*.192*gathers+.061*sin(pi*q)*sin(t+.91*s)))
             k=i*n+j;l=i*n+(j+1)%n
             if i:fs.append([k-n,l-n,l,k])
     fs+=[list(reversed(range(n))),list(range(len(vs)-n,len(vs)))]
@@ -223,17 +244,19 @@ def drape(rows,c,s,phase=0):
     # Garder l'arête aux changements de pente les plus marqués.
     m=mesh('Plis en tension',vs,fs,c,False)
     bm=bmesh.new();bm.from_mesh(m);bm.normal_update()
-    bmesh.ops.split_edges(bm,edges=[e for e in bm.edges if e.calc_face_angle(0)>(.74 if rune else .49)])
+    bmesh.ops.split_edges(bm,edges=[e for e in bm.edges if e.calc_face_angle(0)>.83])
     bm.to_mesh(m);bm.free()
     return obj(m)
 def pleats():
     # Ourlet en biais, creux des plis resserrés sur la ceinture.
-    n=72
+    n=108
     def vertex(j,v,hem):
         a=tau*j/n
-        wave=cos(9*a+.64*v)+.37*cos(18*a+v)
-        r=.41+.346*v+.064*v*wave+hem
-        return (r*sin(a),-.717*r*cos(a),2.507-v*(1.043-.271*cos(a)+.067*sin(3*a)+.038*wave))
+        a+=.13*v*v
+        wave=cos(9*a+.71*v)+.46*cos(18*a+v)+.16*sin(27*a+.3)
+        wave*=.87+.28*sin(3*a+v)
+        r=.41+.395*v+.087*v*wave+hem
+        return (r*sin(a)-.11*v*v,-.768*r*cos(a),2.507-v*(1.06-.219*cos(a)+.095*sin(3*a)+.052*wave))
     for start,end,c,margin in [(0,1,'4c485c',0),(.929,.975,bronze,.003),(.863,.894,tint,.004)]:
         vs=[];fs=[]
         for i in range(7):
@@ -243,7 +266,7 @@ def pleats():
                 if i:fs.append([k-n,k,l,l-n])
         obj(mesh('Plissé',vs,fs,c,False))
     for i in range(9):
-        tube([vertex(i*8+3,v/6,.004) for v in range(1,6)],.006,night)
+        tube([vertex(i*12+4,v/6,.004) for v in range(1,6)],.006,night)
 
 # Gilet, col, ceinture
 loft([(2.502,0,0,.402,.247),(2.661,0,0,.343,.215),(3.204,0,0,.44,.258),(3.435,0,0,.46,.205),(3.567,0,0,.203,.154)],chalk,36,.028)
@@ -257,9 +280,31 @@ for s in [-1,1]:
     box(s*.329,-.29,3.248,.072,.036,.073,night)
     for i in range(2):box(s*(.154+i*.122),-.252+i*.043,2.557,.041,.049,.186,shade)
 if rune:
+    # Étui de cartes célestes en bandoulière.
+    def axis(t):return (-.81+1.57*t,.523+.066*sin(t*3),2.05+1.78*t)
+    bar(axis(0),axis(1),.167,'256565',1,32)
+    for t in [.015,.071,.32,.78,.926,.986]:
+        bar(axis(t-.014),axis(t+.014),.184,bronze if t<.05 or t>.96 else night,1,32)
+    for t in [.18,.52,.71]:
+        x,y,z=axis(t)
+        gem(x,y+.159,z,bronze,.058)
+    tube([(.42,.42,3.42),(.47,.055,3.482),(.335,-.29,3.13),(-.42,-.33,2.565),(-.57,.414,2.316)],.037,'6c4033')
     pleats()
-    loft([(3.142,0,0,.864,.442),(3.24,0,0,.814,.448),(3.413,0,0,.69,.372),(3.627,0,0,.237,.235)],tint,48,.038)
-    band(3.164,0,0,.863,.444,.045,bronze,48,.038)
+    # Pèlerine festonnée, plus longue dans le dos. Bordure sur le même patron.
+    def cape(a,t,pad=0):
+        v=t**.61
+        fold=(.05*cos(7*a+t)+.021*sin(13*a-1.6*t))*t
+        w=.219+.785*v+fold+pad
+        d=.21+.341*v+fold+pad
+        return (w*sin(a),-d*cos(a),3.657-t*(.64-.19*cos(a)+.045*sin(3*a))+.49*fold)
+    for start,end,c,pad in [(0,1,tint,0),(.88,.961,bronze,.005),(.765,.79,'932737',.004)]:
+        vs=[];fs=[]
+        for i in range(10):
+            for j in range(88):
+                vs.append(cape(tau*j/88,start+(end-start)*i/9,pad))
+                k=i*88+j;l=i*88+(j+1)%88
+                if i:fs.append([k-88,k,l,l-88])
+        obj(mesh('Pèlerine',vs,fs,c,True))['cape']=1
     band(3.654,0,0,.235,.234,.112,night)
     # Chaînette et talismans de l'almanach
     for j in range(25):
@@ -272,7 +317,7 @@ if rune:
 
     for s in [-1,1]:
         strand([(0,-.254,3.524),(s*.334,-.32,3.338),(s*.324,-.34,3.031),(s*.395,-.32,2.882)],.124,tint)
-    gem(0,-.444,3.35,jade,.119)
+    gem(0,-.49,3.35,jade,.119)
 else:
     loft([(2.154,0,0,.327,.244),(2.329,0,0,.47,.309),(2.477,0,0,.392,.262)],night)
     for i in range(7):
@@ -303,8 +348,15 @@ else:
         dot(side*.462,-.27,3.697,.036,.025,.036,bronze)
     for s in [-1,1]:
         pts=[(s*.369,-.113,3.525),(s*.509,-.251,3.373),(s*.426,-.207,2.828),(s*.518,-.192,2.275)]
-        bar(pts[0],pts[1],.165,tint)
-        loft([(2.219,s*.464,0,.228,.292),(2.327,s*.44,0,.24,.31),(2.883,s*.41,0,.161,.274),(3.426,s*.399,0,.137,.251)],tint,20,.05)
+        bar(pts[0],pts[1],.117,tint)
+        drape([(2.173,.462,0,.219,.312,.006,.01),
+               (2.261,.461,0,.248,.322,.032,.074),
+               (2.331,.448,0,.202,.298,.061,.071),
+               (2.403,.448,0,.216,.297,.051,.079),
+               (2.57,.428,0,.174,.275,-.059,.063),
+               (2.89,.414,0,.158,.259,-.043,.061),
+               (3.28,.399,0,.133,.252,-.017,.04),
+               (3.426,.399,0,.131,.243,.012,.011)],tint,s,1.31)
         bar((s*.299,-.257,3.395),(s*.296,-.312,2.221),.018,shade)
         box(s*.487,-.292,2.427,.294,.091,.229,shade)
         box(s*.487,-.353,2.496,.301,.056,.084,tint)
@@ -328,47 +380,55 @@ else:
             strand([(s*.046,-.25,2.62+j*.17),(s*.11,-.26,2.67+j*.17),
                     (s*.19,-.239,2.76+j*.17),(s*.253,-.21,2.795+j*.17)],.012,'cdab91')
 for s in [-1,1]:
-    armStart=len(sc.objects) if rune else set(sc.objects)
+    armStart=set(sc.objects)
     # Manches ballon resserrées, mitaines
-    drape([(2.319,.741,-.123,.133,.127,0,.025),
-           (2.43,.754,-.134,.171,.16,.017,.041),
-           (2.494,.764,-.146,.254,.247,.043,.144),
-           (2.587,.763,-.122,.224,.251,-.032,.149),
-           (2.701,.742,-.046,.263,.244,-.075,.114),
+    drape([(2.319,.741,-.123,.161,.164,0,.025),
+           (2.43,.754,-.134,.20,.205,.017,.041),
+           (2.494,.764,-.146,.294,.286,.043,.144),
+           (2.587,.763,-.122,.268,.281,-.032,.149),
+           (2.701,.742,-.046,.283,.261,-.075,.114),
            (2.747,.734,-.029,.184,.174,-.049,.135),
            (2.83,.721,-.01,.229,.226,.025,.157),
-           (2.934,.689,.005,.193,.18,.052,.054),
+           (2.918,.689,.005,.214,.225,.052,.092),
+           (2.975,.664,.006,.246,.235,.047,.10),
+           (3.034,.631,.008,.201,.2,.04,.052),
+           (3.124,.591,.01,.234,.222,.017,.063),
            (3.219,.553,.01,.208,.204,-.023,.083),
            (3.418,.462,.009,.149,.143,-.06,.062)],chalk if rune else tint,s,.6*s)
     for z,col,r in [(2.318,charcoal,.162),(2.382,shade,.169),(2.451,bronze,.194)]:
-        band(z,s*.754,-.123,r,r,.062,col)
+        band(z,s*.754,-.123,r,r,.078,col)
     dot(s*.749,-.159,2.184,.114,.121,.156,night)
     for i in range(4):
         x=s*(.679+i*.045);y=-.191-i*.019
-        if rune:dot(x,y,2.068+.015*abs(i-1),.033,.048,.083,skin)
-        else:
-            # Phalanges resserrées aux articulations et doigts en éventail
-            dx=s*(i-1.42)*.015
-            h=[1.945,1.914,1.937,1.984][i]
-            r=[.024,.025,.023,.02][i]
-            y+=.036
-            loft([(2.046,x+dx,y,r,r),(2.115,x,y,.029,.034),(2.156,x,y,.032,.043)],night,10)
-            loft([(h,x+dx*1.2,y+.051,.009,.009),(h+.013,x+dx*1.21,y+.043,r*.87,r*.84),
-                  (h+.047,x+dx*1.3,y+.018,r*.89,r*.92),(2.028,x+dx,y,r,r),
-                  (2.062,x+dx,y,r,r)],skin,10)
-            bar((x+dx-r*s*.58,y-r,2.033),(x+dx+r*s*.49,y-r,2.036),.002,'c27d6b')
-    if rune:dot(s*.655,-.233,2.166,.052,.059,.096,skin)
-    else:
-        bar((s*.72,-.19,2.212),(s*.637,-.243,2.135),.043,night)
-        bar((s*.637,-.243,2.135),(s*.61,-.269,2.071),.029,skin)
-        dot(s*.61,-.269,2.071,.029,.028,.029,skin)
-    for o in (list(sc.objects)[armStart:] if rune else set(sc.objects)-armStart):o['arm']=s
+        # Phalanges resserrées aux articulations et doigts en éventail
+        dx=s*(i-1.42)*.015
+        h=[1.945,1.914,1.937,1.984][i]
+        r=[.024,.025,.023,.02][i]
+        y+=.036
+        loft([(2.046,x+dx,y,r,r),(2.115,x,y,.029,.034),(2.156,x,y,.032,.043)],night,10)
+        loft([(h,x+dx*1.2,y+.051,.009,.009),(h+.013,x+dx*1.21,y+.043,r*.87,r*.84),
+              (h+.047,x+dx*1.3,y+.018,r*.89,r*.92),(2.028,x+dx,y,r,r),
+              (2.062,x+dx,y,r,r)],skin,10)
+        bar((x+dx-r*s*.58,y-r,2.033),(x+dx+r*s*.49,y-r,2.036),.002,'c27d6b')
+    bar((s*.72,-.19,2.212),(s*.637,-.243,2.135),.043,night)
+    bar((s*.637,-.243,2.135),(s*.61,-.269,2.071),.029,skin)
+    dot(s*.61,-.269,2.071,.029,.028,.029,skin)
+    for o in set(sc.objects)-armStart:o['arm']=s
     legs=set(sc.objects)
     x=s*.307
     loft([(.371,x,0,.118,.15),(.873,x,0,.152,.172),(1.312,s*.241,0,.128,.147),(1.766,s*.218,0,.199,.204),(2.367,s*.204,0,.217,.211)],charcoal)
     if not rune:
-        drape([(.93,.306,0,.173,.172,0,.01),
-               (1.018,.304,0,.227,.232,-.014,.06),
+        drape([(.433,.309,-.009,.249,.253,.006,.055),
+               (.478,.316,.003,.302,.317,-.025,.082),
+               (.545,.298,-.012,.351,.32,-.048,.119),
+               (.634,.31,.013,.302,.269,-.037,.116),
+               (.669,.323,.012,.282,.251,.032,.075),
+               (.706,.332,.005,.325,.302,.04,.113),
+               (.763,.308,0,.276,.253,-.021,.067),
+               (.824,.319,0,.325,.327,.037,.126),
+               (.878,.314,0,.302,.285,.034,.084),
+               (.954,.306,0,.283,.279,.051,.097),
+               (1.018,.304,0,.277,.286,-.014,.06),
                (1.109,.309,0,.31,.334,.059,.157),
                (1.193,.324,0,.271,.283,.063,.116),
                (1.322,.316,-.035,.316,.311,-.057,.115),
@@ -380,10 +440,11 @@ for s in [-1,1]:
                (2.481,.207,0,.213,.226,0,.055)],'39374a',s,.46)
         box(s*.479,-.157,1.874,.236,.234,.411,charcoal)
         box(s*.479,-.288,2.025,.251,.075,.129,'4b5360')
-        band(.956,s*.307,0,.197,.202,.117,charcoal)
+        band(.436,s*.307,0,.252,.272,.048,charcoal)
         for i in range(2):band(.764+i*.08,x,0,.162,.178,.033,tint)
     else:
         for i in range(3):band(.69+i*.087,x,0,.158,.18,.042,tint if i==1 else chalk)
+    shoes=set(sc.objects)
     # Semelle crantée, renfort de cheville et laçage croisé
     boot=night if rune else '416360'
     box(x,-.073,.131,.412,.666,.186,charcoal,B=.146)
@@ -392,6 +453,10 @@ for s in [-1,1]:
     dot(x,-.153,.304,.211,.291,.15,boot)
     band(.414,x,.01,.202,.216,.318,boot)
     band(.553,x,.01,.216,.235,.102,charcoal)
+    # Renfort de cuir autour du talon
+    for side in (-1,1):
+        for j in range(2):
+            bar((x+side*.191,.056,.486-j*.092),(x+side*.163,-.194,.328-j*.055),.023,boot if j else bronze)
     for i in range(3):
         for d in [-1,1]:bar((x+d*.108,-.244,.337+i*.066),(x-d*.108,-.214,.398+i*.066),.014,bronze if not rune else chalk)
     box(x,-.205,.604,.19,.076,.084,tint)
@@ -404,6 +469,7 @@ for s in [-1,1]:
     for z in [.585,.606]:
         tube([(x-.041,-.279,z),(x-.142,-.281,z+.047),(x-.159,-.281,z+.016),(x,-.278,z)],.013,chalk)
     dot(x,-.26,.596,.039,.037,.036,bronze)
+    for o in set(sc.objects)-shoes:o['boot']=s
     for o in set(sc.objects)-legs:o["leg"]=s
 # Pochette fermée par deux pressions
 box(.491,-.383,2.144,.373,.216,.438,tint if rune else '23626a',B=.14)
@@ -413,31 +479,6 @@ bar((.344,-.286,2.545),(.47,-.412,2.336),.034,wood)
 # Mise en appui différenciée et pointes de chaussures ouvertes.
 # Appliquer avant export pour garder les sources Blender identiques au WebGL.
 b.context.view_layer.update()
-def fit(p,side,arm):
-    x,y,z=p
-    weight=-1 if rune else 1
-    if arm and (arm<0 or rune):
-        # Coude en dehors, main ramenée vers la ceinture.
-        t=max(0,min(1,(3.39-z)/.64))
-        u=max(0,min(1,(2.81-z)/.72))
-        bend=1 if arm<0 else .37
-        x+=arm*bend*(.177*t-.433*u)
-        y-=bend*(.021*t+.387*u)
-        z+=bend*(.084*t+(.30 if rune else .17)*u)
-    if z<1.38:
-        factor=min(1.,(1.38-z)/.72)
-        a=side*(.29 if weight==side else .126)*factor
-        dx=x-.307*side
-        x=.307*side+dx*cos(a)-y*sin(a)+side*factor*(.116 if side==weight else .04)
-        y=y*cos(a)+dx*sin(a)+factor*weight*side*.101
-    hip=max(0.,1-abs(z-2.37)/1.44)
-    x-=weight*.075*hip
-    z+=weight*.047*hip*x
-    if z>3.76:
-        # Adapter le port de tête, y compris les calques des expressions
-        angle=weight*.048*min(1,(z-3.76)/.15)
-        x,z=x*cos(angle)-(z-3.76)*sin(angle),3.76+x*sin(angle)+(z-3.76)*cos(angle)
-    return (x*.965,y,z+.227*min(1,max(0,(z-.62)/1.86)))
 for o in sc.objects:
     o.data=o.data.copy()
     o.data.transform(o.matrix_world)
@@ -448,13 +489,24 @@ for o in sc.objects:
         if abs(x)>.54 and 2.98<z<3.25 and y<-.18:o['arm']=side
     for v in o.data.vertices:
         x,y,z=v.co
-        if rune:v.co=fit(v.co,side,o.get('arm',0))
-        elif o.get('neck'):v.co=(x*.72,y*.75,z*1.21-.065)
+        if o.get('boot'):
+            # Pointe allongée, semelle moins massive.
+            # Semelle incurvée et pointe remontée
+            toe=max(0,(-y-.14)/.28)
+            x=side*.307+(x-side*.307)*(1-.18*toe*toe)
+            z=z*.68+.055*toe*toe
+            y*=1.3
+            x=side*.307+(x-side*.307)*.91
+        if o.get('neck'):v.co=(x*.72,y*.75,z*1.21-.065)
         elif o.get('head') or o.get('pose'):
-            v.co=(x*.643,y*.675,4.525+(z-3.78)*.675)
+            v.co=(x*.57,y*.61,4.535+(z-3.78)*.61)
         else:
+            if o.get('leg') and not o.get('boot'):
+                # Décaler la cassure au genou et ouvrir les bas de pantalon.
+                x+=side*.056*exp(-((z-1.42)/.38)**2)
+                y-=.051*exp(-((z-1.37)/.34)**2)
             if o.get('arm'):z-=.225*min(1,max(0,(3.18-z)/.86))
-            v.co=(x*.847,y*.875,z*1.21-.115*max(0,min(1,(z-3.39)/.37)))
+            v.co=(x*.785,y*.839,z*1.21-.115*max(0,min(1,(z-3.39)/.37)))
     o.data.update()
 # Portable quantised triangles with painted sRGB vertex colours
 b.context.view_layer.update()
@@ -474,7 +526,35 @@ def export(file):
         for tri in m.loop_triangles:faces+=struct.pack('<HHH',*[offset+i for i in tri.vertices])
     Path('labs/epreuves',file+'.bin').write_bytes(struct.pack('<6I',len(points)//12,*counts)+points+faces)
     print(name,len(points)//12,len(faces)//6)
+# Occlusion précalculée dans la pose de référence, hors décalques.
+
+vs=[];faces=[]
+for o in meshes:
+    if o.get('pose'):continue
+    off=len(vs)
+    vs.extend(v.co.copy() for v in o.data.vertices)
+    faces.extend(tuple(off+k for k in t.vertices) for t in o.data.loop_triangles)
+tree=BVHTree.FromPolygons(vs,faces,all_triangles=True)
+rays=[]
+for j in range(24):
+    z=(j+.5)/12-1
+    r=sqrt(1-z*z)
+    rays.append(Vector((r*cos(j*2.39996),r*sin(j*2.39996),z)))
+ao=bytearray()
+for o in sorted(meshes,key=lambda obj:obj.get('pose',0)):
+    for v in o.data.vertices:
+        val=total=0
+        if not o.get('pose'):
+            start=v.co+.009*v.normal
+            for ray in rays:
+                w=v.normal.dot(ray)
+                if w<.045:continue
+                total+=w
+                dist=tree.ray_cast(start,ray,.35)[3]
+                if dist is not None:val+=w*(1-dist/.35)
+        ao.append(round(255*val/max(.01,total)))
+assert len(ao)<65536
+Path('labs/epreuves',name+'.ao').write_bytes(ao)
 export(name)
-if not rune:
-    exec((base/'course.py').read_text())
+exec((base/'course.py').read_text())
 b.ops.wm.save_as_mainfile(filepath=str(base/(name+'.blend')),compress=True)

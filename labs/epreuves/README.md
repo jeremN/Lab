@@ -1,6 +1,6 @@
-# Épreuves 0.7 · Miniatures et portraits
+# Épreuves 0.8 · Miniatures et portraits
 
-[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica possède trois poses fixes sélectionnables. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune trois poses fixes en plus de la position neutre. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
 
 [Planche de Mica](mica.webp) · [Planche de Rune](rune.webp)
 
@@ -48,12 +48,18 @@ La scène originale de relais.js utilise quatre lots de géométries instanciée
 
 La [planche concept illustrée](mica-concept.png) est la cible de dessin. La [planche WebGL](mica.webp) montre le modèle en temps réel. Course et Revers chargent les poses sur demande. Revers cadre le regard par-dessus l’épaule. Encre active les trames monochromes. PNG exporte le cadrage courant sur fond transparent, jusqu’à six mégapixels.
 
-Depuis la racine, lancer `blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- mica 400 1`. Le script appelle coiffure.py pour les mèches et course.py pour le squelette et les deux poses. Dans mica.blend, sélectionner Course et passer de la position de repos à la position de pose dans les propriétés de l’armature. Les images 1 et 2 correspondent à Course et Revers. Ce sont deux poses fixes.
+Depuis la racine, lancer `blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- mica 400 1`. Le script appelle coiffure.py pour les mèches et course.py pour le squelette et les trois poses. Dans mica.blend, sélectionner Course et passer de la position de repos à la position de pose dans les propriétés de l’armature. Les images 1 et 2 correspondent à Course et Revers. L’image 3 correspond à Appui.
 
 ## 0.7 · Peinture et bureau de nuit
 
-Dans [Portraits](portraits.html#mica), Peinture projette une texture de gouache sur les coordonnées au repos, à deux échelles. Les touches de couleur suivent les poses. Encre et Peinture sont exclusifs. L’export PNG conserve le style choisi.
+Dans [Portraits](portraits.html#mica), Peinture projette une texture de gouache sur les coordonnées au repos, à plusieurs échelles. Les touches de couleur suivent les poses. Encre et Peinture sont exclusifs. L’export PNG conserve le style choisi.
 
 [Le bureau de nuit](bureau.html) est un décor Three.js original. Choisir un des quatre cadrages, glisser pour tourner, pincer ou utiliser la molette pour zoomer. La lampe commande la lumière du plateau. Les vues verticales démarrent sur le bureau. La scène est recalculée seulement lors des interactions.
 
 Références visuelles de 0xInk pour [les matières](https://x.com/0xInk_/status/2122991608815833217/photo/2) et [l’ambiance du bureau](https://x.com/0xInk_/status/2127326182161174782).
+
+## 0.8 · Silhouettes en mouvement
+
+Les portraits s’ouvrent sur **Appui** en mode **Peinture**. Désactiver Appui retrouve la position neutre. Mica peut courir, Rune saluer. Revers cadre le visage par-dessus l’épaule. Désactiver Peinture permet de retrouver les aplats et la veste jaune de Mica.
+
+Le fichier .ao contient un octet d’occlusion par sommet, dans l’ordre du maillage de repos. Les trois poses issues de course.py utilisent ce même ordre pour conserver les ombres de contact et les touches de gouache. L’occlusion précalculée ne tient pas compte des contacts qui apparaissent dans une nouvelle pose. Rune utilise le suffixe de fichier -course pour la pose Salut à l’image 1. La pèlerine suit les épaules grâce aux poids du squelette. Les vêtements ne sont pas simulés en temps réel.
