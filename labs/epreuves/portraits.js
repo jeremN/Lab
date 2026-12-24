@@ -3,15 +3,55 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,22)
 const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
- uniforms:{brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
+ uniforms:{clock:{value:0},joints:{value:new Float32Array(9)},brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
  vertexShader:`uniform float mica;attribute vec3 rest;attribute float cavity;
+ attribute vec4 weights;
+ uniform float clock;
+ uniform vec3 joints[3];
+ mat2 turn(float a){
+  float c=cos(a),s=sin(a);
+  return mat2(c,s,-s,c);
+ }
  varying vec3 tint,N,P; varying float ao;
  void main(){
   ao=cavity;tint=color;N=normalMatrix*normal;P=rest;{
    P.xy/=.61;
    P.z=3.78+(P.z-4.535)/.61;
   }
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  vec3 q=position,nn=normal;
+  // Les pivots viennent du squelette posé, les poids du maillage neutre.
+  float t=clock*(mica>.5?1.57:1.32);
+  float inhale=sin(t),sway=sin(.5*t);
+  if(weights.z>0.){
+   vec3 elbow=rest.x<0.?joints[1]:joints[2];
+   mat2 twist=turn(weights.z*(.037*sin(t+.4*rest.x)+.021*sway));
+   q.yz=elbow.yz+twist*(q.yz-elbow.yz);
+   nn.yz=twist*nn.yz;
+  }
+  if(weights.y>0.){
+   vec3 neck=joints[0];
+   mat2 glance=turn(.094*sway+.029*sin(1.5*t));
+   mat2 nod=turn(.031*inhale-.024*sway);
+   q-=neck;
+   q.xy=glance*q.xy;nn.xy=glance*nn.xy;
+   q.yz=nod*q.yz;nn.yz=nod*nn.yz;
+   q+=neck;
+  }
+  mat2 lean=turn(weights.x*(.021*sway+.009*inhale));
+  q.xz=vec2(0.,3.07)+lean*(q.xz-vec2(0.,3.07));
+  nn.xz=lean*nn.xz;
+  q.z+=weights.x*.036*inhale;
+  q.y-=weights.x*.024*inhale;
+  if(weights.w>0.){
+   float phase=t*1.5+rest.x*2.7+rest.z*2.1;
+   float flow=weights.w*(.115*sin(phase)+.039*sin(phase*2.+rest.y));
+   q.x+=flow;
+   q.y+=weights.w*.066*sin(phase+.9);
+   q.z+=weights.w*.031*sin(phase*2.);
+   nn.xz=turn(flow*.73)*nn.xz;
+  }
+  N=normalMatrix*nn;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
  }`,
  fragmentShader:`
  uniform sampler2D brush;uniform float paint;
@@ -120,13 +160,13 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=9')
+ const res=await fetch(id+'.bin?v=10')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const source=id.split('-')[0]
  const bind=source===id?null:(await cache.get(source)).geometry
  const stride=bind?9:12
- if(bind&&buf.byteLength!==24+n*stride)throw Error('Pose tronquée')
+ if(bind&&buf.byteLength!==24+n*stride+36)throw Error('Pose tronquée')
  const vertices=new Float32Array(3*n),normals=new Int8Array(n*3)
  const rgb=bind?null:new Uint8Array(n*3)
  const v=new DataView(buf,24)
@@ -139,21 +179,26 @@ async function load(id){
  g.setAttribute('position',new T.BufferAttribute(vertices,3))
  // Même ordre de sommets à chaque pose. Les fards restent sur les joues.
  const rest=bind?bind.attributes.position:g.attributes.position
- if(bind)g.setAttribute('cavity',bind.attributes.cavity)
+ if(bind){
+  g.setAttribute('cavity',bind.attributes.cavity)
+  g.setAttribute('weights',bind.attributes.weights)
+ }
  else{
-  const data=await fetch(source+'.ao?v=9')
+  const data=await fetch(source+'.ao?v=10')
   const cavity=new Uint8Array(await data.arrayBuffer())
-  if(!data.ok||cavity.length!==n)throw Error('Occlusion incompatible')
-  g.setAttribute('cavity',new T.BufferAttribute(cavity,1,true))
+  if(!data.ok||cavity.length!==5*n)throw Error('Occlusion incompatible')
+  g.setAttribute('cavity',new T.BufferAttribute(cavity.subarray(0,n),1,true))
+  g.setAttribute('weights',new T.BufferAttribute(cavity.subarray(n),4,true))
  }
  if(rest.count!==n)throw Error('Pose incompatible')
  g.setAttribute('rest',rest)
  g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
  g.setAttribute('color',bind?bind.attributes.color:new T.BufferAttribute(rgb,3,true))
- g.setIndex(bind?bind.index:new T.BufferAttribute(new Uint16Array(buf,24+n*12),1))
+ g.setIndex(bind?bind.index:new T.BufferAttribute(new Uint16Array(buf,24+n*12,(buf.byteLength-24-36-n*12)/2),1))
  const counts=Array.from(new Uint32Array(buf,4,5))
  if(counts.reduce((a,b)=>a+b)!==g.index.count)throw Error('Plages de dessin invalides')
  g.userData.counts=counts
+ g.userData.joints=new Float32Array(buf.slice(-36))
  const mesh=new T.Mesh(g,[material,material])
  mesh.rotation.x=-Math.PI/2
  return mesh
@@ -161,7 +206,7 @@ async function load(id){
 let pose='',expression=0
 function modelKey(){return id+pose}
 let subject,yaw=0,tilt=.02,zoom=1,view=0,id
-const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button')]
+const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button:not(#motion)')]
 const moods=[...document.querySelectorAll('#moods button')]
 function express(i){
  expression=i
@@ -183,6 +228,7 @@ function render(){
  let h=(close?Math.max(id==="mica"?1.58:1.76,(id==="mica"?1.65:1.45)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
+ material.uniforms.joints.value=subject.geometry.userData.joints
  const center=close?(mica?4.93:5.0):innerWidth<740?2.7:2.8
  const focus=pose==='-elan'&&close?(mica?-.65:.14):mica&&pose==='-course'?(close?-.45:.34):0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
@@ -194,13 +240,16 @@ function render(){
   let extent=0
   for(let i=0;i<pos.length;i+=3)
    extent=Math.max(extent,Math.abs(dx*pos[i]+dy*(pos[i+1]-focus)))
-  h=Math.max(h,2.13*extent/ratio)
+  h=Math.max(h,2.21*extent/ratio)
  }
  camera.top=.5*h;camera.bottom=-camera.top
  camera.right=h*ratio*.5;camera.left=-camera.right
  camera.updateProjectionMatrix()
  paper.uniforms.wide.value=h*ratio
  paper.uniforms.ground.value=.5-center*Math.cos(tilt)/h
+ draw()
+}
+function draw(){
  renderer.setRenderTarget(target);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(screen,lens)
 }
@@ -257,6 +306,7 @@ async function choose(){
   $('#sheet').href=key==='mica'?'mica-concept.png':'rune.webp'
   $('h1').textContent=key==='rune'?'Rune':'Mica'
   express(expression)
+  if(playing&&!request)playback(true)
  }catch(e){
   cache.delete(file)
   cache.delete(key)
@@ -325,4 +375,29 @@ canvas.onkeydown=e=>{
 }
 addEventListener('resize',resize)
 addEventListener('hashchange',choose)
+const motion=$('#motion'),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let playing=false,request=0,last=0
+function animate(now){
+ request=0
+ if(!playing||document.hidden||!subject)return
+ const elapsed=now-last
+ if(!last||elapsed>=1000/24){
+  if(last)material.uniforms.clock.value+=Math.min(.12,elapsed*.001)
+  last=now
+  draw()
+ }
+ request=requestAnimationFrame(animate)
+}
+function playback(on){
+ playing=on
+ cancelAnimationFrame(request)
+ request=last=0
+ motion.setAttribute('aria-pressed',on)
+ motion.textContent=on?'Pause':'Animer'
+ if(on&&!document.hidden)request=requestAnimationFrame(animate)
+}
+motion.onclick=()=>playback(!playing)
+document.addEventListener('visibilitychange',()=>playback(playing))
+reduced.addEventListener('change',()=>playback(!reduced.matches))
 resize();frame(0);choose();$('#paint').click()
+playback(!reduced.matches)

@@ -1,6 +1,10 @@
-# Épreuves 0.9 · Miniatures et portraits
+# Épreuves 1.0 · Miniatures et portraits
 
-[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune quatre poses fixes en plus de la position neutre. Chaque expression possède sa propre géométrie de visage et ses traits projetés. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune quatre poses en plus de la position neutre. Chaque expression possède sa propre géométrie de visage et ses traits projetés. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+
+**Pause** fige le souffle, le regard et le mouvement des vêtements. On peut alors tourner la caméra et exporter ce moment en PNG transparent. **Animer** reprend le mouvement. La lecture se suspend quand l’onglet est masqué et démarre en pause si la réduction des animations est activée sur l’appareil.
+
+Dans Blender, la flexion des articulations pilote les plis de compression. WebGL ajoute les mouvements légers sur chaque attitude, y compris la foulée suspendue de Mica. Les fichiers `.bin` se terminent par les trois pivots de la tête et des coudes (neuf flottants 32 bits). Le fichier `.ao` contient un octet d’occlusion par sommet, puis quatre poids par sommet sur un octet chacun pour le buste, la tête, les avant-bras et le vent.
 
 [Planche de Mica](mica.webp) · [Planche de Rune](rune.webp)
 

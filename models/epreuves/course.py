@@ -49,12 +49,32 @@ for o in meshes:
                 if weight:
                     sleeve.add([v.index],weight,'REPLACE')
                     groups['Dos'].add([v.index],1-weight,'REPLACE')
+    # Plis de compression modelés sur la face interne, côté opposé tendu.
+    if o.get('fabric') and (arm or leg):
+        joint=3.17 if arm else 1.63
+        o.shape_key_add(name='Repos')
+        shape=o.shape_key_add(name='Compression')
+        for v in o.data.vertices:
+            x,y,z=v.co
+            h=z-joint
+            inside=(-1 if arm else 1)*y
+            amplitude=exp(-((h/.32)**2))*min(1,max(0,(inside+.13)/.31))
+            wave=sin(29*h+7*x+1.5*sin(9*x))
+            shape.data[v.index].co.y+=(1 if leg else -1)*.051*amplitude*wave
+            shape.data[v.index].co.z-=.043*amplitude*wave
+        link=shape.driver_add('value').driver
+        arg=link.variables.new()
+        arg.name='bend';arg.type='TRANSFORMS'
+        source=arg.targets[0];source.id=rig
+        source.bone_target=('Coude' if arm else 'Genou')+str(arm or leg)
+        source.transform_type='ROT_X';source.transform_space='LOCAL_SPACE'
+        link.expression='min(1.0,abs(bend)*0.82)'
     mod=o.modifiers.new('Pose','ARMATURE');mod.object=rig
     mod.use_deform_preserve_volume=True
 # Quatre poses clés. La rotation du buste entraîne bras et tête.
 data.pose_position='POSE'
 # Les deux silhouettes n'ont pas la même jambe porteuse.
-appui={'Dos':(3,-5,18),'Tête':(-3,9,-14),'Bras1':(6,-6,9),'Coude1':(-12,0,0),
+appui={'Dos':(5,-8,22),'Tête':(-6,13,-21),'Bras1':(11,-4,9),'Coude1':(-21,-6,-2),
        'Bras-1':(7,15,0),'Coude-1':(-31,-47,12),'Cuisse1':(-11,-10,10),'Genou1':(10,0,0)}
 salut={'Dos':(4,-5,-11),'Tête':(-8,10,20),'Bras-1':(-9,2,0),'Coude-1':(-10,0,0),
        'Bras1':(-48,-53,0),'Coude1':(-112,49,0),'Cuisse-1':(-13,10,-10),'Genou-1':(18,0,0)}

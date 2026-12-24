@@ -25,6 +25,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
             page.wait_for_selector('h1:text-is("'+name+'")')
             page.wait_for_selector('#stand[aria-pressed=true]')
             page.wait_for_selector('#paint[aria-pressed=true]')
+            # Pause garde la pose à l'instant choisi. Les points du visage
+            # et du costume doivent tous rester immobiles pendant l'export.
+            page.wait_for_selector('#motion[aria-pressed=true]')
+            page.wait_for_timeout(300)
+            before=page.screenshot()
+            page.wait_for_timeout(530)
+            after=page.screenshot()
+            assert before!=after,'Portrait immobile'
+            page.tap('#motion')
+            page.wait_for_timeout(200)
+            frozen=page.screenshot()
+            page.wait_for_timeout(260)
+            assert frozen==page.screenshot(),'Pause instable'
+            Path(f'/tmp/{name}{width}-pause.png').write_bytes(frozen)
             for button in ['#run','#turn','#reach','#stand']:
                 page.tap(button)
                 page.wait_for_load_state('networkidle')
@@ -37,6 +51,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
             with Image.open(path) as image:
                 assert image.getchannel('A').getextrema()==(0,255)
                 image.save(f'/tmp/{name}{width}-paint.png')
+            page.tap('#motion')
+            page.wait_for_selector('#motion[aria-pressed=true]')
+        page.emulate_media(reduced_motion='reduce')
+        page.wait_for_selector('#motion[aria-pressed=false]')
         page.tap('#ink')
         assert page.get_attribute('#paint','aria-pressed')=='false'
         page.tap('a[href="bureau.html"]')

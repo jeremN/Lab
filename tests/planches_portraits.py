@@ -39,7 +39,7 @@ window.contactSheet=async()=>{
     else:route.fulfill(path=path)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
-    page=browser.new_page(viewport=dict(width=1200,height=820))
+    page=browser.new_page(reduced_motion="reduce",viewport=dict(width=1200,height=820))
     page.route(url+'**',local)
     for name in ['mica','rune']:
         page.goto(url+'labs/epreuves/portraits.html#'+name)

@@ -205,51 +205,56 @@ else:
 for o in set(sc.objects)-headStart:o['head']=1
 def drape(rows,c,s,phase=0):
     # Anneaux de tissu inclinés et déphasés aux articulations.
-    vs=[];fs=[];n=40
+    # Lissage périodique transversal, puis courbe quadratique entre les
+    # rangées. Le biais des nervures suit le point de tension du patron.
+    n=32
+    rings=[]
     for i,(z,x,y,w,d,slope,slack) in enumerate(rows):
+        q=i/(len(rows)-1)
+        ring=[]
         for j in range(n):
             t=tau*j/n
             a=t+phase+s*.28
-            # Plis diagonaux en éventail depuis les articulations.
-            q=i/(len(rows)-1)
-            crease=.58*cos(5*a+3.1*q)+.28*sin(9*a-2*q)+.18*sin(14*a+q)
+            crease=.60*cos(5*a+3.1*q)+.28*sin(9*a-2*q)+.12*sin(12*a+q)
             fold=sin(3*a+q*7+s*.4)
             gathers=sin(2*a+.63*i)+.28*sin(6*a-.74*i)
             r=1+slack*(crease+fold*.36)+.037*crease
             r*=1+.105*sin(pi*q)**.6
-            # Interrompre les plis du coude et du genou sur la partie tendue.
-            if len(rows)>10:
-                pressure=.5+.5*cos(t+.43*s+1.65*q)
-                ridge=sin(2.4*i+1.88*sin(t+s*.71)+.6*s)
-                r+=slack*(.72*pressure*ridge+.23*sin(13*a+q*7))
-                limit=(.91 if z>2 else .67)
-                w=rows[i][3]
-                d=rows[i][4]
-                meanW=sum(row[3] for row in rows[max(0,i-1):i+2])/len(rows[max(0,i-1):i+2])
-                meanD=sum(row[4] for row in rows[max(0,i-1):i+2])/len(rows[max(0,i-1):i+2])
-                w+=(meanW-w)*limit*(1-pressure)
-                d+=(meanD-d)*limit*(1-pressure)
-            vs.append((s*(x+w*r*sin(t)),y-d*r*cos(t),z+slope*sin(a+.45)+slack*.192*gathers+.061*sin(pi*q)*sin(t+.91*s)))
-            k=i*n+j;l=i*n+(j+1)%n
-            if i:fs.append([k-n,l-n,l,k])
+            pressure=.5+.5*cos(t+.43*s+1.65*q)
+            ridge=sin(2.4*i+1.88*sin(t+s*.71)+.6*s)
+            r+=slack*(.71*pressure*ridge+.19*sin(11*a+q*7))
+            bias=.062*sin(pi*q)*sin(t+.91*s)
+            ring.append(Vector((s*(x+w*r*sin(t)),y-d*r*cos(t),
+                               z+slope*sin(a+.45)+slack*.146*gathers+bias)))
+        rings.append([.72*p+.14*(ring[j-1]+ring[(j+1)%n]) for j,p in enumerate(ring)])
+    vs=[];fs=[]
+    def add(row):
+        for j,v in enumerate(row):
+            k=len(vs);l=k+1 if j<n-1 else k-n+1
+            if k>=n:fs.append([k-n,l-n,l,k])
+            vs.append(v)
+    add(rings[0])
+    for i in range(1,len(rows)-1):
+        for t in (0,.5):
+            add([.5*(1-t)**2*a+(.5+t-t*t)*v+.5*t*t*d
+                 for a,v,d in zip(rings[i-1],rings[i],rings[i+1])])
+    add([(a+d)*.5 for a,d in zip(*rings[-2:])])
+    add(rings[-1])
     fs+=[list(reversed(range(n))),list(range(len(vs)-n,len(vs)))]
     if s<0:fs=[list(reversed(f)) for f in fs]
-    # Garder l'arête aux changements de pente les plus marqués.
-    m=mesh('Plis en tension',vs,fs,c,False)
-    bm=bmesh.new();bm.from_mesh(m);bm.normal_update()
-    bmesh.ops.split_edges(bm,edges=[e for e in bm.edges if e.calc_face_angle(0)>.83])
-    bm.to_mesh(m);bm.free()
-    return obj(m)
+    cloth=obj(mesh('Plis en tension',vs,fs,c,True))
+    cloth['fabric']=1
+    return cloth
 def pleats():
     # Ourlet en biais, creux des plis resserrés sur la ceinture.
     n=108
     def vertex(j,v,hem):
         a=tau*j/n
         a+=.13*v*v
-        wave=cos(9*a+.71*v)+.46*cos(18*a+v)+.16*sin(27*a+.3)
+        wave=cos(9*a+.71*v)+.38*cos(18*a+v)+.12*sin(27*a+.3)
         wave*=.87+.28*sin(3*a+v)
         r=.41+.395*v+.087*v*wave+hem
-        return (r*sin(a)-.11*v*v,-.768*r*cos(a),2.507-v*(1.06-.219*cos(a)+.095*sin(3*a)+.052*wave))
+        return (r*sin(a)-.16*v*v,-.768*r*cos(a)+.082*v*v,2.507-v*(1.06-.219*cos(a)+.095*sin(3*a)+.052*wave))
     for start,end,c,margin in [(0,1,'4c485c',0),(.929,.975,bronze,.003),(.863,.894,tint,.004)]:
         vs=[];fs=[]
         for i in range(7):
@@ -257,7 +262,7 @@ def pleats():
                 vs.append(vertex(j,start+(end-start)*i/6,margin))
                 k=i*n+j;l=i*n+(j+1)%n
                 if i:fs.append([k-n,k,l,l-n])
-        obj(mesh('Plissé',vs,fs,c,False))
+        obj(mesh('Plissé',vs,fs,c,True))
     for i in range(9):
         tube([vertex(i*12+4,v/6,.004) for v in range(1,6)],.006,night)
 
@@ -282,7 +287,9 @@ if rune:
         x,y,z=axis(t)
         gem(x,y+.159,z,bronze,.058)
     tube([(.42,.42,3.42),(.47,.055,3.482),(.335,-.29,3.13),(-.42,-.33,2.565),(-.57,.414,2.316)],.037,'6c4033')
+    before=set(sc.objects)
     pleats()
+    for o in set(sc.objects)-before:o["skirt"]=1
     # Pèlerine festonnée, plus longue dans le dos. Bordure sur le même patron.
     def cape(a,t,pad=0):
         v=t**.61
@@ -508,6 +515,12 @@ def export(file):
         payload=points+faces
     else:
         payload=b''.join(points[i:i+9] for i in range(0,len(points),12))
+    # Pivots des gestes secondaires, dans le repère du modèle posé.
+    if file==name:
+        joints=[(0,0,4.51),(-.605,-.04,3.17),(.605,-.04,3.17)]
+    else:
+        joints=[rig.pose.bones[k].head for k in ('Tête','Coude-1','Coude1')]
+    payload+=struct.pack('<9f',*(x for point in joints for x in point))
     Path('labs/epreuves',file+'.bin').write_bytes(header+payload)
     print(name,len(points)//12,len(faces)//6)
 # Occlusion précalculée dans la pose de référence, hors décalques.
@@ -525,6 +538,7 @@ for j in range(24):
     r=sqrt(1-z*z)
     rays.append(Vector((r*cos(j*2.39996),r*sin(j*2.39996),z)))
 ao=bytearray()
+weights=bytearray()
 for o in sorted(meshes,key=lambda obj:obj.get('pose',0)):
     for v in o.data.vertices:
         val=total=0
@@ -537,8 +551,23 @@ for o in sorted(meshes,key=lambda obj:obj.get('pose',0)):
                 dist=tree.ray_cast(start,ray,.35)[3]
                 if dist is not None:val+=w*(1-dist/.35)
         ao.append(round(255*val/max(.01,total)))
+        # Masques partagés par les poses. Un même poids sur tous les
+        # calques du visage évite de décaler yeux et lunettes.
+        x,y,z=v.co
+        def sat(x):return min(1,max(0,x))
+        headPart=o.get('head') and not o.get('neck')
+        body=1 if headPart or o.get('arm') else sat((z-2.75)/.85)
+        elbow=sat((3.37-z)/.41) if o.get('arm') else 0
+        wind=0
+        if o.get('skirt'):wind=sat((2.77-z)/1.21)**2*.81
+        elif o.get('cape'):wind=sat((4.19-z)/.68)**2*.35
+        elif headPart and o.name.startswith(('Mèche','Encrage')):
+            wind=sat((5.06-z)/.69)**2*sat((abs(x)+y*.3-.115)*3)
+        elif o.get('fabric') and o.get('arm'):
+            wind=.15*sat((3.42-z)/.52)*sat((z-2.57)/.25)
+        weights.extend([round(255*body),255 if headPart else 0,round(255*elbow),round(255*wind)])
 assert len(ao)<65536
-Path('labs/epreuves',name+'.ao').write_bytes(ao)
+Path('labs/epreuves',name+'.ao').write_bytes(ao+weights)
 export(name)
 exec((base/'course.py').read_text())
 b.ops.wm.save_as_mainfile(filepath=str(base/(name+'.blend')),compress=True)
