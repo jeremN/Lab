@@ -47,28 +47,17 @@ def gem(x,y,z,c,r):
     dot(x,y-.033,z,r*.72,.033,r*.72,c)
     dot(x-.019,y-.063,z+.021,.012,.008,.012,chalk)
 headStart=set(sc.objects)
-# Visage et yeux peints par couches colorées
-faceMesh=loft([(3.78,0,-.119,.043,.115),(3.86,0,-.064,.24,.264),(3.98,0,-.033,.398,.359),
-      (4.144,0,0,.49,.428),(4.38,0,0,.507,.439),(4.58,0,.016,.488,.381),
-      (4.77,0,.023,.34,.312),(4.85,0,0,.094,.1)],skin,48)
-if not rune:
-    # Accents de profil sous le nez et la lèvre, joues moins rondes
-    for v in faceMesh.data.vertices:
-        x,y,z=v.co
-        if y<0:v.co.y-=.088*exp(-((z-3.87)/.22)**2-(x/.24)**2)
-    faceMesh.data.update()
+exec((base/'anatomie.py').read_text())
 cyl(0,0,3.728,.139,.388,skin)
 list(sc.collection.objects)[-1]['neck']=1
 # Dessin sur la surface réelle du visage. Les couches sont très proches
 # pour conserver une ligne continue en vue rasante.
-from mathutils.bvhtree import BVHTree
-head=BVHTree.FromPolygons([v.co for v in faceMesh.data.vertices],[tuple(f.vertices) for f in faceMesh.data.polygons])
 def decal(name,c,points,faces,depth):
     vs=[]
     for x,z in points:
         p=head.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))[0]
         if p is None:raise ValueError((x,z))
-        vs.append((x,p.y-.003*depth,z))
+        vs.append((x,p.y-.00215*depth,z))
     o=obj(mesh(name,vs,faces,c,True))
     o['pose']=pose
     return o
@@ -108,7 +97,7 @@ def look(s,pose):
         if not rune:
             ribbon('a66155',lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049),lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049+.006*sin(pi*t)),3)
         k=.78 if wide else (.81 if rune else .79)
-        off=-.021 if fierce else -.009
+        off=-.019 if fierce else -.011+(.017*s if pose==1 and rune else 0)
         iris(off,.007,.084*k,.108*k,outline,3)
         iris(off,.004,.073*k,.098*k,'177a89' if rune else '8455c1',4)
         iris(off,-.034,.066*k,.052*k,'5dfde4' if rune else 'cf9ffb',5)
@@ -140,6 +129,7 @@ def mouth(pose):
     width=([0,.076,.085,.061,.118] if rune else [0,.054,.107,.079,.101])[pose]
     def u(t):return width*(2*t-1)
     if pose==1:
+        ellipse(0,3.936,.041,.009,'f9b196',1)
         ribbon('994554',lambda t:(u(t),3.955+.093*(t-.45)**2),lambda t:(u(t),3.955+.093*(t-.45)**2+.012*sin(pi*t)**.35),3)
         return
     if not rune and pose==2:
@@ -153,7 +143,12 @@ def mouth(pose):
     ribbon('ed807c',lambda t:(u(t),chin(t)+.006*sin(pi*t)),lambda t:(u(t),chin(t)+.055*sin(pi*t)**2),3)
     if pose!=3:ribbon('fff9ec',lambda t:(u(t),lip(t)-.028*sin(pi*t)),lambda t:(u(t),lip(t)-.008*sin(pi*t)),4)
 for pose,label in enumerate(['Repos','Défi','Surprise','Rire'],1):
-    for s in [-1,1]:look(s,pose)
+    head=sculpt(pose)
+    for s in (-1,1):
+        look(s,pose)
+        ellipse(.035*s,4.049,.011,.004,'a35d57',1)
+        if not rune:
+            for j in range(5):ellipse(s*(.154+j*.032),4.085+.009*sin(j*4+s),.004,.003,'cd896f',1)
     mouth(pose)
     collection=b.data.collections.new(label)
     sc.collection.children.link(collection)
@@ -170,8 +165,6 @@ for s in (-1,1):
         bar((s*.409,-.472,4.19),(s*.502,.021,4.192),.013,bronze)
         dot(s*.409,-.479,4.19,.023,.013,.022,bronze)
 if rune:bar((-.03,-.472,4.19),(.03,-.472,4.19),.012,bronze)
-loft([(4.047,0,-.406,.02,.017),(4.074,0,-.429,.032,.036),(4.16,0,-.401,.043,.027)],skin,12)
-bar((-.008,-.458,4.076),(.007,-.449,4.061),.004,'ad6357')
 # Bonnet de cheveux, mèches effilées et contre-jour coloré
 if rune:
     dot(0,.154,4.329,.572,.466,.633,hair,3)
@@ -397,22 +390,7 @@ for s in [-1,1]:
            (3.418,.462,.009,.149,.143,-.06,.062)],chalk if rune else tint,s,.6*s)
     for z,col,r in [(2.318,charcoal,.162),(2.382,shade,.169),(2.451,bronze,.194)]:
         band(z,s*.754,-.123,r,r,.078,col)
-    dot(s*.749,-.159,2.184,.114,.121,.156,night)
-    for i in range(4):
-        x=s*(.679+i*.045);y=-.191-i*.019
-        # Phalanges resserrées aux articulations et doigts en éventail
-        dx=s*(i-1.42)*.015
-        h=[1.945,1.914,1.937,1.984][i]
-        r=[.024,.025,.023,.02][i]
-        y+=.036
-        loft([(2.046,x+dx,y,r,r),(2.115,x,y,.029,.034),(2.156,x,y,.032,.043)],night,10)
-        loft([(h,x+dx*1.2,y+.051,.009,.009),(h+.013,x+dx*1.21,y+.043,r*.87,r*.84),
-              (h+.047,x+dx*1.3,y+.018,r*.89,r*.92),(2.028,x+dx,y,r,r),
-              (2.062,x+dx,y,r,r)],skin,10)
-        bar((x+dx-r*s*.58,y-r,2.033),(x+dx+r*s*.49,y-r,2.036),.002,'c27d6b')
-    bar((s*.72,-.19,2.212),(s*.637,-.243,2.135),.043,night)
-    bar((s*.637,-.243,2.135),(s*.61,-.269,2.071),.029,skin)
-    dot(s*.61,-.269,2.071,.029,.028,.029,skin)
+    glove(s)
     for o in set(sc.objects)-armStart:o['arm']=s
     legs=set(sc.objects)
     x=s*.307
@@ -524,13 +502,19 @@ def export(file):
             points+=struct.pack('<hhhbbb',*[round(t*5000) for t in p],*[round(t*127) for t in normal])+rgb
         counts[o.get("pose",0)]+=3*len(m.loop_triangles)
         for tri in m.loop_triangles:faces+=struct.pack('<HHH',*[offset+i for i in tri.vertices])
-    Path('labs/epreuves',file+'.bin').write_bytes(struct.pack('<6I',len(points)//12,*counts)+points+faces)
+    # Les poses partagent les couleurs et la triangulation de référence.
+    header=struct.pack('<6I',len(points)//12,*counts)
+    if file==name:
+        payload=points+faces
+    else:
+        payload=b''.join(points[i:i+9] for i in range(0,len(points),12))
+    Path('labs/epreuves',file+'.bin').write_bytes(header+payload)
     print(name,len(points)//12,len(faces)//6)
 # Occlusion précalculée dans la pose de référence, hors décalques.
 
 vs=[];faces=[]
 for o in meshes:
-    if o.get('pose'):continue
+    if o.get('pose') and not (o.get('face') and o['pose']==1):continue
     off=len(vs)
     vs.extend(v.co.copy() for v in o.data.vertices)
     faces.extend(tuple(off+k for k in t.vertices) for t in o.data.loop_triangles)
@@ -544,7 +528,7 @@ ao=bytearray()
 for o in sorted(meshes,key=lambda obj:obj.get('pose',0)):
     for v in o.data.vertices:
         val=total=0
-        if not o.get('pose'):
+        if not o.get('pose') or o.get('face'):
             start=v.co+.009*v.normal
             for ray in rays:
                 w=v.normal.dot(ray)

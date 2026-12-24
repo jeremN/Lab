@@ -25,7 +25,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
             page.wait_for_selector('h1:text-is("'+name+'")')
             page.wait_for_selector('#stand[aria-pressed=true]')
             page.wait_for_selector('#paint[aria-pressed=true]')
-            for button in ['#run','#turn','#stand']:
+            for button in ['#run','#turn','#reach','#stand']:
                 page.tap(button)
                 page.wait_for_load_state('networkidle')
                 assert page.get_attribute(button,'aria-pressed')=='true'

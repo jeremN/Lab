@@ -1,10 +1,10 @@
-# Épreuves 0.8 · Miniatures et portraits
+# Épreuves 0.9 · Miniatures et portraits
 
-[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune trois poses fixes en plus de la position neutre. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune quatre poses fixes en plus de la position neutre. Chaque expression possède sa propre géométrie de visage et ses traits projetés. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
 
 [Planche de Mica](mica.webp) · [Planche de Rune](rune.webp)
 
-Les quatre silhouettes et les quatre gros plans de chaque planche proviennent directement du rendu WebGL. Pour les régénérer après les exports Blender, exécuter `python tests/planches_portraits.py` depuis la racine. Le fichier binaire contient six entiers 32 bits (nombre de sommets et cinq longueurs d’index), les sommets quantifiés sur 12 octets, puis les indices 16 bits. Le corps est partagé entre les expressions.
+Les quatre silhouettes et les quatre gros plans de chaque planche proviennent directement du rendu WebGL. Pour les régénérer après les exports Blender, exécuter `python tests/planches_portraits.py` depuis la racine. Le fichier binaire de repos contient six entiers 32 bits (nombre de sommets et cinq longueurs d’index), les sommets quantifiés sur 12 octets, puis les indices 16 bits. Le corps est partagé entre les expressions.
 
 [Sources de Mica](../../models/epreuves/mica.blend) · [Sources de Rune](../../models/epreuves/rune.blend)
 
@@ -62,4 +62,10 @@ Références visuelles de 0xInk pour [les matières](https://x.com/0xInk_/status
 
 Les portraits s’ouvrent sur **Appui** en mode **Peinture**. Désactiver Appui retrouve la position neutre. Mica peut courir, Rune saluer. Revers cadre le visage par-dessus l’épaule. Désactiver Peinture permet de retrouver les aplats et la veste jaune de Mica.
 
-Le fichier .ao contient un octet d’occlusion par sommet, dans l’ordre du maillage de repos. Les trois poses issues de course.py utilisent ce même ordre pour conserver les ombres de contact et les touches de gouache. L’occlusion précalculée ne tient pas compte des contacts qui apparaissent dans une nouvelle pose. Rune utilise le suffixe de fichier -course pour la pose Salut à l’image 1. La pèlerine suit les épaules grâce aux poids du squelette. Les vêtements ne sont pas simulés en temps réel.
+Le fichier .ao contient un octet d’occlusion par sommet, dans l’ordre du maillage de repos. Les poses issues de course.py utilisent ce même ordre pour conserver les ombres de contact et les touches de gouache. L’occlusion précalculée ne tient pas compte des contacts qui apparaissent dans une nouvelle pose. Rune utilise le suffixe de fichier -course pour la pose Salut à l’image 1. La pèlerine suit les épaules grâce aux poids du squelette. Les vêtements ne sont pas simulés en temps réel.
+
+## 0.9 · Visages et gestes
+
+Le module anatomie.py construit les profils, les reliefs des visages et les mains. Chaque visage est exporté avec son expression. Les poses Élan de Mica et Appel de Rune correspondent à l’image 4 de l’armature et aux fichiers -elan.bin. Ces poses sont fixes. Les poignets possèdent leurs propres os. Les doigts gardent une courbure fixe.
+
+Les fichiers de pose partagent les indices, les couleurs et les ombres de référence du modèle neutre. Après les six entiers d’en-tête, ils stockent uniquement les positions sur trois entiers signés de 16 bits et les normales sur trois entiers signés de 8 bits par sommet. Régénérer ensemble les fichiers de chaque personnage avec portraits.py.

@@ -70,9 +70,13 @@ const material=new T.ShaderMaterial({
    pigment+=scuff*mix(vec3(.104,.095,.154),vec3(.183,.132,.047),light);
    pigment*=1.-.61*ao;
    if(face>.5){
-    vec3 skin=mix(vec3(.62,.225,.194),vec3(1.03,.86,.716),smoothstep(-.73,.62,key+stroke*.47));
+    vec3 skin=mix(vec3(.665,.327,.278),vec3(1.03,.86,.716),smoothstep(-.73,.62,key+stroke*.47));
     pigment=mix(skin,col,.19)+vec3(.051,.026,.008)*sky;
-    pigment-=vec3(.23,.36,.33)*ao;
+    pigment-=vec3(.145,.228,.191)*ao;
+    if(P.z>3.78){
+     vec2 orbital=(vec2(abs(P.x),P.z)-vec2(.21,4.212))*vec2(6.6,12.);
+     pigment-=vec3(.089,.12,.099)*exp(-dot(orbital,orbital));
+    }
     if(P.z>3.78) pigment-=vec3(.0,.116,.084)*exp(-45.*pow(abs(abs(P.x)-.24),2.)-145.*pow(abs(P.z-4.056),2.));
    }
    col=mix(pigment,col,P.z>3.78&&tint.b>tint.r?.53:.035);
@@ -91,7 +95,7 @@ const paper=new T.ShaderMaterial({
   float line=0.;
   if(d>.999){
    vec2 a=vec2((p.x-.5)*wide,(p.y-ground)*12.);
-   col=mix(vec3(.997,.99,.96),vec3(1.,.999,.996),paint)-.14*exp(-dot(a,a)*13.);
+   col=mix(vec3(.997,.99,.96),vec3(1.,.999,.996),paint)-.135*exp(-4.2*a.x*a.x-19.*a.y*a.y);
   }else{
    for(int i=0;i<8;i++){
     float angle=float(i)*.785398;
@@ -116,25 +120,28 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=8')
+ const res=await fetch(id+'.bin?v=9')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
- const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
- const raw=new Uint8Array(buf,24),v=new Int16Array(buf,24)
+ const source=id.split('-')[0]
+ const bind=source===id?null:(await cache.get(source)).geometry
+ const stride=bind?9:12
+ if(bind&&buf.byteLength!==24+n*stride)throw Error('Pose tronquée')
+ const vertices=new Float32Array(3*n),normals=new Int8Array(n*3)
+ const rgb=bind?null:new Uint8Array(n*3)
+ const v=new DataView(buf,24)
  for(let i=0;i<n;i++)for(let j=0;j<3;j++){
-  vertices[3*i+j]=v[i*6+j]/5000
-  normals[3*i+j]=raw[i*12+6+j]
-  rgb[3*i+j]=raw[i*12+9+j]
+  vertices[3*i+j]=v.getInt16(i*stride+2*j,true)/5000
+  normals[3*i+j]=v.getInt8(i*stride+6+j)
+  if(rgb)rgb[3*i+j]=v.getUint8(i*stride+9+j)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(vertices,3))
  // Même ordre de sommets à chaque pose. Les fards restent sur les joues.
- const source=id.split('-')[0]
- const bind=source===id?null:(await cache.get(source)).geometry
  const rest=bind?bind.attributes.position:g.attributes.position
  if(bind)g.setAttribute('cavity',bind.attributes.cavity)
  else{
-  const data=await fetch(source+'.ao?v=8')
+  const data=await fetch(source+'.ao?v=9')
   const cavity=new Uint8Array(await data.arrayBuffer())
   if(!data.ok||cavity.length!==n)throw Error('Occlusion incompatible')
   g.setAttribute('cavity',new T.BufferAttribute(cavity,1,true))
@@ -142,8 +149,8 @@ async function load(id){
  if(rest.count!==n)throw Error('Pose incompatible')
  g.setAttribute('rest',rest)
  g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
- g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
- g.setIndex(new T.BufferAttribute(new Uint16Array(buf,24+n*12),1))
+ g.setAttribute('color',bind?bind.attributes.color:new T.BufferAttribute(rgb,3,true))
+ g.setIndex(bind?bind.index:new T.BufferAttribute(new Uint16Array(buf,24+n*12),1))
  const counts=Array.from(new Uint32Array(buf,4,5))
  if(counts.reduce((a,b)=>a+b)!==g.index.count)throw Error('Plages de dessin invalides')
  g.userData.counts=counts
@@ -172,13 +179,23 @@ function render(){
  const ratio=innerWidth/innerHeight
  zoom=T.MathUtils.clamp(zoom,.71,4)
  tilt=T.MathUtils.clamp(tilt,-.7,.85)
- const close=view===3,h=(close?Math.max(id==="mica"?1.58:1.76,(id==="mica"?1.65:1.45)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
+ const close=view===3
+ let h=(close?Math.max(id==="mica"?1.58:1.76,(id==="mica"?1.65:1.45)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
  const center=close?(mica?4.93:5.0):innerWidth<740?2.7:2.8
- const focus=mica&&pose==='-course'?(close?-.45:.34):0
+ const focus=pose==='-elan'&&close?(mica?-.65:.14):mica&&pose==='-course'?(close?-.45:.34):0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)
+ // Garder les mains et les pieds dans le cadre, même de profil.
+ if(!close&&zoom<=1){
+  const pos=subject.geometry.attributes.position.array
+  const dx=Math.cos(yaw),dy=Math.sin(yaw)
+  let extent=0
+  for(let i=0;i<pos.length;i+=3)
+   extent=Math.max(extent,Math.abs(dx*pos[i]+dy*(pos[i+1]-focus)))
+  h=Math.max(h,2.13*extent/ratio)
+ }
  camera.top=.5*h;camera.bottom=-camera.top
  camera.right=h*ratio*.5;camera.left=-camera.right
  camera.updateProjectionMatrix()
@@ -223,6 +240,8 @@ async function choose(){
   views.forEach(v=>v.setAttribute('aria-pressed',false))
  }
  $('#run').textContent=key==='rune'?'Salut':'Course'
+ $('#reach').textContent=key==='rune'?'Appel':'Élan'
+ $('#reach').setAttribute('aria-pressed',pose==='-elan')
  $('#stand').setAttribute('aria-pressed',pose==='-appui')
  if(!cache.has(key))cache.set(key,load(key))
  $('#run').setAttribute('aria-pressed',pose==='-course')
@@ -252,10 +271,12 @@ function togglePose(next){
  tilt=reverse?-.15:.02
  yaw=reverse?2.36:pose==='-appui'?(id==='rune'?-.34:.34):pose?(id==='rune'?-.28:-1.05):0
  zoom=reverse?.82:1
+ if(pose==='-elan'){yaw=id==='mica'?.89:.47;tilt=-.12;zoom=.93}
  views.forEach(v=>v.setAttribute('aria-pressed',false))
  choose()
 }
 $('#stand').onclick=()=>togglePose('-appui')
+$('#reach').onclick=()=>togglePose('-elan')
 $('#run').onclick=()=>togglePose('-course')
 $('#turn').onclick=()=>togglePose('-revers')
 const paint=material.uniforms.paint
