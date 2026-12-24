@@ -1,6 +1,10 @@
-# Épreuves 0.3 · Miniatures et portraits
+# Épreuves 0.4 · Miniatures et portraits
 
-[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Les poses sont fixes.
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Les poses corporelles sont fixes. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+
+[Planche de Mica](mica.webp) · [Planche de Rune](rune.webp)
+
+Les quatre silhouettes et les quatre gros plans de chaque planche proviennent directement du rendu WebGL. Pour les régénérer après les exports Blender, exécuter `python tests/planches_portraits.py` depuis la racine. Le fichier binaire contient six entiers 32 bits (nombre de sommets et cinq longueurs d’index), les sommets quantifiés sur 12 octets, puis les indices 16 bits. Le corps est partagé entre les expressions.
 
 [Sources de Mica](../../models/epreuves/mica.blend) · [Sources de Rune](../../models/epreuves/rune.blend)
 

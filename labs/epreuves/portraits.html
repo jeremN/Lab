@@ -20,10 +20,24 @@ nav{bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-5
 nav button{border:0}
 @media(max-width:740px){h1{font-size:29px}small{display:block;margin:10px 0}button{padding:11px 12px;font-size:13px}header,aside{top:3vh}}
 @media(max-height:500px){nav{bottom:1vh}h1{font-size:25px}button{padding:9px 12px}}
+#moods{position:fixed;top:calc(5vh + 63px);right:4vw;display:grid;gap:6px}
+#moods button{font-size:13px;border:0;padding:11px 15px}
+@media(max-width:740px) and (min-height:501px){
+ #moods{display:flex;top:auto;bottom:calc(max(4vh,env(safe-area-inset-bottom)) + 62px);right:50%;transform:translateX(50%);gap:1px}
+ #moods button{padding:10px 11px}
+}
+@media(max-height:500px){
+ #moods{top:16vh;gap:2px}
+ #moods button{font-size:12px;padding:8px}
+}
+#sheet{display:inline-block;font-size:13px;border-bottom:1px solid currentColor;padding:5px 0}
+@media(max-width:740px){#sheet{position:fixed;top:calc(3vh + 47px);right:5vw}}
+@media(max-height:500px){#sheet{position:static}}
 </style>
 <canvas tabindex="0" aria-label="Glisser pour tourner le modèle, pincer pour zoomer"></canvas>
-<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1></header>
+<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche ↗</a></header>
 <aside aria-label="Personnage"><button>Mica</button><button>Rune</button></aside>
+<div id="moods" role="group" aria-label="Expression"><button>Repos</button><button>Défi</button><button>Surprise</button><button>Rire</button></div>
 <nav aria-label="Cadrage"><button>Face</button><button>Profil</button><button>Dos</button><button>Visage</button></nav>
 <script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js"></script>
 </html>

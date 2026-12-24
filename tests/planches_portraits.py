@@ -1,0 +1,47 @@
+"""Generate the two contact sheets directly from the WebGL renderer."""
+from pathlib import Path
+from base64 import b64decode
+from shutil import which
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+url='http://localhost/'
+def local(route):
+    path=root/route.request.url.removeprefix(url).split('?')[0]
+    if path.name=='portraits.js':
+        route.fulfill(content_type='application/javascript',body=path.read_text()+"""
+window.contactSheet=()=>{
+ Object.defineProperty(window,'innerWidth',{value:1200,configurable:true})
+ Object.defineProperty(window,'innerHeight',{value:820,configurable:true})
+ const board=document.createElement('canvas')
+ board.width=1440;board.height=1140
+ const ctx=board.getContext('2d')
+ for(const close of [false,true]){
+  const h=close?360:780
+  renderer.setPixelRatio(1)
+  renderer.setSize(360,h,false);target.setSize(360,h)
+  paper.uniforms.px.value.set(1/360,1/h)
+  Object.defineProperty(window,'innerWidth',{value:360,configurable:true})
+  Object.defineProperty(window,'innerHeight',{value:h,configurable:true})
+  for(let i=0;i<4;i++){
+   view=close?3:0
+   yaw=(close?[.19,-.32,.1,-.23]:[0,.73,Math.PI*.5,Math.PI])[i]
+   tilt=.017
+   zoom=(close?2.42/2.09:8.21/6.25)
+   express(close?i:0)
+   ctx.drawImage(canvas,i*360,close?780:0)
+  }
+ }
+ return board.toDataURL('image/webp',.94).split(',')[1]
+}
+""")
+    else:route.fulfill(path=path)
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
+    page=browser.new_page(viewport=dict(width=1200,height=820))
+    page.route(url+'**',local)
+    for name in ['mica','rune']:
+        page.goto(url+'labs/epreuves/portraits.html#'+name)
+        page.wait_for_selector('h1:text-is("'+name.capitalize()+'")')
+        data=page.evaluate('contactSheet()')
+        (root/'labs/epreuves'/(name+'.webp')).write_bytes(b64decode(data))
+    browser.close()

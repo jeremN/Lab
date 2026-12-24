@@ -7,7 +7,7 @@ const material=new T.ShaderMaterial({
  vertexShader:`
  varying vec3 tint,N,P;
  void main(){
-  tint=color;N=normalMatrix*normal;P=position;
+  tint=color;N=normalMatrix*normal;P=position;P.z-=.227;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`,
  fragmentShader:`
@@ -16,8 +16,8 @@ const material=new T.ShaderMaterial({
   vec3 n=normalize(N);
   float f=dot(n,normalize(vec3(-.44,.72,.47)));
   float band=smoothstep(.04,.11,f);
-  vec3 col=tint*mix(vec3(.81,.727,.82),vec3(1.,.992,.978),band);
-  float face=step(.992,tint.r)*step(.855,tint.g)*step(.74,tint.b);
+  vec3 col=tint*mix(vec3(.65,.586,.695),vec3(1.,.992,.978),band);
+  float face=1.-step(.015,distance(tint,vec3(1.,.886,.788)));
   if(face>.5&&P.z>3.74&&P.y<0.){
    col=mix(vec3(1.,.738,.672),tint,smoothstep(-.64,.15,f));
    vec2 cheek=vec2((abs(P.x)-.27)*7.,(P.z-4.055)*12.);
@@ -27,6 +27,12 @@ const material=new T.ShaderMaterial({
    col=mix(col,vec3(1.,.525,.489),.76*(1.-smoothstep(3.75,4.355,P.z)));
    float h=abs(P.z-4.635-.036*cos(17.*P.x+P.y));
    col+=vec3(.078,.106,.133)*(1.-smoothstep(.007,.041,h))*smoothstep(-.02,.58,f);
+  }
+  if(P.z>3.76&&P.y<0.&&tint.b>.8&&tint.g>.88)col=mix(col,tint,.86);
+  if(P.z<3.74){
+   float shadow=1.-smoothstep(-.47,-.39,f);
+   col*=1.-shadow*.19;
+   col+=vec3(.056,.05,.046)*smoothstep(.59,.62,f);
   }
   float rim=1.-smoothstep(.09,.32,abs(n.z));
   col+=rim*vec3(.11,.062,.047)*step(.19,tint.r);
@@ -62,34 +68,50 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin')
+ const res=await fetch(id+'.bin?v=4')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
- const raw=new Uint8Array(buf),v=new Int16Array(buf)
+ const raw=new Uint8Array(buf,24),v=new Int16Array(buf,24)
  for(let i=0;i<n;i++)for(let j=0;j<3;j++){
-  vertices[3*i+j]=v[2+i*6+j]/5000
-  normals[3*i+j]=raw[4+i*12+6+j]
-  rgb[3*i+j]=raw[4+i*12+9+j]
+  vertices[3*i+j]=v[i*6+j]/5000
+  normals[3*i+j]=raw[i*12+6+j]
+  rgb[3*i+j]=raw[i*12+9+j]
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(vertices,3))
  g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
  g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
- g.setIndex(new T.BufferAttribute(new Uint32Array(buf,4+n*12),1))
- const mesh=new T.Mesh(g,material)
+ g.setIndex(new T.BufferAttribute(new Uint16Array(buf,24+n*12),1))
+ const counts=Array.from(new Uint32Array(buf,4,5))
+ if(counts.reduce((a,b)=>a+b)!==g.index.count)throw Error('Plages de dessin invalides')
+ g.userData.counts=counts
+ const mesh=new T.Mesh(g,[material,material])
  mesh.rotation.x=-Math.PI/2
  return mesh
 }
+let expression=0
 let subject,yaw=0,tilt=.02,zoom=1,view=0,id
 const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button')]
+const moods=[...document.querySelectorAll('#moods button')]
+function express(i){
+ expression=i
+ moods.forEach((v,j)=>v.setAttribute('aria-pressed',j===i))
+ if(!subject)return
+ const g=subject.geometry,counts=g.userData.counts
+ g.clearGroups()
+ g.addGroup(0,counts[0],0)
+ g.addGroup(counts.slice(0,i+1).reduce((a,b)=>a+b),counts[i+1],1)
+ render()
+}
+moods.forEach((v,i)=>v.onclick=()=>express(i))
 function render(){
  if(!subject)return
  const ratio=innerWidth/innerHeight
  zoom=T.MathUtils.clamp(zoom,.71,4)
  tilt=T.MathUtils.clamp(tilt,-.7,.85)
- const close=view===3,h=(close?Math.max(2.42,1.98/ratio):Math.max(7.5,2.77/ratio))/zoom
- const center=close?4.37:2.68
+ const close=view===3,h=(close?Math.max(2.42,1.98/ratio):Math.max(innerWidth<740?8.21:7.45,2.77/ratio))/zoom
+ const center=close?4.58:innerWidth<740?2.54:2.8
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.lookAt(0,center,0)
  camera.top=.5*h;camera.bottom=-camera.top
@@ -120,8 +142,9 @@ async function choose(){
   if(subject)scene.remove(subject)
   subject=mesh;scene.add(subject)
   people.forEach(a=>a.setAttribute('aria-pressed',a.textContent.toLowerCase()===key))
+  $('#sheet').href=key+'.webp'
   $('h1').textContent=key==='rune'?'Rune':'Mica'
-  render()
+  express(expression)
  }catch(e){cache.delete(key);$('h1').textContent='Modèle indisponible';console.error(e)}
 }
 people.forEach(a=>a.onclick=()=>location.hash=a.textContent.toLowerCase())
