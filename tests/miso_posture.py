@@ -20,8 +20,9 @@ def serve(route):
         c.getContext('2d').drawImage(canvas,x-160,y-245,320,280,0,0,320,280)
         poses.push(c.toDataURL())
       }
+      let clock=previous
       const frames=n=>{
-        for(let i=0;i<n;i++)animate(previous+20)
+        for(let i=0;i<n;i++)animate(clock+=20)
       }
       frames(5);shot()
       aim(x-100,y);frames(10);shot()

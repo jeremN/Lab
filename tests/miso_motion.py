@@ -1,4 +1,4 @@
-"""Boucle au ralenti des deux allures de Miso avec le moteur Canvas du jeu."""
+"""Boucle au ralenti des deux allures de Miso avec le moteur WebGL du jeu."""
 from pathlib import Path
 from base64 import b64decode
 from io import BytesIO

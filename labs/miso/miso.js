@@ -1,4 +1,10 @@
 import {cycle,pawPosition,bend} from './gait.js?v=13'
+import {makeVolume} from './volume.js?v=30'
+let volume
+if(new URLSearchParams(location.search).get('mode')!=='2d'){
+ try{volume=makeVolume()}catch(error){console.warn(error)}
+}
+document.body.dataset.renderer=volume?'3d':'2d'
 const $=s=>document.querySelector(s), canvas=$('canvas')
 let ctx=canvas.getContext('2d')
 const {sin,cos,PI,min,max,hypot}=Math
@@ -91,6 +97,8 @@ function openBook(rename){
    return b
   }))
  }
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 3.0 · 3D'
+ $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()
 }
@@ -125,7 +133,7 @@ function portrait(fur,id){
  at(101,143,.62,id==='roll'?-.59:0)
  kitten({fur,mini:true,phase:1.9,time:1,running:+['zoom','chase'].includes(id),happy:+['hello','stroke','duet'].includes(id),sleep:+(id==='sleep'),gesture:id,pulse:1})
  if(id==='box')crate()
- if(id==='duet'){at(60,0,.68);kitten({fur:pet.pal,mini:true,happy:1});end()}
+ if(id==='duet'){at(60,0,.68);kitten({pal:true,fur:pet.pal,mini:true,happy:1});end()}
  end();ctx=main
  return c
 }
@@ -242,9 +250,19 @@ function ears(angle,paint,edge,orange,stripe){
 }
 let affection=0,bite=0,standing=0,settleAt=0
 // Chaque pose déplace les mêmes points d'appui, de la sieste au galop.
-function kitten({fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1,stance=running}){
+function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1,stance=running}){
  const orange=fur==='ginger'||fur==='grey',coat=pigments[fur],stripe=fur==='grey'?'#565766':'#d8621b'
  const eyes=[fur==='black'||fur==='tortie'?gold:fur==='siam'?'#357d9a':'#321c14','#168263','#358bd0','#d98900'][pet.eyes]
+ if(!mini&&volume){
+  ctx.save()
+  const direction=pal?palFace:facing
+  ctx.scale(direction,1)
+  const rendered=volume(ctx,{pal,turn:pal?palTurn:turn,gaze:dx*direction,dy,coat,fur,
+   eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side,
+   time,phase,gesture,pulse,swat,happy,blink,pace:pal?0:pace,sleep,curl,stretch,eat,stance,running})
+  ctx.restore()
+  if(rendered)return
+ }
  const groom=gesture==='wash'||gesture==='itch'
  const chin=gesture==='chin'?pulse:0
  const wash=groom?pulse:0
@@ -539,7 +557,7 @@ function companion(dt){
  oval(0,2,71,7,'#0001')
  const grooming=pose==='duet'&&Math.abs(d)<20*u
  if(grooming&&shared===0){shared=1;bond();heart()}
- kitten({fur:pet.pal,time:t+.83,phase:palStep,running:palRun,view:Math.abs(palTurn),
+ kitten({pal:true,fur:pet.pal,time:t+.83,phase:palStep,running:palRun,view:Math.abs(palTurn),
   happy:palJoy,sleep:smooth(nap),blink:t%5<.16,dx:-.44,dy:.1,
   gesture:grooming?'wash':'',pulse:grooming?act:0,swat:ball?max(0,sin(t*6)):0})
  end()
@@ -589,6 +607,7 @@ function cat(){
  const curl=roll>0?smooth(min(1,sin(PI*spin)*1.6)):0
  const stretch=sin(PI*wake)**2
  const hop=sin(PI*jump)
+ if(volume&&jump>.82)ctx.scale(1+.06*sin((1-jump)*17),1-.1*sin((1-jump)*17))
  at(-10*sin(PI*skid),-62*curl-42*hop,1,-2*PI*smooth(spin)-.13*hop+.12*sin(PI*skid))
  ctx.translate(0,43*curl)
  kitten({gesture:pose==='duet'?'wash':pose,pulse:act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:affection,eat:bite,
@@ -678,6 +697,7 @@ canvas.onpointerdown=e=>{
  if(pet.sleep){action('rest');return}
  if(ball){Object.assign(ball,{x:a,y:b,vx:0,vy:0});lookX=a;lookY=b}
  else if(kind==='stroke'){
+  lookX=a;lookY=b
   cuddle()
   if(b>y-110*u&&b<y-63*u)gesture('chin',1.4)
  }
@@ -699,6 +719,7 @@ canvas.onpointermove=e=>{
   Object.assign(ball,{x:a,y:b,vx:clip((a-drag.x)*1000/dt,-1000,1000),vy:clip((b-drag.y)*1000/dt,-1000,1000)})
   lookX=a;lookY=b
  }else if(drag.kind==='stroke'&&hypot(a-x,b-y+100*u)<110*u){
+  lookX=a;lookY=b
   const shift=a-drag.x
   const speed=hypot(shift,b-drag.y)/max(10,e.timeStamp-drag.stamp)/u
   if(speed>.04)drag.moved=t
@@ -746,7 +767,8 @@ function play(dt){
 let previous=0
 function animate(ms){
  requestAnimationFrame(animate)
- if(ms-previous<1000/65||modal.open)return
+ const resting=hypot(tx-x,ty-y)<u&&volume&&!drag&&!ball&&!walk&&!standing&&!pose&&!joy&&!meal&&!wake&&!roll&&!jump&&!palRun
+ if(ms-previous<(resting?31:1000/65)||modal.open)return
  const dt=min(.05,(ms-previous)*.001)
  previous=ms;t+=dt
  if(messageUntil&&Date.now()>messageUntil){

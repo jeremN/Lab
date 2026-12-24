@@ -1,5 +1,5 @@
-const version='lab-miso-2.0'
-const assets=['./index.html','./style.css?v=20','./miso.js?v=20','./gait.js?v=13','./icon-192.png','./icon-512.png','./app.webmanifest']
+const version='lab-miso-3.0'
+const assets=['./index.html','./style.css?v=20','./miso.js?v=30','./volume.js?v=30','./mesh.js','./gait.js?v=13','./icon-192.png','./icon-512.png','./app.webmanifest']
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())
 ))

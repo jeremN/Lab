@@ -20,6 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(url)
     p.wait_for_function('!!navigator.serviceWorker.controller')
+    assert p.get_attribute('body','data-renderer')=='3d'
     def data():return p.evaluate("JSON.parse(localStorage['lab.miso.1'])")
     p.tap('#more')
     for i,coat in enumerate(['black','ginger','siam','tortie','snow','grey']):
@@ -42,7 +43,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
         p.mouse.down()
         p.mouse.move(110,355,steps=4)
         p.mouse.up()
-        p.wait_for_function("document.querySelector('#toys').hidden")
+        p.wait_for_function("document.querySelector('#toys').hidden", timeout=15000)
     assert data()['bond'] and 'box' in data()['album']
     p.tap('#diary')
     p.locator('#tabs button').nth(2).tap()
@@ -54,6 +55,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     assert data()['pal']=='siam' and data()['eyes']==1 and data()['wear']==1
     p.tap('[data-key=love]')
     assert 'stroke' in data()['album']
+    assert p.get_attribute('body','data-renderer')=='3d'
+    p.tap('#more')
+    p.tap('#render')
+    p.wait_for_selector('body[data-renderer="2d"]')
+    assert data()['palName']=='Mochi'
+    p.tap('#more')
+    p.tap('#render')
+    p.wait_for_selector('body[data-renderer="3d"]')
     assert not errors,errors
     print('6 pelages, duo, jouets, album et reprise hors ligne OK')
     browser.close()

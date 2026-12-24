@@ -48,6 +48,6 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
     p=browser.new_page()
     p.route('http://localhost/**',serve)
-    p.goto('http://localhost/index.html')
+    p.goto('http://localhost/index.html?mode=2d')
     assert p.evaluate('window.check()')==434
     browser.close()
