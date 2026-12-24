@@ -1,13 +1,16 @@
 const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,22)
-const renderer=new T.WebGLRenderer({canvas})
+const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
- side:T.DoubleSide,vertexColors:true,
- vertexShader:`
+ uniforms:{mica:{value:1}},side:T.DoubleSide,vertexColors:true,
+ vertexShader:`uniform float mica;
  varying vec3 tint,N,P;
  void main(){
-  tint=color;N=normalMatrix*normal;P=position;P.z-=.227;
+  tint=color;N=normalMatrix*normal;P=position;if(mica>.5){
+   P.xy/=.65;
+   P.z=3.78+(P.z-4.525)/.675;
+  }else P.z-=.227;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`,
  fragmentShader:`
@@ -42,9 +45,9 @@ const material=new T.ShaderMaterial({
 })
 const screen=new T.Scene(),lens=new T.Camera()
 const paper=new T.ShaderMaterial({
- uniforms:{tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
+ uniforms:{cutout:{value:0},ink:{value:0},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
  vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide;
+ fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide,ink,cutout;
  void main(){
   float d=texture2D(depth,p).x;
   vec3 col=texture2D(tex,p).rgb;
@@ -61,14 +64,22 @@ const paper=new T.ShaderMaterial({
    }
    col=mix(col,vec3(.14,.086,.16),.84*line);
   }
+  if(ink>.5){
+   float grey=dot(col,vec3(.28,.59,.13));
+   vec2 xy=gl_FragCoord.xy;
+   float hatch=sin((xy.x-xy.y)*1.17);
+   float dots=cos(xy.x*1.6)*cos(xy.y*1.6);
+   float tone=smoothstep(.15,.83,grey+.135*dots-.12*step(.82,hatch));
+   col=vec3(.049+.951*tone*(1.-line*.91));
+  }
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-  gl_FragColor=vec4(col+(grain-.5)*.021,1.);
+  gl_FragColor=vec4(col+(grain-.5)*.021,1.-cutout*step(.999,d));
  }`
 })
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=4')
+ const res=await fetch(id+'.bin?v=5')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
@@ -90,7 +101,7 @@ async function load(id){
  mesh.rotation.x=-Math.PI/2
  return mesh
 }
-let expression=0
+let running=false,expression=0
 let subject,yaw=0,tilt=.02,zoom=1,view=0,id
 const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button')]
 const moods=[...document.querySelectorAll('#moods button')]
@@ -110,10 +121,13 @@ function render(){
  const ratio=innerWidth/innerHeight
  zoom=T.MathUtils.clamp(zoom,.71,4)
  tilt=T.MathUtils.clamp(tilt,-.7,.85)
- const close=view===3,h=(close?Math.max(2.42,1.98/ratio):Math.max(innerWidth<740?8.21:7.45,2.77/ratio))/zoom
- const center=close?4.58:innerWidth<740?2.54:2.8
+ const close=view===3,h=(close?Math.max(id==="mica"?1.64:2.42,(id==="mica"?1.72:1.98)/ratio):Math.max(innerWidth<740?(id==="mica"?9.6:8.21):7.45,2.77/ratio))/zoom
+ const mica=id==='mica'
+ material.uniforms.mica.value=+mica
+ const center=close?(mica?4.93:4.58):innerWidth<740?(mica?2.66:2.54):2.8
+ const focus=running&&close?-.45:0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
- camera.position.y+=center;camera.lookAt(0,center,0)
+ camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)
  camera.top=.5*h;camera.bottom=-camera.top
  camera.right=h*ratio*.5;camera.left=-camera.right
  camera.updateProjectionMatrix()
@@ -122,8 +136,25 @@ function render(){
  renderer.setRenderTarget(target);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(screen,lens)
 }
+$('#png').onclick=e=>{
+ if(!subject){e.preventDefault();return}
+ const a=e.currentTarget
+ const k=Math.min(3,Math.sqrt(6000000/(innerWidth*innerHeight)),renderer.capabilities.maxTextureSize/Math.max(innerWidth,innerHeight))
+ try{
+  paper.uniforms.cutout.value=1
+  size(k)
+  a.download=id+(running?'-course':'')+'-'+moods[expression].textContent+'.png'
+  a.href=canvas.toDataURL()
+ }finally{
+  paper.uniforms.cutout.value=0
+  resize()
+ }
+}
 function resize(){
  const k=Math.min(2,Math.sqrt(2950000/(innerWidth*innerHeight)))
+ size(k)
+}
+function size(k){
  renderer.setPixelRatio(k);renderer.setSize(innerWidth,innerHeight,false)
  target.setSize(canvas.width,canvas.height);paper.uniforms.px.value.set(1/canvas.width,1/canvas.height)
  render()
@@ -135,17 +166,33 @@ function frame(i){
 }
 async function choose(){
  const key=id=location.hash==='#rune'?'rune':'mica'
- if(!cache.has(key))cache.set(key,load(key))
+ if(key==='rune')running=false
+ $('#run').hidden=key==='rune'
+ $('#run').setAttribute('aria-pressed',running)
+ const file=running?'mica-course':key
+ if(!cache.has(file))cache.set(file,load(file))
  try{
-  const mesh=await cache.get(key)
-  if(id!==key)return
+  const mesh=await cache.get(file)
+  if(id!==key||file!==(running?"mica-course":id))return
   if(subject)scene.remove(subject)
   subject=mesh;scene.add(subject)
   people.forEach(a=>a.setAttribute('aria-pressed',a.textContent.toLowerCase()===key))
-  $('#sheet').href=key+'.webp'
+  $('#sheet').href=key==='mica'?'mica-concept.png':'rune.webp'
   $('h1').textContent=key==='rune'?'Rune':'Mica'
   express(expression)
- }catch(e){cache.delete(key);$('h1').textContent='Modèle indisponible';console.error(e)}
+ }catch(e){cache.delete(file);$('h1').textContent='Modèle indisponible';console.error(e)}
+}
+$('#run').onclick=async()=>{
+ running=!running
+ await choose()
+ frame(0)
+ if(running){yaw=-.57;render()}
+}
+$('#ink').onclick=()=>{
+ const u=paper.uniforms.ink
+ u.value=1-u.value
+ $('#ink').setAttribute('aria-pressed',!!u.value)
+ render()
 }
 people.forEach(a=>a.onclick=()=>location.hash=a.textContent.toLowerCase())
 views.forEach((a,i)=>a.onclick=()=>frame(i))

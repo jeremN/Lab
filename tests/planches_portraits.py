@@ -26,7 +26,7 @@ window.contactSheet=()=>{
    view=close?3:0
    yaw=(close?[.19,-.32,.1,-.23]:[0,.73,Math.PI*.5,Math.PI])[i]
    tilt=.017
-   zoom=(close?2.42/2.09:8.21/6.25)
+   zoom=id==='mica'?(close?.96:9.6/6.49):(close?2.42/2.09:8.21/6.25)
    express(close?i:0)
    ctx.drawImage(canvas,i*360,close?780:0)
   }

@@ -1,6 +1,6 @@
-# Épreuves 0.4 · Miniatures et portraits
+# Épreuves 0.5 · Miniatures et portraits
 
-[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Les poses corporelles sont fixes. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica possède deux poses fixes sélectionnables. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
 
 [Planche de Mica](mica.webp) · [Planche de Rune](rune.webp)
 
@@ -43,3 +43,9 @@ La scène originale de relais.js utilise quatre lots de géométries instanciée
 - [Planche annotée](https://x.com/adrianthe402nd/status/2135853888066441710)
 - [Miniatures](https://x.com/gin1910410/status/2136017489234665524), [objets](https://x.com/gin1910410/status/2135910275337646166) et [intérieurs](https://x.com/gin1910410/status/2135906455064920113)
 - [Habitat sur pilotis](https://x.com/thebuggeddev/status/2135974865534681542)
+
+## Mica 0.5
+
+La [planche concept illustrée](mica-concept.png) est la cible de dessin. La [planche WebGL](mica.webp) montre le modèle en temps réel. Course charge une deuxième pose sur demande. Encre active les trames monochromes. PNG exporte le cadrage courant sur fond transparent, jusqu’à six mégapixels.
+
+Depuis la racine, lancer `blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- mica 400 1`. Le script appelle course.py pour créer le squelette et exporter la pose. Dans mica.blend, sélectionner Course et passer de la position de repos à la position de pose dans les propriétés de l’armature. La course est un instant figé, sans cycle animé.

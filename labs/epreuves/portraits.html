@@ -33,11 +33,17 @@ nav button{border:0}
 #sheet{display:inline-block;font-size:13px;border-bottom:1px solid currentColor;padding:5px 0}
 @media(max-width:740px){#sheet{position:fixed;top:calc(3vh + 47px);right:5vw}}
 @media(max-height:500px){#sheet{position:static}}
+#tools{position:fixed;right:4vw;bottom:5vh;display:flex;gap:4px}
+@media(max-width:740px) and (min-height:501px){#tools{bottom:auto;top:calc(3vh + 84px)}#tools button{padding:9px 12px}}
+@media(max-height:500px){#tools{left:2vw;right:auto;display:grid}}
+#png{margin-left:10px;font-size:13px}
+@media(max-width:740px) and (min-height:501px){#png{position:fixed;top:calc(3vh + 52px);right:calc(5vw + 76px)}}
 </style>
 <canvas tabindex="0" aria-label="Glisser pour tourner le modèle, pincer pour zoomer"></canvas>
-<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche ↗</a></header>
+<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche</a> <a href="#" id="png" download="mica.png">PNG ↓</a></header>
 <aside aria-label="Personnage"><button>Mica</button><button>Rune</button></aside>
 <div id="moods" role="group" aria-label="Expression"><button>Repos</button><button>Défi</button><button>Surprise</button><button>Rire</button></div>
+<div id="tools"><button id="run" aria-pressed="false">Course</button><button id="ink" aria-pressed="false">Encre</button></div>
 <nav aria-label="Cadrage"><button>Face</button><button>Profil</button><button>Dos</button><button>Visage</button></nav>
-<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js?v=5"></script>
 </html>

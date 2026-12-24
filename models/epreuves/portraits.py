@@ -8,7 +8,7 @@ b.context.preferences.filepaths.save_version=0
 name=sys.argv[-3]
 rune=name=='rune'
 outline='281e32';skin='ffe2c9';blush='fa988a';chalk='fff6df';night='303047';charcoal='212236';bronze='f6aa47'
-tint='e74c36' if rune else 'bdd32b'
+tint='e74c36' if rune else 'd7c841'
 shade='913149' if rune else '678339'
 hair='502548' if rune else 'ffc36c'
 hair2='8f3151' if rune else 'ed7952'
@@ -46,6 +46,7 @@ def gem(x,y,z,c,r):
     dot(x,y,z,r,.046,r,bronze)
     dot(x,y-.033,z,r*.72,.033,r*.72,c)
     dot(x-.019,y-.063,z+.021,.012,.008,.012,chalk)
+headStart=set(sc.objects)
 # Visage et yeux peints par couches colorées
 faceMesh=loft([(3.78,0,-.119,.043,.115),(3.86,0,-.064,.24,.264),(3.98,0,-.033,.398,.359),
       (4.144,0,0,.49,.428),(4.38,0,0,.507,.439),(4.58,0,.016,.488,.381),
@@ -128,6 +129,11 @@ def mouth(pose):
     if pose==1:
         ribbon('994554',lambda t:(u(t),3.955+.093*(t-.45)**2),lambda t:(u(t),3.955+.093*(t-.45)**2+.012*sin(pi*t)**.35),3)
         return
+    if not rune and pose==2:
+        def teeth(t):return 3.949+.032*t+.012*sin(pi*t)
+        ribbon(outline,lambda t:(u(t),teeth(t)-.049*sin(pi*t)**.48),lambda t:(u(t),teeth(t)+.01*sin(pi*t)),3)
+        ribbon(chalk,lambda t:(u(t),teeth(t)-.039*sin(pi*t)**.65),lambda t:(u(t),teeth(t)-.003),4)
+        return
     def lip(t):return 3.998+[0,0,.033,.024,-.023][pose]*sin(pi*t)+(.022*t if rune and pose==2 else 0)
     def chin(t):return 3.998-[0,0,.129,.117,.146][pose]*sin(pi*t)**.68
     ribbon('62293c',lambda t:(u(t),chin(t)),lambda t:(u(t),lip(t)),2)
@@ -190,6 +196,23 @@ else:
         for j in range(2):
             strand([(s*.562,.21,4.747),(s*.88,.415,4.42),(s*.74,.58,4.093),(s*(.91+j*.1),.51,3.975-.133*j)],.056,[tint,charcoal][j])
     strand([(0,-.154,4.937),(-.121,-.188,5.278),(.324,-.148,5.2),(.314,-.133,5.033)],.049,hair)
+    for j in range(11):
+        x=(j-5)*.069
+        strand([(x*.18,-.16,4.987),(x*.86,-.56,4.84),
+                (x-.101,-.568+x*x*.48,4.57),(x+.062,-.518+x*x*.54,4.34+.055*sin(j))],
+               .041 if j%3 else .018,'ffce83' if j%3 else 'ce713f')
+    for s in (-1,1):
+        for j in range(7):
+            a=.036*j
+            strand([(s*.085,-.153,4.954),(s*(.47+a),-.535,4.79),
+                    (s*(.32+a),-.415,4.09),(s*(.53+a),-.25,3.98+.06*sin(j))],
+                   .011 if j%2 else .024,'a84f39' if j%2 else 'ffdf94')
+        for j in range(6):
+            a=.052*j
+            strand([(s*.41,.18,5.08),(s*(.27+a),-.14,5.08),
+                    (s*(.25+a),-.15,4.75),(s*(.41+a*.5),.09,4.56)],.048,hair if j%2 else 'f89e59')
+        strand([(s*.48,.18,4.75),(s*.79,.39,4.59),(s*1.12,.22,4.19),(s*1.27,.28,3.72)],.066,charcoal)
+    for o in set(sc.objects)-headStart:o['head']=1
 def drape(rows,c,s,phase=0):
     # Anneaux de tissu inclinés et déphasés aux articulations.
     vs=[];fs=[];n=24
@@ -198,7 +221,7 @@ def drape(rows,c,s,phase=0):
             t=tau*j/n
             a=t+phase+s*.28
             crease=cos(4*a+i*.67)*.55+.45*sin(7*a-i*.84)
-            r=1+slack*crease
+            r=1+slack*crease*(1 if rune else 1.45)
             vs.append((s*(x+w*r*sin(t)),y-d*r*cos(t),z+slope*sin(a+.45)+slack*.24*cos(3*a+i*.7)))
             k=i*n+j;l=i*n+(j+1)%n
             if i:fs.append([k-n,l-n,l,k])
@@ -207,7 +230,7 @@ def drape(rows,c,s,phase=0):
     # Garder l'arête aux changements de pente les plus marqués.
     m=mesh('Plis en tension',vs,fs,c,False)
     bm=bmesh.new();bm.from_mesh(m);bm.normal_update()
-    bmesh.ops.split_edges(bm,edges=[e for e in bm.edges if e.calc_face_angle(0)>.74])
+    bmesh.ops.split_edges(bm,edges=[e for e in bm.edges if e.calc_face_angle(0)>(.74 if rune else .49)])
     bm.to_mesh(m);bm.free()
     return obj(m)
 def pleats():
@@ -292,14 +315,27 @@ else:
         bar((s*.299,-.257,3.395),(s*.296,-.312,2.221),.018,shade)
         box(s*.487,-.292,2.427,.294,.091,.229,shade)
         box(s*.487,-.353,2.496,.301,.056,.084,tint)
-    box(0,.354,2.997,.895,.536,1.05,'245369',B=.18)
-    box(0,.627,2.819,.738,.171,.484,'2f7774',B=.2)
-    box(0,.615,3.328,.851,.156,.284,shade,B=.17)
-    for s in [-1,1]:
-        box(s*.242,.713,3.124,.077,.035,.583,charcoal)
-        box(s*.242,.741,3.171,.119,.039,.096,bronze)
+    # Dos de veste ouvert sur les côtés, ourlet et couture centrale
+    vs=[];fs=[]
+    for i,(z,w,d) in enumerate([(2.18,.56,.303),(2.25,.573,.32),(2.31,.61,.346),(2.68,.52,.288),(3.25,.49,.304),(3.45,.42,.242)]):
+        for j in range(25):
+            a=(j-12)*.071
+            vs.append((w*sin(a),d*cos(a)+.018*cos(12*a+i*.51),z+.025*sin(8*a+i)))
+            k=len(vs)-1
+            if i and j:fs.append([k-26,k-1,k,k-25])
+    obj(mesh('Dos du blouson',vs,fs,tint,False))
+    tube(vs[25:50],.009,shade)
+    tube(vs[12::25],.006,shade)
+    # Bandoulière et capuche rabattue
+    for a,c,r in [(0,charcoal,.058),(.03,bronze,.008)]:
+        tube([(-.38+a,.19,3.46),(-.21+a,.29,3.16),(.23+a,.39,2.64),(.55+a,.24,2.32)],r,c)
+    loft([(2.95,0,.33,.06,.045),(3.16,0,.34,.35,.117),(3.51,0,.29,.525,.264),(3.63,0,.266,.444,.211)],tint,32,.08)
+    for s in (-1,1):
+        for j in range(3):
+            strand([(s*.046,-.25,2.62+j*.17),(s*.11,-.26,2.67+j*.17),
+                    (s*.19,-.239,2.76+j*.17),(s*.253,-.21,2.795+j*.17)],.012,'cdab91')
 for s in [-1,1]:
-    armStart=len(sc.objects)
+    armStart=len(sc.objects) if rune else set(sc.objects)
     # Manches ballon resserrées, mitaines
     drape([(2.319,.741,-.123,.133,.127,0,.025),
            (2.43,.754,-.134,.171,.16,.017,.041),
@@ -314,9 +350,18 @@ for s in [-1,1]:
     for z,col,r in [(2.318,charcoal,.162),(2.382,shade,.169),(2.451,bronze,.194)]:
         band(z,s*.754,-.123,r,r,.062,col)
     dot(s*.749,-.159,2.184,.114,.121,.156,night)
-    for i in range(4):dot(s*(.679+i*.045),-.191-i*.019,2.068+.015*abs(i-1),.033,.048,.083,skin)
+    for i in range(4):
+        x=s*(.679+i*.045);y=-.191-i*.019
+        if rune:dot(x,y,2.068+.015*abs(i-1),.033,.048,.083,skin)
+        else:
+            h=1.974+.025*abs(i-1)
+            joint=(x+s*.005*i,y-.015,h+.068)
+            bar((x,y,2.135),joint,.025,night)
+            bar(joint,(x-s*.015,y-.046,h),.021,skin)
+            dot(*joint,.024,.024,.025,skin)
     dot(s*.655,-.233,2.166,.052,.059,.096,skin)
-    for o in list(sc.objects)[armStart:]:o['arm']=s
+    for o in (list(sc.objects)[armStart:] if rune else set(sc.objects)-armStart):o['arm']=s
+    legs=set(sc.objects)
     x=s*.307
     loft([(.371,x,0,.118,.15),(.873,x,0,.152,.172),(1.312,s*.241,0,.128,.147),(1.766,s*.218,0,.199,.204),(2.367,s*.204,0,.217,.211)],charcoal)
     if not rune:
@@ -357,6 +402,7 @@ for s in [-1,1]:
     for z in [.585,.606]:
         tube([(x-.041,-.279,z),(x-.142,-.281,z+.047),(x-.159,-.281,z+.016),(x,-.278,z)],.013,chalk)
     dot(x,-.26,.596,.039,.037,.036,bronze)
+    for o in set(sc.objects)-legs:o["leg"]=s
 # Pochette fermée par deux pressions
 box(.491,-.383,2.144,.373,.216,.438,tint if rune else '23626a',B=.14)
 box(.491,-.486,2.227,.393,.084,.167,shade)
@@ -395,20 +441,37 @@ for o in sc.objects:
     o.data.transform(o.matrix_world)
     o.location=(0,0,0);o.scale=(1,1,1);o.rotation_euler=(0,0,0)
     side=1 if sum(v.co.x for v in o.data.vertices)>0 else -1
-    for v in o.data.vertices:v.co=fit(v.co,side,o.get('arm',0))
+    if not rune and not o.get('head') and not o.get('leg'):
+        x,y,z=o.data.vertices[0].co
+        if abs(x)>.54 and 2.98<z<3.25 and y<-.18:o['arm']=side
+    for v in o.data.vertices:
+        x,y,z=v.co
+        if rune:v.co=fit(v.co,side,o.get('arm',0))
+        elif o.get('head') or o.get('pose'):
+            v.co=(x*.643,y*.675,4.525+(z-3.78)*.675)
+        else:
+            if o.get('arm'):z-=.225*min(1,max(0,(3.18-z)/.86))
+            v.co=(x*.847,y*.875,z*1.21-.115*max(0,min(1,(z-3.39)/.37)))
     o.data.update()
 # Portable quantised triangles with painted sRGB vertex colours
 b.context.view_layer.update()
-points=bytearray();faces=bytearray();counts=[0]*5
-for o in sorted(sc.objects,key=lambda o:o.get('pose',0)):
-    m=o.data;offset=len(points)//12
-    rgb=bytes.fromhex(m.materials[0].name[:6])
-    rot=o.matrix_world.to_3x3().inverted().transposed()
-    for v in m.vertices:
-        p=o.matrix_world@v.co;normal=(rot@v.normal).normalized()
-        points+=struct.pack('<hhhbbb',*[round(t*5000) for t in p],*[round(t*127) for t in normal])+rgb
-    counts[o.get("pose",0)]+=3*len(m.loop_triangles)
-    for tri in m.loop_triangles:faces+=struct.pack('<HHH',*[offset+i for i in tri.vertices])
-Path('labs/epreuves',name+'.bin').write_bytes(struct.pack('<6I',len(points)//12,*counts)+points+faces)
-print(name,len(points)//12,len(faces)//6)
+meshes=list(sc.objects)
+def export(file):
+    b.context.view_layer.update()
+    graph=b.context.evaluated_depsgraph_get()
+    points=bytearray();faces=bytearray();counts=[0]*5
+    for o in sorted(meshes,key=lambda o:o.get('pose',0)):
+        m=o.evaluated_get(graph).data;offset=len(points)//12
+        rgb=bytes.fromhex(m.materials[0].name[:6])
+        rot=o.matrix_world.to_3x3().inverted().transposed()
+        for v in m.vertices:
+            p=o.matrix_world@v.co;normal=(rot@v.normal).normalized()
+            points+=struct.pack('<hhhbbb',*[round(t*5000) for t in p],*[round(t*127) for t in normal])+rgb
+        counts[o.get("pose",0)]+=3*len(m.loop_triangles)
+        for tri in m.loop_triangles:faces+=struct.pack('<HHH',*[offset+i for i in tri.vertices])
+    Path('labs/epreuves',file+'.bin').write_bytes(struct.pack('<6I',len(points)//12,*counts)+points+faces)
+    print(name,len(points)//12,len(faces)//6)
+export(name)
+if not rune:
+    exec((base/'course.py').read_text())
 b.ops.wm.save_as_mainfile(filepath=str(base/(name+'.blend')),compress=True)
