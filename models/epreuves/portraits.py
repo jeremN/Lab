@@ -52,6 +52,7 @@ faceMesh=loft([(3.78,0,-.119,.043,.115),(3.86,0,-.064,.24,.264),(3.98,0,-.033,.3
       (4.144,0,0,.49,.428),(4.38,0,0,.507,.439),(4.58,0,.016,.488,.381),
       (4.77,0,.023,.34,.312),(4.85,0,0,.094,.1)],skin,48)
 cyl(0,0,3.728,.139,.388,skin)
+if not rune: list(sc.collection.objects)[-1]['neck']=1
 # Dessin sur la surface réelle du visage. Les couches sont très proches
 # pour conserver une ligne continue en vue rasante.
 from mathutils.bvhtree import BVHTree
@@ -447,6 +448,7 @@ for o in sc.objects:
     for v in o.data.vertices:
         x,y,z=v.co
         if rune:v.co=fit(v.co,side,o.get('arm',0))
+        elif o.get('neck'):v.co=(x*.72,y*.75,z*1.21-.065)
         elif o.get('head') or o.get('pose'):
             v.co=(x*.643,y*.675,4.525+(z-3.78)*.675)
         else:

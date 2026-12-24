@@ -186,7 +186,7 @@ $('#run').onclick=async()=>{
  running=!running
  await choose()
  frame(0)
- if(running){yaw=-.57;render()}
+ if(running){yaw=-1.05;render()}
 }
 $('#ink').onclick=()=>{
  const u=paper.uniforms.ink
