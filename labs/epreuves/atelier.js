@@ -7,7 +7,17 @@ const interior=name!=='relais', workshop=name==='atelier'
 document.querySelector('#scenes a[href="#'+name+'"]').setAttribute('aria-current','page')
 window.onhashchange=()=>location.reload()
 const split=document.querySelector('#split')
-let open=false,amount=0
+let open=false,amount=0,isolated=false
+const detail=document.querySelector('#detail')
+detail.hidden=!workshop
+detail.onclick=()=>{
+ isolated=!isolated
+ room.userData.isolate(isolated)
+ detail.textContent=isolated?'Tout le banc':'Turbine seule'
+ detail.setAttribute('aria-pressed',isolated)
+ r.shadowMap.needsUpdate=true
+ reset()
+}
 split.hidden=!workshop
 split.onclick=()=>{
  open=!open
@@ -19,7 +29,7 @@ if(interior){
  document.querySelector('small').textContent='ÉPREUVES / 0'+(workshop?2:3)
  document.querySelector('h1').textContent=workshop?'Banc d’essai':'Chambre du matin'
  document.title='Épreuves · '+document.querySelector('h1').textContent
- try{room=await miniature(name)}catch(e){document.querySelector('h1').textContent='Maquette indisponible';throw e}
+ try{room=await miniature(name,true)}catch(e){document.querySelector('h1').textContent='Maquette indisponible';throw e}
  scene.add(room)
  paint=room.userData.shade
  paint(0,false)
@@ -37,7 +47,7 @@ r.shadowMap.autoUpdate=false
 scene.add(sun,sky)
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const post=new T.Scene(),screenCam=new T.Camera()
-const U={inside:{value:interior},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},style:{value:0},night:{value:false},time:{value:0},inverseVP:{value:new T.Matrix4()},rot:{value:0}}
+const U={mechanic:{value:workshop},inside:{value:interior},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},style:{value:0},night:{value:false},time:{value:0},inverseVP:{value:new T.Matrix4()},rot:{value:0}}
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  uniforms:U,
  vertexShader:`varying vec2 p;
@@ -48,7 +58,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  uniform float time,rot;
  uniform mat4 inverseVP;
  uniform int style;
- uniform bool night,inside;
+ uniform bool night,inside,mechanic;
  float hash(vec2 q){
   vec3 a=fract(q.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);
  }
@@ -148,14 +158,37 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    if(bg)c=paper*(1.-.16*exp(-dot(q,q)*.19));
    c=mix(c,vec3(.096,.085,.075),ink*.83)+grain*(style==2?.115:.035);
   }
+  if(mechanic&&style==1){
+   // Contour sur la face proche uniquement. Les petites pièces gardent leur centre clair.
+   float l=lum(texture2D(tex,p).rgb);float outer=0.,seam=0.,rim=0.;
+   for(int i=0;i<8;i++){
+    float a=float(i)*.785398;
+    vec2 dir=vec2(cos(a),sin(a));
+    vec2 tap=p+px*dir;
+    float dz=texture2D(depth,tap).x-d;
+    float contrast=l-lum(texture2D(tex,tap).rgb);
+    outer=max(outer,smoothstep(.002,.012,dz));
+    seam=max(seam,max(smoothstep(.00024,.003,dz),smoothstep(.12,.58,contrast)));
+    rim=max(rim,smoothstep(.003,.009,-dz));
+   }
+   vec3 base=pow(texture2D(tex,p).rgb,vec3(.44));
+   bool enamel=base.r>base.g*1.6;
+   vec3 inkColor=vec3(.135,.102,.087);
+   vec3 fill=enamel?mix(vec3(.76,.044,.02),vec3(1.,.24,.15),smoothstep(.14,.28,l)):
+     mix(vec3(.134,.116,.097),vec3(.99,.979,.95),floor(clamp(sqrt(l)*1.13,0.,1.)*7.+.46)/7.);
+   if(!enamel&&l>.36)fill=mix(vec3(.846,.825,.784),vec3(.995,.99,.967),smoothstep(.66,.8,l));
+   fill+=rim*.098;
+   c=bg?vec3(1.):mix(fill,inkColor,max(.94*outer,.78*seam));
+   c+=.009*grain;
+  }
   gl_FragColor=vec4(c,1.);
  }`
 })))
 let az,el,zoom,dirty=true,last=-100
-function reset(){az=interior?(workshop?.68:.395):.59;el=interior?.43:.295;zoom=1;dirty=true}
+function reset(){az=interior?(workshop?.71:.344):.59;el=interior?(workshop?.46:.337):.295;zoom=1;dirty=true}
 reset()
 function resize(){
- const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio,2,Math.sqrt(2350000/(w*h)))
+ const w=innerWidth,h=innerHeight,k=Math.min(interior?Math.max(1.65,devicePixelRatio):devicePixelRatio,2,Math.sqrt(2350000/(w*h)))
  r.setPixelRatio(k);r.setSize(w,h,false)
  target.setSize(canvas.width,canvas.height)
  U.px.value.set(1/canvas.width,1/canvas.height)
@@ -171,8 +204,8 @@ function select(i,night=false){
  document.body.classList.toggle('dark',night)
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  sun.color.set(night?0xaac7ff:0xffedc4)
- sun.intensity=night?.92:2.52
- sky.intensity=night?.56:1.96
+ sun.intensity=night?.84:name==='chambre'?2.22:2.52
+ sky.intensity=night?.54:name==='chambre'?2.48:1.96
  paint(i,night)
  dirty=true
 }
@@ -207,7 +240,7 @@ function annotate(){
  svg.replaceChildren()
  if(U.style.value!==3)return
  const marks=workshop?[[0,3.53+amount*.88,.21,'01 Poignée',.32],[1.94+amount*1.14,2.49,.21,'02 Rotor',.49],[0,2.5,1.07+amount*.84,'03 Carter',.72]]:
- interior?[[-2.16,1.65,-1.48,'01 Lampe',.38],[1.2,3.09,-1.33,'02 Lit',.30],[1.3,.4,-.31,'03 Radio',.73]]:[[-1.39,5.25,.35,'01 Balise',.23],[1.45,2.96,0,'02 Hublot',.45],[1.24,.75,1.89,'03 Accès',.79]]
+ interior?[[-2.16,1.65,-1.48,'01 Lampe',.38],[1.2,3.09,-1.33,'02 Lit',.30],[1.38,2.79,-.025,'03 Radio',.73]]:[[-1.39,5.25,.35,'01 Balise',.23],[1.45,2.96,0,'02 Hublot',.45],[1.24,.75,1.89,'03 Accès',.79]]
  for(let [x,y,z,label,row] of marks){
   const v=new T.Vector3(x,y,z).project(camera)
   if(Math.abs(v.x)>.95||Math.abs(v.y)>.94)continue
@@ -228,11 +261,11 @@ function draw(t){
  last=t
  if(dirty){
   el=T.MathUtils.clamp(el,.09,1.47);zoom=T.MathUtils.clamp(zoom,.65,3.6)
-  const ratio=innerWidth/innerHeight,size=(interior?Math.max(workshop?10.6:9.8,8.35/ratio):Math.max(10.35,7.3/ratio))/zoom
+  const ratio=innerWidth/innerHeight,size=(isolated?Math.max(5.96,(5.25+1.65*amount)/ratio):interior?Math.max(workshop?10.6:9.8,8.35/ratio):Math.max(10.35,7.3/ratio))/zoom
   camera.top=size*.5;camera.bottom=-camera.top
   camera.right=size*ratio*.5;camera.left=-camera.right
   camera.updateProjectionMatrix()
-  camera.position.setFromSphericalCoords(19,Math.PI/2-el,az);const center=interior?(workshop?1.92:2.16):3.14;camera.position.y+=center
+  camera.position.setFromSphericalCoords(19,Math.PI/2-el,az);const center=isolated?2.77:interior?(workshop?1.92:2.16):3.14;camera.position.y+=center
   camera.lookAt(0,center,0);camera.updateMatrixWorld()
   U.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   U.rot.value=az
@@ -244,3 +277,5 @@ function draw(t){
  r.render(post,screenCam)
 }
 requestAnimationFrame(draw)
+
+if(name==='chambre')select(0)

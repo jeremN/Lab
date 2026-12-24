@@ -1,0 +1,148 @@
+const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas')
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,22)
+const renderer=new T.WebGLRenderer({canvas})
+const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
+const material=new T.ShaderMaterial({
+ side:T.DoubleSide,vertexColors:true,
+ vertexShader:`
+ varying vec3 tint,N,P;
+ void main(){
+  tint=color;N=normalMatrix*normal;P=position;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 tint,N,P;
+ void main(){
+  vec3 n=normalize(N);
+  float f=dot(n,normalize(vec3(-.44,.72,.47)));
+  float band=smoothstep(.04,.11,f);
+  vec3 col=tint*mix(vec3(.81,.727,.82),vec3(1.,.992,.978),band);
+  float face=step(.992,tint.r)*step(.855,tint.g)*step(.74,tint.b);
+  if(face>.5&&P.z>3.74&&P.y<0.){
+   col=mix(vec3(1.,.738,.672),tint,smoothstep(-.64,.15,f));
+   vec2 cheek=vec2((abs(P.x)-.27)*7.,(P.z-4.055)*12.);
+   col=mix(col,vec3(1.,.525,.46),.42*exp(-dot(cheek,cheek)));
+  }
+  if(P.z>3.64&&tint.r>.94&&tint.b<.7&&tint.g>.45){
+   col=mix(col,vec3(1.,.525,.489),.76*(1.-smoothstep(3.75,4.355,P.z)));
+   float h=abs(P.z-4.635-.036*cos(17.*P.x+P.y));
+   col+=vec3(.078,.106,.133)*(1.-smoothstep(.007,.041,h))*smoothstep(-.02,.58,f);
+  }
+  float rim=1.-smoothstep(.09,.32,abs(n.z));
+  col+=rim*vec3(.11,.062,.047)*step(.19,tint.r);
+  col+=smoothstep(.904,.919,f)*vec3(.065,.049,.036);
+  gl_FragColor=vec4(col,1.);
+ }`
+})
+const screen=new T.Scene(),lens=new T.Camera()
+const paper=new T.ShaderMaterial({
+ uniforms:{tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
+ vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide;
+ void main(){
+  float d=texture2D(depth,p).x;
+  vec3 col=texture2D(tex,p).rgb;
+  float line=0.;
+  if(d>.999){
+   vec2 a=vec2((p.x-.5)*wide,(p.y-ground)*12.);
+   col=vec3(.997,.99,.96)-.085*exp(-dot(a,a)*13.);
+  }else{
+   for(int i=0;i<8;i++){
+    float angle=float(i)*.785398;
+    vec2 uv=p+vec2(cos(angle),sin(angle))*px;
+    float dz=texture2D(depth,uv).r-d;
+    line=max(line,smoothstep(.0012,.006,dz));
+   }
+   col=mix(col,vec3(.14,.086,.16),.84*line);
+  }
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  gl_FragColor=vec4(col+(grain-.5)*.021,1.);
+ }`
+})
+screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
+const cache=new Map()
+async function load(id){
+ const res=await fetch(id+'.bin')
+ if(!res.ok)throw Error('Modèle indisponible')
+ const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
+ const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
+ const raw=new Uint8Array(buf),v=new Int16Array(buf)
+ for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+  vertices[3*i+j]=v[2+i*6+j]/5000
+  normals[3*i+j]=raw[4+i*12+6+j]
+  rgb[3*i+j]=raw[4+i*12+9+j]
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(vertices,3))
+ g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
+ g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
+ g.setIndex(new T.BufferAttribute(new Uint32Array(buf,4+n*12),1))
+ const mesh=new T.Mesh(g,material)
+ mesh.rotation.x=-Math.PI/2
+ return mesh
+}
+let subject,yaw=0,tilt=.02,zoom=1,view=0,id
+const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button')]
+function render(){
+ if(!subject)return
+ const ratio=innerWidth/innerHeight
+ zoom=T.MathUtils.clamp(zoom,.71,4)
+ tilt=T.MathUtils.clamp(tilt,-.7,.85)
+ const close=view===3,h=(close?Math.max(2.42,1.98/ratio):Math.max(7.5,2.77/ratio))/zoom
+ const center=close?4.37:2.68
+ camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
+ camera.position.y+=center;camera.lookAt(0,center,0)
+ camera.top=.5*h;camera.bottom=-camera.top
+ camera.right=h*ratio*.5;camera.left=-camera.right
+ camera.updateProjectionMatrix()
+ paper.uniforms.wide.value=h*ratio
+ paper.uniforms.ground.value=.5-center*Math.cos(tilt)/h
+ renderer.setRenderTarget(target);renderer.render(scene,camera)
+ renderer.setRenderTarget(null);renderer.render(screen,lens)
+}
+function resize(){
+ const k=Math.min(2,Math.sqrt(2950000/(innerWidth*innerHeight)))
+ renderer.setPixelRatio(k);renderer.setSize(innerWidth,innerHeight,false)
+ target.setSize(canvas.width,canvas.height);paper.uniforms.px.value.set(1/canvas.width,1/canvas.height)
+ render()
+}
+function frame(i){
+ view=i;yaw=[0,Math.PI/2,Math.PI,-.19][i];tilt=.02;zoom=1
+ views.forEach((v,j)=>v.setAttribute('aria-pressed',j===i))
+ render()
+}
+async function choose(){
+ const key=id=location.hash==='#rune'?'rune':'mica'
+ if(!cache.has(key))cache.set(key,load(key))
+ try{
+  const mesh=await cache.get(key)
+  if(id!==key)return
+  if(subject)scene.remove(subject)
+  subject=mesh;scene.add(subject)
+  people.forEach(a=>a.setAttribute('aria-pressed',a.textContent.toLowerCase()===key))
+  $('h1').textContent=key==='rune'?'Rune':'Mica'
+  render()
+ }catch(e){cache.delete(key);$('h1').textContent='Modèle indisponible';console.error(e)}
+}
+people.forEach(a=>a.onclick=()=>location.hash=a.textContent.toLowerCase())
+views.forEach((a,i)=>a.onclick=()=>frame(i))
+const points=new Map()
+function gap(){const [a,b]=points.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
+canvas.onlostpointercapture=e=>points.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ const a=points.get(e.pointerId)
+ if(!a)return
+ const dist=gap();points.set(e.pointerId,e)
+ if(dist)zoom*=gap()/dist
+ else{yaw-=(e.x-a.x)*.011;tilt+=(e.y-a.y)*.005}
+ views.forEach(v=>v.setAttribute('aria-pressed',false))
+ render()
+}
+canvas.onwheel=e=>{e.preventDefault();zoom*=Math.exp(-e.deltaY*.001);render()}
+canvas.onkeydown=e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){yaw+=e.key==='ArrowLeft'?-.13:.13;render()}
+}
+addEventListener('resize',resize)
+addEventListener('hashchange',choose)
+resize();frame(0);choose()

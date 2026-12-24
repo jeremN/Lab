@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Épreuves · Portraits</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#242239;background:#faf7ec;font:14px system-ui;user-select:none;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,aside,nav{position:fixed;display:flex;align-items:center;gap:6px}
+header{left:4vw;top:5vh;display:block;pointer-events:none}
+a{pointer-events:auto;font-weight:bold;color:inherit;text-decoration:none}
+small{font:bold 11px monospace;letter-spacing:1.8px;margin-left:12px}
+h1{font:italic 48px Georgia;margin:9px 0}
+aside{right:4vw;top:5vh}
+button{color:inherit;border:1px solid #31294026;background:#fffdf9;border-radius:26px;padding:12px 17px;cursor:pointer;font:600 14px system-ui}
+button[aria-pressed=true]{color:white;background:#2c273c}
+nav{bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;background:#fffdf6;padding:6px;border-radius:30px;box-shadow:0 6px 21px #34201418}
+nav button{border:0}
+@media(max-width:740px){h1{font-size:29px}small{display:block;margin:10px 0}button{padding:11px 12px;font-size:13px}header,aside{top:3vh}}
+@media(max-height:500px){nav{bottom:1vh}h1{font-size:25px}button{padding:9px 12px}}
+</style>
+<canvas tabindex="0" aria-label="Glisser pour tourner le modèle, pincer pour zoomer"></canvas>
+<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1></header>
+<aside aria-label="Personnage"><button>Mica</button><button>Rune</button></aside>
+<nav aria-label="Cadrage"><button>Face</button><button>Profil</button><button>Dos</button><button>Visage</button></nav>
+<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js"></script>
+</html>

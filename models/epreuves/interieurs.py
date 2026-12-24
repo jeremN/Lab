@@ -5,6 +5,7 @@ from pathlib import Path
 src=Path('models/alcove/quartier.py')
 exec(src.read_text().split('# The meadow')[0])
 room=sys.argv[-3]
+b.context.preferences.filepaths.save_version=0
 studio=room=='atelier'
 from collections import defaultdict
 iv='fff2d6'; sand='f7cb92'; pine='e99f65'; jade='86bda9'; smoke='383739'; coal='212129'; coral='f97649'; rust='de3922'; gun='635d58'; brass='ffb149'; glow='ffce69'
@@ -67,8 +68,6 @@ box(0,0,-.17,6.1,4.95,.32,smoke if studio else pine,B=.045)
 for i in range(16):
     x=-2.84+i*.379
     box(x,0,0,.373,4.87,.09,choice(['747675','697071']) if studio else choice(['f8c88e','f4b77c','efaf78','ffce98']),B=.025)
-    if not studio:
-        for j in range(6):box(x+U(-.15,.15),U(-2,2),.046,U(.003,.011),U(.17,.8),.002,pine)
     for y in [-2.32,2.32]:cyl(x,y,.05,.024,.01,gun if studio else wood,n=8)
 if not studio:
     box(0,2.41,2.31,6.1,.16,4.7,'a0c9b8',B=.026)
@@ -92,13 +91,31 @@ if not studio:
     cushion(1.21,1.32,2.96,1.68,1.76,.37,coral)
     cushion(1.33,1.28,3.19,.68,.59,.22,iv)
     cushion(1.92,1.31,3.09,.24,1.79,.19,'ffae72')
-    for i in range(6):
-        x=2.49;y=-1.98+i*.355;h=.401*(i+1)
-        box(x,y,h/2,.84,.355,h,sand,B=.035)
-        box(x,y,h,.9,.38,.078,jade if i<2 else pine)
-    for x in [.44,1.9]:box(x,.09,2.92,.08,.08,.83,pine)
-    for z in [2.77,3.21]:box(1.17,.09,z,1.51,.075,.069,pine)
-    for i in range(7):box(.56+i*.202,.09,2.99,.039,.045,.41,sand)
+    # Échelle, montants en frêne et patins en laiton
+    for x in [2.26,2.88]:
+        bar((x,-.55,.058),(x,.028,2.92),.05,pine)
+        cyl(x,-.54,.088,.067,.09,brass)
+    for i in range(8):
+        z=.31+i*.304;y=-.55+.202*(z-.058)
+        bar((2.26,y,z),(2.88,y,z),.036,sand)
+        for x in [2.235,2.905]:dot(x,y-.028,z,.026,.023,.023,wood)
+    # Radio, grille ajourée et sélecteur
+    box(1.38,.254,2.798,.88,.39,.472,'80baa0',B=.145)
+    for j,c in enumerate([iv,wood,dark]):
+        bar((1.17,.085-j*.04,2.8),(1.17,.033-j*.04,2.8),.161-j*.024,c,1,32)
+    box(1.588,.054,2.79,.32,.034,.315,iv)
+    for i in range(9):box(1.46+i*.032,.031,2.79,.013,.012,.246,wood)
+    cyl(1.38,.262,3.051,.071,.056,brass)
+    bar((1.72,.379,3.01),(1.99,.379,3.55),.009,gun)
+    dot(1.99,.379,3.55,.023,.023,.023,brass)
+    # Table de chevet
+    for x in [.424,.779]:
+        for y in [.11,.43]:box(x,y,2.654,.045,.045,.19,pine)
+    box(.6,.27,2.831,.433,.409,.272,sand)
+    box(.6,.056,2.83,.367,.032,.206,iv)
+    dot(.6,.024,2.86,.031,.034,.032,wood)
+    box(.6,.27,2.992,.48,.44,.066,sand)
+    box(.59,.22,3.05,.23,.27,.046,rust,.2)
     # Bibliothèque, poste radio et vinyles
     for x in [.67,1.98]:box(x,1.81,1.2,.085,.73,2.25,iv)
     for j in range(4):
@@ -107,9 +124,10 @@ if not studio:
         for k in range(5):book(.81+k*.125,1.64,z+.04,choice([coral,jade,pine,gold,sea,iv]))
         box(1.69,1.68,z+.21,.46,.39,.33,choice([pine,jade]),B=.16)
         box(1.69,1.476,z+.22,.21,.016,.083,iv)
-    box(1.27,.67,.38,1.22,.73,.65,jade,B=.19)
-    for x in [.94,1.62]:
-        for j,c in enumerate([iv,wood,dark]):bar((x,.34-j*.03,.39),(x,.29-j*.03,.39),.238-j*.052,c,1,24)
+    pot(.64,.55,.055,.59)
+    box(1.38,.52,.196,.62,.56,.295,sand)
+    pot(1.38,.52,.352,.55)
+    for i in range(3):box(1.59,1.63,2.12+i*.073,.392,.245,.07,[iv,rust,sea][i])
     # Bureau et panneau de notes
     for z in [.21,.49,.77]:drawer(-2.12,1.4,z,.7)
     for y in [1.05,1.82]:box(-.19,y,.49,.1,.1,.9,pine)
@@ -127,7 +145,20 @@ if not studio:
         box(x,2.181,z,.246,.01,.35,choice([iv,sand,coral]))
         dot(x,2.15,z+.14,.034,.03,.034,rust)
         for h in range(3):box(x,2.165,z-.09+h*.045,.16,.009,.012,pine)
-    dial(-1.04,2.24,3.79,.37)
+    # Horloge peinte et papeterie
+    bar((-1.24,2.31,3.54),(-1.24,2.204,3.54),.317,rust,1,48)
+    for j in range(12):
+        a=j*pi/6
+        bar((-1.24+.233*sin(a),2.19,3.54+.233*cos(a)),(-1.24+.278*sin(a),2.19,3.54+.278*cos(a)),.009,iv)
+    for a,l in [(.72,.195),(-1.04,.159)]:
+        bar((-1.24,2.18,3.54),(-1.24+l*sin(a),2.18,3.54+l*cos(a)),.012,gold)
+    for i in range(4):
+        for j in range(10):box(-1.52+j*.072,1.294+i*.064,1.1,.059,.055,.012,sand)
+    box(-1.19,1.134,1.104,.3,.108,.015,iv)
+    for i in range(4):
+        bar((-.38+.052*i,1.74,1.112),(-.39+.061*i,1.73,1.449+.05*sin(i)),.018,choice([jade,coral,gold]))
+    cyl(-.295,1.735,1.17,.134,.293,coral)
+
     shelf(1.46,2.03,3.99,2.54)
     pot(.61,2,4.04,.47,True)
     for i in range(7):book(1.13+i*.128,2,4.04,choice([jade,iv,coral]))
@@ -135,16 +166,26 @@ if not studio:
         for y in [.26,.79]:bar((x,y,.04),(x,y,.57),.031,wood)
         bar((x,.26,.56),(x,.21,1.1),.027,wood)
     box(-1.24,.52,.59,.72,.69,.14,coral,B=.28)
-    box(-1.24,.21,1.03,.69,.12,.27,coral,B=.26)
-    for i in range(16):cyl(-.26,-1.12,.066+.002*i,1.09-.066*i,.026,iv if i in (1,3,11) else jade,n=56)
-    pot(-2.34,-1.67,.05,1.15)
+    for i in range(5):bar((-1.47+.112*i,.26,.61),(-1.47+.112*i,.195,1.107),.018,sand)
+    box(-1.24,.2,1.104,.69,.091,.092,pine,B=.16)
+    # Tapis noué et franges
+    box(-.183,-1.078,.075,2.21,1.75,.045,'789e7c',B=.038)
+    for radius in [.42,.465,.52,.683]:ring(-.183,-1.078,.099,radius,.012,'eed697')
+    for j in range(17):
+        for side in [-1,1]:
+            x=-.183+side*1.1;y=-1.87+j*.098
+            bar((x,y,.078),(x+side*U(.101,.17),y+.025*sin(j),.067),.028,iv,1.29,8)
+    pot(-2.31,-1.65,.05,1.36)
     for i in range(3):pot(-2.59,-.76+i*.48,1.24,.43,True)
     pot(1.56,-.27,.055,.71,True)
     # Petit jardin suspendu et console de chevet
     for i in range(3):pot(1.46+i*.298,-1.92,.05,.38+i*.067,True)
-    for i in range(4):
-        bar((2.92,-1.98+i*.355,.44+i*.401),(2.92,-1.98+i*.355,1.22+i*.401),.026,pine)
-    bar((2.92,-1.98,1.22),(2.92,-.204,3.22),.049,pine)
+    box(2.11,-1.99,.14,1.55,.035,.23,pine)
+    for j in range(11):box(1.38+j*.143,-2.02,.205,.135,.06,.36,pine,B=.16)
+    for x in [1.228,2.965]:
+        box(x,-2.02,.314,.135,.135,.52,sand)
+        cyl(x,-2.02,.609,.078,.099,wood)
+        dot(x,-2.02,.758,.154,.154,.14,glow)
     for i in range(3):
         box(-.84+i*.12,.91,1.039,.042,.28,.036,[coral,jade,pine][i],.17)
     for i in range(2):
@@ -196,7 +237,7 @@ else:
     def tag(i):
         for o in sc.objects:
             if 'group' not in o:o['group']=i
-    tag(0)
+    tag(9)
     axis(0,.17,3.95,gun)
     axis(0,.57,1.48,coal)
     for i in range(32):
@@ -233,6 +274,13 @@ else:
             axis(sign*.734,.05,.066,iv,y,z,6)
         for x,r,d,c in [(.718,.464,.07,gun),(.657,.376,.064,rust),(.61,.26,.041,coal)]:
             axis(sign*x,r,d,c)
+        for i in range(8):
+            y,z=circle(i,8,.788)
+            o=box(sign*1.534,y,z,.218,.204,.062,rust,B=.14)
+            o.rotation_euler.x=-i*tau/8
+            y,z=circle(i,8,.828)
+            o=box(sign*1.534,y,z,.112,.114,.021,gun)
+            o.rotation_euler.x=-i*tau/8
         tag(sign)
     # Capot chanfreiné, rails, sangle de levage et loquets
     for side in (-1,1):
@@ -243,6 +291,17 @@ else:
             for z in [2.33,2.67]:bar((x,-.21+side*.83,z),(x,-.21+side*.874,z),.033,gun,1,6)
         box(.39,-.21+side*.862,2.51,.35,.027,.107,rust)
         tag(side*2)
+    # Coiffe biseautée, talons et retenues en acier
+    for side in (-1,1):
+        for j,c in enumerate([coal,iv]):
+            o=box(0,-.21+side*(.511+.044*j),3.037+j*.044,1.55-j*.048,.65-j*.046,.093,c,B=.106)
+            o.rotation_euler.x=-side*.755
+        for x in [-.636,.636]:
+            for dy in [-.137,.137]:
+                y=-.21+side*(.555+dy);z=3.081-dy
+                bar((x,y,z),(x,y+side*.061,z+.061),.036,gun,1,8)
+        for j in range(4):
+            box(-.505+j*.074,-.21+side*.836,2.822,.044,.032,.124,smoke).rotation_euler.x=-side*.755
     for i in [-1,1]:
         box(i*.59,-.21,3.22,.19,.91,.245,rust)
         box(i*.59,-.21,3.389,.12,.19,.29,smoke)
@@ -256,6 +315,7 @@ else:
     for i in range(3):
         bar((.54,-1.17+i*.139,1.37),(1.75,-1.17+i*.139,1.37),.023,iv)
         bar((1.44,-1.17+i*.139,1.37),(1.99,-1.17+i*.139,1.37),.065,rust)
+    tag(9)
 b.context.view_layer.update()
 # Export shared meshes and transforms. Flip torus winding when required.
 groups=defaultdict(list)

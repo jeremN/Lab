@@ -43,6 +43,8 @@ with sync_playwright() as p:
         if room=='atelier':
             page.tap('#split')
             page.wait_for_timeout(1300)
+            page.tap("#detail")
+            assert page.inner_text("#detail")=="Tout le banc"
             assert page.inner_text('#split')=='Réassembler'
         page.tap('nav button:last-child')
         page.wait_for_selector('svg text')
@@ -50,9 +52,10 @@ with sync_playwright() as p:
         page.locator('nav button').first.tap()
         assert not errors,errors
         if '--cover' in sys.argv:
+            if room=="atelier":page.tap("nav button:nth-child(2)")
             page.set_viewport_size(dict(width=1250,height=800))
-            css=page.add_style_tag(content='header,aside,nav,#split,#scenes{display:none}')
+            css=page.add_style_tag(content='header,aside,nav,#split,#detail,#scenes{display:none}')
             page.wait_for_timeout(950)
-            page.screenshot(path='/tmp/'+room+'55.png')
+            page.screenshot(path='/tmp/'+room+'56.png')
             css.evaluate('s=>s.remove()')
     browser.close()

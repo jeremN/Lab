@@ -1,4 +1,20 @@
-# Épreuves 0.2 · Miniatures
+# Épreuves 0.3 · Miniatures et portraits
+
+[Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Les poses sont fixes.
+
+[Sources de Mica](../../models/epreuves/mica.blend) · [Sources de Rune](../../models/epreuves/rune.blend)
+
+La chambre utilise une grille de lumière précalculée dans Blender, en deux canaux. L’un mesure le dégagement du ciel, l’autre la lumière directe à travers la fenêtre. La trame textile et le veinage du bois suivent la géométrie. Dans l’atelier, choisir **Encre** et **Turbine seule** pour isoler les pièces sur papier blanc. Les contours sont calculés à partir de la profondeur et de la luminance.
+
+Après génération des intérieurs, lancer depuis la racine du Lab avec Blender 4.3.
+
+```sh
+blender -b models/epreuves/chambre.blend -t 4 --python-exit-code 1 -P models/epreuves/lumiere.py
+blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- mica 400 1
+blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- rune 400 1
+```
+
+## Les trois maquettes
 
 [Relais des marées](index.html#relais) · [Banc d’essai](index.html#atelier) · [Chambre du matin](index.html#chambre)
 
