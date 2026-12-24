@@ -22,15 +22,28 @@ with sync_playwright() as pw:
    p.reload()
    p.wait_for_timeout(500)
   assert not errors,errors
+  assert p.get_attribute('[data-coat=black]','aria-pressed')=='true'
+  p.tap('[data-coat=ginger]')
+  assert p.get_attribute('[data-coat=ginger]','aria-pressed')=='true'
+  if w==390:
+   p.wait_for_timeout(450)
+   p.screenshot(path='/tmp/roux.png')
   p.tap('#title');p.fill('input','Tofu');p.tap('#rename button')
   def state():return p.evaluate("JSON.parse(localStorage['lab.miso.1'])")
   p.touchscreen.tap(w//2,int(h*.55))
   assert state()['love']>64,state()
+  if w==390:
+   p.mouse.move(160,414)
+   p.mouse.down()
+   for a in [222,160,222,160,222]:p.mouse.move(a,414,steps=3)
+   p.mouse.up()
+   p.wait_for_timeout(400)
+   p.screenshot(path='/tmp/roll.png')
   p.tap('[data-key=food]')
   assert state()['food']>72
   p.tap('[data-key=rest]')
   p.reload()
-  assert state()['sleep'] and state()['name']=='Tofu'
+  assert state()['coat']=='ginger' and state()['sleep'] and state()['name']=='Tofu'
   p.tap('[data-key=rest]')
   if w==390:
    p.mouse.move(w*.79,h*.736)
@@ -46,6 +59,8 @@ with sync_playwright() as pw:
   p.wait_for_timeout(4000)
   assert state()['play']>56,state()
   assert state()['collar']==1
+  p.tap('[data-coat=black]')
+  assert state()['coat']=='black' and state()['name']=='Tofu'
   p.tap('#diary')
   p.tap('.close')
   assert not errors,errors

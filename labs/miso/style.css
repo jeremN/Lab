@@ -38,3 +38,17 @@ input,#rename button{border-radius:15px;background:#ebeae9;width:100%;padding:14
 @media(max-width:440px){header{gap:7px}header a,#diary{padding:0 12px}#title #mark{width:32px}#title{gap:5px}nav button{font-size:13px}}
 @media(max-height:650px){nav{bottom:2.5vh}nav canvas{width:60px}nav button{gap:3px}#hint{top:17%}}
 @media(max-height:470px){header{top:3%}#hint{display:none}nav canvas{width:47px}nav{width:330px;bottom:2%}nav button{font-size:12px}}
+#coats{display:flex;gap:3px}
+#coats button{border:2px solid transparent;border-radius:50%;width:45px;height:45px;padding:4px}
+#coats [aria-pressed=true]{background:#fffef9;border-color:#efac12}
+#coats svg{display:block;width:100%}
+.ginger #mark path,.ginger #mark circle{fill:#ff9637}
+.ginger #mark g{stroke:#321c14}
+@media(max-width:600px){
+ #mark,header a span{display:none}
+ header{gap:4px}
+ header a,#diary{padding:0 10px}
+ #coats{gap:0}
+ #coats button{width:42px;height:42px}
+ #title{min-width:55px}
+}
