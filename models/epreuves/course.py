@@ -37,11 +37,23 @@ for o in meshes:
         if t<1:groups[z].add([v.index],1-t,'REPLACE')
     mod=o.modifiers.new('Pose','ARMATURE');mod.object=rig
     mod.use_deform_preserve_volume=True
-for k,angle in angles.items():
-    pose=rig.pose.bones[k]
-    axes=pose.bone.matrix_local.to_3x3()
-    pose.rotation_quaternion=(axes.inverted() @ Matrix.Rotation(radians(angle),3,'X') @ axes).to_quaternion()
+# Deux poses clés. La rotation du buste entraîne bras et tête.
 data.pose_position='POSE'
-export('mica-course')
+for frame,file in [(1,'mica-course'),(2,'mica-revers')]:
+    sc.frame_set(frame)
+    for k,angle in angles.items():
+        pose=rig.pose.bones[k]
+        axes=pose.bone.matrix_local.to_3x3()
+        if frame==1:
+            rotation=Matrix.Rotation(radians(angle),3,'X')
+        else:
+            x,y,z={'Dos':(4,-4,23),'Tête':(-10,7,67),'Coude1':(-19,0,0),
+                   'Bras1':(8,0,0),'Coude-1':(-32,0,0)}.get(k,(0,0,0))
+            rotation=Matrix.Rotation(radians(z),3,'Z') @ Matrix.Rotation(radians(y),3,'Y') @ Matrix.Rotation(radians(x),3,'X')
+        pose.rotation_quaternion=(axes.inverted() @ rotation @ axes).to_quaternion()
+        pose.keyframe_insert('rotation_quaternion',frame=frame)
+    export(file)
+sc.frame_set(1)
+sc.frame_end=2
 data.pose_position='REST'
 for collection in sc.collection.children:collection.hide_viewport=collection.hide_render

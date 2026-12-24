@@ -51,6 +51,12 @@ headStart=set(sc.objects)
 faceMesh=loft([(3.78,0,-.119,.043,.115),(3.86,0,-.064,.24,.264),(3.98,0,-.033,.398,.359),
       (4.144,0,0,.49,.428),(4.38,0,0,.507,.439),(4.58,0,.016,.488,.381),
       (4.77,0,.023,.34,.312),(4.85,0,0,.094,.1)],skin,48)
+if not rune:
+    # Accents de profil sous le nez et la lèvre, joues moins rondes
+    for v in faceMesh.data.vertices:
+        x,y,z=v.co
+        if y<0:v.co.y-=.088*exp(-((z-3.87)/.22)**2-(x/.24)**2)
+    faceMesh.data.update()
 cyl(0,0,3.728,.139,.388,skin)
 if not rune: list(sc.collection.objects)[-1]['neck']=1
 # Dessin sur la surface réelle du visage. Les couches sont très proches
@@ -99,13 +105,19 @@ def look(s,pose):
                 a=.5+u/.268
                 return x+s*u,min(lid(a),max(low(a),z+dz+sign*h*sin(pi*t)))
             ribbon(c,lambda t:point(t,-1),lambda t:point(t,1),depth)
-        k=.78 if wide else .95
+        if not rune:
+            ribbon('a66155',lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049),lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049+.006*sin(pi*t)),3)
+        k=.78 if wide else (.95 if rune else .88)
         off=-.021 if fierce else -.009
         iris(off,.007,.084*k,.108*k,outline,3)
         iris(off,.004,.073*k,.098*k,'177a89' if rune else '8455c1',4)
         iris(off,-.034,.066*k,.052*k,'5dfde4' if rune else 'cf9ffb',5)
         iris(off,.022,.038*k,.075*k,outline,6)
         iris(off,.064,.071*k,.043*k,'25344b' if rune else '453069',7)
+        if not rune:
+            for j in range(5):
+                a=(j-2)*.49
+                iris(off+.052*sin(a),-.051*cos(a),.004,.006,'ffe0ce',8)
         iris(off-s*.038,.042,.022,.024,'ffffff',8)
         iris(off+s*.028,-.034,.011,.012,'fffbd9',8)
         ribbon(outline,lambda t:(X(t),lid(t)-.006),lambda t:(X(t),lid(t)+.005+.021*sin(t*pi*.77)),9)
@@ -158,61 +170,41 @@ for s in (-1,1):
         bar((s*.409,-.472,4.19),(s*.502,.021,4.192),.013,bronze)
         dot(s*.409,-.479,4.19,.023,.013,.022,bronze)
 if rune:bar((-.03,-.472,4.19),(.03,-.472,4.19),.012,bronze)
-dot(0,-.425,4.068,.011,.012,.008,'e8967e')
-# Bonnet de cheveux, mèches effilées et contre-jour coloré
-dot(0,.154,4.329,.572,.466,.633,hair,3)
-dot(0,-.012,4.626,.547,.472,.367,hair,3)
-for j in range(17):
-    a=pi*.46+j*pi*1.08/16
-    x=.527*sin(a);y=-.482*cos(a)
-    h=(3.31 if rune else 3.716)+U(-.19,.13)
-    strand([(x*.39,y*.45,4.898),(1.3*x,y*1.37,4.53),(x*1.19,y*1.27,h+.21),(x*1.34+.084,y*1.44,h)],.16,hair2 if j%4==0 else hair,abs(x)>.4)
-for s in [-1,1]:
-    for j in range(3):
-        strand([(s*.314,-.313,4.772),(s*(.47+.034*j),-.41,4.531),(s*(.414+j*.07),-.324,4.02),(s*(.43+.076*j),-.26,3.754+.085*j)],.078,hair if j!=1 else hair2)
-for i in range(8):
-    x=(i-3.5)*.117
-    h=[4.153,4.381,4.409,4.288,4.378,4.451,4.349,4.137][i]
-    if rune:h+=.042
-    points=[(x*.42-.063,-.102,4.954),(x*.91-.055,-.5,4.743),(x-.039,-.503+x*x*.51,4.48),(x+.065,-.49+x*x*.553,h)]
-    strand(points,.101,hair if i%3 else hair2)
-    if i%2:
-        strand([(x*.79-.072,-.457,4.768),(x-.109,-.54,4.64),(x-.047,-.534,4.55),(x+.018,-.507,4.51)],.024,shine)
-if rune:
-    # Béret d'astronome et épingle en croissant
-    loft([(4.628,0,0,.564,.526),(4.733,0,0,.593,.558),(4.884,-.096,0,.724,.652),(5.022,-.145,0,.677,.597),(5.142,-.152,0,.418,.374),(5.19,-.178,0,.081,.077)],night,48,.01)
-    band(4.702,0,0,.631,.602,.075,tint)
-    cyl(-.17,0,5.21,.06,.131,bronze)
-    gem(-.327,-.554,4.882,jade,.102)
-    tube([(.194*cos(t)-.327,-.581,4.87+.194*sin(t)) for t in [1.32+i*.183 for i in range(20)]],.018,bronze)
-    for j in range(3):
-        strand([(-.45,-.39,4.932),(-.73,-.367,5.022),(-.67,-.255,5.223),(-.704-j*.119,-.24,5.425-.131*j)],.075,[tint,chalk,bronze][j])
+if rune:dot(0,-.425,4.068,.011,.012,.008,'e8967e')
 else:
-    # Double chignon tressé, rubans et barrettes
+    loft([(4.047,0,-.406,.02,.017),(4.074,0,-.429,.032,.036),(4.16,0,-.401,.043,.027)],skin,12)
+    bar((-.008,-.458,4.076),(.007,-.449,4.061),.004,'ad6357')
+# Bonnet de cheveux, mèches effilées et contre-jour coloré
+if rune:
+    dot(0,.154,4.329,.572,.466,.633,hair,3)
+    dot(0,-.012,4.626,.547,.472,.367,hair,3)
+    for j in range(17):
+        a=pi*.46+j*pi*1.08/16
+        x=.527*sin(a);y=-.482*cos(a)
+        h=(3.31 if rune else 3.716)+U(-.19,.13)
+        strand([(x*.39,y*.45,4.898),(1.3*x,y*1.37,4.53),(x*1.19,y*1.27,h+.21),(x*1.34+.084,y*1.44,h)],.16,hair2 if j%4==0 else hair,abs(x)>.4)
     for s in [-1,1]:
-        dot(s*.421,.185,4.787,.268,.252,.285,hair)
-        for j in range(5):
-            ring(s*.417,.196,4.618+j*.065,.227-.016*abs(j-2),.036,shine if j==3 else hair2)
-        bar((s*.438,-.365,4.454),(s*.523,-.26,4.575),.029,jade)
-        for j in range(2):
-            strand([(s*.562,.21,4.747),(s*.88,.415,4.42),(s*.74,.58,4.093),(s*(.91+j*.1),.51,3.975-.133*j)],.056,[tint,charcoal][j])
-    strand([(0,-.154,4.937),(-.121,-.188,5.278),(.324,-.148,5.2),(.314,-.133,5.033)],.049,hair)
-    for j in range(11):
-        x=(j-5)*.069
-        strand([(x*.18,-.16,4.987),(x*.86,-.56,4.84),
-                (x-.101,-.568+x*x*.48,4.57),(x+.062,-.518+x*x*.54,4.34+.055*sin(j))],
-               .041 if j%3 else .018,'ffce83' if j%3 else 'ce713f')
-    for s in (-1,1):
-        for j in range(7):
-            a=.036*j
-            strand([(s*.085,-.153,4.954),(s*(.47+a),-.535,4.79),
-                    (s*(.32+a),-.415,4.09),(s*(.53+a),-.25,3.98+.06*sin(j))],
-                   .011 if j%2 else .024,'a84f39' if j%2 else 'ffdf94')
-        for j in range(6):
-            a=.052*j
-            strand([(s*.41,.18,5.08),(s*(.27+a),-.14,5.08),
-                    (s*(.25+a),-.15,4.75),(s*(.41+a*.5),.09,4.56)],.048,hair if j%2 else 'f89e59')
-        strand([(s*.48,.18,4.75),(s*.79,.39,4.59),(s*1.12,.22,4.19),(s*1.27,.28,3.72)],.066,charcoal)
+        for j in range(3):
+            strand([(s*.314,-.313,4.772),(s*(.47+.034*j),-.41,4.531),(s*(.414+j*.07),-.324,4.02),(s*(.43+.076*j),-.26,3.754+.085*j)],.078,hair if j!=1 else hair2)
+    for i in range(8):
+        x=(i-3.5)*.117
+        h=[4.153,4.381,4.409,4.288,4.378,4.451,4.349,4.137][i]
+        if rune:h+=.042
+        points=[(x*.42-.063,-.102,4.954),(x*.91-.055,-.5,4.743),(x-.039,-.503+x*x*.51,4.48),(x+.065,-.49+x*x*.553,h)]
+        strand(points,.101,hair if i%3 else hair2)
+        if i%2:
+            strand([(x*.79-.072,-.457,4.768),(x-.109,-.54,4.64),(x-.047,-.534,4.55),(x+.018,-.507,4.51)],.024,shine)
+    if rune:
+        # Béret d'astronome et épingle en croissant
+        loft([(4.628,0,0,.564,.526),(4.733,0,0,.593,.558),(4.884,-.096,0,.724,.652),(5.022,-.145,0,.677,.597),(5.142,-.152,0,.418,.374),(5.19,-.178,0,.081,.077)],night,48,.01)
+        band(4.702,0,0,.631,.602,.075,tint)
+        cyl(-.17,0,5.21,.06,.131,bronze)
+        gem(-.327,-.554,4.882,jade,.102)
+        tube([(.194*cos(t)-.327,-.581,4.87+.194*sin(t)) for t in [1.32+i*.183 for i in range(20)]],.018,bronze)
+        for j in range(3):
+            strand([(-.45,-.39,4.932),(-.73,-.367,5.022),(-.67,-.255,5.223),(-.704-j*.119,-.24,5.425-.131*j)],.075,[tint,chalk,bronze][j])
+else:
+    exec((base/'coiffure.py').read_text())
     for o in set(sc.objects)-headStart:o['head']=1
 def drape(rows,c,s,phase=0):
     # Anneaux de tissu inclinés et déphasés aux articulations.
@@ -355,12 +347,21 @@ for s in [-1,1]:
         x=s*(.679+i*.045);y=-.191-i*.019
         if rune:dot(x,y,2.068+.015*abs(i-1),.033,.048,.083,skin)
         else:
-            h=1.974+.025*abs(i-1)
-            joint=(x+s*.005*i,y-.015,h+.068)
-            bar((x,y,2.135),joint,.025,night)
-            bar(joint,(x-s*.015,y-.046,h),.021,skin)
-            dot(*joint,.024,.024,.025,skin)
-    dot(s*.655,-.233,2.166,.052,.059,.096,skin)
+            # Phalanges resserrées aux articulations et doigts en éventail
+            dx=s*(i-1.42)*.015
+            h=[1.945,1.914,1.937,1.984][i]
+            r=[.024,.025,.023,.02][i]
+            y+=.036
+            loft([(2.046,x+dx,y,r,r),(2.115,x,y,.029,.034),(2.156,x,y,.032,.043)],night,10)
+            loft([(h,x+dx*1.2,y+.051,.009,.009),(h+.013,x+dx*1.21,y+.043,r*.87,r*.84),
+                  (h+.047,x+dx*1.3,y+.018,r*.89,r*.92),(2.028,x+dx,y,r,r),
+                  (2.062,x+dx,y,r,r)],skin,10)
+            bar((x+dx-r*s*.58,y-r,2.033),(x+dx+r*s*.49,y-r,2.036),.002,'c27d6b')
+    if rune:dot(s*.655,-.233,2.166,.052,.059,.096,skin)
+    else:
+        bar((s*.72,-.19,2.212),(s*.637,-.243,2.135),.043,night)
+        bar((s*.637,-.243,2.135),(s*.61,-.269,2.071),.029,skin)
+        dot(s*.61,-.269,2.071,.029,.028,.029,skin)
     for o in (list(sc.objects)[armStart:] if rune else set(sc.objects)-armStart):o['arm']=s
     legs=set(sc.objects)
     x=s*.307

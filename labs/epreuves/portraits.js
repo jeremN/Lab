@@ -4,10 +4,10 @@ const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
  uniforms:{mica:{value:1}},side:T.DoubleSide,vertexColors:true,
- vertexShader:`uniform float mica;
+ vertexShader:`uniform float mica;attribute vec3 rest;
  varying vec3 tint,N,P;
  void main(){
-  tint=color;N=normalMatrix*normal;P=position;if(mica>.5){
+  tint=color;N=normalMatrix*normal;P=rest;if(mica>.5){
    P.xy/=.65;
    P.z=3.78+(P.z-4.525)/.675;
   }else P.z-=.227;
@@ -79,7 +79,7 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=5')
+ const res=await fetch(id+'.bin?v=6')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
@@ -91,6 +91,10 @@ async function load(id){
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(vertices,3))
+ // Même ordre de sommets à chaque pose. Les fards restent sur les joues.
+ const rest=id.startsWith('mica-')?(await cache.get('mica')).geometry.attributes.position:g.attributes.position
+ if(rest.count!==n)throw Error('Pose incompatible')
+ g.setAttribute('rest',rest)
  g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
  g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
  g.setIndex(new T.BufferAttribute(new Uint16Array(buf,24+n*12),1))
@@ -101,7 +105,8 @@ async function load(id){
  mesh.rotation.x=-Math.PI/2
  return mesh
 }
-let running=false,expression=0
+let pose='',expression=0
+function modelKey(){return id+pose}
 let subject,yaw=0,tilt=.02,zoom=1,view=0,id
 const views=[...document.querySelectorAll('nav button')],people=[...document.querySelectorAll('aside button')]
 const moods=[...document.querySelectorAll('#moods button')]
@@ -125,7 +130,7 @@ function render(){
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
  const center=close?(mica?4.93:4.58):innerWidth<740?(mica?2.66:2.54):2.8
- const focus=running&&close?-.45:0
+ const focus=pose==='-course'&&close?-.45:0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)
  camera.top=.5*h;camera.bottom=-camera.top
@@ -143,7 +148,7 @@ $('#png').onclick=e=>{
  try{
   paper.uniforms.cutout.value=1
   size(k)
-  a.download=id+(running?'-course':'')+'-'+moods[expression].textContent+'.png'
+  a.download=modelKey()+'-'+moods[expression].textContent+'.png'
   a.href=canvas.toDataURL()
  }finally{
   paper.uniforms.cutout.value=0
@@ -160,20 +165,24 @@ function size(k){
  render()
 }
 function frame(i){
- view=i;yaw=[0,Math.PI/2,Math.PI,-.19][i];tilt=.02;zoom=1
+ view=i;yaw=[0,Math.PI/2,Math.PI,pose==='-revers'?1.39:-.19][i];tilt=.02;zoom=1
  views.forEach((v,j)=>v.setAttribute('aria-pressed',j===i))
  render()
 }
 async function choose(){
+ const previous=id
  const key=id=location.hash==='#rune'?'rune':'mica'
- if(key==='rune')running=false
+ if(previous&&previous!==id&&pose){yaw=0;tilt=.02;zoom=1;view=0}
+ if(key==='rune')pose=''
  $('#run').hidden=key==='rune'
- $('#run').setAttribute('aria-pressed',running)
- const file=running?'mica-course':key
+ $('#turn').hidden=key==='rune'
+ $('#run').setAttribute('aria-pressed',pose==='-course')
+ $('#turn').setAttribute('aria-pressed',pose==='-revers')
+ const file=modelKey()
  if(!cache.has(file))cache.set(file,load(file))
  try{
   const mesh=await cache.get(file)
-  if(id!==key||file!==(running?"mica-course":id))return
+  if(id!==key||file!==modelKey())return
   if(subject)scene.remove(subject)
   subject=mesh;scene.add(subject)
   people.forEach(a=>a.setAttribute('aria-pressed',a.textContent.toLowerCase()===key))
@@ -182,12 +191,18 @@ async function choose(){
   express(expression)
  }catch(e){cache.delete(file);$('h1').textContent='Modèle indisponible';console.error(e)}
 }
-$('#run').onclick=async()=>{
- running=!running
- await choose()
- frame(0)
- if(running){yaw=-1.05;render()}
+function togglePose(next){
+ pose=pose===next?'':next
+ const reverse=pose==='-revers'
+ view=reverse?3:0
+ tilt=reverse?-.15:.02
+ yaw=reverse?2.36:pose?-1.05:0
+ zoom=reverse?.82:1
+ views.forEach(v=>v.setAttribute('aria-pressed',false))
+ choose()
 }
+$('#run').onclick=()=>togglePose('-course')
+$('#turn').onclick=()=>togglePose('-revers')
 $('#ink').onclick=()=>{
  const u=paper.uniforms.ink
  u.value=1-u.value
