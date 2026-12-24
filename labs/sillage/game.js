@@ -7,7 +7,8 @@ import {nefs,vectorAngle} from './nefs.js'
 import {fracture as detachArmor} from './fracture.js'
 import {engine,wake} from './exhaust.js'
 import {drawDefense} from './defense.js'
-import {ordnance} from './pulse-effects.js'
+import {ordnance} from './pulse-effects.js?v=252'
+import {compartments} from './compartments.js'
 import {armament,batteries} from './weapons.js'
 import {visit} from "./pont.js"
 import {decor,stones,scrap} from './decors.js'
@@ -2092,7 +2093,7 @@ function render(dt){
       ring(X(m.x),Y(m.y),6,0,tau,'#ffec9d',1.4)
     }
   }
-  if(mode==='run'||mode==='pause')shots.beam(world,scale)
+  if(mode==='run'||mode==='pause')shots.beam(world,scale,quality>.75&&!reducedMotion.matches)
   for(const a of world.pulses){
     const c=a.owner===p||a.owner.side===1?blue:'#ff994a',x=X(a.x),y=Y(a.y)
     if(a.reflected){
@@ -2104,6 +2105,7 @@ function render(dt){
   }
   paintEchoes(world.pdc,p,world.time,ctx,X,Y,scale,glow,line,ring)
   if(world.range)paintEchoes(world.range.bank,b,world.time,ctx,X,Y,scale,glow,line,ring)
+  if(world.range&&!photo&&!world.range.incoming)compartments(ctx,X(b.x),Y(b.y),scale*b.size,b,world.range.shield)
   shots.draw(scale,quality>.75&&!reducedMotion.matches)
   for(const a of particles){
     ctx.globalAlpha=Math.min(1,a.life*3)

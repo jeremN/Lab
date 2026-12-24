@@ -1,3 +1,7 @@
+# Sillage 25.2 · Impacts
+
+Dans le [champ de tir](index.html#demo), tirer sur la cible puis ouvrir Cible ∞ pour activer le bouclier. Les six arcs intérieurs donnent la pression des compartiments le long des deux flancs. La partie claire indique l’air restant, les repères orange signalent un feu. La couronne bleue indique le bouclier actif. Les déformations suivent la rotation de la cible. Les filaments de la lance, ondes secondaires et braises supplémentaires sont désactivés à qualité réduite ou si les animations réduites sont demandées.
+
 # Sillage 25.1 · Vesper et Palan
 
 [Vesper en exploration](index.html?coque=vesper#escale) et [Palan en tactique](tactique.html?coque=palan) sont interchangeables dans les deux sélecteurs. Vesper gagne en accélération au prix de sa résistance. Le transporteur Palan emporte une défense de bord pour ces missions. La démo Arsenal conserve son équipement. Les maillages de vol sont générés avec `blender -b -P models/sillage/vol.py` depuis la racine du Lab. Le mode éco utilise les sections simplifiées.

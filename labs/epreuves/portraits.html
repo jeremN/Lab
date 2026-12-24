@@ -39,12 +39,15 @@ nav button{border:0}
 #png{margin-left:10px;font-size:13px}
 @media(max-width:740px) and (min-height:501px){#png{position:fixed;top:calc(3vh + 52px);right:calc(5vw + 76px)}}
 @media(min-width:741px) and (max-width:950px){#tools{bottom:15vh}}
+
+@media(max-width:1050px) and (min-width:741px){#tools{bottom:15vh}}
+@media(max-width:390px){#tools button{padding:10px 8px}}
 </style>
 <canvas tabindex="0" aria-label="Glisser pour tourner le modèle, pincer pour zoomer"></canvas>
-<header><a href="index.html#chambre">← Épreuves</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche</a> <a href="#" id="png" download="mica.png">PNG ↓</a></header>
+<header><a href="index.html#chambre">← Épreuves</a> · <a href="bureau.html">Bureau</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche</a> <a href="#" id="png" download="mica.png">PNG ↓</a></header>
 <aside aria-label="Personnage"><button>Mica</button><button>Rune</button></aside>
 <div id="moods" role="group" aria-label="Expression"><button>Repos</button><button>Défi</button><button>Surprise</button><button>Rire</button></div>
-<div id="tools"><button id="run" aria-pressed="false">Course</button><button id="turn" aria-pressed="false">Revers</button><button id="ink" aria-pressed="false">Encre</button></div>
+<div id="tools"><button id="run" aria-pressed="false">Course</button><button id="turn" aria-pressed="false">Revers</button><button id="paint" aria-pressed="false">Peinture</button><button id="ink" aria-pressed="false">Encre</button></div>
 <nav aria-label="Cadrage"><button>Face</button><button>Profil</button><button>Dos</button><button>Visage</button></nav>
-<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js?v=6"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js?v=7"></script>
 </html>

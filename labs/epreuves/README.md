@@ -1,4 +1,4 @@
-# Épreuves 0.6 · Miniatures et portraits
+# Épreuves 0.7 · Miniatures et portraits
 
 [Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica possède trois poses fixes sélectionnables. Les quatre expressions sont des ensembles de traits projetés sur le visage, sélectionnables sans recharger le modèle. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
 
@@ -49,3 +49,11 @@ La scène originale de relais.js utilise quatre lots de géométries instanciée
 La [planche concept illustrée](mica-concept.png) est la cible de dessin. La [planche WebGL](mica.webp) montre le modèle en temps réel. Course et Revers chargent les poses sur demande. Revers cadre le regard par-dessus l’épaule. Encre active les trames monochromes. PNG exporte le cadrage courant sur fond transparent, jusqu’à six mégapixels.
 
 Depuis la racine, lancer `blender -b -t 4 --python-exit-code 1 -P models/epreuves/portraits.py -- mica 400 1`. Le script appelle coiffure.py pour les mèches et course.py pour le squelette et les deux poses. Dans mica.blend, sélectionner Course et passer de la position de repos à la position de pose dans les propriétés de l’armature. Les images 1 et 2 correspondent à Course et Revers. Ce sont deux poses fixes.
+
+## 0.7 · Peinture et bureau de nuit
+
+Dans [Portraits](portraits.html#mica), Peinture projette une texture de gouache sur les coordonnées au repos, à deux échelles. Les touches de couleur suivent les poses. Encre et Peinture sont exclusifs. L’export PNG conserve le style choisi.
+
+[Le bureau de nuit](bureau.html) est un décor Three.js original. Choisir un des quatre cadrages, glisser pour tourner, pincer ou utiliser la molette pour zoomer. La lampe commande la lumière du plateau. Les vues verticales démarrent sur le bureau. La scène est recalculée seulement lors des interactions.
+
+Références visuelles de 0xInk pour [les matières](https://x.com/0xInk_/status/2122991608815833217/photo/2) et [l’ambiance du bureau](https://x.com/0xInk_/status/2127326182161174782).

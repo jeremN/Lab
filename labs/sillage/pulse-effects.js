@@ -14,7 +14,8 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     const muzzle=type==='pulse'
     const color=ion||shield?'#409cff':muzzle&&b.type==='rail'?'#8edfff':'#ff972e'
     const light=b.type==='gun'&&(muzzle||type==='graze'||shield)
-    events.push({light,x:b.x,y:b.y,a,age:0,life:light?(shield?.14:muzzle?.065:.125):muzzle?.14:ion?.7:shield?.36:.29,
+    const contact=type==='shield'?Math.atan2(b.y-p.y,b.x-p.x)-p.a:0
+    events.push({contact,heavy:type==='hit'&&['rail','swarm','plasma'].includes(b.type),light,x:b.x,y:b.y,a,age:0,life:light?(shield?.14:muzzle?.065:.125):muzzle?.14:ion?.7:shield?.36:.29,
       muzzle,ion,shield,color,target:type==='shield'?p:null})
     if(events.length>36)events.shift()
   }
@@ -40,13 +41,13 @@ export function ordnance(ctx,X,Y,glow,line,ring){
       ctx.globalAlpha=(1-k)**2
       glow(x,y,r,e.color)
       if(e.target){
-        const p=e.target,a=e.a+Math.PI
+        const p=e.target
         const radius=scale*p.size*1.85
         ctx.save()
         ctx.translate(X(p.x),Y(p.y))
         ctx.rotate(Math.atan2(.84*Math.sin(p.a),Math.cos(p.a)))
         ctx.scale(1,.74)
-        const phi=a-p.a,arc=Math.min(Math.PI,.56+5*k)
+        const phi=e.contact,arc=Math.min(Math.PI,.56+5*k)
         const shell=ctx.createRadialGradient(0,0,radius*.32,0,0,radius)
         shell.addColorStop(0,'#2baaff00')
         shell.addColorStop(.79,'#429bff52')
@@ -68,6 +69,23 @@ export function ordnance(ctx,X,Y,glow,line,ring){
         ctx.globalAlpha=1-k
         ctx.strokeStyle='#a1faff';ctx.lineWidth=2
         envelope(arc);ctx.stroke()
+        if(detail&&!e.light){
+          // La couronne lumineuse avance sur la membrane en rotation.
+          ctx.rotate(phi)
+          const dent=radius*(1-.27*Math.exp(-5*k))
+          glow(dent,0,radius*(.42+.41*k),'#56aaff')
+          for(let j=0;j<3;j++){
+            const t=k-j*.088
+            if(t<=0)continue
+            const f=Math.sin(t*Math.PI*.92)
+            ctx.globalAlpha=(1-k)*(.88-.21*j)
+            ctx.lineWidth=j?1:1.8
+            ctx.strokeStyle=j?'#4a90ff':'#a3ffff'
+            ctx.beginPath()
+            ctx.ellipse(radius*Math.cos(t*2.88),0,radius*.14*f,radius*f,0,0,Math.PI*2)
+            ctx.stroke()
+          }
+        }
         ctx.restore()
       }
       if(e.ion||e.shield){
@@ -82,6 +100,15 @@ export function ordnance(ctx,X,Y,glow,line,ring){
           }
         }
       }else if(detail){
+        if(e.heavy){
+          const wave=r*Math.sqrt(k)
+          ctx.globalAlpha=.72*(1-k)
+          ring(x,y,wave,0,Math.PI*2,'#ff893877',Math.max(1,scale*.13*(1-k)))
+          for(let j=0;j<9;j++){
+            const a=j*2.4+e.a,d=wave*(.31+.51*Math.sin(j*23)**2)
+            glow(x+d*Math.cos(a),y+d*.84*Math.sin(a),r*(.15+.19*(1-k)),'#ff651c')
+          }
+        }
         for(let j=0;j<(e.light?4:e.muzzle?4:11);j++){
           const a=e.a+(e.muzzle?.45:2.6)*Math.sin(j*19+e.x)
           const d=(.25+Math.sin(j*7)**2)*r*Math.sqrt(k)
@@ -92,7 +119,7 @@ export function ordnance(ctx,X,Y,glow,line,ring){
     }
     ctx.restore()
   }
-  function beam(state,scale){
+  function beam(state,scale,detail){
     const p=state.player,b=state.beam
     if(!b){
       const t=p.ignition-state.time
@@ -100,6 +127,22 @@ export function ordnance(ctx,X,Y,glow,line,ring){
       return
     }
     const x=X(b.ox),y=Y(b.oy),u=X(b.x),v=Y(b.y)
+    if(detail){
+      const len=Math.hypot(u-x,v-y)||1
+      ctx.save()
+      ctx.globalCompositeOperation='lighter'
+      ctx.translate(x,y);ctx.rotate(Math.atan2(v-y,u-x))
+      for(const s of [-1,1]){
+        ctx.beginPath()
+        for(let i=0;i<=36;i++){
+          const t=i/36,phase=state.time*27+s*21*t
+          const d=scale*Math.sin(t*Math.PI)*(.16*Math.sin(phase)+.053*Math.cos(phase*3.1))
+          ctx.lineTo(len*t,d)
+        }
+        ctx.strokeStyle='#83dfffad';ctx.lineWidth=1.3;ctx.stroke()
+      }
+      ctx.restore()
+    }
     line(x,y,u,v,'#376fff49',scale*.63)
     line(x,y,u,v,'#519affb0',scale*.25)
     line(x,y,u,v,'#efffff',Math.max(1.4,scale*.075))

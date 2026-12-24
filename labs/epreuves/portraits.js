@@ -3,7 +3,7 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,22)
 const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
- uniforms:{mica:{value:1}},side:T.DoubleSide,vertexColors:true,
+ uniforms:{brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
  vertexShader:`uniform float mica;attribute vec3 rest;
  varying vec3 tint,N,P;
  void main(){
@@ -14,6 +14,7 @@ const material=new T.ShaderMaterial({
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`,
  fragmentShader:`
+ uniform sampler2D brush;uniform float paint;
  varying vec3 tint,N,P;
  void main(){
   vec3 n=normalize(N);
@@ -40,6 +41,20 @@ const material=new T.ShaderMaterial({
   float rim=1.-smoothstep(.09,.32,abs(n.z));
   col+=rim*vec3(.11,.062,.047)*step(.19,tint.r);
   col+=smoothstep(.904,.919,f)*vec3(.065,.049,.036);
+  if(paint>.5){
+   // Coordonnées de repos, identiques même quand le buste se retourne.
+   vec2 uv=vec2(P.x+.61*P.y,P.z-.43*P.y);
+   float dry=texture2D(brush,uv*.52).r-.525;
+   float wet=texture2D(brush,vec2(uv.y,-uv.x)*.223).r-.525;
+   float stroke=dry+.78*wet;
+   float light=smoothstep(-.49,.78,f+stroke*1.6);
+   vec3 pigment=tint*mix(vec3(.46,.48,.69),vec3(1.11,1.01,.92),light);
+   pigment+=vec3(.045,.044,.108)*(1.-light)+vec3(.98,.79,.64)*stroke*.61;
+   pigment+=vec3(.26,.16,.095)*smoothstep(.76,1.,f+dry);
+   pigment+=rim*mix(vec3(.27,.18,.32),vec3(.46,.23,.09),smoothstep(-.35,.35,n.x));
+   float preserve=face>.5?.77:(P.z>3.78&&tint.b>tint.r?.64:.13);
+   col=mix(pigment,col,preserve);
+  }
   gl_FragColor=vec4(col,1.);
  }`
 })
@@ -203,7 +218,26 @@ function togglePose(next){
 }
 $('#run').onclick=()=>togglePose('-course')
 $('#turn').onclick=()=>togglePose('-revers')
+const paint=material.uniforms.paint
+$('#paint').onclick=async()=>{
+ const button=$('#paint')
+ if(!material.uniforms.brush.value){
+  button.disabled=true
+  try{
+   const tex=await new T.TextureLoader().loadAsync('gouache.webp')
+   tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping
+   material.uniforms.brush.value=tex
+  }finally{button.disabled=false}
+ }
+ paper.uniforms.ink.value=0
+ $('#ink').setAttribute('aria-pressed',false)
+ paint.value=1-paint.value
+ button.setAttribute('aria-pressed',!!paint.value)
+ render()
+}
 $('#ink').onclick=()=>{
+ paint.value=0
+ $('#paint').setAttribute('aria-pressed',false)
  const u=paper.uniforms.ink
  u.value=1-u.value
  $('#ink').setAttribute('aria-pressed',!!u.value)
