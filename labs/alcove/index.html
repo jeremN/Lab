@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alcôve · Le jardin du Lab</title>
+<link rel="icon" href="../../lab.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="jardin.webp" as="image">
+</head>
+<body>
+<main id="garden" aria-label="Le jardin d’Alcôve">
+<div id="set"><img id="day" src="jardin.webp" alt="Un sentier mène du château de sable à la chaumière et à l’observatoire."><img id="night" alt=""></div>
+<canvas aria-hidden="true"></canvas>
+<div id="stick" hidden><i></i></div>
+</main>
+<header>
+<a href="../../index.html" aria-label="Retour au Lab"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Lab</a>
+<h1>Alcôve</h1>
+<button id="clock" aria-label="Passer à la nuit" title="Passer à la nuit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="#ffb02d"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><svg viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 8 3a10 10 0 1 0 12 13Z" fill="#e2bb79"/><path d="M16 3v6m-3-3h6"/></svg></button>
+</header>
+<footer>
+<p id="hint" role="status">Glisse pour marcher ou choisis un lieu</p>
+<a id="enter" hidden></a>
+<nav aria-label="Destinations">
+<a href="../estran-next/index.html"><svg viewBox="0 0 32 32"><path fill="#f3bd71" d="M4 26V9h4v4h4V9h8v4h4V9h4v17Z"/><path d="M16 9V2l8 2-8 2" fill="#ed754a"/><path d="M13 26v-5a3 3 0 0 1 6 0v5M1 28q4-3 8 0t8 0 8 0 6 0"/></svg>Estran</a>
+<a href="../clairiere-next/index.html"><svg viewBox="0 0 32 32"><path fill="#f9d99d" d="M5 15 16 4l11 11v13H5Z"/><path d="M2 16 16 2l14 14-3 2L16 7 5 18Z" fill="#e97548"/><path d="M12 28v-6a4 4 0 0 1 8 0v6" fill="#79b9a2"/><circle cx="16" cy="13" r="1"/></svg>Clairière</a>
+<a href="../sillage/index.html"><svg viewBox="0 0 32 32"><path fill="#79acb5" d="M3 15a13 13 0 0 1 26 0Z"/><path fill="#ffe5ae" d="M4 15h24v13H4ZM14 18l12-12 4 5-13 9Z"/><path d="M14 4q-5 5-4 11m6 5-4 8m5-7 4 7"/></svg>Sillage</a>
+</nav>
+</footer>
+<script type="module" src="garden.js"></script>
+</body></html>
