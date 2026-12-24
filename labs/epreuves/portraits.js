@@ -15,8 +15,8 @@ const material=new T.ShaderMaterial({
  varying vec3 tint,N,P; varying float ao;
  void main(){
   ao=cavity;tint=color;N=normalMatrix*normal;P=rest;{
-   P.xy/=.61;
-   P.z=3.78+(P.z-4.535)/.61;
+   P.xy/=vec2(.493,.536);
+   P.z=3.78+(P.z-4.535)/.567;
   }
   vec3 q=position,nn=normal;
   // Les pivots viennent du squelette posé, les poids du maillage neutre.
@@ -54,7 +54,7 @@ const material=new T.ShaderMaterial({
   gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
  }`,
  fragmentShader:`
- uniform sampler2D brush;uniform float paint;
+ uniform sampler2D brush;uniform float paint,mica;
  varying vec3 tint,N,P; varying float ao;
  void main(){
   vec3 n=normalize(N);
@@ -92,32 +92,40 @@ const material=new T.ShaderMaterial({
    vec2 drag=vec2(uv.x-bend,.39*uv.y);
    float bristle=texture2D(brush,drag*.92).r-.525;
    float stroke=dry*.41+wet*.65+bristle*.51;
+   // Les grandes masses de valeur précèdent les accents de brosse sèche.
    float key=dot(n,normalize(vec3(-.72,.79,.34)));
-   float light=smoothstep(-.46,.79,key+stroke*.91-.55*ao);
-   float sky=smoothstep(-.51,.94,n.y+.29*wet);
+   float sky=smoothstep(-.4,.93,n.y+.31*wet);
    vec3 base=tint;
-   if(distance(tint,vec3(.843,.784,.255))<.015)base=vec3(.52,.716,.767);
+   if(distance(tint,vec3(.843,.784,.255))<.015)base=vec3(.54,.728,.777);
    if(distance(tint,vec3(.404,.514,.224))<.015)base=vec3(.26,.425,.506);
-   vec3 shadow=base*vec3(.44,.40,.52)+vec3(.034,.042,.095);
-   vec3 pigment=mix(shadow,base*vec3(1.13,1.04,.94),light);
-   pigment+=sky*vec3(.071,.077,.118);
-   pigment+=max(0.,n.x)*vec3(.152,.054,.027)*(1.-sky);
-   pigment+=stroke*mix(vec3(.39,.41,.52),vec3(.56,.44,.28),light);
-   pigment+=smoothstep(.72,1.12,key+dry)*vec3(.16,.103,.057);
-   float edge=pow(max(0.,1.-abs(n.z)),2.6);
-   pigment+=edge*mix(vec3(.2,.19,.32),vec3(.54,.19,.058),smoothstep(-.35,.35,n.x));
-   float scuff=smoothstep(.096,.23,bristle+.31*dry);
-   pigment+=scuff*mix(vec3(.104,.095,.154),vec3(.183,.132,.047),light);
-   pigment*=1.-.61*ao;
+   float mass=key-.55*ao+.8*wet+.51*bristle;
+   float light=.48*smoothstep(-.41,.84,mass)+.52*smoothstep(.04,.23,mass);
+   vec3 shadow=base*vec3(.36,.405,.56)+vec3(.021,.027,.049);
+   vec3 pigment=mix(shadow,base*vec3(1.09,1.04,.98),light);
+   pigment+=sky*vec3(.058,.083,.11);
+   pigment+=max(0.,n.x)*vec3(.111,.046,.017)*(1.-sky);
+   // Pigments opposés au creux des plis et sur les arêtes exposées.
+   vec3 warm=vec3(.212,.117,.037),cool=vec3(.05,.124,.23);
+   pigment+=stroke*vec3(.34,.36,.38);
+   pigment+=mix(cool,warm,light)*smoothstep(.082,.216,dry+.55*bristle);
+   pigment+=smoothstep(.7,.92,mass+dry)*vec3(.121,.098,.058);
+   float edge=pow(max(0.,1.-abs(n.z)),3.6);
+   pigment+=edge*mix(vec3(.156,.18,.21),vec3(.44,.15,.046),smoothstep(-.35,.35,n.x));
+   pigment*=1.-.52*ao;
    if(face>.5){
-    vec3 skin=mix(vec3(.665,.327,.278),vec3(1.03,.86,.716),smoothstep(-.73,.62,key+stroke*.47));
-    pigment=mix(skin,col,.19)+vec3(.051,.026,.008)*sky;
-    pigment-=vec3(.145,.228,.191)*ao;
+    // Occlusion de la frange et de la casquette, lumière chaude sur la joue.
+    float fringe=smoothstep(4.21,4.36,P.z+.043*cos(P.x*18.)+.027*wet);
+    vec3 umber=mix(vec3(.645,.311,.264),vec3(.455,.214,.203),mica);
+    vec3 ochre=mix(vec3(1.05,.852,.695),vec3(.94,.661,.475),mica);
+    float cheek=exp(-45.*pow(abs(abs(P.x)-.24),2.)-145.*pow(abs(P.z-4.056),2.));
+    pigment=mix(umber,ochre,smoothstep(-.52,.46,key+.36*stroke-.58*fringe));
+    pigment+=sky*vec3(.073,.057,.06)+wet*.18;
+    pigment-=vec3(.125,.196,.183)*ao;
     if(P.z>3.78){
      vec2 orbital=(vec2(abs(P.x),P.z)-vec2(.21,4.212))*vec2(6.6,12.);
-     pigment-=vec3(.089,.12,.099)*exp(-dot(orbital,orbital));
+     pigment-=vec3(.069,.14,.12)*exp(-dot(orbital,orbital));
+     pigment+=vec3(.066,-.101,-.053)*cheek;
     }
-    if(P.z>3.78) pigment-=vec3(.0,.116,.084)*exp(-45.*pow(abs(abs(P.x)-.24),2.)-145.*pow(abs(P.z-4.056),2.));
    }
    col=mix(pigment,col,P.z>3.78&&tint.b>tint.r?.53:.035);
   }
@@ -160,7 +168,7 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=10')
+ const res=await fetch(id+'.bin?v=11')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const source=id.split('-')[0]
@@ -184,7 +192,7 @@ async function load(id){
   g.setAttribute('weights',bind.attributes.weights)
  }
  else{
-  const data=await fetch(source+'.ao?v=10')
+  const data=await fetch(source+'.ao?v=11')
   const cavity=new Uint8Array(await data.arrayBuffer())
   if(!data.ok||cavity.length!==5*n)throw Error('Occlusion incompatible')
   g.setAttribute('cavity',new T.BufferAttribute(cavity.subarray(0,n),1,true))
@@ -225,11 +233,11 @@ function render(){
  zoom=T.MathUtils.clamp(zoom,.71,4)
  tilt=T.MathUtils.clamp(tilt,-.7,.85)
  const close=view===3
- let h=(close?Math.max(id==="mica"?1.58:1.76,(id==="mica"?1.65:1.45)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
+ let h=(close?Math.max(id==="mica"?1.47:1.65,(id==="mica"?1.46:1.39)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
  material.uniforms.joints.value=subject.geometry.userData.joints
- const center=close?(mica?4.93:5.0):innerWidth<740?2.7:2.8
+ const center=close?(mica?4.89:4.96):innerWidth<740?2.7:2.8
  const focus=pose==='-elan'&&close?(mica?-.65:.14):mica&&pose==='-course'?(close?-.45:.34):0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)

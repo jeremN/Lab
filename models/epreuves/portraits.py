@@ -83,8 +83,8 @@ def look(s,pose):
     laugh=pose==4
     def X(t):return x+s*.244*(t-.5)
     def lid(t):
-        return z+(.069 if not wide else .098)*sin(pi*t)**.74+(.094 if fierce else .024)*(t-.48)+(.016 if wide else 0)
-    def low(t):return z-.065*sin(pi*t)**.8-.008+.026*t
+        return z+((.043 if fierce else .054) if not wide else .098)*sin(pi*t)**.74+(.094 if fierce else .024)*(t-.48)+(.016 if wide else 0)
+    def low(t):return z-(.05 if fierce else .062)*sin(pi*t)**.8-.008+.026*t
     if not laugh:
         ribbon('fffaf4',lambda t:(X(t),min(lid(t),low(t))),lambda t:(X(t),lid(t)),2)
         # Disque de l'iris découpé par les deux paupières
@@ -97,7 +97,7 @@ def look(s,pose):
         if not rune:
             ribbon('a66155',lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049),lambda t:(X(.16+t*.75),lid(.16+t*.75)+.049+.006*sin(pi*t)),3)
         k=.78 if wide else (.81 if rune else .79)
-        off=-.019 if fierce else -.011+(.017*s if pose==1 and rune else 0)
+        off=-.019 if fierce else -.011+(.019*s if pose==1 else 0)
         iris(off,.007,.084*k,.108*k,outline,3)
         iris(off,.004,.073*k,.098*k,'177a89' if rune else '8455c1',4)
         iris(off,-.034,.066*k,.052*k,'5dfde4' if rune else 'cf9ffb',5)
@@ -120,7 +120,7 @@ def look(s,pose):
         for i in range(2):
             ribbon(outline,lambda t:(X(.96)+s*.034*t,curve(.96)+.026*(1-i*2)*t),lambda t:(X(.96)+s*.034*t,curve(.96)+.014*(1-t)+.026*(1-i*2)*t),8,5)
     def brow(t):
-        return [0,4.327,4.31,4.384,4.309][pose]+.029*sin(pi*t)+[0,.01,.111,-.053,-.018][pose]*(t-.5)
+        return (.022*s if pose==2 else 0)+[0,4.327,4.31,4.384,4.309][pose]+.029*sin(pi*t)+[0,.01,.111,-.053,-.018][pose]*(t-.5)
     ribbon('593146' if rune else '985638',lambda t:(X(t),brow(t)),lambda t:(X(t),brow(t)+.022*(1-t)**.52),4)
     for i in range(4):
         u=.236+.023*i
@@ -294,9 +294,9 @@ if rune:
     def cape(a,t,pad=0):
         v=t**.61
         fold=(.05*cos(7*a+t)+.021*sin(13*a-1.6*t))*t
-        w=.219+.785*v+fold+pad
+        w=.219+.84*v+fold+pad
         d=.21+.341*v+fold+pad
-        return (w*sin(a),-d*cos(a),3.657-t*(.64-.19*cos(a)+.045*sin(3*a))+.49*fold)
+        return (w*sin(a),-d*cos(a),3.657-t*(.75-.24*cos(a)+.085*sin(3*a)-.106*sin(a))+.49*fold)
     for start,end,c,pad in [(0,1,tint,0),(.88,.961,bronze,.005),(.765,.79,'932737',.004)]:
         vs=[];fs=[]
         for i in range(10):
@@ -405,7 +405,7 @@ for s in [-1,1]:
     if not rune:
         drape([(.433,.309,-.009,.249,.253,.006,.055),
                (.478,.316,.003,.302,.317,-.025,.082),
-               (.545,.298,-.012,.351,.32,-.048,.119),
+               (.545,.298,-.012,.335,.32,-.048,.119),
                (.634,.31,.013,.302,.269,-.037,.116),
                (.669,.323,.012,.282,.251,.032,.075),
                (.706,.332,.005,.325,.302,.04,.113),
@@ -422,7 +422,7 @@ for s in [-1,1]:
                (1.794,.275,0,.316,.366,.051,.056),
                (2.197,.248,0,.267,.317,.011,.078),
                (2.396,.241,0,.273,.295,0,.042),
-               (2.481,.207,0,.213,.226,0,.055)],'39374a',s,.46)
+               (2.481,.207,0,.213,.226,0,.055)],'303544',s,.46)
         box(s*.479,-.157,1.874,.236,.234,.411,charcoal)
         box(s*.479,-.288,2.025,.251,.075,.129,'4b5360')
         band(.436,s*.307,0,.252,.272,.048,charcoal)
@@ -451,9 +451,9 @@ for s in [-1,1]:
     for d in (-1,1):
         bar((x+d*.147,-.092,.516),(x+d*.222,-.023,.688),.074,boot,1.17)
         dot(x+d*.188,-.055,.563,.036,.042,.044,bronze)
-    for z in [.585,.606]:
+    for z in ([.585,.606] if rune else []):
         tube([(x-.041,-.279,z),(x-.142,-.281,z+.047),(x-.159,-.281,z+.016),(x,-.278,z)],.013,chalk)
-    dot(x,-.26,.596,.039,.037,.036,bronze)
+    if rune:dot(x,-.26,.596,.039,.037,.036,bronze)
     for o in set(sc.objects)-shoes:o['boot']=s
     for o in set(sc.objects)-legs:o["leg"]=s
 # Pochette fermée par deux pressions
@@ -480,17 +480,28 @@ for o in sc.objects:
             toe=max(0,(-y-.14)/.28)
             x=side*.307+(x-side*.307)*(1-.18*toe*toe)
             z=z*.68+.055*toe*toe
-            y*=1.3
+            y*=1.3 if rune else 1.32-.33*min(1,max(0,(z-.23)/.17))
             x=side*.307+(x-side*.307)*.91
         if o.get('neck'):v.co=(x*.72,y*.75,z*1.21-.065)
         elif o.get('head') or o.get('pose'):
-            v.co=(x*.57,y*.61,4.535+(z-3.78)*.61)
+            v.co=(x*.493,y*.536,4.535+(z-3.78)*.567)
         else:
             if o.get('leg') and not o.get('boot'):
                 # Décaler la cassure au genou et ouvrir les bas de pantalon.
                 x+=side*.056*exp(-((z-1.42)/.38)**2)
                 y-=.051*exp(-((z-1.37)/.34)**2)
-            if o.get('arm'):z-=.225*min(1,max(0,(3.18-z)/.86))
+                if not rune:
+                    # Tombé évasé depuis la cuisse, ourlet cassé sur la chaussure.
+                    flare=max(0,min(1,(1.98-z)/1.44))
+                    x+=(x-side*.29)*.29*flare+side*.045*flare
+                    y*=1+.24*flare
+                    z-=.19*flare**3
+            if o.get('arm'):
+                # Ampleur au-dessus du poignet, décalée vers l’extérieur.
+                fullness=exp(-((z-2.67)/.222)**2)*(.21 if rune else .36)
+                x+=(x-side*.59)*fullness
+                y+=(y+.09)*fullness
+                z-=.225*min(1,max(0,(3.18-z)/.86))
             v.co=(x*.785,y*.839,z*1.21-.115*max(0,min(1,(z-3.39)/.37)))
     o.data.update()
 # Portable quantised triangles with painted sRGB vertex colours
