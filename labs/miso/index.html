@@ -2,23 +2,23 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffdda8">
+<meta name="theme-color" content="#ebeae9">
 <title>Miso · Lab</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 <main>
- <div class="sky"></div><div class="floor"></div>
- <canvas aria-label="Le salon de Miso. Touche le sol pour l’appeler, caresse sa tête ou lance la pelote."></canvas>
+
+ <canvas aria-label="Ton chat de poche. Touche le sol pour l’appeler, caresse sa tête ou lance la pelote."></canvas>
  <header>
   <a href="../../" aria-label="Retour au Lab">← <span>Lab</span></a>
-  <button id="title" aria-label="Renommer le chat"><strong>Miso</strong><svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <button id="title" aria-label="Renommer le chat"><svg id="mark" viewBox="0 0 42 42" aria-hidden="true"><path fill="#090909" d="M4 5Q4 1 7 4L19 14H24L34 2Q36 0 37 4L39 25C40 45 4 46 4 26Z"/><g stroke="#ffb823" stroke-width="2.6"><circle cx="15" cy="24" r="4.3"/><circle cx="28" cy="24" r="4.3"/></g></svg><strong>Miso</strong><svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <button id="diary" aria-label="Carnet de complicité"><span>♥</span><b>1</b></button>
  </header>
  <div id="hint" role="status">Caresse-moi du bout du doigt</div>
  <nav aria-label="Prendre soin du chat">
-  <button data-key="food"><svg viewBox="0 0 60 48"><path fill="#fff5ce" d="M11 26Q8 14 17 14Q20 5 28 11Q33 5 38 12Q49 9 49 25"/><path fill="#f88567" d="M6 22Q29 19 54 22L49 37Q48 42 13 40Z"/><path d="M8 26Q27 24 52 26M21 16l2 1m11-2 2 1"/><path fill="#fff3cd" d="M24 33q7-7 11 0-5 6-11 0l-3 3v-6z"/></svg>Repas</button>
-  <button data-key="play"><svg viewBox="0 0 60 48"><path d="M30 37Q38 44 45 39T56 40"/><circle fill="#ee7d89" cx="27" cy="23" r="18"/><path d="M12 14Q32 17 36 38M10 19Q26 20 31 40M10 24Q22 25 25 40M17 14Q22 8 30 6M24 16Q30 11 37 9M30 21Q37 14 41 14M34 26L44 19M37 33l7-7"/></svg>Pelote</button>
-  <button data-key="love"><svg viewBox="0 0 60 48"><path fill="#f56d64" d="M30 41Q2 24 11 12Q20 1 30 15Q41 1 49 12Q58 24 30 41Z"/><path stroke="white" d="M16 19q0-5 5-6"/><path d="M5 8L3 5m49 25 4 2"/></svg>Câlin</button>
-  <button data-key="rest"><svg viewBox="0 0 60 48"><path fill="#ffc957" d="M32 5A18 18 0 1 0 49 29Q24 35 32 5Z"/><path fill="#ffe696" d="M44 5l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M18 26q3 4 6 0"/></svg><span>Dodo</span></button>
+  <button data-key="food"><canvas aria-hidden="true"></canvas><span>Repas</span></button>
+  <button data-key="play"><canvas aria-hidden="true"></canvas><span>Pelote</span></button>
+  <button data-key="love"><canvas aria-hidden="true"></canvas><span>Câlin</span></button>
+  <button data-key="rest"><canvas aria-hidden="true"></canvas><span>Dodo</span></button>
  </nav>
 </main>
 <dialog>
@@ -26,5 +26,5 @@
  <section id="book"><h2>Carnet de bord</h2><p id="age"></p><p id="bond"></p><h3>Collier</h3><div id="colors"></div><p>Touche le sol pour l’appeler. Fais glisser la pelote et lâche-la pour la lancer. Les soins utiles et les balles attrapées renforcent votre complicité.</p><small>La partie est enregistrée sur ce navigateur.</small></section>
  <form id="rename"><h2>Son petit nom</h2><input maxlength="14" aria-label="Nom du chat" required autocomplete="off"><button>Valider</button></form>
 </dialog>
-<script type="module" src="miso.js"></script>
+<script type="module" src="miso.js?v=11"></script>
 </html>
