@@ -21,7 +21,7 @@ precision highp float;
 in vec3 p;
 flat in int id;
 uniform vec3 coat,iris,band;
-uniform float edge,closeEye,yawn,wash;
+uniform float edge,closeEye,yawn,wash,focus;
 uniform int fur;
 out vec4 color;
 void main(){
@@ -47,7 +47,7 @@ void main(){
     if(abs(e.x)<9.&&abs(e.y-(closeEye>1.5?-1.:1.)*(3.-.063*e.x*e.x))<1.85)c=tabby?vec3(.22,.1,.05):iris;
    }else if(d<12.){
     vec3 core=fur==0?coat:vec3(.14,.08,.065);
-    c=mix(core,iris,smoothstep(8.7,9.8,d));
+    c=mix(core,iris,smoothstep(8.4+focus,9.5+focus,d));
    }
    if(yawn>.05&&length(vec2(x,(y+26.)*.85))<8.*yawn)c=vec3(.36,.1,.17);
    if(wash>.1&&x<4.&&y< -28.)c=vec3(1.,.54,.56);
@@ -88,7 +88,7 @@ export function makeVolume(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
  const uniforms={}
- for(const key of ['edge','coat','iris','band','fur','closeEye','wash','yawn'])uniforms[key]=gl.getUniformLocation(program,key)
+ for(const key of ['edge','coat','iris','band','fur','closeEye','wash','yawn','focus'])uniforms[key]=gl.getUniformLocation(program,key)
  const vertices=new Float32Array(16000*10),faces=new Uint16Array(96000)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
@@ -116,9 +116,15 @@ export function makeVolume(){
   const {time:t,phase,gesture,pulse,swat,happy,blink,pace,fur,coat,eyes,collar,wear,side}=o
   const state=states[o.pal?1:0]
   const dt=clamp(t-(state.t??t),0,.05);state.t=t
-  const tuck=max(o.sleep,o.curl),low=max(o.eat,o.stretch)*(1-tuck)
+  const {suspended=0,hunt=0,world=0}=o
+  const loaf=gesture==='loaf'?pulse:0
+  const belly=gesture==='belly'?pulse:0
+  const nuzzle=gesture==='nuzzle'?pulse:0
+  const tuck=max(o.sleep,o.curl,.79*loaf),low=max(o.eat,o.stretch,.52*hunt,belly)*(1-tuck)
+  const lean=follow('lean',suspended,14)
+  const sway=follow('sway',o.gaze,9)
   const stand=o.stance*(1-tuck)*(1-low),run=min(stand,o.running)
-  const wash=gesture==='wash'?pulse:0,itch=gesture==='itch'?pulse:0
+  const wash=gesture==='wash'||gesture==='lick'?pulse:0,itch=gesture==='itch'?pulse:0
   const grab=gesture==='grab'?pulse:0,chin=gesture==='chin'?pulse:0
   const dir=-o.turn
   // Keep the pelvis behind the shoulders during a change of heading.
@@ -126,15 +132,22 @@ export function makeVolume(){
    const prev=state[key]??target
    return state[key]=mix(prev,target,1-Math.exp(-dt*speed))
   }
-  const yaw=follow('body',dir*(.91+.58*stand+.25*tuck),14)
+  const yaw=follow('body',dir*(.91+.58*stand+.25*tuck-.24*lean),11)
+  const pivot=clamp(abs(yaw-(state.lastYaw??yaw))/max(dt,.001)*.13,0,1)*stand
+  const swing=sin(phase-.45)*run
+  const pelvis=4.2*swing+3*sin(phase*2)*run*pace
+  const hips=follow('hips',yaw,7)
+  const curve=clamp((hips-yaw)*13,-9,9)
+  const arch=sin(phase*2+.6)*run*(2+5*pace)
+  const shift=sin(phase+.42)*run*3.4
   const look=follow('head',clamp(.39*dir+.37*o.gaze+.09*run*dir,-.79,.79),27)
   const cs=cos(yaw),sn=sin(yaw)
-  const bob=sin(2*phase)*run*2
+  const bob=sin(2*phase)*run*2.7
   const breathe=1.3*sin(2.7*t)
-  const headY=mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9
-  const headZ=27+39*stand+36*low+12*tuck
-  const nod=.14*o.dy+.46*low+.24*wash-.21*chin
-  const tilt=.035*dir+.06*sin(2*t)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
+  const headY=mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*17+nuzzle*7+lean*28
+  const headZ=27+39*stand+36*low+12*tuck-lean*17+nuzzle*12
+  const nod=-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
+  const tilt=belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.06*sin(2*t)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
   const cl=cos(look),sl=sin(look),ct=cos(tilt),st=sin(tilt),cn=cos(nod),nn=sin(nod)
   function head(x,y,z,a,b,c,id){
    const h=y*cn-z*nn,d=y*nn+z*cn
@@ -145,7 +158,8 @@ export function makeVolume(){
   triangles(mesh.head)
   for(const [x,y,z] of mesh.head.v)head(x,y,z,x/44,y/39,z/40,1)
   for(const s of [-1,1]){
-   const angle=.13*happy+.21*tuck+.16*max(0,sin(t*2.7+s))**28
+   const angle=follow('ear'+s,.18*belly+.13*happy+.21*tuck+.12*max(0,s*sway)
+     +.25*max(0,sin(t*(s>0?2.7:2.1)+s))**28-.045*hunt,24)
    triangles(mesh.ear)
    for(const [x,y,z] of mesh.ear.v){
     const shift=max(0,y-18)
@@ -159,11 +173,13 @@ export function makeVolume(){
   for(let i=0;i<mesh.body.v.length;i++){
    const [x,y,z]=mesh.body.v[i],[X,Y,Z]=mesh.body.walk[i]
    const f=Math.floor(i/28)/10,k=clamp((f-.36)*1.6,0,1)
-   const h=mix(y,Y,stand)+(breathe+bob)*k
+   const h=mix(y,Y,stand)+(breathe+bob)*k+arch*sin(PI*f)+lean*(48-20*k)
+   const lateral=(1-f)*(pelvis+curve)-f*shift
+   const roll=sin(phase+f*PI)*run*3*sin(i*PI/14)
    const back=mix(z,Z,stand)
    const a=(i%28)*PI/14
-   body(mix(x,X,stand),mix(h,2+.52*y+4*sin(f*PI),max(low,tuck))-wash*10*k,
-    back+36*low*k+12*tuck*k,f,-cos(a),sin(a),sin(a),-cos(a)*stand+2*f-1,cos(a)*(1-stand),3)
+   body(mix(x,X,stand)+lateral,mix(h+roll,2+.52*y+4*sin(f*PI),max(low,tuck))-wash*10*k,
+    back+36*low*k+12*tuck*k-lean*17*k,f,-cos(a),sin(a),sin(a),-cos(a)*stand+2*f-1,cos(a)*(1-stand),3)
   }
   // Joint ellipsoids oriented along the bone, in the sagittal plane.
   function bone(x,y,z,v,w,r,depth=r,id=0,cap=.82){
@@ -174,34 +190,37 @@ export function makeVolume(){
     body(x+a*r,y+v*.5+h*cy-d*sz,z+w*.5+h*sz+d*cy,a,b,c,a,b*cy-c*sz,b*sz+c*cy,id)
    }
   }
-  const hipY=41+25*stand-15*max(tuck,low),hipZ=-20-25*stand
+  const hipY=41+25*stand-15*max(tuck,low)+lean*28,hipZ=-20-25*stand
   for(const s of [-1,1])for(const front of [true,false]){
    const gait=pawPosition(phase,front,s,pace)
    const hit=front?(s===side?swat:0):0
-   const reach=front?max(grab,s<0?wash:0):0
+   const reach=front?max(grab*(.9+.1*sin(t*11+s)),s<0&&gesture!=='lick'?wash:0):0
    const scratch=!front&&s>0?itch:0
-   const x=s*(front?14:22)-s*5*tuck
-   const y=front?78-10*stand-39*max(tuck,low):hipY
+   const x=s*(front?14:22)-s*6*tuck+s*6*lean+(front?-shift:pelvis+curve)*.55
+   const y=(front?78-10*stand-39*max(tuck,low)+lean*28:hipY)+s*3*swing*(front?-1:1)
    const z=front?19+18*stand+13*low:hipZ
-   const lift=reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44
+   const lift=belly*(front?69+s*8*sin(t*6):54+s*10*cos(t*5))+reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44
    // Reposition alternate feet on a pivot instead of spinning all four.
-   const last=state.lastYaw??yaw
-   const pivot=clamp(abs(yaw-last)/max(dt,.001)*.13,0,1)
-   const step=sin(PI*clamp((yaw+1.48)/2.96,0,1)*2)
-   const raised=max(0,(front?s:-s)*step)*pivot
-   const footY=10+gait.lift*run+lift+raised*13
-   const footZ=z+(front?9+24*o.stretch:24*(1-stand))+hit*39+reach*39+scratch*15-gait.x*run
+   const step=sin(4.5*yaw+(front?0:PI))
+   const raised=max(0,s*step)*pivot
+   const footY=10+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)
+   const footZ=z-belly*(front?18:37)+(front?9+24*o.stretch:24*(1-stand))+hit*39+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*7+(front?6:-11))-tuck*13
    // Cache ground contact in world coordinates during a pivot. Release
    // on lift or if the next step would overextend the wrist.
    const key=(front?'wrist':'heel')+s
-   const goalX=x*cs+footZ*sn,goalZ=footZ*cs-x*sn
+   const goalX=world+x*cs+footZ*sn,goalZ=footZ*cs-x*sn
    const plant=state[key]
-   if(!plant||pivot<.1||raised>.24||footY>12||hypot(plant.x-goalX,plant.z-goalZ)>15)
-    state[key]={x:goalX,z:goalZ}
-   const footX=state[key].x*cs-state[key].z*sn
-   const ankleZ=state[key].x*sn+state[key].z*cs
-   const kneeY=(y+footY)*.5+5
-   const kneeZ=(z+ankleZ)*.5+(front?-6:13)*stand+lift*.11
+   const grounded=footY<12&&raised<.24&&(pivot>.08||run>.25)
+   const d=plant?hypot(plant.x-goalX,plant.z-goalZ):0
+   // Hold planted feet in ground space. Yield progressively at full extension.
+   const lock=grounded&&plant?clamp((23-d)/10,0,1):0
+   const px=mix(goalX,plant?.x??goalX,lock),pz=mix(goalZ,plant?.z??goalZ,lock)
+   state[key]={x:px,z:pz}
+   const footX=(px-world)*cs-pz*sn
+   const ankleZ=(px-world)*sn+pz*cs
+   const kneeY=(y+footY)*.5+5+belly*8
+   const fold=Math.sqrt(max(0,1-((y-footY)**2+(z-ankleZ)**2)/4900))
+   const kneeZ=(z+ankleZ)*.5+belly*(front?6:-9)+(front?-12:19)*stand*fold+lift*.11
    const thigh=front?13:21-5*stand
    bone(x,y,z,kneeY-y,kneeZ-z,thigh)
    bone(mix(x,footX,.55),kneeY,kneeZ,footY-kneeY,ankleZ-kneeZ,11)
@@ -210,12 +229,13 @@ export function makeVolume(){
   state.lastYaw=yaw
   // Sweep a tapered tube along the tail. The tip tracks the turn last.
   const baseZ=hipZ-19
-  let x=sn*baseZ,y=hipY-15+18*stand,z=cs*baseZ
-  const trail=follow('tail',yaw,5)
+  let x=sn*baseZ+cs*pelvis,y=hipY-15+18*stand+lean*19,z=cs*baseZ-sn*pelvis
+  const trail=follow('tail',hips,5)
+  const turnArc=cos(yaw)*stand
   for(let i=0;i<=26;i++){
    const k=i/26
-   const a=mix(yaw,trail,k)+.22*k*sin(t*2-3*k)+4.4*k*tuck
-   const b=mix(-.57+.91*k,.42+1.75*k,stand)+.19*k*sin(t*2.7-4*k)-.55*pace*run
+   const a=mix(yaw,trail,k)+turnArc*k*1.25+.22*k*sin(t*2-3*k)+(5.55-3.8*loaf)*k*tuck+.19*run*sin(phase-k*3)
+   const b=mix(-.57+.91*k,.42+1.75*k,stand)+.19*k*sin(t*2.7-4*k)-.55*pace*run-.08*lean-.94*turnArc
    if(i){
     x-=sin(a)*cos(b)*4.9;y=max(9,y+sin(b)*4.9);z-=cos(a)*cos(b)*4.9
    }
@@ -243,7 +263,8 @@ export function makeVolume(){
   gl.uniform3fv(uniforms.iris,rgb(eyes))
   gl.uniform3fv(uniforms.band,rgb(collar))
   gl.uniform1i(uniforms.fur,['black','ginger','grey','siam','tortie','snow'].indexOf(fur))
-  gl.uniform1f(uniforms.closeEye,tuck>.5?2:(blink||happy>.3||chin>.2||wash>.15||o.stretch>.5||gesture==='yawn'&&pulse>.3?1:0))
+  gl.uniform1f(uniforms.closeEye,tuck>.5&&loaf<.1?2:(blink||happy>.3||chin>.2||wash>.15||o.stretch>.5||gesture==='yawn'&&pulse>.3?1:0))
+  gl.uniform1f(uniforms.focus,follow('focus',1.45*hunt+.45*lean,13))
   gl.uniform1f(uniforms.wash,wash)
   gl.uniform1f(uniforms.yawn,gesture==='yawn'?pulse:0)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
