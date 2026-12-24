@@ -16,7 +16,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Miso · Chat de poche](labs/miso/index.html) · Choisis le pelage noir ou roux tigré, touche le sol pour appeler ton chat et lance la pelote. Frotte sa tête de gauche à droite pour la roulade. Les deux pelages partagent la même progression. Le carnet en forme de cœur permet de changer de collier. Les besoins évoluent même pendant les absences, sans perte de niveau. La partie reste sur le navigateur de cet appareil.
+[Miso · Chat de poche](labs/miso/index.html) · Choisis le pelage noir ou roux tigré, touche le sol pour appeler ton chat et lance la pelote. Frotte sa tête de gauche à droite pour la roulade. Les deux pelages partagent la même progression. Le carnet en forme de cœur permet de changer de collier. Les besoins évoluent même pendant les absences, sans perte de niveau. La partie reste sur le navigateur de cet appareil. [Marche et galop au ralenti](labs/miso/allures.webp).
 
 [Les Îles d’Ambre · Escales](labs/iles-ambre/#escales) · Restaure les rives de trois villages et retrouve les vestiges du phare au rythme des marées.
 
