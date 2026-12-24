@@ -14,7 +14,7 @@ window.projectDock=()=>{
  const rootMesh=mesh.clone()
  rootMesh.rotation.z=Math.PI/2
  if(id==='carrier'&&swarm)rootMesh.add(swarm.clone())
- if(['survey','lab','carrier','courier','cistern','tender','supply','destroyer','flagship','corvette','frigate','vigie-a','vigie-c','tanker'].includes(id)){
+ if(['dard','survey','lab','carrier','courier','cistern','tender','supply','destroyer','flagship','corvette','frigate','vigie-a','vigie-c','tanker'].includes(id)){
   rootMesh.userData.wide=true
   rootMesh.geometry.computeBoundingBox()
   scene.environment=world.environment

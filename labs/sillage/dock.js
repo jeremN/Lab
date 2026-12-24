@@ -305,6 +305,7 @@ function createDock(T){
  }
  let strokeStart=0,strokeFrom=0
  const industrialViews={
+  dard:['dard','Écailles',.8,.46],
   hauler:['cabestan','Ouverture',.69,.67],salvager:['etau','Ouverture',.69,.67],
   miner:['basalte','Avance',.69,.67],fork:['elingue','Course',.69,.67],
   lab:['spectre','Angle',1.06,.33],survey:['prisme','Optique',1.06,.33],
@@ -315,7 +316,7 @@ function createDock(T){
   supply:['noria','Fret',.53,.61],destroyer:['foudre','Recul',.69,.55],
   cistern:['soute','Conduites',.5,.4],tender:['nourrice','Bras',.45,.89]
  }
- const framing={'vigie-a':[1.27,1.21],'vigie-c':[1.32,1.21],frigate:[1.28,1.19],tanker:[1.36,1.26],flagship:[1.37,1.28],corvette:[1.43,1.32],supply:[1.28,1.19],destroyer:[1.2,1.12],cistern:[1.36,1.25],tender:[1.32,1.23],courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
+ const framing={dard:[1.26,1.2],'vigie-a':[1.27,1.21],'vigie-c':[1.32,1.21],frigate:[1.28,1.19],tanker:[1.36,1.26],flagship:[1.37,1.28],corvette:[1.43,1.32],supply:[1.28,1.19],destroyer:[1.2,1.12],cistern:[1.36,1.25],tender:[1.32,1.23],courier:[1.13,1.1],carrier:[1.36,1.28],lab:[1.21,.89],survey:[1.15,1.14],fork:[1.16,1.16],miner:[1.12,1.12],
   salvager:[1.24,1.24],hauler:[1.34,1.09]}
  let mesh,source,wings=[],angle=-.67,elevation=.57,zoom=1,deploy=0,desired=0,raf=0,visible=false,last=0
  function geometry(data){
@@ -365,7 +366,7 @@ function createDock(T){
    if(shownKind!==kind){angle=yaw;elevation=pitch}
   }
   shuttle.visible=false
-  $('deploy').textContent=(['courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
+  $('deploy').textContent=(['dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
   $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
   $('salute').textContent=data.rig?.passage?'Transit et poussée':data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0

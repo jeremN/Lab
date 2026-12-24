@@ -22,8 +22,8 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
  const [x,y,z]=anchor,parts=[]
  // Flèche, Épervier and Vigie share compact cooling banks. Only small
  // hinged exhaust louvers sit on the two nacelles, clear of the stacked blades.
- if(authored&&(['courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))){
-  const offset=vertices.length,seat=kind==='vigie-a'?.138:.18
+ if(authored&&(['dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))){
+  const offset=vertices.length,seat=kind==='dard'?z:kind==='vigie-a'?.138:.18
   for(const s of [-1,1]){
    panel(x,s*y,seat,.31,.081,.013,coal)
    for(let j=0;j<7;j++){

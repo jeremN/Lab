@@ -46,7 +46,7 @@ export function decodeCapital(buffer,movingParts=12){
  return parts
 }
 // These moving parts already have their own surface details in Blender.
-const finishedParts=new Set(['hive','kite','hauler','salvager','miner','fork','lab','survey','courier','carrier','cistern','tender','supply','destroyer','flagship','corvette','frigate','vigie-a','vigie-c','tanker'])
+const finishedParts=new Set(['dard','hive','kite','hauler','salvager','miner','fork','lab','survey','courier','carrier','cistern','tender','supply','destroyer','flagship','corvette','frigate','vigie-a','vigie-c','tanker'])
 export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,panel,plate,shell,paint,livery,cinema},parts=models.get(kind)){
  if(!parts)return
  const alloy=[119,124,132],dark=[29,36,45],gold=[181,127,81],rim=[160,167,174]
@@ -56,6 +56,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   [dark,alloy,[185,183,177],shell,paint,gold,[16,20,27],rim,amber,ice,[18,62,86]]
  if(kind==='survey')palette[5]=[244,178,65]
  if(livery==='plain'){
+  if(kind==='dard'&&yard==='helios')Object.assign(palette,{2:[236,226,209],3:[36,49,71],4:[185,43,32],5:[174,96,55],6:[13,21,30]})
   if(kind==='frigate'&&yard==='aster')Object.assign(palette,{2:[223,209,189],3:[100,103,108],4:[49,81,90],5:[201,148,73,.23]})
   if(kind==='vigie-a'&&yard==='aster')Object.assign(palette,{2:[219,212,198],3:[56,71,75],4:[64,86,87]})
   if(kind==='vigie-c'&&yard==='aster')Object.assign(palette,{2:[211,199,181],3:[83,88,98],4:[227,157,37],9:[35,137,102,.14]})
@@ -79,7 +80,7 @@ export function capitalModel(kind,yard,{face,vertex,uv,vertices,indices,loft,pan
   palette[3]=[38,69,75]
   palette[4]=[27,83,91]
  }
- const centers=kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
+ const centers=kind==='dard'?[-.516,.011,.399,.719,1.043,1.519]:kind==='dread'?[-1.045,-.619,-.417,.103,.63,1.16]:[-1.21,-.87,-.445,-.032,.367,.79]
  // Riveted access covers sit in the tangent plane of the largest armor facet.
  // Keep vertices in the plate range so hinges and ejection carry the fittings.
  function hatch(faces){

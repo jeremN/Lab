@@ -1257,7 +1257,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       else rig.bays=sections
       const points=new Float32Array(vertices),faces=new Uint32Array(indices)
       occlusion(points,faces)
-      return {points,faces,authored:kind,rig,uv:new Float32Array(api.uv)}
+      return {points,faces,authored:kind,rig,armor:kind==='dard'?sections:undefined,uv:new Float32Array(api.uv)}
     }
   }
   if(kind==='vigie-a'||kind==='vigie-c')return ship(accent,heavy,false,'frigate',cinema,livery,yard)
@@ -1339,7 +1339,7 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
     const rig=cassette(kind,{...api,lamp})
     const points=new Float32Array(vertices),faces=new Uint32Array(indices)
     occlusion(points,faces)
-    return {points,faces,rig,armor:armor||[],uv:new Float32Array(api.uv),authored:armor?kind:null}
+    return {points,faces,rig,armor:armor||[],uv:new Float32Array(api.uv),authored:armor?kind:(wide?null:undefined)}
   }
   if(kind==='kite'){
     const api={face,vertex,uv:[],indices,loft,panel,plate,drive,shell,paint,steel,coal,silver,detail,cinema,vertices,livery}

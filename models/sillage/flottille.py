@@ -1,10 +1,10 @@
-"""Rebuild one ship at a time with Blender -P flottille.py -- Cabestan|Vigie|Vigie-A|Vigie-C|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue|Soute|Nourrice|Noria|Spectre|Prisme|Fleche|Essaim|Drone."""
+"""Rebuild one ship at a time with Blender -P flottille.py -- Dard|Cabestan|Vigie|Vigie-A|Vigie-C|Atlas|Citadelle|Foudre|Epervier|Basalte|Etau|Elingue|Soute|Nourrice|Noria|Spectre|Prisme|Fleche|Essaim|Drone."""
 import sys,runpy
 from math import cos,sin,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 name=sys.argv[sys.argv.index('--')+1]
-span,radius={'Spectre':(.36,.245),'Prisme':(.31,.206),'Fleche':(.31,.188),'Essaim':(.68,.291),'Drone':(0,0),'Soute':(.265,.223),'Nourrice':(.274,.215),'Noria':(.24,.195),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.376,.191),'Cabestan':(.64,.277),'Vigie':(.267,.163),'Vigie-A':(.337,.1),'Vigie-C':(0,.202),'Atlas':(.54,.285)}[name]
+span,radius={'Dard':(.39,.212),'Spectre':(.36,.245),'Prisme':(.31,.206),'Fleche':(.31,.188),'Essaim':(.68,.291),'Drone':(0,0),'Soute':(.265,.223),'Nourrice':(.274,.215),'Noria':(.24,.195),'Basalte':(.59,.283),'Etau':(.454,.238),'Elingue':(.613,.247),'Citadelle':(.63,.306),'Foudre':(.43,.244),'Epervier':(.376,.191),'Cabestan':(.64,.277),'Vigie':(.267,.163),'Vigie-A':(.337,.1),'Vigie-C':(0,.202),'Atlas':(.54,.285)}[name]
 tools=runpy.run_path(str(base/'sections.py'))
 bpy,sweep,axial,Vector=(tools[k] for k in ('bpy','sweep','axial','Vector'))
 deck=[(-1,.46),(-.64,1),(.64,1),(1,.46),(1,-.46),(.64,-1),(-.64,-1),(-1,-.46)]
@@ -1292,6 +1292,88 @@ elif name=='Epervier':
             for u,v in circle(10):
                 x,y=-.18+.059*u,s*(.54+.059*v)
                 line('Vis de couronne',(x,y,k*.112),(x,y,k*.12),.006,0,body,n=6)
+elif name=='Dard':
+    # Axial spine, saddle and canopy. The slot stays open beyond the sight rail.
+    beam('Selle', [(-1.43,0,0,.135,.102),(-1.22,0,0,.23,.157),
+        (-.64,0,0,.286,.179),(-.28,0,0,.247,.155),(.11,0,0,.114,.092)],
+        [0,2,3,6],slot=lambda j,i:(.018,6) if j==1 and i in (1,5) else None)
+    beam('Coaming',[(-1.04,0,.128,.145,.035),(-.745,0,.169,.159,.059),
+         (-.347,0,.138,.136,.049),(-.173,0,.098,.068,.025)],[2,1,0])
+    canopy=[(-.834,0,.202,.084,.013),(-.738,0,.212,.118,.049),
+            (-.603,0,.212,.124,.066),(-.515,0,.204,.121,.065),
+            (-.385,0,.183,.105,.05),(-.258,0,.144,.069,.018)]
+    beam('Verrière',canopy,6,circle(20),b=.001)
+    for k in (1,3):
+        x,y,z,w,h=canopy[k]
+        beam('Arceau',[(x+d,0,z,w+.005,h+.005) for d in (-.009,.009)],1,circle(20),b=.001)
+    beam('Rail de visée',[(-.29,0,0,.11,.094),(.069,0,0,.065,.063),
+          (.552,0,0,.044,.036),(.791,0,0,.034,.027)],[0,1,6])
+    for j in range(24):
+        x=.106+j*.027
+        plate('Cran de mire',x,0,.065-.052*x,.012,.062,.007,8 if j==9 else 7)
+    for s in (-1,1):
+        engine()
+        beam('Capot moteur',[(-1.32,.619,0,.069,.106),(-1.176,.621,0,.094,.152),
+            (-.94,.608,0,.11,.149),(-.773,.571,0,.061,.072)],[0,2,2],
+            slot=lambda j,i:(.026,6) if j==1 and i in (1,3,7) else None)
+        for j in range(7):
+            plate('Grille de turbine',-1.25+.031*j,.712,0,.011,.013,.087,1)
+        for x,h in [(-1.35,.122),(-1.428,.115)]:
+            plate('Barrette de poupe',x,0,h-.05,.028,.17,.041,6)
+            for k in range(3):
+                plate('Feu de poupe',x-.016,.021+k*.042,h-.05,.013,.024,.022,8)
+        for y in (.264,.48):
+            beam('Conduite cuivre',[(x,y,z,.019,.019) for x,z in
+                 [(-1.31,.119),(-1.218,.203),(-.79,.215),(-.678,.12)]],5,circle(10),b=0)
+            for x in (-1.18,-.852):
+                rod('Bride',x,x+.034,y,.21,.028,7)
+        beam('Traverse de poussée',[(-1.211,.162,.133,.154,.038),(-1.142,.158,.157,.157,.062),
+             (-1.052,.124,.15,.123,.039)],[2,2])
+        for j in range(5):
+            plate('Voyant',-.777+.026*j,.552,.018,.014,.025,.023,8)
+        # Interpolate the six shells on a common tapered spar. Shear the section
+        # at each seam, leaving a cutaway around the dark lateral understructure.
+        def axis(x):return .416-.125*x
+        core=[(-1.15,.122,.121),(-.79,.201,.128),(-.534,.213,.143),
+              (.12,.167,.122),(.89,.095,.071),(1.816,.002,.003)]
+        beam('Longeron',[(x,axis(x),0,w,h) for x,w,h in core],[0,1,3,3,0])
+        seams=[(-.819,.229,.161),(-.213,.246,.176),(.235,.212,.149),
+               (.563,.175,.119),(.874,.135,.091),(1.211,.092,.063),(1.828,.002,.003)]
+        for k,((x,w,h),(u,r,q)) in enumerate(zip(seams,seams[1:]),1):
+            def section(t,scale):
+                a=x+(u-x)*t
+                b=(w+(r-w)*t)*scale
+                c=(h+(q-h)*t)*scale
+                return [Vector((a+b*(.57*v-.45*abs(l)),s*(axis(a)+l*b),v*c))
+                        for l,v in deck]
+            rings=[section(.014,.95),section(.065,1),section(.94,1),section(.988,.976)]
+            shell=sweep('Écaille %02d'%k,rings,
+                lambda j,i: (3 if 2<=k<=5 and i in (3,7) else 2) if j==1 else 7,
+                lambda j,i:(.014,6) if j==1 and i in (3,7) and k in (1,5) else None,
+                bevel=.002,plate=s*k)
+            if k==2:
+                for t in (.19,.446):
+                    bands=[]
+                    for v in (t,t+.185):
+                        ring=section(v,1.012)
+                        bands.append(ring)
+                    sweep('Galon vermillon',bands,lambda j,i:4,bevel=0,plate=s*k)
+            if k<6:
+                for v in (.18,.82):
+                    p=section(v,1)[2]
+                    plate('Verrou',p.x,abs(p.y)-.018,p.z+.001,.021,.013,.004,1,k)
+                # Recessed gold runners are exposed when the shell lifts.
+                rod('Vérin',x+.034,u-.025,axis((x+u)/2),min(h,q)*.62,.011,5)
+                for a in (x+.09,u-.08):
+                    plate('Coulisse',a,axis(a),min(h,q)*.48,.043,w*.57,min(h,q)*.64,0)
+                    plate('Piston',a,axis(a),min(h,q)*.6,.021,w*.39,min(h,q)*.59,7,k)
+            if k==6:
+                plate('Feu de pointe',1.375,axis(1.375),.046,.048,.025,.01,8,k)
+        for j in range(8):
+            x=-.602+j*.029
+            plate('Prise dorsale',x,axis(x)+.051,.169+.024*(x+.6),.013,.079,.006,6,1)
+        for j in range(6):
+            plate('Ailette ventrale',-.812+.078*j,.116,-.167,.044,.143,.021,1)
 elif name=='Vigie':
     # B-731. The two antenna blades turn about longitudinal hinge pins.
     beam('Quille de renseignement',[(-1.43,0,0,.139,.102),(-1.285,0,0,.173,.147),
@@ -1632,7 +1714,7 @@ elif name=='Atlas':
         for u,v in circle(4):
             plate('Griffe de fermeture',x+.108*u,.969,.108*v,.033,.052,.033,1,6)
             plate('Témoin de verrouillage',x+.108*u,.999,.108*v,.016,.009,.016,8,6)
-if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier','Vigie','Vigie-A','Vigie-C','Atlas'):
+if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier','Vigie','Vigie-A','Vigie-C','Atlas','Dard'):
     # Dock radiator hinges lie at X=-.65, Y=±.083, Z=-.405.
     s=1
     beam('Caisson de dissipation',[(-1.052,0,-.196,.07,.057),(-.983,0,-.269,.125,.095),
@@ -1643,7 +1725,7 @@ if name not in ('Drone','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','
             beam('Chape ventrale',[(x-.051,.083,-.341,.055,.061),(x,.083,-.362,.057,.071),
                  (x+.051,.083,-.341,.055,.061)],[7,1])
             rod('Axe de radiateur',x-.089,x+.089,.083,-.405,.026,5)
-if name in ('Cabestan','Etau','Basalte','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier','Vigie','Vigie-A','Vigie-C','Atlas'):
+if name in ('Cabestan','Etau','Basalte','Elingue','Spectre','Prisme','Fleche','Essaim','Soute','Nourrice','Noria','Foudre','Citadelle','Epervier','Vigie','Vigie-A','Vigie-C','Atlas','Dard'):
     concept=bpy.data.images.load(str(base.parents[1]/'labs/sillage/concepts'/(name.lower()+'.png')))
     concept.use_fake_user=True
     concept.pack()

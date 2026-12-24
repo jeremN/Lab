@@ -1,6 +1,7 @@
 // Pivots and travel limits correspond to models/sillage/flottille.py.
 // Local X points forward and the sign of Y selects the side.
 export const fittings={
+ dard:{name:'dard',label:'Ouvrir les écailles',span:.39,radius:.182,anchor:[-1.024,.39,.21]},
  lab:{name:'spectre',label:'Faire tourner l’anneau',span:.36,radius:.2},
  survey:{name:'prisme',label:'Déployer le télescope',span:.31,radius:.17,anchor:[-1.04,.31,.234]},
  courier:{name:'fleche',label:'Déployer les éventails',span:.31,radius:.152,anchor:[-1.04,.31,.221],pivot:[-.17,.355],sweep:-.075,step:-.137},
@@ -30,6 +31,16 @@ export function operate({points,rig},amount,time=0){
  const {fitting,sections,offset}=rig
  const base=rig.rest??=points.slice(offset)
  for(const {start,end,side,id} of sections){
+  if(fitting===fittings.dard){
+   // The aft shells lift first, revealing the fixed guides beneath them.
+   const k=Math.abs(id)-1,u=Math.min(1,Math.max(0,1.5*t-.1*k))
+   const stroke=(.094-.014*k)*u*u*(3-2*u)
+   for(let i=start*10;i<end*10;i+=10){
+    points[i+1]=base[i+1-offset]+side*stroke
+    points[i+2]=base[i+2-offset]+.46*stroke
+   }
+   continue
+  }
   if(fitting===fittings.frigate){
    if(!t){points.set(base.subarray(start*10-offset,end*10-offset),start*10);continue}
    const [y,z]=fitting.pivot,a=side*t*fitting.sweep,c=Math.cos(a),s=Math.sin(a)
@@ -225,7 +236,7 @@ export function flightPose(kind,p,route,time,drones=[],rocks=[],moon){
  }
  if(kind==='lab')return 1
  if(kind==='survey')return route?.scan||route?.hold?1:Math.max(0,1-Math.abs(p.thrust??p.main??0)*2)
- if(kind==='courier')return Math.min(1,Math.max(p.radiator||0,Math.abs(p.thrust??p.main??0)))
+ if(kind==='dard'||kind==='courier')return Math.min(1,Math.max(p.radiator||0,Math.abs(p.thrust??p.main??0)))
  if(kind==='flagship'||kind==='carrier')return drones.some(d=>d.age<1.1||d.age>3.9)?1:0
  if(kind==='destroyer')return recoil(time-(p.firedAt??-1))
  if(kind==='corvette')return Math.min(1,Math.abs(p.thrust??p.main??0))

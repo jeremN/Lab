@@ -1,3 +1,20 @@
+# Sillage 24.24 · Dard
+
+[Hangar](index.html#dard) · [Concept à six vues](concepts/dard.png) · [Projections WebGL](planches/dard.webp) · [Source Blender](../../models/sillage/Dard.blend)
+
+La proue de cet intercepteur de 108 m se divise autour du rail de visée. Les deux longerons portent chacun six écailles. Dans le hangar, ouvrir **Réglages** et faire glisser **Écailles** pour découvrir les guides en commençant par la poupe. La commande **Ouïes moteur** relève séparément les volets au-dessus des conduites de cuivre.
+
+En vol détaillé, la poussée et la demande de refroidissement commandent le déploiement. Chaque plaque conserve sa zone de détachement. Le mode Éco utilise la coque simplifiée. Les caractéristiques du vaisseau et les données de sauvegarde sont inchangées.
+
+```sh
+blender -b -t 4 --python-exit-code 1 -P models/sillage/flottille.py -- Dard
+python models/sillage/bake.py dard
+python models/sillage/cale.py dard
+python models/sillage/revue.py
+node --test tests/flottille.test.mjs
+python tests/coques2415.py dard
+```
+
 # Sillage 24.23 · Les trois Vigie
 
 [Planche des trois silhouettes](concepts/vigie-abc.png) · [Revue de la flotte](planches/revue.webp)

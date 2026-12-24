@@ -482,3 +482,22 @@ for(const kind of ['vigie-a','vigie-c'])test(kind+' · course verticale des lame
  }
  assert.deepEqual(points,rest)
 })
+
+test('Dard · ouverture arrière en premier et détachement de la plaque frappée',async()=>{
+ await loadShip('dard')
+ const mesh=ship([212,127,81],false,true,'dard',true)
+ const rest=mesh.points.slice()
+ operate(mesh,.25)
+ for(const {start,id,side} of mesh.armor){
+  const k=start*10+1
+  if(Math.abs(id)===1)assert.ok(side*(mesh.points[k]-rest[k])>.02)
+  if(Math.abs(id)===6)assert.equal(mesh.points[k],rest[k])
+ }
+ for(const side of [-1,1]){
+  const {body,debris}=fracture(mesh,{type:'plate',side,axial:.42})
+  assert.equal(body.armor.length,11)
+  assert.ok(!body.armor.some(p=>p.id===side*3))
+  assert.equal(body.faces.length+debris.faces.length,mesh.faces.length)
+ }
+ assert.equal(flightPose('dard',{thrust:-.6,radiator:.8}),.8)
+})
