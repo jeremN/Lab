@@ -116,7 +116,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  const rig=batch(new T.BoxGeometry(),18)
  const crowd=batch(new T.BoxGeometry(),21),heads=batch(new T.IcosahedronGeometry(.5,0),4)
  const beams=batch(new T.BoxGeometry(),small?48:120,new T.MeshBasicMaterial({transparent:true,opacity:.27,blending:T.AdditiveBlending,depthWrite:false}))
- const moving=[cars,steam,beams,rig,crowd,heads,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
+ const moving=[cars,steam,towers3D.taxi,beams,rig,crowd,heads,towers3D.jib,towers3D.freighter,towers3D.airliner,towers3D.harvester]
  for(const m of moving.slice(2)){m.harbor=true;m.castShadow=false}
  towers3D.oceanLab.harbor=towers3D.airport.harbor=true
  const model=new T.Object3D(),color=new T.Color()
@@ -436,6 +436,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   const future=c.skill>=3
   const campuses=future?min(12,Math.floor(c.pop/6)):0
   for(let i=0;i<campuses;i++)zone('campus',p=>-p.score+.009*Math.sin(p.key*19+c.k))
+  const terminals=[]
   let skyline=0,residence=0,towers=0,homes=0,villas=0
   for(const parcel of blocks){
    const {x,y,key,outskirts}=parcel
@@ -463,6 +464,13 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    add(pad,u,v,-.0028,(fit?.width??.0086)+.00049,.00301,depth+.00016,base,angle)
    if(parcel.publicWork!=null){
     add(towers3D[projects[parcel.publicWork]],u,v,.000206,fit?.width??.0086,.0077,depth,0xffffff,angle)
+    continue
+   }
+   if(modern&&(type==='monument'||type==='factory'||(type==='campus'&&terminals.length<3))){
+    const station=type==='factory'?'raffinerie':type==='monument'?(theme%2?'portique':'belvedere'):(key%2?'belvedere':'portique')
+    const height=station==='raffinerie'?.009:station==='portique'?.016:.012
+    add(towers3D[station],u,v,.00022,fit?.width??.0086,height,depth*.96,0xffffff,angle)
+    terminals.push([u,v,height+.001,plotRadius||elevation(u,v)])
     continue
    }
    if(type==='monument'){
@@ -772,6 +780,23 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     continue
    }
    add(field,u,v,-.00086,width,winter?.0018:.00112,.0071,crop,theta)
+  }
+  // Shuttle keeps the two roof datums on steep ground. Advance on a
+  // smooth return arc, leaving time to dwell above each platform.
+  if(motion&&terminals.length>=2){
+   const count=min(terminals.length-1,small?1:2)
+   for(let j=0;j<count;j++){
+    const [x,y,z,base]=terminals[j],[X,Y,Z,top]=terminals[j+1]
+    animators.push(time=>{
+     const phase=time*.53+c.k+j*2
+     const f=.5-.5*cos(phase)
+     const climb=sin(phase)**2
+     plotRadius=base+(top-base)*f
+     add(towers3D.taxi,x+(X-x)*f,y+(Y-y)*f,z+(Z-z)*f+climb*(.011+j*.004),
+         .0022,.0012,.0016,0xffffff,Math.atan2(Y-y,X-x)+(sin(phase)<0?PI:0))
+     plotRadius=0
+    })
+   }
   }
  }
  let last=null,near=false,nearModels=false

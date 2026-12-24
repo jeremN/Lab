@@ -3,6 +3,7 @@ import {monuments} from './regions.js'
 import {metropolis} from './metropolis.js'
 import {projects,kits} from './megas.js'
 const exhibits=[
+ ['Belvédère · gare aérienne','belvedere'],['Portique · tours jumelles','portique'],['Raffinerie solaire','raffinerie'],['Navette interquartiers','taxi'],
  ['Complexe sidérurgique','works'],['Centrale thermique','thermal'],['Réacteurs à fusion','fusion'],
  ['Terminal portuaire','terminalHD','jib'],['Cargo côtier','freighter'],['Arcologie','arcology'],
  ['Institut scientifique','research'],['Ascenseur orbital · ancrage','anchor'],

@@ -8,10 +8,10 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(here))
-import series,prototypes
+import series,prototypes,furtif
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'salve'
-build={'vesper':prototypes.crescent,'isthme':prototypes.carrier,'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship,'ecarlate-ii-b':series.chisel,'ecarlate-ii-c':series.cleaver}[model]
+build={'vesper':furtif.build,'palan':furtif.palan,'isthme':prototypes.carrier,'salve':series.salve_a,'salve-b':series.salve_b,'salve-c':series.salve_c,'ecarlate':series.cruiser,'ecarlate-b':series.dock_cruiser,'ecarlate-c':series.lance,'ecarlate-ii-a':series.flagship,'ecarlate-ii-b':series.chisel,'ecarlate-ii-c':series.cleaver}[model]
 series.name=model
 series.engines=[]
 series.sockets[model]=[]
@@ -27,6 +27,7 @@ for label,color,metal,rough in [
     if model=='ecarlate-ii-b' and label=='Ambre':color=0xe69643
     if model=='ecarlate-c' and label=='Cuivre':color,metal=0xdc8248,.62
     if model=='ecarlate-b' and label=='Cuivre':label,color,metal='Jaune chantier',0xffb21c,.24
+    if model=="palan":color=[0x192331,0xe68b22,0xae5734,0xb5fff7,0xeee0bc,0x526074][len(palette)]
     if model=='vesper':color=[0x101324,0x27304f,0xcb7450,0x70fff3,0xaca7c8,0x514b74][len(palette)]
     if model=='isthme':color=[0x121921,0x17606b,0xb78653,0xffdc9f,0xbab4a8,0x576379][len(palette)]
     mat=bpy.data.materials.new(label)
@@ -51,7 +52,7 @@ for (tag,m,bevel),obj in zip(series.parts,list(bpy.context.collection.objects),s
     assert obj.name.split('.')[0]==tag
     obj.data.materials.append(palette[m])
     obj.name=tag+' · '+palette[m].name+(' · chanfreins' if bevel else '')
-    obj.scale=((392 if model=='vesper' else 624 if model=='isthme' else 448 if model.startswith('ecarlate') else 216)/length,)*3
+    obj.scale=((336 if model=="palan" else 392 if model=='vesper' else 624 if model=='isthme' else 448 if model.startswith('ecarlate') else 216)/length,)*3
 concept=bpy.data.images.load(str(here.parents[1]/f'labs/sillage/concepts/{model}.png'))
 concept.use_fake_user=True
 concept.pack()

@@ -1,4 +1,25 @@
-# Sillage 24.24 · Dard
+# Sillage 25.0 · Vesper et Palan
+
+Dans **Hangar → Comparer**, choisir une coque et activer **Poussée**. Les deux prototypes sont disponibles à l’inspection. Vesper survole aussi Titan.
+
+| Prototype | Épure | Projections WebGL | Blender |
+|---|---|---|---|
+| [Vesper](flotte.html#vesper) · 392 m | [Six vues](concepts/vesper.png) | [Comparer](planches/vesper.webp) | [Frégate](../../models/sillage/vesper.blend) |
+| [Palan](flotte.html#palan) · 336 m | [Six vues](concepts/palan.png) | [Comparer](planches/palan.webp) | [Transporteur](../../models/sillage/palan.blend) |
+
+Vesper remplace la version à anneau. Les deux dérives laissent passer le jet et les échangeurs suivent les flancs. Palan sépare la chaîne propulsive des quatre citernes. Dans Dominion, les adversaires corrigent leur vitesse de rapprochement en conservant la dérive latérale. Les touches transmettent une impulsion et les accessoires proches du point d’impact peuvent se détacher. La longueur des jets de freinage dépend de l’orientation des tuyères par rapport à la vitesse.
+
+Depuis la racine du dépôt, générer les épures avec NumPy et Pillow, puis les maillages et les projections.
+
+```sh
+python models/sillage/epures.py
+for m in vesper palan; do
+  blender -b --python-exit-code 1 -P models/sillage/salve_blend.py -- "$m"
+done
+python models/sillage/planches.py vesper palan
+```
+
+## Sillage 24.24 · Dard
 
 [Hangar](index.html#dard) · [Concept à six vues](concepts/dard.png) · [Projections WebGL](planches/dard.webp) · [Source Blender](../../models/sillage/Dard.blend)
 

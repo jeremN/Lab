@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alcôve · Le jardin du Lab</title>
+<link rel="icon" href="../../lab.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+#panel{position:fixed;top:max(82px,calc(env(safe-area-inset-top) + 72px));right:4vw;display:grid;gap:10px}
+#panel button,#panel a{width:44px;height:44px;border-radius:50%;background:#fff5da;font-size:21px}
+#panel a{font-size:14px}
+#hint{pointer-events:none;text-align:center}
+@media(max-width:540px){nav a{width:min(23vw,106px);font-size:clamp(10px,3vw,13px)}#change{max-width:19vw;font-size:12px}}
+@media(max-height:520px){#panel{top:64px;gap:5px}}
+</style>
+</head><body>
+<main id="garden" aria-label="Tourner en glissant, pincer pour zoomer, toucher pour marcher"><canvas></canvas></main>
+<header>
+<a href="../../index.html" aria-label="Retour au Lab"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Lab</a>
+<h1>Alcôve</h1>
+<button id="clock" aria-label="Passer à la nuit" title="Passer à la nuit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="#ffb02d"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><svg viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 8 3a10 10 0 1 0 12 13Z" fill="#e2bb79"/><path d="M16 3v6m-3-3h6"/></svg></button>
+</header>
+<div id="panel"><button id="weather" aria-label="Pluie" aria-pressed="false">☂</button><button id="reset" aria-label="Recentrer">⌖</button><a href="index.html" title="Jardin classique">2D</a></div>
+<footer>
+<p id="hint" role="status">Ouverture du quartier…</p>
+<a id="enter" hidden></a>
+<nav aria-label="Destinations">
+<a href="../estran-next/index.html"><svg viewBox="0 0 32 32"><path fill="#f3bd71" d="M4 26V9h4v4h4V9h8v4h4V9h4v17Z"/><path d="M16 9V2l8 2-8 2" fill="#ed754a"/><path d="M13 26v-5a3 3 0 0 1 6 0v5M1 28q4-3 8 0t8 0 8 0 6 0"/></svg>Estran</a>
+<a href="../clairiere-next/index.html"><svg viewBox="0 0 32 32"><path fill="#f9d99d" d="M5 15 16 4l11 11v13H5Z"/><path d="M2 16 16 2l14 14-3 2L16 7 5 18Z" fill="#e97548"/><path d="M12 28v-6a4 4 0 0 1 8 0v6" fill="#79b9a2"/><circle cx="16" cy="13" r="1"/></svg>Clairière</a>
+<a href="../sillage/index.html"><svg viewBox="0 0 32 32"><path fill="#79acb5" d="M3 15a13 13 0 0 1 26 0Z"/><path fill="#ffe5ae" d="M4 15h24v13H4ZM14 18l12-12 4 5-13 9Z"/><path d="M14 4q-5 5-4 11m6 5-4 8m5-7 4 7"/></svg>Sillage</a>
+<button id="change" aria-label="Changer de quartier">⇄</button></nav>
+</footer>
+<script src="../clairiere/three.min.js"></script><script type="module" src="visite.js"></script>
+</body></html>

@@ -1,4 +1,10 @@
-# Émergence 21.0 · Mégastructures
+# Émergence 22.0 · Les gares du ciel
+
+Dans la galerie des modèles, faire tourner le Belvédère, le Portique, la Raffinerie solaire ou la navette. Sur le globe, se rapprocher des villes de niveau technique 2 ou supérieur. Les usines modernes deviennent des raffineries et les nouvelles gares occupent des parcelles de monument ou de campus. Deux terminaux suffisent pour ouvrir une navette visuelle, avec une liaison au maximum sur petit écran et deux sur bureau.
+
+Les trajets ne modifient ni la production ni la sauvegarde. [Scène Blender](../../models/emergence/Aerogares.blend) · [Générateur du catalogue](../../models/emergence/aerogares.py)
+
+## Émergence 21.0 · Mégastructures
 
 Dans **Détails → Territoires**, sélectionne une cité habitée et choisis son ouvrage avant de poser les fondations. La place centrale accueille un seul ouvrage permanent. Elle doit rester libre si tu veux y accueillir un ascenseur orbital.
 

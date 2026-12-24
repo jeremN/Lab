@@ -2,7 +2,7 @@ import {retro} from './retro.js'
 import {buildHull} from './dockyard.js'
 const ships=[
  ['isthme','Isthme','Porte-escadre','Union',624,18,'8 canons doubles','Deux hangars latéraux'],
- ['vesper','Vesper','Interdicteur','Essaim',392,7,'Bombe à singularité','Réacteur annulaire'],
+ ['vesper','Vesper','Frégate furtive','Essaim',392,7,'Accélérateur axial','Échangeurs internes'],
  ['ecarlate','Écarlate','Croiseur','Dominion',448,10,'Canon axial et 4 tourelles doubles','Batteries de flanc'],
  ['salve','Salve','Corvette','Dominion',216,5,'16 silos et 2 canons','Magasins blindés']
 ]
@@ -12,14 +12,15 @@ for(const variant of ['B','C']){
 for(const variant of ['A','B','C']){
  ships.push(['ecarlate-ii-'+variant.toLowerCase(),'Écarlate II '+variant,...ships[2].slice(2)])
 }
-const family=i=>i<2?i:i>=8?2:2+i%2
+ships.push(['palan','Palan','Transporteur','Union',336,6,'Aucun','4 citernes sur berceaux'])
+const family=i=>i===11?4:i<2?i:i>=8?2:2+i%2
 const variantOf=i=>i>=8?i-8:Math.floor((i-2)/2)
 const $=s=>document.querySelector(s), canvas=$('canvas'),T=THREE
 let selected=0,other=1,dual=false,revision=0
 let yaw,pitch,zoom,renderer,detail=null
 // Local targets follow the same drawing stations as the Blender generators.
 const closeups=[
- {id:'anneau',view:'anneau',hull:'vesper',at:[0,395-505,0],unit:9/790,yaw:2.27,pitch:.52,zoom:2.7},
+ {id:'anneau',view:'anneau',hull:'vesper',at:[-51,395-505,27],unit:9/790,yaw:2.27,pitch:1.04,zoom:2.7},
  {id:'ailettes',view:'ailettes',hull:'vesper',at:[-117,395-738,0],unit:9/790,yaw:4.24,pitch:.21,zoom:3.85},
  {id:'tranchant',view:'tranchant',hull:'ecarlate-ii-c',at:[-17,435-167,-14],unit:12.2/870,yaw:2.33,pitch:.10,zoom:1.75},
  {id:'fourche',view:'fourche',hull:'ecarlate-ii-c',at:[0,435-798,-132],unit:12.2/870,yaw:4.08,pitch:.17,zoom:3.25},
@@ -104,7 +105,7 @@ $('#retro').onclick=()=>{
 
 function draw(){
  if(!renderer)return
- const firing=burn&&selected>=2&&!scene.overrideMaterial
+ const firing=burn&&selected!==0&&!scene.overrideMaterial
  const preview=firing&&!dual&&renderer.capabilities.isWebGL2
  if(!preview&&plate){
   plate.dispose();copy.geometry.dispose();copy.material.dispose()
@@ -129,7 +130,7 @@ function draw(){
   renderer.setViewport(x,y,width,height);renderer.setScissor(x,y,width,height)
   // Equal metres per pixel in both viewports, independent of authoring units.
   const length=metres(i)
-  const distance=fit*root.userData.length/length*(dual?1.26:selected>=2?1.063:1.16)/Math.sin(fov)/zoom
+  const distance=(firing&&selected===11?1.46:firing&&selected===1?1.21:1)*fit*root.userData.length/length*(dual?1.26:selected>=2?1.063:1.16)/Math.sin(fov)/zoom
   camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(distance)
   const target=new T.Vector3()
   if(detail)target.fromArray(detail.at).multiplyScalar(detail.unit).add(root.position)
@@ -154,7 +155,7 @@ function sheet(i,second){
  const [,name,role,faction,length,hp,weapon,equipment]=ships[i]
  const title=second?'<select aria-label="Second vaisseau">'+ships.map((s,k)=>k===selected?'':'<option value="'+k+'" '+(i===k?'selected':'')+'>'+s[1]+'</option>').join('')+'</select>':'<h2>'+name+'</h2>'
  return '<article>'+title+'<small>'+faction+' · '+role+'</small><dl>'+
- [['Longueur',length+' m'],['Coque',hp+' PV'],['Armement',weapon],['Équipement',ships[i][0]==='ecarlate-b'?'Cale et grue de bâbord':ships[i][0]==='ecarlate-c'?'Lame et radiateurs':equipment],['Statut',i<2?'Prototype':'Jouable dans Dominion']].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></article>'
+ [['Longueur',length+' m'],['Coque',hp+' PV'],['Armement',weapon],['Équipement',ships[i][0]==='ecarlate-b'?'Cale et grue de bâbord':ships[i][0]==='ecarlate-c'?'Lame et radiateurs':equipment],['Statut',i<2||i===11?'Prototype':'Jouable dans Dominion']].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl></article>'
 }
 async function show(){
  const ticket=++revision
@@ -162,7 +163,10 @@ async function show(){
  $('#compare').setAttribute('aria-pressed',dual)
  $('#compare').textContent=dual?'Vue solo':'Comparer'
  document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',family(selected)===k))
- $('#variants').hidden=selected<2
+ const prototype=selected===1||selected===11
+ $('#variants').hidden=selected===0
+ for(const button of document.querySelectorAll('#variants button:not(#retro)'))button.hidden=prototype
+ $('#retro').textContent=prototype?'Poussée':'Rétros'
  $('#series').hidden=family(selected)!==2
  document.querySelectorAll('#series button').forEach((b,k)=>{
   b.setAttribute('aria-pressed',k===Number(selected>=8))
@@ -177,7 +181,7 @@ async function show(){
  $('#concept').href='concepts/'+hull+'.png'
  $('#planche').textContent='Modèle 3D · 6 vues'
  $('#planche').href='planches/'+ships[selected][0]+'.webp'
- $('#dominion').href='dominion.html'+(selected>=2?'#'+ships[selected][0]:'')
+ $('#dominion').href='dominion.html'+(selected>=2&&selected!==11?'#'+ships[selected][0]:'')
  document.querySelectorAll('#variants button:not(#retro)').forEach((b,k)=>{
   const index=selected>=8?8+k:family(selected)+2*k
   b.setAttribute('aria-pressed',selected===index)
@@ -202,13 +206,15 @@ async function show(){
  }
 }
 function choose(i){
+ if(i!==selected){burn=false;$('#retro').setAttribute('aria-pressed','false')}
  if(other===i)other=selected
  selected=i
  if(!dual)frameHull()
  history.replaceState(null,'','#'+ships[i][0])
  show()
 }
-ships.slice(0,4).forEach((s,i)=>{
+;[0,1,2,3,11].forEach(i=>{
+ const s=ships[i]
  const b=document.createElement('button')
  b.innerHTML=s[1]+'<small>'+s[2]+'</small>'
  b.onclick=()=>choose(i)
@@ -229,8 +235,8 @@ function frameHull(){
  for(const c of closeups)$('#'+c.id).setAttribute('aria-pressed','false')
  // Keep bows pointing left and separate the catamaran hulls.
  const id=ships[selected][0]
- yaw=selected===10?2.54:id==='isthme'?2.29:id==='vesper'?2.44:selected===9?2.58:selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
- pitch=selected===10?.05:id==='isthme'?.35:id==='vesper'?.66:selected===9?-.084:selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
+ yaw=selected===11?2.89:selected===10?2.54:id==='isthme'?2.29:id==='vesper'?2.44:selected===9?2.58:selected===8?2.40:selected>=8?2.86:id==='ecarlate'?2.73:id==='ecarlate-c'?2.62:id==='ecarlate-b'?2.76:id==='salve'?2.41:id==='salve-b'?2.29:id==='salve-c'?2.37:id.endsWith('-c')?2.88:2.96
+ pitch=selected===11?.41:selected===10?.05:id==='isthme'?.35:id==='vesper'?.66:selected===9?-.084:selected===8?-.108:selected>=8?(id.endsWith('-a')?-.077:.086):id==='ecarlate-c'?-.055:id==='ecarlate-b'?.067:id==='ecarlate'?.16:id==='salve-c'?.556:id==='salve'?.388:id==='salve-b'?.445:.113
  zoom=1
 }
 function reset(){frameHull();draw()}

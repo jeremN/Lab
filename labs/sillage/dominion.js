@@ -195,7 +195,10 @@ function fire(s,d){
 }
 function impact(hit,s){
  const name=hit.object.name,u=s.userData
+ // A side hit can only shear away fittings near the impact.
+ const local=s.worldToLocal(hit.point.clone())
  u.hp--;u.broken[name]=true
+ if(sector>=0)u.velocity.addScaledVector(s.position.clone().sub(hit.point).normalize(),u.type?1.35:.54)
  for(let j=0;j<12;j++){
   const v=new V().randomDirection().multiplyScalar(5).add(u.velocity)
   fragments.emit(hit.point.x,hit.point.y,hit.point.z,v.x,v.y,v.z,1.7,j)
@@ -205,6 +208,7 @@ function impact(hit,s){
   else if(name==='port'||name==='starboard')u.fire=6
  }
  for(const m of s.children)if(m.name===name&&name!=='core'&&m.visible){
+  if(m.userData.mount!==undefined&&m!==hit.object&&m.position.distanceTo(local)>1.65)continue
   const fragment=m.clone(false)
   scene.add(fragment);fragment.applyMatrix4(s.matrixWorld)
   fragment.userData={v:hit.point.clone().sub(s.position).normalize().multiplyScalar(3).add(u.velocity),life:2.5,spin:true}
@@ -283,8 +287,13 @@ function flight(dt){
    const target=ships.filter(q=>q.visible&&!!q.userData.enemy!==!!u.enemy).sort((a,b)=>a.position.distanceToSquared(s.position)-b.position.distanceToSquared(s.position))[0]
    if(!target)continue
    d=target.position.clone().sub(s.position)
-   if(!u.blackout&&d.length()>28)u.velocity.addScaledVector(d.clone().normalize(),dt*4)
-   u.velocity.multiplyScalar(Math.exp(-dt*.4));d.normalize()
+   const range=d.length()
+   d.normalize()
+   if(!u.blackout&&!u.broken.engine){
+    const closing=u.velocity.clone().sub(target.userData.velocity).dot(d)
+    const request=T.MathUtils.clamp((range-30)*.26,-6,14)
+    u.velocity.addScaledVector(d,dt*T.MathUtils.clamp(request-closing,-4,4))
+   }
    if(u.cool<=0){fire(s,d.clone().addScaledVector(new V().randomDirection(),.075).normalize());u.cool+=1.2+Math.random()}
   }else{
    if(thrust&&!u.blackout)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
@@ -338,7 +347,8 @@ function frame(now){
   if(sector>=0)u.velocity.multiplyScalar(Math.pow(.15,Math.min(dt,remaining)/.8))
   u.brake=Math.max(0,remaining-dt)
  }
- exhaust(now/1000,Math.min(1,remaining*7),u.broken)
+ const drift=sector>=0&&remaining>0?u.velocity.clone().applyQuaternion(player.quaternion.clone().invert()).normalize():null
+ exhaust(now/1000,Math.min(1,remaining*7),u.broken,drift)
  if(sector>=0)flight(dt)
  else{
   const shift=1-Math.exp(-dt*7)

@@ -22,7 +22,8 @@ with sync_playwright() as pw:
         p.set_default_timeout(12000)
         click=p.tap if mobile else p.click
         p.goto(url+'index.html')
-        click('a[href="labs/alcove/index.html"]')
+        click('a[href="labs/alcove/visite.html"]')
+        click('a[href="index.html"]')
         p.wait_for_function("document.querySelector('#night').naturalWidth>0")
         assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
         click('#clock')

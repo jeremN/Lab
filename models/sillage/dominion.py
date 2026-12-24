@@ -151,8 +151,8 @@ exec(Path('models/sillage/series.py').read_text())
 import sys
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path('models/sillage').resolve()))
-import series,prototypes
-for name,build in [('isthme',prototypes.carrier),('vesper',prototypes.crescent)]:
+import series,prototypes,furtif
+for name,build in [('isthme',prototypes.carrier),('vesper',furtif.build)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  series.name=name
  series.engines=[]

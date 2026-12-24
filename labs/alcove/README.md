@@ -1,4 +1,17 @@
-# Alcôve 0.1 · Le jardin du Lab
+# Alcôve 0.2 · Le jardin et les quais
+
+[Visite 3D](visite.html) · [Les Quais](visite.html#quais) · [Jardin classique](index.html)
+
+Toucher le sol pour marcher sur l’allée, glisser pour tourner, pincer ou utiliser la molette pour zoomer. Toucher une façade ou son nom, puis **Entrer**. Le bouton **Quais** mène à Havres, Flottaison et Émergence. Le parapluie active la pluie. Les deux quartiers mémorisent la caméra, la position et la lumière dans l’onglet. La version classique reste accessible par **2D** et sert de repli sans WebGL.
+
+Les maillages répétés du décor sont instanciés à partir des [sources Blender](../../models/alcove). Pour les réexporter depuis la racine du dépôt, lancer les commandes suivantes.
+
+```sh
+blender -b models/alcove/Quartier.blend -P models/alcove/visite.py
+blender -b -P models/alcove/quais.py
+```
+
+## Alcôve 0.1 · Le jardin du Lab
 
 [Se promener](index.html) · [Accueil classique](../../index.html) · [Scène Blender](../../models/alcove/Quartier.blend)
 

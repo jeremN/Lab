@@ -1,6 +1,6 @@
 # Lab
 
-[Accueil](index.html) · [Alcôve · Visiter le Lab](labs/alcove/index.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
@@ -36,15 +36,15 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Filon 3.0](labs/filon/) · Mine des filons, récupère des épaves et automatise tes stations avec des drones et des raffineries. [Commandes](labs/filon/README.md)
 
-[Sillage 24.24](labs/sillage/index.html) · [Titan](labs/sillage/index.html#titan) · [Vol libre et échelle 3D](labs/sillage/index.html#escale), [Bastide](labs/sillage/index.html#bastide), [Mante](labs/sillage/index.html#mante), [Cathédrale](labs/sillage/index.html#cathedrale), [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
+[Sillage 25.0](labs/sillage/index.html) · [Titan](labs/sillage/index.html#titan) · [Vol libre et échelle 3D](labs/sillage/index.html#escale), [Bastide](labs/sillage/index.html#bastide), [Mante](labs/sillage/index.html#mante), [Cathédrale](labs/sillage/index.html#cathedrale), [Champ de tir libre](labs/sillage/index.html#demo), campagne, exploration, combat et hangar. [Guide des accès](labs/sillage/README.md)
 
-[Sillage 20.2 · Flotte 3D](labs/sillage/flotte.html) · Compare les quatre coques du hangar, dont les prototypes Isthme et Vesper.
+[Sillage 25.0 · Flotte 3D](labs/sillage/flotte.html) · Compare les coques du hangar, dont les prototypes Isthme, Vesper et Palan.
 
 [Sillage 20.0 · Dominion](labs/sillage/dominion.html) · Inspecte Écarlate et Salve puis engage une bataille en vol libre dans l’un des quatre secteurs.
 
 [Flottaison 12.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
-[Émergence 21.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
+[Émergence 22.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 
 [Bibliothèque commune](labs/shared/README.md) · Houle partagée par Estran, Havres et Flottaison, profils adaptatifs, suivi des performances et chargement progressif des modèles.
 
