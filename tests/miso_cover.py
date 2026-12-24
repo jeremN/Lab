@@ -14,7 +14,7 @@ def serve(route):
     ctx.fillStyle='#ebeae9';ctx.fillRect(0,0,1080,600)
     u=1.65;y=454
     t=1;x=309;facing=-1;gaze=.6;cat()
-    t=0;x=788;facing=1;gaze=-.5;pet.coat='ginger';run=.78;stride=1.65;reach=.84;cat()
+    t=0;x=788;facing=1;gaze=-.5;pet.coat='ginger';standing=1;run=.78;stride=1.65;reach=.84;cat()
     yarn(532,439,1.52,-.65)
     window.cover=canvas.toDataURL('image/webp',.96)
     """)

@@ -154,57 +154,74 @@ function ears(angle,paint,edge,orange,stripe){
   end();end()
  }
 }
-let affection=0,bite=0
+let affection=0,bite=0,standing=0,settleAt=0
 // Chaque pose déplace les mêmes points d'appui, de la sieste au galop.
-function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1}){
+function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1,stance=running}){
  const orange=pet.coat==='ginger',coat=orange?'#ff9637':ink,stripe='#d8621b'
  const eyes=orange?'#321c14':gold
- const tuck=max(sleep,curl),r=running*(1-tuck),breath=sin(time*2.7)
- const sprint=mini?0:pace
- const weight=cos(phase*2-.45),rollHip=r*2.3*sin(phase)
- const rise=sin(phase-.61)*r*sprint
- const hipX=(19+24*r+10*stretch+3*rise)*view
- const hipY=mix(-37,-67+3*weight,r)-27*stretch+4*tuck-6*rise
- const shoulder=(-17-21*r-20*stretch-4*rise)*view
- const chest=mix(-78+r*(10-3*weight)+4*rise,-34,max(stretch,tuck))
- const hx=mix(shoulder+dx*10-r*24*view,-34*view,tuck)
- const hy=min(-40,mix(-132+dy*7+breath*2+r*(34-2*weight)+4*rise,-44+2*breath,tuck)
-         +(1-tuck)*(stretch*66+eat*(65+sin(time*12)*5)+swat*14))
- const tilt=(.095+happy*.16*sin(time*6)-eat*.35-tuck*.35)*view+dx*.17
+ const tuck=max(sleep,curl)
+ const crouch=(1-tuck)*max(stretch,eat)
+ const r=stance*(1-tuck)*(1-crouch)
+ const motion=min(r,running)
+ const breath=sin(time*2.7),sprint=mini?0:pace
+ const weight=cos(phase*2-.45),rollHip=motion*1.6*sin(phase)
+ const rise=sin(phase-.61)*motion*sprint
+ // Le bassin se lève avant que les pattes s'allongent. Le museau
+ // s'avance avec le poitrail quand le chat se penche vers le bol.
+ const seated=1-r
+ const hipX=(15+29*r+12*crouch+3*rise)*view
+ const hipY=mix(-34,-66,r)+motion*2*weight-27*stretch*(1-tuck)-6*rise
+ const shoulder=(-16-22*r-20*crouch-4*rise)*view
+ const chest=mix(-75+r*8-motion*2.4*weight+4*rise,-36,max(tuck,crouch))+breath*1.3
+ const hx=mix(shoulder+(6*seated-23*r-14*crouch)*view+dx*6,-34*view,tuck)
+ const hy=mix(chest-58+dy*5+breath+r*21-motion*1.4*weight,
+              -45+breath+eat*3*sin(time*12),max(tuck,crouch))+swat*7
+ const tilt=(.038+happy*.13*sin(time*6)-eat*.22-tuck*.29)*view+dx*.115
  const flick=mini?0:max(0,cos(time*2.35+PI))**32
  const earAngle=.095*tuck+.115*happy+.075*flick+.036*r
- // Un dos continu de la nuque à la croupe. Le ventre remonte à la marche.
- const rump=hipX+36,top=hipY-34,belly=hipY+31
+ // Mêmes arcs cubiques en appui, en extension et au repos. Les tangentes
+ // de la nuque et du flanc se rejoignent sans angle au niveau du bassin.
+ const lengthen=max(r,crouch,tuck)
+ const width=34+3*seated
+ const rump=hipX+width,belly=hipY+32
+ const spineX=mix(hx+25,hipX-13,lengthen)
+ const spineY=mix(hy+29,hipY-37-2*rise,lengthen)
+ const slope=(1-lengthen)*31
  const torso=new Path2D()
- torso.moveTo(hx-28,hy+5)
- torso.quadraticCurveTo(hx-22,hy-19,hx+26,hy-8)
- torso.bezierCurveTo(hx+39,hy+20,hipX-24,top-5,hipX,top)
- torso.bezierCurveTo(rump+9,top+4,rump+11,belly+6,hipX,belly+3)
- torso.bezierCurveTo(hipX-22,belly+3,shoulder+17,chest+35,shoulder,chest+34)
- torso.bezierCurveTo(shoulder-42,chest+33,shoulder-36,chest-13,hx-28,hy+5)
+ torso.moveTo(hx-29,hy)
+ torso.quadraticCurveTo(hx,hy-19,hx+23,hy)
+ torso.bezierCurveTo(hx+25,mix(hy+11,chest-36,lengthen),spineX-22*lengthen,spineY-slope*.46,spineX,spineY)
+ torso.bezierCurveTo(spineX+28*lengthen,spineY+slope,rump,hipY-30,rump,hipY)
+ torso.bezierCurveTo(rump,hipY+25,hipX+21,belly,hipX,belly)
+ const low=mix(-13,chest+30,lengthen)
+ torso.bezierCurveTo(hipX-24,belly,shoulder+21,low,shoulder,low)
+ torso.bezierCurveTo(shoulder-32,low,shoulder-35,chest+7,hx-29,hy)
  torso.closePath()
  const legs=[]
  for(const front of [false,true])for(const s of [-1,1]){
   const gait=pawPosition(phase,front,s,sprint)
-  const hit=front&&s===side?swat:0
+  const hit=front&&s===side?swat*(1-motion*.65):0
   const spread=s*(14-9*r*view)
   const rootX=(front?shoulder:hipX)+spread*.7
   const rootY=(front?chest:hipY)+s*rollHip+4
-  const planted=front?shoulder+(4*rise-3)*view:hipX+(4*(1-r)-3*rise)*view
-  const px=planted+spread+(gait.x*r-52*hit-(front?43*stretch:0))*view
-  const py=-8-gait.lift*r-32*hit+(s-1)*2*r
-  const ankleX=px+(front?2:8)*view
-  const ankleY=py-(front?4:14)*r
+  const planted=front?shoulder+(4*rise-3)*view:hipX+(9*(1-r)-3*rise)*view
+  const px=planted+spread+(gait.x*motion-52*hit-(front?43*stretch:0))*view
+  const py=-8-gait.lift*motion-32*hit+(s-1)*2*r
+  const ankleX=px+(front?2:7)*view*r
+  const ankleY=py-(front?5:12)*r
   const [kx,ky]=bend(rootX,rootY,ankleX,ankleY,front)
-  const jointX=mix(rootX,kx,view*(front?.68:.78))
+  // En position assise les avant-bras restent droits et la cuisse
+  // se replie le long du ventre, avec le jarret sous la hanche.
+  const bent=front?max(r,stretch,hit):r
+  const jointX=mix((rootX+ankleX)/2,kx,view*bent*(front?.46:.59))
+  const jointY=clip(ky,rootY+(ankleY-rootY)*.35,rootY+(ankleY-rootY)*.65)
   const leg=new Path2D()
   leg.moveTo(rootX,rootY)
-  leg.quadraticCurveTo(2*jointX-(rootX+ankleX)*.5,2*ky-(rootY+ankleY)*.5,ankleX,ankleY)
-  leg.lineTo(px,py)
-  leg.lineTo(px-4*view,py)
+  leg.quadraticCurveTo(2*jointX-(rootX+ankleX)*.5,2*jointY-(rootY+ankleY)*.5,ankleX,ankleY)
+  leg.quadraticCurveTo(px+3*view,py,px-3*view,py)
   const thigh=new Path2D()
   thigh.moveTo(rootX,rootY)
-  thigh.quadraticCurveTo(jointX-4*view,ky-6,jointX,ky)
+  thigh.quadraticCurveTo(jointX-4*view,jointY-6,jointX,jointY)
   legs.push({front,s,px,py,leg,thigh})
  }
  for(const edge of [true,false]){
@@ -212,12 +229,12 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
   const shape=d=>path(d,paint,edge?paper:null,13)
   const line=(d,radius)=>path(d,null,paint,radius+(edge?13:0))
   const tail=new Path2D()
-  let ax=hipX+21*view,ay=hipY+13-23*r
+  let ax=hipX+21*view,ay=hipY+18-28*r
   tail.moveTo(ax,ay)
   for(let i=0;i<18;i++){
    const k=i/17
-   const angle=mix(.61-1.09*k,-.86-1.13*k,max(r,stretch))
-     +.35*sin(time*2-3*k)*k+.15*r*sin(phase-4*k)+.52*sprint*r
+   const angle=mix(.37-.81*k,-.65-1.46*k,max(r,stretch))
+     +.35*sin(time*2-3*k)*k+.15*motion*sin(phase-4*k)+.52*sprint*motion
    ax+=5.8*cos(angle)*(1-tuck)*view
    ay+=5.8*sin(angle)*(1-tuck)*view
    tail.lineTo(ax,ay)
@@ -228,22 +245,29 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
   }
   for(const leg of legs){
    if(edge||leg.s<0)line(leg.leg,19)
-   if(!leg.front)line(leg.thigh,32-6*r)
+   if(!leg.front)line(leg.thigh,28-4*r)
   }
   shape(torso)
   if(orange&&!edge){
    ctx.save();ctx.clip(torso)
-   at(hipX,hipY,1,.12*r+rollHip*.025)
+   at(hipX+6*seated,hipY-2*seated,1,.12*r+rollHip*.025)
    path('M-25-49Q-21-19-4-10Q-13-25-13-44 M-5-42Q0-17 17-11Q8-23 8-44 M14-42Q19-19 35-11L31-34Z',stripe)
    end();ctx.restore()
   }
   if(!edge)for(const leg of legs){
    if(leg.s>0){
+    if(!leg.front&&!mini&&tuck<1){
+     ctx.save();ctx.globalAlpha=(1-tuck)*seated
+     at(hipX,hipY,1)
+     path('M7-17 C-12-19-20-4-16 13 Q-28 15-24 27',null,orange?'#d97124':'#292929',1.8)
+     end();ctx.restore()
+    }
     if(!tuck){
      ctx.save()
      ctx.beginPath()
      ctx.rect(-180,leg.front?chest+27:hipY+24,360,180)
      ctx.clip()
+     ctx.globalAlpha=leg.front?1:r
      path(leg.leg,null,orange?'#e98430':'#202020',21)
      ctx.restore()
     }
@@ -308,7 +332,7 @@ function cat(){
  const stretch=sin(PI*wake)**2
  at(0,-62*curl,1,-2*PI*smooth(spin))
  ctx.translate(0,43*curl)
- kitten({sleep:smooth(nap),running:run,happy:affection,eat:bite,
+ kitten({sleep:smooth(nap),running:run,stance:smooth(standing),happy:affection,eat:bite,
   blink:t%4.1<.13||pet.rest<25&&t%3<.8,stretch,curl,
   view:Math.abs(turn),dx:gaze*facing,dy:gazeY,phase:stride,time:t,swat:reach})
  end()
@@ -471,7 +495,7 @@ function animate(ms){
  pace+=((ball?1:0)-pace)*(1-Math.exp(-dt*9))
  walk=pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
  if(walk){
-  const speed=(225+175*pace)*u*walk*max(0,target*turn)*min(1,run*2+.05)
+  const speed=(225+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
   const step=min(1,speed*dt/dist)
   x+=(tx-x)*step;y+=(ty-y)*step
   stride=(stride+dist*step*2*PI/(cycle*u))%(2*PI)
@@ -480,7 +504,12 @@ function animate(ms){
  const lag=1-Math.exp(-dt*12)
  affection+=((joy>0?1:0)-affection)*lag
  bite+=((meal>0?1:0)-bite)*lag
- run+=(walk-run)*lag
+ // Les pattes se posent d’abord, la croupe descend ensuite. Une courte
+ // hésitation du doigt ne relance donc pas le cycle assis-debout.
+ if(walk>.1)settleAt=t+.65
+ const hold=!pet.sleep&&!meal&&!roll&&!nap&&!wake&&(walk>.1||t<settleAt)
+ standing=clip(standing+dt*(hold?4.8:-2.75),0,1)
+ run+=(walk*max(0,target*turn)-run)*lag
  if(run<.01)run=0
 
 

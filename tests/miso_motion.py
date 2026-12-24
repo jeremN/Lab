@@ -15,7 +15,7 @@ def serve(route):
     ctx.lineJoin=ctx.lineCap='round'
     window.frame=f=>{
       ctx.fillStyle='#ebeae9';ctx.fillRect(0,0,760,310)
-      u=1.17;y=234;run=1;gaze=-.55;t=1
+      u=1.17;y=234;standing=1;run=1;gaze=-.55;t=1
       for(const i of [0,1]){
         x=185+i*380;pace=i;pet.coat=i?'ginger':'black'
         stride=2*PI*f*(i+1)
