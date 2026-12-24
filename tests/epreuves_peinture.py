@@ -20,17 +20,23 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
         page.goto(url+'labs/epreuves/portraits.html')
-        page.wait_for_selector('h1:text-is("Mica")')
-        page.tap('#paint')
-        page.wait_for_selector('#paint[aria-pressed=true]')
-        page.tap('#turn')
-        page.wait_for_load_state('networkidle')
-        with page.expect_download() as save:
-            page.tap('#png')
-        path=Path(tmp)/'portrait.png'
-        save.value.save_as(path)
-        with Image.open(path) as image:
-            assert image.getchannel('A').getextrema()==(0,255)
+        for name in ['Mica','Rune']:
+            page.locator('aside button',has_text=name).tap()
+            page.wait_for_selector('h1:text-is("'+name+'")')
+            page.wait_for_selector('#stand[aria-pressed=true]')
+            page.wait_for_selector('#paint[aria-pressed=true]')
+            for button in ['#run','#turn','#stand']:
+                page.tap(button)
+                page.wait_for_load_state('networkidle')
+                assert page.get_attribute(button,'aria-pressed')=='true'
+            with page.expect_download() as save:
+                page.tap('#png')
+            assert save.value.suggested_filename.startswith(name.lower()+'-appui')
+            path=Path(tmp)/'portrait.png'
+            save.value.save_as(path)
+            with Image.open(path) as image:
+                assert image.getchannel('A').getextrema()==(0,255)
+                image.save(f'/tmp/{name}{width}-paint.png')
         page.tap('#ink')
         assert page.get_attribute('#paint','aria-pressed')=='false'
         page.tap('a[href="bureau.html"]')

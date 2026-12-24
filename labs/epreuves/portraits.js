@@ -4,18 +4,18 @@ const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
  uniforms:{brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
- vertexShader:`uniform float mica;attribute vec3 rest;
- varying vec3 tint,N,P;
+ vertexShader:`uniform float mica;attribute vec3 rest;attribute float cavity;
+ varying vec3 tint,N,P; varying float ao;
  void main(){
-  tint=color;N=normalMatrix*normal;P=rest;if(mica>.5){
-   P.xy/=.65;
-   P.z=3.78+(P.z-4.525)/.675;
-  }else P.z-=.227;
+  ao=cavity;tint=color;N=normalMatrix*normal;P=rest;{
+   P.xy/=.61;
+   P.z=3.78+(P.z-4.535)/.61;
+  }
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`,
  fragmentShader:`
  uniform sampler2D brush;uniform float paint;
- varying vec3 tint,N,P;
+ varying vec3 tint,N,P; varying float ao;
  void main(){
   vec3 n=normalize(N);
   float f=dot(n,normalize(vec3(-.44,.72,.47)));
@@ -42,34 +42,56 @@ const material=new T.ShaderMaterial({
   col+=rim*vec3(.11,.062,.047)*step(.19,tint.r);
   col+=smoothstep(.904,.919,f)*vec3(.065,.049,.036);
   if(paint>.5){
-   // Coordonnées de repos, identiques même quand le buste se retourne.
-   vec2 uv=vec2(P.x+.61*P.y,P.z-.43*P.y);
-   float dry=texture2D(brush,uv*.52).r-.525;
-   float wet=texture2D(brush,vec2(uv.y,-uv.x)*.223).r-.525;
-   float stroke=dry+.78*wet;
-   float light=smoothstep(-.49,.78,f+stroke*1.6);
-   vec3 pigment=tint*mix(vec3(.46,.48,.69),vec3(1.11,1.01,.92),light);
-   pigment+=vec3(.045,.044,.108)*(1.-light)+vec3(.98,.79,.64)*stroke*.61;
-   pigment+=vec3(.26,.16,.095)*smoothstep(.76,1.,f+dry);
-   pigment+=rim*mix(vec3(.27,.18,.32),vec3(.46,.23,.09),smoothstep(-.35,.35,n.x));
-   float preserve=face>.5?.77:(P.z>3.78&&tint.b>tint.r?.64:.13);
-   col=mix(pigment,col,preserve);
+   // Deux brosses orientées sur la forme au repos. Tons bleus dans
+   // les occlusions et rebond vermillon du côté opposé à la lumière.
+   vec2 uv=vec2(P.x+.57*P.y,P.z-.38*P.y);
+   float dry=texture2D(brush,uv*.59).r-.525;
+   float wet=texture2D(brush,vec2(uv.x+.31*uv.y,uv.y*.52)*.32).r-.525;
+   // Marques allongées qui dérivent autour des genoux et des coudes.
+   float bend=.075*sin(4.8*P.z+P.y)+.024*sin(9.*P.z+2.6*P.x);
+   vec2 drag=vec2(uv.x-bend,.39*uv.y);
+   float bristle=texture2D(brush,drag*.92).r-.525;
+   float stroke=dry*.41+wet*.65+bristle*.51;
+   float key=dot(n,normalize(vec3(-.72,.79,.34)));
+   float light=smoothstep(-.46,.79,key+stroke*.91-.55*ao);
+   float sky=smoothstep(-.51,.94,n.y+.29*wet);
+   vec3 base=tint;
+   if(distance(tint,vec3(.843,.784,.255))<.015)base=vec3(.52,.716,.767);
+   if(distance(tint,vec3(.404,.514,.224))<.015)base=vec3(.26,.425,.506);
+   vec3 shadow=base*vec3(.44,.40,.52)+vec3(.034,.042,.095);
+   vec3 pigment=mix(shadow,base*vec3(1.13,1.04,.94),light);
+   pigment+=sky*vec3(.071,.077,.118);
+   pigment+=max(0.,n.x)*vec3(.152,.054,.027)*(1.-sky);
+   pigment+=stroke*mix(vec3(.39,.41,.52),vec3(.56,.44,.28),light);
+   pigment+=smoothstep(.72,1.12,key+dry)*vec3(.16,.103,.057);
+   float edge=pow(max(0.,1.-abs(n.z)),2.6);
+   pigment+=edge*mix(vec3(.2,.19,.32),vec3(.54,.19,.058),smoothstep(-.35,.35,n.x));
+   float scuff=smoothstep(.096,.23,bristle+.31*dry);
+   pigment+=scuff*mix(vec3(.104,.095,.154),vec3(.183,.132,.047),light);
+   pigment*=1.-.61*ao;
+   if(face>.5){
+    vec3 skin=mix(vec3(.62,.225,.194),vec3(1.03,.86,.716),smoothstep(-.73,.62,key+stroke*.47));
+    pigment=mix(skin,col,.19)+vec3(.051,.026,.008)*sky;
+    pigment-=vec3(.23,.36,.33)*ao;
+    if(P.z>3.78) pigment-=vec3(.0,.116,.084)*exp(-45.*pow(abs(abs(P.x)-.24),2.)-145.*pow(abs(P.z-4.056),2.));
+   }
+   col=mix(pigment,col,P.z>3.78&&tint.b>tint.r?.53:.035);
   }
   gl_FragColor=vec4(col,1.);
  }`
 })
 const screen=new T.Scene(),lens=new T.Camera()
 const paper=new T.ShaderMaterial({
- uniforms:{cutout:{value:0},ink:{value:0},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
+ uniforms:{paint:material.uniforms.paint,cutout:{value:0},ink:{value:0},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
  vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide,ink,cutout;
+ fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide,ink,cutout,paint;
  void main(){
   float d=texture2D(depth,p).x;
   vec3 col=texture2D(tex,p).rgb;
   float line=0.;
   if(d>.999){
    vec2 a=vec2((p.x-.5)*wide,(p.y-ground)*12.);
-   col=vec3(.997,.99,.96)-.085*exp(-dot(a,a)*13.);
+   col=mix(vec3(.997,.99,.96),vec3(1.,.999,.996),paint)-.14*exp(-dot(a,a)*13.);
   }else{
    for(int i=0;i<8;i++){
     float angle=float(i)*.785398;
@@ -77,7 +99,7 @@ const paper=new T.ShaderMaterial({
     float dz=texture2D(depth,uv).r-d;
     line=max(line,smoothstep(.0012,.006,dz));
    }
-   col=mix(col,vec3(.14,.086,.16),.84*line);
+   col=mix(col,vec3(.14,.086,.16),mix(.84,.24,paint)*line);
   }
   if(ink>.5){
    float grey=dot(col,vec3(.28,.59,.13));
@@ -94,7 +116,7 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=6')
+ const res=await fetch(id+'.bin?v=8')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const vertices=new Float32Array(3*n),normals=new Int8Array(n*3),rgb=new Uint8Array(n*3)
@@ -107,7 +129,16 @@ async function load(id){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(vertices,3))
  // Même ordre de sommets à chaque pose. Les fards restent sur les joues.
- const rest=id.startsWith('mica-')?(await cache.get('mica')).geometry.attributes.position:g.attributes.position
+ const source=id.split('-')[0]
+ const bind=source===id?null:(await cache.get(source)).geometry
+ const rest=bind?bind.attributes.position:g.attributes.position
+ if(bind)g.setAttribute('cavity',bind.attributes.cavity)
+ else{
+  const data=await fetch(source+'.ao?v=8')
+  const cavity=new Uint8Array(await data.arrayBuffer())
+  if(!data.ok||cavity.length!==n)throw Error('Occlusion incompatible')
+  g.setAttribute('cavity',new T.BufferAttribute(cavity,1,true))
+ }
  if(rest.count!==n)throw Error('Pose incompatible')
  g.setAttribute('rest',rest)
  g.setAttribute('normal',new T.BufferAttribute(normals,3,true))
@@ -141,11 +172,11 @@ function render(){
  const ratio=innerWidth/innerHeight
  zoom=T.MathUtils.clamp(zoom,.71,4)
  tilt=T.MathUtils.clamp(tilt,-.7,.85)
- const close=view===3,h=(close?Math.max(id==="mica"?1.64:2.42,(id==="mica"?1.72:1.98)/ratio):Math.max(innerWidth<740?(id==="mica"?9.6:8.21):7.45,2.77/ratio))/zoom
+ const close=view===3,h=(close?Math.max(id==="mica"?1.58:1.76,(id==="mica"?1.65:1.45)/ratio):Math.max(innerWidth<740?9.6:7.45,2.77/ratio))/zoom
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
- const center=close?(mica?4.93:4.58):innerWidth<740?(mica?2.66:2.54):2.8
- const focus=pose==='-course'&&close?-.45:0
+ const center=close?(mica?4.93:5.0):innerWidth<740?2.7:2.8
+ const focus=mica&&pose==='-course'?(close?-.45:.34):0
  camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)
  camera.top=.5*h;camera.bottom=-camera.top
@@ -157,7 +188,7 @@ function render(){
  renderer.setRenderTarget(null);renderer.render(screen,lens)
 }
 $('#png').onclick=e=>{
- if(!subject){e.preventDefault();return}
+ if(!subject||subject.name!==modelKey()){e.preventDefault();return}
  const a=e.currentTarget
  const k=Math.min(3,Math.sqrt(6000000/(innerWidth*innerHeight)),renderer.capabilities.maxTextureSize/Math.max(innerWidth,innerHeight))
  try{
@@ -187,35 +218,44 @@ function frame(i){
 async function choose(){
  const previous=id
  const key=id=location.hash==='#rune'?'rune':'mica'
- if(previous&&previous!==id&&pose){yaw=0;tilt=.02;zoom=1;view=0}
- if(key==='rune')pose=''
- $('#run').hidden=key==='rune'
- $('#turn').hidden=key==='rune'
+ if(previous!==id){
+  pose='-appui';yaw=key==='rune'?-.34:.34;tilt=.015;zoom=1;view=0
+  views.forEach(v=>v.setAttribute('aria-pressed',false))
+ }
+ $('#run').textContent=key==='rune'?'Salut':'Course'
+ $('#stand').setAttribute('aria-pressed',pose==='-appui')
+ if(!cache.has(key))cache.set(key,load(key))
  $('#run').setAttribute('aria-pressed',pose==='-course')
  $('#turn').setAttribute('aria-pressed',pose==='-revers')
  const file=modelKey()
  if(!cache.has(file))cache.set(file,load(file))
  try{
-  const mesh=await cache.get(file)
+  const [mesh]=await Promise.all([cache.get(file),cache.get(key)])
   if(id!==key||file!==modelKey())return
   if(subject)scene.remove(subject)
-  subject=mesh;scene.add(subject)
+  subject=mesh;subject.name=file;scene.add(subject)
   people.forEach(a=>a.setAttribute('aria-pressed',a.textContent.toLowerCase()===key))
   $('#sheet').href=key==='mica'?'mica-concept.png':'rune.webp'
   $('h1').textContent=key==='rune'?'Rune':'Mica'
   express(expression)
- }catch(e){cache.delete(file);$('h1').textContent='Modèle indisponible';console.error(e)}
+ }catch(e){
+  cache.delete(file)
+  cache.delete(key)
+  if(file===modelKey())$('h1').textContent='Modèle indisponible'
+  console.error(e)
+ }
 }
 function togglePose(next){
  pose=pose===next?'':next
  const reverse=pose==='-revers'
  view=reverse?3:0
  tilt=reverse?-.15:.02
- yaw=reverse?2.36:pose?-1.05:0
+ yaw=reverse?2.36:pose==='-appui'?(id==='rune'?-.34:.34):pose?(id==='rune'?-.28:-1.05):0
  zoom=reverse?.82:1
  views.forEach(v=>v.setAttribute('aria-pressed',false))
  choose()
 }
+$('#stand').onclick=()=>togglePose('-appui')
 $('#run').onclick=()=>togglePose('-course')
 $('#turn').onclick=()=>togglePose('-revers')
 const paint=material.uniforms.paint
@@ -264,4 +304,4 @@ canvas.onkeydown=e=>{
 }
 addEventListener('resize',resize)
 addEventListener('hashchange',choose)
-resize();frame(0);choose()
+resize();frame(0);choose();$('#paint').click()

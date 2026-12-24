@@ -9,7 +9,7 @@ def local(route):
     path=root/route.request.url.removeprefix(url).split('?')[0]
     if path.name=='portraits.js':
         route.fulfill(content_type='application/javascript',body=path.read_text()+"""
-window.contactSheet=()=>{
+window.contactSheet=async()=>{
  Object.defineProperty(window,'innerWidth',{value:1200,configurable:true})
  Object.defineProperty(window,'innerHeight',{value:820,configurable:true})
  const board=document.createElement('canvas')
@@ -23,10 +23,12 @@ window.contactSheet=()=>{
   Object.defineProperty(window,'innerWidth',{value:360,configurable:true})
   Object.defineProperty(window,'innerHeight',{value:h,configurable:true})
   for(let i=0;i<4;i++){
+   pose=(close?['','-appui','-revers','-course']:['-appui','-course','','-revers'])[i]
+   await choose()
    view=close?3:0
-   yaw=(close?[.19,-.32,.1,-.23]:[0,.73,Math.PI*.5,Math.PI])[i]
+   yaw=(close?[.19,-.14,2.18,-.23]:[id==='mica'?.28:-.28,id==='mica'?-.66:-.18,Math.PI*.5,2.64])[i]
    tilt=.017
-   zoom=id==='mica'?(close?.96:9.6/6.49):(close?2.42/2.09:8.21/6.25)
+   zoom=close?.91:9.6/(i===1&&id==='mica'?6.89:6.35)
    express(close?i:0)
    ctx.drawImage(canvas,i*360,close?780:0)
   }
@@ -42,6 +44,7 @@ with sync_playwright() as p:
     for name in ['mica','rune']:
         page.goto(url+'labs/epreuves/portraits.html#'+name)
         page.wait_for_selector('h1:text-is("'+name.capitalize()+'")')
+        page.wait_for_selector('#paint[aria-pressed=true]')
         data=page.evaluate('contactSheet()')
         (root/'labs/epreuves'/(name+'.webp')).write_bytes(b64decode(data))
     browser.close()
