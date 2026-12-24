@@ -1,6 +1,6 @@
 # Lab
 
-[Accueil](index.html) · [Miso 1.5 · Chat de poche](labs/miso/index.html) · [Épreuves 0.4 · Miniatures et portraits](labs/epreuves/portraits.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Miso 2.0 · Chat de poche](labs/miso/index.html) · [Épreuves 0.4 · Miniatures et portraits](labs/epreuves/portraits.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
@@ -16,7 +16,7 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
-[Miso · Chat de poche](labs/miso/index.html) · Choisis le pelage noir ou roux tigré, touche le sol pour appeler ton chat et lance la pelote. Frotte sa tête de gauche à droite pour la roulade. Les deux pelages partagent la même progression. Le carnet en forme de cœur permet de changer de collier. Les besoins évoluent même pendant les absences, sans perte de niveau. La partie reste sur le navigateur de cet appareil. [Marche et galop au ralenti](labs/miso/allures.webp).
+[Miso · Chat de poche](labs/miso/index.html) · Touche le sol pour appeler Miso, gratte-lui le menton ou lance un des cinq jouets. Le bouton + ouvre le carnet pour choisir parmi six pelages, régler son caractère, retrouver les souvenirs et accueillir un deuxième chat dans « À deux ». Les deux chats partagent les soins. La progression reste dans ce navigateur et les anciennes sauvegardes sont reprises. Après un premier chargement en ligne, le jeu fonctionne hors connexion sur les navigateurs compatibles. Pour l’installer, utilise le menu du navigateur ou « Sur l’écran d’accueil » dans le menu Partager de Safari. [Marche et galop au ralenti](labs/miso/allures.webp).
 
 [Les Îles d’Ambre · Escales](labs/iles-ambre/#escales) · Restaure les rives de trois villages et retrouve les vestiges du phare au rythme des marées.
 

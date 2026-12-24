@@ -52,3 +52,26 @@ input,#rename button{border-radius:15px;background:#ebeae9;width:100%;padding:14
  #coats button{width:42px;height:42px}
  #title{min-width:55px}
 }
+#coats #more{background:#fcfcf8;font-size:23px}
+#tabs,#toys{display:flex;gap:3px;background:#ebeae9;padding:4px;border-radius:22px;margin-top:16px}
+#tabs button,#toys button{flex:1;font-size:13px;font-weight:650;border-radius:22px;padding:10px 4px;white-space:nowrap}
+#tabs [aria-pressed=true],#toys [aria-pressed=true]{background:#fff;box-shadow:0 2px 6px #0001}
+#toys{position:absolute;top:calc(11% + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(97%,390px);background:#faf9f7e6;margin:0}
+#toys [aria-pressed=true]{background:#ffbf30}
+[hidden]{display:none!important}
+#looks,#pals,#memories{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+#looks button,#pals button,#memories div{background:#eeedea;border:2px solid transparent;border-radius:17px;font-size:12px;padding:5px 1px;text-align:center;min-width:0}
+#looks [aria-pressed=true],#pals [aria-pressed=true]{border-color:#f6af11}
+dialog canvas{width:100%;display:block}
+dialog{max-height:88dvh;overscroll-behavior:contain;padding:22px}
+dialog p{margin:8px 0;font-size:14px}
+label{display:flex;align-items:center;justify-content:space-between;font-size:14px;min-height:45px}
+select,#palName{font:inherit;color:inherit;background:#eeedea;border:none;border-radius:14px;padding:8px;width:51%;margin:0}
+#duo{width:22px;height:22px;margin:0;accent-color:#222}
+details,small{display:block;margin-top:14px;font-size:13px}
+small{color:#696765}
+summary{cursor:pointer}
+#install{background:#ffbd27;border-radius:14px;padding:10px;margin-top:10px}
+@media(max-width:410px){#coats button{width:38px;height:38px}header{left:2%;right:2%}header a,#diary{padding:0 8px}#title svg{display:none}}
+@media(max-height:650px){#toys{top:68px}#toys:not([hidden])~nav{bottom:1.5vh}}
+@media(max-height:470px){#toys{width:280px;top:58px}}

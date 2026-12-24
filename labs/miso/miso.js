@@ -5,14 +5,28 @@ const {sin,cos,PI,min,max,hypot}=Math
 const clip=(x,a,b)=>max(a,min(x,b)), now=Date.now()
 const key='lab.miso.1', colors=['#ef614c','#42b9a2','#9691ec','#ffb82f']
 const defaults={name:'Miso',food:72,rest:84,play:56,love:64,born:now,time:now,xp:0,collar:0,sleep:false}
+const extras={coat:'black',trait:0,eyes:0,wear:3,duo:false,pal:'ginger',palName:'Sésame',bond:0,album:[]}
+function restore(v){
+ const data={...extras,...v}
+ if(v!==defaults&&v.wear===undefined)data.wear=0
+ for(const field of ['coat','pal'])if(!Object.hasOwn(furNames,data[field]))data[field]=extras[field]
+ for(const [field,count] of Object.entries({trait:3,eyes:4,wear:4}))
+  if(!Number.isInteger(data[field])||data[field]<0||data[field]>=count)data[field]=0
+ data.album=Array.isArray(v.album)?v.album.slice(0,20):[]
+ data.bond=clip(Number(v.bond)||0,0,100)
+ data.duo=v.duo===true
+ return data
+}
 function read(){
  try{
   const v=JSON.parse(localStorage.getItem(key))
-  if(v&&Object.keys(defaults).every(k=>typeof v[k]===typeof defaults[k])&&colors[v.collar])return {...v,coat:v.coat==='ginger'?'ginger':'black'}
+  if(v&&Object.keys(defaults).every(k=>typeof v[k]===typeof defaults[k])&&colors[v.collar])return restore(v)
  }catch{}
- return {...defaults,coat:'black'}
+ return restore(defaults)
 }
+const furNames={black:'Noir',ginger:'Roux',siam:'Siamois',tortie:'Écaille',snow:'Blanc',grey:'Gris'}
 let pet=read()
+const returning=now-pet.time>3600000
 const level=()=>1+Math.floor(pet.xp/10)
 const buttons=[...document.querySelectorAll('nav button')]
 for(const [i,b] of buttons.entries()){
@@ -33,6 +47,7 @@ function refresh(){
  $('#diary b').textContent=level()
  $('[data-key=rest] span').textContent=pet.sleep?'Réveil':'Dodo'
  $('[data-key=rest]').setAttribute('aria-pressed',pet.sleep)
+ if(!ball)$('#toys').hidden=true
  $('[data-key=play]').setAttribute('aria-pressed',!!ball)
 }
 function update(){
@@ -59,8 +74,10 @@ const modal=$('dialog')
 function openBook(rename){
  update()
  $('#book').hidden=rename;$('#rename').hidden=!rename
- if(rename)$('input').value=pet.name
+ if(rename)$('#rename input').value=pet.name
  else{
+  for(const field of ['trait','eyes','wear'])$('#'+field).selectedIndex=pet[field]
+  tab(0)
   const days=max(1,1+Math.floor((Date.now()-pet.born)/86400000))
   $('#age').textContent=pet.name+' · Jour '+days
   $('#bond').textContent='♥ Niveau '+level()+' · '+pet.xp%10+' / 10'
@@ -70,22 +87,91 @@ function openBook(rename){
    b.textContent=b.disabled?'N'+(i+1):''
    b.setAttribute('aria-label',['Corail','Menthe','Lilas','Miel'][i])
    b.setAttribute('aria-pressed',i===pet.collar)
-   b.onclick=()=>{pet.collar=i;save();openBook(false)}
+   b.onclick=()=>{pet.collar=i;if(pet.wear===3)pet.wear=0;save();openBook(false)}
    return b
   }))
  }
  if(!modal.open)modal.showModal()
- if(rename)$('input').select()
+ if(rename)$('#rename input').select()
 }
 $('#title').onclick=()=>openBook(true)
 $('#diary').onclick=()=>openBook(false)
 $('#rename').onsubmit=e=>{
  e.preventDefault()
- pet.name=$('input').value.trim()||'Miso'
+ pet.name=$('#rename input').value.trim()||'Miso'
  refresh();save();modal.close()
 }
 let w,h,u,x,y,tx,ty,lookX,lookY,ball=null,drag=null,hearts=[],t=0,joy=0,meal=0,walk=0,catchTime=0
 const ink='#070707',paper='#fffef9',gold='#ffb91e'
+const pigments={black:ink,ginger:'#ff9637',siam:'#e8c89c',tortie:'#3a2b2c',snow:'#fffdf8',grey:'#9196a0'}
+const moments={stroke:'Ronrons',wash:'Toilette',itch:'Grattage',yawn:'Bâillement',roll:'Roulade',chase:'Bond',box:'Cachette',zoom:'Folie',duet:'Copains',sleep:'Sieste',hello:'Retrouvailles',grab:'Attrapé !'}
+function remember(id){
+ if(!Object.hasOwn(moments,id)||pet.album.includes(id))return
+ pet.album.push(id);save()
+}
+function memoryCard(id){
+ const item=document.createElement('div')
+ const found=pet.album.includes(id)
+ if(found){
+  item.append(portrait(pet.coat,id))
+  item.append(moments[id])
+ }else item.textContent='?'
+ return item
+}
+function portrait(fur,id){
+ const main=ctx,c=document.createElement('canvas')
+ c.width=204;c.height=158
+ ctx=c.getContext('2d');ctx.lineCap=ctx.lineJoin='round'
+ at(101,143,.62,id==='roll'?-.59:0)
+ kitten({fur,mini:true,phase:1.9,time:1,running:+['zoom','chase'].includes(id),happy:+['hello','stroke','duet'].includes(id),sleep:+(id==='sleep'),gesture:id,pulse:1})
+ if(id==='box')crate()
+ if(id==='duet'){at(60,0,.68);kitten({fur:pet.pal,mini:true,happy:1});end()}
+ end();ctx=main
+ return c
+}
+function choices(el,field){
+ el.replaceChildren(...Object.entries(furNames).map(([k,label])=>{
+  const b=document.createElement('button')
+  b.append(portrait(k,''),label)
+  b.setAttribute('aria-pressed',pet[field]===k)
+  b.onclick=()=>{pet[field]=k;shown=null;refresh();save();choices(el,field)}
+  return b
+ }))
+}
+const tabs=[...document.querySelectorAll('#tabs button')]
+function tab(i){
+ tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ document.querySelectorAll('.page').forEach((page,j)=>page.hidden=i!==j)
+ if(i===0)choices($('#looks'),'coat')
+ if(i===1){
+  $('#duo').checked=pet.duo;$('#friend').hidden=!pet.duo
+  $('#palName').value=pet.palName
+  $('#relation').textContent='♥ Amitié · '+pet.bond+' / 100'
+  choices($('#pals'),'pal')
+ }
+ if(i===2)$('#memories').replaceChildren(...Object.keys(moments).map(memoryCard))
+}
+tabs.forEach((b,i)=>b.onclick=()=>tab(i))
+for(const field of ['trait','eyes','wear']){
+ const select=$('#'+field)
+ select.onchange=()=>{pet[field]=select.selectedIndex;shown=null;refresh();save();tab(0)}
+}
+$('#more').onclick=()=>openBook(false)
+$('#duo').onchange=()=>{
+ lastInput=t;pose=''
+ pet.duo=$('#duo').checked
+ if(pet.duo&&pet.pal===pet.coat)pet.pal=pet.coat==='black'?'ginger':'black'
+ resize();x=tx=pet.duo?w*.31:w*.5
+ if(pet.duo)remember('duet')
+ save();tab(1)
+}
+$('#palName').onchange=e=>{pet.palName=e.target.value.trim()||'Sésame';save()}
+let promptInstall
+addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();promptInstall=e;$('#install').hidden=false
+})
+$('#install').onclick=()=>{promptInstall.prompt();$('#install').hidden=true}
+
 function path(d,fill,stroke,width=2){
  const p=typeof d==='string'?new Path2D(d):d
  if(fill){ctx.fillStyle=fill;ctx.fill(p)}
@@ -99,12 +185,12 @@ function end(){ctx.restore()}
 let turn=1,pace=0,swipe=0,stride=0,run=0,facing=1,gaze=0,gazeY=0
 function resize(){
  const old=w
- w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/346,h/688,1.8)
+ w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:346),h/688,1.8)
  const ratio=min(2,devicePixelRatio)
  canvas.width=w*ratio;canvas.height=h*ratio
  ctx.scale(ratio,ratio);ctx.lineCap=ctx.lineJoin='round'
- x=tx=old?clip(x/old*w,88*u,w-88*u):w/2
- y=ty=h*.629;lookX=x;lookY=y-120*u
+ x=tx=old?clip(x/old*w,88*u,w-88*u):pet.duo?w*.31:w/2
+ y=ty=h*.629;palX=w*.74;palY=h*.58;lookX=x;lookY=y-120*u
  ball=drag=null;refresh()
 }
 function yarn(a,b,size,angle){
@@ -138,9 +224,9 @@ function paw(){
 }
 // Tracés en coordonnées locales. Le pavillon et son motif partagent le
 // même pivot et la même matrice, y compris dans les quatre miniatures.
-const faceShape=new Path2D('M-54 1C-54-35-33-38 0-38S54-35 54 1C54 53-54 53-54 1Z')
-const earShape=new Path2D('M-29 1L6-45Q11-51 13-42Q20-13 18 19L-16 21Z')
-const earPatch=new Path2D('M-8-12L7-34Q10-24 10-10Z')
+const faceShape=new Path2D('M-46 1C-46-27-33-40 0-40S46-27 46 1C46 25 29 39 0 39S-46 25-46 1Z')
+const earShape=new Path2D('M-35-11C-27-12-17-52-10-49C-2-48 11-2 11 29L-20 27Z')
+const earPatch=new Path2D('M-20-13Q-16-26-10-36Q-5-26-3-10Z')
 function ears(angle,paint,edge,orange,stripe){
  for(const s of [-1,1]){
   ctx.save()
@@ -150,15 +236,18 @@ function ears(angle,paint,edge,orange,stripe){
    ctx.lineWidth=13;ctx.strokeStyle=paper;ctx.stroke(earShape)
   }
   ctx.fillStyle=paint;ctx.fill(earShape)
-  if(orange&&!edge){ctx.fillStyle=stripe;ctx.fill(earPatch)}
+  if(orange&&!edge){ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=stripe;ctx.fill(earPatch);ctx.restore()}
   end();end()
  }
 }
 let affection=0,bite=0,standing=0,settleAt=0
 // Chaque pose déplace les mêmes points d'appui, de la sieste au galop.
-function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1,stance=running}){
- const orange=pet.coat==='ginger',coat=orange?'#ff9637':ink,stripe='#d8621b'
- const eyes=orange?'#321c14':gold
+function kitten({fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,time=0,mini=false,swat=0,stretch=0,curl=0,view=1,stance=running}){
+ const orange=fur==='ginger'||fur==='grey',coat=pigments[fur],stripe=fur==='grey'?'#565766':'#d8621b'
+ const eyes=[fur==='black'||fur==='tortie'?gold:fur==='siam'?'#357d9a':'#321c14','#168263','#358bd0','#d98900'][pet.eyes]
+ const groom=gesture==='wash'||gesture==='itch'
+ const chin=gesture==='chin'?pulse:0
+ const wash=groom?pulse:0
  const tuck=max(sleep,curl)
  const crouch=(1-tuck)*max(stretch,eat)
  const r=stance*(1-tuck)*(1-crouch)
@@ -169,42 +258,43 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
  // Le bassin se lève avant que les pattes s'allongent. Le museau
  // s'avance avec le poitrail quand le chat se penche vers le bol.
  const seated=1-r
- const hipX=(15+29*r+12*crouch+3*rise)*view
- const hipY=mix(-34,-66,r)+motion*2*weight-27*stretch*(1-tuck)-6*rise
- const shoulder=(-16-22*r-20*crouch-4*rise)*view
+ const hipX=(24+20*r+12*crouch+3*rise)*view
+ const hipY=mix(-43,-66,r)+motion*2*weight-27*stretch*(1-tuck)-6*rise
+ const shoulder=(-21-17*r-20*crouch-4*rise)*view
  const chest=mix(-75+r*8-motion*2.4*weight+4*rise,-36,max(tuck,crouch))+breath*1.3
- const hx=mix(shoulder+(6*seated-23*r-14*crouch)*view+dx*6,-34*view,tuck)
- const hy=mix(chest-58+dy*5+breath+r*21-motion*1.4*weight,
+ const hx=mix(shoulder+(-5*seated-23*r-14*crouch)*view+dx*6,-34*view,tuck)
+ const hy=wash*16-chin*9+mix(chest-58+dy*5+breath+r*21-motion*1.4*weight,
               -45+breath+eat*3*sin(time*12),max(tuck,crouch))+swat*7
- const tilt=(.038+happy*.13*sin(time*6)-eat*.22-tuck*.29)*view+dx*.115
+ const tilt=(wash*.26*sin(time*9)-chin*.14+.038+happy*.13*sin(time*6)-eat*.22-tuck*.29)*view+dx*.115
  const flick=mini?0:max(0,cos(time*2.35+PI))**32
  const earAngle=.095*tuck+.115*happy+.075*flick+.036*r
  // Mêmes arcs cubiques en appui, en extension et au repos. Les tangentes
  // de la nuque et du flanc se rejoignent sans angle au niveau du bassin.
  const lengthen=max(r,crouch,tuck)
- const width=34+3*seated
- const rump=hipX+width,belly=hipY+32
- const spineX=mix(hx+25,hipX-13,lengthen)
- const spineY=mix(hy+29,hipY-37-2*rise,lengthen)
+ const width=34+6*seated
+ const rump=hipX+width,belly=hipY+32+10*seated
+ const spineX=mix(hx+53,hipX-13,lengthen)
+ const spineY=mix(hy+32,hipY-37-2*rise,lengthen)
  const slope=(1-lengthen)*31
+ const neck=hx+mix(46,23,lengthen)
  const torso=new Path2D()
  torso.moveTo(hx-29,hy)
- torso.quadraticCurveTo(hx,hy-19,hx+23,hy)
- torso.bezierCurveTo(hx+25,mix(hy+11,chest-36,lengthen),spineX-22*lengthen,spineY-slope*.46,spineX,spineY)
- torso.bezierCurveTo(spineX+28*lengthen,spineY+slope,rump,hipY-30,rump,hipY)
+ torso.quadraticCurveTo(hx,hy-19,neck,hy)
+ torso.bezierCurveTo(neck,mix(hy+18,chest-36,lengthen),spineX-22*lengthen-7*(1-lengthen),spineY-slope*.2,spineX,spineY)
+ torso.bezierCurveTo(spineX+28*lengthen+21*(1-lengthen),spineY+slope*.6,rump,hipY-30,rump,hipY)
  torso.bezierCurveTo(rump,hipY+25,hipX+21,belly,hipX,belly)
- const low=mix(-13,chest+30,lengthen)
- torso.bezierCurveTo(hipX-24,belly,shoulder+21,low,shoulder,low)
- torso.bezierCurveTo(shoulder-32,low,shoulder-35,chest+7,hx-29,hy)
+ const low=mix(-1,chest+30,lengthen)
+ torso.bezierCurveTo(hipX-17,belly,shoulder+21,low,shoulder,low)
+ torso.bezierCurveTo(shoulder-39,low,shoulder-13,chest+7,hx-30,hy)
  torso.closePath()
  const legs=[]
  for(const front of [false,true])for(const s of [-1,1]){
   const gait=pawPosition(phase,front,s,sprint)
   const hit=front&&s===side?swat*(1-motion*.65):0
-  const spread=s*(14-9*r*view)
+  const spread=s*(11-6*r*view)
   const rootX=(front?shoulder:hipX)+spread*.7
   const rootY=(front?chest:hipY)+s*rollHip+4
-  const planted=front?shoulder+(4*rise-3)*view:hipX+(9*(1-r)-3*rise)*view
+  const planted=front?shoulder+(4*rise-3)*view:hipX+(-17*(1-r)-3*rise)*view
   const px=planted+spread+(gait.x*motion-52*hit-(front?43*stretch:0))*view
   const py=-8-gait.lift*motion-32*hit+(s-1)*2*r
   const ankleX=px+(front?2:7)*view*r
@@ -224,30 +314,46 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
   thigh.quadraticCurveTo(jointX-4*view,jointY-6,jointX,jointY)
   legs.push({front,s,px,py,leg,thigh})
  }
+ // Deux bords le long de la normale évitent les raccords entre segments.
+ const tail=new Path2D(),trail=new Path2D(),lower=[]
+ let ax=hipX+16*view,ay=hipY+21-31*r
+ trail.moveTo(ax,ay)
+ for(let i=0;i<=24;i++){
+  const k=i/24
+  const angle=mix(.48-.53*k,-.65-1.46*k,max(r,stretch))
+    +.23*sin(time*2-3*k)*k+.15*motion*sin(phase-4*k)+.52*sprint*motion
+  const radius=10-5.3*k
+  if(i){
+   ax+=4*cos(angle)*(1-tuck)*view
+   ay+=4*sin(angle)*(1-tuck)*view
+   trail.lineTo(ax,ay)
+  }
+  tail.lineTo(ax+radius*sin(angle),ay-radius*cos(angle))
+  lower.push([ax-radius*sin(angle),ay+radius*cos(angle)])
+  if(i===24)tail.arc(ax,ay,radius,angle-PI/2,angle+PI/2)
+ }
+ for(const p of lower.reverse())tail.lineTo(...p)
+ tail.closePath()
  for(const edge of [true,false]){
-  const paint=edge?paper:coat
+  const paint=edge?(fur==='snow'?'#b4b1aa':paper):coat
   const shape=d=>path(d,paint,edge?paper:null,13)
   const line=(d,radius)=>path(d,null,paint,radius+(edge?13:0))
-  const tail=new Path2D()
-  let ax=hipX+21*view,ay=hipY+18-28*r
-  tail.moveTo(ax,ay)
-  for(let i=0;i<18;i++){
-   const k=i/17
-   const angle=mix(.37-.81*k,-.65-1.46*k,max(r,stretch))
-     +.35*sin(time*2-3*k)*k+.15*motion*sin(phase-4*k)+.52*sprint*motion
-   ax+=5.8*cos(angle)*(1-tuck)*view
-   ay+=5.8*sin(angle)*(1-tuck)*view
-   tail.lineTo(ax,ay)
-  }
-  line(tail,15)
+  shape(tail)
   if(orange&&!edge){
-   ctx.setLineDash([6,12]);path(tail,null,stripe,15);ctx.setLineDash([])
+   ctx.save();ctx.clip(tail);ctx.setLineDash([5,14])
+   path(trail,null,stripe,22);ctx.restore()
   }
   for(const leg of legs){
-   if(edge||leg.s<0)line(leg.leg,19)
+   if(edge||leg.s<0)line(leg.leg,22-3*r)
    if(!leg.front)line(leg.thigh,28-4*r)
   }
   shape(torso)
+  if(!edge&&fur==='tortie'){
+   ctx.save();ctx.clip(torso)
+   oval(hipX+10,hipY-14,24,31,'#c9612d',-.5)
+   oval(shoulder-15,chest,19,29,'#f8c083',.3)
+   ctx.restore()
+  }
   if(orange&&!edge){
    ctx.save();ctx.clip(torso)
    at(hipX+6*seated,hipY-2*seated,1,.12*r+rollHip*.025)
@@ -259,62 +365,97 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
     if(!leg.front&&!mini&&tuck<1){
      ctx.save();ctx.globalAlpha=(1-tuck)*seated
      at(hipX,hipY,1)
-     path('M7-17 C-12-19-20-4-16 13 Q-28 15-24 27',null,orange?'#d97124':'#292929',1.8)
+     path('M10-15 C-8-16-19-2-17 16 Q-25 19-24 28',null,orange?'#d97124':'#292929',1.8)
+     if(orange){
+      ctx.globalAlpha*=.76
+      path('M-16 1 Q-5 2 3 10 Q-11 8-16 1M-19 13 Q-7 14 0 22 Q-14 20-19 13',stripe)
+     }
      end();ctx.restore()
     }
-    if(!tuck){
+    if(!tuck&&(leg.front||r)){
      ctx.save()
      ctx.beginPath()
      ctx.rect(-180,leg.front?chest+27:hipY+24,360,180)
      ctx.clip()
      ctx.globalAlpha=leg.front?1:r
-     path(leg.leg,null,orange?'#e98430':'#202020',21)
+     path(leg.leg,null,orange?'#c06a25':'#333',24-3*r)
      ctx.restore()
     }
-    line(leg.leg,19)
+    line(leg.leg,22-3*r)
    }
    if(orange){
     ctx.save()
     ctx.globalAlpha=(1-tuck)*(leg.front?1:smooth(r))
-    oval(leg.px-2*view,leg.py,10,8,'#ffe5be')
+    if(!leg.front&&leg.s>0&&r)path('M'+(leg.px-6)+' '+(leg.py-3)+'q6 4 14 2',null,stripe,3)
     ctx.restore()
    }
   }
   at(hx,hy,1,tilt)
-  if(!edge&&!mini){
+  const yaw=clip(-.63*view+dx*.74,-1,1)
+  const offset=yaw*16
+  if(!edge&&!mini&&pet.wear!==3){
    ctx.save();ctx.globalAlpha=1-smooth(clip((tuck-.4)/.36,0,1))
    path('M-31 34Q-1 48 30 33',null,colors[pet.collar],4)
-   oval(0,43,5,5,gold)
+   if(pet.wear===1)path('M-29 34L-7 60L29 34Z',colors[pet.collar])
+   else if(pet.wear===2)path('M-17 33L17 53V33L-17 53Z',colors[pet.collar])
+   else oval(0,43,5,5,gold)
    ctx.restore()
   }
   shape(faceShape)
   ears(earAngle,paint,edge,orange,stripe)
   if(!edge){
+   if(fur==='siam'||fur==='tortie'){
+    ctx.save();ctx.clip(faceShape)
+    if(fur==='siam')oval(0,9,47,29,'#745148')
+    else{
+     oval(-35,-12,37,35,'#d67539',.65)
+     oval(38,30,22,18,'#ffb360')
+    }
+    ctx.restore()
+   }
    if(orange){
     ctx.save();ctx.clip(faceShape)
-    at(dx*3,-35,1)
+    at(offset,-34,1)
     path('M-21-9Q-14 10-7 12L-11-7 M-5-7Q0 24 6-7 M13-8L9 11Q16 6 22-16',stripe)
     end();ctx.restore()
     for(const s of [-1,1]){
-     at(0,0,1);ctx.scale(s,1)
+     if(s*yaw>.28)continue
+     at(-6*s,5,1);ctx.scale(s,1)
      path('M49 -7L36 -4L49 0M48 4L34 7L46 11',stripe)
      end()
     }
    }
    for(const s of [-1,1]){
-    const ex=s*21+dx*12,ey=3+dy*9
-    if(tuck>.5||happy>.32||blink||stretch>.5){
+    const ex=s*(18-3*yaw*yaw)+offset,ey=6+dy*7
+    if(tuck>.5||wash>.15||chin>.2||gesture==='yawn'&&pulse>.4||happy>.32||blink||stretch>.5){
      at(ex,ey,1)
      path(tuck>.5?'M-9 0Q0 7 9 0':'M-9 2Q0-8 9 2',null,eyes,mini?6:3.6)
      end()
     }else{
-     const radius=13-3*max(0,s*dx)
-     oval(ex,ey,radius,14,eyes)
-     oval(ex+dx*1.6,ey+dy*1.5,radius-(mini?6:4),mini?8:10,coat)
+     const radius=11.6-4*max(0,s*yaw)
+     if(fur==='tortie'||fur==='siam')oval(ex,ey,radius+2,16,ink)
+     oval(ex,ey,radius,12,orange&&!pet.eyes?paper:eyes)
+     oval(ex+dx*.65,ey+dy*.65,radius-(mini?4:2.5),mini?8:9.5,orange?'#321c14':fur==='siam'?'#302425':coat)
     }
    }
   }
+  if(!edge&&gesture==='yawn'&&pulse>.05){
+   oval(offset,21,10*pulse,13*pulse,'#5d2732')
+   oval(offset,26,6*pulse,4*pulse,'#ff9391')
+  }
+  if(!edge&&gesture==='wash'&&pulse>.2)oval(-5,32,5,7+4*sin(12*time),'#ff969e')
   end()
+  if(!edge&&pulse>.02&&(groom||gesture==='grab')){
+   for(const s of gesture==='grab'?[-1,1]:[-1]){
+    const px=gesture==='itch'?-51:gesture==='wash'?-19:s*18
+    const py=gesture==='itch'?-105+10*sin(time*24):gesture==='wash'?-83+6*sin(12*time):-91
+    const qx=mix(-20+s*12,px,pulse),qy=mix(-15,py,pulse)
+    const d='M'+(-17+s*11)+' -49 Q'+(-23+s*39)+' -38 '+qx+' '+qy
+    path(d,null,fur==='black'?'#292929':stripe,22)
+    path(d,null,coat,19)
+    oval(qx,qy,11,10,orange?'#ffe5be':coat)
+   }
+  }
   if(!edge&&tuck>.35){
    ctx.save();ctx.globalAlpha=smooth(clip((tuck-.35)/.5,0,1))
    line('M53 -29Q68 5 -19 -5',15)
@@ -323,6 +464,123 @@ function kitten({sleep=0,running=0,happy=0,eat=0,blink=false,dx=0,dy=0,phase=0,t
   }
  }
 }
+let palX=0,palY=0,palStep=0,palRun=0,palJoy=0,palFace=1,palTurn=1
+let pose='',since=0,duration=1,next=5,act=0,scene=0,exitSide=1
+let jump=0,skid=0,watch=0,tool=0,friendTime=-10,shared=0
+const toyNames=['Pelote','Plume','Ficelle','Point','Carton']
+function crate(){
+ path('M-80 -71H80L71 5H-70Z','#c88d50',paper,5)
+ path('M-80 -71H80L100 -43H-97Z','#edb675','#9e6839',3)
+ path('M-10 -69H12L10 -44H-11Z','#ffe3aa')
+ path('M-16 -23H18',null,'#8e532e',6)
+}
+function drawToy(a,b){
+ at(a,b,u)
+ if(tool===0)yarn(0,0,1,a/28)
+ if(tool===1){
+  ctx.rotate(.4*sin(t*4))
+  path('M-16 20Q-34 -12 23 -49Q39 -6-16 20','#60b6ac',paper,5)
+  path('M-27 34L14 -33M-9 5L-14 -8M-5 -3L10 -8',null,'#206363',3)
+ }
+ if(tool===2){
+  path('M-58 -75 Q-67 '+(-8+20*sin(t*5))+' 0 0 T47 -23',null,paper,10)
+  path('M-58 -75 Q-67 '+(-8+20*sin(t*5))+' 0 0 T47 -23',null,'#db5462',5)
+  oval(0,0,9,9,'#db5462')
+ }
+ if(tool===3){
+  oval(0,0,18+3*sin(t*8),18+3*sin(t*8),'#fc534632')
+  oval(0,0,8,8,'#ff4533');oval(-2,-2,3,3,paper)
+ }
+ if(tool===4)crate()
+ end()
+}
+$('#toys').replaceChildren(...toyNames.map((name,i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>startToy(i)
+ return b
+}))
+function startToy(i){
+ tool=i;meal=0;lastInput=t;pose=''
+ ball={x:x>w/2?w*.21:w*.79,y:h*.65,vx:0,vy:0}
+ lookX=ball.x;lookY=ball.y;catchTime=t+2.7
+ $('#toys').hidden=false
+ Array.from($('#toys').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+ $('#hint').style.opacity=0
+ refresh()
+}
+function gesture(id,seconds){
+ pose=id;since=t;duration=seconds
+ if(id==='zoom')exitSide=x>w/2?-1:1
+ if(id==='box'||id==='wash'||id==='itch'||id==='grab'||id==='yawn'||id==='zoom')remember(id)
+}
+function bond(){
+ if(t-friendTime<4)return
+ friendTime=t;pet.bond=min(100,pet.bond+2);save()
+}
+function companion(dt){
+ const near=pet.sleep||nap>.1||pose==='duet'
+ const dir=x>w/2?-1:1
+ const gap=near?108:178
+ let goal=clip(x+dir*gap*u,79*u,w-79*u)
+ if(ball&&!drag&&t>catchTime)goal=clip(ball.x+dir*85*u,72*u,w-72*u)
+ const d=goal-palX
+ const shift=clip(d,-320*u*dt,320*u*dt)
+ palX+=shift
+ palY+=((near?y-5*u:h*.555)-palY)*min(1,dt*6)
+ palStep+=Math.abs(shift)*2*PI/(cycle*u*.84)
+ palRun+=(min(1,Math.abs(d)/(35*u))-palRun)*min(1,dt*11)
+ const facingGoal=Math.abs(d)>28*u?goal:x
+ palTurn+=clip(Math.sign(palX-facingGoal)-palTurn,-dt*8,dt*8)
+ palFace=palTurn<0?-1:1
+ palJoy=max(0,palJoy-dt)
+ at(palX,palY,.84*u)
+ ctx.scale(palFace,1)
+ oval(0,2,71,7,'#0001')
+ const grooming=pose==='duet'&&Math.abs(d)<20*u
+ if(grooming&&shared===0){shared=1;bond();heart()}
+ kitten({fur:pet.pal,time:t+.83,phase:palStep,running:palRun,view:Math.abs(palTurn),
+  happy:palJoy,sleep:smooth(nap),blink:t%5<.16,dx:-.44,dy:.1,
+  gesture:grooming?'wash':'',pulse:grooming?act:0,swat:ball?max(0,sin(t*6)):0})
+ end()
+}
+function life(dt){
+ if(t-since>duration)pose=''
+ if(!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
+  const cycle=pet.duo?['duet','zoom','wash','itch','yawn']:['wash','itch','zoom','yawn']
+  const id=cycle[scene++%cycle.length]
+  gesture(id,id==='zoom'?3.6:2.7)
+  shared=0
+  next=t+[6,8,5][pet.trait]
+ }
+ const age=t-since
+ act=pose?smooth(clip(min(age,duration-age)*3,0,1)):0
+ if(pose==='zoom'){
+  const dest=exitSide&&age<1.6?(exitSide>0?w+160*u:-160*u):w*.5
+  tx=dest;ty=h*.635;lookX=tx;lookY=ty-100*u
+  if(exitSide&&age<1.6&&Math.abs(x-dest)<12*u){
+   x=exitSide>0?-140*u:w+140*u
+   exitSide=0;tx=w*.5
+  }
+  if(age>2.65&&age<3.3)$('#title').style.transform='rotate('+sin(age*22)*5+'deg)'
+ }else $('#title').style.transform=''
+ if(drag?.kind==='stroke'&&t-drag.started>.52&&t-drag.moved>.45&&!roll&&pose!=='grab'){
+  gesture('grab',1.25);say('Je te tiens !',1)
+ }
+ if(pose==='duet'&&pet.duo&&Math.abs(palX-x)<125*u)lookX=palX
+ if(ball&&!drag&&t>catchTime&&Math.abs(ball.x-x)<155*u&&!jump&&!ball.jumped){
+  jump=1;ball.jumped=true;remember('chase')
+ }
+ jump=max(0,jump-dt*2.15)
+ skid=max(0,skid-dt*3)
+ if(nap>.95)remember('sleep')
+}
+function greet(){
+ if(!pet.sleep){
+  say('Te revoilà !');joy=1;jump=1;heart();remember('hello')
+ }
+}
+
 function cat(){
  at(x,y,u)
  ctx.scale(facing,1)
@@ -330,12 +588,14 @@ function cat(){
  const spin=1-roll
  const curl=roll>0?smooth(min(1,sin(PI*spin)*1.6)):0
  const stretch=sin(PI*wake)**2
- at(0,-62*curl,1,-2*PI*smooth(spin))
+ const hop=sin(PI*jump)
+ at(-10*sin(PI*skid),-62*curl-42*hop,1,-2*PI*smooth(spin)-.13*hop+.12*sin(PI*skid))
  ctx.translate(0,43*curl)
- kitten({sleep:smooth(nap),running:run,stance:smooth(standing),happy:affection,eat:bite,
+ kitten({gesture:pose==='duet'?'wash':pose,pulse:act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:affection,eat:bite,
   blink:t%4.1<.13||pet.rest<25&&t%3<.8,stretch,curl,
   view:Math.abs(turn),dx:gaze*facing,dy:gazeY,phase:stride,time:t,swat:reach})
  end()
+ if(pose==='box'){at(0,8*(1-act),1);crate();end()}
  if(meal){
   path('M-72-23H-1L-10 0H-63Z',gold,paper,5)
   for(let i=0;i<meal*9;i++)oval((i%7-3)*8-36,-24-5*sin(i*7),5,4,ink)
@@ -366,16 +626,19 @@ function heart(){
  hearts.push({x:x+(Math.random()-.5)*95*u,y:y-171*u,life:1})
 }
 function cuddle(){
+ remember('stroke')
  if(joy>.45)return
  say('Ron ron ron…',1.6);joy=1
  heart();reward('love',9)
 }
 function aim(a,b){
+ if(Math.abs(tx-x)<3*u&&Math.abs(a-x)>28*u)watch=t+.085
  lookX=a;lookY=b
  tx=clip(a,91*u,w-91*u);ty=clip(b,h*.49,h*.685)
 }
 function action(k){
- lastInput=t
+ if(pose==='zoom')tx=x=clip(x,91*u,w-91*u)
+ pose='';lastInput=t
  update()
  if(k==='rest'){
   if(!pet.sleep&&pet.rest>=99)return say('Je suis en pleine forme !')
@@ -385,10 +648,8 @@ function action(k){
  }else{
   pet.sleep=false
   if(k==='play'){
-   meal=0
-   ball=ball?null:{x:x>w/2?w*.18:w*.82,y:h*.66,vx:0,vy:0}
-   if(ball){lookX=ball.x;lookY=ball.y;catchTime=t+1.6;say('Lance la pelote !')}
-   else{tx=x;ty=y;say('Pause !')}
+   if(!ball)startToy(0)
+   else{ball=null;tx=x;ty=y;say('Pause !')}
   }else{
    ball=null;tx=x;ty=y
    if(k==='food'){
@@ -402,17 +663,24 @@ function action(k){
 buttons.forEach(b=>b.onclick=()=>action(b.dataset.key))
 canvas.onpointerdown=e=>{
  if(drag)return
- lastInput=t
+ if(pose==='zoom')tx=x=clip(x,91*u,w-91*u)
+ lastInput=t;pose=''
+ if(pet.duo&&!ball&&hypot(e.clientX-palX,e.clientY-palY+86*u)<67*u){
+  palJoy=1;bond();say(pet.palName+' ronronne…');return
+ }
  const a=e.clientX,b=e.clientY
  canvas.setPointerCapture(e.pointerId)
  if(!pet.sleep&&!ball&&hypot(a-w*.79,b-h*.736)<41*u){
-  ball={x:a,y:b,vx:0,vy:0};refresh()
+  tool=0;ball={x:a,y:b,vx:0,vy:0};refresh()
  }
  const kind=ball?'throw':hypot((a-x)*.86,b-y+108*u)<108*u?'stroke':'follow'
- drag={id:e.pointerId,x:a,y:b,stamp:e.timeStamp,kind,turns:0,sign:0}
+ drag={id:e.pointerId,x:a,y:b,stamp:e.timeStamp,kind,started:t,moved:t,turns:0,sign:0}
  if(pet.sleep){action('rest');return}
  if(ball){Object.assign(ball,{x:a,y:b,vx:0,vy:0});lookX=a;lookY=b}
- else if(kind==='stroke')cuddle()
+ else if(kind==='stroke'){
+  cuddle()
+  if(b>y-110*u&&b<y-63*u)gesture('chin',1.4)
+ }
  else{paw();aim(a,b)}
 }
 canvas.onpointermove=e=>{
@@ -432,11 +700,15 @@ canvas.onpointermove=e=>{
   lookX=a;lookY=b
  }else if(drag.kind==='stroke'&&hypot(a-x,b-y+100*u)<110*u){
   const shift=a-drag.x
+  const speed=hypot(shift,b-drag.y)/max(10,e.timeStamp-drag.stamp)/u
+  if(speed>.04)drag.moved=t
+  if(speed>.9)paw()
+  else if(b>y-110*u&&b<y-63*u&&pose!=='chin')gesture('chin',1.35)
   if(Math.abs(shift)>2*u){
    const sign=Math.sign(shift)
    if(drag.sign&&drag.sign!==sign&&e.timeStamp-drag.stamp<210)drag.turns++
    drag.sign=sign
-   if(drag.turns>=3&&!roll&&!meal){roll=1;drag.turns=0;heart()}
+   if(drag.turns>=3&&!roll&&!meal){roll=1;pose='';drag.turns=0;heart();remember('roll')}
   }
   cuddle()
  }
@@ -452,15 +724,22 @@ canvas.onlostpointercapture=e=>{
 function play(dt){
  if(!drag){
   if(ball.y<20*u){ball.y=20*u;ball.vy=Math.abs(ball.vy)*.38}
-  ball.vy+=1350*u*dt
+  if(tool===4){ball.vx=0;ball.vy=0;ball.y=h*.665}
+  else if(tool===3){ball.vx*=.93;ball.vy*=.93;ball.y=mix(ball.y,h*.65,dt*6)}
+  else{
+   ball.vy+=(tool===1?260:1350)*u*dt
+   if(tool===1){ball.vx=ball.vx*.92+sin(t*7)*10*u;ball.vy=min(190*u,ball.vy)}
+  }
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt
   if(ball.x<22*u||ball.x>w-22*u){ball.x=clip(ball.x,22*u,w-22*u);ball.vx*=-.79}
   if(ball.y>h*.68){ball.y=h*.68;ball.vy*=-.58;ball.vx*=.88}
   if(t>catchTime)aim(ball.x,ball.y)
  }
- yarn(ball.x,ball.y,u,ball.x/28)
+ drawToy(ball.x,ball.y)
  if(!drag&&t>catchTime&&hypot(ball.x-x,ball.y-y+17*u)<102*u){
-  paw();ball=null;joy=.8;heart();say('Attrapée !')
+  paw();ball=null;joy=.8;skid=1;heart();say(tool===4?'Bien caché !':'Attrapé !')
+  if(tool===4)gesture('box',4)
+  if(pet.duo)bond()
   pet.rest=max(0,pet.rest-2);reward('play',18)
  }
 }
@@ -478,8 +757,9 @@ function animate(ms){
   lookX=x+sin(t*.72)*90*u
   lookY=y-(100+38*cos(t*.81))*u
  }
+ life(dt)
  const before=nap
- const idle=!drag&&!ball&&!meal&&t-lastInput>32
+ const idle=!drag&&!ball&&!meal&&(t-lastInput)%65>32&&(t-lastInput)%65<48&&!pose
  nap=clip(nap+(pet.sleep||idle?1:-1)*dt*1.65,0,1)
  if(before>0&&nap===0&&!ball&&!meal&&!joy&&hypot(tx-x,ty-y)<u)wake=1
  wake=max(0,wake-dt*(pet.sleep||meal||ball||drag?2:.83))
@@ -492,10 +772,10 @@ function animate(ms){
  const target=Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
  turn+=clip(target-turn,-dt*9,dt*9)
  facing=turn<0?-1:1
- pace+=((ball?1:0)-pace)*(1-Math.exp(-dt*9))
+ pace+=((ball||pose==='zoom'?1:0)-pace)*(1-Math.exp(-dt*9))
  walk=pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
- if(walk){
-  const speed=(225+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
+ if(walk&&t>=watch){
+  const speed=(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
   const step=min(1,speed*dt/dist)
   x+=(tx-x)*step;y+=(ty-y)*step
   stride=(stride+dist*step*2*PI/(cycle*u))%(2*PI)
@@ -515,6 +795,7 @@ function animate(ms){
 
  gaze+=(clip((lookX-x)/(90*u),-1,1)-gaze)*lag
  gazeY+=(clip((lookY-y+126*u)/(90*u),-1,1)-gazeY)*lag
+ if(pet.duo)companion(dt)
  cat()
  if(ball)play(dt)
  else if(!pet.sleep)yarn(w*.79,h*.736,u*.87,-.16)
@@ -529,11 +810,17 @@ function animate(ms){
 addEventListener('resize',resize)
 addEventListener('storage',e=>{if(e.key===key){pet=read();refresh()}})
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden)pet=read()
+ if(!document.hidden){
+  pet=read()
+  if(Date.now()-pet.time>3600000)greet()
+ }
  update()
  if(document.hidden){drag=null;save()}
 })
 setInterval(()=>{if(!document.hidden){update();save()}},15000)
 resize();update();save()
-say(pet.sleep?'Encore cinq minutes…':pet.food<25?'Une petite bouchée ?':'Caresse-moi du bout du doigt',7)
+if(returning)greet()
+else say(pet.sleep?'Encore cinq minutes…':pet.food<25?'Une petite bouchée ?':'Caresse-moi du bout du doigt',7)
 requestAnimationFrame(animate)
+
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('./sw.js').catch(()=>say('Mode hors ligne indisponible'))

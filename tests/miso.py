@@ -28,7 +28,7 @@ with sync_playwright() as pw:
   if w==390:
    p.wait_for_timeout(450)
    p.screenshot(path='/tmp/roux.png')
-  p.tap('#title');p.fill('input','Tofu');p.tap('#rename button')
+  p.tap('#title');p.fill('#rename input','Tofu');p.tap('#rename button')
   def state():return p.evaluate("JSON.parse(localStorage['lab.miso.1'])")
   p.touchscreen.tap(w//2,int(h*.55))
   assert state()['love']>64,state()

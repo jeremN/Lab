@@ -3,8 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebeae9">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Miso · Lab</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=20">
 <main>
 
  <canvas aria-label="Ton chat de poche. Touche le sol pour l’appeler, caresse sa tête ou lance la pelote."></canvas>
@@ -14,21 +15,43 @@
   <div id="coats" role="group" aria-label="Pelage">
    <button data-coat="black" aria-label="Chat noir"><svg viewBox="0 0 40 40"><path d="M5 6Q5 1 9 6L17 14H23L32 5Q35 2 35 6L37 24C39 42 1 42 3 24Z"/><g stroke="#ffba23" stroke-width="2.5"><circle cx="13" cy="24" r="4"/><circle cx="27" cy="24" r="4"/></g></svg></button>
    <button data-coat="ginger" aria-label="Chat roux tigré"><svg viewBox="0 0 40 40"><g fill="#ff9637"><path d="M5 6Q5 1 9 6L17 14H23L32 5Q35 2 35 6L37 24C39 42 1 42 3 24Z"/><g stroke="#321c14" stroke-width="2.5"><circle cx="13" cy="24" r="4"/><circle cx="27" cy="24" r="4"/></g></g><path fill="#d8621b" d="M12 9L17 18L16 13M18 14L20 20L22 14M24 13L23 18L28 9"/></svg></button>
+   <button id="more" aria-label="Pelages et compagnon">+</button>
   </div>
   <button id="diary" aria-label="Carnet de complicité"><span>♥</span><b>1</b></button>
  </header>
  <div id="hint" role="status">Caresse-moi du bout du doigt</div>
+ <div id="toys" hidden role="group" aria-label="Jouets"></div>
  <nav aria-label="Prendre soin du chat">
   <button data-key="food"><canvas aria-hidden="true"></canvas><span>Repas</span></button>
-  <button data-key="play"><canvas aria-hidden="true"></canvas><span>Pelote</span></button>
+  <button data-key="play"><canvas aria-hidden="true"></canvas><span>Jouer</span></button>
   <button data-key="love"><canvas aria-hidden="true"></canvas><span>Câlin</span></button>
   <button data-key="rest"><canvas aria-hidden="true"></canvas><span>Dodo</span></button>
  </nav>
 </main>
 <dialog>
  <form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
- <section id="book"><h2>Carnet de bord</h2><p id="age"></p><p id="bond"></p><h3>Collier</h3><div id="colors"></div><p>Touche le sol pour l’appeler. Fais glisser la pelote et lâche-la pour la lancer. Frotte rapidement sa tête de gauche à droite pour une roulade. Les soins utiles et les balles attrapées renforcent votre complicité.</p><small>La partie est enregistrée sur ce navigateur.</small></section>
+ <section id="book">
+  <h2>Carnet de bord</h2>
+  <div id="tabs"><button>Mon chat</button><button>À deux</button><button>Album</button></div>
+  <section class="page">
+   <p id="age"></p><p id="bond"></p>
+   <div id="looks"></div>
+   <label>Caractère <select id="trait"><option>Curieux</option><option>Timide</option><option>Casse-cou</option></select></label>
+   <label>Yeux <select id="eyes"><option>Naturels</option><option>Jade</option><option>Azur</option><option>Ambre</option></select></label>
+   <label>Accessoire <select id="wear"><option>Grelot</option><option>Foulard</option><option>Nœud</option><option>Aucun</option></select></label>
+   <h3>Collier</h3><div id="colors"></div>
+   <details><summary>Gestes et soins</summary><p>Appelle ton chat en touchant le sol. Caresse son menton, garde le doigt sur sa tête ou frotte-la de gauche à droite pour une roulade. Touche Jouer pour changer de jouet. Les soins utiles et les prises renforcent votre complicité.</p></details>
+  </section>
+  <section class="page" hidden>
+   <label>Inviter un compagnon <input id="duo" type="checkbox"></label>
+   <div id="friend"><label>Nom <input id="palName" maxlength="14"></label><div id="pals"></div>
+   <p id="relation"></p><p>Chassez ensemble et caresse le compagnon pour renforcer leur amitié. Les deux chats partagent les soins et font la sieste ensemble.</p></div>
+  </section>
+  <section class="page" hidden><p>Les moments découverts ensemble</p><div id="memories"></div></section>
+  <small>Partie enregistrée dans ce navigateur.</small>
+  <button id="install" hidden>Installer Miso</button>
+ </section>
  <form id="rename"><h2>Son petit nom</h2><input maxlength="14" aria-label="Nom du chat" required autocomplete="off"><button>Valider</button></form>
 </dialog>
-<script type="module" src="miso.js?v=15"></script>
+<script type="module" src="miso.js?v=20"></script>
 </html>
