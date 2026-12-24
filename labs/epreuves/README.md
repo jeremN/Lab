@@ -1,4 +1,17 @@
-# Épreuves 0.1 · Relais des marées
+# Épreuves 0.2 · Miniatures
+
+[Relais des marées](index.html#relais) · [Banc d’essai](index.html#atelier) · [Chambre du matin](index.html#chambre)
+
+Les trois études partagent la caméra orbitale et les quatre traitements visuels. Le banc permet de séparer cinq sous-ensembles autour de l’arbre. Les ombres et annotations suivent les pièces. La chambre comprend une mezzanine, un coin travail et une bibliothèque sous le lit.
+
+Sources Blender 4.3 [atelier](../../models/epreuves/atelier.blend) et [chambre](../../models/epreuves/chambre.blend). Depuis la racine, régénérer les deux scènes et les maillages WebGL en lançant la commande pour chaque nom.
+
+```sh
+blender -b -t 4 --python-exit-code 1 -P models/epreuves/interieurs.py -- atelier 400 1
+blender -b -t 4 --python-exit-code 1 -P models/epreuves/interieurs.py -- chambre 400 1
+```
+
+Le rendu interactif utilise les matériaux et ombres WebGL. Les finitions de grain, l’occlusion de contact et les traits sont appliqués à l’écran.
 
 Ouvrir depuis le serveur du Lab. Glisser pour tourner, pincer ou utiliser la molette pour zoomer. Au clavier, placer le focus sur la scène et utiliser les flèches, +, − ou Début.
 

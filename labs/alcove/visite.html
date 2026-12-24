@@ -13,6 +13,10 @@
 #hint{pointer-events:none;text-align:center}
 @media(max-width:540px){nav a{width:min(23vw,106px);font-size:clamp(10px,3vw,13px)}#change{max-width:19vw;font-size:12px}}
 @media(max-height:520px){#panel{top:64px;gap:5px}}
+#outside{width:auto;padding:0 16px}
+.inside #panel,.inside nav{display:none}
+.inside h1{font-size:clamp(18px,4vw,36px);white-space:nowrap}
+.inside main:after{display:none}
 </style>
 </head><body>
 <main id="garden" aria-label="Tourner en glissant, pincer pour zoomer, toucher pour marcher"><canvas></canvas></main>
@@ -24,6 +28,7 @@
 <div id="panel"><button id="weather" aria-label="Pluie" aria-pressed="false">☂</button><button id="reset" aria-label="Recentrer">⌖</button><a href="index.html" title="Jardin classique">2D</a></div>
 <footer>
 <p id="hint" role="status">Ouverture du quartier…</p>
+<button id="outside" hidden>← Sortir</button>
 <a id="enter" hidden></a>
 <nav aria-label="Destinations">
 <a href="../estran-next/index.html"><svg viewBox="0 0 32 32"><path fill="#f3bd71" d="M4 26V9h4v4h4V9h8v4h4V9h4v17Z"/><path d="M16 9V2l8 2-8 2" fill="#ed754a"/><path d="M13 26v-5a3 3 0 0 1 6 0v5M1 28q4-3 8 0t8 0 8 0 6 0"/></svg>Estran</a>

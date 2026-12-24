@@ -1,12 +1,34 @@
+import {miniature} from './miniature.js'
 import {relais} from './relais.js'
 const T=THREE,canvas=document.querySelector('canvas'),svg=document.querySelector('svg')
 const r=new T.WebGLRenderer({canvas}),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,60)
-const paint=relais(scene)
+const name=['#atelier','#chambre'].includes(location.hash)?location.hash.slice(1):'relais'
+const interior=name!=='relais', workshop=name==='atelier'
+document.querySelector('#scenes a[href="#'+name+'"]').setAttribute('aria-current','page')
+window.onhashchange=()=>location.reload()
+const split=document.querySelector('#split')
+let open=false,amount=0
+split.hidden=!workshop
+split.onclick=()=>{
+ open=!open
+ split.setAttribute('aria-pressed',open)
+ split.textContent=open?'Réassembler':'Éclater la turbine'
+}
+let paint,room
+if(interior){
+ document.querySelector('small').textContent='ÉPREUVES / 0'+(workshop?2:3)
+ document.querySelector('h1').textContent=workshop?'Banc d’essai':'Chambre du matin'
+ document.title='Épreuves · '+document.querySelector('h1').textContent
+ try{room=await miniature(name)}catch(e){document.querySelector('h1').textContent='Maquette indisponible';throw e}
+ scene.add(room)
+ paint=room.userData.shade
+ paint(0,false)
+}else paint=relais(scene)
 const sun=new T.DirectionalLight(0xffedc4,2.52),sky=new T.HemisphereLight(0xfff9dd,0x93d9ed,1.96)
-sun.position.set(-5,11,6)
+sun.position.set(interior?5:-5,11,6)
 sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:28})
-sun.shadow.mapSize.set(1024,1024)
+sun.shadow.mapSize.setScalar(interior&&innerWidth>550?2048:1024)
 sun.shadow.normalBias=.015
 sun.shadow.bias=-.0002
 r.shadowMap.enabled=true
@@ -15,7 +37,7 @@ r.shadowMap.autoUpdate=false
 scene.add(sun,sky)
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const post=new T.Scene(),screenCam=new T.Camera()
-const U={tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},style:{value:0},night:{value:false},time:{value:0},inverseVP:{value:new T.Matrix4()},rot:{value:0}}
+const U={inside:{value:interior},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},style:{value:0},night:{value:false},time:{value:0},inverseVP:{value:new T.Matrix4()},rot:{value:0}}
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  uniforms:U,
  vertexShader:`varying vec2 p;
@@ -26,7 +48,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  uniform float time,rot;
  uniform mat4 inverseVP;
  uniform int style;
- uniform bool night;
+ uniform bool night,inside;
  float hash(vec2 q){
   vec3 a=fract(q.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);
  }
@@ -70,11 +92,40 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   vec3 v=(inverseVP*vec4(p*2.-1.,-1.,1.)).xyz;
   vec3 ray=inverseVP[2].xyz;
   vec2 q=v.xz-ray.xz*v.y/ray.y;
-  bool bg=d>.9999 || (v.y+ray.y*2.*d<0.);
+  bool bg=d>.9999 || !inside && (v.y+ray.y*2.*d<0.);
   vec3 c=texture2D(tex,p).rgb;
   float grain=hash(gl_FragCoord.xy)-.5;
   if(style==0){
-   c=bg?sea(q):pow(c,vec3(.4545));
+   if(bg){
+    if(inside){
+     c=mix(night?vec3(.09,.102,.18):vec3(.56,.7,.66),night?vec3(.31,.22,.26):vec3(1.,.884,.714),1.-p.y);
+     c*=1.-.24*exp(-dot(q,q)*.097);
+    }else c=sea(q);
+   }else{
+    if(inside){
+     // Grain solidaire de la surface (coordonnées monde reconstruites).
+     vec3 at=v+2.*d*ray;
+     vec2 st=vec2(at.x+.42*at.y,at.z+.32*at.y);
+     float vein=cloud(st*vec2(23.,1.4)+.79*n(st*3.));
+     float fibre=n(st*166.);
+     float timber=smoothstep(.03,.24,c.r-c.b)*(1.-smoothstep(.38,.7,c.r-c.g));
+     c*=.985+.068*fibre+.24*(vein-.54)*timber;
+     float ao=0.;
+     vec3 halo=vec3(0.);
+     for(int i=1;i<=16;i++){
+      float k=float(i);
+      vec2 off=vec2(cos(k*2.4),sin(k*2.4))*k*px*1.4;
+      vec3 light=texture2D(tex,p+off).rgb;
+      halo+=max(vec3(0.),light-.81);
+      float delta=(d-texture2D(depth,p+off).x)*60.;
+      ao+=smoothstep(.013,.14,delta)*(1.-smoothstep(.2,.82,delta));
+     }
+     c*=1.-ao*.058;
+     c+=halo*(night?.038:.009)*vec3(1.,.67,.31);
+     c=mix(c,vec3(1.,.77,.5),.024);
+    }
+    c=pow(c,vec3(.4545));
+   }
    c+=grain*.026;
   }else{
    float l=lum(c);
@@ -82,7 +133,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    float e=max(max(edge(p+vec2(b.x,0),d,l),edge(p+vec2(0,b.y),d,l)),
                max(edge(p-vec2(b.x,0),d,l),edge(p-vec2(0,b.y),d,l)));
    float ink=smoothstep(.24,1.,e);if(bg&&d<.9999)ink=0.;
-   vec3 paper=vec3(.987,.976,.945);
+   vec3 paper=vec3(.998,.991,.965);
    if(style==1)c=floor(pow(c,vec3(.42))*6.+.47)/6.;
    else{
     float f=clamp(sqrt(l)*1.16,.11,1.);
@@ -95,13 +146,13 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     c=paper*f;
    }
    if(bg)c=paper*(1.-.16*exp(-dot(q,q)*.19));
-   c=mix(c,vec3(.096,.085,.075),ink*.93)+grain*(style==2?.115:.035);
+   c=mix(c,vec3(.096,.085,.075),ink*.83)+grain*(style==2?.115:.035);
   }
   gl_FragColor=vec4(c,1.);
  }`
 })))
 let az,el,zoom,dirty=true,last=-100
-function reset(){az=.59;el=.295;zoom=1;dirty=true}
+function reset(){az=interior?(workshop?.68:.395):.59;el=interior?.43:.295;zoom=1;dirty=true}
 reset()
 function resize(){
  const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio,2,Math.sqrt(2350000/(w*h)))
@@ -155,7 +206,9 @@ canvas.onkeydown=e=>{
 function annotate(){
  svg.replaceChildren()
  if(U.style.value!==3)return
- for(let [x,y,z,label,row] of [[-1.39,5.25,.35,'01 Balise',.23],[1.45,2.96,0,'02 Hublot',.45],[1.24,.75,1.89,'03 Accès',.79]]){
+ const marks=workshop?[[0,3.53+amount*.88,.21,'01 Poignée',.32],[1.94+amount*1.14,2.49,.21,'02 Rotor',.49],[0,2.5,1.07+amount*.84,'03 Carter',.72]]:
+ interior?[[-2.16,1.65,-1.48,'01 Lampe',.38],[1.2,3.09,-1.33,'02 Lit',.30],[1.3,.4,-.31,'03 Radio',.73]]:[[-1.39,5.25,.35,'01 Balise',.23],[1.45,2.96,0,'02 Hublot',.45],[1.24,.75,1.89,'03 Accès',.79]]
+ for(let [x,y,z,label,row] of marks){
   const v=new T.Vector3(x,y,z).project(camera)
   if(Math.abs(v.x)>.95||Math.abs(v.y)>.94)continue
   let X=(v.x+1)*innerWidth/2,Y=(1-v.y)*innerHeight/2
@@ -166,16 +219,21 @@ function annotate(){
 r.shadowMap.needsUpdate=true
 function draw(t){
  requestAnimationFrame(draw)
- if(!dirty&&(U.style.value||t-last<40||matchMedia('(prefers-reduced-motion: reduce)').matches))return
+ if(workshop&&amount!==+open){
+  const step=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(.36,(t-last)/620)
+  amount=open?Math.min(1,amount+step):Math.max(0,amount-step)
+  room.userData.spread(amount);r.shadowMap.needsUpdate=true;dirty=true
+ }
+ if(!dirty&&(interior||U.style.value||t-last<40||matchMedia('(prefers-reduced-motion: reduce)').matches))return
  last=t
  if(dirty){
   el=T.MathUtils.clamp(el,.09,1.47);zoom=T.MathUtils.clamp(zoom,.65,3.6)
-  const ratio=innerWidth/innerHeight,size=Math.max(10.35,7.3/ratio)/zoom
+  const ratio=innerWidth/innerHeight,size=(interior?Math.max(workshop?10.6:9.8,8.35/ratio):Math.max(10.35,7.3/ratio))/zoom
   camera.top=size*.5;camera.bottom=-camera.top
   camera.right=size*ratio*.5;camera.left=-camera.right
   camera.updateProjectionMatrix()
-  camera.position.setFromSphericalCoords(19,Math.PI/2-el,az);camera.position.y+=3.14
-  camera.lookAt(0,3.14,0);camera.updateMatrixWorld()
+  camera.position.setFromSphericalCoords(19,Math.PI/2-el,az);const center=interior?(workshop?1.92:2.16):3.14;camera.position.y+=center
+  camera.lookAt(0,center,0);camera.updateMatrixWorld()
   U.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   U.rot.value=az
   r.setRenderTarget(target);r.render(scene,camera);r.setRenderTarget(null)

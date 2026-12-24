@@ -49,7 +49,10 @@ export function orbital(T,scene,vec,g){
   if(!group.visible)return
   for(const [i,sat] of fleet.entries()){
    const body=vessels[i]??=craft(sat.station)
-   const a=sat.phase*Math.PI/48
+   const delta=sat.station?11:19+sat.id*2
+   const fresh=g.orbit.launched===sat.base&&i===fleet.length-1
+   body.visible=!fresh||s.launch>=1
+   const a=(sat.phase-(fresh?0:delta)*(1-(s.progress??1)))*Math.PI/48
    body.position.copy(vec(a,.58*Math.sin(a+sat.id))).multiplyScalar(sat.station?1.19:1.115)
    body.lookAt(0,0,0);body.rotateZ(.75*sat.id+s.time*.035)
   }

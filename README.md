@@ -1,6 +1,6 @@
 # Lab
 
-[Accueil](index.html) · [Épreuves 0.1 · Relais des marées](labs/epreuves/index.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Épreuves 0.2 · Miniatures](labs/epreuves/index.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
@@ -44,7 +44,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Flottaison 12.0](labs/flottaison/index.html) · Fais grandir des quartiers flottants et défends les passes contre les tempêtes. [Essayer les vagues](labs/flottaison/index.html#libre) · [Guide](labs/flottaison/README.md)
 
-[Émergence 22.0](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
+[Émergence 22.1](labs/emergence/monde.html?continent&reprise&orbite) · Fonde une cité, finance la recherche et négocie avec les six civilisations. [Guide](labs/emergence/README.md)
 
 [Bibliothèque commune](labs/shared/README.md) · Houle partagée par Estran, Havres et Flottaison, profils adaptatifs, suivi des performances et chargement progressif des modèles.
 

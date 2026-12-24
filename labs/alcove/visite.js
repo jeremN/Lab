@@ -1,3 +1,4 @@
+import {pieces} from './pieces.js'
 const $=s=>document.querySelector(s), links=[...document.querySelectorAll('nav a')]
 const docks=[['Havres','../havres/index.html#large','⚓'],['Flottaison','../flottaison/index.html','⚙'],['Émergence','../emergence/monde.html?continent&reprise&orbite','◉']]
 const quay=location.hash==='#quais'
@@ -78,6 +79,8 @@ async function start(){
   shade.position.z=.04;body.add(shade)
   return body
  }
+ const rooms=pieces(r,quay)
+ let savedCamera=null
  const hero=citizen(0xf34c28)
  citizen(0x398383);citizen(0xf1aa28)
  const rain=new T.BufferGeometry(),drops=new Float32Array(420*3)
@@ -91,7 +94,7 @@ async function start(){
   if(state&&state.every(Number.isFinite))[x,y,angle,elevation,zoom,dark,wet]=state
  }catch{}
  function save(){
-  try{sessionStorage['alcove3'+area]=JSON.stringify([x,y,angle,elevation,zoom,+dark,+wet])}catch{}
+  try{sessionStorage['alcove3'+area]=JSON.stringify([x,y,...(savedCamera||[angle,elevation,zoom]),+dark,+wet])}catch{}
  }
  window.addEventListener('pagehide',save)
  function weather(){
@@ -107,7 +110,8 @@ async function start(){
  function resize(){r.setSize(innerWidth,innerHeight)}
  window.addEventListener('resize',resize);resize()
  function walk(X,Y,id=-1){
-  if(at===id&&id>=0){enter.click();return}
+  rooms.close()
+  if(at===id&&id>=0){rooms.show(id);return}
   at=-1;enter.hidden=true;hint.hidden=false
   goal={x:clamp(X,-8,8),y:clamp(Y,-3.3,-.48),id}
   hint.textContent=id<0?'En promenade…':'En route vers '+links[id].lastChild.textContent
@@ -135,6 +139,7 @@ async function start(){
  garden.onpointercancel=e=>fingers.delete(e.pointerId)
  garden.onpointerup=e=>{
   if(!fingers.delete(e.pointerId)||drag)return
+  if(rooms.active)return
   const ray=new T.Raycaster()
   ray.setFromCamera({x:e.x/innerWidth*2-1,y:1-e.y/innerHeight*2},camera)
   const hit=new T.Vector3()
@@ -151,14 +156,26 @@ async function start(){
  }
  garden.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.72,2.4)}
  const keys=new Set()
- window.onkeydown=e=>keys.add(e.key)
+ window.onkeydown=e=>{if(e.key==='Escape')rooms.close();else keys.add(e.key)}
  window.onkeyup=e=>keys.delete(e.key)
  window.onblur=()=>keys.clear()
  let last=0,light=dark?1:0,cx=x,cy=y
  r.setAnimationLoop(ms=>{
   const t=ms*.001,dt=Math.min(.35,t-last);last=t
   const dx=+keys.has('ArrowRight')-keys.has('ArrowLeft'),dy=+keys.has('ArrowUp')-keys.has('ArrowDown')
-  if(dx||dy)walk(x+dx,y+dy)
+  if(rooms.active){
+   if(!savedCamera){
+    savedCamera=[angle,elevation,zoom]
+    angle=.58;elevation=.45;zoom=1
+   }
+   angle+=dx*dt;elevation=clamp(elevation+dy*dt,.12,1.42)
+   if(rooms.draw(dt,dark,angle,elevation,zoom))return
+   if(!rooms.active){
+    ;[angle,elevation,zoom]=savedCamera
+    savedCamera=null
+   }
+  }
+  if(!rooms.active&&(dx||dy))walk(x+dx,y+dy)
   if(goal){
    const u=goal.x-x,v=goal.y-y,d=Math.hypot(u,v),f=Math.min(1,dt*5/(d||1))
    x+=u*f;y+=v*f
@@ -166,7 +183,7 @@ async function start(){
     at=goal.id;goal=null;hint.textContent=help
     if(at>=0){
      enter.href=links[at].href;enter.textContent='Entrer · '+links[at].lastChild.textContent
-     enter.hidden=false;hint.hidden=true
+     enter.hidden=false;hint.hidden=true;rooms.show(at)
     }
    }
   }
@@ -184,7 +201,7 @@ async function start(){
   sun.color.setHex(0xffdfae).lerp(new T.Color(0x768fff),light)
   sky.color.setHex(0xfffaff).lerp(new T.Color(0x8ba9ff),light)
   scene.background.setHex(wet?0x9bb7ba:0xffe2b9).lerp(new T.Color(0x182950),light)
-  const aspect=innerWidth/innerHeight,h=Math.min(8.7,Math.max(5,10.6/aspect))/zoom,w=h*aspect
+  const aspect=innerWidth/innerHeight,h=Math.min(8.7,Math.max(5,10.6/aspect))/(zoom*(1+rooms.mix*2)),w=h*aspect
   Object.assign(camera,{top:h,bottom:-h,left:-w,right:w});camera.updateProjectionMatrix()
   cx+=(x*clamp((12-w)/6,0,1)-cx)*Math.min(1,dt*6);cy+=((y+2)*.55-cy)*Math.min(1,dt*6)
   const radius=26*Math.cos(elevation)

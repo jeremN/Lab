@@ -29,6 +29,10 @@ with sync_playwright() as pw:
         page.tap('nav a:nth-child(2)')
         page.wait_for_selector('#enter:visible')
         assert '/'+area[1]+'/' in page.locator('#enter').get_attribute('href')
+        page.wait_for_selector('body.inside')
+        page.wait_for_timeout(1450)
+        page.tap('#outside')
+        page.wait_for_selector('body:not(.inside)')
         page.tap('#weather')
         page.wait_for_selector('#weather[aria-pressed=true]')
         if area[0]=='estran-next':

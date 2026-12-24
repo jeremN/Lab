@@ -1,4 +1,8 @@
-# Émergence 22.0 · Les gares du ciel
+# Émergence 22.1 · De la surface à l’orbite
+
+Sur le [globe](monde.html?continent&reprise&orbite), utiliser **Surface** puis **Orbite**. Depuis le Val la cible suggérée est la ville la plus peuplée. Détails permet de choisir une autre cité. La fiche de survol suit la population, les sacs et la couverture de la cité. Le graphe associe les archives démographiques et les mesures de la session sur vingt points au plus. Les engins rejoignent leur nouvelle position à chaque changement de saison. Le trajet respecte la réduction des animations et conserve le format des sauvegardes.
+
+## Émergence 22.0 · Les gares du ciel
 
 Dans la galerie des modèles, faire tourner le Belvédère, le Portique, la Raffinerie solaire ou la navette. Sur le globe, se rapprocher des villes de niveau technique 2 ou supérieur. Les usines modernes deviennent des raffineries et les nouvelles gares occupent des parcelles de monument ou de campus. Deux terminaux suffisent pour ouvrir une navette visuelle, avec une liaison au maximum sur petit écran et deux sur bureau.
 

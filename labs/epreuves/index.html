@@ -25,10 +25,19 @@ body.dark header{color:#fff3ce}
 text{font:600 12px monospace;paint-order:stroke;stroke:#f6f5ee;stroke-width:4;stroke-linejoin:round}
 @media(max-width:650px){button{padding:14px 2.4vw;font-size:clamp(11px,3.4vw,14px)}aside{top:3vh}header{top:4vh}h1{margin-top:24px}nav{bottom:max(6vh,env(safe-area-inset-bottom))}}
 @media(max-height:500px){h1{font-size:23px}nav{bottom:2vh;left:2vw;transform:none}button{padding:10px;font-size:12px}}
+
+#scenes{position:fixed;left:5vw;top:calc(max(5vh,env(safe-area-inset-top)) + clamp(76px,6.8vw,108px));display:flex;gap:4px}
+#scenes a,#split{padding:10px 13px;border-radius:20px;background:#fffdf2e0;color:#17373a;font-size:13px;font-weight:600}
+#scenes [aria-current],#split[aria-pressed=true]{background:#19393a;color:white}
+#split{position:fixed;bottom:calc(4vh + 62px);left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(max-height:550px){#scenes{top:auto;bottom:2vh;left:auto;right:2vw}#scenes a{font-size:11px;padding:9px}#split{left:auto;transform:none;right:2vw;bottom:15vh}}
+@media(max-width:600px){#split{bottom:calc(6vh + 62px)}}
 </style>
 <canvas aria-label="Maquette 3D. Glisser pour tourner, pincer ou utiliser la molette pour zoomer." tabindex="0"></canvas>
 <svg aria-hidden="true"></svg>
 <header><a href="../../index.html">← Lab</a><small>ÉPREUVES / 01</small><h1>Relais des marées</h1></header>
+<div id="scenes"><a href="#relais">Relais</a><a href="#atelier">Atelier</a><a href="#chambre">Chambre</a></div>
+<button id="split" aria-pressed="false" hidden>Éclater la turbine</button>
 <aside><button id="light" title="Changer la lumière" aria-label="Crépuscule" aria-pressed="false">☾</button><button id="home" aria-label="Recentrer" title="Recentrer">↺</button></aside>
 <nav aria-label="Styles"><button aria-pressed="true">Maquette</button><button>Encre</button><button>Graphite</button><button>Technique</button></nav>
 <script src="../clairiere/three.min.js"></script>

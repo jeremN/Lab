@@ -323,3 +323,14 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 @media(max-width:700px){
  #planet .lab-performance{top:calc(60px + env(safe-area-inset-top))!important}
 }
+
+#telemetry{position:absolute;left:16px;top:151px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#0b1927db;color:#f1f8ff;box-shadow:0 6px 21px #06142155}
+#telemetry:not([hidden]){display:flex;align-items:center;gap:14px}
+#pinnedName{font-size:15px;letter-spacing:.045em}
+#planet #pinnedScan{color:#9edce4}
+#pinnedGraph{height:21px;display:flex;gap:1px;align-items:end;margin-bottom:4px}
+#pinnedGraph i{flex:1;max-width:5px;background:#80e7bd;border-radius:1px}
+#planet #transfer{padding:7px 10px;color:#0b1c2a;background:#ace7cd;font-weight:650}
+@media(max-width:850px){#telemetry{left:10px;top:124px;font-size:12px;padding:7px 10px}}
+@media(max-height:650px){#planet #telemetry{top:64px;left:7px;font-size:11px;padding:6px}#planet #summary,#planet #pinnedGraph{display:none}#planet:has(#info[aria-expanded=true]) #telemetry{display:none}}
+#pinnedName.suggested:before{content:"Cible · ";font-size:11px;color:#ace7cd}

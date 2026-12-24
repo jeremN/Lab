@@ -377,6 +377,16 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  }
  part(0,.039,.026,.026,0xf1c475);part(0,.192,.005,.006,0xdbeeff)
  for(const dir of [-1,1])for(let i=0;i<4;i++)part(dir*(.035+i*.017),.016,.002,.036,0x4871ac)
+ // Éphéméride de la sonde Aurore sur l'orbite inclinée.
+ const track=[]
+ for(let i=0;i<160;i++){
+  const a=i*tau/160
+  track.push(vec(a,-.42*sin(a)).multiplyScalar(1.155))
+ }
+ const path=new T.LineLoop(new T.BufferGeometry().setFromPoints(track),new T.LineBasicMaterial({color:0x9fe5ff,transparent:true,opacity:.38,depthWrite:false}))
+ scene.add(path)
+ const antenna=new T.Mesh(new T.SphereGeometry(.014,16,8,0,tau,0,PI*.42),new T.MeshStandardMaterial({color:0xfff6df,side:T.DoubleSide}))
+ antenna.position.y=.019;satellite.add(antenna)
  const fleet=orbital(T,scene,vec,g)
  const picker=new T.Raycaster()
  function update(){
@@ -477,7 +487,9 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
    shadowCenter=null;sun.target.position.set(0,0,0)
   }
   sun.position.copy(sun.target.position).add(light)
-  const a=g.orbit.phase*PI/48
+  path.visible=zoom<3&&uniforms.layer.value===0
+  satellite.visible=zoom<6
+  const a=(g.orbit.phase-37*(1-(s.progress??1)))*PI/48
   satellite.position.copy(vec(a,-.42*sin(a))).multiplyScalar(1.155)
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
   fleet(s)

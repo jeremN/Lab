@@ -1,3 +1,4 @@
+import {telemetry} from './survol.js'
 import {approach} from './descent.js'
 import {manifest} from './manifest.js'
 import {consignment} from './supply.js'
@@ -73,6 +74,13 @@ export function atlas(w,g,h,temp,save,step){
  dialog.showModal()
  const planner=planning(w,h,()=>chosen,save,update,focus,stop,page,details)
  let flight=null
+ const pin=telemetry(w,g,(k,zoom)=>{
+  release()
+  field.selectedIndex=0
+  s.bearing=0;s.pitch=.76
+  details(false);focus(k,zoom)
+  if(flight)flight.duration=2900
+ })
  const states=council(g)
  spaceView(w,stop)
  bindHistory(w,()=>chosen,stop)
@@ -239,6 +247,7 @@ export function atlas(w,g,h,temp,save,step){
    if(entry.progress===1)Object.assign(s,walking?walking.view():view)
   }
   s.r=min(s.w,s.height)*.427*s.zoom
+  pin.view(s.zoom,s.lighting||s.street||s.inPort||planner.active())
   if(!overlayOnly)engine.draw(s)
   if(s.lighting){dirty=false;return}
   if(s.layer===10)winds(ctx,coordinates,s.time,s.zoom,h)
@@ -264,7 +273,7 @@ export function atlas(w,g,h,temp,save,step){
     if(!active){ctx.fillStyle=color;ctx.fill()}
     ctx.stroke()
    }
-   if(active||s.zoom>3){
+   if((active||s.zoom>3)&&!(active&&s.zoom>12&&!$('telemetry').hidden)){
     const py=y-max(17,min(s.height*.42,s.r*.041))
     ctx.lineWidth=4;ctx.strokeStyle='#09101cca';ctx.strokeText(c.name,x,py)
     ctx.fillStyle=s.zoom>4?color:'#fff';ctx.fillText(c.name,x,py)
@@ -312,7 +321,9 @@ export function atlas(w,g,h,temp,save,step){
     else if(!walking)entry.time+=dt
    }
   }
-  const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&s.launch<1||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  s.progress=s.transit==null?1:clamp((now-s.transit)/790,0,1)
+  if(s.transit!=null&&s.progress===1){s.transit=null;dirty=true}
+  const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&(s.launch<1||s.progress<1)||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===14&&imports.length||s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('cityHistory').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
@@ -447,6 +458,7 @@ export function atlas(w,g,h,temp,save,step){
  }
  const drawManifest=manifest($,w,focus,save,panel)
  function panel(){
+  pin.update(chosen)
   planner.draw()
   const c=g.cities.find(q=>q.k===chosen)
   tours(c)
@@ -558,6 +570,7 @@ export function atlas(w,g,h,temp,save,step){
  $('era').oninput=()=>{stop();timeline()}
  function update(){
   if(w.turn!==previousTurn&&o.launched!=null)launchAt=performance.now()
+  if(w.turn!==previousTurn&&previousTurn!==-1&&!reduced)s.transit=performance.now()
   previousTurn=w.turn
   owners=frontier(g,h)
   culturesMap=frontier(g,h,true);imports=commercialMap(g,h)

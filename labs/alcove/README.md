@@ -1,4 +1,6 @@
-# Alcôve 0.2 · Le jardin et les quais
+# Alcôve 0.3 · Les intérieurs
+
+L’arrivée devant une façade ouvre une miniature. Glisser, pincer, passer du jour à la nuit, puis choisir **Entrer** pour lancer le projet ou **Sortir** pour retrouver la promenade. Échap revient aussi au quartier. Les six destinations déclinent les deux décors Blender d’Épreuves avec des palettes et des montages différents. Le quartier classique en 2D reste accessible.
 
 [Visite 3D](visite.html) · [Les Quais](visite.html#quais) · [Jardin classique](index.html)
 
