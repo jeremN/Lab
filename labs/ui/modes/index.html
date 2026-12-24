@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modes — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.carte{background:none;border:0;box-shadow:none;padding:0;overflow:visible}#boite{position:relative;background:#141414;border-radius:22px;box-shadow:0 0 0 1px #0c0c0c,inset 0 1px #ffffff10}#trame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:22px}
+.lieu{display:flex;align-items:center;gap:10px;padding:12px 18px;font-size:14px;color:#bdbdbd}.lieu svg{width:16px;height:16px;fill:#9a9a9a}#lieu{animation:flou .5s both}@keyframes flou{from{opacity:0;filter:blur(6px)}}
+.saisie{background:#0d0d0d;border-radius:20px;padding:16px 16px 12px;box-shadow:0 -1px #ffffff0d}.saisie textarea{display:block;width:100%;height:84px;resize:none;border:0;background:none;outline:0;font-size:17px}.saisie:has(textarea:focus-visible){box-shadow:0 0 0 2px #ffffff38}.saisie textarea::placeholder{color:#8a8a8a}
+.outils{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.outils svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}#plus{width:44px;height:44px;border:0;background:none;font-size:24px;font-weight:300;color:#aaa}#mode{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:13px;background:linear-gradient(#343434,#292929);box-shadow:inset 0 1px #ffffff26,0 0 0 1px #4a4a4a;font-size:14px;color:#d8d8d8}.modele{color:#a8a8a8;font-size:14px;padding:0 8px}.modele span{color:#7f7f7f}
+#menu{position:absolute;z-index:4;left:42px;bottom:calc(100% + 8px);width:236px;padding:6px;border-radius:16px;background:#121212;box-shadow:0 0 0 1px #2c2c2c,0 18px 50px #000b;animation:sort .22s both;transform-origin:20% 100%}@keyframes sort{from{opacity:0;transform:scale(.95) translateY(6px)}}#menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:none;font-size:15px;text-align:left}#menu button:hover,#menu button:focus-visible{background:#262626}#menu span{flex:1}#menu em{opacity:0;font-style:normal}#menu [aria-checked=true] em{opacity:1}
+#piece{display:inline-block;margin-bottom:10px;background:#242424;border-radius:9px;padding:6px 12px;font-size:13px;color:#ccc}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../relais/index.html" aria-label="Expérience précédente : Relais">←</a><a href="../relief/index.html" aria-label="Expérience suivante : Relief">Relief →</a></header>
+<main class="carte"><h1 class="invisible">Modes</h1><div id="boite"><canvas id="trame" aria-hidden="true"></canvas><div class="lieu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM6 6h4v4H6zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6zM11 11h4v4h-4z"/></svg><span id="lieu" role="status">Dans l’espace de travail</span></div><div class="saisie"><span id="piece" hidden>brouillon.pdf</span><textarea aria-label="Message (maquette, rien n’est envoyé)" placeholder="Demande ce que tu veux, ou / pour une commande"></textarea><div class="outils"><button id="plus" aria-label="Joindre un fichier d’exemple" aria-pressed="false">+</button><button id="mode" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"></button><span class="modele">Lumen 3 <span>Élevé</span></span><div id="menu" role="menu" aria-label="Mode" hidden></div></div></div></div></main>
+<p class="geste">Passe le pointeur sur la barre, puis change de mode.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2129952079938510989" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palette — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.carte{width:min(600px,100%);margin-top:4vh}#morphe{overflow:hidden;transition:height .42s cubic-bezier(.3,1.15,.4,1)}#dedans>div{animation:entre .32s both}@keyframes entre{from{opacity:0;filter:blur(5px)}}
+.cherche{display:flex;align-items:center;gap:10px;background:var(--puits);border-radius:15px;padding:0 8px 0 14px;box-shadow:inset 0 2px 8px #000,0 1px #ffffff14}.cherche svg,.rang>svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--gris);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cherche:focus-within{outline:2px solid #ffffff38}.cherche input{flex:1;height:50px;border:0;background:none;outline:0;font-size:16px}.cherche input::placeholder{color:var(--gris)}
+kbd{font:500 12px Geist,system-ui;background:#343434;border-radius:6px;padding:3px 7px;color:#bbb;box-shadow:inset 0 1px #ffffff1f}#efface,.retour{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--gris);flex:none}
+.bloc{background:var(--puits);border-radius:15px;padding:8px 6px;margin-top:8px;box-shadow:inset 0 2px 8px #000,0 1px #ffffff14}.bloc h2{font-size:13px;font-weight:400;color:var(--gris);margin:4px 10px 6px}#liste{max-height:min(370px,48vh);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.rang{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer}.rang span{flex:none;color:#d4d4d4}.rang span b{font-weight:600;color:#fff}.rang small{flex:1;text-align:right;color:var(--gris);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rang[aria-selected=true]{background:#262626}.rang em{opacity:0;font-style:normal}.rang[aria-checked=true]{background:linear-gradient(#333,#292929);box-shadow:inset 0 1px #ffffff20}.rang[aria-checked=true] em{opacity:1}
+.icone{flex:none;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:14px;color:#fff;box-shadow:inset 0 1px #ffffff50}.vide{color:var(--gris);padding:8px 10px;margin:0}
+.pied{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 8px 4px;color:var(--gris);font-size:13px}.pied>:last-child{margin-left:auto}.haute{display:flex;align-items:center;gap:6px;min-height:50px}.haute .qui{display:flex;align-items:center;gap:10px;flex:1;font-size:16px}
+.reglage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:5px 10px;min-height:44px}.reglage small{color:var(--gris);font-size:13px}.etat{font-style:normal;font-size:13px;border-radius:20px;padding:5px 12px;background:#2b2108;color:var(--ambre);box-shadow:0 0 0 1px #5a430e}.etat.ok{background:#0d2a1c;color:var(--vert);box-shadow:0 0 0 1px #1d5238}
+#barre{height:12px;margin:8px 10px;background:linear-gradient(90deg,#e8e8e8 var(--p,0%),#3a3a3a 0);mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 5px);-webkit-mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 5px)}#phase{margin:0 10px 6px;color:var(--gris);font-size:14px}
+@media(max-width:480px){#liste .rang small{display:none}.clavier{display:none!important}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../seuil/index.html" aria-label="Expérience précédente : Seuil">←</a><a href="../relais/index.html" aria-label="Expérience suivante : Relais">Relais →</a></header>
+<main class="carte"><h1 class="invisible">Palette</h1><div id="morphe"><div id="dedans">
+<div id="cherche"><div class="cherche"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="champ" type="text" role="combobox" aria-expanded="true" aria-controls="liste" aria-autocomplete="list" aria-label="Chercher une source" placeholder="Chercher parmi 12 sources" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd id="esc" class="clavier">esc</kbd><button id="efface" aria-label="Effacer" hidden>×</button></div><div class="bloc"><h2>Fichiers et messages <span id="nb"></span></h2><div id="liste" role="listbox" aria-label="Sources"></div></div><div class="pied"><span class="clavier"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>↵</kbd> Relier</span><span id="bilan"></span></div></div>
+<div id="detail" hidden><div class="haute"><button class="retour" id="retour1" aria-label="Retour aux sources">←</button><div class="qui" id="nomSource"></div></div><div class="bloc"><h2>Ce qui est lu</h2><div id="choix" role="radiogroup" aria-label="Dossier à lire"></div><h2>Comment</h2><div class="reglage"><span>Lecture seule</span><small>Rien n’est modifié ni supprimé</small></div><div class="reglage"><span>Relecture</span><div class="segment" id="rythme" role="group" aria-label="Fréquence de relecture"><button value="0" aria-pressed="false">Heure</button><button value="1" aria-pressed="true">Jour</button><button value="2" aria-pressed="false">Semaine</button></div></div></div><div class="pied"><span class="clavier"><kbd>↑</kbd> <kbd>↓</kbd> Dossier &nbsp; <kbd>←</kbd> <kbd>→</kbd> Fréquence &nbsp; <kbd>esc</kbd> Retour</span><button class="bouton" id="relier"></button></div></div>
+<div id="avance" hidden><div class="haute"><button class="retour" id="retour2" aria-label="Retour au réglage">←</button><div class="qui" id="suivi"></div><span class="etat" id="etat" role="status"></span></div><div class="bloc"><div class="reglage"><span id="quoi"></span><small id="lus"></small></div><div id="barre" role="progressbar" aria-label="Lecture" aria-valuemin="0" aria-valuemax="100"></div><p id="phase"></p></div><div class="pied"><span id="pc"></span><button class="bouton" id="fini" hidden>Autre source</button></div></div>
+</div></div></main>
+<p class="geste">Tape quelques lettres, puis Entrée. Flèches et Échap fonctionnent partout.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2131049722647384229" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

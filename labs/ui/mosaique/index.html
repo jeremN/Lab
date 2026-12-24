@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaïque — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.dessus{display:flex;justify-content:space-between;gap:12px}#echelle{flex:none;width:130px;font-size:12px;color:var(--gris);display:flex;flex-wrap:wrap;justify-content:space-between}#echelle i{flex-basis:100%;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--rouge),#343434,var(--vert))}
+@media(max-width:560px){#echelle{width:96px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../averse/index.html" aria-label="Expérience précédente : Averse">←</a><a href="../trace/index.html" aria-label="Expérience suivante : Tracé">Tracé →</a></header>
+<main class="carte"><div class="tete"><div class="pastille" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></div><div class="titre"><h1>L’indice Lumen, mois par mois</h1><p>De janvier 1990 à décembre 2025</p></div><div class="segment" id="modes" role="group" aria-label="Affichage"><button value="annee" aria-pressed="true">Par année</button><button value="tri" aria-pressed="false">Meilleurs</button><button value="moyenne" aria-pressed="false">Moyenne</button></div></div><div class="puits"><div class="dessus"><div><p class="question" id="question"></p><p class="reponse" id="reponse"></p></div><div id="echelle" aria-hidden="true"><i></i><span>−8 %</span><span>0</span><span>+8 %</span></div></div><div class="scene" id="scene"><div class="ligne" id="zero" hidden></div><canvas id="grains" aria-hidden="true"></canvas><div class="calque" id="calque"></div><div class="bulle" id="bulle" hidden></div></div></div><dl class="chiffres" id="chiffres"></dl></main>
+<p class="geste">Change de rangement : les mêmes grains racontent autre chose.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2133225765038657628" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

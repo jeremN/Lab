@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Écart — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 8px 12px}.duel .cote{display:flex;gap:10px;align-items:center;font-size:14px}.duel .cote b{display:block;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}.duel .cote:last-child{flex-direction:row-reverse;text-align:right}.duel .centre{text-align:center}.duel .question{font-size:13px}.duel .reponse{font-size:17px;margin:0}
+#repere{position:absolute;top:0;bottom:-20px;width:1px;background:#ffffff30}.annees{position:relative;height:20px}.poignee{display:block;margin:4px 0 0}
+.bilan{display:flex;align-items:center;gap:12px;padding:12px 8px 6px;font-size:14px}.bilan #part{flex:1;height:14px;background:linear-gradient(90deg,var(--vert) var(--p,50%),#4a4a4a 0);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px);-webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px)}.vert{color:var(--vert)}
+@media(max-width:560px){.duel{grid-template-columns:1fr 1fr}.duel .centre{grid-row:2;grid-column:1/-1}.bilan{flex-wrap:wrap}.bilan #part{order:3;flex-basis:100%}.bilan .bouton{order:4;margin-left:auto}.bilan #nb{margin-left:auto}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../vitrine/index.html" aria-label="Expérience précédente : Vitrine">←</a><a href="../eclat/index.html" aria-label="Expérience suivante : Éclat">Éclat →</a></header>
+<main class="carte"><h1 class="invisible">Écart</h1><div class="duel"><div class="cote"><div class="pastille" aria-hidden="true">N</div><div><span class="vert">Norda</span><b id="va"></b></div></div><div class="centre"><p class="question" id="question"></p><p class="reponse" id="reponse"></p></div><div class="cote"><div class="pastille" aria-hidden="true">V</div><div><span>Velm</span><b id="vb"></b></div></div></div>
+<div class="puits"><div class="scene" id="scene"><canvas id="grains" aria-hidden="true"></canvas><div class="calque" id="calque"></div><div id="repere" hidden></div><div class="bulle" id="bulle" hidden></div></div><input class="poignee" type="range" id="poignee" min="0" max="107" value="0" aria-label="Période comparée"><div class="annees" id="annees" aria-hidden="true"></div></div>
+<div class="bilan"><span class="vert" id="na"></span><div id="part" aria-hidden="true"></div><span id="nb"></span><button class="bouton" id="remettre" disabled>Remettre</button></div></main>
+<p class="geste">Glisse la poignée : la pile devient l’avance de l’une sur l’autre.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2135777908358865073" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

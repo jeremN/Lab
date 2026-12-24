@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relief — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+body{background:#000}.haut,.geste{width:min(1180px,100%)}.carte{width:min(1180px,100%);padding:0;border:0;background:none;box-shadow:none}.carte::before,.carte::after{display:none}
+.scene{height:min(74vh,680px);min-height:470px;color:#fff1f4;overflow:hidden;background:#2a0012;touch-action:pan-y;cursor:crosshair;--m:9px;clip-path:polygon(0 calc(3*var(--m)),var(--m) calc(3*var(--m)),var(--m) var(--m),calc(3*var(--m)) var(--m),calc(3*var(--m)) 0,calc(100% - 3*var(--m)) 0,calc(100% - 3*var(--m)) var(--m),calc(100% - var(--m)) var(--m),calc(100% - var(--m)) calc(3*var(--m)),100% calc(3*var(--m)),100% 58%,calc(100% - var(--m)) 58%,calc(100% - var(--m)) 66%,100% 66%,100% calc(100% - 3*var(--m)),calc(100% - var(--m)) calc(100% - 3*var(--m)),calc(100% - var(--m)) calc(100% - var(--m)),calc(100% - 3*var(--m)) calc(100% - var(--m)),calc(100% - 3*var(--m)) 100%,30% 100%,30% calc(100% - var(--m)),24% calc(100% - var(--m)),24% 100%,calc(3*var(--m)) 100%,calc(3*var(--m)) calc(100% - var(--m)),var(--m) calc(100% - var(--m)),var(--m) calc(100% - 3*var(--m)),0 calc(100% - 3*var(--m)))}
+.scene::after{content:'';position:absolute;inset:14px;border:1px solid #ff9fbd55;pointer-events:none}.scene::before{content:'';position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(0deg,#4a0022d0,#4a002200 42%)}.scene canvas{z-index:-1}.scene{isolation:isolate}.scene>*:not(canvas){pointer-events:none}.scene .segment{pointer-events:auto;position:absolute;right:34px;top:34px;background:#22000fe0;box-shadow:0 0 0 1px #ff9fbd55;border-radius:0}.scene .segment button{border-radius:0;color:#ffc4d4}.scene .segment button[aria-pressed=true]{background:#fff1f4;color:#3a0018;box-shadow:none}
+.marque{position:absolute;left:38px;top:40px;display:flex;align-items:center;gap:10px;font-size:19px}.marque i{width:20px;height:20px;background:conic-gradient(#fff 0 25%,transparent 0 27%,#fff 0 50%,transparent 0 52%,#fff 0 75%,transparent 0 77%,#fff 0);border-radius:50% 50% 0 50%}
+.scene h1,.scene h2{position:absolute;left:38px;margin:0;font-weight:400;letter-spacing:-.045em;line-height:1.05;transition:opacity .5s,transform .7s;text-wrap:balance}.scene h1{top:84px;font-size:clamp(32px,4.8vw,54px);right:38px;max-width:20em}.scene h2{bottom:46px;font-size:clamp(25px,3.6vw,42px);max-width:11em}
+.scene dl{position:absolute;right:44px;bottom:42px;width:260px;margin:0;transition:opacity .5s .15s}.scene dt{display:inline-block;background:#fff1f4;color:#3a0018;font-size:13px;padding:2px 9px}.scene dd{margin:5px 0 12px;padding-bottom:12px;border-bottom:1px solid #ff9fbd50}.scene dd:last-child{border:0;margin-bottom:0;padding-bottom:0}
+[data-vue=plat] h2,[data-vue=plat] dl,[data-vue=plat] .regle{opacity:0;transform:translateY(14px)}[data-vue=relief] h1{opacity:0;transform:translateY(-14px)}
+.regle{position:absolute;transition:opacity .5s}.regle.l{left:44px;right:44px;top:14px;height:9px;background:repeating-linear-gradient(90deg,#ffc4d490 0 1px,transparent 1px 8px)}.regle.h{top:100px;bottom:44px;right:14px;width:9px;background:repeating-linear-gradient(#ffc4d490 0 1px,transparent 1px 8px)}.jauge{position:absolute;background:#3a0018;border:1px solid #ff9fbd70;padding:2px 9px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}#regleL{top:14px;transform:translateX(-50%)}#regleH{right:14px;transform:translateY(-50%)}#panne{position:absolute;inset:40% 38px auto}
+@media(max-width:640px){.scene .segment{left:34px;right:34px;top:78px}.scene h1{top:144px}.scene dl{display:none}.scene h2{right:38px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../modes/index.html" aria-label="Expérience précédente : Modes">←</a><a href="../cellules/index.html" aria-label="Expérience suivante : Cellules">Cellules →</a></header>
+<main class="carte"><div class="scene" id="scene" data-vue="plat"><canvas id="grains" aria-hidden="true"></canvas><div class="marque"><i></i>Corvelle</div><h1>Relie tes outils sans rien démonter.</h1><h2>Tes systèmes n’ont pas été pensés pour ça.</h2><dl><dt>Équipes</dt><dd>Une seule porte d’entrée.</dd><dt>Corvelle</dt><dd>Ta logique reste intacte.</dd><dt>Tes systèmes</dt><dd>Pas d’API, pas de souci.</dd></dl><div class="regle l"></div><div class="regle h"></div><div class="regle" style="inset:0"><span class="jauge" id="regleL">L <span id="largeur"></span></span><span class="jauge" id="regleH">H <span id="hauteur"></span></span></div><div class="segment" id="modes" role="group" aria-label="Affichage"><button value="plat" aria-pressed="true">À plat</button><button value="relief" aria-pressed="false">En relief</button></div><p id="panne" hidden>Ce navigateur ne prend pas en charge WebGL 2, nécessaire au relief.</p></div></main>
+<p class="geste">Déplace le pointeur ou le doigt sur la trame, puis bascule en relief.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2128850223535710545" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

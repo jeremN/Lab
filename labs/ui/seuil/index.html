@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seuil — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.fil{display:flex;gap:8px;color:var(--gris);font-size:14px;padding:8px 10px 0}.fil b{color:var(--encre);font-weight:500}.compte{font-size:14px;color:var(--gris);white-space:nowrap}.compte b{font-size:32px;font-weight:500;line-height:1;transition:color .2s;font-variant-numeric:tabular-nums}
+.scene{border-radius:14px;overflow:hidden;background:linear-gradient(#262626,#202020);box-shadow:inset 0 1px #ffffff14,0 0 0 1px #0d0d0d;height:clamp(260px,48vw,330px)}#grille i{position:absolute;top:0;bottom:28px;width:1px;background:#ffffff18}
+#zone{position:absolute;top:0;right:0;bottom:28px;background:repeating-linear-gradient(135deg,#ee5a5f17 0 4px,#ee5a5f08 4px 8px)}#barre{position:absolute;top:0;bottom:28px;width:1px;background:#e8e8e8}#jeton{position:absolute;top:12px;transform:translateX(-50%);background:#4a4a4a;border-radius:10px;padding:4px 11px;font-size:14px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px #ffffff26}
+#tirets i{position:absolute;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#5a5a5a;box-shadow:0 1px #0008;transition:background .18s,box-shadow .18s}#tirets .hors{background:var(--rouge);box-shadow:0 0 9px #ee5a5f90}
+#limite{position:absolute;top:0;left:14px;width:calc(100% - 28px);height:100%;opacity:0;cursor:ew-resize}#limite:focus-visible+#jeton{outline:3px solid var(--vert);outline-offset:3px}
+#etat{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;background:var(--puits);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--gris);box-shadow:inset 0 2px 8px #000}#etat span:first-child{flex:1 0 180px;color:var(--encre)}#etat b{color:var(--encre);font-weight:500}#etat .rouge,#etat .drapeau{color:var(--rouge)}#etat .ambre{color:var(--ambre)}#etat .ok{color:var(--vert)}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../trace/index.html" aria-label="Expérience précédente : Tracé">←</a><a href="../palette/index.html" aria-label="Expérience suivante : Palette">Palette →</a></header>
+<main class="carte"><div class="fil" aria-hidden="true"><span>Pointage</span>›<span>Règles</span>›<b>Limite d’écart</b></div><div class="tete"><div class="titre"><h1>Chaque chiffre face à la limite</h1><p>Les chiffres du brouillon, selon leur écart à la source</p></div><div class="compte"><b id="compte">0</b> sur 41 signalés</div></div><div class="scene" id="scene"><div id="grille"></div><div id="zone"></div><div id="tirets"></div><div class="calque" id="calque"></div><div id="barre"></div><input type="range" id="limite" min="0" max="22" value="12" aria-label="Limite d’écart"><div id="jeton"></div></div><div id="etat" role="status"></div></main>
+<p class="geste">Glisse la limite : ce qui la dépasse s’allume.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2131049722647384229" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

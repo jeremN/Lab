@@ -104,6 +104,17 @@ Au premier lancement, un test court mesure le temps de calcul et de synchronisat
 
 Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi que les exports PNG 4K et vidéo dans Chromium. Les contrôles de changement de résolution et de géométrie Rust se lancent avec `node --test tests/refine.test.cjs`.
 
+## Expériences UI
+
+La section **Expériences UI** de l’accueil réunit seize études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+
+- **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
+- **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
+- **Relief** demande WebGL 2. **Film** calcule chaque image à partir du temps : il se lit, se ralentit et se remonte au curseur.
+- **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
+
+La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
+
 ## Ajouter une expérience
 
 1. Créer `labs/mon-lab/index.html` avec ses fichiers locaux.

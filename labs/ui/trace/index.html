@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracé — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.prix{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}.prix small{display:block;color:var(--rouge);font-size:14px}.dessus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}.scene{height:clamp(250px,46vw,320px)}
+#vente{position:absolute;width:1px;background:#ffffff38}#plancher{position:absolute;border-top:1px dashed #ee5a5f80}#vente,#plancher,.repere{transition:left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1),width .9s cubic-bezier(.65,0,.35,1)}
+.repere{position:absolute;width:44px;height:44px;margin:-22px;border:0;background:none;display:grid;place-items:center;padding:0}.repere svg{width:26px;height:26px;padding:5px;border-radius:50%;background:#3c3c3c;fill:none;stroke:#ddd;stroke-width:1.8;stroke-linejoin:round}.repere[aria-pressed=true] svg{background:#fff;stroke:#111}
+#info{display:flex;align-items:center;gap:10px;padding:8px 0 4px;font-size:14px;border-top:1px solid #ffffff10}#info div{flex:1}#info small{display:block;color:var(--gris);font-size:13px}#ferme{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--gris)}.chiffres{grid-template-columns:repeat(3,1fr)}@media(max-width:560px){.chiffres{grid-template-columns:1fr 1fr}.chiffres>:first-child{grid-column:1/-1}.dessus .segment{width:100%}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../mosaique/index.html" aria-label="Expérience précédente : Mosaïque">←</a><a href="../seuil/index.html" aria-label="Expérience suivante : Seuil">Seuil →</a></header>
+<main class="carte"><div class="tete"><div class="pastille" aria-hidden="true">V</div><div class="titre"><h1>Velm · VLM</h1><p>Depuis la vente du 9 novembre</p></div><div class="prix"><span id="prix"></span><small id="var"></small></div></div><div class="puits"><div class="dessus"><span class="question" id="periode"></span><div class="segment" id="modes" role="group" aria-label="Affichage"><button value="tout" aria-pressed="true">Depuis octobre</button><button value="vente" aria-pressed="false">Depuis la vente</button></div></div><div class="scene" id="scene"><div id="vente"></div><div id="plancher"></div><canvas id="grains" aria-hidden="true"></canvas><div class="calque" id="calque"></div><div class="boutons" id="boutons"></div><div class="bulle" id="bulle" hidden></div></div><div id="info"><div><small id="source"></small><span id="titre"></span></div><button id="ferme" aria-label="Fermer l’événement">×</button></div></div><dl class="chiffres" id="chiffres"></dl></main>
+<p class="geste">Change de période, et touche les repères pour lire l’événement.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2132489444884156763" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

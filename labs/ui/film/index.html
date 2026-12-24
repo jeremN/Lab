@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Film — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.scene{height:auto;aspect-ratio:1;max-height:72vh;background:#fafafa;border-radius:16px;overflow:hidden;cursor:pointer}.commandes{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;padding:10px 6px 4px}.commandes .segment{grid-column:1/-1}#lire{min-width:74px}#lent[aria-pressed=true]{background:var(--vert);color:#06180f}#temps::-webkit-slider-runnable-track{background:linear-gradient(90deg,#8d8d8d var(--p,0%),#050505 0)}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../filaire/index.html" aria-label="Expérience précédente : Filaire">←</a><a href="../vitrine/index.html" aria-label="Expérience suivante : Vitrine">Vitrine →</a></header>
+<main class="carte"><h1 class="invisible">Film</h1><div class="scene" id="scene"><canvas id="film" role="img" aria-label="Un titre s’ouvre en éventail de chiffres, une liste de huit noms fictifs s’écrit, devient un radar, puis un graphique du rapport entre coût et résultat."></canvas></div><div class="commandes"><button class="bouton" id="lire">Pause</button><input type="range" id="temps" min="0" max="1540" value="0" aria-label="Position dans le film"><button class="bouton" id="lent" aria-pressed="false">Ralenti</button><div class="segment" id="actes" role="group" aria-label="Affichage"><button value="0" aria-pressed="true">Éventail</button><button value="1" aria-pressed="false">Liste</button><button value="2" aria-pressed="false">Radar</button><button value="3" aria-pressed="false">Graphique</button></div></div></main>
+<p class="geste">Touche l’image pour l’arrêter, ou tire le curseur : le film se rejoue dans les deux sens.<br>Données et marques fictives. D’après <a href="https://x.com/eduardwieandt/status/2133620485464236256" target="_blank" rel="noopener">une animation de @eduardwieandt</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

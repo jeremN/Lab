@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relais — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.etat{font-style:normal;font-size:13px;white-space:nowrap;border-radius:20px;padding:5px 12px;background:#2b2108;color:var(--ambre);box-shadow:0 0 0 1px #5a430e}.etat.ok{background:#0d2a1c;color:var(--vert);box-shadow:0 0 0 1px #1d5238}.etat.non{background:#2a2a2a;color:#bbb;box-shadow:0 0 0 1px #444}#heure{color:var(--gris);font-size:14px;font-variant-numeric:tabular-nums}
+.scene{height:200px}.puits{background:#161616;box-shadow:inset 0 0 14px #0009,0 0 0 1px #0d0d0d,0 1px #ffffff14}.piste{position:absolute;left:0;right:0;height:30px;border-radius:9px;background:linear-gradient(#232323,#1e1e1e);box-shadow:inset 0 1px #ffffff14,0 0 0 1px #101010;transition:top .7s cubic-bezier(.65,0,.35,1),opacity .5s}.piste span{position:absolute;top:5px;padding-left:10px;font-size:13px;color:var(--gris);white-space:nowrap}.piste:nth-child(4) span{color:var(--ambre)}
+#segments i{position:absolute;height:30px;border-radius:8px;background:linear-gradient(#4a4a4a,#3d3d3d);box-shadow:inset 0 1px #ffffff26}#segments .vif{background:#241b04;box-shadow:inset 0 0 0 1px #6b5010}#curseur{position:absolute;width:9px;height:38px;margin-left:-5px;border-radius:4px;background:#5c5c5c;box-shadow:0 0 0 1px #111,0 -4px 0 -3px var(--ambre),0 4px 0 -3px var(--ambre)}
+#jeton{position:absolute;left:2px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#241b04;color:var(--ambre);box-shadow:inset 0 0 0 1px #6b5010;opacity:0;transition:opacity .4s .4s}#legende{position:absolute;font-size:13px;white-space:nowrap}#legende small{color:var(--gris);font-size:13px;margin-left:6px}
+.suite{display:flex;justify-content:space-between;padding:14px 8px 8px}.suite h2{font-size:15px;font-weight:500;margin:0}.suite span{color:var(--gris);font-size:14px}#etapes{list-style:none;margin:0;padding:0;min-height:176px}#etapes li{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;animation:monte .35s both;border-bottom:1px solid #ffffff0d}#etapes li>b{flex:none;width:18px;height:18px;border-radius:5px;background:#3a3a3a;font-size:12px;display:grid;place-items:center}#etapes div{flex:1}#etapes small{display:block;color:var(--gris);font-size:13px}#etapes span{color:var(--gris);font-size:14px}@keyframes monte{from{opacity:0;filter:blur(4px)}}
+.pied{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 4px;color:var(--gris);font-size:14px}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../palette/index.html" aria-label="Expérience précédente : Palette">←</a><a href="../modes/index.html" aria-label="Expérience suivante : Modes">Modes →</a></header>
+<main class="carte"><div class="tete"><div class="pastille" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 12l2 2 4-4"/></svg></div><div class="titre"><h1>Revue du trimestre / Pointage</h1><p>Norda · lancé à 09:08:01</p></div><span id="heure"></span><span class="etat" id="etat"></span></div><div class="puits"><div class="scene" id="scene"><div id="pistes"></div><canvas id="grains" aria-hidden="true"></canvas><div class="calque" id="calque"></div><div id="segments"></div><div id="jeton" aria-hidden="true">✓</div><div id="legende" hidden><span></span><small>En cours</small></div><div id="curseur" hidden></div></div></div><div class="suite"><h2>Étapes</h2><span id="avancee"></span></div><ul id="etapes"></ul><div class="pied"><span>Déroulé simulé</span><button class="bouton" id="agit">Arrêter</button></div></main>
+<p class="geste">Les pistes finies se fondent dans celle qui travaille, puis chaque étape s’enchaîne.<br>Données et marques fictives. D’après <a href="https://x.com/UXzadriel/status/2130635819954397360" target="_blank" rel="noopener">une animation de @UXzadriel</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
