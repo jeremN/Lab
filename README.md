@@ -106,12 +106,13 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit vingt-trois études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit vingt-sept études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
 - **Accès** est une carte qu’on déplace et qu’on zoome (pincement, ou Ctrl et molette) : changer la règle ferme le chemin rouge.
 - **Banc** rejoue cinquante essais d’un agent, puis détaille les échecs.
+- **Liquide**, **Profil** et **Onde** dessinent leur décor au pixel avec le moteur `labs/ui/nuanceur.js` ; **Esquisse** est une maison en volume cernée de traits de crayon. Les quatre demandent WebGL 2, sans quoi le texte reste affiché seul.
 - **Relief** et la vue depuis le fauteuil de **Salle** demandent WebGL 2. **Film** calcule chaque image à partir du temps : il se lit, se ralentit et se remonte au curseur.
 - **Caféine** estime ce qu’il reste d’une journée de tasses à l’heure du coucher (absorption en une heure environ, demi-vie de cinq heures). C’est un modèle simple, pas un avis médical.
 - **Couloirs** déroule le travail de trois agents sous un trait fixe : on peut tirer la frise pour remonter le temps.

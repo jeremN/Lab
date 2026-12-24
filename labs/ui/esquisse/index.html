@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esquisse — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{width:min(1180px,100%);padding:0;border:0;background:#000;overflow:hidden;box-shadow:0 0 0 1px #ffffff14,0 30px 70px #0007}.carte::before,.carte::after{display:none}.scene{height:min(76vh,700px);min-height:600px;overflow:hidden}.haut,.geste{width:min(1180px,100%)}
+.carte{background:#faf5ea}.scene{--e:#4b4646;height:min(88vh,860px);min-height:720px;color:var(--e);background:#faf5ea}#toile{inset:auto 0 0;height:59%;cursor:grab;touch-action:pan-y}#toile:active{cursor:grabbing}
+.scene::after{content:'';position:absolute;inset:auto 0 0;height:15%;background:radial-gradient(58% 100% at 50% 100%,#8e8d8d8c,transparent);pointer-events:none}
+.cote9{position:absolute;top:58px;bottom:0;width:6%;background:repeating-linear-gradient(12deg,#e7e0d2 0 1px,transparent 1px 12px)}.cote9:first-child{left:0;border-right:1px solid #e7e0d2}.cote9+.cote9{right:0;border-left:1px solid #e7e0d2;transform:none}
+.nav9{position:absolute;z-index:2;left:0;right:0;top:0;height:58px;padding:0 6%;display:flex;align-items:center;gap:26px;border-bottom:1px solid #e9e2d5;font-size:14.5px;background:#faf5ea}.nav9 strong{position:absolute;left:50%;transform:translateX(-50%);font:900 22px/1 Georgia,serif;letter-spacing:.02em;color:#7b7672}.nav9 b{margin-left:auto;display:grid;place-items:center;min-height:38px;padding:0 24px;background:#341b04;color:#fff7ea;font-weight:400}
+.arche9{position:absolute;left:50%;top:72px;width:min(1040px,96%);aspect-ratio:1;transform:translateX(-50%);-webkit-mask:linear-gradient(#000 45%,transparent 68%);mask:linear-gradient(#000 45%,transparent 68%)}.arche9 svg{width:100%;fill:none;stroke:#e6dfd1}
+.mots9{position:absolute;z-index:2;left:0;right:0;top:clamp(96px,12.5vh,124px);text-align:center;pointer-events:none}.mots9 h1{font:700 clamp(33px,5.2vw,56px)/1.13 'Libre Baskerville','Iowan Old Style',Palatino,Georgia,serif;letter-spacing:-.035em;color:#4d4747}.mots9 h1 span{color:#c4c2b6}.mots9 p{margin:9px 0 14px;color:#8f897c;font-size:14.5px;line-height:1.45}#plans{pointer-events:auto;min-height:46px;padding:0 24px;border:3px solid #faf5ea;outline:1px solid #cfc4b3;background:#341b04;color:#fff7ea;font-size:14.5px;min-width:206px}#plans:hover{background:#52300f}#plans:focus-visible{outline:3px solid #2f6fbe}#toile:focus-visible{outline-color:#2f6fbe;outline-offset:-5px}
+@media(max-width:760px){.nav9 span,.cote9{display:none}.scene{min-height:660px}#toile{height:60%}.arche9{width:190%}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../liquide/index.html" aria-label="Expérience précédente : Liquide">←</a><a href="../profil/index.html" aria-label="Expérience suivante : Profil">Profil →</a></header>
+<main class="carte"><div class="scene" id="scene"><i class="cote9"></i><i class="cote9"></i><div class="arche9" aria-hidden="true"><svg viewBox="0 0 600 600"><circle cx="300" cy="300" r="298"/><circle cx="300" cy="300" r="285"/><circle cx="300" cy="300" r="291.5" stroke-width="13" stroke-dasharray="1 6.63"/></svg></div><canvas id="toile" tabindex="0" role="img" aria-label="Croquis en volume d’une maison à coque blanche, intérieurs bleus et auvents orange. Flèches gauche et droite pour tourner."></canvas><div class="nav9" aria-hidden="true"><span>Accueil</span><span>Plans</span><span>Galerie</span><span>Carnets</span><strong>CABANE</strong><b>Entrer</b></div><div class="mots9"><h1><span>Du</span> premier trait<br><span>à la</span> maison rêvée</h1><p>Des plans dessinés avec soin,<br>pour construire sans se perdre</p><button id="plans">Revenir au plan <span aria-hidden="true">→</span></button></div></div></main>
+<p class="geste">Fais tourner la maison en glissant. Le bouton la ramène au trait.<br>Données et marques fictives. D’après <a href="https://x.com/BenjaminUIX/status/2128866421946060836" target="_blank" rel="noopener">une animation de @BenjaminUIX</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
