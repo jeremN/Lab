@@ -12,7 +12,7 @@ export const batteries={
 }
 export function armament(kind){
   if(kind==='cathedrale')return 'swarm'
-  if(kind==='bastide')return 'rail'
+  if(kind==='bastide'||kind==='vesper')return 'rail'
   if(kind==='mante'||kind==='dard'||kind==='orque')return 'vector'
   if(['cruiser','destroyer','dread','miner'].includes(kind))return 'rail'
   if(['lab','survey','flagship','carrier','hangarship'].includes(kind))return 'ion'

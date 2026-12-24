@@ -14,7 +14,7 @@ button:disabled{opacity:.52}option{background:#071421;color:white}
 h1{font:500 clamp(26px,4vw,36px) Georgia;margin:7px 0}
 small,#status{font:600 12px monospace;letter-spacing:1px;color:#ffce8e}
 p{margin:8px 0 15px;line-height:1.5;color:#d4dfeb}
-#crew{display:block;margin:0 0 12px}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}
+#commandLabel{display:block;margin:0 0 10px}#crew{display:block;margin:0 0 12px}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1}
 footer,#tools{bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
 footer div{display:flex;gap:5px;width:100%;justify-content:center}
 #status{top:max(61px,calc(env(safe-area-inset-top) + 52px));text-align:center;pointer-events:none;text-shadow:0 1px 5px #000;background:#070a15a1;border-radius:12px;padding:5px;width:max-content;max-width:96%;white-space:pre-line}
@@ -49,6 +49,11 @@ footer div{display:flex;gap:5px;width:100%;justify-content:center}
 <header><a href="index.html">‹ Sillage</a><b id="name">TACTIQUE · 15.7</b><button id="sound">Son off</button><button id="pause" hidden>Pause</button></header>
 <div id="status" hidden></div>
 <section id="brief"><small id="tag"></small><h1 id="title">Préparation du secteur…</h1><p id="desc"></p>
+<label id="commandLabel">Commandement <select id="command">
+<option value="dread">Zénith · Équilibré</option>
+<option value="vesper">Vesper · Rapide</option>
+<option value="palan">Palan · Renforcé</option>
+</select></label>
 <label>Salve <select id="payload"><option>Torpilles ×3</option><option>Nuée · 36 missiles</option></select></label>
 <label id="crew" hidden>Équipage <select id="duty"><option>Réparations</option><option>Artillerie</option><option>Défense</option></select></label>
 <nav><button class="primary" id="start" disabled>Engager</button><a href="dominion.html#arsenal">Coupe 3D</a><a id="demoLink" href="#arsenal">Démo Arsenal</a><button id="orbit12">Orbite</button><button id="switch">L’Exode</button><button hidden id="restart">Rejouer</button><button id="edit">Éditeur</button></nav></section>

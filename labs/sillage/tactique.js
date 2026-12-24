@@ -100,9 +100,10 @@ function change(next){
  $('name').textContent=editing?'ÉDITEUR':playing?(g.ark?'L’EXODE':'LE DERNIER REMPART'):'TACTIQUE · 15.7'
  $('tag').textContent=next==='pause'?'EN PAUSE':next==='end'?'RAPPORT · '+round(g.time)+' S':g.ark?'02   /   ESCORTE · ARCHE NÉRÉIDE':'01   /   DUEL ASYMÉTRIQUE · 1 CONTRE 2'
  $('title').textContent=next==='end'?g.result:g.ark?'L’Exode':'Le dernier rempart'
- $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton cuirassé endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton cuirassé, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
+ $('desc').textContent=(g.ark?'Protège l’arche jusqu’au saut. À moins de 19 unités, les boucliers prioritaires la couvrent et les réparations restaurent ses modules. Présente la proue au rayonnement.':'Deux frégates encerclent ton vaisseau endommagé. Garde ta proue blindée face aux tirs et utilise les rochers comme abris.')+' Touche le vide pour déplacer ton vaisseau, une cible pour la verrouiller. Glisse pour accélérer ou maintiens Poussée pour avancer vers la proue. Priorité Armes remplace les torpilles par une lance bloquée par les rochers.'
  $('start').textContent=next==='pause'?'Reprendre':next==='end'?'Rejouer':'Engager'
  $('switch').textContent=g.ark?'Le rempart':'L’Exode'
+ $('commandLabel').hidden=next!=='brief'&&next!=='end'
  $('crew').hidden=next!=='pause'
  if(next==='pause'){
   $('duty').selectedIndex=g.duty
@@ -129,7 +130,9 @@ function setup(next='brief'){
  focusZ=0;tilt=.48;tracked=null;free=false;scale=1;panX=50;panY=30
  $('free12').textContent='Caméra libre'
  const data=mode==='rempart'&&custom||maps[mode]
- g=battle(mode,data)
+ const kind=$('command').value
+ if(kind!=='dread'&&mode!=='arsenal')prepareCapital(kind,quality)
+ g=battle(mode,data,kind)
  if(g.demo){
   next='play'
   $('weapon').value='auto'
@@ -143,6 +146,15 @@ function setup(next='brief'){
  change(next)
 }
 try{custom=readMap(LabSession.read('sillage-map11',readMap))}catch{}
+const requested=new URLSearchParams(location.search).get('coque')
+try{
+ const choice=requested||localStorage.getItem('sillage-command')
+ if(['vesper','palan'].includes(choice))$('command').value=choice
+}catch{}
+$('command').onchange=()=>{
+ try{localStorage.setItem('sillage-command',$('command').value)}catch{}
+ setup()
+}
 $('start').onclick=()=>{
  if(state==='end')setup('play')
  else change('play')

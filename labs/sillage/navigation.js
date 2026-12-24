@@ -182,6 +182,11 @@ export function navigation($,depart,home,review){
   const preset=fromLink(location.hash)
   if(preset)open(false,preset)
   if(['#escale','#titan'].includes(location.hash))open(false,{...chart({sector:'yard'}),space:true,titanPreview:location.hash==='#titan'})
+  const requested=new URLSearchParams(location.search).get('coque')
+  if(location.hash==='#escale'&&['vesper','palan'].includes(requested)){
+    $('vessel').value=requested
+    update()
+  }
   if(location.hash==='#routes')open(false,{...chart({sector:'belt'}),space:true,commerce:true})
   if(location.hash==='#atlas')open(false,{...chart({sector:'binary'}),space:true})
   if(location.hash==='#eos'){

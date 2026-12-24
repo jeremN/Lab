@@ -35,7 +35,12 @@ export function obstruction(a,b,rocks){
  }
  return hit
 }
-export function battle(mode='rempart',map=maps[mode]){
+export const commands={
+ vesper:{hp:78,drive:1.32,r:3,shield:22},
+ palan:{hp:120,drive:.72,r:3.35,shield:34}
+}
+export function battle(mode='rempart',map=maps[mode],kind='dread'){
+ const profile=mode!=='arsenal'&&Object.hasOwn(commands,kind)?commands[kind]:null
  const escort=mode==='exode',rocks=map.rocks.map(([x,y,r])=>({x,y,r,hp:r*3,max:r*3,stone:true}))
  function vessel(x,y,id){
   const player=id===0,ark=id===-1
@@ -51,6 +56,9 @@ export function battle(mode='rempart',map=maps[mode]){
  }
  const ships=map.ships.map((_,i)=>spawn(i))
  let p=ships[0]
+ if(profile){
+  Object.assign(p,{kind,r:profile.r,max:profile.hp,hp:escort?profile.hp:Math.round(profile.hp*.72),capacity:profile.shield})
+ }
  const ark=escort?vessel(21,17,-1):null
  if(ark)ships.push(ark)
  const g={ships,rocks,p,ark,time:0,crew:escort?4:3,power:0,duty:0,heat:0,flux:0,repair:0,focus:null,shots:[],wakes:[],events:[],result:'',reserve:true,charge:0,lock:null,fuel:100,spin:0}
@@ -212,7 +220,7 @@ export function battle(mode='rempart',map=maps[mode]){
   const burn=hypot(c.x||0,c.y||0)
   g.fuel=clamp(g.fuel+dt*(burn?-burn*(g.power===3?2:1):g.power===3?2:.38),0,100)
   const mass=.86+.14*g.fuel/100
-  const accel=(g.fuel>0?1:.27)/mass*(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
+  const accel=(profile?.drive??1)*(g.fuel>0?1:.27)/mass*(g.power===3?17:10)*(p.armor[2]?1:.55)*(g.heat>.8?.55:1)
   p.vx+=(c.x||0)*accel*dt;p.vy+=(c.y||0)*accel*dt
   if(c.brake){p.vx*=Math.exp(-4*dt);p.vy*=Math.exp(-4*dt)}
   const hostiles=ships.filter(q=>q.id>0&&q.hp)
@@ -306,7 +314,7 @@ export function battle(mode='rempart',map=maps[mode]){
   updateShots(dt)
   if(g.demo)return
   if(g.wing&&!g.wing.base.hp)g.result='Station perdue'
-  else if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':'Cuirassé perdu'
+  else if(!p.hp||ark&&!ark.hp)g.result=ark&&!ark.hp?'Arche perdue':profile?'Vaisseau perdu':'Cuirassé perdu'
   else if(ark?ark.x>=79:!g.wing?.waves&&!ships.some(q=>q.id>0&&q.hp))g.result=ark?'Population évacuée':'Secteur sécurisé'
  }
  return Object.assign(g,{step,hit,patch})

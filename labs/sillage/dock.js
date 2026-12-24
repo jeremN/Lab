@@ -366,7 +366,7 @@ function createDock(T){
    if(shownKind!==kind){angle=yaw;elevation=pitch}
   }
   shuttle.visible=false
-  $('deploy').textContent=(['dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
+  $('deploy').textContent=(['vesper','palan','dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))&&data.authored?'Ouïes moteur':data.rig?.passage&&data.authored?'Blindage':'Radiateurs'
   $('salute').hidden=!data.rig?.passage&&!data.rig?.mounts&&!data.rig?.petals&&!data.rig?.bays&&!data.rig?.fitting
   $('salute').textContent=data.rig?.passage?'Transit et poussée':data.rig?.doors?'Soute et batteries':data.rig?.fitting?.label??(data.rig?.bays?'Ouvrir les hangars':data.rig?.petals?'Ouvrir la ruche':'Essai batteries')
   salute=-1;hatch.value=0
@@ -381,7 +381,7 @@ function createDock(T){
   $('sky').classList.toggle('organic',organic)
   if(special){deploy=desired=0;$('deploy').dataset.position='closed';$('deploy').setAttribute('aria-pressed','false')}
   engines.forEach((lamp,i)=>{
-   lamp.visible=!special&&(i<(kind==='vigie-c'?1:2)||kind==='flagship'&&!data.authored||kind==='dread'&&i===2)
+   lamp.visible=!special&&(i<(['vigie-c','palan','vesper'].includes(kind)?1:2)||kind==='flagship'&&!data.authored||kind==='dread'&&i===2)
    if(special)return
    lamp.position.set(-1.69,(i%2?1:-1)*(i<2?(data.rig?.fitting?.span??fleet[kind]?.span??.38):kind==='dread'?0:.23),0)
    lamp.scale.setScalar(i<2?.83:.44)

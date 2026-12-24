@@ -178,6 +178,9 @@ async function show(){
  $('#flagship').hidden=dual||hull!=='ecarlate-ii-a'
  $('#chisel').hidden=dual||hull!=='ecarlate-ii-b'
  for(const c of closeups.slice(0,6))$('#'+c.id).hidden=dual||hull!==c.hull
+ for(const id of ['explore','command'])$('#'+id).hidden=!prototype
+ $('#explore').href='index.html?coque='+hull+'#escale'
+ $('#command').href='tactique.html?coque='+hull
  $('#concept').href='concepts/'+hull+'.png'
  $('#planche').textContent='Modèle 3D · 6 vues'
  $('#planche').href='planches/'+ships[selected][0]+'.webp'

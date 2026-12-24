@@ -24,6 +24,8 @@ export function drift(p,moon,dt,ax=0,ay=0){
 }
 export const fleet={
  ...nefs,
+ vesper:{size:1.41,hp:7,drive:1.16,span:0},
+ palan:{size:1.35,hp:10,drive:.68,span:0},
  dard:{size:.93,hp:5,drive:1.28,span:.39},
  orque:{size:1.31,hp:9,drive:.81,span:.57},
  kite:{size:1.16,hp:7,drive:1.02,span:.68},

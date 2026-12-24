@@ -2,6 +2,8 @@ const needle={reach:2.8,spread:.063,color:'#60dfff',wake:.84}
 const torch={reach:1.75,spread:.19,color:'#559dff',wake:.48}
 const furnace={reach:1.38,spread:.26,color:'#ffa063',wake:.32}
 export function engine(kind){
+ if(kind==='vesper')return {...needle,color:'#a48cff'}
+ if(kind==='palan')return {...furnace,color:'#51c4ff'}
  if(['mante','kite','corvette','courier','destroyer','survey'].includes(kind))return needle
  if(['hauler','supply','tanker','cistern','miner','salvager'].includes(kind))return furnace
  return torch

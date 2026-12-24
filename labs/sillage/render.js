@@ -2,7 +2,8 @@ import {nefs} from './nefs.js'
 import {fittings} from './flottille.js'
 import {carrier} from './habitat.js'
 import {batteries} from './batteries.js'
-import {capitalModel} from './capital.js'
+import {flightHull} from './prototypes25.js'
+import {flightData,capitalModel} from './capital.js'
 import {capitalShip,colony} from './keels.js'
 import {structures} from './structures.js'
 import {cassette} from './mechanics.js'
@@ -421,6 +422,17 @@ export function ship(accent,heavy=false,detail=false,kind="frigate",cinema=false
       const j=(i+1)%a.length
       face([a[i],b[i],b[j],a[j]],color)
     }
+  }
+  if(kind==='palan'||kind==='vesper'){
+    const data=flightData(kind)
+    flightHull(kind,detail,accent,data,face)
+    const cargo=kind==='palan'
+    const ribs=3+Object.keys(yards).indexOf(yard)
+    for(let i=0;i<ribs;i++){
+      panel((cargo?1.13:-.39)+i*.26/ribs,0,cargo?.28:.32,.014,.032,.009,i===0?lamp:paint)
+    }
+    const rig=cassette(kind,{vertices,panel,steel,shell,coal,paint,lamp,silver,detail,authored:true})
+    return {points:new Float32Array(vertices),faces:new Uint32Array(indices),armor:[],rig,authored:detail&&data?kind:null}
   }
   if(Object.hasOwn(atlasParts,kind)){
     // Flat normals on the six sides. One indexed batch per moving assembly.

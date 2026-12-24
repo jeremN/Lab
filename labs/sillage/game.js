@@ -894,6 +894,7 @@ function galleryGroup(label,ids){
  return group
 }
 galleryGroup('Nefs traversantes',['bastide','mante','cathedrale'])
+galleryGroup('Frégate et transport',['vesper','palan'])
 galleryGroup('Coursiers',['dard','orque'])
 galleryGroup('Patrouilleurs',['kite'])
 galleryGroup('Série 13.7 et 13.6',['carrier','lab','survey','courier'])
@@ -964,7 +965,7 @@ function gallery(id){
   loadDock().then(d=>{if(viewer)d.tour()}).catch(()=>{}) // preview handles the fallback
 }
 $('gallery').onclick=()=>{$('dockHub').close();gallery('cruiser')}
-const galleryLinks={'#bastide':'bastide','#mante':'mante','#cathedrale':'cathedrale','#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#vigie-b':'frigate','#vigie-a':'vigie-a','#vigie-c':'vigie-c','#tanker':'tanker'}
+const galleryLinks={'#vesper':'vesper','#palan':'palan','#bastide':'bastide','#mante':'mante','#cathedrale':'cathedrale','#dard':'dard','#orque':'orque','#milan':'kite','#essaim':'carrier','#spectre':'lab','#prisme':'survey','#fleche':'courier','#soute':'cistern','#nourrice':'tender','#noria':'supply','#basalte':'miner','#etau':'salvager','#elingue':'fork','#rempart':'cruiser','#zenith':'dread','#ruche':'hive','#halo':'halo','#alveole':'hangarship','#citadelle':'flagship','#foudre':'destroyer','#epervier':'corvette','#cabestan':'hauler','#vigie':'frigate','#vigie-b':'frigate','#vigie-a':'vigie-a','#vigie-c':'vigie-c','#tanker':'tanker'}
 window.addEventListener('hashchange',()=>{
   const id=galleryLinks[location.hash]
   if(id&&mode==='intro')gallery(id)
@@ -2005,7 +2006,7 @@ function render(dt){
   if(world.front)squadron(world.front)
   for(const [o,m,c] of [[p,hero,blue],[b,rival,red]]){
     if(!o.hp||(trip||world.front)&&o===b)continue
-    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||(nefs[world.kind]||['kite','dard','orque'].includes(world.kind))&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,playerModel(),cinematic(),livery.value,finishes[playerModel()])):m
+    const baseMesh=o===b&&world.range?(dummyMesh??=ship([255,120,56],false,graphics.value!=='eco',world.range.kind,cinematic(),'race')):o===p&&(calls||(nefs[world.kind]||['kite','dard','orque','vesper','palan'].includes(world.kind))&&graphics.value!=='eco'||cinematic()||quality>=.95&&scale*p.size>32)?(displayHull??=ship(hue,false,true,playerModel(),cinematic(),livery.value,finishes[playerModel()])):m
     const hullMesh=trip?baseMesh:combatHull(o,baseMesh)
     if(o===p){
       cameraHull=hullMesh

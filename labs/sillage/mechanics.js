@@ -1,6 +1,7 @@
 import {nefs} from './nefs.js'
 // Port and starboard thermal cassettes. Local origin is the hinge line.
 const mount={
+ vesper:[-.68,.31,.16],palan:[-1.159,.103,.19],
  dard:[-.91,.46,.244],orque:[-.91,.65,.31],
  kite:[-1.026,.653,.274],
  dread:[-1.11,.66,.304],hangarship:[-1.11,.76,.35],hauler:[-1.11,.64,.34],
@@ -22,8 +23,8 @@ export function cassette(kind,{vertices,panel,plate,steel,shell,coal,paint,lamp,
  const [x,y,z]=anchor,parts=[]
  // Flèche, Épervier and Vigie share compact cooling banks. Only small
  // hinged exhaust louvers sit on the two nacelles, clear of the stacked blades.
- if(authored&&(['dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))){
-  const offset=vertices.length,seat=kind==='dard'?z:kind==='vigie-a'?.138:.18
+ if(authored&&(['vesper','palan','dard','courier','corvette','frigate','vigie-a','vigie-c'].includes(kind))){
+  const offset=vertices.length,seat=['vesper','palan','dard'].includes(kind)?z:kind==='vigie-a'?.138:.18
   for(const s of [-1,1]){
    panel(x,s*y,seat,.31,.081,.013,coal)
    for(let j=0;j<7;j++){

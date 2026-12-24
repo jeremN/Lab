@@ -1,4 +1,6 @@
-# Sillage 25.0 · Vesper et Palan
+# Sillage 25.1 · Vesper et Palan
+
+[Vesper en exploration](index.html?coque=vesper#escale) et [Palan en tactique](tactique.html?coque=palan) sont interchangeables dans les deux sélecteurs. Vesper gagne en accélération au prix de sa résistance. Le transporteur Palan emporte une défense de bord pour ces missions. La démo Arsenal conserve son équipement. Les maillages de vol sont générés avec `blender -b -P models/sillage/vol.py` depuis la racine du Lab. Le mode éco utilise les sections simplifiées.
 
 Dans **Hangar → Comparer**, choisir une coque et activer **Poussée**. Les deux prototypes sont disponibles à l’inspection. Vesper survole aussi Titan.
 

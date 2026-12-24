@@ -2,7 +2,9 @@ import {nefs} from './nefs.js'
 // Shared optional Blender geometry. Load only the requested hull.
 import {fittings} from './flottille.js'
 const models=new Map(),pending=new Map()
-const files={bastide:'bastide.bin',mante:'mante.bin',cathedrale:'cathedrale.bin',dard:'dard.bin',orque:'orque.bin',kite:'milan.bin',drone:'drone.bin',hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
+import {decodeFlight} from './prototypes25.js'
+export const flightData=kind=>models.get(kind)
+const files={vesper:'vesper.flight',palan:'palan.flight',bastide:'bastide.bin',mante:'mante.bin',cathedrale:'cathedrale.bin',dard:'dard.bin',orque:'orque.bin',kite:'milan.bin',drone:'drone.bin',hangarship:'alveole.bin',halo:'halo.bin',hive:'chrysalide.bin',cruiser:'rempart.bin',dread:'zenith.bin'}
 for(const [kind,f] of Object.entries(fittings))files[kind]=f.name+'.bin'
 export const capitalReady=kind=>models.has(kind)
 export function prepareCapital(kind,quality,refresh){
@@ -11,7 +13,7 @@ export function prepareCapital(kind,quality,refresh){
   const drone=kind==='carrier'?prepareCapital('drone',quality):null
   const request=fetch(new URL(files[kind],import.meta.url)).then(async response=>{
    if(!response.ok)throw Error(files[kind]+' '+response.status)
-   const parts=decodeCapital(await response.arrayBuffer(),kind==='drone'?0:12)
+   const parts=files[kind].endsWith('.flight')?decodeFlight(await response.arrayBuffer()):decodeCapital(await response.arrayBuffer(),kind==='drone'?0:12)
    if(drone)await drone
    models.set(kind,parts)
    return true

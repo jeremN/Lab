@@ -20,6 +20,7 @@ canvas:active{cursor:grabbing}
 #labels b{flex:1}
 #tools{bottom:18px}
 output{top:44%;pointer-events:none}
+aside a[hidden]{display:none}
 aside a{display:block;text-align:center;color:#ffda99}
 #sheets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
 h2{font-size:clamp(18px,2vw,26px);margin:8px 0;color:#ffda99}

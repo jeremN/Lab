@@ -180,6 +180,7 @@ export function theatre(canvas,small,quality){
    const key=q.kind||(q.stone?'rock'+id%5:q.id===0?'dread':q.id>0?'frigate':'corvette')
    if(!assets.has(key))assets.set(key,geometry(q.stone?rock(small?2:3):ship(q.id>0?[252,76,45]:[75,204,255],false,!small,key,false,'race')))
    const body=new T.Mesh(assets.get(key),q.stone?basalt:q.kind==='hive'?chitin:skin)
+   if((key==='vesper'||key==='palan')&&!small&&capitalReady(key))body.geometry.userData.upgraded=true
    body.scale.setScalar(q.stone?q.r:q.r*(key==='halo'?.79:1.23));body.castShadow=body.receiveShadow=shadows;node.add(body)
    if(!body.geometry.userData.battery&&!q.stone&&q.kind!=='hive'&&!q.larva)for(const gun of q.guns){
     const mount=new T.Group()
@@ -267,6 +268,16 @@ export function theatre(canvas,small,quality){
    else if(q.stone)node.rotation.set(i+t*.043,i*.35,t*.03+i)
    else{
     node.rotation.set(-.48,q.kind==='halo'?.54:.08*sin(t+q.id),-q.a+a,'ZXY')
+    if((q.kind==='vesper'||q.kind==='palan')&&capitalReady(q.kind)){
+     const hull=node.children[0]
+     if(!hull.geometry.userData.upgraded){
+      const prev=hull.geometry
+      hull.geometry=geometry(ship([75,204,255],false,true,q.kind))
+      hull.geometry.userData.upgraded=true
+      assets.set(q.kind,hull.geometry)
+      prev.dispose()
+     }
+    }
     const geo=node.children[0].geometry,battery=geo?.userData.battery
     if(q.kind==='hangarship'&&!small){
      const hull=node.children[0]

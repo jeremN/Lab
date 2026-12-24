@@ -8,6 +8,7 @@ export const yards={
  meridian:['Meridian Scientific','Parallaxe',0xd1dad6,0xb38a43]
 }
 export const catalog={
+ vesper:['Vesper',392,'aster'],palan:['Palan',336,'kessler'],
  bastide:['Bastide',312,'kessler'],mante:['Mante',129,'helios'],cathedrale:['Cathédrale',504,'orbis'],
  dard:['Dard',108,'helios'],orque:['Orque',219,'meridian'],
  kite:['Milan',154,'meridian'],
