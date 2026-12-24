@@ -16,6 +16,8 @@ Dans **Strates** et **Strates Worlds**, pincez à deux doigts pour zoomer. La sc
 
 ## Ateliers et jeux
 
+[Miso · Chat de poche](labs/miso/index.html) · Appelle ton chat en touchant le sol, caresse sa tête et lance la pelote. Le carnet en forme de cœur permet de changer de collier. Les besoins évoluent même pendant les absences, sans perte de niveau. La partie reste sur le navigateur de cet appareil.
+
 [Les Îles d’Ambre · Escales](labs/iles-ambre/#escales) · Restaure les rives de trois villages et retrouve les vestiges du phare au rythme des marées.
 
 [Les Îles d’Ambre · Veillée](labs/iles-ambre/#veillee) · Alterne entre le lac et le village nocturne avec le bouton lune ou soleil.
