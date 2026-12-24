@@ -9,6 +9,10 @@ def sculpt(pose):
              (4.24,.487,-.425,.445),(4.39,.499,-.442,.479),
              (4.57,.476,-.398,.49),(4.75,.368,-.287,.391),
              (4.86,.132,-.104,.218)]
+    if not rune:
+        profile[1:6]=[(3.796,.088,-.348,-.113),(3.85,.188,-.386,.015),
+                      (3.92,.293,-.413,.132),(4.02,.405,-.424,.29),
+                      (4.112,.463,-.421,.38)]
     rows=[]
     for j in range(len(profile)-1):
         for i in range(5):
@@ -20,7 +24,24 @@ def sculpt(pose):
             jaw=[0,0,.009,.056,.073][pose]*max(0,min(1,(4.04-z)/.20))
             if rune:w*=1+.057*exp(-((z-4.02)/.21)**2)
             rows.append((z-jaw,0,(front+back)*.5,w,(back-front)*.5))
-    o=loft(rows,skin,72)
+    if rune:o=loft(rows,skin,72)
+    else:
+        # Resserrer les quadrilatères côté visage. Les rangs de la
+        # paupière suivent la courbe de l'orbite et le sourire.
+        vs=[];fs=[]
+        for i,(z,_,y,w,d) in enumerate(rows):
+            for j in range(80):
+                a=tau*j/80
+                a-=.39*sin(a)
+                x=w*sin(a)
+                lift=.028*exp(-((abs(x)-.213)/.113)**2-((z-4.25)/.076)**2)
+                lift-=.018*exp(-((abs(x)-.213)/.11)**2-((z-4.105)/.07)**2)
+                if pose==4:lift+=.023*exp(-((abs(x)-.15)/.084)**2-((z-3.98)/.09)**2)
+                vs.append((x,y-d*cos(a),z+lift*max(0,cos(a))))
+                k=i*80+j;l=i*80+(j+1)%80
+                if i:fs.append([k-80,l-80,l,k])
+        fs+=[list(reversed(range(80))),list(range(len(vs)-80,len(vs)))]
+        o=obj(mesh('Mica • mandibule et orbites',vs,fs,skin,True))
     o['pose']=pose
     o['face']=1
     for v in o.data.vertices:

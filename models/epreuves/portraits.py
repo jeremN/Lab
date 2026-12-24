@@ -48,7 +48,8 @@ def gem(x,y,z,c,r):
     dot(x-.019,y-.063,z+.021,.012,.008,.012,chalk)
 headStart=set(sc.objects)
 exec((base/'anatomie.py').read_text())
-cyl(0,0,3.728,.139,.388,skin)
+if rune:cyl(0,0,3.728,.139,.388,skin)
+else:loft([(3.55,0,.03,.225,.184),(3.68,0,.01,.144,.144),(3.826,0,.008,.148,.154),(3.931,0,.014,.19,.181)],skin,24)
 list(sc.collection.objects)[-1]['neck']=1
 # Dessin sur la surface réelle du visage. Les couches sont très proches
 # pour conserver une ligne continue en vue rasante.
@@ -126,7 +127,7 @@ def look(s,pose):
         u=.236+.023*i
         ribbon('f29786',lambda t:(s*(u+.013*t),4.043+.025*t),lambda t:(s*(u+.013*t+.005),4.043+.025*t),2,3)
 def mouth(pose):
-    width=([0,.076,.085,.061,.118] if rune else [0,.054,.107,.079,.101])[pose]
+    width=([0,.076,.085,.061,.118] if rune else [0,.081,.107,.079,.122])[pose]
     def u(t):return width*(2*t-1)
     if pose==1:
         ellipse(0,3.936,.041,.009,'f9b196',1)
@@ -203,6 +204,7 @@ if rune:
 else:
     exec((base/'coiffure.py').read_text())
 for o in set(sc.objects)-headStart:o['head']=1
+if not rune:exec((base/'mica_patron.py').read_text())
 def drape(rows,c,s,phase=0):
     # Anneaux de tissu inclinés et déphasés aux articulations.
     # Lissage périodique transversal, puis courbe quadratique entre les
@@ -242,6 +244,7 @@ def drape(rows,c,s,phase=0):
     add(rings[-1])
     fs+=[list(reversed(range(n))),list(range(len(vs)-n,len(vs)))]
     if s<0:fs=[list(reversed(f)) for f in fs]
+    if not rune:vs=settle(vs,n)
     cloth=obj(mesh('Plis en tension',vs,fs,c,True))
     cloth['fabric']=1
     return cloth
@@ -331,15 +334,15 @@ else:
             z=2.31+i*.073
             box(side*.311,-.322+.05*(z-2.31),z,.024,.021,.027,gold)
         bar((side*.43,-.201,3.438),(side*.582,-.237,3.168),.051,shade)
-        box(side*.624,-.229,3.079,.242,.045,.147,chalk).rotation_euler.y=side*.29
-        box(side*.627,-.255,3.079,.161,.033,.059,'346079').rotation_euler.y=side*.29
+        box(side*.667,-.245,3.079,.246,.035,.186,chalk).rotation_euler.y=side*.29
+        box(side*.667,-.268,3.079,.168,.02,.078,'346079').rotation_euler.y=side*.29
         for j in range(2):
-            box(side*.436,-.311,1.937-j*.092,.149,.046,.057,bronze)
+            box(side*.462,-.341,1.937-j*.092,.149,.046,.057,bronze)['leg']=side
         bar((side*.21,-.343,3.62),(side*.25,-.339,3.222),.014,'324469')
         bar((side*.25,-.339,3.222),(side*.251,-.341,3.143),.022,bronze)
-    ring(0,-.346,3.53,.071,.016,bronze,True)
+    ring(0,-.407,3.535,.081,.017,bronze,True)
     dot(0,.214,3.528,.6,.388,.312,tint)
-    loft([(3.463,0,0,.329,.312),(3.548,0,0,.401,.374),(3.682,0,0,.429,.355),(3.778,0,0,.392,.264)],charcoal,32,.048)
+    loft([(3.463,0,0,.329,.312),(3.548,0,0,.401,.374),(3.682,0,0,.429,.355),(3.793,0,0,.392,.264),(3.823,0,0,.287,.235)],charcoal,32,.048)
     for i in range(3):
         tube([(.33*sin(a),-.364*cos(a),3.536+.059*i+.044*sin(2*a+i)) for a in [j*.13 for j in range(-9,10)]],.017,night)
     for side in (-1,1):
@@ -375,6 +378,12 @@ else:
     for a,c,r in [(0,charcoal,.058),(.03,bronze,.008)]:
         tube([(-.38+a,.19,3.46),(-.21+a,.29,3.16),(.23+a,.39,2.64),(.55+a,.24,2.32)],r,c)
     loft([(2.95,0,.33,.06,.045),(3.16,0,.34,.35,.117),(3.51,0,.29,.525,.264),(3.63,0,.266,.444,.211)],tint,32,.08)
+    # Patte d'attache et boucle sur le pli central de la capuche.
+    for sign in (-1,1):
+        tube([(sign*.43,.373,3.52),(sign*.19,.539,3.46),(0,.514,3.29)],.019,shade)
+        bar((sign*.08,.577,3.51),(sign*.08,.562,3.392),.013,bronze)
+    bar((0,.574,3.55),(0,.521,3.232),.046,night,1,7)
+    for z in (3.4,3.5):bar((-.09,.586,z),(.09,.586,z),.014,bronze)
     for s in (-1,1):
         for j in range(3):
             strand([(s*.046,-.25,2.62+j*.17),(s*.11,-.26,2.67+j*.17),
@@ -403,18 +412,11 @@ for s in [-1,1]:
     x=s*.307
     loft([(.371,x,0,.118,.15),(.873,x,0,.152,.172),(1.312,s*.241,0,.128,.147),(1.766,s*.218,0,.199,.204),(2.367,s*.204,0,.217,.211)],charcoal)
     if not rune:
-        drape([(.433,.309,-.009,.249,.253,.006,.055),
-               (.478,.316,.003,.302,.317,-.025,.082),
-               (.545,.298,-.012,.335,.32,-.048,.119),
-               (.634,.31,.013,.302,.269,-.037,.116),
-               (.669,.323,.012,.282,.251,.032,.075),
-               (.706,.332,.005,.325,.302,.04,.113),
-               (.763,.308,0,.276,.253,-.021,.067),
-               (.824,.319,0,.325,.327,.037,.126),
-               (.878,.314,0,.302,.285,.034,.084),
-               (.954,.306,0,.283,.279,.051,.097),
-               (1.018,.304,0,.277,.286,-.014,.06),
-               (1.109,.309,0,.31,.334,.059,.157),
+        drape([(.902,.309,-.009,.156,.174,.006,.055),
+               (.943,.316,.003,.17,.182,-.025,.082),
+               (1.007,.298,-.012,.258,.261,-.048,.119),
+               (1.051,.339,.004,.279,.232,-.079,.184),
+               (1.126,.31,0,.225,.264,.063,.133),
                (1.193,.324,0,.271,.283,.063,.116),
                (1.322,.316,-.035,.316,.311,-.057,.115),
                (1.491,.317,-.005,.264,.307,-.059,.097),
@@ -425,8 +427,9 @@ for s in [-1,1]:
                (2.481,.207,0,.213,.226,0,.055)],'303544',s,.46)
         box(s*.479,-.157,1.874,.236,.234,.411,charcoal)
         box(s*.479,-.288,2.025,.251,.075,.129,'4b5360')
-        band(.436,s*.307,0,.252,.272,.048,charcoal)
-        for i in range(2):band(.764+i*.08,x,0,.162,.178,.033,tint)
+        band(.925,s*.307,0,.164,.182,.087,charcoal)
+        band(.653,x,0,.143,.171,.318,night)
+        for i in range(2):band(.578+i*.13,x,0,.146,.173,.041,tint)
     else:
         for i in range(3):band(.69+i*.087,x,0,.158,.18,.042,tint if i==1 else chalk)
     shoes=set(sc.objects)
@@ -451,9 +454,9 @@ for s in [-1,1]:
     for d in (-1,1):
         bar((x+d*.147,-.092,.516),(x+d*.222,-.023,.688),.074,boot,1.17)
         dot(x+d*.188,-.055,.563,.036,.042,.044,bronze)
-    for z in ([.585,.606] if rune else []):
+    for z in [.585,.606]:
         tube([(x-.041,-.279,z),(x-.142,-.281,z+.047),(x-.159,-.281,z+.016),(x,-.278,z)],.013,chalk)
-    if rune:dot(x,-.26,.596,.039,.037,.036,bronze)
+    dot(x,-.26,.596,.039,.037,.036,bronze)
     for o in set(sc.objects)-shoes:o['boot']=s
     for o in set(sc.objects)-legs:o["leg"]=s
 # Pochette fermée par deux pressions
@@ -480,25 +483,25 @@ for o in sc.objects:
             toe=max(0,(-y-.14)/.28)
             x=side*.307+(x-side*.307)*(1-.18*toe*toe)
             z=z*.68+.055*toe*toe
-            y*=1.3 if rune else 1.32-.33*min(1,max(0,(z-.23)/.17))
+            y*=1.3 if rune else 1.28
             x=side*.307+(x-side*.307)*.91
         if o.get('neck'):v.co=(x*.72,y*.75,z*1.21-.065)
         elif o.get('head') or o.get('pose'):
-            v.co=(x*.493,y*.536,4.535+(z-3.78)*.567)
+            v.co=(x*.506,y*.536,4.535+(z-3.78)*.567)
         else:
             if o.get('leg') and not o.get('boot'):
                 # Décaler la cassure au genou et ouvrir les bas de pantalon.
                 x+=side*.056*exp(-((z-1.42)/.38)**2)
                 y-=.051*exp(-((z-1.37)/.34)**2)
-                if not rune:
-                    # Tombé évasé depuis la cuisse, ourlet cassé sur la chaussure.
+                if not rune and o.get('fabric'):
+                    # Volume au genou et cheville resserrée au-dessus des guêtres.
                     flare=max(0,min(1,(1.98-z)/1.44))
-                    x+=(x-side*.29)*.29*flare+side*.045*flare
-                    y*=1+.24*flare
-                    z-=.19*flare**3
+                    x+=(x-side*.29)*.17*flare
+                    y*=1+.14*flare
+                    z-=.044*flare**3
             if o.get('arm'):
                 # Ampleur au-dessus du poignet, décalée vers l’extérieur.
-                fullness=exp(-((z-2.67)/.222)**2)*(.21 if rune else .36)
+                fullness=exp(-((z-2.67)/.222)**2)*(.21 if rune else .135)
                 x+=(x-side*.59)*fullness
                 y+=(y+.09)*fullness
                 z-=.225*min(1,max(0,(3.18-z)/.86))
@@ -578,7 +581,7 @@ for o in sorted(meshes,key=lambda obj:obj.get('pose',0)):
             wind=.15*sat((3.42-z)/.52)*sat((z-2.57)/.25)
         weights.extend([round(255*body),255 if headPart else 0,round(255*elbow),round(255*wind)])
 assert len(ao)<65536
-Path('labs/epreuves',name+'.ao').write_bytes(ao+weights)
+Path('labs/epreuves',name+'.ao').write_bytes(ao+weights+(bytearray() if rune else unwrap(meshes)))
 export(name)
 exec((base/'course.py').read_text())
 b.ops.wm.save_as_mainfile(filepath=str(base/(name+'.blend')),compress=True)

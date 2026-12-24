@@ -39,6 +39,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
             page.wait_for_timeout(260)
             assert frozen==page.screenshot(),'Pause instable'
             Path(f'/tmp/{name}{width}-pause.png').write_bytes(frozen)
+            if name=='Mica':
+                page.tap('#palette')
+                assert page.get_attribute('#palette','aria-pressed')=='false'
+                assert page.screenshot()!=frozen
+                page.tap('#palette')
+                assert page.get_attribute('#palette','aria-pressed')=='true'
+            else:
+                assert not page.is_visible('#palette')
             for button in ['#run','#turn','#reach','#stand']:
                 page.tap(button)
                 page.wait_for_load_state('networkidle')

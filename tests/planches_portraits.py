@@ -24,11 +24,16 @@ window.contactSheet=async()=>{
   Object.defineProperty(window,'innerHeight',{value:h,configurable:true})
   for(let i=0;i<4;i++){
    pose=(close?['','-appui','-revers','-course']:['-appui','-course','-elan','-revers'])[i]
+   if(!close&&id==='mica')pose=['','','','-elan'][i]
    await choose()
    view=close?3:0
    yaw=(close?[.19,-.14,2.18,-.23]:[id==='mica'?.28:-.28,id==='mica'?-.66:-.18,id==='mica'?.89:.47,2.64])[i]
    tilt=.017
    zoom=close?.91:i===2&&id==='mica'?1:9.6/(i===1&&id==='mica'?6.89:i===2?7.56:6.35)
+   if(!close&&id==='mica'){
+    yaw=[0,Math.PI/2,Math.PI,-.33][i]
+    zoom=i===3?1:9.6/6.35
+   }
    express(close?i:0)
    ctx.drawImage(canvas,i*360,close?780:0)
   }

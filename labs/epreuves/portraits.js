@@ -1,9 +1,11 @@
 const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas')
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,22)
+const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,22)
+const action=new T.PerspectiveCamera(54,1,.78,15)
+let camera=ortho
 const renderer=new T.WebGLRenderer({canvas,alpha:true})
 const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
 const material=new T.ShaderMaterial({
- uniforms:{clock:{value:0},joints:{value:new Float32Array(9)},brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
+ uniforms:{ochre:{value:1},wash:{value:null},clock:{value:0},joints:{value:new Float32Array(9)},brush:{value:null},paint:{value:0},mica:{value:1}},side:T.DoubleSide,vertexColors:true,
  vertexShader:`uniform float mica;attribute vec3 rest;attribute float cavity;
  attribute vec4 weights;
  uniform float clock;
@@ -12,10 +14,10 @@ const material=new T.ShaderMaterial({
   float c=cos(a),s=sin(a);
   return mat2(c,s,-s,c);
  }
- varying vec3 tint,N,P; varying float ao;
+ varying vec2 st;varying vec3 tint,N,P; varying float ao;
  void main(){
-  ao=cavity;tint=color;N=normalMatrix*normal;P=rest;{
-   P.xy/=vec2(.493,.536);
+  st=uv;ao=cavity;tint=color;N=normalMatrix*normal;P=rest;{
+   P.xy/=vec2(mica>.5?.506:.493,.536);
    P.z=3.78+(P.z-4.535)/.567;
   }
   vec3 q=position,nn=normal;
@@ -54,8 +56,8 @@ const material=new T.ShaderMaterial({
   gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
  }`,
  fragmentShader:`
- uniform sampler2D brush;uniform float paint,mica;
- varying vec3 tint,N,P; varying float ao;
+ uniform sampler2D brush,wash;uniform float ochre;uniform float paint,mica;
+ varying vec2 st;varying vec3 tint,N,P; varying float ao;
  void main(){
   vec3 n=normalize(N);
   float f=dot(n,normalize(vec3(-.44,.72,.47)));
@@ -96,8 +98,8 @@ const material=new T.ShaderMaterial({
    float key=dot(n,normalize(vec3(-.72,.79,.34)));
    float sky=smoothstep(-.4,.93,n.y+.31*wet);
    vec3 base=tint;
-   if(distance(tint,vec3(.843,.784,.255))<.015)base=vec3(.54,.728,.777);
-   if(distance(tint,vec3(.404,.514,.224))<.015)base=vec3(.26,.425,.506);
+   if((mica<.5||ochre<.5)&&distance(tint,vec3(.843,.784,.255))<.015)base=vec3(.54,.728,.777);
+   if((mica<.5||ochre<.5)&&distance(tint,vec3(.404,.514,.224))<.015)base=vec3(.26,.425,.506);
    float mass=key-.55*ao+.8*wet+.51*bristle;
    float light=.48*smoothstep(-.41,.84,mass)+.52*smoothstep(.04,.23,mass);
    vec3 shadow=base*vec3(.36,.405,.56)+vec3(.021,.027,.049);
@@ -116,9 +118,9 @@ const material=new T.ShaderMaterial({
     // Occlusion de la frange et de la casquette, lumière chaude sur la joue.
     float fringe=smoothstep(4.21,4.36,P.z+.043*cos(P.x*18.)+.027*wet);
     vec3 umber=mix(vec3(.645,.311,.264),vec3(.455,.214,.203),mica);
-    vec3 ochre=mix(vec3(1.05,.852,.695),vec3(.94,.661,.475),mica);
+    vec3 litSkin=mix(vec3(1.05,.852,.695),vec3(.94,.661,.475),mica);
     float cheek=exp(-45.*pow(abs(abs(P.x)-.24),2.)-145.*pow(abs(P.z-4.056),2.));
-    pigment=mix(umber,ochre,smoothstep(-.52,.46,key+.36*stroke-.58*fringe));
+    pigment=mix(umber,litSkin,smoothstep(-.52,.46,key+.36*stroke-.58*fringe));
     pigment+=sky*vec3(.073,.057,.06)+wet*.18;
     pigment-=vec3(.125,.196,.183)*ao;
     if(P.z>3.78){
@@ -127,6 +129,29 @@ const material=new T.ShaderMaterial({
      pigment+=vec3(.066,-.101,-.053)*cheek;
     }
    }
+   if(mica>.5){
+    vec3 dye=texture2D(wash,st).rgb;
+    if(st.y>.5) pigment+=1.18*(dye-vec3(.74,.72,.74));
+    if(ochre>.5){
+     // Les ombres violettes et les lumières franches de la planche.
+     float plane=smoothstep(.04,.126,key-.43*ao+.21*wet);
+     vec3 cel=tint*mix(vec3(.58,.52,.65),vec3(1.09,1.05,1.),plane);
+     cel+=vec3(.049,.026,.067)*(1.-plane)+.065*sky;
+     cel*=1.-.36*ao;
+     pigment=mix(pigment,cel,.66);
+     if(st.y>.5)pigment+=.68*(dye-vec3(.74,.72,.74));
+     if(face>.5){
+      vec3 peach=st.y>.001?dye:tint;
+      pigment=peach*mix(vec3(.83,.64,.65),vec3(1.04,1.02,1.),smoothstep(-.4,.02,key-.32*ao));
+      pigment-=ao*vec3(.075,.145,.16);
+     }
+     if(P.z>3.74&&tint.r>.94&&tint.g>.48&&tint.b<.72){
+      pigment=mix(pigment,vec3(.94,.38,.32),.73*(1.-smoothstep(3.76,4.24,P.z)));
+      float fleck=abs(P.z-4.62-.052*sin(P.x*13.+P.y*4.));
+      pigment+=vec3(.23,.19,.16)*(1.-smoothstep(.006,.039,fleck))*smoothstep(-.35,.67,key);
+     }
+    }else if(face>.5&&st.y>.001)pigment+=.53*(dye-tint);
+   }
    col=mix(pigment,col,P.z>3.78&&tint.b>tint.r?.53:.035);
   }
   gl_FragColor=vec4(col,1.);
@@ -134,9 +159,9 @@ const material=new T.ShaderMaterial({
 })
 const screen=new T.Scene(),lens=new T.Camera()
 const paper=new T.ShaderMaterial({
- uniforms:{paint:material.uniforms.paint,cutout:{value:0},ink:{value:0},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
+ uniforms:{mica:material.uniforms.mica,ochre:material.uniforms.ochre,paint:material.uniforms.paint,cutout:{value:0},ink:{value:0},tex:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},ground:{value:0},wide:{value:0}},
  vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide,ink,cutout,paint;
+ fragmentShader:`varying vec2 p;uniform vec2 px;uniform sampler2D tex,depth;uniform float ground,wide,ink,cutout,paint,mica,ochre;
  void main(){
   float d=texture2D(depth,p).x;
   vec3 col=texture2D(tex,p).rgb;
@@ -151,7 +176,7 @@ const paper=new T.ShaderMaterial({
     float dz=texture2D(depth,uv).r-d;
     line=max(line,smoothstep(.0012,.006,dz));
    }
-   col=mix(col,vec3(.14,.086,.16),mix(.84,.24,paint)*line);
+   col=mix(col,vec3(.14,.086,.16),mix(.84,.24+.39*mica*ochre,paint)*line);
   }
   if(ink>.5){
    float grey=dot(col,vec3(.28,.59,.13));
@@ -168,7 +193,7 @@ const paper=new T.ShaderMaterial({
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),paper))
 const cache=new Map()
 async function load(id){
- const res=await fetch(id+'.bin?v=11')
+ const res=await fetch(id+'.bin?v=12')
  if(!res.ok)throw Error('Modèle indisponible')
  const buf=await res.arrayBuffer(),n=new DataView(buf).getUint32(0,true)
  const source=id.split('-')[0]
@@ -189,14 +214,18 @@ async function load(id){
  const rest=bind?bind.attributes.position:g.attributes.position
  if(bind){
   g.setAttribute('cavity',bind.attributes.cavity)
+  g.setAttribute('uv',bind.attributes.uv)
   g.setAttribute('weights',bind.attributes.weights)
  }
  else{
-  const data=await fetch(source+'.ao?v=11')
+  const data=await fetch(source+'.ao?v=12')
   const cavity=new Uint8Array(await data.arrayBuffer())
-  if(!data.ok||cavity.length!==5*n)throw Error('Occlusion incompatible')
+  if(!data.ok||cavity.length!==(source==='mica'?7:5)*n)throw Error('Occlusion incompatible')
   g.setAttribute('cavity',new T.BufferAttribute(cavity.subarray(0,n),1,true))
-  g.setAttribute('weights',new T.BufferAttribute(cavity.subarray(n),4,true))
+  g.setAttribute('weights',new T.BufferAttribute(cavity.subarray(n,5*n),4,true))
+  const uv=source==='mica'?cavity.subarray(5*n):new Uint8Array(2*n)
+  g.setAttribute('uv',new T.BufferAttribute(uv,2,true))
+  if(source==='mica')material.uniforms.wash.value=await new T.TextureLoader().loadAsync('mica-lavis.png?v=12')
  }
  if(rest.count!==n)throw Error('Pose incompatible')
  g.setAttribute('rest',rest)
@@ -237,22 +266,49 @@ function render(){
  const mica=id==='mica'
  material.uniforms.mica.value=+mica
  material.uniforms.joints.value=subject.geometry.userData.joints
- const center=close?(mica?4.89:4.96):innerWidth<740?2.7:2.8
+ const dynamic=mica&&pose==='-elan'&&!close&&!views.some(v=>v.getAttribute('aria-pressed')==='true')
+ camera=dynamic?action:ortho
+ const center=dynamic?3.12:close?(mica?4.89:4.96):innerWidth<740?2.7:2.8
  const focus=pose==='-elan'&&close?(mica?-.65:.14):mica&&pose==='-course'?(close?-.45:.34):0
- camera.position.setFromSphericalCoords(10,Math.PI/2-tilt,yaw)
+ camera.position.setFromSphericalCoords(dynamic?4.1:10,Math.PI/2-tilt,yaw)
  camera.position.y+=center;camera.position.z-=focus;camera.lookAt(0,center,-focus)
  // Garder les mains et les pieds dans le cadre, même de profil.
- if(!close&&zoom<=1){
+ let shift=0
+ if(!close&&(zoom<=1||dynamic)){
   const pos=subject.geometry.attributes.position.array
   const dx=Math.cos(yaw),dy=Math.sin(yaw)
-  let extent=0
-  for(let i=0;i<pos.length;i+=3)
-   extent=Math.max(extent,Math.abs(dx*pos[i]+dy*(pos[i+1]-focus)))
-  h=Math.max(h,2.21*extent/ratio)
+  const cos=Math.cos(tilt),sin=Math.sin(tilt)
+  let extent=0,bottom=Infinity,top=-Infinity
+  for(let i=0;i<pos.length;i+=3){
+   const x=pos[i],z=pos[i+1]-focus
+   const depth=dynamic?(dy*x-dx*z)*cos+(pos[i+2]-center)*sin:0
+   const scale=4.1/(4.1-depth)
+   extent=Math.max(extent,Math.abs(dx*x+dy*z)*scale)
+   if(dynamic){
+    const y=((pos[i+2]-center)*cos-(dy*x-dx*z)*sin)*scale
+    bottom=Math.min(bottom,y);top=Math.max(top,y)
+   }
+  }
+  h=Math.max(h,2.21*extent/ratio/(dynamic?zoom:1))
+  if(dynamic){
+   // Réserver la place des deux barres tactiles et centrer la silhouette projetée.
+   const fraction=innerWidth<740?.60:.76
+   h=Math.max(h,(top-bottom)/fraction/zoom)
+   shift=(top+bottom)/h
+  }
  }
- camera.top=.5*h;camera.bottom=-camera.top
- camera.right=h*ratio*.5;camera.left=-camera.right
+ if(dynamic){
+  camera.aspect=ratio
+  camera.fov=360/Math.PI*Math.atan(h/8.2)
+ }else{
+  camera.top=.5*h;camera.bottom=-camera.top
+  camera.right=h*ratio*.5;camera.left=-camera.right
+ }
  camera.updateProjectionMatrix()
+ if(dynamic){
+  camera.projectionMatrix.elements[9]=shift
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+ }
  paper.uniforms.wide.value=h*ratio
  paper.uniforms.ground.value=.5-center*Math.cos(tilt)/h
  draw()
@@ -289,6 +345,14 @@ function frame(i){
  views.forEach((v,j)=>v.setAttribute('aria-pressed',j===i))
  render()
 }
+const palette=$('#palette')
+palette.onclick=()=>{
+ const value=material.uniforms.ochre.value=1-material.uniforms.ochre.value
+ palette.setAttribute('aria-pressed',!!value)
+ palette.textContent=value?'Ocre':'Azur'
+ if(!paint.value)$('#paint').click()
+ else render()
+}
 async function choose(){
  const previous=id
  const key=id=location.hash==='#rune'?'rune':'mica'
@@ -296,6 +360,7 @@ async function choose(){
   pose='-appui';yaw=key==='rune'?-.34:.34;tilt=.015;zoom=1;view=0
   views.forEach(v=>v.setAttribute('aria-pressed',false))
  }
+ palette.hidden=key!=='mica'
  $('#run').textContent=key==='rune'?'Salut':'Course'
  $('#reach').textContent=key==='rune'?'Appel':'Élan'
  $('#reach').setAttribute('aria-pressed',pose==='-elan')
@@ -329,7 +394,7 @@ function togglePose(next){
  tilt=reverse?-.15:.02
  yaw=reverse?2.36:pose==='-appui'?(id==='rune'?-.34:.34):pose?(id==='rune'?-.28:-1.05):0
  zoom=reverse?.82:1
- if(pose==='-elan'){yaw=id==='mica'?.89:.47;tilt=-.12;zoom=.93}
+ if(pose==='-elan'){yaw=id==='mica'?-.33:.47;tilt=id==='mica'?.04:-.12;zoom=id==='mica'?1:.93}
  views.forEach(v=>v.setAttribute('aria-pressed',false))
  choose()
 }

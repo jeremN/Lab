@@ -54,12 +54,16 @@ nav button{border:0}
 #motion{border:0;background:#f1eee8;color:#302e3c}
 @media(max-width:740px){aside{gap:3px}aside button{padding:10px 9px}header{font-size:12px}}
 @media(max-width:380px){header>a[href="bureau.html"]{display:none}aside button{padding:10px 7px}}
+#palette{pointer-events:auto;font-size:12px;padding:7px 10px}
+#palette[aria-pressed=true]{background:#e2c946;color:#2c273c}
+#palette[aria-pressed=false]{background:#abd3e0}
+@media(max-width:740px) and (min-height:501px){#palette{position:fixed;left:28vw;top:calc(3vh + 47px)}}
 </style>
 <canvas tabindex="0" aria-label="Glisser pour tourner le modèle, pincer pour zoomer"></canvas>
-<header><a href="index.html#chambre">← Épreuves</a> · <a href="bureau.html">Bureau</a><small>ÉTUDE / 04</small><h1>Portraits</h1><a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche</a> <a href="#" id="png" download="mica.png">PNG ↓</a></header>
+<header><a href="index.html#chambre">← Épreuves</a> · <a href="bureau.html">Bureau</a><small>ÉTUDE / 04</small><h1>Portraits</h1><button id="palette" aria-label="Veste jaune" aria-pressed="true">Ocre</button> <a id="sheet" href="mica.webp" target="_blank" rel="noopener">Planche</a> <a href="#" id="png" download="mica.png">PNG ↓</a></header>
 <aside aria-label="Personnage"><button id="motion" aria-pressed="false">Animer</button><button>Mica</button><button>Rune</button></aside>
 <div id="moods" role="group" aria-label="Expression"><button>Repos</button><button>Défi</button><button>Surprise</button><button>Rire</button></div>
 <div id="tools"><button id="stand" aria-pressed="false">Appui</button><button id="run" aria-pressed="false">Course</button><button id="reach" aria-pressed="false">Élan</button><button id="turn" aria-pressed="false">Revers</button><button id="paint" aria-pressed="false">Peinture</button><button id="ink" aria-pressed="false">Encre</button></div>
 <nav aria-label="Cadrage"><button>Face</button><button>Profil</button><button>Dos</button><button>Visage</button></nav>
-<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js?v=11"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="portraits.js?v=12"></script>
 </html>
