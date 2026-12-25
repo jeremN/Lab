@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sillage · Nacre · RTS 6.4</title>
+<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 6.5</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
 header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
@@ -12,14 +12,26 @@ header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid 
 @media(max-height:600px){#zoom{top:56px;bottom:auto;gap:2px}#zoom button{padding:6px;height:31px}.panel{transform:scale(.75);transform-origin:top left}}
 #missile.live:not(.active){color:#ffd07e;border-color:#ffd07e}
 @media(max-height:700px){#zoom{gap:2px}#zoom button{height:31px;padding:4px}}
+.space #sky{filter:brightness(.48) saturate(.88)}
+.space #map{z-index:1}
+header,footer,.panel,#zoom{z-index:2}
+.space #tilt:not(:hover){color:#93ffe5;border-color:#78dfc967}
+.space .panel{background:linear-gradient(130deg,#081426f7,#0d1b2ac7)}
+@media(max-width:760px){.space #stats{line-height:1.42}.space #nav:has(select[hidden]+select[hidden]){display:none}}
+#health{display:flex;gap:4px;padding:2px 3px 6px}
+#health i{flex:1;height:3px;border-radius:4px;background:linear-gradient(to right,var(--color) var(--fill),#26394e var(--fill))}
+#health i:first-child{--color:#85f3dd}#health i:nth-child(2){--color:#81bdfa}#health i:last-child{--color:#ffb574}
+#time button{min-width:36px}
+@media(min-width:761px){#time button{min-width:50px}#orders{gap:6px}#guide{padding:3px}#stats{font-size:12px;line-height:1.55}}
+@media(max-width:370px){#time button{min-width:0;padding:8px 4px}header{gap:2px}}
 </style>
 <canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
-<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 6.4</strong><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
-<div class="panel"><div id="fleet"></div><div id="stats"></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 6.5</strong><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<div class="panel"><div id="fleet"></div><div id="stats"></div><div id="health" aria-hidden="true"><i></i><i></i><i></i></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
 <div id="nav">
 <select id="formation" aria-label="Formation"><option value="line">Ligne</option><option value="wedge">Delta</option><option value="column">Colonne</option></select>
 <select id="slope" aria-label="Inclinaison orbitale"><option value="0">Orbite 0°</option><option value="30">+30°</option><option value="-30">−30°</option><option value="60">+60°</option><option value="-60">−60°</option></select>
 </div></div>
 <div id="zoom"><button id="tilt" title="Incliner la carte">3D</button><button id="missile" aria-label="Suivre un missile" title="Suivre un missile">➤</button><button id="plus">+</button><button id="minus">−</button><button id="focus" title="Suivre la coque">◎</button><button id="wide" title="Système">⊙</button></div>
 <footer><div id="guide"></div><div id="orders"></div></footer>
-<script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=64"></script></html>
+<script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=65"></script></html>

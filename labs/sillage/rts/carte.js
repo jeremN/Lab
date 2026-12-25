@@ -1,3 +1,4 @@
+import {space} from './espace.js'
 import {init,bodies,dispatch,step,distance,mass} from './orbites.mjs?v=64'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
@@ -6,9 +7,17 @@ const $=s=>document.getElementById(s),c=$('map').getContext('2d')
 const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
 let game=init(),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
-let chase=null
+let chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
-$('tilt').onclick=()=>{tilted=!tilted;active($('tilt'),tilted)}
+function setView(enabled){
+ spatial?.invalidate()
+ tilted=enabled&&!!spatial
+ document.body.classList.toggle('space',tilted)
+ $('tilt').textContent=tilted?'2D':'3D'
+ $('tilt').title=tilted?'Carte tactique':'Vue spatiale'
+ $('guide').textContent=tilted?'Glisse pour tourner · Pince pour zoomer · Touche pour donner un ordre':tips[mode]
+}
+$('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
 const worker=new Worker('./prevision.js?v=64',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
@@ -31,7 +40,7 @@ function select(i,center=false){
   else group.add(i)
  }else group=new Set([i])
  id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===3;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
- if(center||zoom>3)follow=true
+ if(center||zoom>3){spatial?.center();follow=true}
 }
 const labels={go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
 const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact rouge pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
@@ -48,23 +57,26 @@ function issue(o){
  $('guide').textContent=labels[o.mode]+' · '+(chain?'En file':'Ordre reçu')+(speed?'':' · Choisis une vitesse pour démarrer')
 }
 for(const [k,label] of Object.entries(labels))modes[k]=button('orders',label,()=>{choose(k);if(k==='drift')issue({mode:k})})
-button('orders','Trajectoire',()=>{chase=null;follow=true;goal=5})
-button('orders','Coque',()=>{chase=null;follow=true;goal=min(w,h)*.54/game.ships[id].length/base})
+button('orders','Trajectoire',()=>{spatial?.center();chase=null;follow=true;goal=5})
+button('orders','Coque',()=>{if(spatial&&!tilted)setView(true);spatial?.center();chase=null;follow=true;goal=min(w,h)*.54/game.ships[id].length/base})
 choose('go')
 $('all').onclick=()=>{all=!all;group=new Set(all?[0,1,2]:[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-$('restart').onclick=()=>{game=init();acc=0;setSpeed(0);id=0;chain=all=multiple=tilted=false;group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
-function reset(){chase=null;cx=cy=0;zoom=goal=1;follow=false}
+$('restart').onclick=()=>{game=init();acc=0;setSpeed(0);id=0;chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function reset(){spatial?.home();chase=null;cx=cy=0;zoom=goal=1;follow=false}
 $('wide').onclick=reset
-$('focus').onclick=()=>{chase=null;follow=!follow}
+$('focus').onclick=()=>{spatial?.center();chase=null;follow=!follow}
 $('missile').onclick=()=>{
  if(chase!=null){reset();return}
  const m=game.shots.find(m=>!m.rail&&group.has(m.source))||game.shots.find(m=>!m.rail)
  if(!m){$('guide').textContent='Aucun missile en vol · Porte les batteries à moins de 1 300 km.';return}
- chase=m.id;follow=false;setSpeed(1);goal=24
+ spatial?.center();chase=m.id;follow=false;setSpeed(1);goal=24;$('guide').textContent='Suivi du missile · Glisse pour tourner · ➤ pour revenir'
 }
-function magnify(k){goal=max(.42,min(65000,goal*k))}
+function magnify(k){
+ if(tilted&&!follow&&!chase&&goal*k>4){spatial.center();follow=true}
+ goal=max(.42,min(65000,goal*k))
+}
 $('plus').onclick=()=>magnify(2)
 $('minus').onclick=()=>magnify(.5)
 // Extrapolate between the 1 s physics ticks for low-speed tracking shots.
@@ -73,46 +85,58 @@ function visual(q){
  return {x:q.x+q.vx*acc,y:q.y+q.vy*acc,z:q.z+q.vz*acc}
 }
 const height=q=>q.y*cos(view)-(q.z||0)*sin(view)
-const screen=q=>({x:w/2+(q.x-cx)*base*zoom,y:h*.51+(height(q)-cy)*base*zoom})
+const chart=q=>({x:w/2+(q.x-cx)*base*zoom,y:h*.51+(height(q)-cy)*base*zoom})
 const point=(x,y)=>({x:cx+(x-w/2)/base/zoom,y:(cy+(y-h*.51)/base/zoom)/cos(view),z:0})
 let drag=null,pinch=0
 const fingers=new Map()
 function spacing(){return distance(...fingers.values())}
 const map=$('map')
+map.oncontextmenu=e=>e.preventDefault()
 map.onwheel=e=>{e.preventDefault();magnify(exp(-e.deltaY*.002))}
 map.onpointerdown=e=>{
  map.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
  if(fingers.size>1){drag=null;pinch=spacing();return}
- drag={x:e.clientX,y:e.clientY,t:performance.now(),cx,cy}
+ drag={x:e.clientX,y:e.clientY,t:e.timeStamp,cx,cy,translate:e.button===2||e.shiftKey}
 }
 map.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return
- const p={x:e.clientX,y:e.clientY}
+ const p={x:e.clientX,y:e.clientY},prev=fingers.get(e.pointerId)
  fingers.set(e.pointerId,p)
- if(fingers.size>1){const d=spacing();if(pinch)magnify(d/pinch);pinch=d;return}
+ if(fingers.size>1){
+  const d=spacing()
+  if(pinch&&d>0)magnify(d/pinch)
+  if(tilted)spatial.pan((p.x-prev.x)/2,(p.y-prev.y)/2)
+  pinch=d;return
+ }
  if(!drag)return
  const d=distance(drag,p)
  if(d>7&&!drag.aim&&!drag.pan){
-  drag.aim=performance.now()-drag.t>310
+  drag.aim=!drag.translate&&e.timeStamp-drag.t>370&&(!tilted||d<38)
   drag.pan=!drag.aim
  }
- if(drag.pan){chase=null;follow=false;cx=drag.cx-(p.x-drag.x)/base/zoom;cy=drag.cy-(p.y-drag.y)/base/zoom}
- if(drag.aim){drag.to=p;$('guide').textContent=mode==='orbit'?round(d/base/zoom)+' km':min(12,d/14).toFixed(1)+' km/s'}
+ if(drag.pan&&tilted){
+  const move=drag.translate?spatial.pan:spatial.rotation
+  move(p.x-(drag.last||drag).x,p.y-(drag.last||drag).y);drag.last=p
+ }else if(drag.pan){chase=null;follow=false;cx=drag.cx-(p.x-drag.x)/base/zoom;cy=drag.cy-(p.y-drag.y)/base/zoom}
+ if(drag.aim){drag.to=p;$('guide').textContent=mode==='orbit'?round(d/(tilted?scale3D:base*zoom))+' km':min(12,d/14).toFixed(1)+' km/s'}
 }
 map.onpointercancel=e=>{fingers.delete(e.pointerId);drag=null}
 map.onpointerup=e=>{
+ if(drag&&distance(drag,{x:e.clientX,y:e.clientY})>7)map.onpointermove(e)
  fingers.delete(e.pointerId)
  const p=drag;drag=null
- if(!p||p.pan)return
- const at=point(p.x,p.y),d=p.to?distance(p.to,p):0
- const nearest=arr=>arr.sort((a,b)=>distance(screen(a),p)-distance(screen(b),p))[0]
- const q=nearest(game.ships.filter(q=>q.hp>0))
+ if(!p||p.pan||p.translate)return
+ const at=tilted?spatial.point(p.x,p.y):point(p.x,p.y),d=p.to?distance(p.to,p):0
+ const screen=tilted?spatial.project:chart
+ const nearest=arr=>arr.filter(a=>!screen(a).out).sort((a,b)=>distance(screen(a),p)-distance(screen(b),p))[0]
+ const q=nearest(game.ships.filter(q=>q.hp>0&&(!tilted||spatial.visible(q))))
  const b=nearest(bodies(game.time))
+ if(!b&&mode!=='go'&&mode!=='intercept')return
  if(mode==='orbit'||mode==='avoid'){
   const world=bodies(game.time),body=world.findIndex(k=>k.name===b.name)
   if(!b.mu)return
-  issue({mode,body,radius:max(b.r+max(200,b.r*.5),d/base/zoom)})
+  issue({mode,body,radius:max(b.r+max(200,b.r*.5),d/(tilted?scale3D:base*zoom))})
  }else if(mode==='escort'){
   if(distance(screen(b),p)<26&&!b.mu)issue({mode,target:-3,dx:-50,dy:80})
   else if(q&&!q.team&&q.id!==id)issue({mode,target:q.id,dx:-120,dy:65})
@@ -120,9 +144,12 @@ map.onpointerup=e=>{
   if(q.team)issue({mode:'intercept',target:q.id})
   else select(q.id)
  }else if(mode==='go'){
-  if(b.mu&&distance(at,b)<b.r){$('guide').textContent='Destination dans un astre · Choisis une orbite';return}
-  const k=min(1/14,12/(d||1))
-  issue({mode,...at,vx:d?(p.to.x-p.x)*k:0,vy:d?(p.to.y-p.y)*k:0})
+  if(!at){$('guide').textContent='Incline la caméra vers le plan orbital.';return}
+  if(bodies(game.time).some(body=>body.mu&&distance(at,body)<body.r)){$('guide').textContent='Destination dans un astre · Choisis une orbite';return}
+  const end=d&&tilted?spatial.point(p.to.x,p.to.y):null
+  const dx=end?end.x-at.x:d?p.to.x-p.x:0,dy=end?end.y-at.y:d?p.to.y-p.y:0
+  const k=min(12,d/14)/(hypot(dx,dy)||1)
+  issue({mode,...at,vx:dx*k,vy:dy*k})
  }
 }
 function resize(){
@@ -157,6 +184,10 @@ async function model(kind){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.5,side:T.DoubleSide}))
  m.userData.length=length;scene.add(m);meshes.set(kind,m)
 }
+if(renderer){
+ spatial=space(renderer,bodies(0),meshes,model)
+ setView(true)
+}else $('tilt').hidden=true
 function globe(i){
  const g=document.createElement('canvas');g.width=g.height=600
  const ctx=g.getContext('2d'),im=ctx.createImageData(600,600)
@@ -196,14 +227,23 @@ function frame(now){
   pending=true;lastForecast=game.time;worker.postMessage({game,id,serial})
  }
  zoom+=(goal-zoom)*(1-exp(-dt*9))
- view+=((tilted?.87:0)-view)*(1-exp(-dt*6))
+ view=0
  if(chase!=null){
   const shot=game.shots.find(m=>m.id===chase)
   if(shot){cx=visual(shot).x;cy=height(visual(shot))}
-  else{chase=null;goal=6}
+  else{chase=null;follow=true;goal=6}
  }
  if(follow){cx=visual(q).x;cy=height(visual(q))}
- const scale=zoom*base
+ let scale=zoom*base
+ if(renderer&&(camera.right!==w/2||camera.top!==h/2)){
+  renderer.setSize(w,h,false);Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});camera.updateProjectionMatrix()
+ }
+ if(tilted){
+  $('models').hidden=false
+  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time),id,follow,chase,goal,path,visual,group,c,still:!speed&&!drag})
+  if(drag?.to)line(drag,drag.to,gold)
+ }else{
+ const screen=chart
  c.clearRect(0,0,w,h);c.fillStyle='#06132499';c.fillRect(0,0,w,h)
  c.font='11px monospace'
  const zero=screen({x:0,y:0})
@@ -307,6 +347,7 @@ function frame(now){
   }
   renderer.render(scene,camera)
  }
+ }
  if(now-lastUI>100){
   lastUI=now
   $('formation').hidden=group.size<2
@@ -316,12 +357,14 @@ function frame(now){
   active($('all'),all);active($('chain'),chain);active($('focus'),follow)
   $('cargo').hidden=id!==2||!q.cargo
   fleet.forEach((b,i)=>{active(b,group.has(i));b.classList.toggle('dead',!game.ships[i].hp)})
+  const levels=[q.hp/q.maxHp,q.fuel/(q.dry*.32),q.heat]
+  Array.from($('health').children).forEach((el,i)=>el.style.setProperty('--fill',min(100,round(levels[i]*100))+'%'))
   $('stats').textContent=[q.phase+' · '+labels[q.order.mode]+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
    'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
    'Z '+round(q.z)+' km · Réact. '+q.reactor+'%',
    (q.damage||'Intact')+' · '+(q.kind==='tanker'?'Transport':q.ammo+' missiles'),
    'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',
-   'T+'+game.time+' s · '+(zoom>500?'Coque':round(100/scale)+' km / 100 px'),
+   'T+'+game.time+' s · '+(scale>100?round(100000/scale)+' m':round(100/scale)+' km')+' / 100 px',
    q.eta!=null?'Arrivée ≈ '+round(q.eta)+' s':''].filter(Boolean).join('\n')
  }
  requestAnimationFrame(frame)
