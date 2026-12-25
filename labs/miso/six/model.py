@@ -17,9 +17,9 @@ def rod(a,z,r):
     a,z=V(a),V(z)
     ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
 H=(-43,0,66); S=(36,0,69); F=(65,0,93)
-ball((-4,0,65),(74,32,34))
-ball(H,(37,34,37));ball(S,(34,30,34))
-ball(F,(39,46,40))
+ball((-4,0,66),(76,29,30))
+ball(H,(33,30,30));ball(S,(33,28,30))
+ball(F,(36,44,37))
 for s in [-1,1]:
     verts=[];faces=[]
     for i,(z,x,y,w,d) in enumerate([(10,0,22,25,24),(31,-4,25,20,19),(53,-6,28,12,11),(70,-6,30,4,4),(72,-6,30,1,1)]):
@@ -36,14 +36,14 @@ for i in range(4):
     fore=i<2;y=(-1 if i%2 else 1)*(16 if fore else 20)
     a=(36 if fore else -43,y,66);k=(25 if fore else -28,y,38);p=(43 if fore else -47,y,10)
     legs[i]=a,k,p
-    rod(a,k,12 if fore else 17)
-    ball((a[0]-3,y,58),(14 if fore else 22,13 if fore else 17,24))
+    rod(a,k,11 if fore else 15)
+    ball((a[0]-3,y,58),(13 if fore else 18,12 if fore else 14,23))
     # Narrow wrist, rounded hock, low metacarpal pad.
     hock=(p[0]-4,y,18)
     rod(k,hock,9 if fore else 10);rod(hock,p,8.5)
-    ball(k,(11,10,12));ball((p[0]+4,y,8),(14,10,8.5))
+    ball(k,(10,9,10));ball((p[0]+4,y,8),(13,9,8))
 tail=[(-67-13*i,0,74) for i in range(11)]
-for a,z in zip(tail,tail[1:]):rod(a,z,7)
+for i,(a,z) in enumerate(zip(tail,tail[1:])):rod(a,z,8.2-i*.31)
 for o in parts:o.select_set(True)
 b.context.view_layer.objects.active=parts[0]
 b.ops.object.join();cat=b.context.object;cat.name='Miso'
@@ -103,22 +103,24 @@ for mode in ['sit','walk','run','rest']:
     for j in range(20):
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
-        bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(6 if run else 2)
-        hip=(-26,0,27) if sit else (-39,0,29) if rest else (-43+(6*cos(t) if run else 0),3*sin(t),63+bob)
-        neck=(13,0,80+bob) if sit else (29,0,30+bob) if rest else (36-(6*cos(t) if run else 0),-3*sin(t),66+bob)
-        face=(32,0,129+bob) if sit else (62,0,43+bob) if rest else (68-(6*cos(t) if run else 0),-2*sin(t),88+bob*.6)
-        yaw=.27+.08*sin(t) if sit else -.63 if rest else -.24+.05*sin(t)
+        bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
+        hip=(-27,0,28) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),61+bob)
+        neck=(11,0,77+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
+        face=(25,0,124+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),92+bob*.55)
+        yaw=.39+.05*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
             anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
-            foot=(34 if f else 2,p[1],10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            foot=(28 if f else -3,p[1],10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
         v=V(hip)+V((-24,0,8 if not(sit or rest) else -9))
         for i in range(10):
-            pitch=(-.27 if i<2 else .045+.06*sin(t+i*.5)) if sit or rest else (.36+.24*sin(t-i*.27) if run else .54+.095*i+.32*sin(t-i*.35))
-            turn=(.23*i if rest else -.035*i if sit else .05*i)+.14*sin(t-i*.33)
+            pitch=(-.2 if i<2 else .007+.038*sin(t-i*.52)) if sit or rest else (
+                .12+.44*sin(i*.36-.7)+.15*sin(t-i*.37) if run else
+                .1+1.08*sin(i*.27)+.19*sin(t-i*.36))
+            turn=(.23*i if rest else -.061*i if sit else .028*i)+.1*sin(t-i*.33)
             place('queue%d'%i,v,pitch,turn)
             v+=V((-13*cos(pitch)*cos(turn),-13*cos(pitch)*sin(turn),13*sin(pitch)))
         b.context.view_layer.update()
