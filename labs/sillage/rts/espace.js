@@ -1,3 +1,5 @@
+import {flags,relays} from './relais.js'
+import {colors as factions} from './campagne.mjs'
 import {shipyard,reef} from './chantier.js'
 // Kilometres, Z up. The simulation's positive Y points down the tactical chart.
 const T=window.THREE
@@ -158,6 +160,7 @@ export function space(renderer,world,models,load){
  const planets=[0,1,2].map(globe)
  scene.add(...planets)
  for(const b of world.slice(1,4))orbit(scene,b)
+ const showRelays=relays(scene)
  const station=shipyard(),rocks=[reef(1),reef(5)]
  scene.add(station,...rocks)
  const starPositions=[]
@@ -224,7 +227,7 @@ export function space(renderer,world,models,load){
   W=w;H=h
   focal=h/(2*Math.tan(43*PI/360))
   const selected=game.ships[id],shot=game.shots.find(m=>m.id===chase)
-  const anchor=shot||world[site]||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
+  const anchor=shot||(site&&world[site])||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
   target.add(shift)
   const keyId=site?'site'+site:shot?'m'+shot.id:follow?'s'+id:'system'
   const desired=focal/(goal*base)
@@ -257,6 +260,7 @@ export function space(renderer,world,models,load){
    m.position.copy(vec(b));m.scale.setScalar(b.r);u.time.value=game.time
    world.slice(0,3).filter(a=>a!==b).forEach((a,j)=>u.blockers.value[j].set(a.x,-a.y,a.z,a.r))
   })
+  showRelays(game,world,camera.position)
   station.position.copy(vec(visual(world[3])));station.scale.setScalar(max(1,unit(station.position)*5))
   station.userData.sync(game.yard.build,models,load)
   rocks.forEach((rock,i)=>{
@@ -265,7 +269,7 @@ export function space(renderer,world,models,load){
    rock.scale.setScalar(max(b.r,unit(rock.position)*4))
    rock.material.color.setScalar(game.yard.stock[i]?.99:.32)
   })
-  for(const [key,mesh] of ships)if(!game.ships[key]){scene.remove(mesh);ships.delete(key)}
+  for(const [key,mesh] of ships)if(!game.ships[key]||mesh.userData.kind!==game.ships[key].kind){scene.remove(mesh);ships.delete(key)}
   station.rotation.set(.7,0,game.time*.007)
   if(path!==previous){
    previous=path
@@ -293,13 +297,13 @@ export function space(renderer,world,models,load){
    c.fillStyle=color;c.shadowColor='#030914';c.shadowBlur=5;c.fillText(str,p.x+dx,p.y+dy);c.shadowBlur=0
   }
   world.forEach((b,i)=>{
-   if(radius>450&&(i<3||radius<3800)&&!occluded(vec(b)))tag(project(b),b.name.toUpperCase(),'#ffe3b1')
+   if(i<6&&radius>450&&(i<3||radius<3800)&&!occluded(vec(b)))tag(project(b),b.name.toUpperCase(),'#ffe3b1')
   })
   for(const q of game.ships){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
    let m=ships.get(q.id)
    if(!m&&models.get(q.kind)){
-    m=models.get(q.kind).clone()
+    m=models.get(q.kind).clone();m.userData.kind=q.kind
     if(!lods.has(q.kind))lods.set(q.kind,distant(m.geometry,m.userData.length))
     drives(m,q.kind);ships.set(q.id,m);scene.add(m)
    }
@@ -319,7 +323,7 @@ export function space(renderer,world,models,load){
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
    }
-   const tint=q.team?'#ff8c76':'#8cffe6',r=size/u*.54+5
+   const tint=factions[q.team],r=size/u*.54+5
    if(m)for(const plume of m.children){
     plume.visible=q.thrust>.02
     if(!plume.visible)continue
@@ -375,6 +379,7 @@ export function space(renderer,world,models,load){
   xyz.needsUpdate=colors.needsUpdate=true;streaks.geometry.setDrawRange(0,segments)
   for(let i=lights;i<flashes.length;i++)flashes[i].visible=false
   if(selected.order.mode==='go')tag(project(selected.order),'⊕ CIBLE','#ffcf80',-4,2)
+  flags(c,game,world,project,p=>!occluded(vec(p)))
   renderer.render(scene,camera)
   return focal/radius
  }

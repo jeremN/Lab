@@ -6,7 +6,17 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Sillage RTS et Miso
 
-[Sillage RTS 6.6 · Nacre](labs/sillage/rts/) démarre en pause. Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente et « Dériver » coupe la propulsion.
+[Sillage RTS 7.0 · Nacre](labs/sillage/rts/?campagne=1) démarre en pause. Vous commandez la Ligue de Nacre face au Directoire et aux Nomades. Le Directoire vise Traverse et défend sa base. Les Nomades privilégient les relais peu défendus. Chaque faction finance ses renforts avec les revenus de ses relais.
+
+1. Épervier est déjà sélectionné. Touchez **Sélect. → Rempart → 2 Forge → ×100**. Pour prendre un relais, maintenez une unité de combat à moins de 370 km et sous 1,6 km/s de vitesse relative pendant 90 secondes. La présence de deux factions suspend la capture et les revenus. Forge rapporte 9 t/s et les autres relais 5 t/s.
+2. À deux relais, choisissez **Fonderie** pour tenir Forge 360 s et gagner 24 kt, ou **Brèche** pour prendre Veille ou Bastion, réparer votre flotte et retarder les prochaines décisions adverses de 600 s. Relancez le temps après votre choix.
+3. Gardez trois relais sans contestation pendant 480 s. Un rival qui en tient trois pendant 900 s gagne. La Ligue perd aussi après 720 s sans relais, ou si elle perd sa flotte et son réseau sans pouvoir construire de renfort.
+
+Touchez l’objectif pour consulter la situation, les alertes et le journal. La campagne se sauvegarde dans ce navigateur toutes les 30 secondes simulées et à la fermeture de la page si le stockage local est disponible. La reprise se fait en pause. Le [vol libre](labs/sillage/rts/) reste indépendant.
+
+Tests de campagne avec `node tests/sillage_campagne.mjs` et `python3 tests/sillage_campagne.py` (Chromium et Playwright).
+
+**Commandes communes.** Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente et « Dériver » coupe la propulsion.
 
 - « Sélect. » permet de composer un groupe. « Flotte » sélectionne toutes les unités alliées encore en service. Choisissez ligne, delta ou colonne avant de placer le rendez-vous. La synchronisation vise une arrivée commune sur les ordres sans vitesse finale. Elle dépend de la poussée, du relief orbital et des dégâts.
 - « Orbiter » propose cinq inclinaisons. Touchez un astre ou maintenez puis glissez pour choisir le rayon. Les destinations libres restent sur le plan de référence. Les lunes suivent des éphémérides circulaires inclinées et exercent une attraction en trois dimensions. Les prévisions de 40 minutes ignorent les dégâts.

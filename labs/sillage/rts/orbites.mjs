@@ -1,3 +1,4 @@
+import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs'
 import {logistics,service} from './logistique.mjs'
 import {battle,rupture} from './combat.mjs'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
@@ -5,9 +6,9 @@ const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
 export const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0))
 export const primary={name:'Nacre',r:1380,mu:35400,x:0,y:0,z:0,vx:0,vy:0,vz:0}
-export function bodies(t){
+export function bodies(t,front=false){
  const list=[primary]
- for(const [name,r,mu,R,start,tilt] of [['Silex',275,160,3970,-.8,.22],['Opale',465,700,7450,2.7,-.32],['Quai 07',1,0,3450,2.77,0],['Fer 01',5,0,3650,2.99,0],['Fer 02',7,0,3980,3.27,.035]]){
+ for(const [name,r,mu,R,start,tilt] of [['Silex',275,160,3970,-.8,.22],['Opale',465,700,7450,2.7,-.32],['Quai 07',1,0,3450,2.77,0],['Fer 01',5,0,3650,2.99,0],['Fer 02',7,0,3980,3.27,.035],...(front?zones:[])]){
   const n=sqrt(primary.mu/R**3),a=start+n*t,x=R*cos(a),y=R*sin(a)
   list.push({name,r,mu,R,tilt,x,y:y*cos(tilt),z:y*sin(tilt),vx:-y*n,vy:x*n*cos(tilt),vz:x*n*sin(tilt)})
  }
@@ -35,9 +36,10 @@ function shipAtStart(id){
    x,y,vx:-y*v/hypot(x,y),vy:x*v/hypot(x,y),a:id<3?0:PI,heat:0,fuel:dry*.32,
    z:0,vz:0,pitch:0,rail:0,pdc:0,reactor:100,breaches:0,ammo:i===0?8:14,thrust:0,phase:'Dérive',cool:0,queue:[],order:id===3?{mode:'intercept',target:2}:id===4?{mode:'escort',target:3,dx:210,dy:80}:{mode:'drift'}}
 }
-export function init(){
+export function init(campaign=false){
  const ships=Array.from({length:6},(_,id)=>shipAtStart(id))
- return {yard:logistics(),time:0,ships,shots:[],events:[],debris:[],next:1}
+ const g={yard:logistics(),time:0,ships,shots:[],events:[],debris:[],next:1}
+ return campaign?start(g,bodies(0,true),launch):g
 }
 function launch(kind,id,quay,serial){
  const q=shipAtStart(kind==='corvette'?0:1)
@@ -61,7 +63,8 @@ export function dispatch(game,ids,o,formation='line',append=false){
   const dy=formation==='wedge'?(i%2?150*Math.ceil(i/2):-150*Math.ceil(i/2)):formation==='column'?0:slot*175
   const cmd={...o}
   if(o.mode==='go'){cmd.x+=dx;cmd.y+=dy;cmd.durationSync=duration}
-  if(['intercept','escort'].includes(o.mode)){cmd.dx=(o.dx||0)+dx;cmd.dy=(o.dy||0)+dy}
+  if(['intercept','escort','sector'].includes(o.mode)){cmd.dx=(o.dx||0)+dx;cmd.dy=(o.dy||0)+dy}
+  if(o.mode==='sector'&&group.length>3){cmd.dx*=.45;cmd.dy*=.45}
   if(o.mode==='orbit')cmd.radius+=i*130
   order(q,cmd,append)
  })
@@ -145,7 +148,7 @@ function steer(q,ships,world,dt){
     o.elapsed+=dt
     if(o.elapsed>=o.duration)advance(q)
    }else q.eta+=o.duration
-  }else if(!['mine','dock','supply'].includes(o.mode)&&left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
+  }else if(!['mine','dock','supply','sector'].includes(o.mode)&&left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
  }
  // Avoid the limb on a crossing transfer, but never override free drift.
  if(o.mode!=='drift')for(const b of world){
@@ -175,7 +178,8 @@ function steer(q,ships,world,dt){
  return {x:g.x+cap*(q.thrust*c*cp-q.lateral*s),y:g.y+cap*(q.thrust*s*cp+q.lateral*c),z:g.z+cap*q.thrust*sp}
 }
 export function step(game,dt=1,combat=true){
- const world=bodies(game.time),end=bodies(game.time+dt)
+ if(game.front?.result)return
+ const world=bodies(game.time,game.front),end=bodies(game.time+dt,game.front)
  for(const q of game.ships){
   if(q.hp<=0)continue
   q.heat=max(0,q.heat-.0014*dt)
@@ -190,6 +194,14 @@ export function step(game,dt=1,combat=true){
  game.time+=dt
  service(game,end,dt,launch)
  if(combat)battle(game,dt,end,gravity)
+ if(game.front){
+  if(combat)tick(game,end,dt,launch)
+  for(const q of game.ships){
+   if(!q.hp||!q.queue.length||q.order.mode!=='sector')continue
+   const i=-q.order.target,p=game.front.posts[i-first]
+   if(p?.owner===q.team&&!p.contested&&distance(q,end[i])<sectorRadius)advance(q)
+  }
+ }
 }
 export function forecast(game,id,seconds=1400){
  const sim=structuredClone(game),out=[]

@@ -1,0 +1,32 @@
+#scenario{color:#97efdd}
+#campaign{width:100%}
+#sectors{display:flex;gap:4px}
+#sectors button,#situation button{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 40%,transparent);background:linear-gradient(to right,var(--claim) var(--gain),transparent var(--gain)) bottom/100% 3px no-repeat,#0e2031}
+#sectors button{flex:1;padding:8px 2px}
+#sectors .clash{border-color:white}
+#mission{background:none;border:none;padding:6px;color:#93f6df;letter-spacing:.03em}
+#mission.danger,#warning{color:#ff9779}
+#campaign>div:first-child{display:flex;align-items:center;justify-content:space-between}
+#income{font:12px monospace;color:#f5ca91}
+#report{width:min(440px,96vw)}
+#dismiss{float:right;padding:8px 12px}
+#situation{display:grid;gap:4px}
+#situation button{text-align:left;padding:9px}
+#history{white-space:pre-line;font:12px/1.6 monospace}
+#balance{color:#b4dbff}
+#routes button{color:#ffdb9e}
+#saved{display:block;margin-top:8px;font-size:11px}
+.campaign #stats{line-height:1.35}
+@media(max-width:760px){
+ header strong{display:none}
+ #scenario{font-size:11px;padding:8px 5px}
+ #sectors button{font-size:11px;min-height:36px}
+ #mission{font-size:11px;padding:6px 1px}
+ #income{font-size:10px}
+ .campaign #guide{font-size:11px}
+ .campaign #stats{font-size:10px}
+}
+@media(max-width:430px){header{gap:2px}#time button{min-width:0;padding:9px 5px}header a,header button{padding:8px 5px}}
+@media(max-width:359px){header>a:first-child{font-size:0}header>a:first-child:after{content:'‹';font-size:16px}}
+@media(max-height:710px){.campaign #stats,.campaign #health{display:none}}
+@media(max-height:510px){.campaign footer{width:95%;padding:4px}.campaign #guide{display:none}.campaign #orders{display:flex}.campaign #orders button{padding:6px 2px}#sectors button{min-height:28px;padding:4px}.campaign #zoom{flex-direction:row;right:4px;top:56px}}
