@@ -144,7 +144,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit trente-neuf études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit quarante études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -162,6 +162,7 @@ La section **Expériences UI** de l’accueil réunit trente-neuf études d’in
 - **Fournil**, **Gorgées**, **Chemises** et **Nid** viennent d’une même vidéo. Quatre rendus sans aucune image : des cadrans faits de points, une carafe en gros pixels, des dossiers de verre et des œufs calculés par la carte graphique. Toutes les données sont inventées et la pluie de Chemises est un bruit filtré. Les chiffres de Gorgées viennent de Bodoni Moda, sous licence OFL (`labs/ui/gorgees/bodoni-LICENSE.txt`).
 - **Entonnoir** compare trois provenances de la visite à l’abonnement. Les bandes sont rapportées à la première étape du mois, donc elles montrent des parts et non des volumes. Chiffres inventés ; un tableau équivalent est lu par les lecteurs d’écran.
 - **Plan** montre un agent qui annonce son travail avant de le faire. Décocher une étape ou changer de modèle recalcule durée, coût et fichiers ; au-delà des crédits, le départ est bloqué. Tout est simulé : aucun modèle n’est appelé, aucun fichier n’est écrit.
+- **Rideau** ferme et rouvre les sections d’une page sous un dégradé calculé en WebGL, au rythme du défilement. Il passe devant les textes sombres et derrière les clairs. Six formes, cinq matières et quatre teintes ; avec les animations réduites, il ne bouge qu’avec le défilement.
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
