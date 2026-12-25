@@ -2,7 +2,7 @@ import {colors,first,zones,radius} from './campagne.mjs'
 const T=window.THREE
 export function relays(scene){
  const geometry=new T.TorusGeometry(radius,8,6,64)
- const gem=new T.OctahedronGeometry(66)
+ const dock=new T.TorusGeometry(100,16,6,16),gem=new T.OctahedronGeometry(66)
  const items=zones.map(()=>{
   const ring=new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,opacity:.76,depthWrite:false}))
   const mark=new T.Mesh(gem,new T.MeshBasicMaterial())
@@ -16,6 +16,7 @@ export function relays(scene){
    if(!p)return
    const b=world[first+i]
    ring.position.set(b.x,-b.y,b.z)
+   mark.geometry=p.station?dock:gem
    mark.position.copy(ring.position)
    mark.visible=eye.distanceTo(mark.position)>250
    mark.rotation.z=game.time*.016
@@ -38,6 +39,7 @@ export function flags(ctx,g,world,project,visible=()=>true){
   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y+dy);ctx.stroke()
   ctx.beginPath();ctx.arc(p.x,p.y+dy,10,0,Math.PI*2);ctx.fillStyle='#061322';ctx.fill();ctx.stroke()
   ctx.fillStyle=color;ctx.fillText(String(i+1),p.x,p.y+dy)
+  if(s.station){ctx.fillStyle=color;ctx.fillText("✦",p.x+19,p.y+dy)}
   if(s.progress||s.contested){
    ctx.strokeStyle=s.contested?'#fff':colors[s.claim];ctx.lineWidth=3
    ctx.beginPath();ctx.arc(p.x,p.y+dy,13,-Math.PI/2,Math.PI*(2*(s.contested?1:s.progress/90)-.5));ctx.stroke()

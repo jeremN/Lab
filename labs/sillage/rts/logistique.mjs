@@ -13,7 +13,7 @@ export function build(g,kind){
  const p=plans[kind],yard=g.yard
  if(!p||yard.build||yard.metal<p.cost||allies(g).length>=shipLimit)return false
  yard.metal-=p.cost
- yard.build={kind,remaining:p.duration}
+ yard.build={kind,remaining:p.duration*(yard.fast?.7:1)}
  yard.news=p.label+' en construction'
  return true
 }
@@ -25,7 +25,7 @@ export function task(g,q,mode,site=4){
  return null
 }
 function refill(q,stock,dt){
- const fuel=Math.min(stock,q.dry*.32-q.fuel,dt*80)
+ const fuel=Math.min(stock,(q.baseMass??q.dry)*.32-q.fuel,dt*80)
  q.fuel+=fuel
  const rounds=Math.min(Math.floor((stock-fuel)/25),q.kind==='corvette'?8-q.ammo:14-q.ammo,Math.floor(dt))
  q.ammo+=rounds
@@ -66,10 +66,10 @@ export function service(g,world,dt,make){
    q.leak=q.breaches=0
    if(q.hp===q.maxHp&&q.reactor===100)q.damage=null
    if(q.kind==='tanker')q.cargo=Math.min(72000,q.cargo+dt*800)
-   if(q.ammo<(q.kind==='corvette'?8:14)||q.ore||q.hp<q.maxHp||q.reactor<100||q.fuel<q.dry*.32||q.kind==='tanker'&&q.cargo<72000)continue
+   if(q.ammo<(q.kind==='corvette'?8:14)||q.ore||q.hp<q.maxHp||q.reactor<100||q.fuel<(q.baseMass??q.dry)*.32||q.kind==='tanker'&&q.cargo<72000)continue
   }else{
    t.cargo-=refill(q,t.cargo,dt);q.phase='Transfert'
-   if(t.cargo>0&&(q.fuel<q.dry*.32||t.cargo>=25&&q.ammo<(q.kind==='corvette'?8:14)))continue
+   if(t.cargo>0&&(q.fuel<(q.baseMass??q.dry)*.32||t.cargo>=25&&q.ammo<(q.kind==='corvette'?8:14)))continue
   }
   q.link=null
   y.news=q.name+' ravitaillé'

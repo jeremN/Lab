@@ -40,6 +40,7 @@ function fleetAtSea(s){
  // A brig patrols the approach of the currently blockaded port.
  const raider={x:0,y:0,a:0,kind:1,flag:1,name:'Intercepteur',base:[0,0],away:Infinity,speed:14,blockade:true}
  if(ocean)ships.push(raider)
+ const company=comptoir(log,ships,s)
  const valid=v=>Number.isInteger(v)&&v>=0&&v<=2
  log.banner=valid(s.banner)?s.banner:0
  log.owners=trip.ports.map((_,i)=>valid(s.owners?.[i])?s.owners[i]:i%3)
@@ -49,7 +50,7 @@ function fleetAtSea(s){
  const escorts=Array.from({length:3},(_,i)=>({x:p.x,y:p.y,a:p.a,kind:log.captured[i]??0,flag:log.banner,ally:true,hidden:true,slot:i}))
  const guard={x:0,y:0,a:0,kind:2,flag:2,name:'Garnison',base:[0,0],away:Infinity,speed:9}
  let escort=0
- const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&hypot(o.x-p.x,o.y-p.y)<55)
+ const safe=()=>trip.ports.some(([x,y])=>hypot(x-p.x,y-p.y)<40)||log.docks.some(o=>o.kind===2&&o.loss!==3&&hypot(o.x-p.x,o.y-p.y)<55)
  const battle=seaBattle([...ships,guard],safe,log,escorts)
  const mail=ocean&&!lineBattle?mailContract(s,log,convoy,battle):null
  $('mailJob').hidden=!mail
@@ -80,7 +81,7 @@ function fleetAtSea(s){
  $('raids').onchange=e=>{log.raids=e.target.checked;if(!log.raids)battle.end();admiralty();save()}
  // A jetty and a nearby storehouse form a free port, keyed by construction order.
  function freePorts(){
-  return log.docks.filter(o=>o.kind===0&&log.docks.some(q=>q.kind===1&&hypot(q.x-o.x,q.y-o.y)<48))
+  return log.docks.filter(o=>o.kind===0&&o.loss!==3&&log.docks.some(q=>q.kind===1&&q.loss!==3&&hypot(q.x-o.x,q.y-o.y)<48))
  }
  const prices=[2,5,7,9]
  for(const [i,name] of ['Ponton','Entrepôt','Phare','Batterie'].slice(0,ocean?4:3).entries()){
@@ -101,7 +102,7 @@ function fleetAtSea(s){
    report('Choisis une rive libre, près de l’eau');return true
   }
   const count=freePorts().length
-  coin-=prices[tool];log.docks.push({x,y,kind:tool});cancel();save();report(ocean&&freePorts().length>count?'Port franc fondé · livre tes étoffes ici':'Ouvrage construit');return true
+  coin-=prices[tool];log.docks.push({x,y,kind:tool,heading:$('heading').selectedIndex,loss:0});cancel();save();report(ocean&&freePorts().length>count?'Port franc fondé · livre tes étoffes ici':'Ouvrage construit');return true
  }
  function step(dt){
   for(const a of escorts){
@@ -167,17 +168,19 @@ function fleetAtSea(s){
       }
       const port=trip.ports.indexOf(target)
       if(port>=0&&!embargo(port)){
+       company.arrive(o,port)
        log.goods[port]=min(16,log.goods[port]+2)
        if(ocean&&log.raids&&port>=3&&log.owners[port]===log.banner&&!o.convoy)coin++
       }
       o.dir*=-1
-      if(o.leg&&log.docks.some(q=>q.kind===1&&hypot(q.x-target[0],q.y-target[1])<70)){
+      if(o.leg&&!embargo(port)&&log.docks.some(q=>q.kind===1&&q.loss!==3&&hypot(q.x-target[0],q.y-target[1])<70)){
        coin++;report('Entrepôt · +1 écu de fret')
       }
      }
      o.leg+=o.dir;target=o.path[o.leg]
     }
    }
+   company.sync(o)
    const turn=Math.atan2(target[1]-o.y,target[0]-o.x)-o.a
    o.a+=Math.atan2(sin(turn),cos(turn))*min(1,dt*(o.base?4-o.kind:3)/(1+(o.scars?.stern||0)*.4))
    const speed=o.speed*(1-.12*(o.scars?.bow||0))*(alert?1:.8)*(battle.target===o?1-.86*battle.rigDamage:1)
@@ -194,5 +197,5 @@ function fleetAtSea(s){
    ships.filter(o=>!o.base||log.raids&&!(o.away>t)).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
    log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
  }
- return {mail,freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
+ return {company,mail,freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
 }

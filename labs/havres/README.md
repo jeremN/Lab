@@ -1,3 +1,9 @@
+# Havres 10.1 · Compagnie maritime
+
+Dans **Grand Large → Mon port → Compagnie maritime**, financez une des deux lignes des Indiennes pour 8 écus. Chaque escale rapporte 4 à 6 écus selon les stocks. Un blocus ou une rupture d’approvisionnement suspend le paiement. Le marchand reprend sa traversée au rechargement.
+
+Le chantier côtier propose huit orientations pour les pontons. Les tirs d’assaut à moins de 13 m et la pression d’un blocus à moins de 70 m peuvent endommager les ouvrages. Au troisième impact, le bâtiment cesse de fonctionner. Réparez-le depuis la compagnie pour un écu par impact.
+
 # Havres 10.0 · Les approches du port
 
 Dans [le Grand Large](index.html#large), ouvre **Batailles** et choisis un port rival. La flèche blanche montre ta position de départ. Tu peux entrer dans l’axe, par bâbord ou par tribord. Si tu es déjà à moins de 190 m du quai en eau suffisamment profonde, tu conserves ta position et ton cap.

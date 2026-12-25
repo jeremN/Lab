@@ -1,3 +1,11 @@
+# Clairière Next 6.1 · Les îles peintes
+
+Dans **Carnet**, choisissez le village insulaire ou l’île vierge. La graine détermine le rivage. La génération remplace la scène active et garde un cran d’annulation. Le lavis est désactivable indépendamment de la sauvegarde.
+
+Les outils de relief modifient la côte. Tracez un **Ruisseau** puis un **Chemin** ou des **Pavés** en travers pour générer un pont. Supprimer le ruisseau retire aussi son tablier sur sol sec. Les maisons restent modifiables et la promenade permet de visiter les intérieurs. Utilisez le ciel pour changer de saison ou activer le cycle de lumière.
+
+[Village insulaire](ile61.webp)
+
 # Clairière Next 6.0 · Au coin du feu
 
 Dans le carnet, choisis **Se promener**. Utilise les flèches à l’écran, les touches directionnelles ou ZQSD pour marcher et glisse sur la vue pour regarder autour de toi. À proximité d’un seuil, touche **Entrer**. Tu peux aussi sélectionner une maison dans **Ajuster → Façade → Visiter**. **Ressortir** ramène à la rue et **Atelier** ou Échap termine la promenade.

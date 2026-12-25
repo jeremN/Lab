@@ -209,7 +209,7 @@ function seaBattle(ships,safe,log,escorts=[]){
    reply=t+3.6+target.kind*.55+(target.scars?.port||0)*.4+(target.scars?.starboard||0)*.4
   }
   if(ocean){
-   const emplacement=log.docks.find(q=>q.kind===3&&hypot(q.x-target.x,q.y-target.y)<93)
+   const emplacement=log.docks.find(q=>q.kind===3&&q.loss!==3&&hypot(q.x-target.x,q.y-target.y)<93)
    if(emplacement&&t>=battery){
     burst(emplacement,target);battery=t+5
     if(--rival<=0){finish(true);return}

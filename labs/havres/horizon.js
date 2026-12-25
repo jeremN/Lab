@@ -46,7 +46,7 @@ function frontTick(dt){
  const i=f.port,[x,y]=trip.ports[i]
  const nearby=hypot(x-p.x,y-p.y)<100
  const guard=nearby?(log.anchor?0:log.captured.length):0
- const batteries=log.docks.filter(o=>o.kind===3&&hypot(o.x-x,o.y-y)<100).length
+ const batteries=log.docks.filter(o=>o.kind===3&&o.loss!==3&&hypot(o.x-x,o.y-y)<100).length
  const defence=nearby&&!fleet.battle.target?4+guard:0
  const held=log.owners[i]===log.banner
  const previous=f.pressure
@@ -61,6 +61,7 @@ function frontTick(dt){
   liftSiege(log,t);save()
  }else if(floor(previous/20)!==floor(f.pressure/20)&&f.pressure>previous){
   log.goods[i]=max(0,log.goods[i]-1)
+  if(typeof damagePier==="function")damagePier(log,x,y,70)
  }
 }
 function frontPanel(){

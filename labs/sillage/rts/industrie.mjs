@@ -1,0 +1,42 @@
+import {first,zones,radius} from './campagne.mjs'
+export const paint=[0xffffff,0xff8049,0x71bcff,0xd18cff]
+export function equip(q,kit){
+ q.baseForce??=q.force
+ q.baseMass??=q.dry
+ q.kit=kit
+ q.force=q.baseForce*(kit.drive?1.26:1)
+ q.dry=q.baseMass*(kit.armor?1.16:1)
+}
+export function upgrade(g,i){
+ const p=g.front?.posts[i]
+ if(!p||p.owner!==0||p.contested||p.station||g.yard.metal<10000)return false
+ p.station=true;g.yard.metal-=10000
+ return true
+}
+export function freight(g,i){
+ const q=g.ships[2],p=g.front.posts
+ if(!q.hp||!i||[0,i].some(j=>p[j]?.owner!==0||p[j].contested))return false
+ q.queue=[];q.order={mode:'trade',target:-first,route:i}
+ return true
+}
+export function industry(g,world,dt){
+ const p=g.front.posts,q=g.ships[2],o=q.order
+ for(const [i,s] of p.entries()){
+  if(!s.station||s.owner!==0||s.contested)continue
+  const b=world[first+i]
+  g.yard.metal+=3*dt
+  for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240)
+   a.hp=Math.min(a.maxHp,a.hp+.12*dt)
+ }
+ if(!q.hp||o.mode!=='trade')return
+ if([0,o.route].some(i=>p[i].owner!==0||p[i].contested)){
+  g.yard.news='Liaison interrompue · Atlas rentre au quai'
+  q.order={mode:'dock',target:-3,dx:12};return
+ }
+ const b=world[-o.target]
+ if(Math.hypot(q.x-b.x,q.y-b.y,q.z-b.z)>(o.target===-first?90:radius)||Math.hypot(q.vx-b.vx,q.vy-b.vy,q.vz-b.vz)>(o.target===-first?.8:1.6))return
+ const loading=o.target===-first
+ if(!loading)g.yard.metal+=12000
+ g.yard.news=loading?'Atlas chargé pour '+zones[o.route][0]:'Livraison Atlas · +12 kt'
+ q.order=q.queue.shift()||{mode:'trade',route:o.route,target:-(first+(loading?o.route:0))}
+}

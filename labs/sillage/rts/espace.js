@@ -1,4 +1,5 @@
-import {flags,relays} from './relais.js'
+import {mount} from './modules.js'
+import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
 import {shipyard,reef} from './chantier.js'
 // Kilometres, Z up. The simulation's positive Y points down the tactical chart.
@@ -152,6 +153,7 @@ function torpedo(){
  }
  return root
 }
+import {paint} from './industrie.mjs'
 export function space(renderer,world,models,load){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,1,100000)
  camera.up.set(0,0,1)
@@ -232,7 +234,7 @@ export function space(renderer,world,models,load){
   const keyId=site?'site'+site:shot?'m'+shot.id:follow?'s'+id:'system'
   const desired=focal/(goal*base)
   if(keyId!==targetId){
-   offset.copy(focus).sub(target)
+   if(radius)offset.copy(focus).sub(target);else offset.set(0,0,0)
    if(radius)radius=max(radius,offset.length()*.33)
    targetId=keyId
   }
@@ -303,7 +305,7 @@ export function space(renderer,world,models,load){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
    let m=ships.get(q.id)
    if(!m&&models.get(q.kind)){
-    m=models.get(q.kind).clone();m.userData.kind=q.kind
+    m=models.get(q.kind).clone();m.material=m.material.clone();m.userData.kind=q.kind
     if(!lods.has(q.kind))lods.set(q.kind,distant(m.geometry,m.userData.length))
     drives(m,q.kind);ships.set(q.id,m);scene.add(m)
    }
@@ -319,12 +321,15 @@ export function space(renderer,world,models,load){
    const size=max(q.length,u*(w<650?21:34)*(q.kind==='corvette'?.78:1))
 
    if(m){
+    m.material.color.setHex(paint[q.kit?.paint||0])
     m.geometry=size/u<76?lods.get(q.kind):models.get(q.kind).geometry
+    mount(m,q.kit,size/u>=76)
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
    }
    const tint=factions[q.team],r=size/u*.54+5
    if(m)for(const plume of m.children){
+    if(plume.name==="modules")continue
     plume.visible=q.thrust>.02
     if(!plume.visible)continue
     plume.scale.x=m.userData.length*(.12+.59*q.thrust)*(.3+.007*q.reactor)
@@ -383,5 +388,13 @@ export function space(renderer,world,models,load){
   renderer.render(scene,camera)
   return focal/radius
  }
- return {draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
+ function compose(mode,a){
+  center()
+  yaw=-a+[.34,-1.27,.64][mode]
+  elevation=[.35,.17,1.08][mode]
+  radius=0
+  targetId=''
+  offset.set(0,0,0)
+ }
+ return {compose,draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
 }

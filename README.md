@@ -6,7 +6,7 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 ## Sillage RTS et Miso
 
-[Sillage RTS 7.0 · Nacre](labs/sillage/rts/?campagne=1) démarre en pause. Vous commandez la Ligue de Nacre face au Directoire et aux Nomades. Le Directoire vise Traverse et défend sa base. Les Nomades privilégient les relais peu défendus. Chaque faction finance ses renforts avec les revenus de ses relais.
+[Sillage RTS 8.0 · Nacre](labs/sillage/rts/?campagne=1) démarre en pause. Vous commandez la Ligue de Nacre face au Directoire et aux Nomades. Le Directoire vise Traverse et défend sa base. Les Nomades privilégient les relais peu défendus. Chaque faction finance ses renforts avec les revenus de ses relais.
 
 1. Épervier est déjà sélectionné. Touchez **Sélect. → Rempart → 2 Forge → ×100**. Pour prendre un relais, maintenez une unité de combat à moins de 370 km et sous 1,6 km/s de vitesse relative pendant 90 secondes. La présence de deux factions suspend la capture et les revenus. Forge rapporte 9 t/s et les autres relais 5 t/s.
 2. À deux relais, choisissez **Fonderie** pour tenir Forge 360 s et gagner 24 kt, ou **Brèche** pour prendre Veille ou Bastion, réparer votre flotte et retarder les prochaines décisions adverses de 600 s. Relancez le temps après votre choix.
@@ -15,6 +15,12 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 Touchez l’objectif pour consulter la situation, les alertes et le journal. La campagne se sauvegarde dans ce navigateur toutes les 30 secondes simulées et à la fermeture de la page si le stockage local est disponible. La reprise se fait en pause. Le [vol libre](labs/sillage/rts/) reste indépendant.
 
 Tests de campagne avec `node tests/sillage_campagne.mjs` et `python3 tests/sillage_campagne.py` (Chromium et Playwright).
+
+**Hangar et industrie** — Sélectionnez une coque puis **Quai 07 → Hangar 3D · Industrie**. Faites glisser la coque pour l’inspecter. Les livrées sont gratuites. Changer de moteur, de blindage ou de batterie coûte 2 kt par emplacement. Le rail rapide espace les tirs de missiles, la batterie missiles ralentit le rail. Atlas reste civil. La simulation se met en pause dans le hangar.
+
+- Le chantier II accélère les nouvelles constructions pour 15 kt. Chaque station coûte 10 kt et ajoute 3 t/s. Elle répare les alliés dans un rayon de 240 km tant que le relais reste sous contrôle et sans contestation.
+- Après la conquête d’un deuxième relais, choisissez la liaison dans le hangar. Atlas charge à Rade puis livre 12 kt à destination et repart. Un blocus le renvoie au quai. Prévoyez une escorte et surveillez le carburant.
+- Le bouton **◉** passe en observation 3D. Changez de coque ou de cadrage sans toucher aux ordres. Les tirs sont automatiques. Utilisez les commandes de temps pour lancer la simulation et **Carte** pour reprendre la main.
 
 **Commandes communes.** Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente et « Dériver » coupe la propulsion.
 
@@ -28,7 +34,7 @@ Tests de campagne avec `node tests/sillage_campagne.mjs` et `python3 tests/silla
 - Test de logistique avec `node tests/sillage_logistique.mjs`.
 - Test de simulation avec `node tests/sillage_rts.mjs` et de caméra avec `python3 tests/sillage_rts_camera.py` (Chromium et Playwright).
 
-[Miso 6.5 · Mouvement](labs/miso/six/) propose quatre animations et le suivi au doigt. Touchez le sol pour élargir le cadrage et guider Miso. Une fois le suivi activé, il suit aussi les déplacements de la souris. Les boutons de pose le ramènent au centre en gros plan. Les hanches, jarrets et poignets sont modelés sous Blender. Les appuis se calculent pendant le déplacement avec un cycle propre à chaque allure. Les pattes compensent le déplacement du corps jusqu’au lever, dans la limite de leur extension. Les mouvements de la tête et du dos accompagnent les virages. Le contour utilise une passe GPU.
+[Miso 7.0 · Mouvement](labs/miso/six/) propose deux pelages sur le même squelette. « Roux » ou « Noir » change la robe et mémorise le choix. Étirement et bâillement, roulade et sommeil complètent les poses de base. Choisissez « Pelote » pour lancer la balle en la faisant glisser, puis touchez le sol pour arrêter le jeu. Touchez le sol pour élargir le cadrage et guider Miso. Une fois le suivi activé, il suit aussi les déplacements de la souris. Les boutons de pose le ramènent au centre en gros plan. Les hanches, jarrets et poignets sont modelés sous Blender. Les appuis se calculent pendant le déplacement avec un cycle propre à chaque allure. Les pattes compensent le déplacement du corps jusqu’au lever, dans la limite de leur extension. Les mouvements de la tête et du dos accompagnent les virages. Le contour utilise une passe GPU.
 
 Le [rig Blender](labs/miso/six/Miso.blend) et les données web se régénèrent avec `blender -b -P labs/miso/six/model.py`. Les corrections procédurales du navigateur se trouvent dans `appuis.mjs`. Vérifiez les contacts avec `node tests/miso_appuis.mjs`. WebGL requis.
 
@@ -82,7 +88,7 @@ Les autres jeux conservent leurs menus. Pour le rendu le plus fin, sélectionne 
 
 [Émergence · ancienne carte du Val 3.0](labs/emergence/monde.html?continent) · Observe quatre villages échanger des vivres et des savoirs sur 2 688 parcelles. [Retour au Val](labs/emergence/monde.html) · Cultive une vallée en 3D, suis ses lignées et observe les conséquences de tes aménagements sur mille générations. [Jardins](labs/emergence/index.html) et [réserve](labs/emergence/index.html#reserve) restent accessibles.
 
-[Havres 10.0](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
+[Havres 10.1](labs/havres/index.html#large) · [Guide](labs/havres/README.md) · Attaque depuis la mer, débarque tes troupes et reconstruis les ports conquis. [Commande une escadre](labs/havres/index.html#escadre) ou harponne les navires et remorque les épaves. Pars d’Amarante vers treize ports, fonde ton port franc et explore les îles à pied. [La partie classique](labs/havres/index.html) propose un cycle jour et nuit, une houle multidirectionnelle, un chantier naval, des grains tropicaux, des abordages, dix ports, sept lignes marchandes et des batailles navales facultatives. [Essaie la passe des Brumes](labs/havres/index.html#passe) en sloop à marée montante. [Départ à Corail](labs/havres/index.html#corail).
 
 [Faubourgs](labs/faubourgs/index.html) 3.7 partage le moteur de Clairière. Organise les chantiers, les métiers des familles et le commerce avec les bourgs voisins. Les deux jeux ont des sauvegardes distinctes.
 
@@ -98,9 +104,9 @@ Dans Estran et Clairière, la carte **Paysages** ouvre directement la galerie de
 
 ## Versions expérimentales Next
 
-[Clairière Next 6.0](labs/clairiere-next/index.html) · [Estran Next 6.0](labs/estran-next/index.html)
+[Clairière Next 6.1](labs/clairiere-next/index.html) · [Estran Next 6.0](labs/estran-next/index.html)
 
-Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 6.0](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
+Les deux jeux partagent les outils et le rendu Three.js des versions classiques avec des sauvegardes séparées. Ouvrir les pages en HTTPS ou sur localhost pour WebGPU. Le rendu WebGL reste disponible sans WebGPU. Les détails et les limites sont décrits dans les notes de [Clairière Next 6.1](labs/clairiere-next/README.md) et [Estran Next 5.0](labs/estran-next/README.md).
 
 Clairière propose des bâtiments à contour libre, des cours, des ruisseaux et une année animée. Estran ajoute la coupe sous le sable, les châteaux érodables et le transport par le vent.
 

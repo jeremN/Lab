@@ -19,7 +19,7 @@ export function impact(game,q,m){
  // The incoming vector selects a hull sector relative to the drive axis.
  const dx=q.vx-m.vx,dy=q.vy-m.vy,dz=q.vz-m.vz
  const dot=((dx*cos(q.a)+dy*sin(q.a))*cos(q.pitch)+dz*sin(q.pitch))/(hypot(dx,dy,dz)||1)
- const damage=m.rail?13:31
+ const damage=Math.round((m.rail?13:31)*(q.kit?.armor?.7:1))
  const part=dot<-.45?'Réacteur':dot>.55?'Batterie':'Brèche'
  q.hp-=damage
  if(part==='Réacteur'){
@@ -98,8 +98,8 @@ export function battle(game,dt,world,gravity){
   const d=range(enemy,q)
   if(q.cool<=0&&q.ammo&&d<1300){
    launch(game,q,enemy,false)
-   q.ammo--;q.cool=q.kind==='cruiser'?18:23
+   q.ammo--;q.cool=q.kit?.weapon===2?11:q.kit?.weapon===1?32:q.kind==='cruiser'?18:23
   }
-  if(d<820&&q.rail<=0){launch(game,q,enemy,true);q.rail=q.kind==='cruiser'?16:29}
+  if(d<820&&q.rail<=0){launch(game,q,enemy,true);q.rail=q.kit?.weapon===1?10:q.kit?.weapon===2?40:q.kind==='cruiser'?16:29}
  }
 }
