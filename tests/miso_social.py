@@ -11,6 +11,19 @@ def serve(route):
     pet.duo=true
     resize()
     let clock=0
+    window.checkWake=()=>{
+      for(let j=0;j<20;j++)animate(clock+=50)
+      if(palNap<.9)throw Error('Sieste du compagnon')
+      action('rest')
+      let first=false,second=false
+      for(let j=0;j<80;j++){
+        animate(clock+=50)
+        if(wake>.4&&wake<.65&&palNap>.9)first=true
+        if(palWake>.4&&palWake<.65&&wake===0)second=true
+        if(wake>.35&&palWake>.35)throw Error('Étirements simultanés')
+      }
+      return first&&second
+    }
     window.shot=id=>{
       if(id==='sleep')action('rest')
       else if(['duet','spar','boop','race'].includes(id))document.querySelector('[data-pair='+id+']').click()
@@ -31,4 +44,5 @@ with sync_playwright() as pw:
     for name in ['duet','spar','boop','race','belly','loaf','sleep']:
         data=page.evaluate('id=>shot(id)',name)
         Path('/tmp/miso4-'+name+'.png').write_bytes(b64decode(data.split(',')[1]))
+    assert page.evaluate('checkWake()')
     browser.close()

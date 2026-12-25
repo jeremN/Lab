@@ -1,7 +1,7 @@
 import {cycle,pawPosition,bend} from './gait.js?v=13'
-import {makeVolume} from './volume.js?v=41'
-import {interior,furniture} from './salon.js?v=41'
-import {shoot,gallery} from './album.js?v=41'
+import {makeVolume} from './volume.js?v=42'
+import {interior,furniture} from './salon.js?v=42'
+import {shoot,gallery} from './album.js?v=42'
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
  try{volume=makeVolume()}catch(error){console.warn(error)}
@@ -115,7 +115,7 @@ $('#rename').onsubmit=e=>{
 let w,h,u,x,y,tx,ty,lookX,lookY,ball=null,drag=null,hearts=[],t=0,joy=0,meal=0,walk=0,catchTime=0
 const ink='#070707',paper='#fffef9',gold='#ffb91e'
 const pigments={black:ink,ginger:'#ff9637',siam:'#e8c89c',tortie:'#3a2b2c',snow:'#fffdf8',grey:'#9196a0'}
-const moments={stroke:'Ronrons',wash:'Toilette',itch:'Grattage',yawn:'Bâillement',roll:'Roulade',chase:'Bond',box:'Cachette',zoom:'Folie',duet:'Copains',sleep:'Sieste',hello:'Retrouvailles',grab:'Attrapé !',loaf:'Pain de mie',lift:'En hauteur',spar:'Escrime',race:'Poursuite',nuzzle:'Coup de tête',belly:'Sur le dos',boop:'Museaux'}
+const moments={stroke:'Ronrons',wash:'Toilette',itch:'Grattage',yawn:'Bâillement',roll:'Roulade',chase:'Bond',box:'Cachette',zoom:'Folie',duet:'Copains',sleep:'Sieste',hello:'Retrouvailles',grab:'Attrapé !',loaf:'Pain de mie',lift:'En hauteur',spar:'Escrime',race:'Poursuite',nuzzle:'Coup de tête',stretch:'Étirement',belly:'Sur le dos',boop:'Museaux'}
 function remember(id){
  if(!Object.hasOwn(moments,id)||pet.album.includes(id))return
  pet.album.push(id);save()
@@ -134,7 +134,7 @@ function portrait(fur,id){
  c.width=204;c.height=158
  ctx=c.getContext('2d');ctx.lineCap=ctx.lineJoin='round'
  at(101,143,.62,id==='roll'?-.59:0)
- kitten({fur,mini:true,phase:1.9,time:1,running:+['zoom','chase'].includes(id),happy:+['hello','stroke','duet'].includes(id),sleep:+(id==='sleep'),gesture:id,pulse:1})
+ kitten({fur,mini:true,phase:1.9,time:1,running:+['zoom','chase'].includes(id),happy:+['hello','stroke','duet'].includes(id),sleep:+(id==='sleep'),gesture:id,stretch:+(id==='stretch'),pulse:1})
  if(id==='box')crate()
  if(id==='duet'||id==='boop'){at(60,0,.68);kitten({pal:true,fur:pet.pal,mini:true,happy:1});end()}
  end();ctx=main
@@ -252,7 +252,7 @@ function yarn(a,b,size,angle){
 }
 const mix=(a,b,f)=>a+(b-a)*f
 const smooth=x=>x*x*(3-2*x)
-let nap=pet.sleep?1:0,wake=0,roll=0,reach=0,side=1,lastInput=0,shown
+let nap=pet.sleep?1:0,wake=0,palWake=0,roll=0,reach=0,side=1,lastInput=0,shown
 const coats=[...document.querySelectorAll('[data-coat]')]
 function showCoat(){
  if(shown===pet.coat)return
@@ -299,6 +299,7 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
   ctx.scale(direction,1)
   const rendered=volume(ctx,{pal,turn:pal?palTurn:turn,gaze:dx*direction,dy,coat,fur,
    eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side:gesture==='spar'?direction:side,
+   progress:pal?1-palWake:1-wake,trait:pet.trait,duo:pet.duo,
    world:(pal?palX:x)/(u*(pal?.84:1))||0,suspended:pal?0:carry,hunt:ball?clip((catchTime+.12-t)*3,0,1):0,
    time,phase,gesture,pulse,swat,happy,blink,pace:pal?0:pace,sleep,curl,stretch,eat,stance,running})
   ctx.restore()
@@ -601,7 +602,7 @@ function gesture(id,seconds){
 }
 for(const button of document.querySelectorAll('[data-pair]')){
  button.onclick=()=>{
-  modal.close();pet.sleep=false;meal=nap=wake=roll=jump=0
+  modal.close();pet.sleep=false;meal=nap=wake=palWake=roll=jump=0
   ball=null;shared=0;lastInput=t;perch=false
   x=tx=clip(x,92*u,w-92*u)
   gesture(button.dataset.pair,5)
@@ -613,7 +614,9 @@ function bond(){
  friendTime=t;pet.bond=min(100,pet.bond+2);save()
 }
 function companion(dt){
- const near=pet.sleep||nap>.1||social()
+ // Let the smaller cat finish its nap while the other stretches.
+ const waking=!ball&&!drag&&!social()&&!meal&&!walk&&(wake>0||palWake>0)
+ const near=pet.sleep||nap>.1||social()||waking
  if(x>w*.64)duoSide=-1
  else if(x<w*.36)duoSide=1
  const dir=duoSide
@@ -637,7 +640,7 @@ function companion(dt){
  // Route the smaller cat behind the other one when changing sides.
  const detour=crossing&&(!near||dir*(palX-x)<72*u)?1:0
  clearance=mix(clearance,detour,1-Math.exp(-dt*12))
- const base=near?y-(nap>.1?7:pose==='spar'?5:15)*u:h*.555
+ const base=near?y-(nap>.1||waking?7:pose==='spar'?5:15)*u:h*.555
  const track=max(h*.37,min(base,y-150*u))
  const py=mix(base,track,clearance)
  const speed=pose==='race'?405:near?max(305,Math.abs(d)/(u*.9)):305
@@ -653,7 +656,10 @@ function companion(dt){
  palRun+=(min(1,step/(240*u*dt))-palRun)*(1-Math.exp(-dt*14))
  if(palRun<.008)palRun=0
  const settled=Math.abs(goal-palX)<6*u&&Math.abs(py-palY)<8*u&&palRun<.17&&clearance<.12
- palNap=clip(palNap+dt*(settled&&nap>.14?2:-3),0,1)
+ const doze=settled&&(nap>.14||waking&&wake>.25&&palNap>.65)
+ if(!doze&&palNap>.75&&nap<=.14&&waking&&!palWake)palWake=1
+ palNap=clip(palNap+dt*(doze?2:-3),0,1)
+ palWake=max(0,palWake-dt*(social()||ball||palRun>.25?3:.61))
  palJoy=max(0,palJoy-dt)
  const ready=social()&&settled&&standing<.08&&dir*palTurn>.8&&dir*turn<-.8
  if(ready){
@@ -669,17 +675,18 @@ function companion(dt){
  ctx.scale(palFace,1)
  oval(0,2,71,7,'#0001')
  kitten({pal:true,fur:pet.pal,time:t+.83,phase:palStep,running:palRun,view:Math.abs(palTurn),
-  happy:max(palJoy,pair.bliss),sleep:smooth(palNap),blink:t%5<.16,dx:-.44,dy:.1,
+  happy:max(palJoy,pair.bliss),sleep:smooth(palNap),blink:!volume&&t%5<.16,stretch:sin(PI*palWake)**2,dx:-.44,dy:.1,
   gesture:pair.move,pulse:pair.amount,swat:ball?max(0,sin(t*6)):pair.hit})
  end()
 }
 function life(dt){
  if(social()&&!shared&&t-since<3)duration=max(duration,t-since+2.7)
  if(t-since>duration)pose=''
- if(!perch&&!pose&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
-  const cycle=pet.duo?['duet','race','spar','loaf','boop','wash','itch','yawn','belly']:['wash','loaf','itch','zoom','yawn','belly']
+ if(!perch&&!pose&&!wake&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
+  const cycle=pet.duo?['duet','race','spar','loaf','boop','wash','itch','yawn','stretch','belly']:['wash','loaf','itch','zoom','yawn','stretch','belly']
   const id=cycle[scene++%cycle.length]
-  gesture(id,id==='race'?4.5:id==='zoom'||id==='duet'||id==='spar'?3.6:2.7)
+  if(id==='stretch'){wake=1;remember('stretch')}
+  else gesture(id,id==='race'?4.5:id==='zoom'||id==='duet'||id==='spar'?3.6:2.7)
   shared=0
   next=t+[6,8,5][pet.trait]
  }
@@ -744,7 +751,7 @@ function cat(){
  ctx.translate(0,43*curl)
  const pair=pairPose(false)
  kitten({gesture:social()?pair.move:pose,pulse:social()?pair.amount:act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:max(affection,pair.bliss),eat:bite,
-  blink:t%4.1<.13||pet.rest<25&&t%3<.8,stretch,curl,
+  blink:!volume&&t%4.1<.13||pet.rest<25&&t%3<.8,stretch,curl,
   view:Math.abs(turn),dx:gaze*facing,dy:gazeY,phase:stride,time:t,swat:social()?pair.hit:reach})
  end()
  if(pose==='box'){at(0,8*(1-act),1);crate();end()}
@@ -913,7 +920,7 @@ function play(dt){
 let previous=0
 function animate(ms){
  requestAnimationFrame(animate)
- const resting=hypot(tx-x,ty-y)<u&&volume&&!drag&&!ball&&!walk&&!standing&&!pose&&!joy&&!meal&&!wake&&!roll&&!jump&&(!pet.duo||palRun<.01)
+ const resting=(!pet.duo||!palWake)&&hypot(tx-x,ty-y)<u&&volume&&!drag&&!ball&&!walk&&!standing&&!pose&&!joy&&!meal&&!wake&&!roll&&!jump&&(!pet.duo||palRun<.01)
  if(document.hidden||ms-previous<(resting?(nap>.98?48:31):1000/65)||modal.open)return
  const dt=min(.05,(ms-previous)*.001)
  previous=ms;t+=dt
@@ -929,8 +936,10 @@ function animate(ms){
  const before=nap
  const idle=!drag&&!ball&&!meal&&(t-lastInput)%65>32&&(t-lastInput)%65<48&&!pose
  nap=clip(nap+(pet.sleep||idle?1:-1)*dt*1.65,0,1)
- if(before>0&&nap===0&&!ball&&!meal&&!joy&&hypot(tx-x,ty-y)<u)wake=1
- wake=max(0,wake-dt*(pet.sleep||meal||ball||drag?2:.83))
+ if(before>.58&&nap<=.58&&!ball&&!meal&&!joy&&hypot(tx-x,ty-y)<u){
+  wake=1;remember('stretch')
+ }
+ wake=max(0,wake-dt*(pet.sleep||meal||ball||drag||hypot(tx-x,ty-y)>u?3.5:.58))
  roll=max(0,roll-dt*1.12)
  swipe=max(0,swipe-dt)
  reach=sin(PI*swipe/.42)**2
