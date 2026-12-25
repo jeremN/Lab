@@ -1,7 +1,9 @@
 import {cycle,pawPosition,bend} from './gait.js?v=13'
-import {makeVolume} from './volume.js?v=42'
-import {interior,furniture} from './salon.js?v=42'
-import {shoot,gallery} from './album.js?v=42'
+import {makeVolume} from './volume.js?v=43'
+import {interior,furniture} from './salon.js?v=43'
+import {shoot,gallery} from './album.js?v=43'
+import {bodyState,strokeAt,stepBody} from './touch.js?v=43'
+const body=bodyState(),friend=bodyState()
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
  try{volume=makeVolume()}catch(error){console.warn(error)}
@@ -100,7 +102,7 @@ function openBook(rename){
    return b
   }))
  }
- $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 4.0 · 3D'
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 4.3 · 3D'
  $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()
@@ -232,6 +234,7 @@ function end(){ctx.restore()}
 let turn=1,pace=0,swipe=0,stride=0,run=0,facing=1,gaze=0,gazeY=0
 function resize(){
  perch=false;perchLift=0;trail.length=0;clearance=0
+ Object.assign(body,bodyState());Object.assign(friend,bodyState())
  const old=w
  w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:346),h/688,1.8)
  const ratio=min(2,devicePixelRatio)
@@ -300,7 +303,7 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
   const rendered=volume(ctx,{pal,turn:pal?palTurn:turn,gaze:dx*direction,dy,coat,fur,
    eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side:gesture==='spar'?direction:side,
    progress:pal?1-palWake:1-wake,trait:pet.trait,duo:pet.duo,
-   world:(pal?palX:x)/(u*(pal?.84:1))||0,suspended:pal?0:carry,hunt:ball?clip((catchTime+.12-t)*3,0,1):0,
+   world:(pal?palX:x)/(u*(pal?.84:1))||0,physical:pal?friend:body,suspended:pal?0:body.weight,hunt:ball?clip((catchTime+.12-t)*3,0,1):0,
    time,phase,gesture,pulse,swat,happy,blink,pace:pal?0:pace,sleep,curl,stretch,eat,stance,running})
   ctx.restore()
   if(rendered)return
@@ -526,7 +529,7 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
 }
 let palX=0,palY=0,palStep=0,palRun=0,palJoy=0,palFace=1,palTurn=1
 let pose='',since=0,duration=1,next=5,act=0,scene=0,exitSide=1
-let carry=0,height=0,fallSpeed=0,swing=0,duoSide=1
+let duoSide=1
 const social=()=>pet.duo&&['duet','spar','boop'].includes(pose)
 let palNap=0,contact=0,pairClock=0,clearance=0
 const trail=[]
@@ -545,7 +548,7 @@ function pairPose(pal){
  return {move:'spar',amount:0,hit:contact*mix(.24+.35*max(0,lead),1,tap),bliss:0}
 }
 function stopLift(){
- if(drag?.kind==='lift'){drag=null;fallSpeed=0;lastInput=t}
+ if(drag?.kind==='lift'){drag=null;lastInput=t}
 }
 let jump=0,skid=0,watch=0,tool=0,friendTime=-10,shared=0
 const toyNames=['Pelote','Plume','Ficelle','Point','Carton']
@@ -635,6 +638,7 @@ function companion(dt){
    ball.vy=-310*u;palJoy=.42;bond()
   }
  }
+ if(drag?.kind==='friend')goal=palX
  const d=goal-palX
  const crossing=Math.abs(x-palX)<158*u||(goal-x)*(palX-x)<0
  // Route the smaller cat behind the other one when changing sides.
@@ -710,17 +714,25 @@ function life(dt){
  }
  if(social()){lookX=palX;lookY=palY-110*u}
  const lifting=drag?.kind==='lift'
- carry+=((lifting?1:0)-carry)*(1-Math.exp(-dt*13))
- swing*=Math.exp(-dt*5)
- if(lifting){
-  const goal=clip(drag.x-drag.offset,68*u,w-68*u)
-  swing=clip((goal-x)/u*.006,-.25,.25)
-  tx=x=mix(x,goal,1-Math.exp(-dt*23))
-  height=mix(height,clip((drag.origin-drag.y)/u,0,max(0,(y-h*.12)/u-250)),1-Math.exp(-dt*20))
- }else if(height>0){
-  fallSpeed+=dt*1800
-  height=max(0,height-fallSpeed*dt)
-  if(!height){skid=1;joy=.5;fallSpeed=0}
+ const petting=drag?.kind==='stroke'&&!roll&&!meal&&!pet.sleep
+ const again=drag?.kind==='friend'
+ const held=lifting||body.height>0||Math.abs(body.vx)>.15
+ const ceiling=max(0,(y-h*.12)/u-250)
+ const grip=lifting?{
+  dx:(clip(drag.x-drag.offset,71*u,w-71*u)-x)/u,
+  up:clip((drag.origin-drag.y)/u+drag.base,0,ceiling)
+ }:null
+ const speed=drag?(drag.speed||0)*Math.exp(-14*(t-drag.moved)):0
+ const touch=petting?strokeAt(body,(drag.x-x)/u,(y-drag.y)/u-perchLift,speed,drag.pressure):null
+ const shift=stepBody(body,dt,touch,grip)
+ if(touch&&Math.abs(body.cheek)>.55&&t-drag.started>.2&&!drag.rubbed){
+  drag.rubbed=true;remember('nuzzle')
+ }
+ if(pet.duo)stepBody(friend,dt,again?strokeAt(friend,(drag.x-palX)/(.84*u),(palY-drag.y)/(.84*u),speed,drag.pressure):null,null)
+ if(held){
+  x=clip(x+shift*u,71*u,w-71*u)
+  tx=x;ty=y
+  if(body.height>ceiling){body.height=ceiling;body.vy=min(body.vy,0)}
  }
  if(ball&&!drag&&t>catchTime&&Math.abs(ball.x-x)<155*u&&!jump&&!ball.jumped){
   jump=1;ball.jumped=true;remember('chase')
@@ -738,7 +750,10 @@ function greet(){
 function cat(){
  at(x,y-perchLift*u,u)
  ctx.scale(facing,1)
- for(let i=0;i<8;i++)oval(8,3,95-i*7,11-i, 'rgba(0,0,0,.012)')
+ const air=clip(body.height/155,0,1)
+ ctx.save();ctx.globalAlpha=1-.67*air
+ for(let i=0;i<8;i++)oval(8,3,(95-i*7)*(1-.28*air),11-i+air*2,'rgba(0,0,0,.012)')
+ ctx.restore()
  const belly=pose==='belly'?act:0
  const spin=1-roll
  const curl=roll>0?smooth(min(1,sin(PI*spin)*1.6)):volume?0:belly
@@ -746,8 +761,12 @@ function cat(){
  const hop=sin(PI*clip(jump/.82,0,1))
  const nudge=pose==='nuzzle'?act:0
  if(volume&&jump>.82)ctx.scale(1+.06*sin((1-jump)*17),1-.1*sin((1-jump)*17))
- at(-10*sin(PI*skid)+nudge*gaze*facing*15,-62*curl-42*hop-height,1,
-    -2*PI*smooth(spin)+(volume?0:belly)*(2.85+.11*sin(t*6))-.13*hop+.12*sin(PI*skid)+swing*facing)
+ at(-10*sin(PI*skid)+nudge*gaze*facing*15,-62*curl-42*hop-body.height,1,
+    -2*PI*smooth(spin)+(volume?0:belly)*(2.85+.11*sin(t*6))-.13*hop+.12*sin(PI*skid))
+ // La prise reste au niveau du poitrail, les pattes suivent avec retard.
+ const pivot=125*body.weight
+ ctx.translate(0,-pivot);ctx.rotate(body.angle*facing);ctx.translate(0,pivot)
+ if(!volume)ctx.scale(1+.045*body.impact,1-.115*body.impact)
  ctx.translate(0,43*curl)
  const pair=pairPose(false)
  kitten({gesture:social()?pair.move:pose,pulse:social()?pair.amount:act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:max(affection,pair.bliss),eat:bite,
@@ -782,11 +801,13 @@ function icons(){
  ctx=main
 }
 function heart(){
- hearts.push({x:x+(Math.random()-.5)*95*u,y:y-171*u,life:1})
+ const sign=x>w-112*u?-1:x<112*u?1:facing
+ hearts.push({x:x+sign*(76+Math.random()*12)*u,y:y-(165+perchLift+body.height)*u,life:1})
 }
 function cuddle(){
  remember('stroke')
- if(joy>.45)return
+ if(joy>.45||drag?.rewarded)return
+ if(drag?.kind==='stroke')drag.rewarded=true
  say('Ron ron ron…',1.6);joy=1
  heart();reward('love',9)
 }
@@ -826,11 +847,14 @@ canvas.onpointerdown=e=>{
  if(drag)return
  if(pose==='zoom')tx=x=clip(x,91*u,w-91*u)
  lastInput=t;pose=''
- if(pet.duo&&!ball&&hypot(e.clientX-palX,e.clientY-palY+86*u)<67*u){
-  palJoy=1;bond();say(pet.palName+' ronronne…');return
- }
  const a=e.clientX,b=e.clientY
  canvas.setPointerCapture(e.pointerId)
+ const contact={id:e.pointerId,x:a,y:b,stamp:e.timeStamp,started:t,moved:t,pressure:e.pressure||.5}
+ const ownHead=hypot((a-x)/u-body.hx,(y-b)/u-perchLift-body.height-body.hy)
+ const palHead=hypot((a-palX)/(.84*u)-friend.hx,(palY-b)/(.84*u)-friend.hy)
+ if(pet.duo&&!ball&&ownHead>53&&(palHead<68||hypot(a-palX,b-palY+60*u)<55*u)){
+  drag={...contact,kind:'friend'};palJoy=1;bond();say(pet.palName+' ronronne…');return
+ }
  const [bx,by]=bedPosition()
  if(!ball&&pet.bed&&!pet.sleep&&Math.abs(a-bx)<92*u&&b>by-30*u&&b<by+(pet.bed===4?99:30)*u){
   perch=true;tx=lookX=bx;ty=h*.68;lookY=by-80*u
@@ -839,14 +863,15 @@ canvas.onpointerdown=e=>{
  if(!pet.sleep&&!ball&&hypot(a-w*.79,b-h*.736)<41*u){
   tool=0;ball={x:a,y:b,vx:0,vy:0};refresh()
  }
- const kind=ball?'throw':hypot((a-x)*.86,b-y+(108+perchLift)*u)<108*u?'stroke':'follow'
- drag={id:e.pointerId,offset:a-x,origin:b,x:a,y:b,stamp:e.timeStamp,kind,started:t,moved:t,turns:0,sign:0}
+ const kind=ball?'throw':ownHead<72||hypot((a-x)*.86,b-y+(108+perchLift+body.height)*u)<108*u?'stroke':'follow'
+ drag={...contact,kind,offset:a-x,origin:b,base:perchLift+body.height,turns:0,sign:0,travel:0}
  if(pet.sleep){action('rest');return}
  if(ball){Object.assign(ball,{x:a,y:b,vx:0,vy:0,passed:false,jumped:false});lookX=a;lookY=b}
  else if(kind==='stroke'){
   lookX=a;lookY=b
   cuddle()
-  if(b>y-110*u&&b<y-63*u)gesture('chin',1.4)
+  if(!volume&&b>y-110*u&&b<y-63*u)gesture('chin',1.4)
+  tx=x;ty=y
  }
  else{paw();aim(a,b)}
 }
@@ -862,25 +887,44 @@ canvas.onpointermove=e=>{
   return
  }
  if(e.pointerId!==drag.id||pet.sleep)return
- if(drag.kind==='stroke'&&drag.origin-b>30*u&&t-drag.started>.18&&!roll){
+ const elapsed=max(8,e.timeStamp-drag.stamp)
+ const distance=hypot(a-drag.x,b-drag.y)/u
+ drag.speed=distance*1000/elapsed
+ drag.pressure=e.pressure||.5
+ if(drag.kind==='friend'){
+  if(distance>1)drag.moved=t
+  Object.assign(drag,{x:a,y:b,stamp:e.timeStamp});return
+ }
+ // Le soulèvement se prépare par un appui immobile, jamais en pleine caresse.
+ const held=max(t-drag.started,(e.timeStamp-drag.stamp)/1000)
+ if(drag.kind==='stroke'&&!drag.armed&&drag.travel<10&&held>.18)drag.armed=true
+ if(drag.armed&&drag.kind==='stroke'&&Math.abs(a-x-drag.offset)>24*u)drag.armed=false
+ drag.travel+=distance
+ if(drag.kind==='stroke'&&drag.armed&&drag.origin-b>30*u&&!roll){
+  body.height=drag.base;perchLift=0;joy=0;swipe=0;wake=0
   perch=false;$('#hint').style.opacity=0;drag.kind='lift';pose='';meal=0;ty=y;tx=x;remember('lift')
  }
- if(drag.kind==='lift'){drag.x=a;drag.y=b;return}
+ if(drag.kind==='lift'){drag.x=a;drag.y=b;drag.stamp=e.timeStamp;return}
  if(ball){
   const dt=max(12,e.timeStamp-drag.stamp)
   Object.assign(ball,{x:a,y:b,vx:clip((a-drag.x)*1000/dt,-1000,1000),vy:clip((b-drag.y)*1000/dt,-1000,1000)})
   lookX=a;lookY=b
- }else if(drag.kind==='stroke'&&hypot(a-x,b-y+100*u)<110*u){
+ }else if(drag.kind==='stroke'&&(hypot(a-x,b-y+(108+perchLift)*u)<125*u||hypot((a-x)/u-body.hx,(y-b)/u-perchLift-body.hy)<82)){
   lookX=a;lookY=b
   const shift=a-drag.x
-  const speed=hypot(shift,b-drag.y)/max(10,e.timeStamp-drag.stamp)/u
+  const speed=drag.speed/1000
   if(speed>.04)drag.moved=t
-  if(speed>.9)paw()
-  else if(speed>.05&&pose!=='nuzzle'&&b<y-110*u)gesture('nuzzle',1.1)
-  else if(b>y-110*u&&b<y-63*u&&pose!=='chin')gesture('chin',1.35)
-  if(Math.abs(shift)>2*u){
+  if(speed>.9&&swipe<.04)paw()
+  else if(!volume&&speed>.05&&pose!=='nuzzle'&&b<y-110*u)gesture('nuzzle',1.1)
+  else if(!volume&&b>y-110*u&&b<y-63*u&&pose!=='chin')gesture('chin',1.35)
+  if(Math.abs(shift)>.25*u){
    const sign=Math.sign(shift)
-   if(drag.sign&&drag.sign!==sign&&e.timeStamp-drag.stamp<210)drag.turns++
+   if(drag.sign!==sign){
+    if(drag.sign&&drag.sweep>33&&e.timeStamp-drag.reversed<320)drag.turns++
+    else drag.turns=0
+    drag.sweep=0;drag.reversed=e.timeStamp
+   }
+   drag.sweep=(drag.sweep||0)+Math.abs(shift)/u
    drag.sign=sign
    if(drag.turns>=3&&!roll&&!meal){roll=1;pose='';drag.turns=0;heart();remember('roll')}
   }
@@ -889,9 +933,10 @@ canvas.onpointermove=e=>{
  else{drag.kind='follow';aim(a,b)}
  Object.assign(drag,{x:a,y:b,stamp:e.timeStamp})
 }
-canvas.onlostpointercapture=e=>{
+canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{
  if(e.pointerId===drag?.id){
   if(ball&&e.timeStamp-drag.stamp>120)ball.vx=ball.vy=0
+  if(e.type==='pointercancel')body.vx=body.vy=0
   drag=null;catchTime=t+.36
  }
 }
@@ -920,7 +965,7 @@ function play(dt){
 let previous=0
 function animate(ms){
  requestAnimationFrame(animate)
- const resting=(!pet.duo||!palWake)&&hypot(tx-x,ty-y)<u&&volume&&!drag&&!ball&&!walk&&!standing&&!pose&&!joy&&!meal&&!wake&&!roll&&!jump&&(!pet.duo||palRun<.01)
+ const resting=body.height===0&&Math.abs(body.impact)<.01&&(!pet.duo||!palWake)&&hypot(tx-x,ty-y)<u&&volume&&!drag&&!ball&&!walk&&!standing&&!pose&&!joy&&!meal&&!wake&&!roll&&!jump&&(!pet.duo||palRun<.01)
  if(document.hidden||ms-previous<(resting?(nap>.98?48:31):1000/65)||modal.open)return
  const dt=min(.05,(ms-previous)*.001)
  previous=ms;t+=dt
@@ -950,7 +995,7 @@ function animate(ms){
  turn+=clip(target-turn,-dt*5.2,dt*5.2)
  facing=turn<0?-1:1
  pace+=((ball||pose==='zoom'||pose==='race'?1:0)-pace)*(1-Math.exp(-dt*9))
- walk=carry>.05||height>0||jump>.82||pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
+ walk=body.weight>.05||body.height>0||jump>.82||pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
  if(walk&&t>=watch){
   const speed=(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
   const step=min(1,speed*dt/dist)
@@ -999,7 +1044,7 @@ document.addEventListener('visibilitychange',()=>{
   if(Date.now()-pet.time>3600000)greet()
  }
  update()
- if(document.hidden){stopLift();drag=null;save()}
+ if(document.hidden){stopLift();drag=null;body.vx=body.vy=0;save()}
 })
 setInterval(()=>{if(!document.hidden){update();save()}},15000)
 resize();update();save()
