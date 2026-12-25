@@ -154,7 +154,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit cinquante études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit cinquante et une études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -183,6 +183,7 @@ La section **Expériences UI** de l’accueil réunit cinquante études d’inte
 - **Accalmie** reprend l’interface de [Better T3](https://github.com/paolo-auletta/better-t3) : fils rangés selon ce qui attend, agents ouverts à côté, zone à entourer sur une image, références à tirer vers le message, limites en petits carrés. Dans le fil de l’affiche, l’agent simulé redessine l’image selon la demande. Les marques en points et les couleurs viennent du dépôt d’origine, sous licence MIT ; aucun vrai agent ne tourne.
 - **Noyau** est l’Orbe qui joue les 17 loaders « Pixels » de [loading.dev](https://loading.dev/) : même sphère de points, mêmes vagues, et chaque pixel du loader allume une poignée de points qui sortent un peu de la surface. Les motifs viennent du paquet `loading-dev`, sous licence MIT, recopiés dans `motifs.js` avec leur licence.
 - **Manies** montre cinq détails d’interface à manipuler : verre qui plie, coins à courbure continue, survol qui suit la liste, flèches à la main et sons réglables. Le fond au pinceau est calculé par un nuanceur ; l’écriture est Caveat (OFL).
+- **Tournesols** est un écran de connexion dont le champ entier est peint par le programme, puis se retourne fleur par fleur. La connexion est simulée ; le titre est en Newsreader (OFL).
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
