@@ -1,4 +1,8 @@
-# Havres 11.1 · Comptoirs
+# Havres 11.2 · Manœuvres
+
+Choisis 6, 12 ou 18 bâtiments par camp, l’amiral et la voilure dans Manœuvres avant de lancer une bataille immédiate. La campagne conserve ses effectifs et ses prises. [Jouer à 18 contre 18](index.html?ships=18&admiral=2&cloth=1#escadre).
+
+## Havres 11.1 · Comptoirs
 
 Dans Ma flotte, bâtissez un arsenal pour accélérer les départs, une halle pour les recettes ou une batterie pour protéger les abords. La spécialisation coûte huit écus puis cinq par changement. Un blocus empêche les travaux.
 

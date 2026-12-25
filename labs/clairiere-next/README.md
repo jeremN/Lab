@@ -1,4 +1,8 @@
-# Clairière Next 6.3 · Marchés
+# Clairière Next 6.4 · Les pêcheurs
+
+Les pêcheurs occupent les quais des lignes actives de 5 h à 19 h. Les passants font une pause en bout de chemin. Les nouvelles générations de l’archipel ajoutent trois petits troupeaux modifiables.
+
+## Clairière Next 6.3 · Marchés
 
 Dans l’archipel, les places pavées accueillent des étals entre 7 h et 18 h. Les porteurs tirent des charrettes le long des chemins.
 

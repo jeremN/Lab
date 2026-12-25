@@ -1,11 +1,12 @@
-import {detected} from './galaxie.mjs'
+import {journey} from './traversee.js'
+import {detected} from './galaxie.mjs?v=101'
 import {director,systems} from './capitaines.mjs?v=100'
 import {hangar} from './hangar.js?v=100'
-import {simulate,system,network,campaign,restore,commandPanel} from './front.js?v=100'
+import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=101'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=100'
-import {space} from './espace.js?v=100'
+import {space} from './espace.js?v=101'
 import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=100'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
@@ -18,7 +19,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.1'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -289,6 +290,7 @@ camera.position.z=4000
 const sun=new T.DirectionalLight(0xffeed9,3)
 sun.position.set(-4,6,3);scene.add(sun,new T.HemisphereLight(0xbdeeff,0x714338,1.4))
 const meshes=new Map()
+if(campaign&&renderer)connect(journey(meshes,model,setSpeed))
 hangar(()=>[game,game.ships[id]],meshes,model,()=>setSpeed(0),()=>{
  $('fleet').dataset.ids='';squad();invalidate();spatial?.invalidate();briefing.save()
 })

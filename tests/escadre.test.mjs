@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 const code=readFileSync(new URL('../labs/havres/escadre.js',import.meta.url),'utf8')
-function start(){
+function start(count=6,admiral=-1){
  const ui={},p={x:2828,y:180,a:Math.PI/2}
  const ctx={t:3,p,H:1344,depth:()=>1,$:id=>ui[id]??={selectedIndex:0,value:'ball',style:{setProperty(){},getPropertyValue(){}},classList:{toggle(){}},showModal(){this.open=true}}}
  vm.runInNewContext('const {hypot,min,max,round,cos,sin}=Math;'+code,ctx)
- const g=ctx.squadron()
+ const g=ctx.squadron(null,count,admiral)
  function step(n){
   for(let i=0;i<n&&!ui.afterLine?.open;i++){
    ctx.t+=1/60;g.step(1/60)
@@ -75,4 +75,14 @@ test('Ricochet · un haut-fond arrête le tir avant le deuxième navire',()=>{
  ctx.skipStep(f,ships,x=>x<63||x>66)
  assert.deepEqual(ships.map(o=>o.hp),[5,7])
  assert.ok(f.hit&&f.x>=63&&f.x<=66)
+})
+test('Les grandes escadres utilisent les effectifs réels pour le bilan',()=>{
+ for(const size of [12,18]){
+  const {ui,p,g,step}=start(size,2)
+  assert.equal(p.maxHp,16)
+  assert.equal(g.ships.length,size*2-1)
+  for(const o of g.ships)if(!o.ally)o.hp=0
+  step(1)
+  assert.ok(ui.resultLine.textContent.includes(size+' coulés'))
+ }
 })

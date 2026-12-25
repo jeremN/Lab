@@ -23,6 +23,7 @@
    }
    line('Pavés',[[x-3.6,z],[x,z+.4],[x+3.6,z]])
    line('Chemin',[[x,z-3.9],[x,z+.4],[x+.6,z+3.3]])
+   for(const [u,v] of [[2.3,1.9],[3.3,2.1],[2.5,2.85]])add('Mouton',x+u,z+v,.72+.18*sin(u+j))
    add('Tour',x-2,z+2,1.8,{h:3.65,roof:1})
    for(let i=0;i<19;i++){
     const a=phase+i*2.4,u=x+cos(a)*(r-.92),v=z+sin(a)*(r-.92)
@@ -72,9 +73,9 @@
  }
  rebuild=function(){previous();survey()}
  survey()
- function piece(x,y,z,w,h,d,col,a=0){
+ function piece(x,y,z,w,h,d,col,a=0,tilt=0){
   if(batch.count===384)return
-  temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.y=a;temp.updateMatrix()
+  temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(tilt,a,0,'YXZ');temp.updateMatrix()
   batch.setColorAt(batch.count,tint.set(col));batch.setMatrixAt(batch.count++,temp.matrix)
  }
  function villager(x,y,z,a,k,coat){
@@ -89,6 +90,21 @@
   batch.count=0
   for(const o of posts)for(const u of [-1,1])for(const v of [-1,1])
    piece(o.x+u*o.w*.41,-.26,o.z+v*o.d*.39,.18,1.65,.18,0x684130)
+  // Fish from the outside edge of each surviving pier. Reclaiming the
+  // adjacent water or removing a pier also removes its fishing spot.
+  if(state.time>=5&&state.time<19)routes.forEach(({x,z,dx,dz},i)=>{
+   const a=Math.atan2(dx,dz)+Math.PI/2,c=sin(a),s=cos(a)
+   const u=x-.36*dx+.39*c,v=z-.36*dz+.39*s
+   if(height(u+c,v+s)>.01)return
+   const catchPhase=Math.pow(max(0,sin(.71*t+i*3)),12)
+   const rise=.27+catchPhase*.38
+   villager(u,.36,v,a,0,0x334952)
+   piece(u+.5*c,.71+rise*.5,v+.5*s,.035,.038,hypot(1,rise),0x6e3e1f,a,-Math.atan(rise))
+   const bob=.045+.027*sin(t*4)+catchPhase*.42
+   piece(u+c,bob,v+s,.088,.11,.088,0xd6442b)
+   piece(u+c,(bob+.71+rise)*.5,v+s,.014,.71+rise-bob,.014,0xddd4aa)
+   if(catchPhase>.31)piece(u+c,bob-.1,v+s,.08,.2,.08,0x77bcb3,a)
+  })
   // The stalls follow paved squares, even after the player moves a road.
   const day=state.time>7&&state.time<18
   if(day)roads.filter(r=>r.market).slice(0,3).forEach(({edges},i)=>{
@@ -117,14 +133,17 @@
    villager(u,y+.12,v,a,0,0x355d70)
   })
   if(state.time>5&&state.time<21)roads.slice(0,10).forEach(({edges,length},i)=>{
-   const f=(t*(.53+i*.018)+i*1.37)%(2*length)
+   const pause=day?2.6:.8,cycle=length+pause
+   const time=(t*(.53+i*.018)+i*1.37)%(2*cycle)
+   const f=time<cycle?min(length,time):length+min(length,time-cycle)
+   const waiting=time%cycle>=length
    let r=min(f,2*length-f)
    for(const {x,z,c,s,l} of edges){
     if(r>l){r-=l;continue}
     const u=x+c*r,v=z+s*r
     const a=Math.atan2(c,s)+(f>length?Math.PI:0),y=height(u,v)+.07
     if(y<.05)break
-    villager(u,y,v,a,.07*sin(t*9+i),[0xad482b,0x455483,0x38745c][i%3])
+    villager(u,y,v,a,waiting?0:.07*sin(t*9+i),[0xad482b,0x455483,0x38745c][i%3])
     if(day&&i%4===0){
      const x=u-.47*sin(a),z=v-.47*cos(a)
      piece(x,y+.24,z,.46,.18,.54,0x975734,a)

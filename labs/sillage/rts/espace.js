@@ -1,4 +1,4 @@
-import {detected} from './galaxie.mjs'
+import {detected} from './galaxie.mjs?v=101'
 import {mount} from './modules.js'
 import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
@@ -64,6 +64,14 @@ void main(){
  col+=vec3(.19,.52,.9)*pow(rim,4.)*(.22+light);
  if(kind==0.&&region==1.)col=col.bgr*vec3(1.3,1.,.72);
  if(kind==0.&&region==2.)col=mix(vec3(dot(col,vec3(.3,.48,.22))),col.brg,.56);
+ if(kind==0.&&region>=3.){
+  float lat=dot(n,normalize(vec3(cos(region),.4,sin(region))));
+  float bands=.5+.5*sin(lat*(14.+region*3.)+fbm(p*8.)*8.);
+  vec3 pigment=.58+.4*cos(vec3(.1,2.2,4.4)+region*1.82);
+  col=mix(col,pigment*(.28+bands*.74)*(.1+light),.69);
+  col+=smoothstep(.76,.97,abs(lat))*vec3(.62,.85,.98)*light;
+  col+=pigment*pow(rim,5.)*.46;
+ }
  gl_FragColor=vec4(col,1.);
 }`
 function globe(i){

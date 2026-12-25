@@ -174,7 +174,8 @@ function createArchipelago(canvas){
    const k=points.getX(i),f=.5-points.getY(i)
    points.setXYZ(i,.5+sin(f*Math.PI)*(3.6-1.6*k*k)+f*(1-k*k),-rows*f,k*(r-1.6*f))
    const emblem=!x&&Math.abs(Math.abs(k)*r+Math.abs(f*12-6)-3)<.8
-   colors.push(...color.set(emblem?red:Math.abs(k)>.95||f>.94?0xe7a650:0xfff3cf).toArray())
+   const [clothTint,trimTint,crest]=lineBattle&&!campaign&&livery===1?[0x26436e,0xd99047,0xffe6c1]:lineBattle&&!campaign&&livery===2?[0x952936,0xffe6ba,0xffdc83]:[0xfff3cf,0xe7a650,red]
+   colors.push(...color.set(emblem?crest:Math.abs(k)>.95||f>.94?trimTint:clothTint).toArray())
   }
   cloth.setIndex(Array.from(cloth.index.array).reverse())
   cloth.computeVertexNormals()
@@ -487,7 +488,7 @@ function createArchipelago(canvas){
   if(settings.quality!=='auto')resolution=1
   const factor=min(devicePixelRatio,settings.quality==='film'?3.5:2,Math.sqrt(budget/(innerWidth*innerHeight)))
   renderer.setSize(round(innerWidth*factor*resolution),round(innerHeight*factor*resolution),false)
-  width=(lineBattle?max(305,min(530,250*ratio)):max(145,min(395,166*ratio)))/zoom;span=width/ratio
+  width=(lineBattle?max(!campaign&&armada>6?405:305,min(530,250*ratio)):max(145,min(395,166*ratio)))/zoom;span=width/ratio
   Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2})
   camera.updateProjectionMatrix()
   sea.scale.set(width*1.25+20,1,span*1.25/pitch+40)

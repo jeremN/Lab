@@ -1,6 +1,10 @@
 'use strict'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 let lineBattle=window.location?.hash==='#escadre'
+const drill=lineBattle?new URLSearchParams(window.location.search):{get:()=>null}
+const armada=[6,12,18].includes(+drill.get('ships'))?+drill.get('ships'):6
+const commander=[0,1,2].includes(+drill.get('admiral'))?+drill.get('admiral'):0
+const livery=[0,1,2].includes(+drill.get('cloth'))?+drill.get('cloth'):0
 const ocean=lineBattle||window.location?.hash==='#large'
 let ashore=null
 const {sin,cos,hypot,floor,max,min,round}=Math,W=ocean?3456:2160,H=ocean?1344:800,bed=new Float32Array(W*H),trig=Float32Array.from({length:4096},(_,i)=>sin(i/652))
@@ -109,11 +113,23 @@ restoreFront(trip.log,snapshot,trip.ports,t)
 let fleet=cruising
 trip.log.repairs=trip.ports.map((_,i)=>snapshot.repairs?.[i]||null)
 if(lineBattle){
- fleet=squadron()
+ fleet=squadron(null,armada,commander)
  $('quay').textContent='Pause'
  $('chart').hidden=true
 }
-$('lineStart').onclick=()=>{save();location.hash='escadre';location.reload()}
+$('shipsCount').onchange=()=>{
+ const n=$('shipsCount').value
+ $('lineStart').textContent='Bataille immédiate · '+n+' contre '+n
+}
+$('lineStart').onclick=()=>{
+ save()
+ const url=new URL(location.href)
+ url.hash='escadre'
+ url.searchParams.set('ships',$('shipsCount').value)
+ url.searchParams.set('admiral',$('admiral').value)
+ url.searchParams.set('cloth',$('canvasColor').selectedIndex)
+ location.assign(url)
+}
 $('afterLine').oncancel=e=>e.preventDefault()
 const settings={hour:'auto',quality:'auto'}
 for(const id in settings){

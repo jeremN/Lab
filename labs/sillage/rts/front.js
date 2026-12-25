@@ -1,4 +1,6 @@
-import {stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs'
+let watchFlight
+export function connect(fn){watchFlight=fn}
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=101'
 import {systems} from './capitaines.mjs?v=100'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
@@ -19,6 +21,7 @@ export function restore(){
   previous=localStorage.getItem(key)
   if(previous){
    const a=JSON.parse(previous)
+   if(a.freight&&(!Array.isArray(a.freight)||!a.freight.every(f=>a.worlds[f.i]&&a.worlds[f.j]&&Number.isFinite(f.left))))throw Error()
    if(!a.worlds||!Array.isArray(a.flights)||!Array.isArray(a.news)||!Number.isFinite(a.clock)||
     !Object.values(a.worlds).every(valid)||!a.flights.every(f=>a.worlds[f.j]&&Array.isArray(f.ships)&&f.ships.length&&f.left>0))throw Error()
    atlas=a
@@ -77,7 +80,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   }catch{$('saved').textContent='Sauvegarde bloquée · vérifie les autres onglets et le stockage';return false}
  }
  function reset(){
-  if(atlas.flights.some(f=>f.i===system||f.j===system)){
+  if([...atlas.flights,...(atlas.freight||[])].some(f=>f.i===system||f.j===system)){
    $('saved').textContent='Attends la fin des transits avant de réinitialiser ce système.'
    return
   }
@@ -163,6 +166,7 @@ export function network(game,save){
    const label=systems[target]+' · '+distanceLY(system,target).toFixed(1)+' al'
    $('estimate').textContent=label+' · '+(v.error||v.duration+' s · '+v.fuel+' t d’ergols')
    $('launch').disabled=!!v.error
+   $('trade').disabled=!atlas.worlds[target]||target===system||game.yard.metal<5000||!!atlas.worlds[target].front.result
    $('visit').textContent='Voir '+systems[target]
    for(const [i,b] of [...map.querySelectorAll('button')].entries())b.classList.toggle('chosen',i===target)
   }
@@ -190,7 +194,14 @@ export function network(game,save){
     return (f.picket?'Interception · ':f.ships[0].team?'⚠ ':f.ships.length+' × ')+systems[f.i]+' → '+systems[f.j]+' · '+
      (phase>.8?'Accélération':phase<.2?'Freinage':'Transit')+' · '+f.left+' s'
    }).concat(atlas.news.slice(0,2)).join('\n')
+   function action(title,fn){
+    const b=document.createElement('button')
+    b.textContent=title;b.onclick=fn;$('traffic').append(b)
+   }
+   for(const f of atlas.freight||[])$('traffic').append(' · Fret vers '+systems[f.j]+' · '+f.left+' s')
+   $('traffic').append(document.createElement('br'))
    for(const f of atlas.flights){
+    if(watchFlight)action('◉ '+systems[f.i]+' → '+systems[f.j],()=>watchFlight(atlas,f,()=>{save();draw()}))
     if(f.j!==system||!f.ships[0].team||f.picket||game.front.result)continue
     const btn=document.createElement('button')
     btn.textContent='Intercepter le convoi de '+systems[f.i]
@@ -201,7 +212,19 @@ export function network(game,save){
     }
     $('traffic').append(document.createElement('br'),btn)
    }
+   for(const team of [1,2]){
+    const remaining=atlas.peace?.[team]-atlas.clock
+    if(remaining>0)$('traffic').append(' · '+factions[team]+' '+remaining+' s')
+    else if(!game.front.result)action('Pacte de transit · '+factions[team]+' · 8 kt',()=>{
+     if(treaty(atlas,game,team)){save();draw()}
+     else $('estimate').textContent='8 kt de métal nécessaires'
+    })
+   }
    refresh()
+  }
+  $('trade').onclick=()=>{
+   if(!convoy(atlas,system,target)){$('estimate').textContent='Route bloquée';return}
+   save();draw()
   }
   $('backStar').onclick=()=>dialog.close()
   $('visit').onclick=()=>{

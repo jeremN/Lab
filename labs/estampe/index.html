@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estampe · Le jardin des encres</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#fef2d4;background:#163537;font:15px system-ui;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:16px max(16px,4vw);gap:10px;background:linear-gradient(#0b2429e8,transparent)}
+header{top:0;padding-top:max(18px,env(safe-area-inset-top))}footer{bottom:0;padding-bottom:max(25px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#071f21e8)}
+button,a{background:#122728e8;color:inherit;font:inherit;border:1px solid #fff4d684;text-decoration:none;padding:11px 15px;border-radius:22px;cursor:pointer;min-height:44px}
+h1{font:italic 600 clamp(24px,5vw,36px) Georgia,serif;margin:0;text-shadow:0 2px 6px #101917}b{color:#ffd27f;letter-spacing:2px}
+#guide{position:fixed;bottom:94px;left:50%;transform:translateX(-50%);text-align:center;background:#142421dd;padding:10px 15px;width:max-content;max-width:90vw;pointer-events:none;border-radius:12px}
+#ink{width:min(38vw,185px);height:7px;margin:6px 0;background:#05141988}#ink i{height:100%;display:block;background:#ffdea4}
+#switch{background:#932e21;font-weight:600}dialog{border:none;border-radius:16px;max-width:min(90vw,390px);background:#fff3d4;color:#172827;padding:24px;text-align:center}
+dialog::backdrop{background:#10292790}dialog button{color:#fff3d4;margin:5px}h2{font:italic bold 30px Georgia,serif;margin:5px}
+</style>
+<canvas aria-label="Le jardin des encres"></canvas>
+<header><a href="../../">‹ Lab</a><h1>Estampe</h1><button id="pause">Pause</button></header>
+<footer><div><b id="hp"></b><div id="ink"><i></i></div><small id="round"></small></div><button id="switch">Changer · Grue</button></footer>
+<div id="guide">Trace à travers une ombre, ou entoure-la pour la capturer.</div>
+<dialog><h2></h2><p></p><section></section></dialog>
+<script src="../clairiere/three.min.js"></script><script type="module" src="jardin.js"></script></html>
