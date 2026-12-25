@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sillage · Ligne de fuite</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
+header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
+@media(max-width:760px){header{left:6px;right:6px;top:6px;padding:5px}header strong{display:none}.panel{top:63px;left:7px;min-width:0;padding:5px;gap:2px}#stats{font-size:11px;line-height:1.32}#zoom{right:6px;padding:4px;top:auto;bottom:22%}button,a,select,#guide{font-size:12px}#fleet button,#extra button{font-size:11px;padding:7px}footer{bottom:max(5px,env(safe-area-inset-bottom));padding:5px}#orders{display:grid;grid-template-columns:repeat(4,1fr)}#orders button{padding:10px 1px;font-size:11px}#time button{padding:9px 6px}}
+@media(max-height:500px){.panel{top:57px;transform:scale(.85);transform-origin:top left}footer{bottom:3px}#zoom{top:55px;bottom:auto}#orders{display:flex}#orders button{padding:6px}}
+</style>
+<canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 6.0</strong><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<div class="panel"><div id="fleet"></div><div id="stats"></div><div id="extra"><button id="all">Flotte</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div></div>
+<div id="zoom"><button id="plus">+</button><button id="minus">−</button><button id="focus" title="Suivre la coque">◎</button><button id="wide" title="Système">⊙</button></div>
+<footer><div id="guide"></div><div id="orders"></div></footer>
+<script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js"></script></html>

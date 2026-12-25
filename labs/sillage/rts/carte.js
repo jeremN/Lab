@@ -1,0 +1,256 @@
+import {init,bodies,order,step,distance,mass} from './orbites.mjs'
+import {cosmos,halo} from '../cosmos.js'
+import {ship} from '../render.js'
+import {prepareCapital} from '../capital.js'
+const $=s=>document.getElementById(s),c=$('map').getContext('2d')
+const {sin,cos,min,max,hypot,PI,exp,round}=Math
+const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
+let game=init(),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
+const worker=new Worker('./prevision.js',{type:'module'})
+worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
+function invalidate(){serial++;lastForecast=-1;path=[]}
+function button(parent,text,fn){
+ const b=document.createElement('button');b.textContent=text;b.onclick=fn;$(parent).append(b);return b
+}
+function active(el,v){el.classList.toggle('active',v)}
+const buttons=[0,1,5,20,100].map(n=>button('time',n?'×'+n:'Ⅱ',()=>setSpeed(n)))
+function setSpeed(n){speed=n;buttons.forEach((b,i)=>active(b,[0,1,5,20,100][i]===n))}
+setSpeed(0)
+const fleet=game.ships.slice(0,3).map(q=>button('fleet',q.name,()=>select(q.id,true)))
+function select(i,center=false){
+ if(!game.ships[i].hp)return
+ id=i;all=false;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
+ if(center||zoom>3)follow=true
+}
+const labels={go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
+const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact rouge pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
+const modes={}
+function choose(key){
+ mode=key
+ for(const [k,b] of Object.entries(modes))active(b,k===key)
+ $('guide').textContent=tips[key]
+}
+function issue(o){
+ for(const q of game.ships.slice(0,3)){
+  if((!all&&q.id!==id)||!q.hp||q.id===o.target)continue
+  const spread=all?(q.id-1)*95:0
+  order(q,{...o,dy:(o.dy||0)+spread,radius:(o.radius||0)+spread},chain)
+ }
+ invalidate()
+ $('guide').textContent=labels[o.mode]+' · '+(chain?'En file':'Ordre reçu')+(speed?'':' · Choisis une vitesse pour démarrer')
+}
+for(const [k,label] of Object.entries(labels))modes[k]=button('orders',label,()=>{choose(k);if(k==='drift')issue({mode:k})})
+button('orders','Trajectoire',()=>{follow=true;goal=5})
+button('orders','Coque',()=>{follow=true;goal=min(w,h)*.54/game.ships[id].length/base})
+choose('go')
+$('all').onclick=()=>{all=!all}
+$('chain').onclick=()=>{chain=!chain}
+$('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
+$('restart').onclick=()=>{game=init();setSpeed(0);id=0;chain=all=false;reset();choose('go');invalidate()}
+function reset(){cx=cy=0;zoom=goal=1;follow=false}
+$('wide').onclick=reset
+$('focus').onclick=()=>{follow=!follow}
+function magnify(k){goal=max(.42,min(65000,goal*k))}
+$('plus').onclick=()=>magnify(2)
+$('minus').onclick=()=>magnify(.5)
+const screen=q=>({x:w/2+(q.x-cx)*base*zoom,y:h*.51+(q.y-cy)*base*zoom})
+const point=(x,y)=>({x:cx+(x-w/2)/base/zoom,y:cy+(y-h*.51)/base/zoom})
+let drag=null,pinch=0
+const fingers=new Map()
+function spacing(){return distance(...fingers.values())}
+const map=$('map')
+map.onwheel=e=>{e.preventDefault();magnify(exp(-e.deltaY*.002))}
+map.onpointerdown=e=>{
+ map.setPointerCapture(e.pointerId)
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(fingers.size>1){drag=null;pinch=spacing();return}
+ drag={x:e.clientX,y:e.clientY,t:performance.now(),cx,cy}
+}
+map.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return
+ const p={x:e.clientX,y:e.clientY}
+ fingers.set(e.pointerId,p)
+ if(fingers.size>1){const d=spacing();if(pinch)magnify(d/pinch);pinch=d;return}
+ if(!drag)return
+ const d=distance(drag,p)
+ if(d>7&&!drag.aim&&!drag.pan){
+  drag.aim=performance.now()-drag.t>310
+  drag.pan=!drag.aim
+ }
+ if(drag.pan){follow=false;cx=drag.cx-(p.x-drag.x)/base/zoom;cy=drag.cy-(p.y-drag.y)/base/zoom}
+ if(drag.aim){drag.to=p;$('guide').textContent=mode==='orbit'?round(d/base/zoom)+' km':min(12,d/14).toFixed(1)+' km/s'}
+}
+map.onpointercancel=e=>{fingers.delete(e.pointerId);drag=null}
+map.onpointerup=e=>{
+ fingers.delete(e.pointerId)
+ const p=drag;drag=null
+ if(!p||p.pan)return
+ const at=point(p.x,p.y),d=p.to?distance(p.to,p):0
+ const nearest=arr=>arr.sort((a,b)=>distance(a,at)-distance(b,at))[0]
+ const q=nearest(game.ships.filter(q=>q.hp>0))
+ const b=nearest(bodies(game.time))
+ if(mode==='orbit'||mode==='avoid'){
+  const world=bodies(game.time),body=world.findIndex(k=>k.name===b.name)
+  if(!b.mu)return
+  issue({mode,body,radius:max(b.r+max(200,b.r*.5),d/base/zoom)})
+ }else if(mode==='escort'){
+  if(distance(b,at)*zoom*base<26&&!b.mu)issue({mode,target:-3,dx:-50,dy:80})
+  else if(q&&!q.team&&q.id!==id)issue({mode,target:q.id,dx:-120,dy:65})
+ }else if(q&&!p.aim&&distance(q,at)*base*zoom<25){
+  if(q.team)issue({mode:'intercept',target:q.id})
+  else select(q.id)
+ }else if(mode==='go'){
+  if(b.mu&&distance(at,b)<b.r){$('guide').textContent='Destination dans un astre · Choisis une orbite';return}
+  const k=min(1/14,12/(d||1))
+  issue({mode,...at,vx:d?(p.to.x-p.x)*k:0,vy:d?(p.to.y-p.y)*k:0})
+ }
+}
+function resize(){
+ w=innerWidth;h=innerHeight;base=min(w/10500,h/10900)
+ const ratio=min(devicePixelRatio,2)
+ map.width=w*ratio;map.height=h*ratio;c.scale(ratio,ratio)
+ $('sky').width=w;$('sky').height=h;cosmos($('sky'),false)
+}
+addEventListener('resize',resize);resize()
+const T=window.THREE,scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,10000)
+let renderer
+try{renderer=new T.WebGLRenderer({canvas:$('models'),alpha:true,antialias:true});renderer.setPixelRatio(min(devicePixelRatio,1.6))}catch{}
+camera.position.z=4000
+const sun=new T.DirectionalLight(0xffeed9,3)
+sun.position.set(-4,6,3);scene.add(sun,new T.HemisphereLight(0xbdeeff,0x714338,1.4))
+const meshes=new Map()
+async function model(kind){
+ if(meshes.has(kind)||!renderer)return
+ meshes.set(kind,null)
+ await prepareCapital(kind,'high')
+ const {points,faces}=ship([81,218,234],false,true,kind)
+ const g=new T.BufferGeometry(),buf=new T.InterleavedBuffer(points,10),colors=[],color=new T.Color()
+ for(let i=0;i<points.length;i+=10){
+  color.setRGB(Math.abs(points[i+6]),points[i+7],points[i+8],T.SRGBColorSpace).multiplyScalar(points[i+9]?4:1)
+  colors.push(color.r,color.g,color.b)
+ }
+ g.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0))
+ g.setAttribute('normal',new T.InterleavedBufferAttribute(buf,3,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(new T.BufferAttribute(faces,1))
+ g.computeBoundingBox();const length=g.boundingBox.max.x-g.boundingBox.min.x
+ g.center()
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.5,side:T.DoubleSide}))
+ m.userData.length=length;scene.add(m);meshes.set(kind,m)
+}
+function globe(i){
+ const g=document.createElement('canvas');g.width=g.height=600
+ const ctx=g.getContext('2d'),im=ctx.createImageData(600,600)
+ for(let y=0;y<600;y++)for(let x=0;x<600;x++){
+  const u=(x-300)/300,v=(y-300)/300,z=Math.sqrt(1-u*u-v*v)
+  if(!z)continue
+  const k=(y*600+x)*4,light=max(0,z*.29-.57*u-.72*v)
+  const f=sin(u*7+v*13)+.6*cos(z*29-u*11)+.2*sin(46*v-17*u)
+  const n=sin(36*v+2*f)+.4*sin(65*v+3*f)+.2*sin(211*v+f*7)
+  const rgb=i?[147+32*f,126+37*f,102+37*f]:[45+15*n,124+27*n,165+24*n]
+  for(let j=0;j<3;j++)im.data[k+j]=10+j*5+rgb[j]*(.05+light)+[95,170,200][j]*(1-z)**4*light
+  im.data[k+3]=255
+ }
+ ctx.putImageData(im,0,0);return g
+}
+const planets=[globe(0),globe(1)]
+function ring(p,r,color,fill=false){
+ c.beginPath();c.arc(p.x,p.y,r,0,2*PI)
+ if(fill){c.fillStyle=color;c.fill()}else{c.strokeStyle=color;c.stroke()}
+}
+function line(a,b,color){
+ c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()
+}
+function text(p,str,color=ink){c.fillStyle=color;c.fillText(str,p.x,p.y)}
+let lastUI=0
+function frame(now){
+ const dt=min(.12,(now-last)/1000);last=now
+ acc+=dt*speed
+ while(acc>=1){step(game);acc--}
+ const q=game.ships[id]
+ if(!pending&&(lastForecast<0||game.time-lastForecast>=24)&&q.hp>0){
+  pending=true;lastForecast=game.time;worker.postMessage({game,id,serial})
+ }
+ zoom+=(goal-zoom)*(1-exp(-dt*9))
+ if(follow){cx=q.x;cy=q.y}
+ const scale=zoom*base
+ c.clearRect(0,0,w,h);c.fillStyle='#06132499';c.fillRect(0,0,w,h)
+ c.font='11px monospace'
+ const zero=screen({x:0,y:0})
+ for(const [i,b] of bodies(game.time).entries()){
+  const p=screen(b),r=b.r*scale
+  if(b.R&&b.R*scale<2e5)ring(zero,b.R*scale,'#c9edff29')
+  if(!b.mu){c.fillStyle=gold;c.fillRect(p.x-4,p.y-4,8,8)}
+  else if(r<1e5&&p.x+r>0&&p.x-r<w&&p.y+r>0&&p.y-r<h){
+   halo(c,p.x,p.y,r*1.52,'#67d6ff',.45)
+   c.drawImage(planets[i?1:0],p.x-r,p.y-r,2*r,2*r)
+   ring(p,r,'#aedcff82')
+   ring(p,r*1.26,'#d7eaff21')
+  }
+  text({x:p.x+9,y:p.y-9},b.name.toUpperCase(),gold)
+ }
+ if(q.order.mode==='go'){
+  const p=screen(q.order);ring(p,7,gold);line({x:p.x-12,y:p.y},{x:p.x+12,y:p.y},gold)
+ }
+ if(q.order.mode==='orbit')ring(screen(bodies(game.time)[q.order.body]),q.order.radius*scale,gold)
+ let brake=false
+ c.lineWidth=1.8;c.setLineDash([5,4])
+ for(let i=1;i<path.length;i++){
+  const p=screen(path[i]),slow=path[i].phase==='Freinage'
+  line(screen(path[i-1]),p,slow?gold:teal)
+  if(slow&&!brake){brake=true;text(p,'  FREIN +'+path[i].t+' s',gold)}
+ }
+ c.lineWidth=1;c.setLineDash([])
+ for(const m of meshes.values())if(m)m.visible=false
+ for(const b of game.ships){
+  const p=screen(b),size=b.length*scale,clr=b.team?red:teal
+  if(!b.hp){text(p,'×',red);continue}
+  if(p.x< -size-50||p.y< -size-50||p.x>w+size+50||p.y>h+size+50)continue
+  if(b.id===id&&size>15)model(b.kind)
+  const m=b.id===id&&size>15&&meshes.get(b.kind)
+  if(m){
+   m.visible=true;m.position.set(p.x-w/2,h/2-p.y,0);m.rotation.set(.45+.12*sin(now*.00048),0,-b.a,'ZXY')
+   m.scale.setScalar(size/m.userData.length)
+  }
+  c.save();c.translate(p.x,p.y);c.rotate(b.a)
+  const L=max(10,size/2)
+  if(b.thrust>.01){
+   const tail=L*(1+1.6*b.thrust)
+   const jet=c.createLinearGradient(-L,0,-tail,0)
+   jet.addColorStop(0,'#e5ffff');jet.addColorStop(.33,'#58bdff');jet.addColorStop(1,'#43aaff00')
+   c.fillStyle=jet;c.beginPath();c.moveTo(-L*.92,-L*.11);c.lineTo(-tail,0);c.lineTo(-L*.92,L*.11);c.fill()
+  }
+  if(!m){
+   c.fillStyle=clr;c.beginPath();c.moveTo(L,0);c.lineTo(-L*.72,L*.58);c.lineTo(-L*.35,0);c.lineTo(-L*.72,-L*.58);c.fill()
+  }
+  c.restore()
+  if(b.id===id||all&&!b.team)ring(p,L+5,clr)
+  if(w>650||zoom>1.8||b.id===id)text({x:p.x+12,y:p.y+L+11},b.name,clr)
+ }
+ for(const m of game.shots)ring(screen(m),2.6,m.team?red:teal,true)
+ for(const e of game.events){
+  const p=screen(game.ships[e.id]),age=(game.time-e.time)/10
+  halo(c,p.x,p.y,25+age*40,'#ffb34e',1-age)
+  for(let i=0;i<12;i++)ring({x:p.x+sin(7*i)*age*54,y:p.y+cos(7*i)*age*54},1.6,gold,true)
+ }
+ if(drag?.to)line(drag,drag.to,gold)
+ if(renderer&&(zoom>300||!$('models').hidden)){
+  $('models').hidden=zoom<=300
+  if(camera.right!==w/2||camera.top!==h/2){
+   renderer.setSize(w,h,false);Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});camera.updateProjectionMatrix()
+  }
+  renderer.render(scene,camera)
+ }
+ if(now-lastUI>100){
+  lastUI=now
+  active($('all'),all);active($('chain'),chain);active($('focus'),follow)
+  $('cargo').hidden=id!==2||!q.cargo
+  fleet.forEach((b,i)=>{active(b,id===i);b.classList.toggle('dead',!game.ships[i].hp)})
+  $('stats').textContent=[q.phase+' · '+labels[q.order.mode]+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
+   'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
+   'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',
+   'T+'+game.time+' s · '+(zoom>500?'Coque':round(100/scale)+' km / 100 px'),
+   q.eta!=null?'Arrivée ≈ '+round(q.eta)+' s':''].filter(Boolean).join('\n')
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)

@@ -4,6 +4,14 @@
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
+## Prototypes 6.0
+
+[Sillage RTS · Nacre](labs/sillage/rts/) démarre en pause. Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente. « Dériver » coupe la propulsion. « Coque » montre le modèle et ⊙ revient au système. Les tirs sont automatiques. Les trajectoires sur 40 minutes ignorent les dégâts. La gravité agit dans le plan orbital, les lunes suivent des éphémérides circulaires et les manœuvres restent limitées par la poussée. Les routes assistées peuvent encore échouer à faible altitude. Vérification avec `node tests/sillage_rts.mjs`.
+
+[Miso · Mouvement](labs/miso/six/) permet de comparer quatre animations et de guider le chat au doigt. Le [rig Blender](labs/miso/six/Miso.blend) et les données web se régénèrent avec `blender -b -P labs/miso/six/model.py`. Le moteur interpole les mouvements des os calculés sous Blender et déforme le maillage en temps réel. WebGL requis.
+
+Servez ces deux expériences en HTTP. Les prototypes sont indépendants et ne lisent ni ne modifient les sauvegardes des jeux existants.
+
 ## Jeu mobile et reprise
 
 Les parties restent dans le navigateur de l’appareil. Ouvrir un autre navigateur ou effacer les données du site fait perdre l’accès à ces sauvegardes. Si un autre onglet a enregistré une partie plus récente, un avertissement invite à recharger la page pour éviter de l’écraser. Une copie précédente peut servir à la reprise si la sauvegarde devient illisible, dans la limite de l’espace disponible et de la taille des données.

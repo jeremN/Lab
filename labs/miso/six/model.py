@@ -1,0 +1,129 @@
+"""blender -b -t 4 -P model.py. Z up, X forward. Animation sampled in bone space."""
+import bpy as b, math, json, os, numpy as np
+from mathutils import Vector as V, Matrix
+from math import sin,cos,pi
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+b.ops.wm.read_factory_settings(use_empty=True)
+b.context.preferences.filepaths.save_version=0
+scene=b.context.scene
+parts=[]
+def ball(p,r,axis=None):
+    b.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,location=p)
+    obj=b.context.object
+    obj.scale=r
+    if axis: obj.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
+    parts.append(obj)
+def rod(a,z,r):
+    a,z=V(a),V(z)
+    ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
+H=(-43,0,66); S=(36,0,69); F=(65,0,93)
+ball((-4,0,65),(74,32,34))
+ball(H,(36,33,35));ball(S,(34,31,34))
+ball(F,(39,46,40))
+for s in [-1,1]:
+    verts=[];faces=[]
+    for i,(z,x,y,w,d) in enumerate([(10,0,22,25,24),(31,-4,25,20,19),(53,-6,28,12,11),(70,-6,30,4,4),(72,-6,30,1,1)]):
+        for j in range(24):
+            a=2*pi*j/24
+            verts.append((65+x+d*cos(a),s*y+w*sin(a),93+z))
+            k=i*24+j;l=i*24+(j+1)%24
+            if i: faces.append((k-24,l-24,l,k))
+    faces.extend([tuple(reversed(range(24))),tuple(range(96,120))])
+    data=b.data.meshes.new('Oreille');data.from_pydata(verts,[],faces)
+    o=b.data.objects.new('Pointe',data);scene.collection.objects.link(o);parts.append(o)
+legs={}
+for i in range(4):
+    fore=i<2;y=(-1 if i%2 else 1)*(16 if fore else 20)
+    a=(36 if fore else -43,y,66);k=(25 if fore else -28,y,38);p=(43 if fore else -47,y,10)
+    legs[i]=a,k,p
+    rod(a,k,13 if fore else 19);rod(k,p,10 if fore else 11)
+    ball(k,(11,11,11));ball((p[0]+5,y,9),(16,11,10))
+tail=[(-67-13*i,0,74) for i in range(11)]
+for a,z in zip(tail,tail[1:]):rod(a,z,7)
+for o in parts:o.select_set(True)
+b.context.view_layer.objects.active=parts[0]
+b.ops.object.join();cat=b.context.object;cat.name='Miso'
+b.ops.object.transform_apply(location=True,rotation=True,scale=True)
+cat.data.remesh_voxel_size=2.7
+b.ops.object.voxel_remesh()
+m=cat.modifiers.new('Velours','SMOOTH');m.factor=.84;m.iterations=5
+b.ops.object.modifier_apply(modifier=m.name)
+b.ops.object.shade_smooth()
+mat=b.data.materials.new('Encre');mat.diffuse_color=(.003,.003,.004,1);cat.data.materials.append(mat)
+b.ops.object.armature_add(enter_editmode=True)
+rig=b.context.object;rig.name='Miso · appuis IK';rig.show_in_front=True
+bones=rig.data.edit_bones;bones.remove(bones[0])
+def bone(name,a,z,parent=None):
+    d=bones.new(name);d.head=a;d.tail=z
+    if parent:d.parent=bones[parent]
+def control(name,p):bone(name,p,V(p)+V((10,0,0)))
+for name,p in [('bassin',H),('garrot',S),('tete',F)]:control(name,p)
+for i,(a,k,p) in legs.items():
+    bone('haut%d'%i,a,k);bone('bas%d'%i,k,p,'haut%d'%i);control('patte%d'%i,p)
+for i in range(10):bone('queue%d'%i,tail[i],tail[i+1])
+b.ops.object.mode_set(mode='POSE')
+pb=rig.pose.bones
+for i in legs:
+    ik=pb['bas%d'%i].constraints.new('IK');ik.target=rig;ik.subtarget='patte%d'%i;ik.chain_count=2
+b.ops.object.mode_set(mode='OBJECT')
+names=list(pb.keys());groups=[cat.vertex_groups.new(name=n) for n in names]
+# Soft overlapping envelopes, excluding the opposite limb at the paws.
+xyz=np.array([v.co[:] for v in cat.data.vertices])
+x,y,z=xyz.T
+sig=lambda a:1/(1+np.exp(-a))
+head=sig((x+.85*(z-88)-33)/4)*sig((z-54)/4)
+tailw=sig((-x-75)/2.8)
+leg=sig((42-z)/4)*sig((abs(x)-16)/3)
+front=sig(x/13)
+weights=[(1-front)*(1-leg)*(1-head)*(1-tailw),front*(1-leg)*(1-head)*(1-tailw),head]
+for i in legs:
+    w=leg*(front if i<2 else 1-front)*sig(y*(-1 if i%2 else 1)/1.6)
+    upper=sig((z-37)/4);paw=sig((15-z)/2)
+    weights.extend([w*upper,w*(1-upper)*(1-paw),w*paw])
+for i in range(10):
+    weights.append(tailw*np.maximum(0,1-abs(np.clip((-x-73.5)/13,0,9)-i)))
+weights=np.array(weights).T
+idx=np.argsort(weights,axis=1)[:,-4:]
+w=np.take_along_axis(weights,idx,axis=1);w/=w.sum(axis=1)[:,None]
+for j,row in enumerate(idx):
+    for k,i in enumerate(row):groups[i].add([j],float(w[j,k]),'REPLACE')
+m=cat.modifiers.new('Appuis','ARMATURE');m.object=rig
+frames={};frame=0
+def place(name,p,angle=0,yaw=0):
+    d=pb[name];rest=d.bone.matrix_local
+    d.matrix=Matrix.Translation(p)@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-angle,4,'Y')@rest.to_3x3().to_4x4()
+    d.keyframe_insert('location');d.keyframe_insert('rotation_quaternion')
+for mode in ['sit','walk','run','rest']:
+    frames[mode]=[]
+    scene.timeline_markers.new(mode,frame=frame+1)
+    for j in range(20):
+        frame+=1;scene.frame_set(frame)
+        t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
+        bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(6 if run else 2)
+        hip=(-26,0,27) if sit else (-39,0,29) if rest else (-43,2*sin(t),66+bob)
+        neck=(13,0,80+bob) if sit else (29,0,30+bob) if rest else (36,-2*sin(t),69+bob)
+        face=(32,0,129+bob) if sit else (62,0,43+bob) if rest else (68,0,91+bob*.72)
+        yaw=.27+.08*sin(t) if sit else -.63 if rest else -.28
+        place('bassin',hip,.5 if sit else 0);place('garrot',neck,.55 if sit else 0);place('tete',face,0,yaw)
+        for i,(a,k,p) in legs.items():
+            f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
+            base=neck if f else hip
+            anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
+            foot=(34 if f else 2,p[1],10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            place('haut%d'%i,anchor);place('patte%d'%i,foot)
+        v=V(hip)+V((-24,0,8 if not(sit or rest) else -9))
+        for i in range(10):
+            pitch=(-.36 if i<2 else .004+.045*sin(t+i*.5)) if sit or rest else (.31+.22*sin(t-i*.27) if run else 1.07+.4*sin(t-i*.3))
+            turn=(.26*i if rest else .014*i if sit else .044*i)+.14*sin(t-i*.33)
+            place('queue%d'%i,v,pitch,turn)
+            v+=V((-13*cos(pitch)*cos(turn),-13*cos(pitch)*sin(turn),13*sin(pitch)))
+        b.context.view_layer.update()
+        matrices=[(pb[n].matrix@pb[n].bone.matrix_local.inverted()) for n in names]
+        frames[mode].append([round(v,5) for M in matrices for row in list(M)[:3] for v in row])
+scene.frame_end=frame;scene.frame_set(1)
+cat.data.calc_loop_triangles()
+faces=np.array([t.vertices[:] for t in cat.data.loop_triangles],dtype='<u2')
+with open('miso.bin','wb') as file:
+    for arr in [xyz.astype('<f4'),idx.astype('uint8'),w.astype('<f4'),faces]:file.write(arr.tobytes())
+json.dump(dict(count=len(x),frames=frames),open('poses.json','w'),separators=(',',':'))
+b.ops.wm.save_as_mainfile(filepath=os.path.abspath('Miso.blend'),compress=True)
