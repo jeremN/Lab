@@ -1,0 +1,372 @@
+// Kilometres, Z up. The simulation's positive Y points down the tactical chart.
+const T=window.THREE
+const {cos,sin,PI,min,max,exp,abs}=Math
+const vec=p=>new T.Vector3(p.x,-p.y,p.z||0)
+const sun=new T.Vector3(-.84,.32,.49).normalize()
+const vertexShader=`
+varying vec3 N,P;
+void main(){
+ N=normal;
+ P=(modelMatrix*vec4(position,1.)).xyz;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`
+const surface=`
+varying vec3 N,P;
+uniform vec3 sun;
+uniform float time,kind;
+uniform vec4 blockers[2];
+float hash(vec3 p){
+ p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
+ return fract((p.x+p.y)*p.z);
+}
+float noise(vec3 p){
+ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ vec2 s=vec2(0.,1.);
+ return mix(mix(mix(hash(i),hash(i+s.yxx),f.x),mix(hash(i+s.xyx),hash(i+s.yyx),f.x),f.y),
+ mix(mix(hash(i+s.xxy),hash(i+s.yxy),f.x),mix(hash(i+s.xyy),hash(i+1.),f.x),f.y),f.z);
+}
+float fbm(vec3 p){
+ float v=0.,a=.5;
+ for(int i=0;i<5;i++){v+=a*noise(p);p=p.yzx*2.08+5.7;a*=.5;}
+ return v;
+}
+void main(){
+ vec3 n=normalize(N),eye=normalize(cameraPosition-P);
+ float d=dot(sun,n),rim=1.-max(0.,dot(n,eye));
+ float light=smoothstep(-.13,.37,d)*(.38+.62*max(d,0.));
+ for(int i=0;i<2;i++){
+  vec3 b=blockers[i].xyz-P;
+  float t=dot(b,sun),r=blockers[i].w;
+  if(t>0.)light*=mix(.04,1.,smoothstep(r-t*.012,r+t*.012,length(b-t*sun)));
+ }
+ vec3 p=n;float a=time*.00032;
+ p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+ vec3 col;
+ if(kind==0.){
+  float cloud=fbm(p*5.);
+  float bands=fbm(p*vec3(3.,3.,21.)+cloud*2.8);
+  float lace=fbm(p*vec3(13.,13.,83.)+bands*5.);
+  float t=smoothstep(.22,.74,bands*.67+lace*.33);
+  col=mix(vec3(.026,.11,.24),vec3(.11,.62,.75),t);
+  col=mix(col,vec3(.93,.95,.9),smoothstep(.48,.75,lace*.5+bands*.34+cloud*.16));
+  col+=vec3(.1,.34,.58)*pow(rim,2.);
+ }else{
+  float rock=fbm(p*7.+kind*12.);
+  col=mix(vec3(.19,.16,.18),kind<1.5?vec3(.91,.67,.45):vec3(.58,.8,.93),rock);
+  col*=.52+.91*fbm(p*54.);
+ }
+ col*=vec3(.085,.12,.21)+light*vec3(1.13,1.02,.92);
+ col+=vec3(.19,.52,.9)*pow(rim,4.)*(.22+light);
+ gl_FragColor=vec4(col,1.);
+}`
+function globe(i){
+ const uniforms={sun:{value:sun},time:{value:0},kind:{value:i},
+  blockers:{value:[new T.Vector4(),new T.Vector4()]}}
+ const m=new T.Mesh(new T.SphereGeometry(1,80,48),new T.ShaderMaterial({vertexShader,fragmentShader:surface,uniforms}))
+ if(!i){
+  const air=new T.Mesh(m.geometry,new T.ShaderMaterial({vertexShader,uniforms,side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fragmentShader:`
+   varying vec3 N,P;uniform vec3 sun;
+   void main(){
+    vec3 n=normalize(N);
+    float h=max(0.,dot(n,normalize(P-cameraPosition)));
+    gl_FragColor=vec4(.15,.64,1.,smoothstep(.1,.46,h)*(.22+.78*max(0.,dot(n,sun))));
+   }`}))
+  air.scale.setScalar(1.09);m.add(air)
+ }
+ return m
+}
+function line(scene,color,opacity=1){
+ const l=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color,opacity,transparent:true,depthWrite:false}))
+ scene.add(l);return l
+}
+function orbit(scene,b){
+ const l=line(scene,0x92b7e5,.29)
+ l.geometry.setFromPoints(Array.from({length:193},(_,i)=>{
+  const t=i*PI/96
+  return new T.Vector3(b.R*cos(t),-b.R*sin(t)*cos(b.tilt),b.R*sin(t)*sin(b.tilt))
+ }))
+}
+function glowMap(){
+ const cv=document.createElement('canvas');cv.width=cv.height=64
+ const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32)
+ for(const [k,col] of [[0,'#fff'],[.11,'#ffffffcd'],[.38,'#ffffff38'],[1,'#ffffff00']])g.addColorStop(k,col)
+ c.fillStyle=g;c.fillRect(0,0,64,64);return new T.CanvasTexture(cv)
+}
+// Exclude subpixel fittings at system scale. Both ships of a class share buffers.
+function distant(g,length){
+ const positions=g.attributes.position,index=g.index.array,faces=[]
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+ for(let i=0;i<index.length;i+=3){
+  a.fromBufferAttribute(positions,index[i])
+  b.fromBufferAttribute(positions,index[i+1]).sub(a)
+  c.fromBufferAttribute(positions,index[i+2]).sub(a)
+  if(b.cross(c).lengthSq()>length**4*1e-8)faces.push(index[i],index[i+1],index[i+2])
+ }
+ const lod=new T.BufferGeometry()
+ for(const [name,attr] of Object.entries(g.attributes))lod.setAttribute(name,attr)
+ lod.setIndex(faces);return lod
+}
+function drives(m,kind){
+ const [span,radius,z]=({corvette:[.376,.138,-.124],cruiser:[.69,.154,-.095],tanker:[.54,.20,-.036]})[kind]
+ const geo=new T.CylinderGeometry(.05,1,1,20,1,true)
+ geo.translate(0,.5,0);geo.rotateZ(PI/2)
+ const material=new T.ShaderMaterial({
+  transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
+  uniforms:{power:{value:0},t:{value:0}},
+  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 v;uniform float power,t;
+  void main(){
+   float pulse=.93+.07*sin(v.y*34.-t*8.+sin(v.x*6.28));
+   vec3 col=mix(vec3(.79,.99,1.),vec3(.09,.47,1.),smoothstep(0.,.42,v.y));
+   gl_FragColor=vec4(col,pulse*power*pow(1.-v.y,2.1)*.84);
+  }`})
+ for(const side of [-1,1]){
+  const plume=new T.Mesh(geo,material)
+  plume.position.set(-m.userData.length*.496,side*span,z)
+  plume.scale.set(1,radius,radius);m.add(plume)
+ }
+}
+function torpedo(){
+ const root=new T.Group()
+ const shell=new T.MeshStandardMaterial({color:0xc9d1da,metalness:.39,roughness:.48})
+ const dark=new T.MeshStandardMaterial({color:0x475465,metalness:.6,roughness:.42})
+ const band=new T.MeshStandardMaterial({color:0xd54d25})
+ function section(y,r1,r2,length,mat){
+  const piece=new T.Mesh(new T.CylinderGeometry(r1,r2,length,12),mat)
+  piece.position.y=y;root.add(piece)
+ }
+ section(.37,.017,.065,.26,dark)
+ section(.21,.066,.066,.06,band)
+ section(-.055,.065,.065,.47,shell)
+ section(-.318,.067,.067,.056,band)
+ section(-.393,.069,.056,.094,dark)
+ section(-.47,.038,.06,.06,dark)
+ for(let j=0;j<4;j++){
+  const fin=new T.Mesh(new T.BoxGeometry(.085,.18,.009),dark)
+  const a=j*PI/2
+  fin.rotation.set(0,a,.32,'YXZ')
+  fin.position.set(.085*cos(a),-.325,-.085*sin(a));root.add(fin)
+ }
+ return root
+}
+export function space(renderer,world,models,load){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,1,100000)
+ camera.up.set(0,0,1)
+ const key=new T.DirectionalLight(0xffefd7,3.8)
+ key.position.copy(sun);scene.add(key,new T.HemisphereLight(0xc0eaff,0x634737,1.65))
+ const planets=[0,1,2].map(globe)
+ scene.add(...planets)
+ for(const b of world.slice(1))orbit(scene,b)
+ const station=new T.Group()
+ for(const k of [-1,1]){
+  const wheel=new T.Mesh(new T.TorusGeometry(1,.11,8,36),new T.MeshStandardMaterial({color:0xbba488,metalness:.45}))
+  wheel.position.z=k*.36;station.add(wheel)
+ }
+ station.add(new T.Mesh(new T.BoxGeometry(2.3,.28,.84),new T.MeshStandardMaterial({color:0xc2d7ee})))
+ scene.add(station)
+ const starPositions=[]
+ for(let i=0;i<4800;i++){
+  const z=2*((i*.61803398875)%1)-1,r=Math.sqrt(1-z*z),a=i*i*.21
+  starPositions.push(new T.Vector3(r*cos(a),r*sin(a),z).multiplyScalar(48000))
+ }
+ const stars=new T.Points(new T.BufferGeometry().setFromPoints(starPositions),new T.PointsMaterial({color:0xcddfff,size:1.35,sizeAttenuation:false,transparent:true,opacity:.7}))
+ scene.add(stars)
+ const lods=new Map(),ships=new Map(),focus=new T.Vector3(),offset=new T.Vector3()
+ const texture=glowMap()
+ const pathLine=line(scene,0x73ffe1,.8),brake=line(scene,0xffc46d,.94)
+
+ const particles=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xe9a46c}),256)
+ particles.frustumCulled=false;scene.add(particles)
+ const streaks=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.97}))
+ const xyz=new T.BufferAttribute(new Float32Array(512*3),3),colors=new T.BufferAttribute(new Float32Array(512*3),3)
+ streaks.geometry.setAttribute('position',xyz);streaks.geometry.setAttribute('color',colors)
+ streaks.frustumCulled=false;scene.add(streaks)
+ const missile=torpedo(),axisY=new T.Vector3(0,1,0)
+ scene.add(missile)
+ const flashes=[]
+ function glow(i){
+  if(!flashes[i]){
+   flashes[i]=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+   scene.add(flashes[i])
+  }
+  return flashes[i]
+ }
+ let yaw=.21,elevation=.84,radius=0,targetId='',W,H,focal,previous
+ let lastFrame=null
+ const shift=new T.Vector3()
+ function pan(dx,dy){
+  const u=radius/focal
+  shift.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0),-dx*u)
+  shift.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld,1),dy*u)
+  shift.clampLength(0,20000)
+  lastFrame=null
+ }
+ function center(){shift.set(0,0,0);lastFrame=null}
+ const project=p=>{
+  const v=vec(p).project(camera)
+  return {x:(1+v.x)*W/2,y:(1-v.y)*H/2,out:v.z>1||v.z< -1}
+ }
+ function point(x,y){
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:2*x/W-1,y:1-2*y/H},camera)
+  const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),new T.Vector3())
+  return p&&p.length()<50000?{x:p.x,y:-p.y,z:0}:null
+ }
+ function occluded(v){
+  const dir=v.clone().sub(camera.position),d=dir.length()
+  dir.normalize()
+  return planets.some(b=>{
+   const delta=b.position.clone().sub(camera.position),t=delta.dot(dir)
+   return t>0&&t<d&&delta.lengthSq()-t*t<b.scale.x*b.scale.x
+  })
+ }
+ function rotation(dx,dy){
+  yaw-=dx*.006;elevation=max(-1.54,min(1.54,elevation+dy*.006))
+ }
+ function home(){center();yaw=.21;elevation=.84}
+ function draw({w,h,dt,base,game,world,id,follow,chase,goal,path,visual,group,c,still}){
+  W=w;H=h
+  focal=h/(2*Math.tan(43*PI/360))
+  const selected=game.ships[id],shot=game.shots.find(m=>m.id===chase)
+  const anchor=shot||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
+  target.add(shift)
+  const keyId=shot?'m'+shot.id:follow?'s'+id:'system'
+  const desired=focal/(goal*base)
+  if(keyId!==targetId){
+   offset.copy(focus).sub(target)
+   if(radius)radius=max(radius,offset.length()*.33)
+   targetId=keyId
+  }
+  if(abs(radius-desired)<desired*.0001&&offset.length()<desired*.0001&&
+     lastFrame?.game===game&&game.time===lastFrame.time&&lastFrame.path===path&&lastFrame.key===keyId&&
+     lastFrame.w===w&&lastFrame.h===h&&lastFrame.yaw===yaw&&lastFrame.elevation===elevation&&
+     lastFrame.group===String([...group])&&lastFrame.ready&&
+     lastFrame.static&&still)return focal/radius
+  lastFrame={game,time:game.time,path,key:keyId,w,h,yaw,elevation,group:String([...group]),ready:ships.size===6,static:still}
+  offset.multiplyScalar(exp(-dt*12))
+  focus.copy(target).add(offset)
+  radius=radius?exp(Math.log(radius)+(Math.log(desired)-Math.log(radius))*(1-exp(-dt*4.7))):desired
+  radius=max(radius,offset.length()*1.45,anchor&&!shot?selected.length*.76:.02)
+  camera.position.set(sin(yaw)*cos(elevation),-cos(yaw)*cos(elevation),sin(elevation)).multiplyScalar(radius).add(focus)
+  for(const b of world.slice(0,3)){
+   const center=vec(b),delta=camera.position.clone().sub(center)
+   if(delta.length()<b.r*1.03)camera.position.copy(center).add(delta.setLength(b.r*1.03))
+  }
+  camera.aspect=w/h;camera.near=max(.0005,radius*.00025)
+  camera.updateProjectionMatrix();camera.lookAt(focus);camera.updateMatrixWorld()
+  stars.position.copy(camera.position)
+  const unit=v=>max(.000001,v.distanceTo(camera.position)/focal)
+  planets.forEach((m,i)=>{
+   const b=world[i],u=m.material.uniforms
+   m.position.copy(vec(b));m.scale.setScalar(b.r);u.time.value=game.time
+   world.slice(0,3).filter(a=>a!==b).forEach((a,j)=>u.blockers.value[j].set(a.x,-a.y,a.z,a.r))
+  })
+  station.position.copy(vec(world[3]));station.scale.setScalar(max(1,unit(station.position)*7))
+  station.rotation.set(.7,0,game.time*.007)
+  if(path!==previous){
+   previous=path
+   const cut=path.findIndex(p=>p.phase==='Freinage')
+   for(const [l,points] of [[pathLine,cut<0?path:path.slice(0,cut+1)],[brake,cut<0?[]:path.slice(cut)]]){
+    l.geometry.dispose();l.geometry=new T.BufferGeometry().setFromPoints(points.map(vec));l.visible=points.length>1
+   }
+  }
+  pathLine.visible=pathLine.geometry.attributes.position.count>1&&radius>5
+  brake.visible=brake.geometry.attributes.position.count>1&&radius>5
+  let lights=0,segments=0
+  function flare(v,size,color,alpha=1){
+   const f=glow(lights++);f.visible=true;f.position.copy(v);f.scale.setScalar(size)
+   f.material.color.setHex(color);f.material.opacity=alpha
+  }
+  function trace(a,b,color){
+   if(segments>=510)return
+   for(const v of [a,b]){
+    xyz.setXYZ(segments,v.x,v.y,v.z);colors.setXYZ(segments++, ...color)
+   }
+  }
+  c.clearRect(0,0,w,h);c.font='11px monospace'
+  function tag(p,str,color,dx=10,dy=-10){
+   if(p.out)return
+   c.fillStyle=color;c.shadowColor='#030914';c.shadowBlur=5;c.fillText(str,p.x+dx,p.y+dy);c.shadowBlur=0
+  }
+  world.forEach((b,i)=>{
+   if(radius>450&&!occluded(vec(b)))tag(project(b),b.name.toUpperCase(),'#ffe3b1')
+  })
+  for(const q of game.ships){
+   const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
+   let m=ships.get(q.id)
+   if(!m&&models.get(q.kind)){
+    m=models.get(q.kind).clone()
+    if(!lods.has(q.kind))lods.set(q.kind,distant(m.geometry,m.userData.length))
+    drives(m,q.kind);ships.set(q.id,m);scene.add(m)
+   }
+   if(m)m.visible=false
+   if(!q.hp||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
+   if(!m)load(q.kind)
+   const size=max(q.length,u*(w<650?21:34)*(q.kind==='corvette'?.78:1))
+
+   if(m){
+    m.geometry=size/u<76?lods.get(q.kind):models.get(q.kind).geometry
+    m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
+    m.scale.setScalar(size/m.userData.length)
+   }
+   const tint=q.team?'#ff8c76':'#8cffe6',r=size/u*.54+5
+   if(m)for(const plume of m.children){
+    plume.visible=q.thrust>.02
+    if(!plume.visible)continue
+    plume.scale.x=m.userData.length*(.12+.59*q.thrust)*(.3+.007*q.reactor)
+    plume.material.uniforms.power.value=Math.sqrt(q.thrust)
+    plume.material.uniforms.t.value=game.time
+    flare(m.localToWorld(plume.position.clone()),size*.23,0x42caff,q.thrust)
+   }
+   if(m&&(q.leak>0||q.reactor<100))flare(m.localToWorld(new T.Vector3(-m.userData.length*.36,0,0)),size*.55,0xff6424)
+   if(r<65){
+    c.strokeStyle=tint;c.beginPath();if(group.has(q.id))c.arc(p.x,p.y,r,0,2*PI)
+    else{c.moveTo(p.x-4,p.y+r);c.lineTo(p.x+4,p.y+r)}
+    c.stroke()
+    if(q.id===id||w>650||radius<5000)tag(p,q.name,tint,q.team?-r-11:5,q.team?r+10:-r-2)
+   }
+  }
+  missile.visible=false
+  for(const m of game.shots){
+   const v=vec(visual(m)),u=unit(v),dir=new T.Vector3(m.vx,-m.vy,m.vz).normalize()
+   if(m===shot){
+    const length=max(.012,u*min(108,w*.21))
+    missile.visible=true;missile.position.copy(v);missile.scale.setScalar(length)
+    missile.quaternion.setFromUnitVectors(axisY,dir)
+    const nozzle=v.clone().addScaledVector(dir,-.5*length)
+    const tgt=game.ships[m.target],range=vec(tgt).distanceTo(v)
+    if(m.fuel>0){
+     for(let i=0;i<8;i++){
+      flare(nozzle.clone().addScaledVector(dir,-length*i*.045),length*(.31-.018*i),i<3?0xffefb5:0xff7c28,1-i*.11)
+     }
+    }
+    const p=project(visual(m))
+    tag(p,'Δv '+m.fuel.toFixed(1)+' km/s','#ffd18a',-44,72)
+    tag(p,tgt.name+' · '+range.toFixed(1)+' km','#d4e5ef',-53,-68)
+    continue
+   }
+   trace(v,v.clone().addScaledVector(dir,-u*(m.rail?29:15)),m.rail?[1,.92,.6]:m.team?[1,.23,.09]:[.25,.84,1])
+   flare(v,12*u,m.rail?0xffddaa:m.team?0xff6038:0x88ddff)
+  }
+  for(const e of game.events){
+   const v=vec(e),age=(game.time-e.time)/14
+   if(e.end)trace(v,vec(e.end),[.5,1,.95])
+   else flare(v,max(2,unit(v)*92)*(1+age),0xff8b43,1-age)
+   if(!occluded(v))tag(project(e),e.type,'#ffc177',8,-18-age*18)
+  }
+  const temp=new T.Object3D()
+  particles.count=0
+  for(const d of game.debris){
+   temp.position.copy(vec(visual(d)));temp.rotation.set(d.life,d.vx,d.vy)
+   temp.scale.setScalar(max(.006,unit(temp.position)*1.8))
+   temp.updateMatrix();particles.setMatrixAt(particles.count++,temp.matrix)
+  }
+  particles.instanceMatrix.needsUpdate=true
+  xyz.needsUpdate=colors.needsUpdate=true;streaks.geometry.setDrawRange(0,segments)
+  for(let i=lights;i<flashes.length;i++)flashes[i].visible=false
+  if(selected.order.mode==='go')tag(project(selected.order),'⊕ CIBLE','#ffcf80',-4,2)
+  renderer.render(scene,camera)
+  return focal/radius
+ }
+ return {draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
+}
