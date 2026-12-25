@@ -183,8 +183,8 @@ function path(o,id){
  eachEdge(o,(x,z,c,s,len)=>{
   const n=Math.ceil(len/.21),step=len/n
   for(let i=0;i<n;i++){
-   const t=(i+.5)*step,u=x+c*t,v=z+s*t,y=height(u,v),bridge=y<.27||o.kind==='Pont'||o.kind==='Pont couvert'
-   origin(u,bridge?max(.28,y+.1):y,v,-Math.atan2(s,c));owner=id
+   const t=(i+.5)*step,u=x+c*t,v=z+s*t,y=height(u,v),brookSpan=(o.kind==="Chemin"||o.kind==="Pavés")&&window.islets?.crossing(u,v),bridge=brookSpan||y<.27||o.kind==='Pont'||o.kind==='Pont couvert'
+   origin(u,bridge?max(.28,y+(brookSpan?.21:.1)):y,v,-Math.atan2(s,c));owner=id
    if(o.kind==='Pont couvert'){
     for(const sign of [-1,1]){
      box(roofs[1],0,1.83,sign*o.w*.32,step+.047,.11,o.w*.8,0,0,sign*.59)
@@ -319,7 +319,7 @@ function rebuild(){
  smoke.length=0;targets.length=0
  border()
  millParts.length=laundry.length=0
- excavate();prepareVolumes();cornerTowers();prepareBridges()
+ window.islets?.index();excavate();prepareVolumes();cornerTowers();prepareBridges()
  const roads=roadsNow=state.items.filter(o=>['Chemin','Pont','Pavés','Escalier','Pont couvert','Tunnel'].includes(o.kind))
  if(typeof venelles!=='undefined')venelles.prepare(roads)
  state.items.forEach((o,i)=>{

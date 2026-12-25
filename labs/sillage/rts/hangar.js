@@ -1,0 +1,68 @@
+import {mount} from './modules.js'
+import {paint,equip,upgrade,freight} from './industrie.mjs'
+import {zones} from './campagne.mjs'
+const T=window.THREE,$=id=>document.getElementById(id)
+export function hangar(get,models,load,pause,refresh){
+ let renderer
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(35,2,.01,20)
+ camera.position.set(0,-2,.94);camera.up.set(0,0,1);camera.lookAt(0,0,0)
+ const light=new T.DirectionalLight(0xffefd2,3)
+ light.position.set(-2,-1,4)
+ scene.add(light,new T.HemisphereLight(0xcbeaff,0x90909b,1.8))
+ const ring=new T.Mesh(new T.RingGeometry(.88,.9,64),new T.MeshBasicMaterial({color:0x29697b}))
+ ring.position.z=-.42;scene.add(ring)
+ const panel=$('hangar'),view=$('preview')
+ $('outfit').onclick=()=>{
+  pause();$('dock').close()
+  const [g,q]=get()
+  if(!q.hp||g.front?.result)return
+  panel.showModal()
+  $('unit').textContent=q.name
+  if(!renderer&&window.WebGLRenderingContext){
+   try{renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true});renderer.setSize(740,330,false)}catch{view.hidden=true}
+  }
+  load(q.kind)
+  const kit={paint:0,drive:0,armor:0,weapon:0,...q.kit}
+  const keys=Object.keys(kit)
+  let m,spin=.35
+  view.onpointerdown=e=>view.setPointerCapture(e.pointerId)
+  view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))spin+=e.movementX*.017}
+  function draw(){
+   if(!panel.open){if(m){scene.remove(m);m.material.dispose()}return}
+   if(!m&&models.get(q.kind)){
+    m=models.get(q.kind).clone();m.userData.kind=q.kind;m.material=m.material.clone()
+    m.scale.setScalar(1.7/m.userData.length);scene.add(m)
+   }
+   if(m){mount(m,kit);m.rotation.z=spin;m.material.color.setHex(paint[kit.paint])}
+   renderer?.render(scene,camera)
+   requestAnimationFrame(draw)
+  }
+  draw()
+  function update(){
+   const cost=keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
+   $('fit').textContent='Équiper · '+cost/1000+' kt'
+   $('fit').disabled=g.yard.metal<cost
+   $('fit').onclick=()=>{g.yard.metal-=cost;equip(q,kit);refresh();panel.close()}
+   $('stock').textContent=(g.yard.metal/1000).toFixed(1)+' kt · '+(kit.drive?'+26 % poussée, +40 % conso':'Propulsion standard')+(kit.armor?' · −30 % dégâts, +16 % masse':'')
+   $('net').replaceChildren()
+   function add(label,price,fn){
+    const b=document.createElement('button');b.textContent=label;b.disabled=g.yard.metal<price
+    b.onclick=()=>{fn();refresh();update()};$('net').append(b)
+   }
+   if(!g.yard.fast)add('Chantier II · 15 kt · durée −30 %',15000,()=>{g.yard.fast=true;g.yard.metal-=15000})
+   g.front?.posts.forEach((p,i)=>{
+    if(p.owner||p.contested)return
+    const name=zones[i][0]
+    if(!p.station)add('Station '+name+' · 10 kt',10000,()=>upgrade(g,i))
+    if(i&&g.ships[2].hp&&!g.front.posts[0].owner&&!g.front.posts[0].contested)
+     add('Atlas · Rade ⇄ '+name,0,()=>{freight(g,i);panel.close()})
+   })
+  }
+  for(const k of keys){
+   const el=$(k);el.value=kit[k];el.disabled=k==='weapon'&&q.kind==='tanker'
+   el.onchange=()=>{kit[k]=Number(el.value);update()}
+  }
+  update()
+ }
+ $('leave').onclick=()=>panel.close()
+}

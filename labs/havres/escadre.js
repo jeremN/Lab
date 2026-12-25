@@ -190,6 +190,7 @@ function squadron(campaign=null){
    if(u===1&&!f.hit){
     f.hit=true
     const q=f.q
+    if(campaign&&typeof damagePier==="function")damagePier(trip.log,f.x,f.y,13)
     if(q.hp>0&&range(f,q)<15&&(q!==p||t>dodge-4.8)){
      if(q.fort||q.building)q.smoke=t+12
      q.hp-=f.type==='ball'?f.damage:1

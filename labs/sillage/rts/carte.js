@@ -1,9 +1,10 @@
+import {hangar} from './hangar.js'
 import {campaign,restore,commandPanel} from './front.js'
 import {colors,first,zones} from './campagne.mjs'
-import {flags} from './relais.js'
-import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs'
-import {space} from './espace.js?v=70'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=70'
+import {flags} from './relais.js?v=80'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=80'
+import {space} from './espace.js?v=80'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=80'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -11,6 +12,8 @@ const $=s=>document.getElementById(s),c=$('map').getContext('2d')
 const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
 let game=restore()||init(campaign),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
+const emptyPath=[]
+let watching=null,shotMode=0
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -23,7 +26,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=70',{type:'module'})
+const worker=new Worker('./prevision.js?v=80',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -114,7 +117,7 @@ function select(i,center=false){
  id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===allies(game).length;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
  if(center||zoom>3){spatial?.center();follow=true}
 }
-const labels={sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
+const labels={trade:'Convoi',sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
 const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact adverse pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
 const modes={}
 function choose(key){
@@ -136,12 +139,36 @@ choose('go')
 $('all').onclick=()=>{all=!all;group=new Set(all?allies(game).map(q=>q.id):[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-function restart(){game=init(campaign);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function restart(){leaveView();game=init(campaign);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
 const briefing=commandPanel({state:()=>game,send:issue,pause:()=>setSpeed(0),restart,selectFleet:()=>{
  group=new Set(allies(game).map(q=>q.id));all=true
 }})
 $('restart').onclick=briefing.reset
 function reset(){spatial?.home();site=0;chase=null;cx=cy=0;zoom=goal=1;follow=false}
+function leaveView(){
+ watching=null
+ document.body.classList.remove('observing');$('observer').hidden=true
+ reset()
+}
+function observe(direction){
+ const list=allies(game)
+ if(!spatial||!list.length)return leaveView()
+ const start=list.findIndex(q=>q.id===(watching??id))
+ watching=list[(max(0,start)+direction+list.length)%list.length].id
+ const q=game.ships[watching]
+ document.body.classList.add('observing');$('observer').hidden=false
+ setView(true);site=0;chase=null;follow=true
+ spatial.compose(shotMode,q.a)
+ goal=min(w,h)*(shotMode===2?.23:.61)/q.length/base
+ $('watched').textContent=q.name
+ $('shot').textContent=['Sillage','Large','Profil'][shotMode]
+}
+$('watch').onclick=()=>{shotMode=0;observe(0)}
+$('previous').onclick=()=>observe(-1)
+$('nextShip').onclick=()=>observe(1)
+$('shot').onclick=()=>{shotMode=(shotMode+1)%3;observe(0)}
+$('resume').onclick=leaveView
+addEventListener('keydown',e=>{if(e.key==='Escape'&&watching!=null)leaveView()})
 $('wide').onclick=reset
 $('focus').onclick=()=>{spatial?.center();site=0;chase=null;follow=!follow}
 $('missile').onclick=()=>{
@@ -189,7 +216,7 @@ map.onpointermove=e=>{
  if(!drag)return
  const d=distance(drag,p)
  if(d>7&&!drag.aim&&!drag.pan){
-  drag.aim=!drag.translate&&e.timeStamp-drag.t>370&&(!tilted||d<38)
+  drag.aim=watching==null&&!drag.translate&&e.timeStamp-drag.t>370&&(!tilted||d<38)
   drag.pan=!drag.aim
  }
  if(drag.pan&&tilted){
@@ -203,7 +230,7 @@ map.onpointerup=e=>{
  if(drag&&distance(drag,{x:e.clientX,y:e.clientY})>7)map.onpointermove(e)
  fingers.delete(e.pointerId)
  const p=drag;drag=null
- if(!p||p.pan||p.translate)return
+ if(watching!=null||!p||p.pan||p.translate)return
  const at=tilted?spatial.point(p.x,p.y):point(p.x,p.y),d=p.to?distance(p.to,p):0
  const screen=tilted?spatial.project:chart
  const nearest=arr=>arr.filter(a=>!screen(a).out).sort((a,b)=>distance(screen(a),p)-distance(screen(b),p))[0]
@@ -252,6 +279,9 @@ camera.position.z=4000
 const sun=new T.DirectionalLight(0xffeed9,3)
 sun.position.set(-4,6,3);scene.add(sun,new T.HemisphereLight(0xbdeeff,0x714338,1.4))
 const meshes=new Map()
+hangar(()=>[game,game.ships[id]],meshes,model,()=>setSpeed(0),()=>{
+ invalidate();spatial?.invalidate();briefing.save()
+})
 async function model(kind){
  if(meshes.has(kind)||!renderer)return
  meshes.set(kind,null)
@@ -332,7 +362,8 @@ function frame(now){
  }
  if(tilted){
   $('models').hidden=false
-  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time,game.front),id,follow,chase,site,goal,path,visual,group,c,still:!speed&&!drag})
+  if(watching!=null&&!game.ships[watching]?.hp)observe(0)
+  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time,game.front),id:watching??id,follow,chase,site,goal,path:watching==null?path:emptyPath,visual,group,c,still:!speed&&!drag})
   if(drag?.to)line(drag,drag.to,gold)
  }else{
  const screen=chart
@@ -445,6 +476,7 @@ function frame(now){
  if(game.front&&!tilted)flags(c,game,bodies(game.time,true),chart)
  if(now-lastUI>100){
   lastUI=now;updateYard();briefing.frame()
+  if(watching!=null&&$('report').open)leaveView()
   document.body.classList.toggle('inspection',site>0)
   $('formation').hidden=group.size<2
   $('slope').hidden=mode!=='orbit'

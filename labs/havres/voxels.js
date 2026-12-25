@@ -609,6 +609,16 @@ function createArchipelago(canvas){
   while(extensions.length<trip.log.docks.length){
    const {x,y:z,kind}=trip.log.docks[extensions.length]
    extensions.push(build(scene,b=>{
+    if(kind===0){
+     for(let i=-6;i<=9;i++)b(i%2?wood:oak,0,3,i,10,1,1)
+     for(const side of [-1,1])for(const q of [-5,1,8]){
+      b(dark,side*4,0,q,1.4,10,1.4)
+      b(cream,side*4,5,q,1.5,.65,1.5)
+     }
+     b(brass,3,6,8,1,1,1)
+     b(wood,-2,5,-4,3,3,3)
+     return
+    }
     if(kind===1)return lodge(b,x,z,5,0x337b79)
     for(let i=-6;i<=6;i++)b(i%2?wood:oak,x,3,z+i,10,1,1)
     for(const s of [-1,1])for(const q of [-1,1])b(dark,x+4*s,0,z+q*5,1.5,9,1.5)
@@ -625,6 +635,15 @@ function createArchipelago(canvas){
     }
    }))
   }
+  extensions.forEach((mesh,i)=>{
+   const d=trip.log.docks[i]
+   if(!d.kind){
+    mesh.position.set(d.x,0,d.y)
+    mesh.rotation.y=-d.heading*Math.PI/4
+   }
+   mesh.scale.y=1-.26*d.loss
+   mesh.position.y=-.42*d.loss
+  })
  }
  const walker=ocean&&build(scene,b=>{
   b(dark,0,1.3,0,2,2.6,2);b(red,0,3.3,0,2.8,2.8,3)

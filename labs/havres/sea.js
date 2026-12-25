@@ -256,6 +256,7 @@ $('battles').onclick=()=>{
 }
 $('quay').onclick=()=>{$('port').classList.remove('quick');openPort()}
 function openPort(){
+ cruising.company.panel()
  releaseHelm();keys.clear()
  if(lineBattle){$('linePrefs').append($('sailingPrefs'));$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
  for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])$(key).selectedIndex=trip.log[key]
@@ -385,7 +386,7 @@ function simulate(dt){
   if(!trip.log.cargo&&delivery&&p.load&&hypot(p.x-trade[0],p.y-trade[1])<22){
    coin+=p.load*5;report('La Crique · +'+(p.load*5)+' écus');p.load=0;delivery=false;save()
   }
-  if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
+  if(!trip.log.cargo&&!delivery&&p.load&&(hypot(p.x-home[0],p.y-home[1])<21||trip.log.docks.some(o=>o.loss!==3&&!o.kind&&hypot(p.x-o.x,p.y-o.y)<18))){
    coin+=p.load*2;report('Livraison · +'+(p.load*2)+' écus');p.load=0;save()
   }
  }

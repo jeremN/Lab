@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Havres 10.0 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
+<title>Havres 10.1 · Le Grand Large</title><link rel="icon" href="../../lab.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#083951;color:#fff4d2;font:600 14px Georgia}canvas{width:100%;height:100%;image-rendering:pixelated;position:fixed;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:6px;pointer-events:none}
 header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}
@@ -161,7 +161,9 @@ body:has(#chart[hidden]) #rescue{display:none}
 <label>Orientation automatique des voiles<input type="checkbox" id="autoTrim" checked></label>
 <small>La flèche indique où souffle le vent. Prends-le de côté ou dans le dos. En manuel, oriente les voiles pour augmenter la poussée.</small><p id="balance"></p>
 <p>Touche la mer pour mettre le cap, ou dirige la barre avec les flèches. Approche les caisses dorées, puis ramène-les au quai. Les crêtes poussent les caisses et le bateau. À marée basse, contourne les bancs de sable.</p>
-<details><summary>Chantier côtier · 2 à 7 écus</summary>
+<details id="shipping" hidden><summary>Compagnie maritime</summary><p>Finance un marchand. Chaque escale rapporte 4 à 6 écus si le port de départ fournit un lot et si les deux ports restent ouverts. Trois impacts mettent un ouvrage hors service.</p><div id="lines"></div></details>
+<details><summary>Chantier côtier · 2 à 9 écus</summary>
+<label>Axe du ponton<select id="heading"><option>Nord</option><option>Nord-est</option><option>Est</option><option>Sud-est</option><option>Sud</option><option>Sud-ouest</option><option>Ouest</option><option>Nord-ouest</option></select></label>
 <small>Choisis puis touche une rive libre. Le ponton sert à livrer des caisses, l’entrepôt près des Salines ou de la Crique rapporte du fret, le phare éloigne les rivaux.</small><div id="yard"></div></details>
 <details id="admiralty"><summary>Escadre et pavillons</summary>
 <label>Allégeance<select id="banner"><option>Ligue d’Opale</option><option>Sirocco</option><option>Couronne d’Ébène</option></select></label>
@@ -176,4 +178,4 @@ body:has(#chart[hidden]) #rescue{display:none}
 <small>Rouge · tirs côtiers. Cercle · débarquement à 85 m.</small><small id="raidRisk"></small></div><p id="rebuilding"></p><small id="fleetInfo"></small>
 <button id="dispatch">Engager la flotte</button></fieldset><button id="large"></button><button id="back">Reprendre la mer</button></dialog>
 <script src="../session.js"></script>
-<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="../shared/fragments.js"></script><script src="borde.js"></script><script src="mature.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="courrier.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>
+<script src="../atmosphere-grid.js"></script><script src="../clairiere/three.min.js"></script><script src="coast.js"></script><script src="../shared/swell-core.js"></script><script src="tropical.js"></script><script src="lights.js"></script><script src="../shared/fragments.js"></script><script src="borde.js"></script><script src="mature.js"></script><script src="voxels.js"></script><script src="horizon.js"></script><script src="pixels.js"></script><script src="voyages.js"></script><script src="battle.js"></script><script src="courrier.js"></script><script src="comptoir.js"></script><script src="fleet.js"></script><script src="rades.js"></script><script src="escadre.js"></script><script src="sea.js"></script><script src="../album.js"></script></body></html>

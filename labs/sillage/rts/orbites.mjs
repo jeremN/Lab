@@ -1,6 +1,7 @@
+import {industry} from './industrie.mjs'
 import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs'
-import {logistics,service} from './logistique.mjs'
-import {battle,rupture} from './combat.mjs'
+import {logistics,service} from './logistique.mjs?v=80'
+import {battle,rupture} from './combat.mjs?v=80'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -148,7 +149,7 @@ function steer(q,ships,world,dt){
     o.elapsed+=dt
     if(o.elapsed>=o.duration)advance(q)
    }else q.eta+=o.duration
-  }else if(!['mine','dock','supply','sector'].includes(o.mode)&&left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
+  }else if(!['mine','dock','supply','sector','trade'].includes(o.mode)&&left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
  }
  // Avoid the limb on a crossing transfer, but never override free drift.
  if(o.mode!=='drift')for(const b of world){
@@ -173,7 +174,7 @@ function steer(q,ships,world,dt){
  q.lateral=clip((ay*c-ax*s)/cap,-.11,.11)
  if(q.thrust<.03&&demand>cap*.25)q.phase='Retournement'
  const load=hypot(q.thrust,q.lateral)
- q.fuel=max(0,q.fuel-load*q.force*dt/850)
+ q.fuel=max(0,q.fuel-load*q.force*dt/850*(q.kit?.drive?1.4/1.26:1))
  q.heat=min(1.2,q.heat+load*.0026*dt)
  return {x:g.x+cap*(q.thrust*c*cp-q.lateral*s),y:g.y+cap*(q.thrust*s*cp+q.lateral*c),z:g.z+cap*q.thrust*sp}
 }
@@ -195,7 +196,7 @@ export function step(game,dt=1,combat=true){
  service(game,end,dt,launch)
  if(combat)battle(game,dt,end,gravity)
  if(game.front){
-  if(combat)tick(game,end,dt,launch)
+  if(combat){tick(game,end,dt,launch);industry(game,end,dt)}
   for(const q of game.ships){
    if(!q.hp||!q.queue.length||q.order.mode!=='sector')continue
    const i=-q.order.target,p=game.front.posts[i-first]
