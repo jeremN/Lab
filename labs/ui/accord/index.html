@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accord — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{padding:0;background:none;border:0;box-shadow:none}.carte::before{display:none}.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;overflow:hidden}.scene button{font:inherit;color:inherit;cursor:pointer;border:0}
+
+@font-face{font-family:Mono;src:url(../geist-mono.woff2) format('woff2');font-weight:100 900;font-display:swap}
+.carte{background:#0a0a0a;padding:0}.scene{min-height:min(74svh,640px);padding:34px 14px;background:#0a0a0a;color:#f2f2f2}
+#carte{width:min(432px,100%);border-radius:14px;background:#0f0f0f;box-shadow:0 0 0 1px #222;font-size:15px}#carte header{display:flex;align-items:center;gap:12px;height:40px;padding:0 20px 0 18px;font-size:14px}#etat{display:flex;align-items:center;gap:9px;margin-right:auto;transition:color .3s}#etat i{width:9px;height:9px;border-radius:2px;background:currentColor}#etat.attend{color:#f5a742}#etat.cours{color:#7aa7ff}#etat.cours i{animation:bat 1s infinite alternate}#etat.fait{color:#4cc760}#etat.refus{color:#a3a3a3}@keyframes bat{to{opacity:.3}}
+#rang{color:#d4d4d4;font-variant-numeric:tabular-nums}#risque{padding:2px 6px;border-radius:5px;background:#222;color:#a8a8a8}#risque.fort{background:#4a0c0c;color:#ff8f86}#risque.rien{display:none}
+#fond{border-radius:12px 12px 13px 13px;background:#191919;box-shadow:0 0 0 1px #232323;overflow:hidden}#corps{padding:22px 24px 0;overflow:hidden}#corps p{margin:0}.qui{font-size:13.5px;color:#a3a3a3}#corps h2{margin:3px 0 18px;font-size:19px;font-weight:500;letter-spacing:-.015em}#corps code{display:block;padding:9px 13px;border-radius:9px;background:#212121;box-shadow:0 0 0 1px #262626;font:13.5px/1.4 Mono,monospace;color:#e6e6e6;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#corps .cpt{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13.5px;color:#a3a3a3}.cpt span+span{display:flex;align-items:center;gap:7px;color:#c4c4c4}.cpt svg{width:14px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linejoin:round}
+#corps .imp{margin:26px 0 9px;font-size:13.5px;color:#a3a3a3}#corps dl{margin:0;border-radius:10px;box-shadow:inset 0 0 0 1px #2a2a2a;font-size:13.5px}#corps dl div{display:grid;grid-template-columns:110px 1fr;min-height:36px;align-items:center}#corps dl div+div{border-top:1px solid #2a2a2a}#corps dt{padding:0 13px;color:#a8a8a8}#corps dd{margin:0;padding:8px 13px;border-left:1px solid #2a2a2a;color:#d0d0d0}
+#act{display:flex;justify-content:flex-end;padding:28px 24px 24px}#act[hidden]{display:none}.scene #act button{position:relative;height:38px;border-radius:19px;padding:0 17px;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.scene #act #non{margin-right:10px;background:none;box-shadow:inset 0 0 0 1px #303030;color:#dcdcdc}.scene #act #non:hover{background:#242424}#non[hidden]{display:none}
+.scene #act #oui{background:#fff;color:#111;transition:background .3s,color .3s,transform .15s}#oui:not([aria-disabled]):hover{background:#ececec}#oui.bas{transform:scale(.975)}#oui[aria-disabled]{cursor:default}#oui .lib{display:flex;align-items:center;gap:9px}#oui .lib svg{width:16px}#oui .des{position:absolute;inset:0;justify-content:center;background:#238636;color:#fff;clip-path:inset(0 calc(100% - var(--v,0%)) 0 0)}.scene #act #oui.attendre{background:#3a3a3a;color:#e8e8e8}.scene #act #oui.vert{background:#238636;color:#fff}.scene #act #oui.creux{background:none;color:#cfcfcf;box-shadow:inset 0 0 0 1px #303030}.attendre .des,.vert .des,.creux .des{display:none!important}.rond{width:13px;height:13px;border-radius:50%;border:2px solid #fff4;border-top-color:#fff;animation:rot .7s linear infinite}@keyframes rot{to{transform:rotate(1turn)}}
+#corps ul{list-style:none;margin:0;padding:0;border-radius:10px;box-shadow:inset 0 0 0 1px #2a2a2a;font-size:14px}#corps li{display:flex;justify-content:space-between;gap:12px;padding:10px 13px}#corps li+li{border-top:1px solid #2a2a2a}#corps li b{font-weight:500;color:#4cc760}#corps li.n{color:#a3a3a3}#corps li.n b{color:#a3a3a3}.scene #encore{margin:20px 0 24px;height:38px;padding:0 17px;border-radius:19px;background:#fff;color:#111;font-size:15px;font-weight:500}.scene :focus-visible{outline:2px solid #8ab4ff;outline-offset:3px}
+@media(max-width:600px){.scene #act button,.scene #encore{height:44px;border-radius:22px}#corps{padding:20px 18px 0}#act{padding:26px 16px 18px}#corps dl div{grid-template-columns:88px 1fr}.scene{padding:24px 6px}#carte header{font-size:13px;gap:8px;padding:0 14px;white-space:nowrap}.scene #act button{padding:0 15px;font-size:14.5px}}@media(max-width:385px){#oui .long{display:none}}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../tournesols/index.html" aria-label="Expérience précédente : Tournesols">←</a><a href="../plus-tard/index.html" aria-label="Expérience suivante : Plus tard">Plus tard →</a></header>
+<main class="carte"><h1 class="invisible">Accord</h1><div class="scene" id="scene"><section id="carte" aria-label="Demande de l’agent"><header><span id="etat" class="attend"><i aria-hidden="true"></i><span>À toi de décider</span></span><span id="rang"></span><span id="risque"></span></header><div id="fond"><div id="corps"></div><div id="act"><button id="non">Refuser</button><button id="oui"><span class="lib"></span><span class="lib des" aria-hidden="true"></span></button></div></div></section></div></main>
+<p class="geste">Un clic suffit pour une action sans risque. Pour la base de production, il faut garder le bouton enfoncé.<br>Données et marques fictives. D’après <a href="https://x.com/samplerdesign/status/2136552746312679657" target="_blank" rel="noopener">une animation de @samplerdesign</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
