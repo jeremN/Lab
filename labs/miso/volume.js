@@ -1,5 +1,5 @@
-import {reflexes,stretchPose,tailWave} from './instinct.js?v=43'
-import mesh from './mesh.js'
+import {reflexes,stretchPose,tailWave} from './instinct.js?v=44'
+import mesh from './mesh.js?v=44'
 import {pawPosition} from './gait.js?v=13'
 const {sin,cos,PI,abs,max,min,hypot}=Math
 const mix=(a,b,t)=>a+(b-a)*t
@@ -65,9 +65,32 @@ void main(){
  }else if(id==4){
   if(tabby&&fract(p.x*6.)<.31)c=stripe;
   if(fur==3||fur==4)c=vec3(.35,.22,.2);
- }else if(id==5)c=band;
- else if(id==6)c=vec3(1.,.73,.11);
- else if(id==7&&fur==3)c=vec3(.41,.28,.24);
+ }else if(id==5){
+  c=band*(.82+.18*p.z);
+  if(p.y< -3.)c*=.68;
+  if(p.y>3.)c=mix(c,vec3(1.),.29);
+  if(abs(p.y)<.85&&abs(fract(p.x*9.)-.5)<.055)c*=.58;
+ }else if(id==6){
+  c=mix(vec3(.77,.36,.025),vec3(1.,.84,.24),smoothstep(-.8,.65,p.y));
+  if(abs(p.y-.05)<.09)c=vec3(1.,.91,.54);
+  if(length(p.xy-vec2(-.3,.46))<.2)c=vec3(1.,1.,.87);
+  if(length(p.xy-vec2(0.,-.32))<.15||(abs(p.x)<.065&&p.y<-.32))c=vec3(.39,.17,.03);
+ }else if(id==7){
+  if(fur==3)c=vec3(.41,.28,.24);
+  if(fur==0)c+=vec3(.052,.052,.059)*smoothstep(-6.,4.,p.y);
+  if(p.y< -5.)c*=.86;
+  if(p.z>13.&&abs(abs(p.x)-3.7)<.68&&p.y<.5)c*=.65;
+ }else if(id==8)c=vec3(1.,.77,.25);
+ else if(id==9){
+  c=band*(.82+.16*p.y+.12*p.z);
+  if(abs(p.y+.32*p.x)<.11)c*=.74;
+ }else if(id==10){
+  // A soft edge on the folded thigh and the paw nearest the viewer.
+  float rim=smoothstep(.5,.99,abs(p.z));
+  if(fur==0)c+=vec3(.085,.085,.097)*rim;
+  else c*=1.-.12*rim;
+  if(tabby&&p.x<.49&&abs(p.z)<.62&&abs(p.x-.3-p.z*.08)<.047*(1.-abs(p.z)/.62))c=stripe;
+ }
  color=vec4(c,1.);
 }`
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
@@ -217,13 +240,31 @@ export function makeVolume(){
    body(mix(x,X,stand)+lateral+flank*chest,mix(h+roll,2+.52*y+4*sin(f*PI)+chest*1.6,max(low,tuck))-wash*10*k,
     back+36*low*k+12*tuck*k-lean*17*k,f,-cos(a),sin(a),sin(a),-cos(a)*stand+2*f-1,cos(a)*(1-stand),3)
   }
-  // Joint ellipsoids oriented along the bone, in the sagittal plane.
-  function bone(x,y,z,v,w,r,depth=r,id=0,cap=.82){
-   const len=hypot(v,w)||1,cy=v/len,sz=w/len
-   triangles(mesh.joint)
-   for(const [a,b,c] of mesh.joint.v){
-    const h=b*(len*.5+r*cap),d=c*depth
-    body(x+a*r,y+v*.5+h*cy-d*sz,z+w*.5+h*sz+d*cy,a,b,c,a,b*cy-c*sz,b*sz+c*cy,id)
+  // Swept limb with a broad root, a flexible hock and a narrow ankle.
+  function limb(joints){
+   // Cut the corners of the bend without smoothing away the foot contact.
+   const rows=[joints[0]]
+   for(let j=1;j<joints.length-1;j++){
+    const row=joints[j]
+    for(const n of [j-1,j+1])rows.push(row.map((v,i)=>mix(v,joints[n][i],.23)))
+   }
+   rows.push(joints[joints.length-1])
+   for(let j=0;j<rows.length;j++){
+    const [x,y,z,r,d]=rows[j],base=count
+    const prev=rows[max(0,j-1)],next=rows[min(rows.length-1,j+1)]
+    const dy=prev[1]-next[1],dz=next[2]-prev[2],len=hypot(dy,dz)||1
+    for(const [a,b] of circle){
+     const ny=b*dz/len,nz=b*dy/len
+     body(x+r*a,y+d*ny,z+d*nz,j/(rows.length-1),a,b,a,ny,nz,10)
+    }
+    if(j)join(base)
+   }
+  }
+  function join(base){
+   for(let j=0;j<ring;j++){
+    const a=base+j,b=base+(j+1)%ring
+    faces[index++]=a;faces[index++]=b;faces[index++]=a-ring
+    faces[index++]=b;faces[index++]=b-ring;faces[index++]=a-ring
    }
   }
   const hipY=41+5*rub-settle*.6+25*stand+11*bow-5*liftHead-15*max(tuck,low)+lean*28,hipZ=-20-25*stand
@@ -232,7 +273,7 @@ export function makeVolume(){
    const hit=front?(s===side?swat:0):0
    const reach=front?max(grab*(.9+.1*sin(t*11+s)),s<0&&gesture!=='lick'?wash:0):0
    const scratch=!front&&s>0?itch:0
-   const x=s*(front?14:22)+s*(drop*5+landing*3)-s*6*tuck+s*6*lean+(front?-shift:pelvis+curve)*.55
+   const x=s*(front?14:19)+s*(drop*5+landing*3)-s*6*tuck+s*6*lean+(front?-shift:pelvis+curve)*.55
    const y=(front?78-settle*.84-crown*4+pressChin*3-10*stand-39*max(tuck,low)+lean*28+shoulder[s<0?0:1]-32*bow+8*liftHead:hipY)+s*3*swing*(front?-1:1)
    const z=front?19+18*stand+13*low+7*bow:hipZ
    const stretchStep=front?reachForward*(1-reachForward)*4*max(0,s*sin(PI*o.progress*5)):0
@@ -241,7 +282,7 @@ export function makeVolume(){
    // Reposition alternate feet on a pivot instead of spinning all four.
    const step=sin(4.5*yaw+(front?0:PI))
    const raised=max(0,s*step)*pivot
-   const footY=10+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop)
+   const footY=9+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop)
    const footZ=z-belly*(front?18:37)+(front?9+(67+6*s*dir)*reachForward+4*press:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*5+(front?6:-11))-drift*dir*(front?20:28)+drop*(front?8:-6)-tuck*13
    // Cache ground contact in world coordinates during a pivot. Release
    // on lift or if the next step would overextend the wrist.
@@ -259,11 +300,32 @@ export function makeVolume(){
    const kneeY=(y+footY)*.5+5+belly*8
    const fold=Math.sqrt(max(0,1-((y-footY)**2+(z-ankleZ)**2)/4900))
    const kneeZ=(z+ankleZ)*.5+(front?-9:9)*landing+belly*(front?6:-9)+(front?-12:19)*stand*fold+lift*.11
-   const thigh=front?13:21-5*stand
-   bone(x,y,z,kneeY-y,kneeZ-z,thigh)
-   bone(mix(x,footX,.55),kneeY,kneeZ,footY-kneeY,ankleZ-kneeZ,11)
-   const flex=clamp(gait.x/22,-1,1)*gait.lift*run*.23
-   bone(footX,footY,ankleZ,-flex,6+3*reachForward*front,11,10,7)
+   const midX=mix(x,footX,.5)
+   const foldBack=(1-stand)*(1-lean)*(1-tuck)*(1-low)
+   const hockZ=mix(kneeZ,ankleZ,.54)-(9+3*fold)*stand-15*foldBack
+   const hockY=mix(kneeY,footY,.52)
+   const radius=front?14:19-2*stand
+   const knee=front?11:14+3*foldBack
+   const joint=kneeZ+(front?0:8*foldBack)
+   limb([
+    [x,y+radius*.8,z,1,1],
+    [x,y+radius*.54,z,radius*.79,radius*.83],
+    [x,y,z,radius,radius*1.12],
+    [mix(x,midX,.55),mix(y,kneeY,.5),mix(z,joint,.6),radius*.97,radius*1.09],
+    [midX,kneeY,joint,knee,knee*1.04],
+    [mix(midX,footX,.5),hockY,front?mix(joint,ankleZ,.52):hockZ,9.3,10],
+    [footX,mix(hockY,footY,.68),mix(front?joint:hockZ,ankleZ,.78),8.6,8.7],
+    [footX,footY,ankleZ,8,7],
+    [footX,footY-3,ankleZ,1,1]
+   ])
+   const flex=clamp(gait.x/22,-1,1)*gait.lift*run*.019-.24*hit-.38*reach
+   const cf=cos(flex),sf=sin(flex),size=1-.12*tuck
+   triangles(mesh.paw)
+   for(const [a,b,c] of mesh.paw.v){
+    const ny=b/10,nz=(c-4)/15
+    body(footX+a*size,footY+size*(b*cf-c*sf),ankleZ+size*(b*sf+c*cf),
+      a,b,c,a/11,ny*cf-nz*sf,ny*sf+nz*cf,7)
+   }
   }
   state.lastYaw=yaw
   // Sweep a tapered tube along the tail. The tip tracks the turn last.
@@ -289,17 +351,55 @@ export function makeVolume(){
     const nx=u*cos(a)+v*sin(a)*sin(b),ny=v*cos(b),nz=-u*sin(a)+v*cos(a)*sin(b)
     point(x+radius*nx,y+radius*ny,z+radius*nz,k,u,v,nx-(i===26?sin(a)*cos(b):0),ny+(i===26?sin(b):0),nz-(i===26?cos(a)*cos(b):0),4)
    }
-   if(i)for(let j=0;j<ring;j++){
-    const a=base+j,b=base+(j+1)%ring
-    faces[index++]=a;faces[index++]=b;faces[index++]=a-ring
-    faces[index++]=b;faces[index++]=b-ring;faces[index++]=a-ring
-   }
+   if(i)join(base)
   }
-  if(wear!==3&&tuck<.55){
-   bone(0,headY-35,headZ-5,1,0,33,32,5,.078)
-   const size=wear===1?11:6
-   if(wear===2)for(const s of [-1,1])bone(s*8,headY-41,headZ+26,0,1,8,7,5)
-   bone(0,headY-42,headZ+26,0,1,size,size,wear?5:6)
+  if(wear!==3){
+   // Position the collar on the neck axis. The front sits under the chin.
+   const pitch=.25+.64*stand+.96*low+.84*tuck-.06*lean
+   const cp=cos(pitch),sp=sin(pitch)
+   const cy=max(headY-35*cp,5+36*sp),cz=headZ-35*sp
+   const radius=35+stand*1.5+max(low,tuck)
+   triangles(mesh.collar)
+   for(const [a,b,c] of mesh.collar.v){
+    const x=a*radius/34,z=c*radius/34
+    body(x,cy+b*cp-z*sp,cz+b*sp+z*cp,Math.atan2(a,c)/PI,b,c/34,
+      a/34,b/6*cp-c/34*sp,b/6*sp+c/34*cp,5)
+   }
+   const hookY=cy-radius*sp,hookZ=cz+radius*cp
+   const forward=stand*(6+2*sin(2*phase)*run)
+   const sway=follow('bell',clamp(-.4*pet.lag+.16*swing+.13*sin(phase*2)*run-.2*cheek,-.45,.45),10)
+   const hang=max(0,min(1,(hookY-6)/20))
+   function detail(x,y,z,w,h,d,id,slant=0){
+    triangles(mesh.joint)
+    for(const [a,b,c] of mesh.joint.v){
+     body(x+w*a,y+hang*(h*b+slant*a),z+d*c,a*cs+c*sn,b,c*cs-a*sn,a,b,c,id)
+    }
+   }
+   if(wear===0){
+    // Brass split ring in a vertical plane, pivoting from the lower hem.
+    for(let i=0;i<=16;i++){
+     const a=i*PI/8,base=count
+     for(const [u,v] of circle){
+      const r=4.4+1.6*u
+      body(6*sway*(1-sin(a))+r*cos(a),hookY+(r*sin(a)-4)*hang,hookZ+2+forward*(1-sin(a))*.3+1.6*v,
+       u,v,0,u*cos(a),u*sin(a),v,8)
+     }
+     if(i)join(base)
+    }
+    detail(12*sway,hookY-14*hang,hookZ+3+forward,9,9,9,6)
+   }else if(wear===1){
+    const base=count
+    for(let i=0;i<5;i++){
+     const k=i/4
+     for(const [a,b] of circle){
+      body(a*(22-21*k),hookY-(k*28-3)*hang,hookZ+3+b*4+5*k,a,k,b,a,-k,b,9)
+     }
+     if(i)join(base+i*ring)
+    }
+   }else{
+    for(const s of [-1,1])detail(s*11,hookY-3*hang,hookZ+4,10,9,6,9,s*2)
+    detail(0,hookY-3*hang,hookZ+9,6,6,5,5)
+   }
   }
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STREAM_DRAW,0,count*10)
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STREAM_DRAW,0,index)

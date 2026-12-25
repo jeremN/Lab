@@ -1,8 +1,8 @@
 import {cycle,pawPosition,bend} from './gait.js?v=13'
-import {makeVolume} from './volume.js?v=43'
-import {interior,furniture} from './salon.js?v=43'
-import {shoot,gallery} from './album.js?v=43'
-import {bodyState,strokeAt,stepBody} from './touch.js?v=43'
+import {makeVolume} from './volume.js?v=44'
+import {interior,furniture} from './salon.js?v=44'
+import {shoot,gallery} from './album.js?v=44'
+import {bodyState,strokeAt,stepBody} from './touch.js?v=44'
 const body=bodyState(),friend=bodyState()
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
@@ -102,7 +102,7 @@ function openBook(rename){
    return b
   }))
  }
- $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 4.3 · 3D'
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 4.4 · 3D'
  $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()

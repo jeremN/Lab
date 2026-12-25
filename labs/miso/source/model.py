@@ -7,6 +7,7 @@ from pathlib import Path
 from math import sin,cos,pi
 out=Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version=0
 data={}
 def loft(name,sections,n=24,offset=(0,0,0),stand=None):
     def points(rows):
@@ -49,12 +50,38 @@ ear=loft('ear',[(x,y,z,w,d,0) for x,y,z,w,d in [
  (24,1,0,21,24),(24,17,0,21,23),(24,31,-1,19,19),(25,45,-2,15,14),
  (26,59,-3,10,9),(27,71,-4,5,5),(27,75,-4,2,2),(27,76,-4,.3,.3)]],20,(0,132,27))
 left=ear.copy();left.scale.x=-1;bpy.context.collection.objects.link(left)
-sit=[(3,-21,5,6),(6,-21,24,27),(13,-21,34,41),(25,-20,40,50),(41,-17,42,52),
- (57,-11,39,48),(72,-3,35,42),(87,7,30,34),(103,17,28,29),(119,24,25,24),(132,27,8,7)]
-walk=[(66,-82,4,5),(66,-77,19,19),(66,-66,29,29),(66,-48,34,34),(64,-29,33,34),
+sit=[(6,-23,6,9),(8,-24,20,24),(15,-23,32,35),(26,-20,38,44),(42,-17,39,48),
+ (58,-11,37,44),(72,-3,35,42),(87,7,30,34),(103,17,28,29),(119,24,25,24),(132,27,8,7)]
+walk=[(66,-81,5,6),(67,-77,17,17),(68,-66,28,28),(67,-48,32,33),(64,-29,33,34),
  (63,-8,30,31),(65,13,31,32),(69,32,32,34),(76,46,29,31),(83,57,25,24),(88,67,9,10)]
 loft('body',[(0,y,z,w,d,0) for y,z,w,d in sit],28,stand=[(0,y,z,w,d,pi/2) for y,z,w,d in walk])
 joint=loft('joint',[(0,-cos(i*pi/10),0,sin(i*pi/10),sin(i*pi/10),0) for i in range(11)],14)
 joint.hide_set(True)
+# Flat sole, full toe box, narrower wrist. Origin 9 units above the floor.
+paw=loft('paw',[(0,h,z,w,d,0) for h,z,w,d in [
+ (-9,3,6,8),(-8,4,10,12),(-5,5,11,14),(0,5,11.5,14),
+ (4,4,11,12),(7,1,9,10),(10,0,7,7),(12,0,3,3)]],20,(14,9,28))
+for x,z in [(-14,28),(-20,1),(20,1)]:
+    other=paw.copy()
+    other.location=(x,-z,9)
+    bpy.context.collection.objects.link(other)
+# Closed strap with rounded edges. The runtime fits it along the moving neck.
+profile=[(30,-4),(31,-5),(33,-5),(34,-4),(34,4),(33,5),(31,5),(30,4)]
+verts=[]
+faces=[]
+for i in range(40):
+    a=2*pi*i/40
+    for j,(r,h) in enumerate(profile):
+        verts.append([round(r*sin(a),3),h,round(r*cos(a),3)])
+        b=i*8+j
+        c=i*8+(j+1)%8
+        faces.extend([(b,c,(c+8)%320),(b,(c+8)%320,(b+8)%320)])
+strap=bpy.data.meshes.new('collar')
+strap.from_pydata([(x,-z,y) for x,y,z in verts],[],faces)
+obj=bpy.data.objects.new('collar',strap)
+obj.location=(0,-18,98)
+obj.rotation_euler.x=-.24
+bpy.context.collection.objects.link(obj)
+data['collar']=dict(v=verts,f=faces)
 (out/'mesh.js').write_text('export default '+json.dumps(data,separators=(',',':'))+'\n')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'source'/'Miso.blend'),compress=True)
