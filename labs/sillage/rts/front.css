@@ -30,3 +30,19 @@
 @media(max-width:359px){header>a:first-child{font-size:0}header>a:first-child:after{content:'‹';font-size:16px}}
 @media(max-height:710px){.campaign #stats,.campaign #health{display:none}}
 @media(max-height:510px){.campaign footer{width:95%;padding:4px}.campaign #guide{display:none}.campaign #orders{display:flex}.campaign #orders button{padding:6px 2px}#sectors button{min-height:28px;padding:4px}.campaign #zoom{flex-direction:row;right:4px;top:56px}}
+#transit{width:min(490px,97vw);padding:16px}
+#backStar{float:right}
+#atlas,#launch{background:#96f4d9;color:#092335;font-weight:bold}
+#galaxy{position:relative;margin:18px 12px 12px;height:228px;background:radial-gradient(ellipse at 38% 40%,#23506b90,transparent 65%),radial-gradient(#94c9eb52 .7px,transparent 1px) 0 0/19px 17px,#050e18;border-radius:20px}
+#galaxy button{position:absolute;transform:translate(-50%,-50%);padding:0 3px;min-height:44px;background:transparent;border:0;font:12px system-ui}
+#galaxy button:before{display:block;content:'';margin:0 auto 4px;width:9px;height:9px;border-radius:50%;background:#c1ddff;box-shadow:0 0 12px #80c4ff}
+#galaxy button:after{display:block;content:attr(data-status);font:10px monospace;color:#86efce;height:12px}
+#galaxy button:disabled{opacity:1;color:#83f5df}
+#galaxy .chosen:before{background:#ffcb86;outline:1px solid #ffcb86;outline-offset:4px;box-shadow:0 0 20px #ffc671}
+#galaxy .chosen{color:#ffcb86}
+#navigate,#fleetPick{display:flex;flex-wrap:wrap;gap:6px}
+#navigate button,#fleetPick label{flex:auto;min-height:44px}
+#fleetPick label{display:flex;align-items:center;gap:5px;background:#163146;border-radius:9px;padding:0 6px}
+#fleetPick input{accent-color:#83f5df}
+#traffic{white-space:pre-line;color:#ffcf98}
+#galaxy:before{content:"";position:absolute;top:var(--y);left:var(--x);width:var(--distance);height:1px;background:linear-gradient(90deg,#7ce8fb,#f9ae56);transform-origin:left;transform:translateY(-13px) rotate(var(--angle));pointer-events:none}

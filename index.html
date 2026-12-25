@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lab — jeremN</title>
-  <link rel="stylesheet" href="lab.css">
+  <link rel="stylesheet" href="lab.css?v=coffre">
   <link rel="icon" href="lab.svg">
 </head>
 <body>
@@ -15,7 +15,7 @@
   </header>
   <main>
     <h1>Expériences<span>.</span></h1>
-    <a class="raccourci" href="#ui">Expériences UI ↓</a>
+    <a class="raccourci" href="#ui">Expériences UI ↓</a> <button id="openVault">Sauvegardes</button>
     <div class="grid">
       <a class="lab" href="labs/alcove/visite.html">
         <div class="cover" style="background-image:url('labs/alcove/quartier.webp')"></div>
@@ -23,7 +23,7 @@
       </a>
       <a class="lab" href="labs/miso/six/">
         <div class="cover" style="background-image:url('labs/miso/six/assis71.webp')"></div>
-        <div class="title">Miso · Mouvement <span class="version">7.1</span></div>
+        <div class="title">Miso · Mouvement <span class="version">7.2</span></div>
       </a>
       <a class="lab" id="miso" href="labs/miso/index.html">
         <div class="cover" style="background-image:url('labs/miso/duo.webp?v=51')"></div>
@@ -76,7 +76,7 @@
       <a class="sea-world" href="labs/havres/index.html#large">
         <div class="cover" style="background-image:url('labs/havres/large.webp')">
         </div>
-        <div class="title">Havres <span class="version">11.0</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Havres <span class="version">11.1</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
         <a class="sea-fight" href="labs/havres/index.html#escadre">⚔ Bataille navale · 6 contre 6</a>
       </div>
@@ -88,7 +88,7 @@
       <a class="lab" href="labs/clairiere-next/index.html">
         <div class="cover" style="background-image:url('labs/clairiere-next/ports62.webp')">
         </div>
-        <div class="title">Clairière <span class="version">Next 6.2</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
+        <div class="title">Clairière <span class="version">Next 6.3</span> <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5H19V18"/></svg></div>
       </a>
       <a class="lab" href="labs/estran-next/index.html">
         <div class="cover" style="background-image:url('labs/estran-next/lagon.webp')">
@@ -97,7 +97,7 @@
       </a>
       <a class="lab" href="labs/sillage/rts/?campagne=1">
         <div class="cover" style="background-image:url('labs/sillage/rts/observation80.webp')"></div>
-        <div class="title">Sillage RTS · Nacre <span class="version">9.0</span></div>
+        <div class="title">Sillage RTS · Nacre <span class="version">10.0</span></div>
       </a>
       <div class="lab fleet-card">
       <a class="fleet-world" href="labs/sillage/index.html">
@@ -300,6 +300,13 @@
       </a>
     </div>
   </main>
+  <dialog id="vault">
+    <form method="dialog"><button>Fermer</button></form>
+    <h2>Sauvegardes</h2>
+    <p>Ferme les jeux avant de copier ou restaurer une partie. Chaque copie reste dans ce navigateur. L’export JSON sert à conserver les données hors du Lab.</p>
+    <output role="status"></output><section></section>
+  </dialog>
+  <script type="module" src="labs/shared/coffre.js"></script>
   <dialog id="localPhotos">
     <form method="dialog"><button>Fermer</button></form>
     <h2>Album du Lab</h2><p>Photos enregistrées dans ce navigateur. Touche une photo pour la télécharger.</p>

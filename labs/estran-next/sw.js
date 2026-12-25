@@ -1,4 +1,4 @@
-const revision='0e46af9ea20c8f7c'
+const revision='cisaillement01'
 const assets=[
  "../album.js",
  "../arrival.js",

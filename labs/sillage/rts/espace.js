@@ -1,3 +1,4 @@
+import {detected} from './galaxie.mjs'
 import {mount} from './modules.js'
 import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
@@ -313,7 +314,7 @@ export function space(renderer,world,models,load){
     drives(m,hull);ships.set(q.id,m);scene.add(m)
    }
    if(m)m.visible=false
-   if(!q.hp||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
+   if(!q.hp||!detected(game,q)||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
    if(q.link!=null){
     const t=q.link<0?world[-q.link]:game.ships[q.link]
     const end=vec(visual(t))

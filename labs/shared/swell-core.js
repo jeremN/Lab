@@ -24,6 +24,11 @@
   const loss=(x*gx+y*gy)/(n*n)*unit(1-depth)*unit(n*8)
   return [x-loss*gx,y-loss*gy]
  }
+ // Differential loading, bounded by the local peak. Equal water levels
+ // produce no bending moment even in a large, uniform swell.
+ function shear(a,b,span=1){
+  return Math.min(1,Math.abs(a-b)/Math.max(.25,span))
+ }
  function shoal(column){return unit(1-column*2)}
  function level(x,z,time,swell=1,surge=0,wind=Math.PI/2){
   const dx=Math.cos(wind),dz=Math.sin(wind)
@@ -70,5 +75,5 @@
   }
   return vec3(h,slope);
  }`
- root.LabSwell=Object.freeze({coastal,shoal,waves,level,attitude,boundary,energy,propagate,foam,waveGLSL})
+ root.LabSwell=Object.freeze({shear,coastal,shoal,waves,level,attitude,boundary,energy,propagate,foam,waveGLSL})
 })(globalThis)

@@ -44,7 +44,7 @@
   yaw=.19;pitch=.84;zoom=innerWidth<620?33:30;view();record(before);save()
  }
  // All boats, posts and pedestrians share one draw call.
- const batch=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),260)
+ const batch=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),384)
  batch.frustumCulled=false;batch.castShadow=true;scene.add(batch)
  const temp=new T.Object3D(),tint=new T.Color()
  let routes=[],roads=[],posts=[]
@@ -60,7 +60,7 @@
    let length=0
    const edges=[]
    eachEdge(o,(x,z,c,s,l)=>{edges.push({x,z,c,s,l});length+=l})
-   if(length>2)roads.push({edges,length})
+   if(length>2)roads.push({edges,length,market:o.kind==='Pavés'})
   }
   for(const [a,b] of [[[-1.9,-4],[1.2,-4]],[[7,1],[7,2.7]]]){
    if(![a,b].every(v=>piers.some(q=>hypot(v[0]-q[0],v[1]-q[1])<.15)))continue
@@ -73,7 +73,7 @@
  rebuild=function(){previous();survey()}
  survey()
  function piece(x,y,z,w,h,d,col,a=0){
-  if(batch.count===260)return
+  if(batch.count===384)return
   temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.y=a;temp.updateMatrix()
   batch.setColorAt(batch.count,tint.set(col));batch.setMatrixAt(batch.count++,temp.matrix)
  }
@@ -89,6 +89,21 @@
   batch.count=0
   for(const o of posts)for(const u of [-1,1])for(const v of [-1,1])
    piece(o.x+u*o.w*.41,-.26,o.z+v*o.d*.39,.18,1.65,.18,0x684130)
+  // The stalls follow paved squares, even after the player moves a road.
+  const day=state.time>7&&state.time<18
+  if(day)roads.filter(r=>r.market).slice(0,3).forEach(({edges},i)=>{
+   const e=edges[0],x=e.x+e.c*e.l*.59,z=e.z+e.s*e.l*.59+.74,y=height(x,z)
+   if(y<.1)return
+   const color=[0xb04833,0x33797d,0xbc8339][i]
+   piece(x,y+.34,z,1.27,.25,.58,0x945231)
+   for(const s of [-1,1])piece(x+s*.56,y+.52,z,.052,1.04,.06,0x6a462e)
+   for(let j=-3;j<=3;j++){
+    piece(x+.2*j,y+1,z,.203,.09,.9,j%2?color:0xffe6bc)
+    piece(x+.2*j,y+.92,z-.44,.2,.16,.05,j%2?color:0xffe6bc)
+    piece(x+.165*j,y+.53,z,.13,.14,.18,j%3?0xe18d28:0x8eaa46,j)
+   }
+   villager(x,y,z+.38,Math.PI,0,color)
+  })
   routes.forEach(({x,z,dx,dz},i)=>{
    const phase=t*.42+i*2,f=.5+.36*clamp(1.16*sin(phase),-1,1)
    const a=Math.atan2(dx,dz),u=x+dx*f,v=z+dz*f,y=.13+.028*sin(2*t+i)
@@ -107,7 +122,18 @@
    for(const {x,z,c,s,l} of edges){
     if(r>l){r-=l;continue}
     const u=x+c*r,v=z+s*r
-    villager(u,max(.36,height(u,v)+.07),v,Math.atan2(c,s),.07*sin(t*9+i),[0xad482b,0x455483,0x38745c][i%3]);break
+    const a=Math.atan2(c,s)+(f>length?Math.PI:0),y=height(u,v)+.07
+    if(y<.05)break
+    villager(u,y,v,a,.07*sin(t*9+i),[0xad482b,0x455483,0x38745c][i%3])
+    if(day&&i%4===0){
+     const x=u-.47*sin(a),z=v-.47*cos(a)
+     piece(x,y+.24,z,.46,.18,.54,0x975734,a)
+     for(const side of [-1,1]){
+      piece(x+side*.26*cos(a),y+.15,z-side*.26*sin(a),.08,.29,.28,0x563324,a)
+      piece(x+side*.12*cos(a),y+.4,z-side*.12*sin(a),.21,.17,.34,0xd39845,a)
+     }
+    }
+    break
    }
   })
   batch.instanceMatrix.needsUpdate=true

@@ -13,6 +13,12 @@ export function upgrade(g,i){
  p.station=true;g.yard.metal-=10000
  return true
 }
+export function specialize(g,i,role){
+ const p=g.front?.posts[i]
+ if(!p?.station||p.owner||p.contested||p.role||g.yard.metal<6000||!['depot','forge'].includes(role))return false
+ g.yard.metal-=6000;p.role=role
+ return true
+}
 export function freight(g,i){
  const q=g.ships[2],p=g.front.posts
  if(!q.hp||!i||[0,i].some(j=>p[j]?.owner!==0||p[j].contested))return false
@@ -24,9 +30,12 @@ export function industry(g,world,dt){
  for(const [i,s] of p.entries()){
   if(!s.station||s.owner!==0||s.contested)continue
   const b=world[first+i]
-  g.yard.metal+=3*dt
-  for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240)
-   a.hp=Math.min(a.maxHp,a.hp+.12*dt)
+  g.yard.metal+=(s.role==="forge"?10:3)*dt
+  for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240){
+   a.hp=Math.min(a.maxHp,a.hp+(s.role==="depot"?.48:.12)*dt)
+   const fuel=Math.min(g.yard.metal,Math.max(0,(a.baseMass??a.dry)*.32-a.fuel),(s.role==="depot"?24:6)*dt)
+   a.fuel+=fuel;g.yard.metal-=fuel
+  }
  }
  if(!q.hp||o.mode!=='trade')return
  if([0,o.route].some(i=>p[i].owner!==0||p[i].contested)){

@@ -45,3 +45,11 @@ test('Estran · le forçage périodique respecte le bord choisi et les murs',()=
  assert.ok(Math.abs(shore.depth[10]-1-shore.level-boundary(shore.waveTime,.16))<1e-6)
  assert.ok(Math.abs(shore.depth[n*n-8]-1-shore.level)<1e-6)
 })
+
+test('Cisaillement nul sur palier et décroissant avec la portée',()=>{
+ const {shear}=globalThis.LabSwell
+ assert.equal(shear(1,1),0)
+ assert.equal(shear(.6,0),shear(0,.6))
+ assert.equal(shear(9,0),1)
+ assert.ok(shear(.6,0)>shear(.6,0,2))
+})

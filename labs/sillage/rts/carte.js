@@ -1,11 +1,12 @@
-import {director,systems} from './capitaines.mjs'
-import {hangar} from './hangar.js?v=90'
-import {system,network,campaign,restore,commandPanel} from './front.js?v=90'
-import {colors,first,zones} from './campagne.mjs?v=90'
-import {flags} from './relais.js?v=90'
-import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=90'
-import {space} from './espace.js?v=90'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=90'
+import {detected} from './galaxie.mjs'
+import {director,systems} from './capitaines.mjs?v=100'
+import {hangar} from './hangar.js?v=100'
+import {simulate,system,network,campaign,restore,commandPanel} from './front.js?v=100'
+import {colors,first,zones} from './campagne.mjs?v=100'
+import {flags} from './relais.js?v=100'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=100'
+import {space} from './espace.js?v=100'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=100'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -17,7 +18,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 9.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -30,7 +31,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=90',{type:'module'})
+const worker=new Worker('./prevision.js?v=100',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -243,7 +244,7 @@ map.onpointerup=e=>{
  const at=tilted?spatial.point(p.x,p.y):point(p.x,p.y),d=p.to?distance(p.to,p):0
  const screen=tilted?spatial.project:chart
  const nearest=arr=>arr.filter(a=>!screen(a).out).sort((a,b)=>distance(screen(a),p)-distance(screen(b),p))[0]
- const q=nearest(game.ships.filter(q=>q.hp>0&&(!tilted||spatial.visible(q))))
+ const q=nearest(game.ships.filter(q=>q.hp>0&&detected(game,q)&&(!tilted||spatial.visible(q))))
  if(game.front&&!p.aim&&mode==='go'){
   const world=bodies(game.time,true)
   for(const [i] of zones.entries()){
@@ -348,7 +349,7 @@ function frame(now){
  acc+=dt*speed
  while(acc>=1){
   const stage=game.front?.stage
-  step(game);acc--
+  step(game);if(campaign)simulate(game);acc--
   if(game.front?.result||stage===0&&game.front.stage===1){acc=0;setSpeed(0);break}
  }
  squad()
@@ -414,6 +415,7 @@ function frame(now){
  for(const m of meshes.values())if(m)m.visible=false
  for(const b of game.ships){
   const p=screen(visual(b)),size=b.length*scale,clr=colors[b.team]
+  if(b.departed||!detected(game,b))continue
   if(!b.hp){text(p,'×',red);continue}
   if(tilted&&Math.abs(b.z)>20){
    const foot=screen({...b,z:0});line(p,foot,'#8bd2fd77');ring(foot,3,ink)

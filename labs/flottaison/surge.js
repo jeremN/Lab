@@ -1,3 +1,4 @@
+import {shear} from '../shared/swell.js'
 import {driftContact} from '../shared/drift-contact.js'
 
 // Resolve one simultaneous round at a time. A severed line passes only
@@ -13,7 +14,8 @@ export function surge(g,risk,angle,strength){
   const a=docks.get(e.a),b=docks.get(e.b),x=b.x-a.x,z=b.z-a.z
   const length=Math.max(.01,Math.hypot(x,z)),incidence=Math.abs(x*dx+z*dz)/length
   const u=Math.max(0,rows.get(e.a).force),v=Math.max(0,rows.get(e.b).force)
-  const load=Math.max(u,v)*(.92+.19*incidence)+.6*Math.abs(u-v)+
+  const bending=shear(rows.get(e.a).energy,rows.get(e.b).energy,length)
+  const load=bending*(e.welded?1.3:.55)+Math.max(u,v)*(.92+.19*incidence)+.6*Math.abs(u-v)+
     Math.max(0,length-1)*1.24+.12*(a.damage+b.damage)
   lines.push({e,load,limit:strength(g,e)+2,round:null})
  }

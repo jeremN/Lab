@@ -52,7 +52,13 @@ export function furnace(T,scene,add,box,drum,spire,calm){
       col=vec3(.13,.16,.22)+vec3(.65,.74,.89)*exp(-abs(d-.68)*8.);
      }
     }
-    gl_FragColor=vec4(mix(col,vec3(1.,.79,.38),rim),max(rim,darkness*.9));
+    // Rays from the furnace scatter only along the illuminated inner bank.
+    float beam=.5+.5*sin(a*37.+sin(13.*a+clock*.45)+sin(71.*a));
+    float glow=sector.z*smoothstep(-5.,-.2,d)*(1.-smoothstep(-.2,.9,d));
+    glow*=.12+.32*beam*beam;
+    vec3 light=vec3(1.,.62,.21);
+    col=mix(col,light,glow/(glow+darkness+.001));
+    gl_FragColor=vec4(mix(col,vec3(1.,.79,.38),rim),max(rim,darkness*.9+glow));
    }`
  }))
  dusk.renderOrder=8

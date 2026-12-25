@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 const load=name=>readFileSync(new URL('../labs/filon/'+name+'.js',import.meta.url),'utf8')
-function workshop(blocks,rock={},rules={}){
+function workshop(blocks,rock={},rules={},distance=1){
  const g={blocks,stock:{'0,0':[6,2,0,0]},rules}
- const env={g,t:0,near:()=>1,rock:(x,y)=>rock[[x,y]]??-1,extract:(x,y)=>{delete rock[[x,y]]}}
+ const env={g,t:0,near:()=>distance,rock:(x,y)=>rock[[x,y]]??-1,extract:(x,y)=>{delete rock[[x,y]]}}
  return runInNewContext(load('frontier')+'\n'+load('industry')+'\n;({g,produce,transfers,signals,components,schedule})',env)
 }
 test('électricité insuffisante, reprise après installation et quota',()=>{
@@ -49,4 +49,13 @@ test('ciblage et prévision sans consommation',()=>{
  assert.equal(f.g.stock['0,0'][2],1)
  f.produce()
  assert.equal(f.g.stock['0,0'][0],6)
+})
+test('Forage à distance avec relais et entrepôt',()=>{
+ const f=workshop({'0,0':'store','1,0':'drill'},{'2,0':2},{'1,0':{remote:true}},50)
+ f.produce()
+ assert.equal(f.signals.get('1,0').runs,0)
+ f.g.blocks['0,1']='relay'
+ f.produce()
+ assert.equal(f.signals.get('1,0').runs,1)
+ assert.equal(f.g.stock['0,0'][2],1)
 })

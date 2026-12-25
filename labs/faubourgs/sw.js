@@ -1,5 +1,6 @@
-const revision='575ad359ac28d617'
+const revision='papier01'
 const assets=[
+ "papier.js",
  "../../lab.svg",
  "../album.js",
  "../arrival.js",

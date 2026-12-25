@@ -1,7 +1,7 @@
-import {yards,hulls,refit,delegate} from './capitaines.mjs'
-import {bodies} from './orbites.mjs?v=90'
+import {yards,hulls,refit,delegate} from './capitaines.mjs?v=100'
+import {bodies} from './orbites.mjs?v=100'
 import {mount} from './modules.js'
-import {paint,equip,upgrade,freight} from './industrie.mjs'
+import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=100'
 import {zones} from './campagne.mjs'
 const T=window.THREE,$=id=>document.getElementById(id)
 export function hangar(get,models,load,pause,refresh){
@@ -68,6 +68,14 @@ export function hangar(get,models,load,pause,refresh){
     if(p.owner||p.contested)return
     const name=zones[i][0]
     if(!p.station)add('Station '+name+' · 10 kt',10000,()=>upgrade(g,i))
+    else if(!p.role){
+     add('Dépôt '+name+' · 6 kt · soins et ergols ×4',6000,()=>specialize(g,i,'depot'))
+     add('Fonderie '+name+' · 6 kt · +7 t/s',6000,()=>specialize(g,i,'forge'))
+    }else{
+     const el=document.createElement('small')
+     el.textContent=name+' · '+(p.role==='forge'?'Fonderie':'Dépôt')
+     $('net').append(el)
+    }
     if(i&&g.ships[2].hp&&!g.front.posts[0].owner&&!g.front.posts[0].contested)
      add('Atlas · Rade ⇄ '+name,0,()=>{freight(g,i);panel.close()})
    })

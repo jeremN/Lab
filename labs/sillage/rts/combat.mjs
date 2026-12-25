@@ -9,7 +9,7 @@ function scatter(game,q,count,vent=false){
  for(let i=0;i<count;i++){
   const a=i*2.4+game.time,v=vent?.32:.09+.32*(i%5)
   game.debris.push({x:q.x,y:q.y,z:q.z,vx:q.vx+v*cos(a),vy:q.vy+v*sin(a),
-   vz:q.vz+v*.45*cos(i),life:vent?10:100,vent})
+   vz:q.vz+v*.45*cos(i),life:vent?10:i<3?3600:100,vent})
  }
 }
 export function rupture(game,q){

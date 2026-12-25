@@ -1,5 +1,5 @@
 import {flotsam} from './flotsam.js'
-import {waveGLSL,foam as dissipate,propagate} from '../shared/swell.js'
+import {shear,waveGLSL,foam as dissipate,propagate} from '../shared/swell.js'
 import {weatherFX,waveHeight,shields} from './breaker.js'
 import {edgeBit} from './archipelago.js'
 import {hullEdge} from './models.js'
@@ -280,7 +280,7 @@ export function createMotion(T,scene,small){
   }
   if(front.w)for(const line of lines.values()){
    const {a,b}=line
-   line.tension=Math.max(line.tension,Math.min(1,Math.max(a.impact,b.impact)*.8+Math.abs(a.impact-b.impact)*.35))
+   line.tension=Math.max(line.tension,Math.min(1,Math.max(a.impact,b.impact)*.8+shear(a.impact,b.impact,line.rest/step)*.45))
   }
   // Keep the harbour crisp when zoomed in but include distant expeditions.
   for(const b of bodies)reach=Math.max(reach,Math.abs(b.x),Math.abs(b.z))

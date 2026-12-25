@@ -17,9 +17,9 @@ def rod(a,z,r):
     a,z=V(a),V(z)
     ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
 H=(-43,0,66); S=(36,0,69); F=(65,0,93)
-ball((-4,0,66),(74,35,34))
-ball(H,(37,36,36));ball(S,(37,34,36))
-ball(F,(40,46,40))
+ball((-4,0,66),(74,34,36))
+ball(H,(36,34,36));ball(S,(37,34,36))
+ball(F,(41,45,41))
 for s in [-1,1]:
     verts=[];faces=[]
     for i,(z,x,y,w,d) in enumerate([(8,0,21,25,27),(32,-1,24,21,21),(51,-3,26,15,14),(65,-5,27,8,7),(70,-5,27,4,4),(71,-5,27,1,1)]):
@@ -43,7 +43,7 @@ for i in range(4):
     rod(k,hock,10 if fore else 11);rod(hock,p,8.5)
     ball(k,(10,9,10));ball((p[0]+4,y,8),(13,11,9))
 tail=[(-67-13*i,0,74) for i in range(11)]
-for i,(a,z) in enumerate(zip(tail,tail[1:])):rod(a,z,8.2-i*.31)
+for i,(a,z) in enumerate(zip(tail,tail[1:])):rod(a,z,7.9-i*.46)
 for o in parts:o.select_set(True)
 b.context.view_layer.objects.active=parts[0]
 b.ops.object.join();cat=b.context.object;cat.name='Miso'
@@ -104,23 +104,23 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
-        hip=(-29,0,32) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
-        neck=(11,0,71+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
-        face=(35,0,122+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
+        hip=(-22,0,35) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
+        neck=(18,0,78+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
+        face=(32,0,125+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
         yaw=.49+.035*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
             anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
-            foot=(40 if f else 8,p[1]*.83,10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            foot=(42 if f else 8,p[1]*.83,10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
         v=V(hip)+V((-24,0,8 if not(sit or rest) else -14))
         for i in range(10):
             pitch=(-.29 if i<3 else .018+.061*sin(t-i*.52)) if sit else (-.2 if i<2 else .007+.038*sin(t-i*.52)) if rest else (
                 .18+.46*sin(i*.31-.6)+.11*sin(t-i*.37) if run else
                 .1+1.16*sin(i*.237)+.105*sin(t-i*.36))
-            turn=(.36*i if rest else -.73+.38*cos(i*.53) if sit else .028*i)+.1*sin(t-i*.33)
+            turn=(.36*i if rest else -.41+.68*cos(i*.49) if sit else .028*i)+.1*sin(t-i*.33)
             place('queue%d'%i,v,-pitch,turn)
             v+=V((-(8.6 if sit else 13)*cos(pitch)*cos(turn),-(8.6 if sit else 13)*cos(pitch)*sin(turn),(8.6 if sit else 13)*sin(pitch)))
         b.context.view_layer.update()

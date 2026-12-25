@@ -1,4 +1,8 @@
-# Clairière Next 6.2 · Archipel des trois ports
+# Clairière Next 6.3 · Marchés
+
+Dans l’archipel, les places pavées accueillent des étals entre 7 h et 18 h. Les porteurs tirent des charrettes le long des chemins.
+
+## Clairière Next 6.2 · Archipel des trois ports
 
 Dans **Carnet**, choisissez **Archipel des trois ports**. La génération remplace la scène et peut être annulée. Les traversées demandent deux quais et un passage libre. Les promeneurs suivent les chemins et les pavés en journée.
 

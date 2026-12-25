@@ -335,7 +335,11 @@ function simulate(dt){
  const mass=fit.mass+p.load*.07+(trip.log.bowKit===1?.22:trip.log.bowKit===2?.1:0)+(rig==='galleon'?.28:0)
  p.v+=(drive*(1-.38*crest)-p.v)*dt*(drive?2.85:1.55)/mass
  const pressure=force*sin(apparent)*(full?1:.36)
- const equilibrium=.14*fit.heel*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
+ // A beam sea heels the hull even with furled sails.
+ const rx=sin(p.a)*6,ry=cos(p.a)*6
+ const portWave=wave(p.x+rx,p.y-ry),starWave=wave(p.x-rx,p.y+ry)
+ const lift=Math.sign(portWave-starWave)*LabSwell.shear(portWave,starWave)*(.08+.17*storm)
+ const equilibrium=lift/mass+.14*fit.heel*pressure*Math.abs(pressure)/mass+fleet.battle.flood*.38
  p.rollRate=((p.rollRate||0)+(equilibrium-(p.heel||0))*dt*12/mass)*Math.exp(-dt*4)
  p.heel=(p.heel||0)+p.rollRate*dt
  const [currentX,currentY]=LabSwell.coastal(1.6*cos(p.y*.026+t*.08),1.3*sin(p.x*.031-t*.06),

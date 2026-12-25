@@ -1,4 +1,8 @@
-# Épreuves 1.2 · Miniatures et portraits
+# Épreuves · Estampe
+
+Dans Portraits, touchez Encre puis Estampe pour tester quatre aplats de pigment et des contours sombres. Couleur revient au rendu initial.
+
+## Épreuves 1.2 · Miniatures et portraits
 
 [Mica](portraits.html#mica) et [Rune](portraits.html#rune) sont deux personnages originaux en 3D. La [planche de DaveX](https://x.com/DaveX_GraphX/status/2135999298412151252) a servi de référence pour étudier la couleur et le rendu en aplats. Chaque vue utilise le même maillage. Glisser pour tourner, pincer pour zoomer et choisir Visage pour cadrer les yeux. Les iris, les cils et le fard sont traités en relief ou dans le shader. Les couleurs de base sont stockées par sommet. Mica et Rune ont chacune quatre poses en plus de la position neutre. Chaque expression possède sa propre géométrie de visage et ses traits projetés. Dans Blender, afficher une seule des collections Repos, Défi, Surprise et Rire à la fois.
 
