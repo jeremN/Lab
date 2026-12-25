@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
 const fs=require('fs'),vm=require('vm')
 const read=name=>fs.readFileSync(__dirname+'/../labs/havres/'+name+'.js','utf8')
-const source=[read('horizon'),read('voyages'),read('battle'),read('courrier'),read('fleet'),read('sea').split('const params=')[0]].join('\n')
+const source=[read('horizon'),read('voyages'),read('battle'),read('courrier'),read('comptoir'),read('fleet'),read('sea').split('const params=')[0]].join('\n')
 const document={getElementById:()=>({append(){}}),createElement:()=>({}),querySelector(){},addEventListener(){}}
 test('Les sept lignes de Havres assurent un aller-retour sur huit cartes',()=>{
 for(const seed of [0,917,5261,45111,4117,43,628567,1818]){
