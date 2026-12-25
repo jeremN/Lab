@@ -185,6 +185,14 @@ const paper=new T.ShaderMaterial({
    float dots=cos(xy.x*1.6)*cos(xy.y*1.6);
    float tone=smoothstep(.15,.83,grey+.135*dots-.12*step(.82,hatch));
    col=vec3(.049+.951*tone*(1.-line*.91));
+   if(ink>1.5){
+    float fibre=.026*sin(xy.y*.7+sin(xy.x*.18))+dots*.035;
+    float value=grey+fibre;
+    vec3 pigment=mix(vec3(.085,.12,.19),vec3(.25,.42,.49),smoothstep(.26,.31,value));
+    pigment=mix(pigment,vec3(.8,.33,.2),smoothstep(.49,.54,value));
+    pigment=mix(pigment,vec3(.97,.87,.68),smoothstep(.73,.78,value));
+    col=mix(pigment,vec3(.069,.095,.15),line*.94);
+   }
   }
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
   gl_FragColor=vec4(col+(grain-.5)*.021,1.-cutout*step(.999,d));
@@ -414,6 +422,7 @@ $('#paint').onclick=async()=>{
   }finally{button.disabled=false}
  }
  paper.uniforms.ink.value=0
+ $('#ink').textContent='Encre'
  $('#ink').setAttribute('aria-pressed',false)
  paint.value=1-paint.value
  button.setAttribute('aria-pressed',!!paint.value)
@@ -423,7 +432,8 @@ $('#ink').onclick=()=>{
  paint.value=0
  $('#paint').setAttribute('aria-pressed',false)
  const u=paper.uniforms.ink
- u.value=1-u.value
+ u.value=(u.value+1)%3
+ $('#ink').textContent=['Encre','Estampe','Couleur'][u.value]
  $('#ink').setAttribute('aria-pressed',!!u.value)
  render()
 }

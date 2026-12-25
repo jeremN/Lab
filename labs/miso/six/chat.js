@@ -1,9 +1,9 @@
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=71'
+import {plant,gait,depth} from './appuis.mjs?v=72'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=71').then(r=>r.json()),fetch('miso.bin?v=71').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=72').then(r=>r.json()),fetch('miso.bin?v=72').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -207,8 +207,8 @@ function frame(now){
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(12*fold,0,64-21*fold)
- lap.scale.set(48*fold,41*fold,51*fold)
+ lap.position.set(17*fold,0,64-14*fold)
+ lap.scale.set(42*fold,40*fold,56*fold)
  lap.visible=fold>.02
  const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'

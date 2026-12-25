@@ -1,8 +1,8 @@
-import {systems,command} from './capitaines.mjs'
-import {industry} from './industrie.mjs'
-import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=90'
-import {logistics,service} from './logistique.mjs?v=90'
-import {battle,rupture} from './combat.mjs?v=90'
+import {systems,command} from './capitaines.mjs?v=100'
+import {industry} from './industrie.mjs?v=100'
+import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=100'
+import {logistics,service} from './logistique.mjs?v=100'
+import {battle,rupture} from './combat.mjs?v=100'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -12,7 +12,7 @@ export function bodies(t,front=false){
  const system=front?.system||0
  const list=[system?{...primary,name:systems[system]}:primary]
  for(const [name,r,mu,R,start,tilt] of [['Silex',275,160,3970,-.8,.22],['Opale',465,700,7450,2.7,-.32],['Quai 07',1,0,3450,2.77,0],['Fer 01',5,0,3650,2.99,0],['Fer 02',7,0,3980,3.27,.035],...(front?zones:[])]){
-  const offset=list.length<=2?system*.87:list.length>6?system*.21*sin(list.length*3.7):0
+  const offset=list.length<=2?system*.87:list.length>6?(system%3)*.21*sin(list.length*3.7):0
   const n=sqrt(primary.mu/R**3),a=start+offset+n*t,x=R*cos(a),y=R*sin(a)
   list.push({name,r,mu,R,tilt,x,y:y*cos(tilt),z:y*sin(tilt),vx:-y*n,vy:x*n*cos(tilt),vz:x*n*sin(tilt)})
  }
@@ -47,9 +47,9 @@ export function init(campaign=false,system=0){
  start(g,bodies(0,{system}),launch)
  g.front.system=system
  if(system){
-  g.front.reserve[system]+=12000
-  g.front.next[system]-=260
-  g.yard.stock[system-1]*=2
+  g.front.reserve[1+(system-1)%2]+=12000
+  g.front.next[1+(system-1)%2]-=260
+  g.yard.stock[(system-1)%2]*=2
  }
  return g
 }

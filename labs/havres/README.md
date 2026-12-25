@@ -1,4 +1,8 @@
-# Havres 11.0 · République marchande
+# Havres 11.1 · Comptoirs
+
+Dans Ma flotte, bâtissez un arsenal pour accélérer les départs, une halle pour les recettes ou une batterie pour protéger les abords. La spécialisation coûte huit écus puis cinq par changement. Un blocus empêche les travaux.
+
+## Havres 11.0 · République marchande
 
 Dans **Grand Large → Mon port → Compagnie maritime → Ma flotte**, achetez un navire, recrutez un capitaine et reliez deux ports des Indiennes. Alma accélère les rotations, Idris augmente les recettes et Maëlle protège les cargaisons. Vous pouvez escorter le navire vous-même ou payer 6 écus pour une escorte. Une nouvelle destination prend effet à la prochaine escale.
 

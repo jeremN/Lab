@@ -17,7 +17,19 @@ export function orbital(T,scene,vec,g){
    part(body,new T.BoxGeometry(.031,.018,.002),0x4064ab,.029*sign,0,0)
    if(station)part(body,new T.CylinderGeometry(.005,.005,.046,8),0xb6ccd4,.011*sign,0,0)
   }
-  if(station)part(body,new T.TorusGeometry(.026,.0034,6,24),0xffcf84,0,0,0)
+  if(station){
+   const ring=new T.Group()
+   body.add(ring);body.userData.ring=ring
+   part(ring,new T.TorusGeometry(.033,.0034,8,48),0xffcf84,0,0,0)
+   const cabins=new T.InstancedMesh(new T.BoxGeometry(.012,.006,.008),new T.MeshStandardMaterial({color:0xe9f0fc,metalness:.45,roughness:.36}),12)
+   for(let i=0;i<12;i++){
+    const a=i*Math.PI/6
+    cabins.setMatrixAt(i,new T.Matrix4().makeRotationZ(a).setPosition(-.033*Math.sin(a),.033*Math.cos(a),0))
+   }
+   ring.add(cabins)
+   for(let i=0;i<3;i++)part(ring,new T.BoxGeometry(.064,.0014,.002),0x92b4c8,0,0,0).rotateZ(i*Math.PI/3)
+   part(body,new T.CylinderGeometry(.006,.006,.026,10),0xffe6c6,0,0,.012).rotateX(Math.PI/2)
+  }
   return body
  }
  const lift=new T.Group()
@@ -49,6 +61,7 @@ export function orbital(T,scene,vec,g){
   if(!group.visible)return
   for(const [i,sat] of fleet.entries()){
    const body=vessels[i]??=craft(sat.station)
+   if(body.userData.ring)body.userData.ring.rotation.z=s.time*.31
    const delta=sat.station?11:19+sat.id*2
    const fresh=g.orbit.launched===sat.base&&i===fleet.length-1
    body.visible=!fresh||s.launch>=1

@@ -44,3 +44,11 @@ h1 span, h2 span, a:hover, a:focus-visible { color: #c3fb86 }
 
 .fleet-view{border-color:#85dfff;color:#acebff}
 .fleet-view:hover,.fleet-view:focus-visible{background:#acebff;color:#102633}
+#openVault{margin-left:12px;background:none;border:0;color:#c3fb86;font:inherit;cursor:pointer}
+#vault{width:min(490px,94%);max-height:85dvh;background:#171c1b;color:inherit;border:1px solid #49534e;border-radius:20px;padding:20px}
+#vault::backdrop{background:#050908ce}
+#vault h2{margin:0 0 16px;font-size:26px}
+#vault form{float:right}
+#vault article{border-top:1px solid #39423e;margin-top:12px;padding-top:12px}
+#vault small,#vault output{display:block;color:#bcdacb;margin:6px 0}
+#vault button{border:1px solid #476154;background:#21342b;color:#ddffe0;min-height:44px;border-radius:12px;padding:6px 12px;margin:2px;cursor:pointer}

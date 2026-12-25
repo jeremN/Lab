@@ -1,17 +1,25 @@
 import {pieces} from './pieces.js'
 const $=s=>document.querySelector(s), links=[...document.querySelectorAll('nav a')]
 const docks=[['Havres','../havres/index.html#large','⚓'],['Flottaison','../flottaison/index.html','⚙'],['Émergence','../emergence/monde.html?continent&reprise&orbite','◉']]
-const quay=location.hash==='#quais'
-const area=quay?'quais':'village'
+let quay=location.hash==='#quais'
+let area=quay?'quais':'village'
 const hint=$('#hint'), enter=$('#enter'), garden=$('main')
-if(quay)links.forEach((a,i)=>{
+const original=links.map(a=>a.cloneNode(true))
+function destinations(){
+ links.forEach((a,i)=>{
+ if(!quay){
+  a.href=original[i].href
+  a.replaceChildren(...original[i].cloneNode(true).childNodes)
+  return
+ }
  const [title,path,icon]=docks[i]
  a.href=path;a.textContent=title
  const b=document.createElement('span');b.textContent=icon;b.style.fontSize='21px';a.prepend(b)
 })
 $('#change').textContent=quay?'Jardin':'Quais'
 $('#change').style.width='67px'
-$('#change').onclick=()=>location.assign('visite.html'+(quay?'':'#quais'))
+}
+destinations()
 window.onhashchange=()=>location.reload()
 const T=window.THREE
 async function start(){
@@ -27,8 +35,11 @@ async function start(){
  sun.shadow.bias=-.0003;sun.shadow.normalBias=.018
  scene.add(sky,sun)
  const world=new T.Group();world.rotation.x=-Math.PI/2;scene.add(world)
- const models=await (await fetch(area+'.json')).json()
  const lamps=[]
+ async function district(area){
+ const models=await (await fetch(area+'.json')).json()
+ const district=new T.Group()
+ const quay=area==='quais'
  for(const [color,vertices,index,instances] of models){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(index);g.computeVertexNormals()
@@ -36,7 +47,7 @@ async function start(){
   if(color==='ffce69')lamps.push(mat)
   const batch=new T.InstancedMesh(g,mat,instances.length)
   instances.forEach((a,i)=>batch.setMatrixAt(i,new T.Matrix4().fromArray(a)))
-  batch.castShadow=batch.receiveShadow=true;world.add(batch)
+  batch.castShadow=batch.receiveShadow=true;district.add(batch)
  }
  r.shadowMap.needsUpdate=true
  // One vertex-coloured batch for the grass and wildflowers.
@@ -58,8 +69,12 @@ async function start(){
   geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const grass=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
-  grass.receiveShadow=true;world.add(grass)
+  grass.receiveShadow=true;district.add(grass)
  }
+ return district
+ }
+ let block=await district(area)
+ world.add(block)
  const people=[]
  function citizen(color){
   const body=new T.Group();world.add(body);people.push(body)
@@ -79,7 +94,7 @@ async function start(){
   shade.position.z=.04;body.add(shade)
   return body
  }
- const rooms=pieces(r,quay)
+ let rooms=pieces(r,quay)
  let savedCamera=null
  const hero=citizen(0xf34c28)
  citizen(0x398383);citizen(0xf1aa28)
@@ -110,6 +125,7 @@ async function start(){
  function resize(){r.setSize(innerWidth,innerHeight)}
  window.addEventListener('resize',resize);resize()
  function walk(X,Y,id=-1){
+  if(switching)return
   rooms.close()
   if(at===id&&id>=0){rooms.show(id);return}
   at=-1;enter.hidden=true;hint.hidden=false
@@ -119,6 +135,44 @@ async function start(){
  }
  function visit(id){walk((id-1)*6,-.54,id)}
  links.forEach((a,i)=>a.onclick=e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();visit(i)}})
+ const change=$('#change')
+ let switching=false
+ change.onclick=async()=>{
+  if(rooms.active||switching)return
+  switching=true
+  goal=null;rooms.close();at=-1;enter.hidden=true;hint.hidden=false
+  hint.textContent='Traversée…'
+  const next=quay?'village':'quais'
+  try{
+   const incoming=await district(next)
+   const way=quay?-1:1
+   world.add(incoming)
+   const begin=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:900
+   await new Promise(resolve=>{
+    function slide(t){
+     const u=clamp((t-begin)/duration,0,1),v=u*u*(3-2*u)
+     block.position.x=-way*22*v;incoming.position.x=way*22*(1-v)
+     r.shadowMap.needsUpdate=true
+     if(u<1)requestAnimationFrame(slide);else resolve()
+    }
+    slide(begin)
+   })
+   save()
+   world.remove(block)
+   block.traverse(o=>{
+    if(o.isInstancedMesh)o.dispose?.()
+    o.geometry?.dispose();o.material?.dispose()
+    const i=lamps.indexOf(o.material)
+    if(i>=0)lamps.splice(i,1)
+   })
+   block=incoming;area=next;quay=!quay
+   rooms=pieces(r,quay)
+   history.replaceState(null,'',quay?'#quais':location.pathname+location.search)
+   destinations();links.forEach(a=>a.removeAttribute('aria-current'))
+   hint.textContent=help
+  }catch{hint.textContent='Quartier indisponible · réessaie'}
+  switching=false
+ }
  const help='Touche pour marcher · Glisse pour tourner'
  hint.textContent=help
  const fingers=new Map()

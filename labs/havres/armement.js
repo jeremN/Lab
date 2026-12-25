@@ -4,6 +4,8 @@
 function armement(ships,log,prior){
  const lanes=ships.filter(s=>s.name==='Indiennes').map(s=>s.path)
  const captains=['Alma · vitesse','Idris · fret','Maëlle · défense']
+ const depots=log.depots=[10,11,12].map((_,i)=>['dock','market','fort'].includes(prior.depots?.[i])?prior.depots[i]:null)
+ const near=(o,kind)=>depots.some((v,i)=>v===kind&&hypot(o.x-trip.ports[10+i][0],o.y-trip.ports[10+i][1])<155)
  const owned=log.armada=[]
  function path(a,b){
   const chain=[...lanes[0],...lanes[1].slice(1)]
@@ -16,7 +18,7 @@ function armement(ships,log,prior){
   const r=ship.record
   ship.hidden=r.captain<0
   ship.path=path(r.a,r.b)
-  ship.speed=r.captain===0?26:19
+  ship.speed=(r.captain===0?26:19)+(depots[r.a-10]==='dock'?6:0)
   ship.leg=r.leg;ship.dir=1
  }
  const fleet=[0,1,2].map(i=>{
@@ -47,7 +49,7 @@ function armement(ships,log,prior){
   if(!log.raids||r.raided||r.safeUntil>t)return
   const pirate=ships.find(b=>b.base&&!(b.away>t)&&!protectedFlag(b.flag)&&hypot(o.x-b.x,o.y-b.y)<63)
   if(!pirate)return
-  if(r.escort||r.captain===2||hypot(o.x-p.x,o.y-p.y)<65){
+  if(near(o,'fort')||r.escort||r.captain===2||hypot(o.x-p.x,o.y-p.y)<65){
    if(pirate!==engaged()&&!pirate.blockade)pirate.away=t+20
    report(o.name+' · assaut repoussé')
    r.safeUntil=t+24
@@ -59,7 +61,7 @@ function armement(ships,log,prior){
  function unload(o){
   const r=o.record
   if(!r.raided&&!embargo(r.a)&&!embargo(r.b)&&log.goods[r.a]){
-   const pay=5+o.kind+(r.captain===1?3:0)+(Math.abs(r.a-r.b)===2?4:0)
+   const pay=5+(depots[r.b-10]==='market'?3:0)+o.kind+(r.captain===1?3:0)+(Math.abs(r.a-r.b)===2?4:0)
    log.goods[r.a]--;log.goods[r.b]=min(16,log.goods[r.b]+1)
    coin+=pay;r.profit+=pay;report(o.name+' · '+trip.names[r.b]+' +'+pay+' écus')
   }
@@ -105,6 +107,24 @@ function armement(ships,log,prior){
    select.onchange=()=>{select.nextElementSibling.textContent='Confirmer → '+trip.names[select.value]}
    if(!r.escort)button('Engager une escorte · 6 écus',6,()=>{r.escort=true})
    else info.textContent+=' · escorté'
+  }
+  const title=document.createElement('h3')
+  title.textContent='Comptoirs des Indiennes'
+  box.append(title)
+  const types=[['dock','Arsenal · +6 vitesse au départ'],['market','Halle · +3 écus à l’arrivée'],['fort','Batterie · défense à 155 m']]
+  for(const [port,name] of ports){
+   const i=port-10
+   const info=document.createElement('p');box.append(info)
+   info.textContent=name+' · '+log.goods[port]+' lots'+(embargo(port)?' · blocus':'')
+   const choice=selector(types,depots[i]||'dock','Spécialité de '+name)
+   const cost=depots[i]?5:8
+   button((depots[i]?'Transformer':'Bâtir')+' · '+cost+' écus',cost,()=>{
+    if(choice.value===depots[i]||embargo(port))return false
+    depots[i]=choice.value
+   })
+   const confirm=choice.nextElementSibling
+   choice.onchange=()=>{confirm.disabled=coin<cost||choice.value===depots[i]||embargo(port)}
+   choice.onchange()
   }
  }
  return {sail,unload,panel}

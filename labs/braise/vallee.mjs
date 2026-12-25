@@ -369,7 +369,9 @@ export function step(s,dt,hit=()=>{}){
   const p=u.path[0]
   if(p){
    const speed=d[3]*(f?1:1.13),delta=dist(p,u),t=s.tiles[cell(u.x,u.y)]
-   const k=Math.min(1,dt*speed*(flying(u)?1:t==='wood'&&u.type!=='walker'?.65:t==='road'?1.2:1)/(delta||.001))
+   // Foot squads take cover in shell holes. Tracked armour loses momentum.
+   const crater=!flying(u)&&s.craters?.some(c=>dist(c,u)<c.r)
+   const k=Math.min(1,dt*speed*(crater&&u.type!=='squad'&&u.type!=='engineer'?.64:1)*(flying(u)?1:t==='wood'&&u.type!=='walker'?.65:t==='road'?1.2:1)/(delta||.001))
    const a=Math.atan2(p.y-u.y,p.x-u.x)
    u.a+=Math.atan2(Math.sin(a-u.a),Math.cos(a-u.a))*Math.min(1,dt*7)
    u.travel=(u.travel||0)+k*delta
@@ -406,7 +408,8 @@ export function step(s,dt,hit=()=>{}){
   if(p.left>0)return true
   const center=p.special?p:{x:p.tx,y:p.ty}
   for(const u of s.units)if(!u.cargoOf&&u.team!==p.team&&(!p.r||!flying(u))&&(p.r?dist(center,u)<p.r:p.id===u.id)){
-   u.hp-=p.damage*(p.team===0&&u.markedUntil>s.time?1.25:1)*(s.tiles[cell(u.x,u.y)]==='wood'&&!flying(u)?.72:1)
+   const sheltered=!p.orbital&&['squad','engineer'].includes(u.type)&&s.craters?.some(c=>dist(c,u)<c.r)
+   u.hp-=p.damage*(sheltered?.7:1)*(p.team===0&&u.markedUntil>s.time?1.25:1)*(s.tiles[cell(u.x,u.y)]==='wood'&&!flying(u)?.72:1)
   }
   if(p.r){
    const i=cell(center.x,center.y)

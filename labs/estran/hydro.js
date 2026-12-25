@@ -550,7 +550,8 @@ class Shore {
    if(i===j||bed[i]-bed[j]<.023||bed[i]>bed[j]+depth[j]+.074)continue
    const speed=Math.abs(east[j])+Math.abs(south[j])+Math.abs(east[i])+Math.abs(south[i])
    if(speed<.000015)continue
-   const amount=Math.min(.00065,speed*(.11+.045*Shore.swell.shoal(depth[j])),(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1-.9*(this.roots?.[i]||0))*(1+this.mud[i])
+   const shear=Shore.swell.shear(depth[i],depth[j],.25)
+   const amount=Math.min(.00065,speed*(1+.65*shear*this.mud[i])*(.11+.045*Shore.swell.shoal(depth[j])),(bed[i]-bed[j]-.023)*.12)*(1-.9*this.compaction[i])*(1-.9*(this.roots?.[i]||0))*(1+this.mud[i])
    bed[i]-=amount;bed[j]+=amount
    changed=true
   }

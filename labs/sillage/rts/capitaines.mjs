@@ -4,7 +4,7 @@ export const hulls={
  carrier:['Essaim',.395],flagship:['Citadelle',.625],orque:['Orque',.29]
 }
 export const yards={corvette:['corvette','frigate','destroyer','dard'],cruiser:['cruiser','carrier','flagship','orque'],tanker:['tanker']}
-export const systems=['Nacre','Ambre','Cendre']
+export const systems=['Nacre','Ambre','Cendre','Exode','Hélice','Opale','Silex','Orage','Voile','Aube']
 export function refit(q,hull){
  if(!yards[q.kind]?.includes(hull))return
  q.hull=hull;q.length=hulls[hull][1]

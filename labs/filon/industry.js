@@ -4,7 +4,7 @@ const signals=new Map()
 const machineCost={drill:2,mill:3}
 function rule(k){
  const r=g.rules[k]||{}
- return {priority:[0,1,2].includes(r.priority)?r.priority:1,
+ return {remote:r.remote===true,priority:[0,1,2].includes(r.priority)?r.priority:1,
   filter:[0,1,2].includes(r.filter)?r.filter:-1,
   limit:[1,5,10].includes(r.limit)?r.limit:0}
 }
@@ -37,7 +37,8 @@ function schedule(net,used=new Set()){
   const state=status.get(key)||{runs:0,belt}
   status.set(key,state)
   if(!cfg.priority){state.reason='Pause';continue}
-  if(near(...key.split(',').map(Number))>36){state.reason='Hors portée';continue}
+  const remote=near(...key.split(',').map(Number))>36
+  if(remote&&(!cfg.remote||!net.bins.length||!net.keys.some(k=>g.blocks[k]==='relay'))){state.reason='Hors portée';continue}
   let source
   if(type==='drill'){
    source=drillSite(key,used)
@@ -47,9 +48,10 @@ function schedule(net,used=new Set()){
    if(cfg.limit&&bin[3]>=cfg.limit){state.reason='Quota atteint';continue}
    if(bin[0]<2||!bin[1]){state.reason='Manque de minerai';continue}
   }
-  demand+=cost
-  if(spent+cost>supply){state.reason='Énergie insuffisante';continue}
-  spent+=cost
+  const power=cost+(remote?2:0)
+  demand+=power
+  if(spent+power>supply){state.reason='Énergie insuffisante';continue}
+  spent+=power
   const ore=source?rock(...source):3
   if(source)used.add(source.join())
   else{bin[0]-=2;bin[1]--}
@@ -98,6 +100,7 @@ function station(k){
  }
  const state=job.status.get(k)
  if(state){
+  options.push(['Pilotage distant · '+(cfg.remote?'Actif':'Inactif')+' · relais, stock et 2 énergie',()=>set('remote',!cfg.remote)])
   options.push(['Priorité · '+['Pause','Normale','Haute'][cfg.priority],()=>set('priority',(cfg.priority+1)%3)])
   if(p==='drill')options.push(['Cible · '+(ores[cfg.filter]||'Tous les minerais'),()=>set('filter',cfg.filter===2?-1:cfg.filter+1)])
   else options.push(['Quota · '+(cfg.limit?cfg.limit+' alliage'+(cfg.limit===1?'':'s'):'Illimité'),()=>set('limit',({0:1,1:5,5:10,10:0})[cfg.limit])])

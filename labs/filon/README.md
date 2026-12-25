@@ -1,4 +1,8 @@
-# Filon 3.0 · Vol et survie
+# Filon · Pilotage distant
+
+Touchez une machine pour autoriser son fonctionnement au-delà de 36 blocs. Il faut relier un relais et un entrepôt au réseau. Une opération distante demande deux unités d’énergie de plus.
+
+## Filon 3.0 · Vol et survie
 
 Le bouton **Vol** en haut de l’écran permet d’activer séparément la gravité et la survie. Toutes deux sont désactivées par défaut, y compris pour les sauvegardes antérieures.
 

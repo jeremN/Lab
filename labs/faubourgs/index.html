@@ -33,6 +33,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <legend>Les vallées habitées</legend>
 <label>Graine <input type="number" id="seedNext" min="0" max="999999" value="271" style="width:7em;font:inherit"></label>
 <button id="generate" disabled>Générer le village</button><button id="shuffle" disabled>Au hasard</button>
+<label>Papier aquarelle <input id="paperBorough" type="checkbox"></label>
 <label>Style de la vallée <select id="valleyStyle"><option value="">Deux bourgs classiques</option><option value="mix">Quatre régions</option></select></label>
 <button id="region">Générer la vallée</button><label><input id="raiseSpan" type="checkbox"> Lever les ponts-levis</label><small>La génération remplace la scène. Annuler la restaure.</small>
 <button id="openGPU">Atelier WebGPU</button>
@@ -139,4 +140,4 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
 <h3>Travaux publics</h3><div id="works"></div><small>Choisis un ouvrage puis touche le terrain dans le village. Le bois et les pièces sont débités à la pose.</small>
 <h3>Foyers et apprentis</h3><small>Après quatre jours avec de l’eau et des repas, la famille peut transmettre un métier. Quatre jours de pratique sur un site accessible donnent une enseigne dorée.</small><div id="households"></div>
 <details><summary>Scène de marché</summary><p>Charge un bourg en activité à la place du village courant. Utilise Annuler pour revenir avant de quitter la page.</p><button id="marketScene">Charger le marché du Val</button></details><h3>Chronique</h3><p id="chronicle"></p></dialog>
-<script defer src="almanac.js"></script><script defer src="convoy.js"></script><script defer src="guild.js"></script><script defer src="streets.js"></script><script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="country.js"></script><script defer src="town.js"></script><script src="../album.js"></script></body></html>
+<script defer src="papier.js"></script><script defer src="almanac.js"></script><script defer src="convoy.js"></script><script defer src="guild.js"></script><script defer src="streets.js"></script><script defer src="lands.js"></script><script defer src="realm.js"></script><script defer src="country.js"></script><script defer src="town.js"></script><script src="../album.js"></script></body></html>

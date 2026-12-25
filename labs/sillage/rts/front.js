@@ -1,15 +1,38 @@
-import {systems} from './capitaines.mjs'
+import {stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs'
+import {systems} from './capitaines.mjs?v=100'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
 const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
 const params=new URLSearchParams(location.search)
-export const system=params.has('campagne')&&['1','2'].includes(params.get('system'))?Number(params.get('system')):0
-const key=slot(system)
+export const system=params.has('campagne')&&systems.map((_,i)=>String(i)).includes(params.get('system'))?Number(params.get('system')):0
+const key='sillage.atlas.v1'
+let atlas=galaxy(),previous=null,blocked=false
+export function simulate(game){
+ const n=atlas.news[0]
+ advance(atlas,game)
+ if(n!==atlas.news[0])$('guide').textContent=atlas.news[0]
+}
 export const campaign=new URLSearchParams(location.search).has('campagne')
 export function restore(){
  if(!campaign)return null
  try{
-  const g=JSON.parse(localStorage.getItem(key))
+  previous=localStorage.getItem(key)
+  if(previous){
+   const a=JSON.parse(previous)
+   if(!a.worlds||!Array.isArray(a.flights)||!Array.isArray(a.news)||!Number.isFinite(a.clock)||
+    !Object.values(a.worlds).every(valid)||!a.flights.every(f=>a.worlds[f.j]&&Array.isArray(f.ships)&&f.ships.length&&f.left>0))throw Error()
+   atlas=a
+  }else for(let i=0;i<3;i++){
+   try{
+    const old=JSON.parse(localStorage.getItem(slot(i)))
+    if(valid(old)){old.front.system=i;atlas.worlds[i]=old}
+   }catch{/* Leave the unreadable legacy slot untouched. */}
+  }
+  return atlas.worlds[system]
+ }catch{blocked=true;return null}
+}
+function valid(g){
+ try{
   const c=g?.front
   if(![0,1,2].includes(c?.stage)||!Number.isFinite(g.time)||!Array.isArray(c.log))return null
   if(![c.reserve,c.next,c.invasion].every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))return null
@@ -44,16 +67,25 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
  }
  function save(){
   try{
-   localStorage.setItem(key,JSON.stringify(state()))
+   if(blocked||localStorage.getItem(key)!==previous)throw Error()
+   atlas.worlds[system]=state()
+   const data=JSON.stringify(atlas)
+   localStorage.setItem(key,data)
+   previous=data
    $('saved').textContent='Sauvegarde locale · T+'+state().time+' s'
-  }catch{$('saved').textContent='Sauvegarde indisponible sur cet appareil'}
+   return true
+  }catch{$('saved').textContent='Sauvegarde bloquée · vérifie les autres onglets et le stockage';return false}
  }
  function reset(){
-  if(!confirm('Recommencer et remplacer la campagne enregistrée ?'))return
+  if(atlas.flights.some(f=>f.i===system||f.j===system)){
+   $('saved').textContent='Attends la fin des transits avant de réinitialiser ce système.'
+   return
+  }
+  if(!confirm('Recommencer le système '+systems[system]+' et remplacer sa flotte ?'))return
   report.close();restart();lastPhase=-1;ended=false;last=-1;log='';save()
  }
  function open(){
-  pause();save();network(state())
+  pause();save();network(state(),save)
   $('dock').close()
   if(!report.open)report.showModal()
  }
@@ -65,6 +97,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   if(chooseRoute(state(),route)){save();report.close()}
  }
  window.addEventListener('pagehide',save)
+ window.addEventListener('pageshow',e=>{if(e.persisted&&previous!==localStorage.getItem(key))location.reload()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}})
  function frame(){
   const g=state(),c=g.front
@@ -82,7 +115,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   $('routes').hidden=!choice
   $('warning').textContent=danger>=0&&!c.result?factions[danger]+' menace de gagner dans '+Math.ceil(900-c.invasion[danger])+' s':''
   $('balance').textContent=factions.map((name,i)=>name+' '+owned(c,i)).join('  ·  ')
-  const shipments=(c.imports||0)+c.posts.reduce((rate,p,i)=>rate+(!p.contested&&p.owner===0?(i===1?9:5):0),0)
+  const shipments=(c.imports||0)+c.posts.reduce((rate,p,i)=>rate+(!p.contested&&p.owner===0?(i===1?9:5)+(p.station?(p.role==='forge'?10:3):0):0),0)
   $('income').textContent='Ligue · +'+shipments+' t/s'
   controls.forEach(({btn,row},i)=>{
    const p=c.posts[i],color=colors[p.owner]||'#ffe4aa',name=zones[i][0]
@@ -108,25 +141,84 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
  return {frame,save,reset}
 }
 
-export function network(game){
+export function network(game,save){
  if(!campaign)return
- const fronts=systems.map((_,i)=>{
-  if(i===system)return game.front
-  try{
-   const c=JSON.parse(localStorage.getItem(slot(i)))?.front
-   return Array.isArray(c?.posts)&&c.posts.length===5&&c.posts.every(Boolean)?c:null
-  }catch{return null}
- })
- const won=f=>typeof f?.result==='string'&&f.result.startsWith('Victoire')
- game.front.imports=3*fronts.filter((c,i)=>i!==system&&won(c)).length
- $('galaxy').replaceChildren()
- systems.forEach((name,i)=>{
-  const button=document.createElement('button')
-  button.disabled=i===system||(!fronts[i]&&i>0&&!won(fronts[i-1]))
-  button.textContent=name+(won(fronts[i])?' ✓':fronts[i]?' · '+owned(fronts[i],0)+'/5':button.disabled?' 🔒':' →')
-  button.onclick=()=>location.assign('?campagne=1&system='+i)
-  $('galaxy').append(button)
- })
- $('tradeNetwork').textContent=fronts.every(won)?'Victoire de la Ligue · les trois systèmes sont reliés.':
-  'Une victoire ouvre le système suivant et exporte 3 t/s. Importations · '+game.front.imports+' t/s'
+ atlas.worlds[system]=game
+ for(const g of Object.values(atlas.worlds))
+  g.front.imports=3*Object.values(atlas.worlds).filter(o=>o!==g&&o.front.result?.startsWith('Victoire')).length
+ $('tradeNetwork').textContent='Importations · '+game.front.imports+' t/s · '+atlas.flights.length+' en transit'
+ if(!save)return
+ const dialog=$('transit'),map=$('galaxy'),pick=$('fleetPick')
+ $('atlas').onclick=()=>{
+  dialog.showModal()
+  $('origin').textContent='DÉPART  /  '+systems[system].toUpperCase()+'     ·     1 victoire = +3 t/s ailleurs'
+  let target=(system+1)%systems.length
+  const ids=new Set()
+  function refresh(){
+   const v=quote(atlas,system,target,[...ids])
+   map.style.setProperty("--angle",Math.atan2((stars[target][1]-stars[system][1])*map.clientHeight/70,(stars[target][0]-stars[system][0])*map.clientWidth/100)+"rad")
+   map.style.setProperty("--distance",Math.hypot((stars[target][1]-stars[system][1])*map.clientHeight/70,(stars[target][0]-stars[system][0])*map.clientWidth/100)+"px")
+   map.style.setProperty("--x",stars[system][0]+"%")
+   map.style.setProperty("--y",stars[system][1]/70*100+"%")
+   const label=systems[target]+' · '+distanceLY(system,target).toFixed(1)+' al'
+   $('estimate').textContent=label+' · '+(v.error||v.duration+' s · '+v.fuel+' t d’ergols')
+   $('launch').disabled=!!v.error
+   $('visit').textContent='Voir '+systems[target]
+   for(const [i,b] of [...map.querySelectorAll('button')].entries())b.classList.toggle('chosen',i===target)
+  }
+  function draw(){
+   map.replaceChildren();pick.replaceChildren();ids.clear()
+   for(const [i,[x,y]] of stars.entries()){
+    const b=document.createElement('button')
+    b.style.left=x+'%';b.style.top=y/70*100+'%'
+    b.textContent=systems[i]
+    b.disabled=i===system
+    const front=atlas.worlds[i]?.front
+    b.dataset.status=i===system?'ICI':front?.result?.split(' ')[0]||(front?owned(front,0)+'/5':'')
+    b.onclick=()=>{target=i;refresh()}
+    map.append(b)
+   }
+   for(const q of game.ships.filter(eligible)){
+    const row=document.createElement('label'),check=document.createElement('input')
+    check.type='checkbox'
+    check.onchange=()=>{if(check.checked)ids.add(q.id);else ids.delete(q.id);refresh()}
+    row.append(check,q.name+' · '+Math.round(q.hp/q.maxHp*100)+' %')
+    pick.append(row)
+   }
+   $('traffic').textContent=atlas.flights.map(f=>{
+    const phase=f.left/f.duration
+    return (f.picket?'Interception · ':f.ships[0].team?'⚠ ':f.ships.length+' × ')+systems[f.i]+' → '+systems[f.j]+' · '+
+     (phase>.8?'Accélération':phase<.2?'Freinage':'Transit')+' · '+f.left+' s'
+   }).concat(atlas.news.slice(0,2)).join('\n')
+   for(const f of atlas.flights){
+    if(f.j!==system||!f.ships[0].team||f.picket||game.front.result)continue
+    const btn=document.createElement('button')
+    btn.textContent='Intercepter le convoi de '+systems[f.i]
+    btn.onclick=()=>{
+     if(!intercept(atlas,system,f,[...ids])){$('estimate').textContent='Sélectionne une escorte';return}
+     if(save())draw()
+     else $('estimate').textContent=$('saved').textContent
+    }
+    $('traffic').append(document.createElement('br'),btn)
+   }
+   refresh()
+  }
+  $('backStar').onclick=()=>dialog.close()
+  $('visit').onclick=()=>{
+   if(save())location.assign('?campagne=1&system='+target)
+   else $('estimate').textContent=$('saved').textContent
+  }
+  $('launch').onclick=()=>{
+   const before=structuredClone(atlas)
+   if(!send(atlas,system,target,[...ids]))return
+   if(!save()){
+    atlas=before;Object.assign(game,before.worlds[system]);atlas.worlds[system]=game
+    $('estimate').textContent=$('saved').textContent
+    return
+   }
+   draw()
+   $('tradeNetwork').textContent='Départ confirmé · relance le temps sur un front actif'
+  }
+  draw()
+ }
 }
