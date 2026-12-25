@@ -5,7 +5,7 @@ const racine=path.join(__dirname,'..'),enfant=(e,n)=>e.enfants.find(x=>x.nom===n
 test('Chaque carte UI mène à une page complète qui revient au Lab',()=>{
  const html=fs.readFileSync(path.join(racine,'index.html'),'utf8')
  const pages=[...html.matchAll(/href="(labs\/ui\/[^"]+)"/g)].map(m=>m[1])
- assert.equal(pages.length,30)
+ assert.equal(pages.length,31)
  for(const p of pages){
   const dossier=path.dirname(path.join(racine,p)),t=fs.readFileSync(path.join(racine,p),'utf8')
   assert.ok(fs.existsSync(path.join(dossier,'apercu.webp')),p)
