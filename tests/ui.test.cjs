@@ -5,12 +5,12 @@ const racine=path.join(__dirname,'..'),enfant=(e,n)=>e.enfants.find(x=>x.nom===n
 test('Chaque carte UI mène à une page complète qui revient au Lab',()=>{
  const html=fs.readFileSync(path.join(racine,'index.html'),'utf8')
  const pages=[...html.matchAll(/href="(labs\/ui\/[^"]+)"/g)].map(m=>m[1])
- assert.equal(pages.length,47)
+ assert.equal(pages.length,48)
  for(const p of pages){
   const dossier=path.dirname(path.join(racine,p)),t=fs.readFileSync(path.join(racine,p),'utf8')
   assert.ok(fs.existsSync(path.join(dossier,'apercu.webp')),p)
   assert.match(t,/href="\.\.\/\.\.\/\.\.\/index\.html#ui"/)
-  assert.match(t,/https:\/\/x\.com\/\w+\/status\/\d+/)
+  assert.match(t,/<p class=\"geste\">.*<a href=\"https:\/\/(x\.com\/\w+\/status\/\d+|github\.com\/[\w-]+\/[\w-]+|loading\.dev\/)\"/s,p+' cite sa source')
   for(const m of t.matchAll(/(?:src|href)="((?!http|#)[^"]+)"/g))assert.ok(fs.existsSync(path.join(dossier,m[1].split('#')[0])),p+' → '+m[1])
  }
 })

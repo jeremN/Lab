@@ -148,7 +148,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit quarante-sept études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit quarante-huit études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -174,6 +174,7 @@ La section **Expériences UI** de l’accueil réunit quarante-sept études d’
 - **Toile** est un dépôt de fichiers tendu comme un tissu. Une petite membrane simulée se creuse sous le fichier et ondule quand on le lâche ; son relief est tramé en cinq gris. Envois simulés, y compris l’échec du PDF. De vrais fichiers, seuls le nom et le poids sont lus.
 - **Pointillés**, quatre cartes de tableau de bord dessinées avec le même point carré : activité par jour, gain selon la remise, résultat par semaine, deux offres face à face. La remise choisie dans l’une change les chiffres et la semaine promo d’une autre. Données inventées.
 - **Pupitre** permet de suivre plusieurs agents de code à la fois. Une seule pastille, au-dessus du champ, change de forme selon ce que l’agent attend : accord, question, clé, limite, reconnexion, fichier trop lourd, dictée. Tout est simulé : aucun agent ne tourne, le micro n’est pas utilisé et rien ne quitte la page.
+- **Accalmie** reprend l’interface de [Better T3](https://github.com/paolo-auletta/better-t3) : fils rangés selon ce qui attend, agents ouverts à côté, zone à entourer sur une image, références à tirer vers le message, limites en petits carrés. Dans le fil de l’affiche, l’agent simulé redessine l’image selon la demande. Les marques en points et les couleurs viennent du dépôt d’origine, sous licence MIT ; aucun vrai agent ne tourne.
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
