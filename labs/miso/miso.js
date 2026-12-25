@@ -1,7 +1,7 @@
-import {cycle,pawPosition,bend} from './gait.js?v=51'
-import {makeVolume} from './volume.js?v=51'
-import {shoot,gallery} from './album.js?v=51'
-import {bodyState,strokeAt,stepBody} from './touch.js?v=51'
+import {cycle,pawPosition,bend} from './gait.js?v=52'
+import {makeVolume} from './volume.js?v=52'
+import {shoot,gallery} from './album.js?v=52'
+import {bodyState,strokeAt,stepBody} from './touch.js?v=52'
 const body=bodyState(),friend=bodyState()
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
@@ -106,7 +106,7 @@ function openBook(rename){
    return b
   }))
  }
- $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 5.1 · 3D'
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 5.2 · 3D'
  $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()
@@ -571,7 +571,7 @@ function learn(list,index){
 for(const button of document.querySelectorAll('[data-pose]')){
  button.onclick=()=>{
   modal.close();lastInput=t;ball=null;pet.sleep=false;meal=joy=0
-  tx=x;ty=y;pose='';wake=0
+  tx=x;ty=y;pose='';wake=0;followPoint=null;settleAt=t
   if(button.dataset.pose==='stretch'){wake=1;remember('stretch')}
   else gesture(button.dataset.pose,4)
   refresh();save()
@@ -941,6 +941,7 @@ canvas.onpointermove=e=>{
     tx=x;ty=y;lookX=a;lookY=b;return
    }
    lookX=a;lookY=b
+   if(['wash','loaf','knead'].includes(pose)&&hypot(a-x,b-y)>130*u)pose=''
    aim(a,b)
   }
   return
@@ -1078,7 +1079,11 @@ function animate(ms){
  const stretchIn= wake>.1&&min(x,w-x)<145*u
  const tracking=walk<.1&&!ball&&!social()&&dist<4*u&&Math.abs(lookX-x)>24*u&&t-lastInput<3
  const target=tracking?Math.sign(x-lookX):stretchIn?(x>w/2?1:-1):social()||pet.duo&&nap>.15?-duoSide:Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
- turn+=clip(target-turn,-dt*5.2,dt*5.2)
+ // Ease into a turn before the first step, then brake into alignment.
+ const turnError=target-turn
+ const limit=Math.min(6.6,2.4+5*Math.abs(turnError))
+ turn+=clip(turnError*(1-Math.exp(-dt*17)),-dt*limit,dt*limit)
+ if(Math.abs(target-turn)<.003)turn=target
  facing=turn<0?-1:1
  // Break into a bound for a distant pointer and collect into a walk
  // before stopping. Stride phase still comes from distance travelled.
@@ -1097,7 +1102,7 @@ function animate(ms){
  bite+=((meal>0?1:0)-bite)*lag
  // Les pattes se posent d’abord, la croupe descend ensuite. Une courte
  // hésitation du doigt ne relance donc pas le cycle assis-debout.
- if(walk>.1)settleAt=t+.28
+ if(walk>.1)settleAt=t+.18+.14*pace
  const hold=!pet.sleep&&!meal&&!roll&&!nap&&!wake&&(walk>.1||t<settleAt)
  standing=clip(standing+dt*(hold?4.3:-2.2),0,1)
  run+=(walk*max(0,target*turn)-run)*lag

@@ -1,6 +1,6 @@
-import {reflexes,stretchPose,tailWave} from './instinct.js?v=51'
-import mesh from './mesh.js?v=51'
-import {pawPosition,scapula,spine} from './gait.js?v=51'
+import {reflexes,poseBlend,tailWave} from './instinct.js?v=52'
+import mesh from './mesh.js?v=52'
+import {pawPosition,scapula,spine} from './gait.js?v=52'
 const {sin,cos,PI,abs,max,min,hypot}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 const clamp=(v,l,h)=>max(l,min(h,v))
@@ -157,17 +157,14 @@ export function makeVolume(){
   const dt=clamp(t-(state.t??t),0,.05);state.t=t
   const {suspended=0,hunt=0,world=0}=o
   const dream=o.sleep**3*max(0,sin(1.34*t))**18
-  const knead=gesture==='knead'?pulse:0
+  const motion=poseBlend(state,dt,gesture,pulse,o.progress??1,side,swat)
+  const {knead,loaf,belly,nuzzle,boop:touch,lick,itch,grab,chin,yawn}=motion
   const stalk=o.stalk||0
   const wiggle=stalk*sin(t*24)*6
-  const loaf=gesture==='loaf'?pulse:0
-  const belly=gesture==='belly'?pulse:0
-  const nuzzle=gesture==='nuzzle'?pulse:0
-  const touch=gesture==='boop'?pulse:0
-  const lick=gesture==='lick'?pulse:0
-  const tap=gesture==='spar'?swat:0
-  const tuck=max(o.sleep,o.curl,.79*loaf),low=max(o.eat, .26*hunt,belly)*(1-tuck)
-  const extension=stretchPose(o.progress??0)
+  const tap=follow('tap',gesture==='spar'?swat:0,32)
+  const tuck=max(o.sleep,o.curl,.79*loaf),low=max(o.eat,.26*hunt,belly)*(1-tuck)
+  const extension=motion
+  const stretchBeat=follow('stretchBeat',sin(PI*(o.progress??1)*5),23)
   const bow=extension.bow*(1-tuck)
   const reachForward=extension.reach*(1-tuck)
   const liftHead=extension.lift*(1-tuck)
@@ -180,26 +177,41 @@ export function makeVolume(){
   const rub=pet.back*grounding
   const landing=pet.impact
   const settle=landing*22
-  const invite=gesture==='nuzzle'?pulse:0
+  const invite=nuzzle
   const slide=cheek*(16+4*sin(5*t))+pet.side*4+invite*12*sin(t*4)
-  const scrub=gesture==='wash'?pulse*(.5+.5*sin(t*5.6)):0
-  if(gesture!=='wash'||!state.washSide)state.washSide=(state.body??-o.turn)>0?-1:1
-  const washSide=state.washSide
+  // Lick the wrist, sweep it past the ear, then bring it back to the muzzle.
+  if(!motion.wash){
+   state.washSide=(state.body??-o.turn)>0?-1:1
+   state.washTime=0
+  }
+  state.washTime=(state.washTime??0)+dt
+  const stroke=(state.washTime%1.38)/1.38
+  const scrub=motion.wash*sin(PI*clamp((stroke-.19)/.77,0,1))**2
+  const reachOut=motion.wash*sin(2*PI*stroke)
+  const rhythm=7*t+.24*sin(2.4*t)
+  const rock=knead*sin(rhythm)
+  const washSide=state.washSide??1
+  if(o.finger)state.finger=o.finger
+  else if(!grab)state.finger=null
+  const finger=state.finger
   const purr=pet.comfort*.55*sin(t*31)
   const drop=clamp(-pet.vy/620,0,1)*lean
   const drift=pet.lag*lean
   const sway=follow('sway',o.gaze,9)
   const stand=max(o.stance,extension.up,hunt*.94)*(1-tuck)*(1-low),run=min(stand,o.running)
+  // The chest leads the rise. The hips and tail finish settling last.
+  const haunch=follow('haunch',stand,13)
+  const seated=follow('seated',tuck,12)
+  const tailLift=follow('tailLift',haunch,9)
+  const lower=clamp(haunch-stand,-.3,.3)
   const micro=reflexes(state,t,dt,o.gaze,max(run,lean,low,pulse,extension.up),tuck,o.pal,o.trait)
   const paws=[pawPosition(phase,true,-1,pace),pawPosition(phase,true,1,pace)]
   const rear=[pawPosition(phase,false,-1,pace),pawPosition(phase,false,1,pace)]
   const gather=clamp((paws[0].x+paws[1].x-rear[0].x-rear[1].x)/68,-1,1)
-  const blades=paws.map((p,i)=>scapula(p,run,max((i?1:-1)===side?swat:0,
-   gesture==='grab'||((i?1:-1)===washSide&&gesture==='wash')?pulse:0)))
-  const shoulder=blades.map((b,i)=>b.rise+knead*(i?1:-1)*sin(7*t)*5)
+  const blades=paws.map((p,i)=>scapula(p,run,max(i?motion.right:motion.left,grab,(i?1:-1)===washSide?motion.wash:0)))
+  const shoulder=blades.map((b,i)=>b.rise+rock*(i?1:-1)*6)
   const shrug=(shoulder[0]+shoulder[1])*.5
-  const wash=gesture==='wash'||gesture==='lick'?pulse:0,itch=gesture==='itch'?pulse:0
-  const grab=gesture==='grab'?pulse:0,chin=gesture==='chin'?pulse:0
+  const wash=max(motion.wash,lick)
   const dir=-o.turn
   // Keep the pelvis behind the shoulders during a change of heading.
   function follow(key,target,speed){
@@ -214,15 +226,15 @@ export function makeVolume(){
   const curve=clamp((hips-yaw)*13,-9,9)
   const vertebrae=Array.from({length:11},(_,i)=>spine(i/10,phase,run,pace,gather,curve))
   const extensionZ=vertebrae[10].along
-  const shift=sin(phase+.42)*run*3.4+side*swat*4
+  const shift=washSide*5*motion.wash+sin(phase+.42)*run*3.4+(motion.right-motion.left)*4+rock*4
   const look=follow('head',clamp(.39*dir+.37*o.gaze+.09*run*dir,-.79,.79),16)
   const cs=cos(yaw),sn=sin(yaw)
   const bob=sin(2*phase)*run*2.7
   const breathe=1.45*micro.inhale
-  const headY=2*dream*sin(t*27)-scrub*9-6*knead+invite*5*sin(t*4)+pressChin*12-crown*9-settle+rub*4+purr+shrug*.42-36*bow+13*liftHead-2.6*micro.sniff+mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*17+nuzzle*7+lean*28+(o.pal?4:-4)*touch+(o.pal?20:5)*lick
+  const headY=2*dream*sin(t*27)-scrub*9-knead*(9+2.6*cos(2*rhythm))+invite*5*sin(t*4)+pressChin*12-crown*9-settle+rub*4+purr+shrug*.42-36*bow+13*liftHead-2.6*micro.sniff+mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*11+nuzzle*7+lean*28+(o.pal?4:-4)*touch+(o.pal?20:5)*lick
   const headZ=28-stand+8*bow+2*micro.sniff+39*stand+extensionZ+36*low+12*tuck-lean*17+nuzzle*12+touch*17+lick*14
-  const nod=-.088-.32*pressChin+.12*crown+.17*landing+.13*bow-.18*liftHead+.075*micro.sniff-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
-  const tilt=-.24*scrub*washSide+.07*knead*sin(7*t)-cheek*.26-.1*pet.side+.09*drift+dir*(touch*.14+lick*.11)+belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.04*micro.drift+.065*micro.reflex*(state.direction??0)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
+  const nod=-.088+.13*knead+.09*loaf-.32*pressChin+.12*crown+.17*landing+.13*bow-.18*liftHead+.075*micro.sniff-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
+  const tilt=-.24*scrub*washSide+.07*rock-cheek*.26-.1*pet.side+.09*drift+dir*(touch*.14+lick*.11)+belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.04*micro.drift+.065*micro.reflex*(state.direction??0)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*seated-.26*loaf
   const cl=cos(look),sl=sin(look),ct=cos(tilt),st=sin(tilt),cn=cos(nod),nn=sin(nod)
   // Keep the contact map tied to the skeleton, not the deformed skin.
   pet.hx=sn*headZ
@@ -264,10 +276,10 @@ export function makeVolume(){
    const ridge=rub*max(0,1-Math.abs(f-.4)*2.1)**2
    const response=ridge*15+(pressChin*8-crown*6)*k-settle*(.62+.38*k)*min(1,f*4)
    const arc=sin(PI*f)*(bow*10+4*knead+3*stalk)+response+bow*(11-52*k)+liftHead*(16*k-5)
-   const h=arc+blade+mix(y,Y,stand)+(breathe+bob)*k+segment.up+lean*(48-20*k)
+   const h=arc+blade+mix(y,Y,stand+lower*(1-k))+(breathe+bob)*k+segment.up+lean*(48-20*k)
    const lateral=bow*7*sin(PI*f)+segment.side+flank*muscle*scap.crest*.54+(1-f)*(pelvis+curve)-f*shift
    const roll=sin(phase+f*PI)*run*3*sin(i*PI/14)
-   const back=mix(z+(1-k)*6,Z,stand)+9*bow*k+segment.along+muscle*scap.slide*.5
+   const back=mix(z+(1-k)*6,Z,stand+lower*(1-k))+9*bow*k+segment.along+muscle*scap.slide*.5
    const a=(i%28)*PI/14
    const chest=sin(PI*f)*(micro.inhale+3.4*landing+1.6*ridge)
    body(mix(x*1.07,X,stand)+lateral+flank*chest,mix(h+roll,2+.52*y+4*sin(f*PI)+chest*1.6,max(low,tuck))-wash*10*k,
@@ -300,27 +312,27 @@ export function makeVolume(){
     faces[index++]=b;faces[index++]=b-ring;faces[index++]=a-ring
    }
   }
-  const hipY=41+5*rub-settle*.6+25*stand+11*bow-5*liftHead-15*max(tuck,low)+lean*28,hipZ=-20-25*stand-extensionZ
+  const hipY=41+5*rub-settle*.6+25*haunch+11*bow-5*liftHead-15*max(tuck,low)+lean*28,hipZ=-20-25*haunch-extensionZ
   for(const s of [-1,1])for(const front of [true,false]){
    const gait=(front?paws:rear)[s<0?0:1]
-   const hit=front?(s===side?swat:0):0
-   const reach=front?max(grab*(.9+.1*sin(t*11+s)),s===washSide&&gesture!=='lick'?wash:0):0
+   const hit=front?(s>0?motion.right:motion.left):0
+   const reach=front?max(grab*(.9+.1*sin(t*11+s)),s===washSide?motion.wash:0):0
    const scratch=!front&&s>0?itch:0
    const x=s*(front?14:19)+s*(drop*5+landing*3)-s*6*tuck+s*6*lean+(front?-shift:pelvis+curve)*.55
    const y=(front?78-settle*.84-crown*4+pressChin*3-10*stand-39*max(tuck,low)+lean*28+shoulder[s<0?0:1]-32*bow+8*liftHead:hipY)+s*3*swing*(front?-1:1)
    // Keep the stride in world space independent of spinal shortening.
    const rootZ=front?19+18*stand+13*low+7*bow:-20-25*stand
    const z=front?rootZ+blades[s<0?0:1].slide+extensionZ:hipZ
-   const stretchStep=front?reachForward*(1-reachForward)*4*max(0,s*sin(PI*o.progress*5)):0
-   const press=front?max(0,s*sin(t*(knead?7:9.5)))*max(2.6*knead,happy,pet.comfort)*(1-stand)*(1-tuck)*(1-grab)*(1-lean)*(1-touch)*(1-lick):0
+   const stretchStep=front?reachForward*(1-reachForward)*4*max(0,s*stretchBeat):0
+   const press=front?max(3.1*max(0,s*rock),max(0,s*sin(t*9.5))*max(happy,pet.comfort))*(1-stand)*(1-tuck)*(1-grab)*(1-lean)*(1-touch)*(1-lick):0
    const wipe=front&&s===washSide?scrub:0
-   const catchFinger=front&&o.finger?grab:0
-   const lift=wipe*46+8*stretchStep+5*press+belly*(front?69+s*8*sin(t*6):54+s*10*cos(t*5))+reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44+tap*(o.pal?31:22)
+   const catchFinger=front&&finger?grab:0
+   const lift=wipe*39+8*stretchStep+5*press+belly*(front?69+s*8*sin(t*6):54+s*10*cos(t*5))+reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44+tap*(o.pal?31:22)
    // Reposition alternate feet on a pivot instead of spinning all four.
    const step=sin(4.5*yaw+(front?0:PI))
    const raised=max(0,s*step)*pivot
-   const footY=mix(9+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop),clamp(((o.finger?.y??90)+elevation*(cs*headZ+46))/vertical,32,144)-9,catchFinger)
-   const footZ=-wipe*23+rootZ-belly*(front?18:37)+(front?9+7*(1-stand)+(67+6*s*dir)*reachForward+4*press:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*5+(front?6:-11))-drift*dir*(front?20:28)+drop*(front?8:-6)-tuck*13
+   const footY=mix(9+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop),clamp(((finger?.y??90)+elevation*(cs*headZ+46))/vertical,32,144)-9,catchFinger)
+   const footZ=-wipe*22+rootZ+(front?6*knead-14*loaf:0)-belly*(front?18:37)+(front?9+7*(1-stand)+(67+6*s*dir)*reachForward+4*press:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*5+(front?6:-11))-drift*dir*(front?20:28)+drop*(front?8:-6)-tuck*13
    // Cache ground contact in world coordinates during a pivot. Release
    // on lift or if the next step would overextend the wrist.
    const key=(front?'wrist':'heel')+s
@@ -334,14 +346,14 @@ export function makeVolume(){
    state[key]={x:px,z:pz}
    // Project the contact back to a plane just in front of the chest.
    // Both wrists converge from opposite sides, even in a three-quarter view.
-   const fingerX=clamp(o.finger?.x??0,pet.hx-31,pet.hx+31)+s*11
+   const fingerX=clamp(finger?.x??0,pet.hx-31,pet.hx+31)+s*11
    const fingerZ=cs*headZ+46
-   const footX=mix((px-world)*cs-pz*sn+s*24*wipe,cs*fingerX-sn*fingerZ,catchFinger)
+   const footX=mix((px-world)*cs-pz*sn+s*(31*wipe+(front&&s===washSide?reachOut*7:0)),cs*fingerX-sn*fingerZ,catchFinger)
    const ankleZ=mix((px-world)*sn+pz*cs,sn*fingerX+cs*fingerZ,catchFinger)
    const kneeY=(y+footY)*.5+5+belly*8
    const fold=Math.sqrt(max(0,1-((y-footY)**2+(z-ankleZ)**2)/4900))
    const kneeZ=(z+ankleZ)*.5+(front?-9:9)*landing+belly*(front?6:-9)+(front?-12:19)*stand*fold+lift*.11
-   const midX=mix(x,footX,.5)
+   const midX=mix(x,footX,.5)+s*6*wipe
    const foldBack=(1-stand)*(1-lean)*(1-tuck)*(1-low)
    const hockZ=mix(kneeZ,ankleZ,.54)-(9+3*fold)*stand-15*foldBack
    const hockY=mix(kneeY,footY,.52)
@@ -377,18 +389,20 @@ export function makeVolume(){
   state.lastYaw=yaw
   // Sweep a tapered tube along the tail. The tip tracks the turn last.
   const baseZ=hipZ-19
-  let x=sn*baseZ+cs*pelvis,y=hipY-15+18*stand+lean*19,z=cs*baseZ-sn*pelvis
+  let x=sn*baseZ+cs*pelvis,y=hipY-15+18*haunch+lean*19,z=cs*baseZ-sn*pelvis
   const trail=follow('tail',hips,5)
   const turnArc=cos(yaw)*stand
   // Propagate the flick from base to tip with a lag at each joint.
   const flick=dream*sin(28*t)+.65*rub+.72*pet.brush+.38*pet.comfort-.45*drop+micro.tip*.88+.35*happy+.32*hunt+.18*bow
   const wave=tailWave(state,dt,flick)
+  const curlRest=follow('curlRest',loaf,9)
+  const tailArc=follow('tailArc',turnArc,13)
   for(let i=0;i<=26;i++){
    const k=i/26
    const curlTip=wave[i]*k*k
-   const quiet=1-.86*tuck
-   const a=1.32*sn*k*(1-stand)*(1-tuck)+.33*o.sleep*k+drift*k*.72+curlTip*.58+mix(yaw,trail,k)+turnArc*k*1.25+.18*quiet*k*sin(t*1.64-3*k)+(5.55-3.8*loaf)*k*tuck+.19*run*sin(phase-k*3)
-   const b=curlTip-.24*k*(1-stand)+.3*bow+.36*rub+mix(-.57+.91*k,.42+1.75*k,stand)+.16*quiet*k*sin(t*2.31-4*k)-.55*pace*run-.08*lean-.94*turnArc
+   const quiet=1-.86*seated
+   const a=1.32*sn*k*(1-tailLift)*(1-seated)+.33*o.sleep*k+drift*k*.72+curlTip*.58+mix(yaw,trail,k)+tailArc*k*1.25+.18*quiet*k*sin(t*1.64-3*k)+(5.55-1.42*curlRest)*k*seated+.19*run*sin(phase-k*3)
+   const b=curlTip-.24*k*(1-stand)+.3*bow+.36*rub+mix(-.57+.91*k,.42+1.75*k,tailLift)+.16*quiet*k*sin(t*2.31-4*k)-.55*pace*run-.08*lean-.94*tailArc
    if(i){
     x-=sin(a)*cos(b)*4.9;y=max(9,y+sin(b)*4.9);z-=cos(a)*cos(b)*4.9
    }
@@ -455,13 +469,13 @@ export function makeVolume(){
   gl.uniform3fv(uniforms.band,rgb(collar))
   gl.uniform1i(uniforms.fur,['black','ginger','grey','siam','tortie','snow'].indexOf(fur))
   const closed=tuck>.5&&loaf<.1
-  const squint=max(pet.comfort*1.35,landing*1.5,closed||blink?1:0,happy*2.2,chin*2,wash*2,bow*1.45,gesture==='yawn'?pulse*1.6:0)
+  const squint=max(pet.comfort*1.35,landing*1.5,closed||blink?1:0,happy*2.2,chin*2,wash*2,bow*1.45,yawn*1.6,.36*loaf,.32*knead)
   const lid=max(micro.blink,follow('lid',min(1,squint),24))
   gl.uniform1f(uniforms.lid,lid)
   gl.uniform1f(uniforms.closeEye,closed?-1:1)
   gl.uniform1f(uniforms.focus,follow('focus',1.45*hunt+.45*lean,13))
   gl.uniform1f(uniforms.wash,wash)
-  gl.uniform1f(uniforms.yawn,gesture==='yawn'?pulse:0)
+  gl.uniform1f(uniforms.yawn,yawn)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniforms.edge,6)
   gl.drawElements(gl.TRIANGLES,index,gl.UNSIGNED_SHORT,0)

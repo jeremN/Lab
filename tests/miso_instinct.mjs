@@ -33,3 +33,26 @@ for(const pal of [true,false]){
  assert(blinks>1&&asymmetry>.12)
 }
 console.log('Paupières, oreilles, étirement et propagation de 20 à 120 Hz OK')
+
+// A cancelled action should retain its position and velocity at the switch.
+const {poseBlend}=await import('data:text/javascript;base64,'+code.toString('base64'))
+const poses=[]
+for(const hz of [20,30,60,120]){
+ const state={},samples=[]
+ poseBlend(state,0,'',0,1,-1,0)
+ for(let i=1;i<=hz*3;i++){
+  const t=i/hz
+  const p=poseBlend(state,1/hz,t<=1?'wash':t<=2?'loaf':'',1,t<=1?.4:1,t<=1?-1:1,t<=1?1:0)
+  for(const x of Object.values(p))assert(Number.isFinite(x)&&x>=0&&x<=1)
+  if(i===hz+1){
+   assert(p.wash>.72&&p.up>.8&&p.left>.32)
+   assert(p.loaf<.5&&p.right<.7)
+  }
+  if(i%(hz/10)===0)samples.push({...p})
+ }
+ assert.equal(state.pose.loaf,0)
+ poses.push(samples)
+}
+for(const samples of poses)for(const [i,p] of samples.entries())
+ for(const key of Object.keys(p))assert(Math.abs(p[key]-poses[0][i][key])<.001,key)
+console.log('Interruptions et reprises de pose vérifiées de 20 à 120 Hz')

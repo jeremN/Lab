@@ -64,3 +64,29 @@ export function tailWave(state,dt,target){
  }
  return wave
 }
+
+// Critically damped pose weights. Retain velocity across interruptions, even
+// when a second button is pressed before the paw has finished its return.
+const actions=['knead','loaf','belly','wash','lick','itch','grab','chin','yawn','nuzzle','boop']
+export function poseBlend(state,dt,gesture,pulse,progress,side,swat){
+ const target=stretchPose(progress)
+ const p=state.pose??={}
+ const velocity=state.velocity??={}
+ function track(key,value,rate){
+  const offset=(p[key]??value)-value
+  const speed=velocity[key]??0
+  const decay=exp(-rate*dt)
+  const drift=(speed+rate*offset)*dt
+  velocity[key]=(speed-rate*drift)*decay
+  const x=value+(offset+drift)*decay
+  p[key]=x<.0001?0:min(1,x)
+ }
+ for(const key of actions){
+  const active=key===gesture
+  track(key,active?pulse:0,active?32:key==='loaf'?14:19)
+ }
+ for(const key of ['up','bow','reach','lift'])track(key,target[key],progress===1?16:31)
+ track('left',side<0?swat:0,46)
+ track('right',side>0?swat:0,46)
+ return p
+}
