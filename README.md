@@ -148,7 +148,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit quarante-cinq études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit quarante-six études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -172,6 +172,7 @@ La section **Expériences UI** de l’accueil réunit quarante-cinq études d’
 - **Récif** montre un envoi de fichier : le relevé se dessine à mesure qu’il arrive, puis on peut le faire tourner. L’envoi est simulé. Un vrai fichier déposé donne seulement son nom et son poids, rien n’est transmis ni lu.
 - **Habits** donne quatre styles au même composant, une pile de versions. L’état est commun : ouvrir, voir en grand, restaurer ou annuler dans un style le fait dans les quatre.
 - **Toile** est un dépôt de fichiers tendu comme un tissu. Une petite membrane simulée se creuse sous le fichier et ondule quand on le lâche ; son relief est tramé en cinq gris. Envois simulés, y compris l’échec du PDF. De vrais fichiers, seuls le nom et le poids sont lus.
+- **Pointillés**, quatre cartes de tableau de bord dessinées avec le même point carré : activité par jour, gain selon la remise, résultat par semaine, deux offres face à face. La remise choisie dans l’une change les chiffres et la semaine promo d’une autre. Données inventées.
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
