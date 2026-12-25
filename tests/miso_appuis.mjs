@@ -25,4 +25,4 @@ for(const run of [0,1]){
  }
  assert.ok(contacts.every(n=>n>100))
 }
-console.log('Miso 6.3 · contacts OK')
+console.log('Miso · contacts OK')

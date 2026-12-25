@@ -28,7 +28,7 @@ Tests de campagne avec `node tests/sillage_campagne.mjs` et `python3 tests/silla
 - Test de logistique avec `node tests/sillage_logistique.mjs`.
 - Test de simulation avec `node tests/sillage_rts.mjs` et de caméra avec `python3 tests/sillage_rts_camera.py` (Chromium et Playwright).
 
-[Miso 6.4 · Mouvement](labs/miso/six/) propose quatre animations et le suivi au doigt. Les hanches, jarrets et poignets sont modelés sous Blender. Les appuis se calculent pendant le déplacement avec un cycle propre à chaque allure. Les pattes compensent le déplacement du corps jusqu’au lever, dans la limite de leur extension. Les mouvements de la tête et du dos accompagnent les virages. Le contour utilise une passe GPU.
+[Miso 6.5 · Mouvement](labs/miso/six/) propose quatre animations et le suivi au doigt. Touchez le sol pour élargir le cadrage et guider Miso. Une fois le suivi activé, il suit aussi les déplacements de la souris. Les boutons de pose le ramènent au centre en gros plan. Les hanches, jarrets et poignets sont modelés sous Blender. Les appuis se calculent pendant le déplacement avec un cycle propre à chaque allure. Les pattes compensent le déplacement du corps jusqu’au lever, dans la limite de leur extension. Les mouvements de la tête et du dos accompagnent les virages. Le contour utilise une passe GPU.
 
 Le [rig Blender](labs/miso/six/Miso.blend) et les données web se régénèrent avec `blender -b -P labs/miso/six/model.py`. Les corrections procédurales du navigateur se trouvent dans `appuis.mjs`. Vérifiez les contacts avec `node tests/miso_appuis.mjs`. WebGL requis.
 

@@ -2,7 +2,7 @@
 // coordinates until lift-off. During preview the ground is a treadmill.
 const {sin,cos,hypot,min,max,PI,atan2}=Math
 const smooth=x=>x*x*(3-2*x)
-export const depth=140/Math.hypot(600,140)
+export const depth=215/Math.hypot(600,215)
 export function gait(){
  return {pads:[],phase:0,x:0,y:0,speed:0,bend:0}
 }

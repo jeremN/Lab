@@ -1,13 +1,13 @@
-import {plant,gait,depth} from './appuis.mjs'
+import {plant,gait,depth} from './appuis.mjs?v=65'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('button')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=64').then(r=>r.json()),fetch('miso.bin?v=64').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=65').then(r=>r.json()),fetch('miso.bin?v=65').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
 const render=new T.WebGLRenderer({alpha:true,antialias:true}),scene=new T.Scene(),camera=new T.OrthographicCamera(-225,225,225,-225,.1,1500)
-camera.up.set(0,0,1);camera.position.set(0,-600,225);camera.lookAt(0,0,85)
+camera.up.set(0,0,1);camera.position.set(0,-600,300);camera.lookAt(0,0,85)
 // Keep the sticker mask on the GPU. Only the eyes use the overlay canvas.
 const surface=render.domElement
 surface.style.cssText='pointer-events:none;position:fixed;inset:auto;top:0;left:0'
@@ -27,7 +27,7 @@ const outline=new T.ShaderMaterial({
   if(a<.999){
    for(int i=0;i<12;i++){
     float angle=float(i)*.52359878;
-    edge=max(edge,texture2D(mask,v+.01333*vec2(cos(angle),sin(angle))).a);
+    edge=max(edge,texture2D(mask,v+.011*vec2(cos(angle),sin(angle))).a);
    }
   }
   gl_FragColor=vec4(mix(vec3(.992,.988,.972),vec3(.035,.035,.039),a)*edge,edge);
@@ -37,10 +37,10 @@ compositing.add(new T.Mesh(new T.PlaneGeometry(2,2),outline))
 const cat=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x09090a,side:T.DoubleSide}))
 cat.frustumCulled=false;scene.add(cat)
 const {min,max,sin,cos,PI,exp}=Math
-let settling=false,look=0,seat=-2.34
-let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.34,t=0,last=0
+let zoom=1,roaming=false,settling=false,look=0,seat=-2.41
+let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.41,t=0,last=0
 function resize(){
- W=innerWidth;H=innerHeight;size=min(W*1.08,H*1.03);dpr=min(devicePixelRatio,2)
+ W=innerWidth;H=innerHeight;size=min(W*1.15,H*.62);dpr=min(devicePixelRatio,2)
  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.scale(dpr,dpr)
  const pixels=Math.round(min(920,size*dpr))
  render.setSize(pixels,pixels,false);mask.setSize(pixels,pixels)
@@ -50,15 +50,17 @@ function resize(){
 resize();addEventListener('resize',resize)
 const mix={sit:1,walk:0,run:0,rest:0},duration={sit:3.7,walk:.94,run:.54,rest:4.7}
 function choose(p){if(mode===p&&buttons[0].hasAttribute("aria-pressed"))return;mode=p;buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))}
-buttons.forEach(b=>b.onclick=()=>{goal=null;settling=false;seat=cos(angle)>0?-.9:-2.34;g.speed=0;choose(b.dataset.p)})
+buttons.forEach(b=>b.onclick=()=>{goal=null;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;choose(b.dataset.p)})
 choose('sit')
 hint.textContent='Touche le sol pour le faire venir'
+function travelSize(){return min(size, max(240,min(W*.68,H*.42)))}
 function target(e){
- settling=false
+ roaming=true;settling=false
+ const size=travelSize()
  goal={x:max(size*.13,min(W-size*.13,e.clientX)),y:max(55+size*.2,min(H-size*.14-110,e.clientY-size*.15))}
 }
 canvas.onpointerdown=e=>{held=true;canvas.setPointerCapture(e.pointerId);target(e)}
-canvas.onpointermove=e=>{if(held)target(e)}
+canvas.onpointermove=e=>{if(held||(roaming&&e.pointerType==='mouse'))target(e)}
 canvas.onpointerup=canvas.onpointercancel=()=>held=false
 const M=new Float32Array(frames.sit[0].length)
 function animate(dt){
@@ -71,7 +73,7 @@ function animate(dt){
  plant(g,M,angle,mix,dt)
  // The head anticipates turns while the spine catches up.
  // Turn into the next step. Bias the profile toward the camera on both sides.
- const bias=-.49*cos(angle)*(mix.walk+mix.run)-.36*mix.sit*Number(cos(angle)>0)
+ const bias=-.49*cos(angle)*(mix.walk+mix.run)-.98*mix.sit*Number(cos(angle)>0)
  look+=(bias+g.bend*.36-look)*(1-exp(-dt*9))
  const C=cos(look),S=sin(look)
  for(let j=0;j<3;j++){
@@ -95,17 +97,31 @@ function animate(dt){
   // while settling the pads and the base of the tail into the seated pose.
   const tuck=mix.sit*min(1,max(0,(100-Z)/52))
   const haunch=min(1,max(0,(35-a)/58))
-  dst[j]=X+tuck*haunch*5
-  dst[j+1]=Y*(1+tuck*.26)+g.bend*back*back*32*min(1,max(0,(c-14)/27))
-  dst[j+2]=max(0,Z-tuck*(haunch*8+min(1,max(0,(c-20)/18))*9)*min(1,max(.38,(a+85)/35)))
+  // Fold the feet into the seated silhouette. The tail follows the
+  // outside hip, mirrored only while its resting pose is blended in.
+  const paw=min(1,max(0,(49-c)/35))*mix.sit
+  dst[j]=X+tuck*haunch*5-paw*4
+  dst[j+1]=Y*(1+tuck*.18)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
+  if(a< -80)dst[j+1]+=mix.sit*6*sin((a+80)/26)
+  if(a< -73&&seat> -1)dst[j+1]-=2*Y*mix.sit*min(1,(-a-73)/20)
+  dst[j+2]=max(0,Z-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
  }
  pos.needsUpdate=true
 }
 
+// A soft belly folds over the bent knees as the cat sits.
+const lap=new T.Mesh(new T.SphereGeometry(1,36,22),cat.material)
+cat.add(lap)
 const eye=new T.Vector3()
 function frame(now){
- const dt=min(.055,(now-last)/1000);last=now;t+=dt
- const unit=size/450
+ const dt=min(.085,(now-last)/1000);last=now;t+=dt
+ const scale=roaming?travelSize()/size:1
+ zoom+=(scale-zoom)*(1-exp(-dt*5))
+ const unit=size*zoom/450
+ if(!roaming){
+  x+=(W*.5-x)*(1-exp(-dt*6))
+  y+=(H*.49-y)*(1-exp(-dt*6))
+ }
  let yaw=settling||mode==='sit'?seat:-.65
  const active=!!goal
  let distance=Infinity
@@ -113,7 +129,7 @@ function frame(now){
   const dx=(goal.x-x)/unit,dy=(y-goal.y)/unit/depth
   distance=Math.hypot(dx,dy)
   yaw=Math.atan2(dy,dx)
-  if(distance<4){goal=null;settling=true;seat=cos(angle)>0?-.90:-2.34;choose('walk')}
+  if(distance<14){goal=null;settling=true;seat=cos(angle)>0?-.73:-2.41;choose('walk')}
   else choose(distance>(mode==='run'?140:205)?'run':'walk')
  }
  const delta=Math.atan2(sin(yaw-angle),cos(yaw-angle))
@@ -124,15 +140,19 @@ function frame(now){
  const targetSpeed=settling?0:min(82*mix.walk+214*mix.run,Math.sqrt(650*distance))*max(0,cos(delta))
  g.speed+=max(-480*dt,min(340*dt,targetSpeed-g.speed))
  if(!goal&&active)g.speed=0
- const stride=min(distance,g.speed*dt)
+ const stride=min(distance,g.speed*dt)*max(0,cos(delta))
  g.phase=(g.phase+dt*(mix.walk/.94+mix.run/.54))%1
  const dx=cos(angle)*stride,dy=sin(angle)*stride
  g.x+=dx;g.y+=dy
  if(goal){x+=dx*unit;y-=dy*unit*depth}
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
+ const fold=mix.sit*mix.sit*(3-2*mix.sit)
+ lap.position.set(10*fold,0,64-36*fold)
+ lap.scale.set(47*fold,41*fold,34*fold)
+ lap.visible=fold>.02
  const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
- surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0)'
+ surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'
  const rx=(72+38*Math.abs(cos(angle)))*unit
  shadow.style.width=rx*2+'px';shadow.style.height=36*unit+'px'
  shadow.style.transform='translate3d('+(x-rx)+'px,'+(y+68*unit)+'px,0)'
@@ -145,11 +165,15 @@ function frame(now){
   if(visible<.02)continue
   for(let j=0;j<3;j++){
    const k=24+4*j
-   eye.setComponent(j,M[k]*94+M[k+1]*side*16+M[k+2]*90+M[k+3])
+   eye.setComponent(j,M[k]*99+M[k+1]*side*17+M[k+2]*99+M[k+3])
   }
   eye.applyMatrix4(cat.matrixWorld).project(camera)
-  ctx.strokeStyle='#ffbf1e';ctx.lineWidth=2.9*min(1,visible*3.5);ctx.beginPath()
-  ctx.ellipse(eye.x*225,-eye.y*225,9.6*Math.sqrt(visible),max(.4,10*(1-mix.rest)-12*max(0,1-Math.abs(t%4-3)/.13)),0,0,PI*2);ctx.stroke()
+  ctx.strokeStyle='#ffbf1e';ctx.lineWidth=3.3*min(1,visible*3.5);ctx.beginPath()
+  const ex=eye.x*225,ey=-eye.y*225,r=10*Math.sqrt(visible)
+  if(mix.rest>.85){
+   ctx.moveTo(ex-r,ey);ctx.quadraticCurveTo(ex,ey+8,ex+r,ey)
+  }else ctx.ellipse(ex,ey,r,max(.4,10*(1-mix.rest)-12*max(0,1-Math.abs(t%4-3)/.13)),0,0,PI*2)
+  ctx.stroke()
  }
  ctx.restore();requestAnimationFrame(frame)
 }

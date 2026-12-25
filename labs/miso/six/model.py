@@ -17,18 +17,18 @@ def rod(a,z,r):
     a,z=V(a),V(z)
     ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
 H=(-43,0,66); S=(36,0,69); F=(65,0,93)
-ball((-4,0,66),(76,29,30))
-ball(H,(33,30,30));ball(S,(33,28,30))
-ball(F,(36,44,37))
+ball((-4,0,66),(74,35,34))
+ball(H,(37,36,36));ball(S,(37,34,36))
+ball(F,(40,46,40))
 for s in [-1,1]:
     verts=[];faces=[]
-    for i,(z,x,y,w,d) in enumerate([(10,0,22,25,24),(31,-4,25,20,19),(53,-6,28,12,11),(70,-6,30,4,4),(72,-6,30,1,1)]):
+    for i,(z,x,y,w,d) in enumerate([(8,0,21,25,27),(32,-1,24,21,21),(51,-3,26,15,14),(65,-5,27,8,7),(70,-5,27,4,4),(71,-5,27,1,1)]):
         for j in range(24):
             a=2*pi*j/24
             verts.append((65+x+d*cos(a),s*y+w*sin(a),93+z))
             k=i*24+j;l=i*24+(j+1)%24
             if i: faces.append((k-24,l-24,l,k))
-    faces.extend([tuple(reversed(range(24))),tuple(range(96,120))])
+    faces.extend([tuple(reversed(range(24))),tuple(range(120,144))])
     data=b.data.meshes.new('Oreille');data.from_pydata(verts,[],faces)
     o=b.data.objects.new('Pointe',data);scene.collection.objects.link(o);parts.append(o)
 legs={}
@@ -36,12 +36,12 @@ for i in range(4):
     fore=i<2;y=(-1 if i%2 else 1)*(16 if fore else 20)
     a=(36 if fore else -43,y,66);k=(25 if fore else -28,y,38);p=(43 if fore else -47,y,10)
     legs[i]=a,k,p
-    rod(a,k,11 if fore else 15)
+    rod(a,k,13 if fore else 16)
     ball((a[0]-3,y,58),(13 if fore else 18,12 if fore else 14,23))
     # Narrow wrist, rounded hock, low metacarpal pad.
     hock=(p[0]-4,y,18)
-    rod(k,hock,9 if fore else 10);rod(hock,p,8.5)
-    ball(k,(10,9,10));ball((p[0]+4,y,8),(13,9,8))
+    rod(k,hock,10 if fore else 11);rod(hock,p,8.5)
+    ball(k,(10,9,10));ball((p[0]+4,y,8),(13,11,9))
 tail=[(-67-13*i,0,74) for i in range(11)]
 for i,(a,z) in enumerate(zip(tail,tail[1:])):rod(a,z,8.2-i*.31)
 for o in parts:o.select_set(True)
@@ -104,25 +104,25 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
-        hip=(-27,0,28) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),61+bob)
-        neck=(11,0,77+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
-        face=(25,0,124+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),92+bob*.55)
-        yaw=.39+.05*sin(t) if sit else -.35 if rest else 0
+        hip=(-30,0,27) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
+        neck=(8,0,67+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
+        face=(28,0,117+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
+        yaw=.49+.035*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
             anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
-            foot=(28 if f else -3,p[1],10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            foot=(33 if f else 6,p[1]*.83,10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
-        v=V(hip)+V((-24,0,8 if not(sit or rest) else -9))
+        v=V(hip)+V((-24,0,8 if not(sit or rest) else -14))
         for i in range(10):
             pitch=(-.2 if i<2 else .007+.038*sin(t-i*.52)) if sit or rest else (
                 .12+.44*sin(i*.36-.7)+.15*sin(t-i*.37) if run else
                 .1+1.08*sin(i*.27)+.19*sin(t-i*.36))
-            turn=(.23*i if rest else -.061*i if sit else .028*i)+.1*sin(t-i*.33)
-            place('queue%d'%i,v,pitch,turn)
-            v+=V((-13*cos(pitch)*cos(turn),-13*cos(pitch)*sin(turn),13*sin(pitch)))
+            turn=(.36*i if rest else -.77+.16*cos(i*.62) if sit else .028*i)+.1*sin(t-i*.33)
+            place('queue%d'%i,v,-pitch,turn)
+            v+=V((-(10 if sit else 13)*cos(pitch)*cos(turn),-(10 if sit else 13)*cos(pitch)*sin(turn),13*sin(pitch)))
         b.context.view_layer.update()
         matrices=[(pb[n].matrix@pb[n].bone.matrix_local.inverted()) for n in names]
         frames[mode].append([round(v,5) for M in matrices for row in list(M)[:3] for v in row])
