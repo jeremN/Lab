@@ -1,3 +1,5 @@
+import {yards,hulls,refit,delegate} from './capitaines.mjs'
+import {bodies} from './orbites.mjs?v=90'
 import {mount} from './modules.js'
 import {paint,equip,upgrade,freight} from './industrie.mjs'
 import {zones} from './campagne.mjs'
@@ -21,7 +23,15 @@ export function hangar(get,models,load,pause,refresh){
   if(!renderer&&window.WebGLRenderingContext){
    try{renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true});renderer.setSize(740,330,false)}catch{view.hidden=true}
   }
-  load(q.kind)
+  let hull=q.hull||q.kind
+  const picker=$('hull'),role=$('role')
+  picker.replaceChildren()
+  for(const key of (q.wing!=null?['drone']:yards[q.kind])){
+   picker.add(new Option(hulls[key]?.[0]||'Chasseur',key))
+  }
+  picker.value=hull;role.value=q.doctrine||'';role.disabled=q.kind==='tanker'||q.wing!=null
+  picker.onchange=()=>{hull=picker.value;load(hull);update()}
+  load(hull)
   const kit={paint:0,drive:0,armor:0,weapon:0,...q.kit}
   const keys=Object.keys(kit)
   let m,spin=.35
@@ -29,8 +39,9 @@ export function hangar(get,models,load,pause,refresh){
   view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))spin+=e.movementX*.017}
   function draw(){
    if(!panel.open){if(m){scene.remove(m);m.material.dispose()}return}
-   if(!m&&models.get(q.kind)){
-    m=models.get(q.kind).clone();m.userData.kind=q.kind;m.material=m.material.clone()
+   if(m&&m.userData.kind!==hull){scene.remove(m);m.material.dispose();m=null}
+   if(!m&&models.get(hull)){
+    m=models.get(hull).clone();m.userData.kind=hull;m.material=m.material.clone()
     m.scale.setScalar(1.7/m.userData.length);scene.add(m)
    }
    if(m){mount(m,kit);m.rotation.z=spin;m.material.color.setHex(paint[kit.paint])}
@@ -39,10 +50,13 @@ export function hangar(get,models,load,pause,refresh){
   }
   draw()
   function update(){
-   const cost=keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
+   const cost=(hull===(q.hull||q.kind)?0:4000)+keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
    $('fit').textContent='Équiper · '+cost/1000+' kt'
    $('fit').disabled=g.yard.metal<cost
-   $('fit').onclick=()=>{g.yard.metal-=cost;equip(q,kit);refresh();panel.close()}
+   $('fit').onclick=()=>{g.yard.metal-=cost;equip(q,kit)
+    if(hull!==(q.hull||q.kind))refit(q,hull)
+    if(role.value!==(q.doctrine||''))delegate(g,q,role.value,bodies(g.time,g.front))
+    refresh();panel.close()}
    $('stock').textContent=(g.yard.metal/1000).toFixed(1)+' kt · '+(kit.drive?'+26 % poussée, +40 % conso':'Propulsion standard')+(kit.armor?' · −30 % dégâts, +16 % masse':'')
    $('net').replaceChildren()
    function add(label,price,fn){

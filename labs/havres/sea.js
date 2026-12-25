@@ -257,6 +257,7 @@ $('battles').onclick=()=>{
 $('quay').onclick=()=>{$('port').classList.remove('quick');openPort()}
 function openPort(){
  cruising.company.panel()
+ cruising.firm?.panel()
  releaseHelm();keys.clear()
  if(lineBattle){$('linePrefs').append($('sailingPrefs'));$('resultLine').textContent='Bataille suspendue';$('afterLine').showModal();return}
  for(const key of ['fabric','timber','plan','bowKit','deck','mount','armor','canvasRig'])$(key).selectedIndex=trip.log[key]

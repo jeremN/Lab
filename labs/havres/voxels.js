@@ -525,7 +525,7 @@ function createArchipelago(canvas){
   for(let i=0;i<n;i++){
    const x=(i-(n-1)/2)*7,h=12+i*2
    b(wood,x,h/2+2,0,.7,h,.7)
-   for(let j=-5;j<=5;j++)b(o.ally?0x55dace:o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
+   for(let j=-5;j<=5;j++)b(o.record||o.companyGuard?0x47c7ab:o.ally?0x55dace:o.base?j===0?red:0x432437:cream,x+1-j*j*.05,h-2,j,1,7,1)
    b([0x38bfb9,0xff9638,0x735bbb][o.flag],x-1.6,h+2,0,4,1.8,.4)
   }
   if(n===3)b(0x9b4427,-7,5,0,5,4,8)

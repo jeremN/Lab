@@ -1,19 +1,23 @@
-import {hangar} from './hangar.js'
-import {campaign,restore,commandPanel} from './front.js'
-import {colors,first,zones} from './campagne.mjs'
-import {flags} from './relais.js?v=80'
-import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=80'
-import {space} from './espace.js?v=80'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=80'
+import {director,systems} from './capitaines.mjs'
+import {hangar} from './hangar.js?v=90'
+import {system,network,campaign,restore,commandPanel} from './front.js?v=90'
+import {colors,first,zones} from './campagne.mjs?v=90'
+import {flags} from './relais.js?v=90'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=90'
+import {space} from './espace.js?v=90'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=90'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
 const $=s=>document.getElementById(s),c=$('map').getContext('2d')
 const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
-let game=restore()||init(campaign),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
+let game=restore()||init(campaign,system),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
 const emptyPath=[]
 let watching=null,shotMode=0
+let live=false,cutAt=0
+network(game)
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 9.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -26,7 +30,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=80',{type:'module'})
+const worker=new Worker('./prevision.js?v=90',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -42,7 +46,7 @@ setSpeed(0)
 const fleet=new Map()
 function squad(){
  const living=allies(game)
- const key=living.map(q=>q.id).join(',')
+ const key=living.map(q=>q.id+q.name).join(',')
  if($('fleet').dataset.ids!==key){
   $('fleet').dataset.ids=key
   $('fleet').replaceChildren();fleet.clear()
@@ -139,14 +143,14 @@ choose('go')
 $('all').onclick=()=>{all=!all;group=new Set(all?allies(game).map(q=>q.id):[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-function restart(){leaveView();game=init(campaign);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function restart(){leaveView();game=init(campaign,system);network(game);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
 const briefing=commandPanel({state:()=>game,send:issue,pause:()=>setSpeed(0),restart,selectFleet:()=>{
  group=new Set(allies(game).map(q=>q.id));all=true
 }})
 $('restart').onclick=briefing.reset
 function reset(){spatial?.home();site=0;chase=null;cx=cy=0;zoom=goal=1;follow=false}
 function leaveView(){
- watching=null
+ watching=null;live=false;document.body.classList.remove("cinema")
  document.body.classList.remove('observing');$('observer').hidden=true
  reset()
 }
@@ -168,6 +172,11 @@ $('previous').onclick=()=>observe(-1)
 $('nextShip').onclick=()=>observe(1)
 $('shot').onclick=()=>{shotMode=(shotMode+1)%3;observe(0)}
 $('resume').onclick=leaveView
+$('cinema').onclick=()=>{
+ live=!live;document.body.classList.toggle('cinema',live)
+ if(live){cutAt=0;if(!speed)setSpeed(5)}
+}
+$('returnHUD').onclick=()=>{live=false;document.body.classList.remove('cinema')}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&watching!=null)leaveView()})
 $('wide').onclick=reset
 $('focus').onclick=()=>{spatial?.center();site=0;chase=null;follow=!follow}
@@ -280,7 +289,7 @@ const sun=new T.DirectionalLight(0xffeed9,3)
 sun.position.set(-4,6,3);scene.add(sun,new T.HemisphereLight(0xbdeeff,0x714338,1.4))
 const meshes=new Map()
 hangar(()=>[game,game.ships[id]],meshes,model,()=>setSpeed(0),()=>{
- invalidate();spatial?.invalidate();briefing.save()
+ $('fleet').dataset.ids='';squad();invalidate();spatial?.invalidate();briefing.save()
 })
 async function model(kind){
  if(meshes.has(kind)||!renderer)return
@@ -362,7 +371,13 @@ function frame(now){
  }
  if(tilted){
   $('models').hidden=false
+  if(live&&now>=cutAt){
+   watching=director(game,watching)??watching
+   shotMode=cutAt?(shotMode+1)%3:1
+   observe(0);cutAt=now+6500
+  }
   if(watching!=null&&!game.ships[watching]?.hp)observe(0)
+  if(watching!=null&&shotMode===1)spatial.track(game.ships[watching].a,dt)
   scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time,game.front),id:watching??id,follow,chase,site,goal,path:watching==null?path:emptyPath,visual,group,c,still:!speed&&!drag})
   if(drag?.to)line(drag,drag.to,gold)
  }else{
@@ -404,9 +419,9 @@ function frame(now){
    const foot=screen({...b,z:0});line(p,foot,'#8bd2fd77');ring(foot,3,ink)
   }
   if(p.x< -size-50||p.y< -size-50||p.x>w+size+50||p.y>h+size+50)continue
-  if(b.id===id&&size>15)model(b.kind)
+  if(b.id===id&&size>15)model(b.hull||b.kind)
   const heading=Math.atan2(sin(b.a)*cos(b.pitch)*cos(view)-sin(b.pitch)*sin(view),cos(b.a)*cos(b.pitch))
-  const m=b.id===id&&size>15&&meshes.get(b.kind)
+  const m=b.id===id&&size>15&&meshes.get(b.hull||b.kind)
   if(m){
    m.visible=true;m.position.set(p.x-w/2,h/2-p.y,0);m.rotation.set(.45+.12*sin(now*.00048),0,-heading,'ZXY')
    m.scale.setScalar(size/m.userData.length)
@@ -473,7 +488,7 @@ function frame(now){
   renderer.render(scene,camera)
  }
  }
- if(game.front&&!tilted)flags(c,game,bodies(game.time,true),chart)
+ if(game.front&&!tilted)flags(c,game,bodies(game.time,game.front),chart)
  if(now-lastUI>100){
   lastUI=now;updateYard();briefing.frame()
   if(watching!=null&&$('report').open)leaveView()

@@ -1,6 +1,10 @@
+import {systems} from './capitaines.mjs'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
-const key='sillage.nacre.campaign.v1'
+const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
+const params=new URLSearchParams(location.search)
+export const system=params.has('campagne')&&['1','2'].includes(params.get('system'))?Number(params.get('system')):0
+const key=slot(system)
 export const campaign=new URLSearchParams(location.search).has('campagne')
 export function restore(){
  if(!campaign)return null
@@ -49,7 +53,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   report.close();restart();lastPhase=-1;ended=false;last=-1;log='';save()
  }
  function open(){
-  pause();save()
+  pause();save();network(state())
   $('dock').close()
   if(!report.open)report.showModal()
  }
@@ -78,7 +82,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   $('routes').hidden=!choice
   $('warning').textContent=danger>=0&&!c.result?factions[danger]+' menace de gagner dans '+Math.ceil(900-c.invasion[danger])+' s':''
   $('balance').textContent=factions.map((name,i)=>name+' '+owned(c,i)).join('  ·  ')
-  const shipments=c.posts.reduce((rate,p,i)=>rate+(!p.contested&&p.owner===0?(i===1?9:5):0),0)
+  const shipments=(c.imports||0)+c.posts.reduce((rate,p,i)=>rate+(!p.contested&&p.owner===0?(i===1?9:5):0),0)
   $('income').textContent='Ligue · +'+shipments+' t/s'
   controls.forEach(({btn,row},i)=>{
    const p=c.posts[i],color=colors[p.owner]||'#ffe4aa',name=zones[i][0]
@@ -102,4 +106,27 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   if(c.result)pause()
  }
  return {frame,save,reset}
+}
+
+export function network(game){
+ if(!campaign)return
+ const fronts=systems.map((_,i)=>{
+  if(i===system)return game.front
+  try{
+   const c=JSON.parse(localStorage.getItem(slot(i)))?.front
+   return Array.isArray(c?.posts)&&c.posts.length===5&&c.posts.every(Boolean)?c:null
+  }catch{return null}
+ })
+ const won=f=>typeof f?.result==='string'&&f.result.startsWith('Victoire')
+ game.front.imports=3*fronts.filter((c,i)=>i!==system&&won(c)).length
+ $('galaxy').replaceChildren()
+ systems.forEach((name,i)=>{
+  const button=document.createElement('button')
+  button.disabled=i===system||(!fronts[i]&&i>0&&!won(fronts[i-1]))
+  button.textContent=name+(won(fronts[i])?' ✓':fronts[i]?' · '+owned(fronts[i],0)+'/5':button.disabled?' 🔒':' →')
+  button.onclick=()=>location.assign('?campagne=1&system='+i)
+  $('galaxy').append(button)
+ })
+ $('tradeNetwork').textContent=fronts.every(won)?'Victoire de la Ligue · les trois systèmes sont reliés.':
+  'Une victoire ouvre le système suivant et exporte 3 t/s. Importations · '+game.front.imports+' t/s'
 }

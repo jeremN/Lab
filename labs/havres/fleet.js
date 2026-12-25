@@ -43,6 +43,7 @@ function fleetAtSea(s){
  const company=comptoir(log,ships,s)
  const valid=v=>Number.isInteger(v)&&v>=0&&v<=2
  log.banner=valid(s.banner)?s.banner:0
+ const firm=ocean?armement(ships,log,s):null
  log.owners=trip.ports.map((_,i)=>valid(s.owners?.[i])?s.owners[i]:i%3)
  log.renown=[0,1,2].map(i=>Number.isInteger(s.renown?.[i])?max(0,min(99,s.renown[i])):0)
  log.captured=Array.isArray(s.captured)?s.captured.filter(valid).slice(0,3):[]
@@ -140,6 +141,8 @@ function fleetAtSea(s){
   let warning=mail?.step(dt)||''
   if(reserved)escort=0
   for(const [i,o] of ships.entries()){
+   if(o.companyGuard||o.hidden)continue
+   if(o.record)firm.sail(o)
    if(reserved&&o.convoy)continue
    let target,alert=false
    if(o===convoy[1]&&hypot(o.x-convoy[0].x,o.y-convoy[0].y)<25&&o.dir===convoy[0].dir&&o.leg===convoy[0].leg)continue
@@ -162,6 +165,7 @@ function fleetAtSea(s){
     target=o.path[o.leg]
     if(hypot(target[0]-o.x,target[1]-o.y)<3){
      if(o.leg===o.path.length-1||!o.leg){
+      if(o.record){firm.unload(o);continue}
       if(o===convoy[0]){
        if(escort>=16){coin+=14;report('Convoi escorté · +14 écus')}
        escort=0
@@ -194,8 +198,8 @@ function fleetAtSea(s){
  }
  function chart(){
   return (mail?.chart()||'')+routes.map(path=>'<polyline points="'+path.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#fff9cd" stroke-width="2" stroke-dasharray="6 6"/>').join('')+
-   ships.filter(o=>!o.base||log.raids&&!(o.away>t)).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
+   ships.filter(o=>!o.hidden&&(!o.base||log.raids&&!(o.away>t))).map(o=>'<circle cx="'+o.x+'" cy="'+o.y+'" r="7" fill="'+(o.base?'#fc4e48':'#74ffcf')+'"/>').join('')+
    log.docks.map(o=>'<rect x="'+(o.x-5)+'" y="'+(o.y-5)+'" width="10" height="10" fill="#ffd458"/>').join('')
  }
- return {company,mail,freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
+ return {firm,company,mail,freePorts,ships,escorts,guard,admiralty,place,step,chart,battle}
 }

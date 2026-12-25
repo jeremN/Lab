@@ -104,25 +104,25 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
-        hip=(-30,0,27) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
-        neck=(8,0,67+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
-        face=(28,0,117+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
+        hip=(-29,0,32) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
+        neck=(11,0,71+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
+        face=(35,0,122+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
         yaw=.49+.035*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
             anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
-            foot=(33 if f else 6,p[1]*.83,10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            foot=(40 if f else 8,p[1]*.83,10) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
         v=V(hip)+V((-24,0,8 if not(sit or rest) else -14))
         for i in range(10):
-            pitch=(-.2 if i<2 else .007+.038*sin(t-i*.52)) if sit or rest else (
-                .12+.44*sin(i*.36-.7)+.15*sin(t-i*.37) if run else
-                .1+1.08*sin(i*.27)+.19*sin(t-i*.36))
-            turn=(.36*i if rest else -.77+.16*cos(i*.62) if sit else .028*i)+.1*sin(t-i*.33)
+            pitch=(-.29 if i<3 else .018+.061*sin(t-i*.52)) if sit else (-.2 if i<2 else .007+.038*sin(t-i*.52)) if rest else (
+                .18+.46*sin(i*.31-.6)+.11*sin(t-i*.37) if run else
+                .1+1.16*sin(i*.237)+.105*sin(t-i*.36))
+            turn=(.36*i if rest else -.73+.38*cos(i*.53) if sit else .028*i)+.1*sin(t-i*.33)
             place('queue%d'%i,v,-pitch,turn)
-            v+=V((-(10 if sit else 13)*cos(pitch)*cos(turn),-(10 if sit else 13)*cos(pitch)*sin(turn),13*sin(pitch)))
+            v+=V((-(8.6 if sit else 13)*cos(pitch)*cos(turn),-(8.6 if sit else 13)*cos(pitch)*sin(turn),(8.6 if sit else 13)*sin(pitch)))
         b.context.view_layer.update()
         matrices=[(pb[n].matrix@pb[n].bone.matrix_local.inverted()) for n in names]
         frames[mode].append([round(v,5) for M in matrices for row in list(M)[:3] for v in row])

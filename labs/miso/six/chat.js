@@ -1,9 +1,9 @@
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=70'
+import {plant,gait,depth} from './appuis.mjs?v=71'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=70').then(r=>r.json()),fetch('miso.bin?v=70').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=71').then(r=>r.json()),fetch('miso.bin?v=71').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -112,6 +112,14 @@ function animate(dt){
   M[27]+=(a-u)*[65,0,93][j];M[31]+=(b-v)*[65,0,93][j]
   M[24+j]=u;M[28+j]=v
  }
+ // Local roll about the face pivot keeps the projected eyes on the skull.
+ const tilt=mix.sit*(seat< -1?1:-1)*(.205+.024*sin(t*1.6))
+ for(let i=24;i<36;i+=4){
+  const u=M[i+1],v=M[i+2]
+  M[i+1]=u*cos(tilt)+v*sin(tilt)
+  M[i+2]=v*cos(tilt)-u*sin(tilt)
+  M[i+3]+=93*(v-M[i+2])
+ }
  const dst=pos.array
  for(let i=0;i<n;i++){
   const j=i*3,a=xyz[j],b=xyz[j+1],c=xyz[j+2]
@@ -131,18 +139,27 @@ function animate(dt){
   // Fold the feet into the seated silhouette. The tail follows the
   // outside hip, mirrored only while its resting pose is blended in.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
-  dst[j]=X+tuck*haunch*5-paw*4
-  dst[j+1]=Y*(1+tuck*.18)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
-  if(a< -80)dst[j+1]+=mix.sit*6*sin((a+80)/26)
+  dst[j]=X+tuck*haunch*5-paw*2
+  dst[j+1]=Y*(1+tuck*.15)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
+  // Smooth shoulder motion toward the chest without moving the grounded pads.
+  const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
+  dst[j+1]+=chest*(b*.11*mix.sit+2.4*sin(g.phase*PI*2)*mix.walk)
+
   if(a< -73&&seat> -1)dst[j+1]-=2*Y*mix.sit*min(1,(-a-73)/20)
-  dst[j+2]=max(0,Z-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
+  dst[j+2]=max(0,Z+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
  }
  if(previousGesture||action&&action!=="play")for(let j=0;j<dst.length;j+=3)pose(dst,j,gesturePose)
  pos.needsUpdate=true
 }
 
 // A soft belly folds over the bent knees as the cat sits.
-const lap=new T.Mesh(new T.SphereGeometry(1,36,22),new T.MeshBasicMaterial({color:new T.Color(1,.61,.22)}))
+const breast=new T.SphereGeometry(1,36,28)
+const bodyPos=breast.attributes.position
+for(let i=0;i<bodyPos.count;i++){
+ const h=bodyPos.getZ(i),w=1-.23*h
+ bodyPos.setXYZ(i,bodyPos.getX(i)*w+.13*h,bodyPos.getY(i)*w,h)
+}
+const lap=new T.Mesh(breast,new T.MeshBasicMaterial({color:new T.Color(1,.61,.22)}))
 cat.add(lap)
 const eye=new T.Vector3()
 function frame(now){
@@ -181,15 +198,17 @@ function frame(now){
  g.speed+=max(-480*dt,min(340*dt,targetSpeed-g.speed))
  if(!goal&&active)g.speed=0
  const stride=min(distance,g.speed*dt)*max(0,cos(delta))
- if(action!=="stretch")g.phase=(g.phase+dt*(mix.walk/.94+mix.run/.54))%1
+ // Maintain small pivot steps when turning on the spot, longer strides in transit.
+ const cadence=goal?min(1,.38+.62*stride/(dt*(82+132*mix.run)||1)+Math.abs(rate)*.12):1
+ if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.94+mix.run/.54))%1
  const dx=cos(angle)*stride,dy=sin(angle)*stride
  g.x+=dx;g.y+=dy
  if(goal){x+=dx*unit;y-=dy*unit*depth}
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(10*fold,0,64-36*fold)
- lap.scale.set(47*fold,41*fold,34*fold)
+ lap.position.set(12*fold,0,64-21*fold)
+ lap.scale.set(48*fold,41*fold,51*fold)
  lap.visible=fold>.02
  const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'
