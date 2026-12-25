@@ -11,7 +11,7 @@ def serve(route):
     if file.name!='miso.js':
         return route.fulfill(path=file)
     route.fulfill(content_type='application/javascript',body=file.read_text().split('\nresize();update();save()')[0].replace('requestAnimationFrame(animate)','')+"""
-    resize()
+    intro=0;resize();u=1;y=ty=h*.629
     pet.coat='ginger'
     canvas.setPointerCapture=()=>{}
     let clock=0, down=false, impact=0

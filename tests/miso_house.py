@@ -1,4 +1,4 @@
-"""Maison miniature, gestes, chasse, migration et cache hors ligne."""
+"""Vue unique, gestes, chasse, migration et cache hors ligne."""
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread
 from pathlib import Path
@@ -27,11 +27,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
         p.wait_for_timeout(800)
         p.screenshot(path='/tmp/maison-'+name+'.png')
     photo('jour')
-    p.touchscreen.tap(323,463)
+    assert p.locator('#room').count()==0
+    p.touchscreen.tap(90,312)
     p.wait_for_timeout(2300)
-    photo('sofa')
+    photo('suivi')
     for pose in ['knead','loaf','wash','stretch']:
-        p.tap('#more')
         p.tap('[data-pose='+pose+']')
         photo(pose)
     p.tap('[data-key=play]')
@@ -40,15 +40,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     p.wait_for_function("JSON.parse(localStorage['lab.miso.1']).games[5]>0")
     p.tap('#more')
     assert 'Souris' in p.inner_text('#habits')
-    p.locator('#tabs button').nth(3).tap()
-    p.select_option('#light','night')
+    assert p.locator('#tabs button').count()==3
     p.tap('.close')
     p.context.set_offline(True)
     p.reload()
-    p.wait_for_selector('body.night')
+    p.wait_for_selector('body[data-renderer="3d"]')
+    assert p.evaluate("JSON.parse(localStorage['lab.miso.1']).room===2")
     p.set_viewport_size(dict(width=1280,height=800))
     photo('nuit')
     assert not errors,errors
-    print('Maison, poses, souris, mémoire, reprise hors ligne OK')
+    print('Vue unique, poses, souris, mémoire, reprise hors ligne OK')
     browser.close()
     server.shutdown()

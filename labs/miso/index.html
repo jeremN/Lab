@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#ebeae9">
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Miso · Lab</title>
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 <main>
 
  <canvas aria-label="Ton chat de poche. Touche le sol pour l’appeler, caresse sa tête ou lance la pelote."></canvas>
@@ -19,13 +19,17 @@
   </div>
   <button id="diary" aria-label="Carnet de complicité"><span>♥</span><b>1</b></button>
  </header>
- <div id="hint" role="status">Caresse-moi du bout du doigt</div>
+ <div id="hint" role="status"></div>
  <div id="toys" hidden role="group" aria-label="Jouets"></div>
  <nav aria-label="Prendre soin du chat">
   <button data-key="food"><canvas aria-hidden="true"></canvas><span>Repas</span></button>
   <button data-key="play"><canvas aria-hidden="true"></canvas><span>Jouer</span></button>
   <button data-key="love"><canvas aria-hidden="true"></canvas><span>Câlin</span></button>
   <button data-key="rest"><canvas aria-hidden="true"></canvas><span>Dodo</span></button>
+  <button data-pose="knead"><canvas aria-hidden="true"></canvas><span>Pétrir</span></button>
+  <button data-pose="wash"><canvas aria-hidden="true"></canvas><span>Toilette</span></button>
+  <button data-pose="loaf"><canvas aria-hidden="true"></canvas><span>Pain de mie</span></button>
+  <button data-pose="stretch"><canvas aria-hidden="true"></canvas><span>Étirement</span></button>
  </nav>
  <div id="camera" hidden><button id="leave">Retour</button><button id="snap" aria-label="Prendre une photo"></button><button id="photos">Album</button></div>
 </main>
@@ -33,7 +37,7 @@
  <form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
  <section id="book">
   <h2>Carnet de bord</h2>
-  <div id="tabs"><button>Mon chat</button><button>À deux</button><button>Album</button><button>Salon</button></div>
+  <div id="tabs"><button>Mon chat</button><button>À deux</button><button>Album</button></div>
   <section class="page">
    <p id="age"></p><p id="bond"></p>
    <div id="looks"></div>
@@ -42,7 +46,6 @@
    <label>Accessoire <select id="wear"><option>Grelot</option><option>Foulard</option><option>Nœud</option><option>Aucun</option></select></label>
    <h3>Collier</h3><div id="colors"></div>
    <p id="habits"></p>
-   <div id="poses"><button data-pose="knead">Pétrir</button><button data-pose="wash">Toilette</button><button data-pose="loaf">Pain de mie</button><button data-pose="stretch">Étirement</button></div>
    <a id="render" style="color:inherit;font-size:14px"></a>
    <details><summary>Gestes et soins</summary><p>Appelle ton chat en touchant le sol. Pour le soulever, maintiens le doigt sur son dos un instant puis glisse vers le haut. Glisse lentement sur la joue, le menton ou le dos. Garde le doigt sur sa tête pour qu’il l’attrape. Fais de grands allers-retours rapides pour une roulade. Touche Jouer pour changer de jouet. Les soins utiles et les prises renforcent votre complicité.</p></details>
   </section>
@@ -53,18 +56,10 @@
    <p id="relation"></p><p>Chassez ensemble et caresse le compagnon pour renforcer leur amitié. Les deux chats partagent les soins et font la sieste ensemble.</p></div>
   </section>
   <section class="page" hidden><button class="primary photo">Mode photo</button><div id="gallery"></div><p>Les huit dernières photos restent ici. Touche une photo pour la télécharger.</p><h3>Souvenirs</h3><div id="memories"></div></section>
-  <section class="page" hidden>
-   <label>Décor <select id="room"><option>Fond gris</option><option>Salon</option><option>Maison miniature</option></select></label>
-   <label>Ambiance <select id="light"><option value="auto">Heure locale</option><option value="day">Jour</option><option value="night">Nuit</option></select></label>
-   <label>Coin de Miso <select id="bed"><option>Aucun</option><option>Coussin</option><option>Carton</option><option>Panier</option><option>Arbre à chat</option></select></label>
-   <p><span id="houseHelp" hidden>Touche le canapé pour y faire grimper ton chat, ou la fenêtre pour observer les oiseaux de jour. </span>Touche son coin pour y appeler Miso. Touche le sol pour le faire descendre.</p>
-   <button class="primary photo">Mode photo</button>
-   <p>Pour le soulever, maintiens le doigt sur son dos puis glisse vers le haut.</p>
-  </section>
   <small>Partie enregistrée dans ce navigateur.</small>
   <button id="install" hidden>Installer Miso</button>
  </section>
  <form id="rename"><h2>Son petit nom</h2><input maxlength="14" aria-label="Nom du chat" required autocomplete="off"><button>Valider</button></form>
 </dialog>
-<script type="module" src="miso.js?v=50"></script>
+<script type="module" src="miso.js?v=51"></script>
 </html>

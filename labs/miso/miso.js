@@ -1,9 +1,7 @@
-import {miniature,layout,darkRoom} from './maison.js?v=50'
-import {cycle,pawPosition,bend} from './gait.js?v=50'
-import {makeVolume} from './volume.js?v=50'
-import {interior,furniture} from './salon.js?v=50'
-import {shoot,gallery} from './album.js?v=50'
-import {bodyState,strokeAt,stepBody} from './touch.js?v=50'
+import {cycle,pawPosition,bend} from './gait.js?v=51'
+import {makeVolume} from './volume.js?v=51'
+import {shoot,gallery} from './album.js?v=51'
+import {bodyState,strokeAt,stepBody} from './touch.js?v=51'
 const body=bodyState(),friend=bodyState()
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
@@ -42,9 +40,10 @@ function read(){
 }
 const furNames={black:'Noir',ginger:'Roux',siam:'Siamois',tortie:'Écaille',snow:'Blanc',grey:'Gris'}
 let pet=read()
+let intro=1,introWait=1.85,followPoint=null
 const returning=now-pet.time>3600000
 const level=()=>1+Math.floor(pet.xp/10)
-const buttons=[...document.querySelectorAll('nav button')]
+const buttons=[...document.querySelectorAll('nav [data-key]')]
 for(const [i,b] of buttons.entries()){
  const m=document.createElement('meter')
  m.max=100;m.setAttribute('aria-label',['Satiété','Jeu','Affection','Énergie'][i])
@@ -107,7 +106,7 @@ function openBook(rename){
    return b
   }))
  }
- $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 5.0 · 3D'
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 5.1 · 3D'
  $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()
@@ -164,7 +163,6 @@ function tab(i){
   choices($('#looks'),'coat')
   const toy=favorite(pet.games),spot=favorite(pet.strokes)
   $('#habits').textContent=[toy>=0?'Jouet favori · '+toyNames[toy]:'',spot>=0?'Caresses · '+spots[spot]:''].filter(Boolean).join('   /   ')||'Les préférences se révèlent au fil des jeux et des caresses.'
-  $('#poses').hidden=!volume
  }
  if(i===1){
   $('#duo').checked=pet.duo;$('#friend').hidden=!pet.duo
@@ -172,38 +170,10 @@ function tab(i){
   $('#relation').textContent='♥ Amitié · '+pet.bond+' / 100'
   choices($('#pals'),'pal')
  }
- if(i===3){
-  $('#room').selectedIndex=pet.room
-  $('#light').value=pet.light
-  $('#light').disabled=!pet.room
-  $('#bed').selectedIndex=pet.bed
-  $('#houseHelp').hidden=pet.room!==2
- }
  if(i===2)gallery($('#gallery'))
  if(i===2)$('#memories').replaceChildren(...Object.keys(moments).map(memoryCard))
 }
 tabs.forEach((b,i)=>b.onclick=()=>tab(i))
-let perch=false,perchLift=0,watchBird=0,visitEnd=0
-function visit(place,auto=false){
- visitEnd=auto?t+9:0
- const house=layout(w,h,u)
- perch=place
- tx=lookX=place==='sofa'?house.x:clip(w*.26,90*u,w-90*u)
- ty=place==='sofa'?house.y:h*.57
- lookY=h*.325
- watchBird=place==='window'?7:0
-}
-function bedPosition(){
- return [Math.max(95*u,w*.255),h*.68-(pet.bed===4?91*u:0)]
-}
-for(const id of ['room','bed','light']){
- $('#'+id).onchange=e=>{
-  pet[id]=id==='light'?e.target.value:e.target.selectedIndex
-  if(id==='bed'||id==='room'){perch=false;watchBird=0}
-  if(id==='room')resize()
-  save();tab(3)
- }
-}
 function camera(open){
  if(open)modal.close()
  $('main').classList.toggle('shooting',open)
@@ -253,16 +223,28 @@ function oval(x,y,a,b,color,r=0){
 function at(x,y,s,r=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(r)}
 function end(){ctx.restore()}
 let turn=1,pace=0,swipe=0,stride=0,run=0,facing=1,gaze=0,gazeY=0
+function cursorScale(){
+ const small=min(.52,w/515,h/630)
+ const large=min(w/(pet.duo?600:414),h/465,1.8)
+ return mix(small,large,smooth(intro))
+}
+function stageY(){
+ return h*(.535+.17*clip((w/h-.55)*1.25,0,1)*smooth(intro))
+}
+function spool(){
+ return [w<720?w*.805:w*.744,h*.625,min(w/390,h/800,1.2)]
+}
 function resize(){
- perch=false;perchLift=0;watchBird=0;trail.length=0;clearance=0
+ trail.length=0;clearance=0
  Object.assign(body,bodyState());Object.assign(friend,bodyState())
  const old=w
- w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:pet.room===2?458:346),h/688,1.8)
+ w=canvas.clientWidth;h=canvas.clientHeight
+ u=cursorScale()
  const ratio=min(2,devicePixelRatio)
  canvas.width=w*ratio;canvas.height=h*ratio
  ctx.scale(ratio,ratio);ctx.lineCap=ctx.lineJoin='round'
  x=tx=old?clip(x/old*w,88*u,w-88*u):pet.duo?w*.31:w/2
- y=ty=h*.629;palX=w*.74;palY=h*.58;lookX=x;lookY=y-120*u
+ y=ty=stageY();palX=w*.74;palY=h*.58;lookX=x;lookY=y-120*u
  ball=drag=null;refresh()
 }
 function yarn(a,b,size,angle){
@@ -637,7 +619,7 @@ $('#toys').replaceChildren(...toyNames.map((name,i)=>{
  return b
 }))
 function startToy(i){
- perch=false;watchBird=0;tool=i;meal=0;lastInput=t;pose='';tx=x;ty=y
+ tool=i;meal=0;lastInput=t;pose='';tx=x;ty=y
  ball={x:x>w/2?w*.21:w*.79,y:h*.65,vx:0,vy:0}
  lookX=ball.x;lookY=ball.y;catchTime=t+2.7
  $('#toys').hidden=false
@@ -658,7 +640,7 @@ function gesture(id,seconds){
 for(const button of document.querySelectorAll('[data-pair]')){
  button.onclick=()=>{
   modal.close();pet.sleep=false;meal=nap=wake=palWake=roll=jump=0
-  ball=null;shared=0;lastInput=t;perch=false
+  ball=null;shared=0;lastInput=t
   x=tx=clip(x,92*u,w-92*u)
   gesture(button.dataset.pair,5)
   refresh();save()
@@ -696,7 +678,7 @@ function companion(dt){
  // Route the smaller cat behind the other one when changing sides.
  const detour=crossing&&(!near||dir*(palX-x)<72*u)?1:0
  clearance=mix(clearance,detour,1-Math.exp(-dt*12))
- const base=near?y-(nap>.1||waking?7:pose==='spar'?5:15)*u:h*(pet.room===2?.66:.555)
+ const base=near?y-(nap>.1||waking?7:pose==='spar'?5:15)*u:h*(.555)
  const track=max(h*.37,min(base,y-150*u))
  const py=mix(base,track,clearance)
  const speed=pose==='race'?405:near?max(305,Math.abs(d)/(u*.9)):305
@@ -738,30 +720,16 @@ function companion(dt){
 function life(dt){
  if(social()&&!shared&&t-since<3)duration=max(duration,t-since+2.7)
  if(t-since>duration)pose=''
- if(perch==='window'){
-  if(!pet.sleep)watchBird-=dt
-  lookX=w*.26+sin(t*1.6)*12*u;lookY=h*.325+38*u
-  if(watchBird<=0){perch=false;tx=w*.55;ty=h*.66}
- }
- if(!pose&&!perch&&!pet.sleep&&!drag&&!meal&&!ball&&!walk&&!wake&&nap<.01&&t-lastInput>3&&t<next&&pet.love<40&&t>askAgain){
+ if(!pose&&!pet.sleep&&!drag&&!meal&&!ball&&!walk&&!wake&&nap<.01&&t-lastInput>3&&t<next&&pet.love<40&&t>askAgain){
   askAgain=t+55;gesture('nuzzle',2);say('Une caresse ?',1.8)
  }
- if(visitEnd&&t>visitEnd&&perch==='sofa'&&!drag&&!pet.sleep){
-  visitEnd=0;perch=false;tx=w*.58;ty=h*.665;lookX=tx;lookY=ty
- }
- if(!perch&&!pose&&!wake&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
+ if(!pose&&!wake&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
   const cycle=pet.duo?['duet','race','spar','loaf','boop','wash','itch','yawn','stretch','belly']:['wash','loaf','itch','zoom','yawn','stretch','belly']
   const hour=new Date().getHours()
   const ritual=scene%6===0
   let id=cycle[scene++%cycle.length]
   if(ritual){
    id=hour<7||hour>=21?'loaf':hour<11?'stretch':hour>=17?'knead':'wash'
-   if(pet.room===2&&!darkRoom(pet.light)){
-    if(scene%18===1)visit('window',true)
-    else if(scene%18===7)visit('sofa',true)
-    else{tx=w*.58;ty=h*.67;lookX=tx;lookY=ty}
-    id=''
-   }
   }else if(pet.duo&&pet.bond>=20&&scene%4===0)id='boop'
   else if(scene%5===0&&favorite(pet.strokes)>=0)id='nuzzle'
   if(id==='stretch'){wake=1;remember('stretch')}
@@ -798,7 +766,7 @@ function life(dt){
   up:clip((drag.origin-drag.y)/u+drag.base,0,ceiling)
  }:null
  const speed=drag?(drag.speed||0)*Math.exp(-14*(t-drag.moved)):0
- const touch=petting?strokeAt(body,(drag.x-x)/u,(y-drag.y)/u-perchLift,speed,drag.pressure):null
+ const touch=petting?strokeAt(body,(drag.x-x)/u,(y-drag.y)/u,speed,drag.pressure):null
  if(touch){
   const values=[touch.chin,Math.abs(touch.cheek),touch.ear,touch.back]
   const spot=values.indexOf(max(...values))
@@ -807,7 +775,7 @@ function life(dt){
   }
   if(spot===favorite(pet.strokes)&&values[spot]>.45)touch.comfort*=1.22
  }
- if(petting&&pose==='grab')heldPoint={x:(drag.x-x)/u,y:(y-drag.y)/u-perchLift}
+ if(petting&&pose==='grab')heldPoint={x:(drag.x-x)/u,y:(y-drag.y)/u}
  else if(pose!=='grab')heldPoint=null
  const shift=stepBody(body,dt,touch,grip)
  if(touch&&Math.abs(body.cheek)>.55&&t-drag.started>.2&&!drag.rubbed){
@@ -833,7 +801,7 @@ function greet(){
 }
 
 function cat(){
- at(x,y-perchLift*u,u)
+ at(x,y,u)
  ctx.scale(facing,1)
  const air=clip(body.height/155+sin(PI*clip(jump/.82,0,1))*.8,0,1)
  ctx.save();ctx.globalAlpha=1-.67*air
@@ -866,17 +834,17 @@ function cat(){
  end()
  if(nap>.8){
   ctx.fillStyle=ink;ctx.font='bold '+19*u+'px system-ui'
-  ctx.fillText('z Z',x+35*u,y-(95+perchLift+sin(t*2)*6)*u)
+  ctx.fillText('z Z',x+35*u,y-(95+sin(t*2)*6)*u)
  }
 }
 function icons(){
  const main=ctx
- for(const b of buttons){
+ for(const b of document.querySelectorAll('nav button')){
   const c=b.querySelector('canvas'),k=b.dataset.key
   c.width=320;c.height=276;ctx=c.getContext('2d')
   ctx.lineCap=ctx.lineJoin='round'
   at(158,225,.93)
-  kitten({mini:true,sleep:k==='rest'?1:0,running:k==='play'?1:0,phase:1.04,eat:k==='food',happy:k==='love',swat:k==='play'?1:0})
+  kitten({mini:true,gesture:b.dataset.pose||'',pulse:b.dataset.pose?1:0,curl:b.dataset.pose==='loaf'?.75:0,stretch:b.dataset.pose==='stretch'?1:0,sleep:k==='rest'?1:0,running:k==='play'?1:0,phase:1.04,eat:k==='food',happy:k==='love',swat:k==='play'?1:b.dataset.pose==='knead'?.48:0})
   if(k==='play')yarn(-120,-27,1.4,0)
   if(k==='food')path('M-107 -29H-15L-27 4H-94Z',gold,paper,6)
   if(k==='love')path('M67-148C-10-194 52-240 67-198C86-239 143-190 67-148',gold,paper,6)
@@ -887,7 +855,7 @@ function icons(){
 }
 function heart(){
  const sign=x>w-112*u?-1:x<112*u?1:facing
- hearts.push({x:x+sign*(76+Math.random()*12)*u,y:y-(165+perchLift+body.height)*u,life:1})
+ hearts.push({x:x+sign*(76+Math.random()*12)*u,y:y-(165+body.height)*u,life:1})
 }
 function cuddle(){
  remember('stroke')
@@ -897,10 +865,15 @@ function cuddle(){
  heart();reward('love',9)
 }
 function aim(a,b){
- perch=false
  if(Math.abs(tx-x)<3*u&&Math.abs(a-x)>28*u)watch=t+.085
  lookX=a;lookY=b
- tx=clip(a,91*u,w-91*u);ty=clip(b,h*.49,h*.685)
+ if(!ball){
+  // Leave the pointer clear of the face and allow travel across the stage.
+  if(intro){followPoint=[a,b];return}
+  const beside=a+86*u*clip((w-a-115*u)/(54*u),-1,1)
+  tx=clip(beside,95*u,w-95*u)
+  ty=clip(b,min(h*.54,62+210*u),h*.76)
+ }else{tx=clip(a,91*u,w-91*u);ty=clip(b,h*.49,h*.685)}
 }
 function action(k){
  stopLift()
@@ -930,35 +903,23 @@ function action(k){
 buttons.forEach(b=>b.onclick=()=>action(b.dataset.key))
 canvas.onpointerdown=e=>{
  if(drag)return
+ followPoint=null
  if(pose==='zoom')tx=x=clip(x,91*u,w-91*u)
  lastInput=t;pose=''
  const a=e.clientX,b=e.clientY
  canvas.setPointerCapture(e.pointerId)
  const contact={id:e.pointerId,x:a,y:b,stamp:e.timeStamp,started:t,moved:t,pressure:e.pressure||.5}
- const ownHead=hypot((a-x)/u-body.hx,(y-b)/u-perchLift-body.height-body.hy)
+ const ownHead=hypot((a-x)/u-body.hx,(y-b)/u-body.height-body.hy)
  const palHead=hypot((a-palX)/(.84*u)-friend.hx,(palY-b)/(.84*u)-friend.hy)
  if(pet.duo&&!ball&&ownHead>53&&(palHead<68||hypot(a-palX,b-palY+60*u)<55*u)){
   drag={...contact,kind:'friend'};palJoy=1;bond();say(pet.palName+' ronronne…');return
  }
- if(pet.room===2&&!pet.sleep&&!ball&&ownHead>56){
-  const sofa=layout(w,h,u)
-  if(Math.abs(a-sofa.x)<112*sofa.scale&&b>sofa.y-104*sofa.scale&&b<sofa.y+15*sofa.scale&&perch!=='sofa'){
-   visit('sofa');return
-  }
-  if(Math.abs(a-w*.26)<75*u&&Math.abs(b-h*.325)<90*u){
-   visit('window');return
-  }
- }
- const [bx,by]=bedPosition()
- if(!ball&&pet.bed&&!pet.sleep&&Math.abs(a-bx)<92*u&&b>by-30*u&&b<by+(pet.bed===4?99:30)*u){
-  perch=true;watchBird=0;tx=lookX=bx;ty=h*.68;lookY=by-80*u
-  return
- }
- if(!pet.sleep&&!ball&&hypot(a-w*.79,b-h*.736)<41*u){
+ const [sx,sy,ss]=spool()
+ if(!pet.sleep&&!ball&&hypot(a-sx,b-sy)<44*ss){
   tool=0;ball={x:a,y:b,vx:0,vy:0};refresh()
  }
- const kind=ball?'throw':ownHead<72||hypot((a-x)*.86,b-y+(108+perchLift+body.height)*u)<108*u?'stroke':'follow'
- drag={...contact,kind,offset:a-x,origin:b,base:perchLift+body.height,turns:0,sign:0,travel:0}
+ const kind=ball?'throw':ownHead<72||hypot((a-x)*.86,b-y+(108+body.height)*u)<108*u?'stroke':'follow'
+ drag={...contact,kind,offset:a-x,origin:b,base:body.height,turns:0,sign:0,travel:0}
  if(pet.sleep){action('rest');return}
  if(ball){Object.assign(ball,{x:a,y:b,vx:0,vy:0,passed:false,jumped:false});lookX=a;lookY=b}
  else if(kind==='stroke'){
@@ -975,8 +936,12 @@ canvas.onpointermove=e=>{
  if(!drag){
   if(social()||pose==='race')return
   if(e.pointerType==='mouse'&&!ball&&!pet.sleep&&!meal){
+   // Let the pointer enter the silhouette without chasing itself away.
+   if(!intro&&hypot((a-x)/u-body.hx,(y-b)/u-body.hy)<68){
+    tx=x;ty=y;lookX=a;lookY=b;return
+   }
    lookX=a;lookY=b
-   if(hypot(a-x,b-y+98*u)>130*u)aim(a,b)
+   aim(a,b)
   }
   return
  }
@@ -995,15 +960,15 @@ canvas.onpointermove=e=>{
  if(drag.armed&&drag.kind==='stroke'&&Math.abs(a-x-drag.offset)>24*u)drag.armed=false
  drag.travel+=distance
  if(drag.kind==='stroke'&&drag.armed&&drag.origin-b>30*u&&!roll){
-  body.height=drag.base;perchLift=0;joy=0;swipe=0;wake=0
-  perch=false;$('#hint').style.opacity=0;drag.kind='lift';pose='';meal=0;ty=y;tx=x;remember('lift')
+  body.height=drag.base;joy=0;swipe=0;wake=0
+  $('#hint').style.opacity=0;drag.kind='lift';pose='';meal=0;ty=y;tx=x;remember('lift')
  }
  if(drag.kind==='lift'){drag.x=a;drag.y=b;drag.stamp=e.timeStamp;return}
  if(ball){
   const dt=max(12,e.timeStamp-drag.stamp)
   Object.assign(ball,{x:a,y:b,vx:clip((a-drag.x)*1000/dt,-1000,1000),vy:clip((b-drag.y)*1000/dt,-1000,1000)})
   lookX=a;lookY=b
- }else if(drag.kind==='stroke'&&(hypot(a-x,b-y+(108+perchLift)*u)<125*u||hypot((a-x)/u-body.hx,(y-b)/u-perchLift-body.hy)<82)){
+ }else if(drag.kind==='stroke'&&(hypot(a-x,b-y+108*u)<125*u||hypot((a-x)/u-body.hx,(y-b)/u-body.hy)<82)){
   lookX=a;lookY=b
   const shift=a-drag.x
   const speed=drag.speed/1000
@@ -1076,11 +1041,23 @@ function animate(ms){
  if(document.hidden||ms-previous<(resting?(nap>.98?48:31):1000/65)||modal.open)return
  const dt=min(.05,(ms-previous)*.001)
  previous=ms;t+=dt
+ // Pause the transition during contact. A long press must not cause
+ // an instant change of scale on release.
+ if(intro>0&&(!drag||drag.kind==='follow')&&!body.height){
+  introWait=followPoint||ball?0:max(0,introWait-dt)
+  if(!introWait)intro=max(0,intro-dt/.58)
+  u=cursorScale()
+  if(!ball){
+   y=ty=stageY()
+   if(!intro&&followPoint)aim(...followPoint)
+  }
+  if(!intro)followPoint=null
+ }
  if(messageUntil&&Date.now()>messageUntil){
   $('#hint').style.opacity=0
   messageUntil=0
  }
- if(!perch&&!drag&&!ball&&t-lastInput>4&&t%6<dt){
+ if(!drag&&!ball&&t-lastInput>4&&t%6<dt){
   lookX=x+sin(t*.72)*90*u
   lookY=y-(100+38*cos(t*.81))*u
  }
@@ -1099,14 +1076,17 @@ function animate(ms){
  const dist=hypot(tx-x,ty-y)
  // Le chat présente son poitrail avant de repartir en sens inverse.
  const stretchIn= wake>.1&&min(x,w-x)<145*u
- const atWindow=perch==='window'&&Math.abs(tx-x)<12*u
- const target=atWindow?.43:stretchIn?(x>w/2?1:-1):social()||pet.duo&&nap>.15?-duoSide:Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
+ const tracking=walk<.1&&!ball&&!social()&&dist<4*u&&Math.abs(lookX-x)>24*u&&t-lastInput<3
+ const target=tracking?Math.sign(x-lookX):stretchIn?(x>w/2?1:-1):social()||pet.duo&&nap>.15?-duoSide:Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
  turn+=clip(target-turn,-dt*5.2,dt*5.2)
  facing=turn<0?-1:1
- pace+=((ball&&t>=catchTime||pose==='zoom'||pose==='race'?1:0)-pace)*(1-Math.exp(-dt*9))
+ // Break into a bound for a distant pointer and collect into a walk
+ // before stopping. Stride phase still comes from distance travelled.
+ const chasePace=ball?t>=catchTime?1:0:pose==='zoom'||pose==='race'?1:smooth(clip((dist/u-175)/360,0,1))
+ pace+=(chasePace-pace)*(1-Math.exp(-dt*9))
  walk=body.weight>.05||body.height>0||jump>.82||pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
  if(walk&&t>=watch){
-  const speed=(ball&&t<catchTime?.27:1)*(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
+  const speed=(ball?1.6:1.24)*(ball&&t<catchTime?.27:1)*(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
   const step=min(1,speed*dt/dist)
   x+=(tx-x)*step;y+=(ty-y)*step
   stride=(stride+dist*step*2*PI/(cycle*u))%(2*PI)
@@ -1117,30 +1097,19 @@ function animate(ms){
  bite+=((meal>0?1:0)-bite)*lag
  // Les pattes se posent d’abord, la croupe descend ensuite. Une courte
  // hésitation du doigt ne relance donc pas le cycle assis-debout.
- if(walk>.1)settleAt=t+.65
+ if(walk>.1)settleAt=t+.28
  const hold=!pet.sleep&&!meal&&!roll&&!nap&&!wake&&(walk>.1||t<settleAt)
- standing=clip(standing+dt*(hold?4.8:-2.75),0,1)
+ standing=clip(standing+dt*(hold?4.3:-2.2),0,1)
  run+=(walk*max(0,target*turn)-run)*lag
  if(run<.01)run=0
 
 
  gaze+=(clip((lookX-x)/(90*u),-1,1)-gaze)*lag
  gazeY+=(clip((lookY-y+126*u)/(90*u),-1,1)-gazeY)*lag
- if(pet.room)interior(ctx,w,h,pet.light)
- else document.body.classList.remove('night')
- const [bx,by]=bedPosition()
- const sofa=layout(w,h,u)
- const liftTarget=perch==='sofa'&&hypot(x-sofa.x,y-sofa.y)<48*u?sofa.lift:
-  perch===true&&pet.bed===4&&hypot(x-bx,y-h*.68)<34*u?91:0
- if(liftTarget>0&&perchLift===0&&!jump&&!pet.sleep)jump=.84
- perchLift+=clip(liftTarget-perchLift,-dt*350,dt*275)
- if(pet.room===2)miniature(ctx,w,h,u,darkRoom(pet.light),t)
- if(pet.bed)furniture(ctx,pet.bed,bx,by,u)
  if(pet.duo)companion(dt)
  cat()
- if(pet.bed)furniture(ctx,pet.bed,bx,by,u,true)
  if(ball)play(dt)
- else if(!pet.sleep)yarn(w*.79,h*.736,u*.87,-.16)
+ else if(!pet.sleep)yarn(...spool(),-.16)
  hearts=hearts.filter(o=>o.life>0)
  for(const o of hearts){
   o.life-=dt;o.y-=60*dt*u
@@ -1162,7 +1131,6 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(()=>{if(!document.hidden){update();save()}},15000)
 resize();update();save()
 if(returning)greet()
-else say(pet.sleep?'Encore cinq minutes…':pet.food<25?'Une petite bouchée ?':'Caresse-moi du bout du doigt',7)
 requestAnimationFrame(animate)
 
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('./sw.js').catch(()=>say('Mode hors ligne indisponible'))

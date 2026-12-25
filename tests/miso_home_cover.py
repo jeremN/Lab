@@ -1,4 +1,4 @@
-"""Aperçu de la maison avec le rendu du jeu et prise d'un doigt immobile."""
+"""Aperçu du duo avec le rendu du jeu et prise d'un doigt immobile."""
 from pathlib import Path
 from base64 import b64decode
 from playwright.sync_api import sync_playwright
@@ -8,13 +8,19 @@ def serve(route):
     if file.name!='miso.js':
         return route.fulfill(path=file)
     route.fulfill(content_type='application/javascript',body=file.read_text().split('\nresize();update();save()')[0].replace('requestAnimationFrame(animate)','')+"""
-    pet.room=2;pet.light='day';pet.wear=0;pet.duo=true
+    pet.wear=3;pet.duo=true
     resize();update()
-    x=tx=.35*w;palX=x+178*u;palY=h*.66
+    u=1.22;x=tx=.34*w;y=ty=h*.77;palX=x+178*u;palY=y
     facing=turn=-1;palFace=palTurn=1
     let clock=0
     function step(n){while(n--)animate(clock+=50)}
-    step(8)
+    intro=0
+    ctx.fillStyle='#ebeae9';ctx.fillRect(0,0,w,h)
+    cat()
+    at(palX,palY,.92*u)
+    kitten({pal:true,fur:'ginger',dx:-.3})
+    end()
+    yarn(w*.51,h*.76,.95,0)
     window.cover=canvas.toDataURL('image/webp',.94)
     window.grasp=()=>{
       pet.duo=false;pet.coat='ginger';resize();x=tx=w/2
@@ -37,6 +43,6 @@ with sync_playwright() as pw:
     page.route('http://localhost/**',serve)
     page.goto('http://localhost/index.html')
     assert page.get_attribute('body','data-renderer')=='3d'
-    (root/'maison.webp').write_bytes(b64decode(page.evaluate('cover').split(',')[1]))
+    (root/'duo.webp').write_bytes(b64decode(page.evaluate('cover').split(',')[1]))
     Path('/tmp/miso-grip.png').write_bytes(b64decode(page.evaluate('grasp()').split(',')[1]))
     browser.close()

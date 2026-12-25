@@ -30,7 +30,7 @@ with sync_playwright() as pw:
    p.screenshot(path='/tmp/roux.png')
   p.tap('#title');p.fill('#rename input','Tofu');p.tap('#rename button')
   def state():return p.evaluate("JSON.parse(localStorage['lab.miso.1'])")
-  p.touchscreen.tap(w//2,int(h*.55))
+  p.touchscreen.tap(w//2,int(h*.49))
   assert state()['love']>64,state()
   if w==390:
    p.mouse.move(160,414)
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
   assert state()['coat']=='ginger' and state()['sleep'] and state()['name']=='Tofu'
   p.tap('[data-key=rest]')
   if w==390:
-   p.mouse.move(w*.79,h*.736)
+   p.mouse.move(w*.79,h*.625)
    p.mouse.down()
    assert p.get_attribute('[data-key=play]','aria-pressed')=='true'
    p.mouse.up()

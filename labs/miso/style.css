@@ -90,8 +90,18 @@ main.shooting header,main.shooting nav,main.shooting #toys,main.shooting #hint{d
 
 #tricks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #tricks button{flex:1;background:#ffca53;border-radius:20px;padding:10px 0;font-size:13px;font-weight:650}
-#poses{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
-#poses button{border-radius:16px;background:#eeedea;padding:10px;font-size:13px}
 #toys{overflow-x:auto;max-width:96vw}
 #toys button{padding:10px 6px}
 @media(max-width:390px),(max-height:470px){#toys:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:0}#toys button{padding:7px 2px}}
+
+nav{width:min(97%,1040px);bottom:calc(3vh + env(safe-area-inset-bottom))}
+nav button{min-width:0;font-size:13px;font-weight:500;gap:3px}
+nav canvas{width:min(11vw,86px)}
+nav button[data-pose]{padding-bottom:14px}
+@media(max-width:720px) and (min-height:481px){
+ nav{display:grid;grid-template-columns:repeat(4,1fr);bottom:calc(1.5vh + env(safe-area-inset-bottom));row-gap:2px}
+ nav canvas{width:min(19vw,7.9vh)}
+ nav button{font-size:12px;padding:2px 0}
+ nav button[data-pose]{padding-bottom:2px}
+}
+@media(max-height:480px){nav canvas{width:min(10vw,43px)}nav button{font-size:11px}}

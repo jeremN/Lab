@@ -1,6 +1,6 @@
-import {reflexes,stretchPose,tailWave} from './instinct.js?v=50'
-import mesh from './mesh.js?v=50'
-import {pawPosition,scapula,spine} from './gait.js?v=50'
+import {reflexes,stretchPose,tailWave} from './instinct.js?v=51'
+import mesh from './mesh.js?v=51'
+import {pawPosition,scapula,spine} from './gait.js?v=51'
 const {sin,cos,PI,abs,max,min,hypot}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 const clamp=(v,l,h)=>max(l,min(h,v))
@@ -41,7 +41,7 @@ void main(){
    if(x>30.&&x<44.&&abs(abs(y-.27*(x-30.)+6.)-4.)<(x-30.)*.21)c=stripe;
   }
   if(p.z>17.){
-   vec2 e=vec2(x-18.,y+6.);
+   vec2 e=vec2(x-18.,y+2.);
    float curve=closeEye*(3.-.063*e.x*e.x);
    float d=length(vec2(e.x,(e.y-lid*curve)/max(.16,1.-lid)));
    if(lid>.8){
@@ -77,7 +77,7 @@ void main(){
   if(length(p.xy-vec2(0.,-.32))<.15||(abs(p.x)<.065&&p.y<-.32))c=vec3(.39,.17,.03);
  }else if(id==7||id==11){
   if(fur==3)c=vec3(.41,.28,.24);
-  if(fur==0)c+=vec3(.052,.052,.059)*smoothstep(-6.,4.,p.y);
+  if(fur==0)c+=vec3(.026,.026,.032)*smoothstep(-6.,4.,p.y);
   if(p.y< -5.)c*=.86;
   if(id==11&&p.y< -6.){
    // Paired inner toes sit slightly ahead of the outer pair.
@@ -97,7 +97,7 @@ void main(){
  }else if(id==10){
   // A soft edge on the folded thigh and the paw nearest the viewer.
   float rim=smoothstep(.5,.99,abs(p.z));
-  if(fur==0)c+=vec3(.085,.085,.097)*rim;
+  if(fur==0)c+=vec3(.046,.046,.054)*rim;
   else c*=1.-.12*rim;
   if(tabby&&p.x<.49&&abs(p.z)<.62&&abs(p.x-.3-p.z*.08)<.047*(1.-abs(p.z)/.62))c=stripe;
  }
@@ -131,11 +131,13 @@ export function makeVolume(){
   gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12)
  }
  let count,index
+ let elevation=0,vertical=1
+ function projectY(y,z){return vertical*y-elevation*z}
  function point(x,y,z,a,b,c,nx,ny,nz,id){
   const i=count++*10
-  vertices[i]=x;vertices[i+1]=y;vertices[i+2]=z
+  vertices[i]=x;vertices[i+1]=projectY(y,z);vertices[i+2]=elevation*y+vertical*z
   vertices[i+3]=a;vertices[i+4]=b;vertices[i+5]=c
-  vertices[i+6]=nx;vertices[i+7]=ny;vertices[i+8]=nz;vertices[i+9]=id
+  vertices[i+6]=nx;vertices[i+7]=projectY(ny,nz);vertices[i+8]=elevation*ny+vertical*nz;vertices[i+9]=id
  }
  function triangles(m){
   for(const [a,b,c] of m.f){
@@ -147,6 +149,9 @@ export function makeVolume(){
  return function draw(ctx,o){
   if(gl.isContextLost())return false
   count=index=0
+  // Rotate both silhouettes and their normals about the ground plane.
+  elevation=.19
+  vertical=Math.sqrt(1-elevation*elevation)
   const {time:t,phase,gesture,pulse,swat,happy,blink,pace,fur,coat,eyes,collar,wear,side}=o
   const state=states[o.pal?1:0]
   const dt=clamp(t-(state.t??t),0,.05);state.t=t
@@ -201,7 +206,7 @@ export function makeVolume(){
    const prev=state[key]??target
    return state[key]=mix(prev,target,1-Math.exp(-dt*speed))
   }
-  const yaw=follow('body',dir*(.91+.58*stand+.25*tuck-.24*lean-(o.duo?.82*extension.up:0)),11)
+  const yaw=follow('body',dir*(.91-.12*(1-stand)+.58*stand+.25*tuck-.24*lean-(o.duo?.82*extension.up:0)),11)
   const pivot=clamp(abs(yaw-(state.lastYaw??yaw))/max(dt,.001)*.13,0,1)*stand
   const swing=sin(phase-.45)*run
   const pelvis=wiggle+4.2*swing+3*sin(phase*2)*run*pace
@@ -215,14 +220,14 @@ export function makeVolume(){
   const bob=sin(2*phase)*run*2.7
   const breathe=1.45*micro.inhale
   const headY=2*dream*sin(t*27)-scrub*9-6*knead+invite*5*sin(t*4)+pressChin*12-crown*9-settle+rub*4+purr+shrug*.42-36*bow+13*liftHead-2.6*micro.sniff+mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*17+nuzzle*7+lean*28+(o.pal?4:-4)*touch+(o.pal?20:5)*lick
-  const headZ=27+8*bow+2*micro.sniff+39*stand+extensionZ+36*low+12*tuck-lean*17+nuzzle*12+touch*17+lick*14
-  const nod=-.32*pressChin+.12*crown+.17*landing+.13*bow-.18*liftHead+.075*micro.sniff-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
+  const headZ=28-stand+8*bow+2*micro.sniff+39*stand+extensionZ+36*low+12*tuck-lean*17+nuzzle*12+touch*17+lick*14
+  const nod=-.088-.32*pressChin+.12*crown+.17*landing+.13*bow-.18*liftHead+.075*micro.sniff-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
   const tilt=-.24*scrub*washSide+.07*knead*sin(7*t)-cheek*.26-.1*pet.side+.09*drift+dir*(touch*.14+lick*.11)+belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.04*micro.drift+.065*micro.reflex*(state.direction??0)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
   const cl=cos(look),sl=sin(look),ct=cos(tilt),st=sin(tilt),cn=cos(nod),nn=sin(nod)
   // Keep the contact map tied to the skeleton, not the deformed skin.
   pet.hx=sn*headZ
-  pet.hy=headY-pressChin*12+crown*9
-  pet.bx=-sn*(24+stand*11);pet.by=69+23*stand+vertebrae[4].up
+  pet.hy=projectY(headY-pressChin*12+crown*9,cs*headZ+31)
+  pet.bx=-sn*(24+stand*11);pet.by=projectY(69+23*stand+vertebrae[4].up,-cs*(24+stand*11))
   function head(x,y,z,a,b,c,id){
    const h=y*cn-z*nn,d=y*nn+z*cn
    const w=x*ct-h*st,v=x*st+h*ct
@@ -238,7 +243,7 @@ export function makeVolume(){
    triangles(mesh.ear)
    for(const [x,y,z] of mesh.ear.v){
     const shift=max(0,y-18)
-    head(s*(x+shift*sin(angle)),y-shift*(1-cos(angle)*cos(swivel)),z+shift*sin(swivel),s*(x-24)/max(5,22-.26*y),y/70,z/20,2)
+    head(s*(x+shift*sin(angle)+.035*shift),y-shift*.025-shift*(1-cos(angle)*cos(swivel)),z+shift*sin(swivel),s*(x-24)/max(5,22-.26*y),y/70,z/20,2)
    }
   }
   function body(x,y,z,a,b,c,nx,ny,nz,id){
@@ -262,10 +267,10 @@ export function makeVolume(){
    const h=arc+blade+mix(y,Y,stand)+(breathe+bob)*k+segment.up+lean*(48-20*k)
    const lateral=bow*7*sin(PI*f)+segment.side+flank*muscle*scap.crest*.54+(1-f)*(pelvis+curve)-f*shift
    const roll=sin(phase+f*PI)*run*3*sin(i*PI/14)
-   const back=mix(z,Z,stand)+9*bow*k+segment.along+muscle*scap.slide*.5
+   const back=mix(z+(1-k)*6,Z,stand)+9*bow*k+segment.along+muscle*scap.slide*.5
    const a=(i%28)*PI/14
    const chest=sin(PI*f)*(micro.inhale+3.4*landing+1.6*ridge)
-   body(mix(x,X,stand)+lateral+flank*chest,mix(h+roll,2+.52*y+4*sin(f*PI)+chest*1.6,max(low,tuck))-wash*10*k,
+   body(mix(x*1.07,X,stand)+lateral+flank*chest,mix(h+roll,2+.52*y+4*sin(f*PI)+chest*1.6,max(low,tuck))-wash*10*k,
     back+36*low*k+12*tuck*k-lean*17*k,f,-cos(a),sin(a),sin(a),-cos(a)*stand+2*f-1,cos(a)*(1-stand),3)
   }
   // Swept limb with a broad root, a flexible hock and a narrow ankle.
@@ -314,8 +319,8 @@ export function makeVolume(){
    // Reposition alternate feet on a pivot instead of spinning all four.
    const step=sin(4.5*yaw+(front?0:PI))
    const raised=max(0,s*step)*pivot
-   const footY=mix(9+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop),clamp(o.finger?.y??90,32,144)-9,catchFinger)
-   const footZ=-wipe*23+rootZ-belly*(front?18:37)+(front?9+(67+6*s*dir)*reachForward+4*press:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*5+(front?6:-11))-drift*dir*(front?20:28)+drop*(front?8:-6)-tuck*13
+   const footY=mix(9+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)*(1-drop),clamp(((o.finger?.y??90)+elevation*(cs*headZ+46))/vertical,32,144)-9,catchFinger)
+   const footZ=-wipe*23+rootZ-belly*(front?18:37)+(front?9+7*(1-stand)+(67+6*s*dir)*reachForward+4*press:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*5+(front?6:-11))-drift*dir*(front?20:28)+drop*(front?8:-6)-tuck*13
    // Cache ground contact in world coordinates during a pivot. Release
    // on lift or if the next step would overextend the wrist.
    const key=(front?'wrist':'heel')+s
@@ -340,8 +345,8 @@ export function makeVolume(){
    const foldBack=(1-stand)*(1-lean)*(1-tuck)*(1-low)
    const hockZ=mix(kneeZ,ankleZ,.54)-(9+3*fold)*stand-15*foldBack
    const hockY=mix(kneeY,footY,.52)
-   const radius=front?14:19-2*stand
-   const knee=front?11:14+3*foldBack
+   const radius=front?14+2*foldBack:19-2*stand
+   const knee=front?11+3*foldBack:14+3*foldBack
    const joint=kneeZ+(front?0:8*foldBack)
    limb([
     [x,y+radius*.8,z,1,1],
@@ -360,7 +365,7 @@ export function makeVolume(){
    const flex=clamp(gait.x/22,-1,1)*gait.lift*run*.025-1.46*show-.32*lean
    const twist=-yaw*show*.76
    const cw=cos(twist),sw=sin(twist)
-   const cf=cos(flex),sf=sin(flex),size=1-.12*tuck
+   const cf=cos(flex),sf=sin(flex),size=1-.12*tuck+.1*foldBack
    triangles(mesh.paw)
    for(const [a,b,c] of mesh.paw.v){
     const ny=b/10,nz=(c-4)/15
@@ -382,12 +387,12 @@ export function makeVolume(){
    const k=i/26
    const curlTip=wave[i]*k*k
    const quiet=1-.86*tuck
-   const a=.33*o.sleep*k+drift*k*.72+curlTip*.58+mix(yaw,trail,k)+turnArc*k*1.25+.18*quiet*k*sin(t*1.64-3*k)+(5.55-3.8*loaf)*k*tuck+.19*run*sin(phase-k*3)
-   const b=curlTip+.3*bow+.36*rub+mix(-.57+.91*k,.42+1.75*k,stand)+.16*quiet*k*sin(t*2.31-4*k)-.55*pace*run-.08*lean-.94*turnArc
+   const a=1.32*sn*k*(1-stand)*(1-tuck)+.33*o.sleep*k+drift*k*.72+curlTip*.58+mix(yaw,trail,k)+turnArc*k*1.25+.18*quiet*k*sin(t*1.64-3*k)+(5.55-3.8*loaf)*k*tuck+.19*run*sin(phase-k*3)
+   const b=curlTip-.24*k*(1-stand)+.3*bow+.36*rub+mix(-.57+.91*k,.42+1.75*k,stand)+.16*quiet*k*sin(t*2.31-4*k)-.55*pace*run-.08*lean-.94*turnArc
    if(i){
     x-=sin(a)*cos(b)*4.9;y=max(9,y+sin(b)*4.9);z-=cos(a)*cos(b)*4.9
    }
-   const radius=i===26?.1:i===25?4:11-6*k
+   const radius=i===26?.1:i===25?3.5:10-5.8*k
    const base=count
    for(const [u,v] of circle){
     const nx=u*cos(a)+v*sin(a)*sin(b),ny=v*cos(b),nz=-u*sin(a)+v*cos(a)*sin(b)
