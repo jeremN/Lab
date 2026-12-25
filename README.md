@@ -116,7 +116,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit vingt-neuf études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit trente études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -128,6 +128,7 @@ La section **Expériences UI** de l’accueil réunit vingt-neuf études d’int
 - **Couloirs** déroule le travail de trois agents sous un trait fixe : on peut tirer la frise pour remonter le temps.
 - **Pile** range sept suivis d’agents dans une pile en boucle : on la tire, on la fait défiler aux flèches, et chaque graphique se lit au survol ou aux flèches gauche et droite.
 - **Prise** relie deux outils : le bouton branche la fiche, ou bien on la descend à la main jusqu’au déclic.
+- **Rameaux** simule un projet à plusieurs : les branches avancent seules, et on relit, accepte ou renvoie chaque demande, avec retour en arrière. L’équipe, les dates et les fichiers sont inventés ; la page n’appelle aucun service.
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
