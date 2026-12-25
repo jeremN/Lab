@@ -152,3 +152,7 @@ function segment(el,choisit){
 }
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']
 const INITIALES='JFMAMJJASOND'
+/* Un nombre dont chaque chiffre roule à sa place, comme un compteur. Le texte entier reste lisible par un lecteur d'écran. */
+function defile(e,texte){if(e.dataset.v===texte)return;e.dataset.v=texte;if(!e.querySelector('.compteur'))e.innerHTML='<span class="invisible"></span><span class="compteur" aria-hidden="true"></span>'
+  const v=e.lastChild,c=[...texte],n=c.length;e.firstChild.textContent=texte;while(v.children.length>n)v.firstChild.remove();while(v.children.length<n)v.prepend(document.createElement('span'))
+  c.forEach((k,i)=>{const s=v.children[i];if(k<'0'||k>'9'){s.className='';s.textContent=k;return}if(s.className!=='rouleau'){s.className='rouleau';s.innerHTML='<u>'+[...'0123456789'].map(q=>`<em>${q}</em>`).join('')+'</u>'}s.firstChild.style.transitionDelay=(n-i)*18+'ms';s.firstChild.style.transform=`translateY(${-k*10}%)`})}

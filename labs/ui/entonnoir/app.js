@@ -29,9 +29,6 @@ function tour(m){demande=0;const d=Math.min(.032,(m-avant)/1000);avant=m;let bou
   if(actif>=0){const gx=cx(actif),gb=place(actif);for(let k=0;k<2;k++){vx+=((gx-lx)*420-vx*34)*d/2;lx+=vx*d/2;vb+=((gb-bx)*420-vb*31)*d/2;bx+=vb*d/2}if(Math.abs(gx-lx)+Math.abs(gb-bx)+Math.abs(vx)/20+Math.abs(vb)/20<.1){lx=gx;bx=gb;vx=vb=0}else bouge=true}
   dessine();if(bouge)lance()}
 function lance(){if(!demande){if(performance.now()-avant>100)avant=performance.now();demande=requestAnimationFrame(tour)}}
-/* ---- les chiffres roulent, rang par rang ---- */
-function defile(e,texte){e.querySelector('.lu8').textContent=texte;const v=e.querySelector('.vu8'),c=[...texte],n=c.length;while(v.children.length>n)v.firstChild.remove();while(v.children.length<n)v.prepend(document.createElement('span'))
-  c.forEach((k,i)=>{const s=v.children[i],num=k>='0'&&k<='9';if(!num){s.className='';s.textContent=k;return}if(s.className!=='rouleau'){s.className='rouleau';s.innerHTML='<u>'+'0123456789'.split('').map(q=>`<em>${q}</em>`).join('')+'</u>'}s.firstChild.style.transitionDelay=(n-i)*18+'ms';s.firstChild.style.transform=`translateY(${-k*10}%)`})}
 function chiffres(){const m=MOIS8[mois],t=m[0];defile($('taux8'),part(t[4],t[0]));$('quand8').textContent='Abonnés en '+mois;for(let i=0;i<N;i++){defile($('t'+i),nombre(t[i]));defile($('r'+i),part(t[i],t[0]));defile($('m'+i),nombre(m[2][i]))}
   $('table8').innerHTML=`<caption>${mois}</caption><tr><th>Étape</th>${SERIES.map(s=>`<th>${s}</th>`).join('')}</tr>`+NOMS.map((n,i)=>`<tr><th>${n}</th>${m.map(s=>`<td>${nombre(s[i])}</td>`).join('')}</tr>`).join('')}
 segment($('mois8'),v=>{mois=v;glisse();chiffres();de=val;vers=rapport(v);depuis=performance.now();if(actif>=0){remplit(actif);B.style.width=D.offsetWidth+'px'}if(calme.matches){val=vers;dessine()}else lance();$('dire').textContent=`${v} : ${part(MOIS8[v][0][4],MOIS8[v][0][0])} d’abonnés`})
