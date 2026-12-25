@@ -28,3 +28,24 @@ export function bend(x,y,px,py,front){
  const offset=(front?-1:1)*h/d
  return [(x+px)*.5-dy*offset,(y+py)*.5+dx*offset]
 }
+
+// Slide the scapula around the ribs. During support the chest settles
+// between the shoulders. The blade then advances with the lifted wrist.
+export function scapula(paw,run,gesture){
+ const swing=paw.lift/24
+ const slide=-paw.x*.21*run+gesture*6
+ return {slide,rise:run*(6*swing-1.6)+gesture*6,
+  crest:run*(2.5+3*swing)+gesture*4.5}
+}
+
+// Sample from sacrum to neck. At speed the back rounds when the paws
+// gather under the belly, then lengthens as the front feet reach out.
+export function spine(f,phase,run,pace,gather,curve){
+ const span=Math.sin(Math.PI*f)
+ const wave=phase-2.6*f
+ return {
+  up:span*run*((1-pace)*2.6*Math.sin(2*phase-3*f)+pace*(9*gather+1.6*Math.sin(wave))),
+  side:span*(run*(4-2*pace)*Math.sin(wave)-.65*curve),
+  along:(.5-f)*run*pace*14*gather
+ }
+}
