@@ -1,3 +1,4 @@
+import {shipyard,reef} from './chantier.js'
 // Kilometres, Z up. The simulation's positive Y points down the tactical chart.
 const T=window.THREE
 const {cos,sin,PI,min,max,exp,abs}=Math
@@ -156,14 +157,9 @@ export function space(renderer,world,models,load){
  key.position.copy(sun);scene.add(key,new T.HemisphereLight(0xc0eaff,0x634737,1.65))
  const planets=[0,1,2].map(globe)
  scene.add(...planets)
- for(const b of world.slice(1))orbit(scene,b)
- const station=new T.Group()
- for(const k of [-1,1]){
-  const wheel=new T.Mesh(new T.TorusGeometry(1,.11,8,36),new T.MeshStandardMaterial({color:0xbba488,metalness:.45}))
-  wheel.position.z=k*.36;station.add(wheel)
- }
- station.add(new T.Mesh(new T.BoxGeometry(2.3,.28,.84),new T.MeshStandardMaterial({color:0xc2d7ee})))
- scene.add(station)
+ for(const b of world.slice(1,4))orbit(scene,b)
+ const station=shipyard(),rocks=[reef(1),reef(5)]
+ scene.add(station,...rocks)
  const starPositions=[]
  for(let i=0;i<4800;i++){
   const z=2*((i*.61803398875)%1)-1,r=Math.sqrt(1-z*z),a=i*i*.21
@@ -224,13 +220,13 @@ export function space(renderer,world,models,load){
   yaw-=dx*.006;elevation=max(-1.54,min(1.54,elevation+dy*.006))
  }
  function home(){center();yaw=.21;elevation=.84}
- function draw({w,h,dt,base,game,world,id,follow,chase,goal,path,visual,group,c,still}){
+ function draw({w,h,dt,base,game,world,id,follow,chase,site,goal,path,visual,group,c,still}){
   W=w;H=h
   focal=h/(2*Math.tan(43*PI/360))
   const selected=game.ships[id],shot=game.shots.find(m=>m.id===chase)
-  const anchor=shot||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
+  const anchor=shot||world[site]||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
   target.add(shift)
-  const keyId=shot?'m'+shot.id:follow?'s'+id:'system'
+  const keyId=site?'site'+site:shot?'m'+shot.id:follow?'s'+id:'system'
   const desired=focal/(goal*base)
   if(keyId!==targetId){
    offset.copy(focus).sub(target)
@@ -242,11 +238,11 @@ export function space(renderer,world,models,load){
      lastFrame.w===w&&lastFrame.h===h&&lastFrame.yaw===yaw&&lastFrame.elevation===elevation&&
      lastFrame.group===String([...group])&&lastFrame.ready&&
      lastFrame.static&&still)return focal/radius
-  lastFrame={game,time:game.time,path,key:keyId,w,h,yaw,elevation,group:String([...group]),ready:ships.size===6,static:still}
+  lastFrame={game,time:game.time,path,key:keyId,w,h,yaw,elevation,group:String([...group]),ready:models.size===3&&[...models.values()].every(Boolean),static:still}
   offset.multiplyScalar(exp(-dt*12))
   focus.copy(target).add(offset)
   radius=radius?exp(Math.log(radius)+(Math.log(desired)-Math.log(radius))*(1-exp(-dt*4.7))):desired
-  radius=max(radius,offset.length()*1.45,anchor&&!shot?selected.length*.76:.02)
+  radius=max(radius,offset.length()*1.45,site?world[site].r*1.6:anchor&&!shot?selected.length*.76:.02)
   camera.position.set(sin(yaw)*cos(elevation),-cos(yaw)*cos(elevation),sin(elevation)).multiplyScalar(radius).add(focus)
   for(const b of world.slice(0,3)){
    const center=vec(b),delta=camera.position.clone().sub(center)
@@ -261,7 +257,15 @@ export function space(renderer,world,models,load){
    m.position.copy(vec(b));m.scale.setScalar(b.r);u.time.value=game.time
    world.slice(0,3).filter(a=>a!==b).forEach((a,j)=>u.blockers.value[j].set(a.x,-a.y,a.z,a.r))
   })
-  station.position.copy(vec(world[3]));station.scale.setScalar(max(1,unit(station.position)*7))
+  station.position.copy(vec(visual(world[3])));station.scale.setScalar(max(1,unit(station.position)*5))
+  station.userData.sync(game.yard.build,models,load)
+  rocks.forEach((rock,i)=>{
+   const b=world[4+i]
+   rock.position.copy(vec(visual(b)));rock.rotation.set(game.time*.002,i,game.time*.001)
+   rock.scale.setScalar(max(b.r,unit(rock.position)*4))
+   rock.material.color.setScalar(game.yard.stock[i]?.99:.32)
+  })
+  for(const [key,mesh] of ships)if(!game.ships[key]){scene.remove(mesh);ships.delete(key)}
   station.rotation.set(.7,0,game.time*.007)
   if(path!==previous){
    previous=path
@@ -289,7 +293,7 @@ export function space(renderer,world,models,load){
    c.fillStyle=color;c.shadowColor='#030914';c.shadowBlur=5;c.fillText(str,p.x+dx,p.y+dy);c.shadowBlur=0
   }
   world.forEach((b,i)=>{
-   if(radius>450&&!occluded(vec(b)))tag(project(b),b.name.toUpperCase(),'#ffe3b1')
+   if(radius>450&&(i<3||radius<3800)&&!occluded(vec(b)))tag(project(b),b.name.toUpperCase(),'#ffe3b1')
   })
   for(const q of game.ships){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
@@ -301,6 +305,12 @@ export function space(renderer,world,models,load){
    }
    if(m)m.visible=false
    if(!q.hp||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
+   if(q.link!=null){
+    const t=q.link<0?world[-q.link]:game.ships[q.link]
+    const end=vec(visual(t))
+    trace(v,end,q.order.mode==='mine'?[1,.58,.13]:[.17,1,.8])
+    flare(end,unit(end)*20,0xffbb60)
+   }
    if(!m)load(q.kind)
    const size=max(q.length,u*(w<650?21:34)*(q.kind==='corvette'?.78:1))
 

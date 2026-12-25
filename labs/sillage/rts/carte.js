@@ -1,5 +1,6 @@
-import {space} from './espace.js'
-import {init,bodies,dispatch,step,distance,mass} from './orbites.mjs?v=64'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs'
+import {space} from './espace.js?v=66'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=66'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -7,7 +8,7 @@ const $=s=>document.getElementById(s),c=$('map').getContext('2d')
 const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
 let game=init(),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
-let chase=null,spatial=null,scale3D=1
+let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
  spatial?.invalidate()
@@ -19,7 +20,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=64',{type:'module'})
+const worker=new Worker('./prevision.js?v=66',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -31,18 +32,85 @@ function setSpeed(n){
  if(n&&$('guide').textContent.includes('Choisis une vitesse'))$('guide').textContent=tips[mode]
  speed=n;buttons.forEach((b,i)=>active(b,[0,1,5,20,100][i]===n))}
 setSpeed(0)
-const fleet=game.ships.slice(0,3).map(q=>button('fleet',q.name,()=>select(q.id,true)))
+const fleet=new Map()
+function squad(){
+ const living=allies(game)
+ const key=living.map(q=>q.id).join(',')
+ if($('fleet').dataset.ids!==key){
+  $('fleet').dataset.ids=key
+  $('fleet').replaceChildren();fleet.clear()
+  for(const q of living)fleet.set(q.id,button('fleet',q.name,()=>select(q.id,true)))
+  for(const i of group)if(!game.ships[i]?.hp)group.delete(i)
+  if(!game.ships[id]?.hp&&living.length){
+   id=group.values().next().value??living[0].id;group.add(id);invalidate()
+  }
+ }
+ all=living.length>1&&group.size===living.length
+}
+squad()
+const tonnes=n=>(n/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' kt'
+let lastNews=''
+function updateYard(){
+ const y=game.yard,q=game.ships[id],buildOrder=y.build
+ if(y.news!==lastNews){
+  lastNews=y.news
+  if(game.time>0)$('guide').textContent=y.news
+ }
+ $('industry').textContent=buildOrder?'Quai · '+Math.ceil(buildOrder.remaining)+' s':'Quai 07 · '+tonnes(y.metal)
+ $('industry').classList.toggle('busy',!!buildOrder)
+ if(!$('dock').open)return
+ $('manifest').textContent=q.name+'  /  '+tonnes(q.ore)+' sur '+tonnes(capacity(q))
+ $('reserves').textContent='Métal disponible · '+tonnes(y.metal)
+ $('news').textContent=y.news
+ $('supply').disabled=!task(game,q,'supply')
+ $('repair').disabled=!q.hp
+ $('resupply').textContent=game.ships[2].hp?'Réserve Atlas · '+tonnes(game.ships[2].cargo):'Atlas détruit'
+ for(const i of [4,5]){
+  $('mine'+i).textContent='Fer 0'+(i-3)+' · '+tonnes(y.stock[i-4])
+  $('mine'+i).disabled=!task(game,q,'mine',i)
+ }
+ for(const kind of Object.keys(plans)){
+  $(kind).disabled=!!buildOrder||y.metal<plans[kind].cost||allies(game).length>=shipLimit
+ }
+ $('construction').textContent=buildOrder?plans[buildOrder.kind].label+' · '+Math.ceil(buildOrder.remaining)+' s':allies(game).length+' / '+shipLimit+' bâtiments'
+ $('progress').value=buildOrder?1-buildOrder.remaining/plans[buildOrder.kind].duration:0
+}
+$('industry').onclick=()=>{$('dock').showModal();updateYard()}
+$('closeDock').onclick=()=>$('dock').close()
+for(const btn of document.querySelectorAll('[data-site]'))btn.onclick=()=>{
+ $('dock').close();reset();site=Number(btn.dataset.site)
+ if(spatial)setView(true)
+ goal=min(w,h)/(base*(site===3?6:38))
+ $('guide').textContent=bodies(game.time)[site].name+' · ⊙ pour revenir au système'
+}
+function command(mode,site){
+ const q=game.ships[id],o=task(game,q,mode,site)
+ if(!o)return
+ order(q,o,chain)
+ invalidate();$('dock').close()
+ $('guide').textContent=q.name+' · '+labels[mode]+(chain?' en file':'')+(speed?'':' · Lance le temps')
+}
+$('mine4').onclick=()=>command('mine',4)
+$('mine5').onclick=()=>command('mine',5)
+$('repair').onclick=()=>command('dock')
+$('supply').onclick=()=>command('supply')
+for(const kind of Object.keys(plans))$(kind).onclick=()=>{
+ if(build(game,kind)){
+  invalidate();updateYard()
+  $('dock').close();$('guide').textContent=game.yard.news+(speed?'':' · Lance le temps')
+ }
+}
 function select(i,center=false){
- chase=null
+ site=0;chase=null
  if(!game.ships[i].hp)return
  if(multiple){
   if(group.has(i)&&group.size>1)group.delete(i)
   else group.add(i)
  }else group=new Set([i])
- id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===3;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
+ id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===allies(game).length;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
  if(center||zoom>3){spatial?.center();follow=true}
 }
-const labels={go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
+const labels={mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
 const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact rouge pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
 const modes={}
 function choose(key){
@@ -56,25 +124,25 @@ function issue(o){
  invalidate()
  $('guide').textContent=labels[o.mode]+' · '+(chain?'En file':'Ordre reçu')+(speed?'':' · Choisis une vitesse pour démarrer')
 }
-for(const [k,label] of Object.entries(labels))modes[k]=button('orders',label,()=>{choose(k);if(k==='drift')issue({mode:k})})
-button('orders','Trajectoire',()=>{spatial?.center();chase=null;follow=true;goal=5})
-button('orders','Coque',()=>{if(spatial&&!tilted)setView(true);spatial?.center();chase=null;follow=true;goal=min(w,h)*.54/game.ships[id].length/base})
+for(const [k,label] of Object.entries(labels))if(tips[k])modes[k]=button('orders',label,()=>{choose(k);if(k==='drift')issue({mode:k})})
+button('orders','Trajectoire',()=>{spatial?.center();site=0;chase=null;follow=true;goal=5})
+button('orders','Coque',()=>{if(spatial&&!tilted)setView(true);spatial?.center();site=0;chase=null;follow=true;goal=min(w,h)*.54/game.ships[id].length/base})
 choose('go')
-$('all').onclick=()=>{all=!all;group=new Set(all?[0,1,2]:[id])}
+$('all').onclick=()=>{all=!all;group=new Set(all?allies(game).map(q=>q.id):[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-$('restart').onclick=()=>{game=init();acc=0;setSpeed(0);id=0;chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
-function reset(){spatial?.home();chase=null;cx=cy=0;zoom=goal=1;follow=false}
+$('restart').onclick=()=>{game=init();id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function reset(){spatial?.home();site=0;chase=null;cx=cy=0;zoom=goal=1;follow=false}
 $('wide').onclick=reset
-$('focus').onclick=()=>{spatial?.center();chase=null;follow=!follow}
+$('focus').onclick=()=>{spatial?.center();site=0;chase=null;follow=!follow}
 $('missile').onclick=()=>{
  if(chase!=null){reset();return}
  const m=game.shots.find(m=>!m.rail&&group.has(m.source))||game.shots.find(m=>!m.rail)
  if(!m){$('guide').textContent='Aucun missile en vol · Porte les batteries à moins de 1 300 km.';return}
- spatial?.center();chase=m.id;follow=false;setSpeed(1);goal=24;$('guide').textContent='Suivi du missile · Glisse pour tourner · ➤ pour revenir'
+ spatial?.center();site=0;chase=m.id;follow=false;setSpeed(1);goal=24;$('guide').textContent='Suivi du missile · Glisse pour tourner · ➤ pour revenir'
 }
 function magnify(k){
- if(tilted&&!follow&&!chase&&goal*k>4){spatial.center();follow=true}
+ if(tilted&&!site&&!follow&&!chase&&goal*k>4){spatial.center();follow=true}
  goal=max(.42,min(65000,goal*k))
 }
 $('plus').onclick=()=>magnify(2)
@@ -118,7 +186,7 @@ map.onpointermove=e=>{
  if(drag.pan&&tilted){
   const move=drag.translate?spatial.pan:spatial.rotation
   move(p.x-(drag.last||drag).x,p.y-(drag.last||drag).y);drag.last=p
- }else if(drag.pan){chase=null;follow=false;cx=drag.cx-(p.x-drag.x)/base/zoom;cy=drag.cy-(p.y-drag.y)/base/zoom}
+ }else if(drag.pan){site=0;chase=null;follow=false;cx=drag.cx-(p.x-drag.x)/base/zoom;cy=drag.cy-(p.y-drag.y)/base/zoom}
  if(drag.aim){drag.to=p;$('guide').textContent=mode==='orbit'?round(d/(tilted?scale3D:base*zoom))+' km':min(12,d/14).toFixed(1)+' km/s'}
 }
 map.onpointercancel=e=>{fingers.delete(e.pointerId);drag=null}
@@ -131,14 +199,14 @@ map.onpointerup=e=>{
  const screen=tilted?spatial.project:chart
  const nearest=arr=>arr.filter(a=>!screen(a).out).sort((a,b)=>distance(screen(a),p)-distance(screen(b),p))[0]
  const q=nearest(game.ships.filter(q=>q.hp>0&&(!tilted||spatial.visible(q))))
- const b=nearest(bodies(game.time))
+ const b=nearest(bodies(game.time).filter(body=>mode==='go'||body.mu||mode==='escort'&&body.name==='Quai 07'))
  if(!b&&mode!=='go'&&mode!=='intercept')return
  if(mode==='orbit'||mode==='avoid'){
   const world=bodies(game.time),body=world.findIndex(k=>k.name===b.name)
   if(!b.mu)return
   issue({mode,body,radius:max(b.r+max(200,b.r*.5),d/(tilted?scale3D:base*zoom))})
  }else if(mode==='escort'){
-  if(distance(screen(b),p)<26&&!b.mu)issue({mode,target:-3,dx:-50,dy:80})
+  if(distance(screen(b),p)<26&&b.name==='Quai 07')issue({mode,target:-3,dx:-50,dy:80})
   else if(q&&!q.team&&q.id!==id)issue({mode,target:q.id,dx:-120,dy:65})
  }else if(q&&!p.aim&&distance(screen(q),p)<25){
   if(q.team)issue({mode:'intercept',target:q.id})
@@ -222,6 +290,7 @@ function frame(now){
  const dt=min(.12,(now-last)/1000);last=now
  acc+=dt*speed
  while(acc>=1){step(game);acc--}
+ squad()
  const q=game.ships[id]
  if(!pending&&(lastForecast<0||game.time-lastForecast>=24)&&q.hp>0){
   pending=true;lastForecast=game.time;worker.postMessage({game,id,serial})
@@ -231,8 +300,9 @@ function frame(now){
  if(chase!=null){
   const shot=game.shots.find(m=>m.id===chase)
   if(shot){cx=visual(shot).x;cy=height(visual(shot))}
-  else{chase=null;follow=true;goal=6}
+  else{site=0;chase=null;follow=true;goal=6}
  }
+ if(site&&!tilted){const b=bodies(game.time)[site];cx=b.x;cy=b.y}
  if(follow){cx=visual(q).x;cy=height(visual(q))}
  let scale=zoom*base
  if(renderer&&(camera.right!==w/2||camera.top!==h/2)){
@@ -240,7 +310,7 @@ function frame(now){
  }
  if(tilted){
   $('models').hidden=false
-  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time),id,follow,chase,goal,path,visual,group,c,still:!speed&&!drag})
+  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time),id,follow,chase,site,goal,path,visual,group,c,still:!speed&&!drag})
   if(drag?.to)line(drag,drag.to,gold)
  }else{
  const screen=chart
@@ -249,8 +319,9 @@ function frame(now){
  const zero=screen({x:0,y:0})
  for(const [i,b] of bodies(game.time).entries()){
   const p=screen(b),r=b.r*scale
-  if(b.R&&b.R*scale<2e5)orbitRing(zero,b.R*scale,b.tilt,'#c9edff45')
-  if(!b.mu){c.fillStyle=gold;c.fillRect(p.x-4,p.y-4,8,8)}
+  if(i<4&&b.R&&b.R*scale<2e5)orbitRing(zero,b.R*scale,b.tilt,'#c9edff45')
+  if(i>=4){if(scale<.09)continue;ring(p,max(4,b.r*scale),game.yard.stock[i-4]?gold:ink,true)}
+  else if(!b.mu){c.fillStyle=gold;c.fillRect(p.x-4,p.y-4,8,8)}
   else if(r<1e5&&p.x+r>0&&p.x-r<w&&p.y+r>0&&p.y-r<h){
    halo(c,p.x,p.y,r*1.52,'#67d6ff',.45)
    c.drawImage(planets[i?1:0],p.x-r,p.y-r,2*r,2*r)
@@ -349,23 +420,25 @@ function frame(now){
  }
  }
  if(now-lastUI>100){
-  lastUI=now
+  lastUI=now;updateYard()
+  document.body.classList.toggle('inspection',site>0)
   $('formation').hidden=group.size<2
   $('slope').hidden=mode!=='orbit'
   active($('missile'),chase!=null)
   $('missile').classList.toggle('live',game.shots.some(m=>!m.rail))
   active($('all'),all);active($('chain'),chain);active($('focus'),follow)
   $('cargo').hidden=id!==2||!q.cargo
-  fleet.forEach((b,i)=>{active(b,group.has(i));b.classList.toggle('dead',!game.ships[i].hp)})
+  fleet.forEach((b,i)=>active(b,group.has(i)))
   const levels=[q.hp/q.maxHp,q.fuel/(q.dry*.32),q.heat]
   Array.from($('health').children).forEach((el,i)=>el.style.setProperty('--fill',min(100,round(levels[i]*100))+'%'))
-  $('stats').textContent=[q.phase+' · '+labels[q.order.mode]+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
+  $('stats').textContent=[q.phase+(q.phase===labels[q.order.mode]?'':' · '+labels[q.order.mode])+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
    'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
    'Z '+round(q.z)+' km · Réact. '+q.reactor+'%',
    (q.damage||'Intact')+' · '+(q.kind==='tanker'?'Transport':q.ammo+' missiles'),
+   q.ore?'Minerai '+tonnes(q.ore):'',
    'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',
    'T+'+game.time+' s · '+(scale>100?round(100000/scale)+' m':round(100/scale)+' km')+' / 100 px',
-   q.eta!=null?'Arrivée ≈ '+round(q.eta)+' s':''].filter(Boolean).join('\n')
+   q.eta!=null?(q.phase==='Extraction'?'Chargement · ':'Arrivée ≈ ')+round(q.eta)+' s':''].filter(Boolean).join('\n')
  }
  requestAnimationFrame(frame)
 }

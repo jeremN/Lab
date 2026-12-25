@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 6.5</title>
+<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 6.6</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
 header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
@@ -24,14 +24,41 @@ header,footer,.panel,#zoom{z-index:2}
 #time button{min-width:36px}
 @media(min-width:761px){#time button{min-width:50px}#orders{gap:6px}#guide{padding:3px}#stats{font-size:12px;line-height:1.55}}
 @media(max-width:370px){#time button{min-width:0;padding:8px 4px}header{gap:2px}}
+#fleet{display:grid;grid-template-columns:repeat(3,1fr);max-width:250px}#fleet button{white-space:nowrap}
+#industry{padding:7px;color:#ffdc99;background:#ffb7410c;border-color:#ffd88644}#industry.busy{color:#8cfade}
+dialog{background:linear-gradient(145deg,#132739,#08121e 68%);color:#eaf6ff;border:1px solid #6c98a96b;border-radius:20px;padding:20px;width:min(410px,94vw);max-height:92dvh;overflow:auto;box-shadow:0 12px 70px #020916ac}
+dialog::backdrop{background:#010a1480;backdrop-filter:blur(4px)}
+dialog h2{margin:0 0 5px;font-size:21px}dialog h3{margin:18px 0 5px;font:600 11px system-ui;letter-spacing:.13em;color:#95f5df}
+dialog p{margin:5px 0 10px;color:#afc6d9;line-height:1.4;font-size:13px}dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default;background:transparent;color:inherit}#closeDock{float:right;padding:8px 13px}progress{width:100%;height:5px;accent-color:#87fbe6}#news{color:#ffdc99}
+@media(max-width:760px){#fleet{max-width:220px}#fleet button{font-size:10px;padding:8px 3px}#industry{font-size:11px}}
+@media(max-height:500px){.panel{transform:scale(.7)}#stats{line-height:1.2;font-size:11px}}
+.inspection #stats,.inspection #health,.inspection #extra,.inspection #nav{display:none}
+@media(max-width:760px){#extra button{padding:7px 3px;white-space:nowrap;font-size:10px}}
 </style>
 <canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
-<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 6.5</strong><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 6.6</strong><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
 <div class="panel"><div id="fleet"></div><div id="stats"></div><div id="health" aria-hidden="true"><i></i><i></i><i></i></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
+<button id="industry">Quai 07</button>
 <div id="nav">
 <select id="formation" aria-label="Formation"><option value="line">Ligne</option><option value="wedge">Delta</option><option value="column">Colonne</option></select>
 <select id="slope" aria-label="Inclinaison orbitale"><option value="0">Orbite 0°</option><option value="30">+30°</option><option value="-30">−30°</option><option value="60">+60°</option><option value="-60">−60°</option></select>
 </div></div>
 <div id="zoom"><button id="tilt" title="Incliner la carte">3D</button><button id="missile" aria-label="Suivre un missile" title="Suivre un missile">➤</button><button id="plus">+</button><button id="minus">−</button><button id="focus" title="Suivre la coque">◎</button><button id="wide" title="Système">⊙</button></div>
 <footer><div id="guide"></div><div id="orders"></div></footer>
-<script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=65"></script></html>
+<dialog id="dock" aria-labelledby="yardTitle">
+<button id="closeDock" aria-label="Fermer">×</button>
+<h2 id="yardTitle">Quai 07</h2><span id="news"></span>
+<h3>VAISSEAU ACTIF</h3><b id="manifest"></b>
+<p>Extraire puis livrer au quai. Atlas transporte six fois plus de minerai qu’une unité de combat.</p>
+<div class="row"><button id="mine4"></button><button id="mine5"></button></div>
+<h3>MAINTENANCE</h3><p id="resupply"></p>
+<div class="row"><button id="repair">Réparer au quai</button><button id="supply">Rejoindre Atlas</button></div>
+<h3>CHANTIER ORBITAL</h3><b id="reserves"></b>
+<p id="construction"></p>
+<div class="row"><button id="corvette">Épervier<br>18 kt · 180 s</button><button id="cruiser">Rempart<br>48 kt · 420 s</button></div>
+<progress id="progress" max="1" value="0"></progress>
+<h3>CAMÉRAS</h3>
+<div style="display:flex;gap:6px"><button data-site="3">Chantier</button><button data-site="4">Fer 01</button><button data-site="5">Fer 02</button></div>
+</dialog>
+<script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=66"></script></html>

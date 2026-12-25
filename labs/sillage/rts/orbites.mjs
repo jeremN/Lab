@@ -1,3 +1,4 @@
+import {logistics,service} from './logistique.mjs'
 import {battle,rupture} from './combat.mjs'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
@@ -6,7 +7,7 @@ export const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0))
 export const primary={name:'Nacre',r:1380,mu:35400,x:0,y:0,z:0,vx:0,vy:0,vz:0}
 export function bodies(t){
  const list=[primary]
- for(const [name,r,mu,R,start,tilt] of [['Silex',275,160,3970,-.8,.22],['Opale',465,700,7450,2.7,-.32],['Quai 07',1,0,2950,1.3,0]]){
+ for(const [name,r,mu,R,start,tilt] of [['Silex',275,160,3970,-.8,.22],['Opale',465,700,7450,2.7,-.32],['Quai 07',1,0,3450,2.77,0],['Fer 01',5,0,3650,2.99,0],['Fer 02',7,0,3980,3.27,.035]]){
   const n=sqrt(primary.mu/R**3),a=start+n*t,x=R*cos(a),y=R*sin(a)
   list.push({name,r,mu,R,tilt,x,y:y*cos(tilt),z:y*sin(tilt),vx:-y*n,vy:x*n*cos(tilt),vz:x*n*sin(tilt)})
  }
@@ -26,19 +27,24 @@ const classes=[
  ['cruiser','Rempart',81000,1240,.1,.448,180],
  ['tanker','Atlas',126000,1950,.062,1.2,110]
 ]
-export function init(){
- const ships=[]
- for(let id=0;id<6;id++){
+function shipAtStart(id){
   const i=id%3,[kind,name,dry,force,turn,length,hp]=classes[i]
   const x=(id<3?-1:1)*(2830+i*370),y=(i-1)*680
   const v=sqrt(primary.mu/hypot(x,y))
-  ships.push({id,kind,name,dry,force,turn,length,hp,maxHp:hp,team:id<3?0:1,cargo:i===2?72000:0,
+  return {id,kind,ore:0,name,dry,force,turn,length,hp,maxHp:hp,team:id<3?0:1,cargo:i===2?72000:0,
    x,y,vx:-y*v/hypot(x,y),vy:x*v/hypot(x,y),a:id<3?0:PI,heat:0,fuel:dry*.32,
-   z:0,vz:0,pitch:0,rail:0,pdc:0,reactor:100,breaches:0,ammo:i===0?8:14,thrust:0,phase:'Dérive',cool:0,queue:[],order:id===3?{mode:'intercept',target:2}:id===4?{mode:'escort',target:3,dx:210,dy:80}:{mode:'drift'}})
- }
- return {time:0,ships,shots:[],events:[],debris:[],next:1}
+   z:0,vz:0,pitch:0,rail:0,pdc:0,reactor:100,breaches:0,ammo:i===0?8:14,thrust:0,phase:'Dérive',cool:0,queue:[],order:id===3?{mode:'intercept',target:2}:id===4?{mode:'escort',target:3,dx:210,dy:80}:{mode:'drift'}}
 }
-export const mass=q=>q.dry+q.fuel+q.cargo
+export function init(){
+ const ships=Array.from({length:6},(_,id)=>shipAtStart(id))
+ return {yard:logistics(),time:0,ships,shots:[],events:[],debris:[],next:1}
+}
+function launch(kind,id,quay,serial){
+ const q=shipAtStart(kind==='corvette'?0:1)
+ return {...q,id,name:q.name+' '+serial,x:quay.x+24,y:quay.y-30*serial,z:quay.z,
+  vx:quay.vx,vy:quay.vy,vz:quay.vz,order:{mode:'escort',target:-3,dx:24,dy:-30*serial}}
+}
+export const mass=q=>q.dry+q.fuel+q.cargo+q.ore
 export function order(q,o,append=false){
  if(append&&q.order.mode!=='drift')q.queue.push(o)
  else{q.order=o;q.queue=[]}
@@ -51,8 +57,8 @@ export function dispatch(game,ids,o,formation='line',append=false){
  const duration=sync?max(...group.map(q=>2.45*sqrt((distance(q,o)+200)*mass(q)/q.force)+150)):0
  group.forEach((q,i)=>{
   const slot=i-(group.length-1)/2
-  const dx=formation==='wedge'&&i?-180:formation==='column'?slot*175:0
-  const dy=formation==='wedge'?(i===0?0:i===1?150:-150):formation==='column'?0:slot*175
+  const dx=formation==='wedge'&&i?-180*Math.ceil(i/2):formation==='column'?slot*175:0
+  const dy=formation==='wedge'?(i%2?150*Math.ceil(i/2):-150*Math.ceil(i/2)):formation==='column'?0:slot*175
   const cmd={...o}
   if(o.mode==='go'){cmd.x+=dx;cmd.y+=dy;cmd.durationSync=duration}
   if(['intercept','escort'].includes(o.mode)){cmd.dx=(o.dx||0)+dx;cmd.dy=(o.dy||0)+dy}
@@ -139,7 +145,7 @@ function steer(q,ships,world,dt){
     o.elapsed+=dt
     if(o.elapsed>=o.duration)advance(q)
    }else q.eta+=o.duration
-  }else if(left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
+  }else if(!['mine','dock','supply'].includes(o.mode)&&left<6&&hypot(vx,vy,vz)<.09&&q.queue.length)advance(q)
  }
  // Avoid the limb on a crossing transfer, but never override free drift.
  if(o.mode!=='drift')for(const b of world){
@@ -182,6 +188,7 @@ export function step(game,dt=1,combat=true){
   for(const b of end)if(b.mu&&distance(q,b)<b.r){if(combat)rupture(game,q);q.hp=0;q.phase='Impact'}
  }
  game.time+=dt
+ service(game,end,dt,launch)
  if(combat)battle(game,dt,end,gravity)
 }
 export function forecast(game,id,seconds=1400){
