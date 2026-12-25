@@ -1,8 +1,9 @@
-import {cycle,pawPosition,bend} from './gait.js?v=45'
-import {makeVolume} from './volume.js?v=45'
-import {interior,furniture} from './salon.js?v=45'
-import {shoot,gallery} from './album.js?v=45'
-import {bodyState,strokeAt,stepBody} from './touch.js?v=45'
+import {miniature,layout,darkRoom} from './maison.js?v=50'
+import {cycle,pawPosition,bend} from './gait.js?v=50'
+import {makeVolume} from './volume.js?v=50'
+import {interior,furniture} from './salon.js?v=50'
+import {shoot,gallery} from './album.js?v=50'
+import {bodyState,strokeAt,stepBody} from './touch.js?v=50'
 const body=bodyState(),friend=bodyState()
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
@@ -20,12 +21,16 @@ function restore(v){
  const data={...extras,...v}
  if(v!==defaults&&v.wear===undefined)data.wear=0
  for(const field of ['coat','pal'])if(!Object.hasOwn(furNames,data[field]))data[field]=extras[field]
- for(const [field,count] of Object.entries({room:2,bed:5,trait:3,eyes:4,wear:4}))
+ for(const [field,count] of Object.entries({room:3,bed:5,trait:3,eyes:4,wear:4}))
   if(!Number.isInteger(data[field])||data[field]<0||data[field]>=count)data[field]=0
  if(!['auto','night','day'].includes(data.light))data.light='auto'
  data.album=Array.isArray(v.album)?v.album.slice(0,20):[]
  data.bond=clip(Number(v.bond)||0,0,100)
  data.duo=v.duo===true
+ // Old saves had no preference counters.
+ for(const [key,n] of [['games',6],['strokes',4]]){
+  data[key]=Array.from({length:n},(_,i)=>clip(Math.floor(Number(v[key]?.[i])||0),0,10000))
+ }
  return data
 }
 function read(){
@@ -102,7 +107,7 @@ function openBook(rename){
    return b
   }))
  }
- $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 4.5 · 3D'
+ $('#render').textContent=volume?'Revenir à Miso 2.0 · 2D':'Essayer Miso 5.0 · 3D'
  $('#render').href=volume?'?mode=2d':'?mode=3d'
  if(!modal.open)modal.showModal()
  if(rename)$('#rename input').select()
@@ -155,7 +160,12 @@ const tabs=[...document.querySelectorAll('#tabs button')]
 function tab(i){
  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  document.querySelectorAll('.page').forEach((page,j)=>page.hidden=i!==j)
- if(i===0)choices($('#looks'),'coat')
+ if(i===0){
+  choices($('#looks'),'coat')
+  const toy=favorite(pet.games),spot=favorite(pet.strokes)
+  $('#habits').textContent=[toy>=0?'Jouet favori · '+toyNames[toy]:'',spot>=0?'Caresses · '+spots[spot]:''].filter(Boolean).join('   /   ')||'Les préférences se révèlent au fil des jeux et des caresses.'
+  $('#poses').hidden=!volume
+ }
  if(i===1){
   $('#duo').checked=pet.duo;$('#friend').hidden=!pet.duo
   $('#palName').value=pet.palName
@@ -167,19 +177,30 @@ function tab(i){
   $('#light').value=pet.light
   $('#light').disabled=!pet.room
   $('#bed').selectedIndex=pet.bed
+  $('#houseHelp').hidden=pet.room!==2
  }
  if(i===2)gallery($('#gallery'))
  if(i===2)$('#memories').replaceChildren(...Object.keys(moments).map(memoryCard))
 }
 tabs.forEach((b,i)=>b.onclick=()=>tab(i))
-let perch=false,perchLift=0
+let perch=false,perchLift=0,watchBird=0,visitEnd=0
+function visit(place,auto=false){
+ visitEnd=auto?t+9:0
+ const house=layout(w,h,u)
+ perch=place
+ tx=lookX=place==='sofa'?house.x:clip(w*.26,90*u,w-90*u)
+ ty=place==='sofa'?house.y:h*.57
+ lookY=h*.325
+ watchBird=place==='window'?7:0
+}
 function bedPosition(){
  return [Math.max(95*u,w*.255),h*.68-(pet.bed===4?91*u:0)]
 }
 for(const id of ['room','bed','light']){
  $('#'+id).onchange=e=>{
   pet[id]=id==='light'?e.target.value:e.target.selectedIndex
-  if(id==='bed')perch=false
+  if(id==='bed'||id==='room'){perch=false;watchBird=0}
+  if(id==='room')resize()
   save();tab(3)
  }
 }
@@ -233,10 +254,10 @@ function at(x,y,s,r=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(r
 function end(){ctx.restore()}
 let turn=1,pace=0,swipe=0,stride=0,run=0,facing=1,gaze=0,gazeY=0
 function resize(){
- perch=false;perchLift=0;trail.length=0;clearance=0
+ perch=false;perchLift=0;watchBird=0;trail.length=0;clearance=0
  Object.assign(body,bodyState());Object.assign(friend,bodyState())
  const old=w
- w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:346),h/688,1.8)
+ w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:pet.room===2?458:346),h/688,1.8)
  const ratio=min(2,devicePixelRatio)
  canvas.width=w*ratio;canvas.height=h*ratio
  ctx.scale(ratio,ratio);ctx.lineCap=ctx.lineJoin='round'
@@ -303,7 +324,9 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
   const rendered=volume(ctx,{pal,turn:pal?palTurn:turn,gaze:dx*direction,dy,coat,fur,
    eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side:gesture==='spar'?direction:side,
    progress:pal?1-palWake:1-wake,trait:pet.trait,duo:pet.duo,
-   world:(pal?palX:x)/(u*(pal?.84:1))||0,physical:pal?friend:body,suspended:pal?0:body.weight,hunt:ball?clip((catchTime+.12-t)*3,0,1):0,
+   world:(pal?palX:x)/(u*(pal?.84:1))||0,physical:pal?friend:body,suspended:pal?0:body.weight,hunt:ball?clip((catchTime+.15-t)*4,0,1)*clip(1.7-(catchTime-t)*.45,.25,1):0,
+   stalk:ball&&!drag?clip(1-Math.abs(t-catchTime+.28)*2.6,0,1):0,
+   finger:!pal&&gesture==='grab'?heldPoint:null,
    time,phase,gesture,pulse,swat,happy,blink,pace:pal?0:pace,sleep,curl,stretch,eat,stance,running})
   ctx.restore()
   if(rendered)return
@@ -528,8 +551,9 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
  }
 }
 let palX=0,palY=0,palStep=0,palRun=0,palJoy=0,palFace=1,palTurn=1
+let heldPoint=null
 let pose='',since=0,duration=1,next=5,act=0,scene=0,exitSide=1
-let duoSide=1
+let duoSide=1,askAgain=0
 const social=()=>pet.duo&&['duet','spar','boop'].includes(pose)
 let palNap=0,contact=0,pairClock=0,clearance=0
 const trail=[]
@@ -551,7 +575,26 @@ function stopLift(){
  if(drag?.kind==='lift'){drag=null;lastInput=t}
 }
 let jump=0,skid=0,watch=0,tool=0,friendTime=-10,shared=0
-const toyNames=['Pelote','Plume','Ficelle','Point','Carton']
+const toyNames=['Pelote','Plume','Ficelle','Point','Carton','Souris']
+const spots=['Menton','Joues','Oreilles','Dos']
+function favorite(list){
+ const score=max(...list)
+ return score?list.indexOf(score):-1
+}
+function learn(list,index){
+ list[index]=min(10000,list[index]+1)
+ if(list[index]>=30)for(let i=0;i<list.length;i++)list[i]=Math.floor(list[i]/2)
+ save()
+}
+for(const button of document.querySelectorAll('[data-pose]')){
+ button.onclick=()=>{
+  modal.close();lastInput=t;ball=null;pet.sleep=false;meal=joy=0
+  tx=x;ty=y;pose='';wake=0
+  if(button.dataset.pose==='stretch'){wake=1;remember('stretch')}
+  else gesture(button.dataset.pose,4)
+  refresh();save()
+ }
+}
 function crate(){
  path('M-80 -71H80L71 5H-70Z','#c88d50',paper,5)
  path('M-80 -71H80L100 -43H-97Z','#edb675','#9e6839',3)
@@ -576,6 +619,15 @@ function drawToy(a,b){
   oval(0,0,8,8,'#ff4533');oval(-2,-2,3,3,paper)
  }
  if(tool===4)crate()
+ if(tool===5){
+  ctx.scale(ball.vx<0?-1:1,1)
+  path('M-16 -5 Q-40 -3 -34 -20',null,'#b67a79',3)
+  for(const k of [-12,11])oval(k,0,5,5,ink)
+  oval(0,-10,23,12,'#858699');oval(-6,-21,8,8,'#555568')
+  oval(-6,-21,5,5,'#ffb5ad');oval(11,-12,2.7,2.7,ink);oval(22,-8,3,3,'#ff9999')
+  path('M2 -19V-30',null,'#a5732a',3)
+  oval(2,-30,3+6*Math.abs(sin(t*8)),4,'#ffbd27')
+ }
  end()
 }
 $('#toys').replaceChildren(...toyNames.map((name,i)=>{
@@ -585,7 +637,7 @@ $('#toys').replaceChildren(...toyNames.map((name,i)=>{
  return b
 }))
 function startToy(i){
- perch=false;tool=i;meal=0;lastInput=t;pose=''
+ perch=false;watchBird=0;tool=i;meal=0;lastInput=t;pose='';tx=x;ty=y
  ball={x:x>w/2?w*.21:w*.79,y:h*.65,vx:0,vy:0}
  lookX=ball.x;lookY=ball.y;catchTime=t+2.7
  $('#toys').hidden=false
@@ -623,7 +675,7 @@ function companion(dt){
  if(x>w*.64)duoSide=-1
  else if(x<w*.36)duoSide=1
  const dir=duoSide
- const gap=near?(pose==='spar'?131:pose==='duet'?125:pose==='boop'?137:148):178
+ const gap=near?(pose==='spar'?131:pose==='duet'?125:pose==='boop'?137:148):178-min(25,pet.bond*.35)
  let goal=clip(x+dir*gap*u,79*u,w-79*u)
  if(pose==='race'){
   trail.push({time:t,x})
@@ -644,7 +696,7 @@ function companion(dt){
  // Route the smaller cat behind the other one when changing sides.
  const detour=crossing&&(!near||dir*(palX-x)<72*u)?1:0
  clearance=mix(clearance,detour,1-Math.exp(-dt*12))
- const base=near?y-(nap>.1||waking?7:pose==='spar'?5:15)*u:h*.555
+ const base=near?y-(nap>.1||waking?7:pose==='spar'?5:15)*u:h*(pet.room===2?.66:.555)
  const track=max(h*.37,min(base,y-150*u))
  const py=mix(base,track,clearance)
  const speed=pose==='race'?405:near?max(305,Math.abs(d)/(u*.9)):305
@@ -686,11 +738,34 @@ function companion(dt){
 function life(dt){
  if(social()&&!shared&&t-since<3)duration=max(duration,t-since+2.7)
  if(t-since>duration)pose=''
+ if(perch==='window'){
+  if(!pet.sleep)watchBird-=dt
+  lookX=w*.26+sin(t*1.6)*12*u;lookY=h*.325+38*u
+  if(watchBird<=0){perch=false;tx=w*.55;ty=h*.66}
+ }
+ if(!pose&&!perch&&!pet.sleep&&!drag&&!meal&&!ball&&!walk&&!wake&&nap<.01&&t-lastInput>3&&t<next&&pet.love<40&&t>askAgain){
+  askAgain=t+55;gesture('nuzzle',2);say('Une caresse ?',1.8)
+ }
+ if(visitEnd&&t>visitEnd&&perch==='sofa'&&!drag&&!pet.sleep){
+  visitEnd=0;perch=false;tx=w*.58;ty=h*.665;lookX=tx;lookY=ty
+ }
  if(!perch&&!pose&&!wake&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
   const cycle=pet.duo?['duet','race','spar','loaf','boop','wash','itch','yawn','stretch','belly']:['wash','loaf','itch','zoom','yawn','stretch','belly']
-  const id=cycle[scene++%cycle.length]
+  const hour=new Date().getHours()
+  const ritual=scene%6===0
+  let id=cycle[scene++%cycle.length]
+  if(ritual){
+   id=hour<7||hour>=21?'loaf':hour<11?'stretch':hour>=17?'knead':'wash'
+   if(pet.room===2&&!darkRoom(pet.light)){
+    if(scene%18===1)visit('window',true)
+    else if(scene%18===7)visit('sofa',true)
+    else{tx=w*.58;ty=h*.67;lookX=tx;lookY=ty}
+    id=''
+   }
+  }else if(pet.duo&&pet.bond>=20&&scene%4===0)id='boop'
+  else if(scene%5===0&&favorite(pet.strokes)>=0)id='nuzzle'
   if(id==='stretch'){wake=1;remember('stretch')}
-  else gesture(id,id==='race'?4.5:id==='zoom'||id==='duet'||id==='spar'?3.6:2.7)
+  else if(id)gesture(id,id==='race'?4.5:id==='zoom'||id==='duet'||id==='spar'?3.6:2.7)
   shared=0
   next=t+[6,8,5][pet.trait]
  }
@@ -710,7 +785,7 @@ function life(dt){
   if(age>2.65&&age<3.3)$('#title').style.transform='rotate('+sin(age*22)*5+'deg)'
  }else $('#title').style.transform=''
  if(drag?.kind==='stroke'&&t-drag.started>.52&&t-drag.moved>.45&&!roll&&pose!=='grab'){
-  if(!drag.held){gesture('grab',1.25);say('Je te tiens !',1);drag.held=true}
+  if(!drag.held&&!pet.sleep&&!meal){gesture('grab',1.25);say('Je te tiens !',1);drag.held=true}
  }
  if(social()){lookX=palX;lookY=palY-110*u}
  const lifting=drag?.kind==='lift'
@@ -724,6 +799,16 @@ function life(dt){
  }:null
  const speed=drag?(drag.speed||0)*Math.exp(-14*(t-drag.moved)):0
  const touch=petting?strokeAt(body,(drag.x-x)/u,(y-drag.y)/u-perchLift,speed,drag.pressure):null
+ if(touch){
+  const values=[touch.chin,Math.abs(touch.cheek),touch.ear,touch.back]
+  const spot=values.indexOf(max(...values))
+  if(values[spot]>.42&&t-drag.started>.18&&!drag.learned){
+   drag.learned=true;learn(pet.strokes,spot)
+  }
+  if(spot===favorite(pet.strokes)&&values[spot]>.45)touch.comfort*=1.22
+ }
+ if(petting&&pose==='grab')heldPoint={x:(drag.x-x)/u,y:(y-drag.y)/u-perchLift}
+ else if(pose!=='grab')heldPoint=null
  const shift=stepBody(body,dt,touch,grip)
  if(touch&&Math.abs(body.cheek)>.55&&t-drag.started>.2&&!drag.rubbed){
   drag.rubbed=true;remember('nuzzle')
@@ -750,9 +835,9 @@ function greet(){
 function cat(){
  at(x,y-perchLift*u,u)
  ctx.scale(facing,1)
- const air=clip(body.height/155,0,1)
+ const air=clip(body.height/155+sin(PI*clip(jump/.82,0,1))*.8,0,1)
  ctx.save();ctx.globalAlpha=1-.67*air
- for(let i=0;i<8;i++)oval(8,3,(95-i*7)*(1-.28*air),11-i+air*2,'rgba(0,0,0,.012)')
+ for(let i=0;i<8;i++)oval(8,3,(88+standing*19-i*7)*(1-.28*air),12-i+air*2,'rgba(48,26,21,.021)')
  ctx.restore()
  const belly=pose==='belly'?act:0
  const spin=1-roll
@@ -830,7 +915,7 @@ function action(k){
  }else{
   pet.sleep=false
   if(k==='play'){
-   if(!ball)startToy(0)
+   if(!ball)startToy(max(0,favorite(pet.games)))
    else{ball=null;tx=x;ty=y;say('Pause !')}
   }else{
    ball=null;tx=x;ty=y
@@ -855,9 +940,18 @@ canvas.onpointerdown=e=>{
  if(pet.duo&&!ball&&ownHead>53&&(palHead<68||hypot(a-palX,b-palY+60*u)<55*u)){
   drag={...contact,kind:'friend'};palJoy=1;bond();say(pet.palName+' ronronne…');return
  }
+ if(pet.room===2&&!pet.sleep&&!ball&&ownHead>56){
+  const sofa=layout(w,h,u)
+  if(Math.abs(a-sofa.x)<112*sofa.scale&&b>sofa.y-104*sofa.scale&&b<sofa.y+15*sofa.scale&&perch!=='sofa'){
+   visit('sofa');return
+  }
+  if(Math.abs(a-w*.26)<75*u&&Math.abs(b-h*.325)<90*u){
+   visit('window');return
+  }
+ }
  const [bx,by]=bedPosition()
  if(!ball&&pet.bed&&!pet.sleep&&Math.abs(a-bx)<92*u&&b>by-30*u&&b<by+(pet.bed===4?99:30)*u){
-  perch=true;tx=lookX=bx;ty=h*.68;lookY=by-80*u
+  perch=true;watchBird=0;tx=lookX=bx;ty=h*.68;lookY=by-80*u
   return
  }
  if(!pet.sleep&&!ball&&hypot(a-w*.79,b-h*.736)<41*u){
@@ -937,13 +1031,19 @@ canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{
  if(e.pointerId===drag?.id){
   if(ball&&e.timeStamp-drag.stamp>120)ball.vx=ball.vy=0
   if(e.type==='pointercancel')body.vx=body.vy=0
+  if(pose==='grab')since=min(since,t-duration+.24)
   drag=null;catchTime=t+.36
  }
 }
 function play(dt){
  if(!drag){
   if(ball.y<20*u){ball.y=20*u;ball.vy=Math.abs(ball.vy)*.38}
-  if(tool===4){ball.vx=0;ball.vy=0;ball.y=h*.665}
+  if(tool===5){
+   // Spring motor winds down to a stop before the catch.
+   const motor=clip((catchTime+.6-t)*2,0,1)
+   ball.vx=mix(ball.vx,(ball.vx?Math.sign(ball.vx):ball.x>w/2?-1:1)*motor*178*u,1-Math.exp(-dt*12))
+   ball.vy=(h*.682-ball.y)*9
+  }else if(tool===4){ball.vx=0;ball.vy=0;ball.y=h*.665}
   else if(tool===3){ball.vx*=.93;ball.vy*=.93;ball.y=mix(ball.y,h*.65,dt*6)}
   else{
    ball.vy+=(tool===1?260:1350)*u*dt
@@ -953,10 +1053,17 @@ function play(dt){
   if(ball.x<22*u||ball.x>w-22*u){ball.x=clip(ball.x,22*u,w-22*u);ball.vx*=-.79}
   if(ball.y>h*.68){ball.y=h*.68;ball.vy*=-.58;ball.vx*=.88}
   if(t>catchTime)aim(ball.x,ball.y)
+  else{
+   lookX=ball.x;lookY=ball.y
+   const gap=ball.x-x
+   if(Math.abs(gap)>155*u&&t<catchTime-.5){
+    tx=x+Math.sign(gap)*min(32*u,Math.abs(gap)-145*u);ty=h*.635
+   }else{tx=x;ty=y}
+  }
  }
  drawToy(ball.x,ball.y)
  if(!drag&&jump<.55&&t>catchTime&&hypot(ball.x-x,ball.y-y+17*u)<102*u){
-  paw();ball=null;joy=.8;skid=1;heart();say(tool===4?'Bien caché !':'Attrapé !')
+  learn(pet.games,tool);paw();ball=null;joy=.8;skid=1;heart();say(tool===4?'Bien caché !':'Attrapé !')
   if(tool===4)gesture('box',4)
   if(pet.duo)bond()
   pet.rest=max(0,pet.rest-2);reward('play',18)
@@ -973,7 +1080,7 @@ function animate(ms){
   $('#hint').style.opacity=0
   messageUntil=0
  }
- if(!drag&&!ball&&t-lastInput>4&&t%6<dt){
+ if(!perch&&!drag&&!ball&&t-lastInput>4&&t%6<dt){
   lookX=x+sin(t*.72)*90*u
   lookY=y-(100+38*cos(t*.81))*u
  }
@@ -991,13 +1098,15 @@ function animate(ms){
  joy=max(0,joy-dt);meal=max(0,meal-dt)
  const dist=hypot(tx-x,ty-y)
  // Le chat présente son poitrail avant de repartir en sens inverse.
- const target=social()||pet.duo&&nap>.15?-duoSide:Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
+ const stretchIn= wake>.1&&min(x,w-x)<145*u
+ const atWindow=perch==='window'&&Math.abs(tx-x)<12*u
+ const target=atWindow?.43:stretchIn?(x>w/2?1:-1):social()||pet.duo&&nap>.15?-duoSide:Math.abs(tx-x)>15*u?Math.sign(x-tx):facing
  turn+=clip(target-turn,-dt*5.2,dt*5.2)
  facing=turn<0?-1:1
- pace+=((ball||pose==='zoom'||pose==='race'?1:0)-pace)*(1-Math.exp(-dt*9))
+ pace+=((ball&&t>=catchTime||pose==='zoom'||pose==='race'?1:0)-pace)*(1-Math.exp(-dt*9))
  walk=body.weight>.05||body.height>0||jump>.82||pet.sleep||meal||nap>.12||roll||wake>.05?0:min(1,dist/(24*u))
  if(walk&&t>=watch){
-  const speed=(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
+  const speed=(ball&&t<catchTime?.27:1)*(pose==='zoom'?max(680,w/u):[225,175,300][pet.trait]+175*pace)*u*walk*max(0,target*turn)*smooth(standing)
   const step=min(1,speed*dt/dist)
   x+=(tx-x)*step;y+=(ty-y)*step
   stride=(stride+dist*step*2*PI/(cycle*u))%(2*PI)
@@ -1020,8 +1129,12 @@ function animate(ms){
  if(pet.room)interior(ctx,w,h,pet.light)
  else document.body.classList.remove('night')
  const [bx,by]=bedPosition()
- const arrived=perch&&hypot(x-bx,y-h*.68)<34*u
- perchLift=clip(perchLift+(arrived&&pet.bed===4?1:-1)*dt*350,0,91)
+ const sofa=layout(w,h,u)
+ const liftTarget=perch==='sofa'&&hypot(x-sofa.x,y-sofa.y)<48*u?sofa.lift:
+  perch===true&&pet.bed===4&&hypot(x-bx,y-h*.68)<34*u?91:0
+ if(liftTarget>0&&perchLift===0&&!jump&&!pet.sleep)jump=.84
+ perchLift+=clip(liftTarget-perchLift,-dt*350,dt*275)
+ if(pet.room===2)miniature(ctx,w,h,u,darkRoom(pet.light),t)
  if(pet.bed)furniture(ctx,pet.bed,bx,by,u)
  if(pet.duo)companion(dt)
  cat()
@@ -1037,7 +1150,7 @@ function animate(ms){
  }
 }
 addEventListener('resize',resize)
-addEventListener('storage',e=>{if(e.key===key){pet=read();refresh()}})
+addEventListener('storage',e=>{if(e.key===key){const old=pet;pet=read();if(old.room!==pet.room||old.duo!==pet.duo)resize();refresh()}})
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){
   pet=read()

@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#ebeae9">
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Miso · Lab</title>
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=50">
 <main>
 
  <canvas aria-label="Ton chat de poche. Touche le sol pour l’appeler, caresse sa tête ou lance la pelote."></canvas>
@@ -41,6 +41,8 @@
    <label>Yeux <select id="eyes"><option>Naturels</option><option>Jade</option><option>Azur</option><option>Ambre</option></select></label>
    <label>Accessoire <select id="wear"><option>Grelot</option><option>Foulard</option><option>Nœud</option><option>Aucun</option></select></label>
    <h3>Collier</h3><div id="colors"></div>
+   <p id="habits"></p>
+   <div id="poses"><button data-pose="knead">Pétrir</button><button data-pose="wash">Toilette</button><button data-pose="loaf">Pain de mie</button><button data-pose="stretch">Étirement</button></div>
    <a id="render" style="color:inherit;font-size:14px"></a>
    <details><summary>Gestes et soins</summary><p>Appelle ton chat en touchant le sol. Pour le soulever, maintiens le doigt sur son dos un instant puis glisse vers le haut. Glisse lentement sur la joue, le menton ou le dos. Garde le doigt sur sa tête pour qu’il l’attrape. Fais de grands allers-retours rapides pour une roulade. Touche Jouer pour changer de jouet. Les soins utiles et les prises renforcent votre complicité.</p></details>
   </section>
@@ -52,10 +54,10 @@
   </section>
   <section class="page" hidden><button class="primary photo">Mode photo</button><div id="gallery"></div><p>Les huit dernières photos restent ici. Touche une photo pour la télécharger.</p><h3>Souvenirs</h3><div id="memories"></div></section>
   <section class="page" hidden>
-   <label>Décor <select id="room"><option>Fond gris</option><option>Salon</option></select></label>
+   <label>Décor <select id="room"><option>Fond gris</option><option>Salon</option><option>Maison miniature</option></select></label>
    <label>Ambiance <select id="light"><option value="auto">Heure locale</option><option value="day">Jour</option><option value="night">Nuit</option></select></label>
    <label>Coin de Miso <select id="bed"><option>Aucun</option><option>Coussin</option><option>Carton</option><option>Panier</option><option>Arbre à chat</option></select></label>
-   <p>Touche son coin pour y appeler Miso. Touche le sol pour le faire descendre.</p>
+   <p><span id="houseHelp" hidden>Touche le canapé pour y faire grimper ton chat, ou la fenêtre pour observer les oiseaux de jour. </span>Touche son coin pour y appeler Miso. Touche le sol pour le faire descendre.</p>
    <button class="primary photo">Mode photo</button>
    <p>Pour le soulever, maintiens le doigt sur son dos puis glisse vers le haut.</p>
   </section>
@@ -64,5 +66,5 @@
  </section>
  <form id="rename"><h2>Son petit nom</h2><input maxlength="14" aria-label="Nom du chat" required autocomplete="off"><button>Valider</button></form>
 </dialog>
-<script type="module" src="miso.js?v=45"></script>
+<script type="module" src="miso.js?v=50"></script>
 </html>
