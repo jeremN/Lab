@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fournil — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{padding:0;background:none;border:0;box-shadow:none}.carte::before{display:none}.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;overflow:hidden}.scene button{font:inherit;color:inherit;cursor:pointer;border:0}
+
+.scene{height:auto;padding:clamp(16px,6vh,60px) clamp(12px,4vw,44px);background:radial-gradient(circle at 50% 40%,#efe7d6,#e6dcc6);color:#2a1c17}
+#cadrans{--j:17px;--q:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--j);width:100%;max-width:800px}#cadrans section{position:relative;min-width:0;padding:15px var(--q) 14px;border-radius:21px;background:linear-gradient(#fffdf6,#fdf8ec);box-shadow:0 1px 2px #7a603a1c,0 10px 24px #7a603a17;cursor:crosshair;transition:scale .25s cubic-bezier(.3,1.400,.5,1)}#cadrans section:active{scale:.985}.large8{grid-column:span 2}
+#cadrans h2{margin:0;font-size:15px;font-weight:620;letter-spacing:-.015em;line-height:20px}#cadrans p{margin:1px 0 0;font-size:13px;line-height:18px;color:#776c64;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ext8{position:absolute;right:var(--q);top:17px;font:11.500px ui-monospace,Menlo,monospace;color:#776c64}
+#cadrans canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:30/19;margin:2px 0 11px;touch-action:pan-y}#cadrans .large8 canvas{aspect-ratio:68/19}#cadrans footer{display:flex;justify-content:space-between;gap:6px;font-size:13px;line-height:18px;color:#776c64;white-space:nowrap}#cadrans footer b{font-weight:620;color:#2a1c17;transition:color .3s}#cadrans footer b.feu{color:#b3541a}#cadrans footer.noms8{display:grid;grid-template-columns:repeat(4,1fr);gap:0;text-align:center;font-size:12.500px;letter-spacing:-.02em}
+.unite8{position:absolute;font:12px ui-monospace,Menlo,monospace;color:#776c64;left:calc(var(--q) + (100% - 2*var(--q)) * .64);top:calc(52px + (100% - 100px) * .29)}#cadrans button{position:absolute;inset:0;border-radius:inherit;background:none;cursor:crosshair;touch-action:pan-y}#cadrans button:focus-visible{outline:2px solid #b3541a;outline-offset:2px}
+@media(max-width:640px){#cadrans{--j:10px;--q:12px;grid-template-columns:1fr 1fr}#cadrans section{border-radius:18px;padding-block:13px 12px}#s1{order:1}#cadrans .large8{order:3}#cadrans p,#cadrans footer{font-size:12px}#cadrans footer.noms8{font-size:10.500px}.ext8{top:auto;bottom:calc(100% - 50px);font-size:9.500px;display:none}.unite8{font-size:10px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../nid/index.html" aria-label="Expérience précédente : Nid">←</a><a href="../chemises/index.html" aria-label="Expérience suivante : Chemises">Chemises →</a></header>
+<main class="carte"><div class="scene"><h1 class="invisible">Fournil, samedi matin</h1><div id="cadrans"><section class=""><h2>Pains</h2><p id="s-pains">samedi</p><canvas id="c-pains" aria-hidden="true"></canvas><footer><span>sur 180</span><b id="p-pains">73 %</b></footer><button id="b-pains" aria-label="Défourner six pains"></button></section><section class=""><h2>Levains</h2><p id="s-levain">nourri à 6 h 10</p><canvas id="c-levain" aria-hidden="true"></canvas><footer class="noms8"><span>Blé</span><span>Seigle</span><span>Orge</span><span>Riz</span></footer><button id="b-levain" aria-label="Nourrir les levains"></button></section><section class=""><h2>Four à sole</h2><p id="s-four">sole 2 · en cuisson</p><span class="ext8" id="e-four">↑234 ↓232</span><canvas id="c-four" aria-hidden="true"></canvas><span class="unite8" aria-hidden="true">°C</span><footer><span>4 dernières s</span><b id="p-four">Stable</b></footer><button id="b-four" aria-label="Ouvrir ou fermer la porte du four"></button></section><section class="large8"><h2>Pousse</h2><p id="s-pousse">fournée 3 sur 5 · seigle</p><canvas id="c-pousse" aria-hidden="true"></canvas><footer><span>retard à 4 °C</span><b id="p-pousse">17 min</b></footer><button id="b-pousse" aria-label="Rabattre la pâte, ou l’enfourner quand elle est prête"></button></section><section class=""><h2>Vapeur</h2><p id="s-vapeur">sole 2 · maintenant</p><span class="ext8" id="e-vapeur">évents fermés</span><canvas id="c-vapeur" aria-hidden="true"></canvas><footer><span>jet de 4 s</span><b id="p-vapeur">Croûte prise</b></footer><button id="b-vapeur" aria-label="Envoyer un jet de vapeur"></button></section></div></div></main>
+<p class="geste">Passe sur les points, puis touche un cadran : chacun a son geste.<br>Données et marques fictives. D’après <a href="https://x.com/Ethanm876/status/2136153179528262021" target="_blank" rel="noopener">une animation de @Ethanm876</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

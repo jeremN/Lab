@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nid — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{padding:0;background:none;border:0;box-shadow:none}.carte::before{display:none}.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;overflow:hidden}.scene button{font:inherit;color:inherit;cursor:pointer;border:0}
+
+.scene{height:auto;padding:clamp(24px,7vh,64px) 0 clamp(20px,5vh,40px);background:radial-gradient(circle at 50% 40%,#f5f2ed,#ece8e2);color:#2b2622}.scene h1{position:absolute}
+#eventail{--l:min(257px,60vw);position:relative;width:100%;height:calc(var(--l) * 1.490 + 92px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:-8px;overflow:visible}#eventail.tient{cursor:grabbing}
+.fiche{position:absolute;left:calc(50% - var(--l) / 2);top:0;width:var(--l);aspect-ratio:257/383;border-radius:14px;overflow:hidden;background:#dcd6cc;box-shadow:0 1px 2px #5a4a3a24,0 14px 30px #5a4a3a2b;will-change:transform;-webkit-touch-callout:none}.fiche canvas{width:100%;height:100%;display:block}.fiche::after{content:'';position:absolute;inset:0;background:#efebe4;opacity:var(--voile,0)}
+.num{position:absolute;right:16px;top:15px;font:11px ui-monospace,Menlo,monospace;color:#6d655c}.fiche b{position:absolute;left:18px;bottom:33px;font-size:16.500px;font-weight:500;letter-spacing:-.025em}.fiche i{position:absolute;left:18px;bottom:15px;font:italic 12px Didot,"Bodoni 72",Georgia,serif;color:#6d655c}
+#bas8{position:relative;z-index:120;display:flex;align-items:center;justify-content:center;gap:12px;width:min(300px,86vw);margin-top:4px}#bas8 button{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#dfdad3;transition:background .2s,opacity .25s,scale .15s}#bas8 button:hover{background:#d3cdc5}#bas8 button:active{scale:.92}#bas8 button[aria-disabled=true]{opacity:.4}#bas8 svg{width:16px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}
+#legende{flex:1;text-align:center;transition:opacity .24s,filter .24s}#legende.part{opacity:0;filter:blur(5px)}#nom8{font-size:17px;font-weight:480;letter-spacing:-.02em}#rang8{margin-top:3px;font:12px ui-monospace,Menlo,monospace;color:#6d655c}.scene :focus-visible{outline:2px solid #14777c}
+@media(max-width:480px){.fiche b{left:14px;bottom:29px;font-size:15px}.fiche i{left:14px;bottom:13px;font-size:11.500px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../gorgees/index.html" aria-label="Expérience précédente : Gorgées">←</a><a href="../fournil/index.html" aria-label="Expérience suivante : Fournil">Fournil →</a></header>
+<main class="carte"><div class="scene" id="plateau"><h1 class="invisible">Sept œufs d’oiseaux</h1><div id="eventail" tabindex="0" role="group" aria-label="Éventail de cartes. Flèches pour avancer, Entrée pour faire rouler l’œuf."></div><div id="bas8"><button id="avant8" aria-label="Carte précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="legende"><div id="nom8"></div><div id="rang8"></div></div><button id="apres8" aria-label="Carte suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div></main>
+<p class="geste">Fais glisser l’éventail, ou touche une carte. Touche l’œuf du milieu pour le faire rouler.<br>Données et marques fictives. D’après <a href="https://x.com/Ethanm876/status/2136153179528262021" target="_blank" rel="noopener">une animation de @Ethanm876</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

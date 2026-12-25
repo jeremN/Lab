@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorgées — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{padding:0;background:none;border:0;box-shadow:none}.carte::before{display:none}.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;overflow:hidden}.scene button{font:inherit;color:inherit;cursor:pointer;border:0}
+
+@font-face{font-family:Chiffres;src:url(chiffres.woff2) format('woff2');font-weight:500}@font-face{font-family:Chiffres;src:url(chiffres-italique.woff2) format('woff2');font-weight:500;font-style:italic}
+.scene{height:auto;padding:clamp(18px,5vh,46px) 16px clamp(24px,7vh,60px);background:radial-gradient(circle at 50% 30%,#fdeee3,#fae0d0);color:#3a1512}
+#carafe{position:relative;width:min(400px,100%,(100svh - 190px) * .78);min-width:min(280px,100%);aspect-ratio:100/128;border-radius:38px;overflow:hidden;background:radial-gradient(120% 90% at 22% 8%,#ffa288,#ff8264 62%);box-shadow:0 2px 5px #a3401f24,0 22px 44px #a3401f2e;isolation:isolate}
+#eau{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}#titre8{position:absolute;left:27px;top:25px;pointer-events:none}#titre8 h1{margin:0;font-size:27px;font-weight:680;letter-spacing:-.025em;line-height:1.200}#titre8 p{margin:3px 0 0;font-size:15px;font-weight:450;color:#5b1f16}
+#gestes8{position:absolute;right:20px;bottom:20px;display:flex;gap:12px}#gestes8 button{height:54px;border-radius:27px;box-shadow:0 5px 14px #06283340;transition:scale .18s cubic-bezier(.3,1.500,.5,1),background .2s}#gestes8 button:active{scale:.93}#retire{width:54px;display:grid;place-items:center;background:#fff3e8}#retire svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.300;stroke-linecap:round;stroke-linejoin:round;transition:rotate .3s}#retire:active svg{rotate:-50deg}#retire[aria-disabled=true] svg{opacity:.35}.scene #verre{padding:0 24px;background:#3a1512;color:#fff1e4;font-size:18px;font-weight:650;letter-spacing:-.01em}#verre:hover{background:#4d1e19}#gestes8 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../glose/index.html" aria-label="Expérience précédente : Glose">←</a><a href="../nid/index.html" aria-label="Expérience suivante : Nid">Nid →</a></header>
+<main class="carte"><div class="scene"><div id="carafe"><canvas id="eau" aria-hidden="true"></canvas><div id="titre8"><h1>Gorgées du jour</h1><p id="reste8">Encore 5 verres</p></div><div id="gestes8"><button id="retire" aria-label="Retirer un verre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10.500a5 5 0 0 1 0 10H12"/></svg></button><button id="verre">+ verre</button></div></div></div></main>
+<p class="geste">Ajoute un verre, retire-le, passe le doigt dans l’eau. Il se passe quelque chose au huitième.<br>Données et marques fictives. D’après <a href="https://x.com/Ethanm876/status/2136153179528262021" target="_blank" rel="noopener">une animation de @Ethanm876</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
