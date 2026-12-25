@@ -1,0 +1,105 @@
+// Fixed simulation steps. All velocities are inertial, including at launch.
+const {hypot,min,max,sin,cos,sqrt}=Math
+const axes=['x','y','z']
+function range(a,b){return hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
+function event(game,q,type,extra={}){
+ game.events.push({time:game.time,id:q.id,x:q.x,y:q.y,z:q.z,type,...extra})
+}
+function scatter(game,q,count,vent=false){
+ for(let i=0;i<count;i++){
+  const a=i*2.4+game.time,v=vent?.32:.09+.32*(i%5)
+  game.debris.push({x:q.x,y:q.y,z:q.z,vx:q.vx+v*cos(a),vy:q.vy+v*sin(a),
+   vz:q.vz+v*.45*cos(i),life:vent?10:100,vent})
+ }
+}
+export function rupture(game,q){
+ event(game,q,'Rupture');scatter(game,q,30);q.hp=0;q.phase='Détruit';q.thrust=0
+}
+export function impact(game,q,m){
+ // The incoming vector selects a hull sector relative to the drive axis.
+ const dx=q.vx-m.vx,dy=q.vy-m.vy,dz=q.vz-m.vz
+ const dot=((dx*cos(q.a)+dy*sin(q.a))*cos(q.pitch)+dz*sin(q.pitch))/(hypot(dx,dy,dz)||1)
+ const damage=m.rail?13:31
+ const part=dot<-.45?'Réacteur':dot>.55?'Batterie':'Brèche'
+ q.hp-=damage
+ if(part==='Réacteur'){
+  q.reactor=max(0,q.reactor-damage*2)
+  q.fuel*=.88
+ }else if(part==='Batterie'){q.ammo=max(0,q.ammo-2);q.rail+=35;q.pdc+=10}
+ else{q.breaches++;q.leak=30}
+ q.damage=part
+ event(game,q,part);scatter(game,q,5)
+ if(q.hp<=0||!q.reactor)rupture(game,q)
+}
+// Intercept a constant-velocity contact in the launcher's frame.
+function aim(q,b,speed){
+ const d=axes.map(k=>b[k]-q[k]),v=axes.map(k=>b['v'+k]-q['v'+k])
+ const a=v.reduce((r,x)=>r+x*x,0)-speed*speed
+ const dot=d.reduce((r,x,i)=>r+x*v[i],0),r=range(q,b)
+ const t=min(95,r*r/max(.001,sqrt(max(0,dot*dot-a*r*r))-dot))
+ const course=d.map((x,i)=>x+t*v[i]),length=hypot(...course)||1
+ return course.map(x=>x/length)
+}
+function launch(game,q,b,rail){
+ const dir=aim(q,b,rail?48:18)
+ const m={id:game.next++,source:q.id,team:q.team,target:b.id,life:rail?25:130,fuel:rail?0:30,rail}
+ axes.forEach((k,i)=>{m[k]=q[k];m['v'+k]=q['v'+k]+dir[i]*(rail?48:6)})
+ game.shots.push(m)
+}
+function move(q,dt,world,gravity){
+ const g=gravity(q,world)
+ for(const k of axes){q['v'+k]+=g[k]*dt;q[k]+=q['v'+k]*dt}
+}
+export function battle(game,dt,world,gravity){
+ game.events=game.events.filter(e=>game.time-e.time<14)
+ game.debris=game.debris.filter(p=>{move(p,dt,world,gravity);return (p.life-=dt)>0}).slice(-200)
+ for(const q of game.ships){
+  if(!q.hp)continue
+  if(q.leak>0){
+   q.leak-=dt;q.fuel=max(0,q.fuel-dt*3*q.breaches)
+   if(game.time%2===0)scatter(game,q,1,true)
+  }
+  q.pdc-=dt;q.cool-=dt;q.rail-=dt
+  const threat=game.shots.filter(m=>!m.rail&&m.team!==q.team&&!m.dead&&range(q,m)<124)
+   .sort((a,b)=>range(a,q)-range(b,q))[0]
+  if(threat&&q.pdc<=0){
+   q.pdc=q.kind==='cruiser'?13:27
+   threat.dead=true;event(game,q,'Défense',{end:{x:threat.x,y:threat.y,z:threat.z}})
+  }
+ }
+ game.shots=game.shots.filter(m=>{
+  if(m.dead||m.life<=0)return false
+  const target=game.ships[m.target]
+  if(m.fuel>0&&target.hp){
+   const dir=aim(m,target,18)
+   const change=axes.map((k,i)=>target['v'+k]+18*dir[i]-m['v'+k])
+   const budget=hypot(...change),burn=min(budget,.95*dt,m.fuel)
+   axes.forEach((k,i)=>m['v'+k]+=change[i]*burn/(budget||1))
+   m.fuel-=burn
+  }
+  m.life-=dt
+  move(m,dt,world,gravity)
+  if(world.some(b=>b.mu&&range(b,m)<b.r))return false
+  // Closest point over the entire relative motion segment prevents tunnelling.
+  for(const b of game.ships){
+   if(!b.hp||m.team===b.team)continue
+   const v=axes.map(k=>m['v'+k]-b['v'+k])
+   const t=min(dt,max(0,axes.reduce((r,k,i)=>r+(m[k]-b[k])*v[i],0)/(hypot(...v)**2||1)))
+   if(hypot(...axes.map((k,i)=>m[k]-b[k]-v[i]*t))<(m.rail?2.8:12)){
+    impact(game,b,m);return false
+   }
+  }
+  return true
+ })
+ for(const q of game.ships){
+  if(!q.hp||q.kind==='tanker')continue
+  const enemy=game.ships.filter(b=>b.hp&&b.team!==q.team).sort((a,b)=>range(a,q)-range(b,q))[0]
+  if(!enemy)continue
+  const d=range(enemy,q)
+  if(q.cool<=0&&q.ammo&&d<1300){
+   launch(game,q,enemy,false)
+   q.ammo--;q.cool=q.kind==='cruiser'?18:23
+  }
+  if(d<820&&q.rail<=0){launch(game,q,enemy,true);q.rail=q.kind==='cruiser'?16:29}
+ }
+}

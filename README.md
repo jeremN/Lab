@@ -4,11 +4,18 @@
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
-## Prototypes 6.0
+## Sillage RTS et Miso
 
-[Sillage RTS · Nacre](labs/sillage/rts/) démarre en pause. Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente. « Dériver » coupe la propulsion. « Coque » montre le modèle et ⊙ revient au système. Les tirs sont automatiques. Les trajectoires sur 40 minutes ignorent les dégâts. La gravité agit dans le plan orbital, les lunes suivent des éphémérides circulaires et les manœuvres restent limitées par la poussée. Les routes assistées peuvent encore échouer à faible altitude. Vérification avec `node tests/sillage_rts.mjs`.
+[Sillage RTS 6.4 · Nacre](labs/sillage/rts/) démarre en pause. Sélectionnez une coque, touchez une destination, puis choisissez ×20. Un appui long suivi d’un glissement fixe la vitesse à l’arrivée. « Suite » met les ordres suivants en attente et « Dériver » coupe la propulsion.
 
-[Miso · Mouvement](labs/miso/six/) permet de comparer quatre animations et de guider le chat au doigt. Le [rig Blender](labs/miso/six/Miso.blend) et les données web se régénèrent avec `blender -b -P labs/miso/six/model.py`. Le moteur interpole les mouvements des os calculés sous Blender et déforme le maillage en temps réel. WebGL requis.
+- « Sélect. » permet de composer un groupe. « Flotte » sélectionne les trois unités. Choisissez ligne, delta ou colonne avant de placer le rendez-vous. La synchronisation vise une arrivée commune sur les ordres sans vitesse finale. Elle dépend de la poussée, du relief orbital et des dégâts.
+- « Orbiter » propose cinq inclinaisons. Touchez un astre ou maintenez puis glissez pour choisir le rayon. « 3D » incline la projection de la carte. Les destinations libres restent sur le plan de référence. Les lunes suivent des éphémérides circulaires inclinées et exercent une attraction en trois dimensions. Les prévisions de 40 minutes ignorent les dégâts.
+- « Coque » montre le modèle et ⊙ revient au système. Les tirs sont automatiques. Utilisez ➤ pendant une salve pour suivre un missile à ×1. Les canons électromagnétiques tirent des projectiles balistiques. Les défenses rapprochées ont un temps de recharge. Les impacts sont classés par direction en trois secteurs. Les brèches provoquent une fuite, les coups à la proue endommagent les batteries et les atteintes au réacteur diminuent la poussée. La rupture de coque produit des fragments visuels.
+- Test de simulation avec `node tests/sillage_rts.mjs`.
+
+[Miso 6.3 · Mouvement](labs/miso/six/) propose quatre animations et le suivi au doigt. Les hanches, jarrets et poignets sont modelés sous Blender. Les appuis se calculent pendant le déplacement avec un cycle propre à chaque allure. Les pattes compensent le déplacement du corps jusqu’au lever, dans la limite de leur extension. Les mouvements de la tête et du dos accompagnent les virages. Le contour utilise une passe GPU.
+
+Le [rig Blender](labs/miso/six/Miso.blend) et les données web se régénèrent avec `blender -b -P labs/miso/six/model.py`. Les corrections procédurales du navigateur se trouvent dans `appuis.mjs`. Vérifiez les contacts avec `node tests/miso_appuis.mjs`. WebGL requis.
 
 Servez ces deux expériences en HTTP. Les prototypes sont indépendants et ne lisent ni ne modifient les sauvegardes des jeux existants.
 

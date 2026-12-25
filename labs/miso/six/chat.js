@@ -1,27 +1,60 @@
+import {plant,gait,depth} from './appuis.mjs'
+const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('button')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json').then(r=>r.json()),fetch('miso.bin').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=63').then(r=>r.json()),fetch('miso.bin?v=63').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
 const render=new T.WebGLRenderer({alpha:true,antialias:true}),scene=new T.Scene(),camera=new T.OrthographicCamera(-225,225,225,-225,.1,1500)
 camera.up.set(0,0,1);camera.position.set(0,-600,225);camera.lookAt(0,0,85)
+// Keep the sticker mask on the GPU. Only the eyes use the overlay canvas.
+const surface=render.domElement
+surface.style.cssText='pointer-events:none;position:fixed;inset:auto;top:0;left:0'
+const shadow=document.createElement('div')
+shadow.style.cssText='position:fixed;background:radial-gradient(ellipse,#0002,transparent 70%);pointer-events:none'
+canvas.before(shadow,surface)
+const mask=new T.WebGLRenderTarget(1,1,{samples:render.capabilities.isWebGL2?2:0})
+const compositing=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
+const outline=new T.ShaderMaterial({
+ uniforms:{mask:{value:mask.texture}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`uniform sampler2D mask;
+ varying vec2 v;
+ void main(){
+  float a=texture2D(mask,v).a;
+  float edge=a;
+  if(a<.999){
+   for(int i=0;i<12;i++){
+    float angle=float(i)*.52359878;
+    edge=max(edge,texture2D(mask,v+.01333*vec2(cos(angle),sin(angle))).a);
+   }
+  }
+  gl_FragColor=vec4(mix(vec3(.992,.988,.972),vec3(.035,.035,.039),a)*edge,edge);
+ }`
+})
+compositing.add(new T.Mesh(new T.PlaneGeometry(2,2),outline))
 const cat=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x09090a,side:T.DoubleSide}))
 cat.frustumCulled=false;scene.add(cat)
 const {min,max,sin,cos,PI,exp}=Math
+let settling=false
 let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.19,t=0,last=0
 function resize(){
  W=innerWidth;H=innerHeight;size=min(W*1.08,H*1.03);dpr=min(devicePixelRatio,2)
  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.scale(dpr,dpr)
- render.setSize(min(920,size*dpr),min(920,size*dpr));x=W*.5;y=H*.49;goal=null
+ const pixels=Math.round(min(920,size*dpr))
+ render.setSize(pixels,pixels,false);mask.setSize(pixels,pixels)
+ surface.style.width=surface.style.height=size+'px'
+ x=W*.5;y=H*.49;goal=null
 }
 resize();addEventListener('resize',resize)
 const mix={sit:1,walk:0,run:0,rest:0},duration={sit:3.7,walk:.94,run:.54,rest:4.7}
-function choose(p){mode=p;buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))}
-buttons.forEach(b=>b.onclick=()=>{goal=null;choose(b.dataset.p)})
+function choose(p){if(mode===p&&buttons[0].hasAttribute("aria-pressed"))return;mode=p;buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))}
+buttons.forEach(b=>b.onclick=()=>{goal=null;settling=false;g.speed=0;choose(b.dataset.p)})
 choose('sit')
 hint.textContent='Touche le sol pour le faire venir'
 function target(e){
+ settling=false
  goal={x:max(size*.13,min(W-size*.13,e.clientX)),y:max(55+size*.2,min(H-size*.14-110,e.clientY-size*.15))}
 }
 canvas.onpointerdown=e=>{held=true;canvas.setPointerCapture(e.pointerId);target(e)}
@@ -32,8 +65,17 @@ function animate(dt){
  M.fill(0)
  for(const p in mix){
   mix[p]+=((mode===p?1:0)-mix[p])*(1-exp(-dt*6))
-  const f=t/duration[p]%1*20,i=Math.floor(f),k=f-i,a=frames[p][i],b=frames[p][(i+1)%20]
+  const f=((p==="walk"||p==="run")?g.phase:t/duration[p]%1)*20,i=Math.floor(f),k=f-i,a=frames[p][i],b=frames[p][(i+1)%20]
   for(let j=0;j<M.length;j++)M[j]+=mix[p]*(a[j]+(b[j]-a[j])*k)
+ }
+ plant(g,M,angle,mix,dt)
+ // The head anticipates turns while the spine catches up.
+ const look=g.bend*.35
+ const C=cos(look),S=sin(look)
+ for(let j=0;j<3;j++){
+  const a=M[24+j],b=M[28+j],u=C*a-S*b,v=S*a+C*b
+  M[27]+=(a-u)*[65,0,93][j];M[31]+=(b-v)*[65,0,93][j]
+  M[24+j]=u;M[28+j]=v
  }
  const dst=pos.array
  for(let i=0;i<n;i++){
@@ -45,37 +87,50 @@ function animate(dt){
    Y+=w*(M[off+4]*a+M[off+5]*b+M[off+6]*c+M[off+7])
    Z+=w*(M[off+8]*a+M[off+9]*b+M[off+10]*c+M[off+11])
   }
-  dst[j]=X;dst[j+1]=Y;dst[j+2]=Z
+  // Delayed curvature from the shoulders through the lumbar region.
+  const back=min(1,max(0,(36-a)/100))
+  dst[j]=X;dst[j+1]=Y+g.bend*back*back*22*min(1,max(0,(c-14)/27));dst[j+2]=max(0,Z)
  }
  pos.needsUpdate=true
 }
-const sprite=document.createElement('canvas'),copy=sprite.getContext('2d')
+
 const eye=new T.Vector3()
 function frame(now){
  const dt=min(.055,(now-last)/1000);last=now;t+=dt
- let yaw=mode==='sit'?-2.19:-.65
+ const unit=size/450
+ let yaw=settling||mode==='sit'?-2.19:-.65
+ const active=!!goal
+ let distance=Infinity
  if(goal){
-  const dx=goal.x-x,dy=goal.y-y,d=Math.hypot(dx,dy)
-  if(d<3){goal=null;choose('sit')}
-  else{
-   choose(d>size*.4?'run':'walk')
-   yaw=Math.atan2(-dy,dx)
-   const step=min(d,dt*size*(.15*mix.walk+.47*mix.run)*max(0,cos(yaw-angle)))
-   x+=dx/d*step;y+=dy/d*step
-  }
+  const dx=(goal.x-x)/unit,dy=(y-goal.y)/unit/depth
+  distance=Math.hypot(dx,dy)
+  yaw=Math.atan2(dy,dx)
+  if(distance<4){goal=null;settling=true;choose('walk')}
+  else choose(distance>(mode==='run'?140:205)?'run':'walk')
  }
- angle+=Math.atan2(sin(yaw-angle),cos(yaw-angle))*(1-exp(-dt*7))
+ const delta=Math.atan2(sin(yaw-angle),cos(yaw-angle))
+ if(settling&&Math.abs(delta)<.11){settling=false;choose('sit')}
+ const rate=max(-3.6,min(3.6,delta*5.4))
+ angle+=rate*dt
+ g.bend+=(rate*.25-g.bend)*(1-exp(-dt*5))
+ const targetSpeed=settling?0:min(66*mix.walk+228*mix.run,Math.sqrt(650*distance))*max(0,cos(delta))
+ g.speed+=max(-480*dt,min(340*dt,targetSpeed-g.speed))
+ if(!goal&&active)g.speed=0
+ const stride=min(distance,g.speed*dt)
+ g.phase=(g.phase+dt*(mix.walk/.94+mix.run/.54))%1
+ const dx=cos(angle)*stride,dy=sin(angle)*stride
+ g.x+=dx;g.y+=dy
+ if(goal){x+=dx*unit;y-=dy*unit*depth}
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
- animate(dt);render.render(scene,camera)
- if(sprite.width!==render.domElement.width)sprite.width=sprite.height=render.domElement.width
- copy.globalCompositeOperation='copy';copy.drawImage(render.domElement,0,0)
- ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(x,y);ctx.scale(size/450,size/450)
- ctx.translate(-24*cos(angle)*mix.sit,5*sin(angle)*mix.sit)
- const stamp=(dx,dy)=>ctx.drawImage(sprite,-225+dx,-225+dy,450,450)
- for(let i=0;i<12;i++)stamp(6*cos(i*PI/6),6*sin(i*PI/6))
- ctx.globalCompositeOperation='source-in';ctx.fillStyle='#fdfcf8';ctx.fillRect(-240,-240,480,480);ctx.globalCompositeOperation='source-over'
- stamp(0,0)
- ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#0001';ctx.beginPath();ctx.ellipse(0,86,85,11,0,0,2*PI);ctx.fill();ctx.globalCompositeOperation='source-over'
+ animate(dt)
+ const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
+ surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0)'
+ const rx=(72+38*Math.abs(cos(angle)))*unit
+ shadow.style.width=rx*2+'px';shadow.style.height=36*unit+'px'
+ shadow.style.transform='translate3d('+(x-rx)+'px,'+(y+68*unit)+'px,0)'
+ render.setRenderTarget(mask);render.render(scene,camera)
+ render.setRenderTarget(null);render.render(compositing,ortho)
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit)
  const facing=angle+Math.atan2(M[28],M[24])
  for(const side of [-1,1]){
   const visible=-sin(facing)*.91-side*cos(facing)*.42

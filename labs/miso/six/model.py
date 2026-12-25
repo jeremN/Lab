@@ -18,7 +18,7 @@ def rod(a,z,r):
     ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
 H=(-43,0,66); S=(36,0,69); F=(65,0,93)
 ball((-4,0,65),(74,32,34))
-ball(H,(36,33,35));ball(S,(34,31,34))
+ball(H,(37,34,37));ball(S,(34,30,34))
 ball(F,(39,46,40))
 for s in [-1,1]:
     verts=[];faces=[]
@@ -36,15 +36,19 @@ for i in range(4):
     fore=i<2;y=(-1 if i%2 else 1)*(16 if fore else 20)
     a=(36 if fore else -43,y,66);k=(25 if fore else -28,y,38);p=(43 if fore else -47,y,10)
     legs[i]=a,k,p
-    rod(a,k,13 if fore else 19);rod(k,p,10 if fore else 11)
-    ball(k,(11,11,11));ball((p[0]+5,y,9),(16,11,10))
+    rod(a,k,12 if fore else 17)
+    ball((a[0]-3,y,58),(14 if fore else 22,13 if fore else 17,24))
+    # Narrow wrist, rounded hock, low metacarpal pad.
+    hock=(p[0]-4,y,18)
+    rod(k,hock,9 if fore else 10);rod(hock,p,8.5)
+    ball(k,(11,10,12));ball((p[0]+4,y,8),(14,10,8.5))
 tail=[(-67-13*i,0,74) for i in range(11)]
 for a,z in zip(tail,tail[1:]):rod(a,z,7)
 for o in parts:o.select_set(True)
 b.context.view_layer.objects.active=parts[0]
 b.ops.object.join();cat=b.context.object;cat.name='Miso'
 b.ops.object.transform_apply(location=True,rotation=True,scale=True)
-cat.data.remesh_voxel_size=2.7
+cat.data.remesh_voxel_size=2.45
 b.ops.object.voxel_remesh()
 m=cat.modifiers.new('Velours','SMOOTH');m.factor=.84;m.iterations=5
 b.ops.object.modifier_apply(modifier=m.name)
@@ -73,8 +77,8 @@ x,y,z=xyz.T
 sig=lambda a:1/(1+np.exp(-a))
 head=sig((x+.85*(z-88)-33)/4)*sig((z-54)/4)
 tailw=sig((-x-75)/2.8)
-leg=sig((42-z)/4)*sig((abs(x)-16)/3)
-front=sig(x/13)
+leg=sig((48-z)/5)*sig((abs(x)-17)/3)*sig((abs(y)+np.maximum(0,32-z)-6)/3)
+front=sig(x/7)
 weights=[(1-front)*(1-leg)*(1-head)*(1-tailw),front*(1-leg)*(1-head)*(1-tailw),head]
 for i in legs:
     w=leg*(front if i<2 else 1-front)*sig(y*(-1 if i%2 else 1)/1.6)
@@ -100,11 +104,11 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(6 if run else 2)
-        hip=(-26,0,27) if sit else (-39,0,29) if rest else (-43,2*sin(t),66+bob)
-        neck=(13,0,80+bob) if sit else (29,0,30+bob) if rest else (36,-2*sin(t),69+bob)
-        face=(32,0,129+bob) if sit else (62,0,43+bob) if rest else (68,0,91+bob*.72)
-        yaw=.27+.08*sin(t) if sit else -.63 if rest else -.28
-        place('bassin',hip,.5 if sit else 0);place('garrot',neck,.55 if sit else 0);place('tete',face,0,yaw)
+        hip=(-26,0,27) if sit else (-39,0,29) if rest else (-43+(6*cos(t) if run else 0),3*sin(t),63+bob)
+        neck=(13,0,80+bob) if sit else (29,0,30+bob) if rest else (36-(6*cos(t) if run else 0),-3*sin(t),66+bob)
+        face=(32,0,129+bob) if sit else (62,0,43+bob) if rest else (68-(6*cos(t) if run else 0),-2*sin(t),88+bob*.6)
+        yaw=.27+.08*sin(t) if sit else -.63 if rest else -.24+.05*sin(t)
+        place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
@@ -113,8 +117,8 @@ for mode in ['sit','walk','run','rest']:
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
         v=V(hip)+V((-24,0,8 if not(sit or rest) else -9))
         for i in range(10):
-            pitch=(-.36 if i<2 else .004+.045*sin(t+i*.5)) if sit or rest else (.31+.22*sin(t-i*.27) if run else 1.07+.4*sin(t-i*.3))
-            turn=(.26*i if rest else .014*i if sit else .044*i)+.14*sin(t-i*.33)
+            pitch=(-.27 if i<2 else .045+.06*sin(t+i*.5)) if sit or rest else (.36+.24*sin(t-i*.27) if run else .54+.095*i+.32*sin(t-i*.35))
+            turn=(.23*i if rest else -.035*i if sit else .05*i)+.14*sin(t-i*.33)
             place('queue%d'%i,v,pitch,turn)
             v+=V((-13*cos(pitch)*cos(turn),-13*cos(pitch)*sin(turn),13*sin(pitch)))
         b.context.view_layer.update()
