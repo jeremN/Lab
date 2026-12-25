@@ -88,5 +88,5 @@ main.shooting header,main.shooting nav,main.shooting #toys,main.shooting #hint{d
 #gallery img{width:100%;height:130px;object-fit:cover;border-radius:14px}
 #camera #snap.saved{background:#76cb9e}
 
-#tricks{display:flex;gap:4px}
+#tricks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #tricks button{flex:1;background:#ffca53;border-radius:20px;padding:10px 0;font-size:13px;font-weight:650}

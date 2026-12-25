@@ -13,7 +13,7 @@ def serve(route):
     let clock=0
     window.shot=id=>{
       if(id==='sleep')action('rest')
-      else if(['duet','spar','race'].includes(id))document.querySelector('[data-pair='+id+']').click()
+      else if(['duet','spar','boop','race'].includes(id))document.querySelector('[data-pair='+id+']').click()
       else gesture(id,3)
       for(let j=0;j<24;j++)animate(clock+=50)
       if(![x,y,palX,palY,turn,palTurn].every(Number.isFinite))throw Error('Pose invalide')
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     page.route('http://localhost/**',serve)
     page.goto('http://localhost/index.html')
     assert page.get_attribute('body','data-renderer')=='3d'
-    for name in ['duet','spar','race','belly','loaf','sleep']:
+    for name in ['duet','spar','boop','race','belly','loaf','sleep']:
         data=page.evaluate('id=>shot(id)',name)
         Path('/tmp/miso4-'+name+'.png').write_bytes(b64decode(data.split(',')[1]))
     browser.close()

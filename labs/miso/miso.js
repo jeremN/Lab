@@ -1,7 +1,7 @@
 import {cycle,pawPosition,bend} from './gait.js?v=13'
-import {makeVolume} from './volume.js?v=40'
-import {interior,furniture} from './salon.js?v=40'
-import {shoot,gallery} from './album.js?v=40'
+import {makeVolume} from './volume.js?v=41'
+import {interior,furniture} from './salon.js?v=41'
+import {shoot,gallery} from './album.js?v=41'
 let volume
 if(new URLSearchParams(location.search).get('mode')!=='2d'){
  try{volume=makeVolume()}catch(error){console.warn(error)}
@@ -115,7 +115,7 @@ $('#rename').onsubmit=e=>{
 let w,h,u,x,y,tx,ty,lookX,lookY,ball=null,drag=null,hearts=[],t=0,joy=0,meal=0,walk=0,catchTime=0
 const ink='#070707',paper='#fffef9',gold='#ffb91e'
 const pigments={black:ink,ginger:'#ff9637',siam:'#e8c89c',tortie:'#3a2b2c',snow:'#fffdf8',grey:'#9196a0'}
-const moments={stroke:'Ronrons',wash:'Toilette',itch:'Grattage',yawn:'Bâillement',roll:'Roulade',chase:'Bond',box:'Cachette',zoom:'Folie',duet:'Copains',sleep:'Sieste',hello:'Retrouvailles',grab:'Attrapé !',loaf:'Pain de mie',lift:'En hauteur',spar:'Escrime',race:'Poursuite',nuzzle:'Coup de tête',belly:'Sur le dos'}
+const moments={stroke:'Ronrons',wash:'Toilette',itch:'Grattage',yawn:'Bâillement',roll:'Roulade',chase:'Bond',box:'Cachette',zoom:'Folie',duet:'Copains',sleep:'Sieste',hello:'Retrouvailles',grab:'Attrapé !',loaf:'Pain de mie',lift:'En hauteur',spar:'Escrime',race:'Poursuite',nuzzle:'Coup de tête',belly:'Sur le dos',boop:'Museaux'}
 function remember(id){
  if(!Object.hasOwn(moments,id)||pet.album.includes(id))return
  pet.album.push(id);save()
@@ -136,7 +136,7 @@ function portrait(fur,id){
  at(101,143,.62,id==='roll'?-.59:0)
  kitten({fur,mini:true,phase:1.9,time:1,running:+['zoom','chase'].includes(id),happy:+['hello','stroke','duet'].includes(id),sleep:+(id==='sleep'),gesture:id,pulse:1})
  if(id==='box')crate()
- if(id==='duet'){at(60,0,.68);kitten({pal:true,fur:pet.pal,mini:true,happy:1});end()}
+ if(id==='duet'||id==='boop'){at(60,0,.68);kitten({pal:true,fur:pet.pal,mini:true,happy:1});end()}
  end();ctx=main
  return c
 }
@@ -231,7 +231,7 @@ function at(x,y,s,r=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(r
 function end(){ctx.restore()}
 let turn=1,pace=0,swipe=0,stride=0,run=0,facing=1,gaze=0,gazeY=0
 function resize(){
- perch=false;perchLift=0
+ perch=false;perchLift=0;trail.length=0;clearance=0
  const old=w
  w=canvas.clientWidth;h=canvas.clientHeight;u=min(w/(pet.duo?496:346),h/688,1.8)
  const ratio=min(2,devicePixelRatio)
@@ -298,7 +298,7 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
   const direction=pal?palFace:facing
   ctx.scale(direction,1)
   const rendered=volume(ctx,{pal,turn:pal?palTurn:turn,gaze:dx*direction,dy,coat,fur,
-   eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side,
+   eyes:orange&&!pet.eyes?'#fffef9':eyes,wear:pet.wear,collar:colors[pet.collar],side:gesture==='spar'?direction:side,
    world:(pal?palX:x)/(u*(pal?.84:1))||0,suspended:pal?0:carry,hunt:ball?clip((catchTime+.12-t)*3,0,1):0,
    time,phase,gesture,pulse,swat,happy,blink,pace:pal?0:pace,sleep,curl,stretch,eat,stance,running})
   ctx.restore()
@@ -526,7 +526,23 @@ function kitten({pal=false,fur=pet.coat,gesture='',pulse=0,sleep=0,running=0,hap
 let palX=0,palY=0,palStep=0,palRun=0,palJoy=0,palFace=1,palTurn=1
 let pose='',since=0,duration=1,next=5,act=0,scene=0,exitSide=1
 let carry=0,height=0,fallSpeed=0,swing=0,duoSide=1
-const social=()=>pet.duo&&(pose==='duet'||pose==='spar')
+const social=()=>pet.duo&&['duet','spar','boop'].includes(pose)
+let palNap=0,contact=0,pairClock=0,clearance=0
+const trail=[]
+function pairPose(pal){
+ if(!social()||!contact)return {move:'',amount:0,hit:0,bliss:0}
+ const beat=sin(pairClock*3.8)*(pal?-1:1)
+ if(pose==='duet')return {move:'lick',amount:contact*max(0,beat),hit:0,bliss:contact*max(0,-beat)}
+ if(pose==='boop'){
+  const press=contact*sin(PI*pairClock/2.25)**2
+  return {move:'boop',amount:press,hit:0,bliss:press}
+ }
+ // One paw offers a target, the other meets it, alternating on each beat.
+ const beatPhase=pairClock*3.35
+ const lead=sin(beatPhase)*(pal?-1:1)
+ const tap=sin(beatPhase)**4
+ return {move:'spar',amount:0,hit:contact*mix(.24+.35*max(0,lead),1,tap),bliss:0}
+}
 function stopLift(){
  if(drag?.kind==='lift'){drag=null;fallSpeed=0;lastInput=t}
 }
@@ -575,8 +591,13 @@ function startToy(i){
 }
 function gesture(id,seconds){
  pose=id;since=t;duration=seconds
+ if(social()||id==='race'){
+  pairClock=contact=shared=0
+  trail.length=0
+  if(social()){tx=x;ty=y;settleAt=t}
+ }
  if(id==='zoom')exitSide=x>w/2?-1:1
- remember(id)
+ if(!social())remember(id)
 }
 for(const button of document.querySelectorAll('[data-pair]')){
  button.onclick=()=>{
@@ -596,9 +617,13 @@ function companion(dt){
  if(x>w*.64)duoSide=-1
  else if(x<w*.36)duoSide=1
  const dir=duoSide
- const gap=near?(pose==='spar'?133:pose==='duet'?107:104):178
+ const gap=near?(pose==='spar'?131:pose==='duet'?125:pose==='boop'?137:148):178
  let goal=clip(x+dir*gap*u,79*u,w-79*u)
- if(pose==='race')goal=clip(w/2+min(w*.32,180*u)*sin(4*PI*(t-since-.67)/duration),72*u,w-72*u)
+ if(pose==='race'){
+  trail.push({time:t,x})
+  while(trail.length>1&&trail[1].time<t-.54)trail.shift()
+  goal=trail[0].x
+ }
  if(ball&&!drag&&t>catchTime){
   goal=clip(ball.x+dir*(ball.passed?85:35)*u,72*u,w-72*u)
   // One pass per throw, then leave the catch to Miso.
@@ -608,31 +633,51 @@ function companion(dt){
   }
  }
  const d=goal-palX
- const shift=clip(d,-320*u*dt,320*u*dt)
- palX+=shift
- palY+=((near?y-5*u:pose==='race'?h*.55:h*.555)-palY)*min(1,dt*6)
- palStep+=Math.abs(shift)*2*PI/(cycle*u*.84)
- palRun+=(min(1,Math.abs(d)/(35*u))-palRun)*min(1,dt*11)
- if(palRun<.005)palRun=0
- const facingGoal=Math.abs(d)>28*u?goal:x
+ const crossing=Math.abs(x-palX)<158*u||(goal-x)*(palX-x)<0
+ // Route the smaller cat behind the other one when changing sides.
+ const detour=crossing&&(!near||dir*(palX-x)<72*u)?1:0
+ clearance=mix(clearance,detour,1-Math.exp(-dt*12))
+ const base=near?y-(nap>.1?7:pose==='spar'?5:15)*u:h*.555
+ const track=max(h*.37,min(base,y-150*u))
+ const py=mix(base,track,clearance)
+ const speed=pose==='race'?405:near?max(305,Math.abs(d)/(u*.9)):305
+ const facingGoal=Math.abs(d)>21*u?goal:x
  palTurn+=clip(Math.sign(palX-facingGoal)-palTurn,-dt*5,dt*5)
  palFace=palTurn<0?-1:1
+ const advance=Math.abs(d)<21*u?1:max(0,Math.sign(-d)*palTurn)
+ const shift=clip(d,-speed*u*dt,speed*u*dt)*advance
+ const rise=clip((py-palY)*(1-Math.exp(-dt*9)),-380*u*dt,380*u*dt)
+ palX+=shift;palY+=rise
+ const step=hypot(shift,rise)
+ palStep+=step*2*PI/(cycle*u*.84)
+ palRun+=(min(1,step/(240*u*dt))-palRun)*(1-Math.exp(-dt*14))
+ if(palRun<.008)palRun=0
+ const settled=Math.abs(goal-palX)<6*u&&Math.abs(py-palY)<8*u&&palRun<.17&&clearance<.12
+ palNap=clip(palNap+dt*(settled&&nap>.14?2:-3),0,1)
  palJoy=max(0,palJoy-dt)
+ const ready=social()&&settled&&standing<.08&&dir*palTurn>.8&&dir*turn<-.8
+ if(ready){
+  pairClock+=dt
+  if(!shared){
+   shared=1;bond();remember(pose)
+   hearts.push({x:(x+palX)/2,y:y-180*u,life:1})
+  }
+ }
+ contact=social()?min(act,clip(contact+dt*(ready?3:-4),0,1)):0
+ const pair=pairPose(true)
  at(palX,palY,.84*u)
  ctx.scale(palFace,1)
  oval(0,2,71,7,'#0001')
- const grooming=social()&&Math.abs(d)<20*u
- if(grooming&&shared===0){shared=1;bond();heart()}
  kitten({pal:true,fur:pet.pal,time:t+.83,phase:palStep,running:palRun,view:Math.abs(palTurn),
-  happy:palJoy,sleep:smooth(nap),blink:t%5<.16,dx:-.44,dy:.1,
-  gesture:grooming&&pose==='duet'?'lick':'',pulse:grooming?act*max(0,-sin((t-since)*4)):0,
-  swat:grooming&&pose==='spar'?max(0,-sin((t-since)*7)):ball?max(0,sin(t*6)):0})
+  happy:max(palJoy,pair.bliss),sleep:smooth(palNap),blink:t%5<.16,dx:-.44,dy:.1,
+  gesture:pair.move,pulse:pair.amount,swat:ball?max(0,sin(t*6)):pair.hit})
  end()
 }
 function life(dt){
+ if(social()&&!shared&&t-since<3)duration=max(duration,t-since+2.7)
  if(t-since>duration)pose=''
  if(!perch&&!pose&&!drag&&!ball&&!meal&&!pet.sleep&&nap<.01&&t>next&&t-lastInput>4){
-  const cycle=pet.duo?['duet','race','spar','loaf','wash','itch','yawn','belly']:['wash','loaf','itch','zoom','yawn','belly']
+  const cycle=pet.duo?['duet','race','spar','loaf','boop','wash','itch','yawn','belly']:['wash','loaf','itch','zoom','yawn','belly']
   const id=cycle[scene++%cycle.length]
   gesture(id,id==='race'?4.5:id==='zoom'||id==='duet'||id==='spar'?3.6:2.7)
   shared=0
@@ -641,7 +686,7 @@ function life(dt){
  const age=t-since
  act=pose?smooth(clip(min(age,duration-age)*3,0,1)):0
  if(pose==='race'){
-  const dest=w/2+min(w*.32,180*u)*sin(4*PI*age/duration)
+  const dest=w/2+min(w*.32,155*u)*sin(4*PI*age/duration)
   tx=lookX=clip(dest,85*u,w-85*u);ty=h*.635
  }
  if(pose==='zoom'){
@@ -697,9 +742,10 @@ function cat(){
  at(-10*sin(PI*skid)+nudge*gaze*facing*15,-62*curl-42*hop-height,1,
     -2*PI*smooth(spin)+(volume?0:belly)*(2.85+.11*sin(t*6))-.13*hop+.12*sin(PI*skid)+swing*facing)
  ctx.translate(0,43*curl)
- kitten({gesture:pose==='duet'?'lick':pose,pulse:pose==='duet'?act*max(0,sin((t-since)*4)):act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:affection,eat:bite,
+ const pair=pairPose(false)
+ kitten({gesture:social()?pair.move:pose,pulse:social()?pair.amount:act,sleep:smooth(nap),running:run,stance:smooth(standing),happy:max(affection,pair.bliss),eat:bite,
   blink:t%4.1<.13||pet.rest<25&&t%3<.8,stretch,curl,
-  view:Math.abs(turn),dx:gaze*facing,dy:gazeY,phase:stride,time:t,swat:pose==='spar'?act*max(0,sin((t-since)*7)):reach})
+  view:Math.abs(turn),dx:gaze*facing,dy:gazeY,phase:stride,time:t,swat:social()?pair.hit:reach})
  end()
  if(pose==='box'){at(0,8*(1-act),1);crate();end()}
  if(meal){
@@ -801,6 +847,7 @@ canvas.onpointermove=e=>{
  const a=e.clientX,b=e.clientY
  lastInput=t
  if(!drag){
+  if(social()||pose==='race')return
   if(e.pointerType==='mouse'&&!ball&&!pet.sleep&&!meal){
    lookX=a;lookY=b
    if(hypot(a-x,b-y+98*u)>130*u)aim(a,b)

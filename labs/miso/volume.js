@@ -43,7 +43,6 @@ void main(){
    vec2 e=vec2(x-18.,y+6.);
    float d=length(e);
    if(closeEye>.5){
-    if(tabby)c=coat;
     if(abs(e.x)<9.&&abs(e.y-(closeEye>1.5?-1.:1.)*(3.-.063*e.x*e.x))<1.85)c=tabby?vec3(.22,.1,.05):iris;
    }else if(d<12.){
     vec3 core=fur==0?coat:vec3(.14,.08,.065);
@@ -120,6 +119,9 @@ export function makeVolume(){
   const loaf=gesture==='loaf'?pulse:0
   const belly=gesture==='belly'?pulse:0
   const nuzzle=gesture==='nuzzle'?pulse:0
+  const touch=gesture==='boop'?pulse:0
+  const lick=gesture==='lick'?pulse:0
+  const tap=gesture==='spar'?swat:0
   const tuck=max(o.sleep,o.curl,.79*loaf),low=max(o.eat,o.stretch,.52*hunt,belly)*(1-tuck)
   const lean=follow('lean',suspended,14)
   const sway=follow('sway',o.gaze,9)
@@ -144,10 +146,10 @@ export function makeVolume(){
   const cs=cos(yaw),sn=sin(yaw)
   const bob=sin(2*phase)*run*2.7
   const breathe=1.3*sin(2.7*t)
-  const headY=mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*17+nuzzle*7+lean*28
-  const headZ=27+39*stand+36*low+12*tuck-lean*17+nuzzle*12
+  const headY=mix(133-43*stand+breathe+bob,43+o.eat*sin(t*12)*3,max(tuck,low))-wash*14+chin*9+loaf*17+nuzzle*7+lean*28+(o.pal?4:-4)*touch+(o.pal?20:5)*lick
+  const headZ=27+39*stand+36*low+12*tuck-lean*17+nuzzle*12+touch*17+lick*14
   const nod=-.82*belly-.2*lean+.14*o.dy+.46*low+.24*wash-.21*chin
-  const tilt=belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.06*sin(2*t)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
+  const tilt=dir*(touch*.14+lick*.11)+belly*dir*(1.03+.14*sin(t*4))+.16*lean*sin(t*4)+.22*nuzzle*sin(6*t)+.06*swing+.035*dir+.06*sin(2*t)+.13*happy*sin(6*t)+.2*wash*sin(8*t)+.35*tuck
   const cl=cos(look),sl=sin(look),ct=cos(tilt),st=sin(tilt),cn=cos(nod),nn=sin(nod)
   function head(x,y,z,a,b,c,id){
    const h=y*cn-z*nn,d=y*nn+z*cn
@@ -199,12 +201,12 @@ export function makeVolume(){
    const x=s*(front?14:22)-s*6*tuck+s*6*lean+(front?-shift:pelvis+curve)*.55
    const y=(front?78-10*stand-39*max(tuck,low)+lean*28:hipY)+s*3*swing*(front?-1:1)
    const z=front?19+18*stand+13*low:hipZ
-   const lift=belly*(front?69+s*8*sin(t*6):54+s*10*cos(t*5))+reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44
+   const lift=belly*(front?69+s*8*sin(t*6):54+s*10*cos(t*5))+reach*(92+5*sin(t*12))+scratch*(102+9*sin(t*23))+hit*44+tap*(o.pal?31:22)
    // Reposition alternate feet on a pivot instead of spinning all four.
    const step=sin(4.5*yaw+(front?0:PI))
    const raised=max(0,s*step)*pivot
    const footY=10+gait.lift*run+lift+raised*13+7*tuck+lean*(front?13:0)
-   const footZ=z-belly*(front?18:37)+(front?9+24*o.stretch:24*(1-stand))+hit*39+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*7+(front?6:-11))-tuck*13
+   const footZ=z-belly*(front?18:37)+(front?9+24*o.stretch:24*(1-stand))+hit*39+tap*31+reach*39+scratch*15-gait.x*run+lean*(sin(t*5+s)*7+(front?6:-11))-tuck*13
    // Cache ground contact in world coordinates during a pivot. Release
    // on lift or if the next step would overextend the wrist.
    const key=(front?'wrist':'heel')+s
