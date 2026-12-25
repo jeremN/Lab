@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contre-jour — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>.carte{padding:0;background:none;border:0;box-shadow:none}.carte::before{display:none}.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;overflow:hidden}.scene button{font:inherit;color:inherit;cursor:pointer;border:0}
+
+@font-face{font-family:Mono;src:url(../geist-mono.woff2) format('woff2');font-weight:100 900;font-display:swap}
+.haut,.geste,.carte{width:min(1280px,100%)}.scene{height:clamp(560px,80svh,760px);display:block;background:#0a1a33;color:#fff;border-radius:18px;overflow:hidden;isolation:isolate;touch-action:pan-y}#fond{width:100%;height:100%;z-index:-1}
+.trait{position:absolute;background:#7fb2e81f;pointer-events:none}.trait.h{left:0;right:0;height:1px}.trait.v{top:0;bottom:0;width:1px}
+#barre{position:absolute;inset:18px clamp(20px,7vw,92px) auto;display:flex;align-items:center;justify-content:space-between}#logo{width:32px;height:32px}.scene #menu{position:absolute;left:50%;transform:translateX(-50%);width:auto;display:flex;gap:6px;padding:0;background:none;box-shadow:none}.scene #menu button{min-height:36px;padding:0 13px;border-radius:18px;background:#ffffff17;color:#dfe6f2;font-size:14px;font-weight:500;box-shadow:none;transition:background .25s,color .25s}.scene #menu button:hover{background:#ffffff2b}.scene #menu button[aria-pressed=true]{background:#fff;color:#0b0f1a}
+.scene #telecharger{position:relative;min-width:128px;height:36px;border-radius:18px;background:linear-gradient(90deg,#b9ec7c var(--q,0%),#fff 0);color:#0b0f1a;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+#gauche{position:absolute;left:clamp(20px,7vw,92px);top:50%;transform:translateY(-54%);width:min(400px,40%)}#neuf{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:5px 13px 5px 5px;border-radius:16px;background:#ffffff14;font-size:13px;color:#dfe6f2}#neuf b{padding:2px 8px;border-radius:12px;background:#fff;color:#0b0f1a;font-weight:500}#titre{margin:0;line-height:0}#titre canvas,#chiffres canvas{position:static;display:block}#texte{margin:12px 0 22px;max-width:36ch;font-size:15px;line-height:1.45;color:#b7c4d6}.scene #commencer{height:40px;padding:0 21px;border-radius:20px;background:#fff;color:#0b0f1a;font-size:15px;font-weight:500;transition:transform .15s,background .2s}.scene #commencer:hover{background:#dfe9f5}.scene #commencer:active{transform:scale(.96)}
+#chiffres{position:absolute;right:clamp(20px,7vw,92px);top:50%;transform:translateY(-50%);width:140px;margin:0;padding:0;list-style:none;display:grid;gap:34px}#chiffres b{display:block}#chiffres span{display:block;margin-top:8px;font-size:14px;line-height:1.3;color:#a9b3cc}.scene :focus-visible{outline:2px solid #b9ec7c;outline-offset:3px}
+@media(max-width:1020px){#gauche{width:46%}#chiffres{width:118px}}
+@media(max-width:760px){.scene{height:clamp(660px,88svh,800px)}#barre{inset:14px 16px auto}.scene #menu{top:52px}.scene #menu button{min-height:42px;border-radius:21px}.scene #telecharger{height:42px;border-radius:21px}#gauche{left:18px;right:18px;top:auto;bottom:112px;width:auto;transform:none}#neuf{margin-bottom:12px}#texte{margin:8px 0 14px;font-size:14px;color:#cdd7e6;max-width:40ch}.scene #commencer{height:44px;border-radius:22px}#chiffres{left:18px;right:18px;top:auto;bottom:18px;width:auto;transform:none;grid-template-columns:repeat(3,1fr);gap:10px}#chiffres span{margin-top:4px;font-size:12px}.scene::after{content:"";position:absolute;inset:44% 0 0;z-index:-1;background:linear-gradient(#0000,#030614d9 45%);pointer-events:none}.trait.v{display:none}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../vases/index.html" aria-label="Expérience précédente : Vases">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">Contre-jour</h1><div class="scene" id="scene"><canvas id="fond" aria-hidden="true"></canvas><i class="trait h" style="top:72px"></i><i class="trait h" style="bottom:52px"></i><i class="trait v" style="left:30.300%"></i><i class="trait v" style="left:69.700%"></i><div id="barre"><svg id="logo" viewBox="0 0 32 32" role="img" aria-label="Lueur"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M22.500 6.500c-7 1-12 5.500-13.300 12.500 2.300-3.600 5.300-5.800 9.300-7-3.800 2.900-6.200 6.200-7.300 10.500 7.800-.500 12-6.500 11.300-16z" fill="#0b1a30"/></svg><div class="segment" id="menu" role="group" aria-label="Affichage"><button value="0" aria-pressed="true">Accueil</button><button value="1" aria-pressed="false">Produit</button><button value="2" aria-pressed="false">Équipes</button></div><button id="telecharger"><span>Télécharger</span></button></div><div id="gauche"><p id="neuf"><b>Nouveau</b>Lueur 2.0 est là</p><h2 id="titre"></h2><p id="texte"></p><button id="commencer">Allumer</button></div><ul id="chiffres"><li><b role="img"></b><span></span></li><li><b role="img"></b><span></span></li><li><b role="img"></b><span></span></li></ul></div></main>
+<p class="geste">Déplace le pointeur : c’est une lampe, et le code apparaît là où elle éclaire. Le menu change la couleur de la lumière.<br>Données et marques fictives. D’après <a href="https://x.com/DailyAIObserver/status/2136505713421898094" target="_blank" rel="noopener">une animation de @DailyAIObserver</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="../nuanceur.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

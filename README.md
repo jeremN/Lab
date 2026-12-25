@@ -154,7 +154,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit cinquante-trois études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit cinquante-cinq études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -186,6 +186,8 @@ La section **Expériences UI** de l’accueil réunit cinquante-trois études d�
 - **Tournesols** est un écran de connexion dont le champ entier est peint par le programme, puis se retourne fleur par fleur. La connexion est simulée ; le titre est en Newsreader (OFL).
 - **Accord** fait dépendre le geste du risque : un clic approuve une action sans danger, mais il faut maintenir le bouton pour toucher à la production.
 - **Plus tard** ouvre un bouton d’envoi en réglette d’horaires ; la barre choisie devient l’aiguille de l’horloge. Rien n’est envoyé.
+- **Vases** montre une migration de base comme deux vases qui se vident l’un dans l’autre ; on choisit la version visée dans la liste. Aucune base n’est touchée.
+- **Contre-jour** est une page d’accueil dont la silhouette floue et les signes sont calculés au pixel ; le pointeur sert de lampe. Le téléchargement est simulé.
 - **Envoi**, **Orbe**, **Vitrine**, **Filaire**, **Bouclier**, **Seuil**, **Palette** et **Modes** fonctionnent sans.
 
 La police Geist est distribuée sous licence OFL (`labs/ui/geist-LICENSE.txt`). Vérifier les pages et la lecture des listes avec `node --test tests/ui.test.cjs`.
