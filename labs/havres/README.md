@@ -1,4 +1,8 @@
-# Havres 10.1 · Compagnie maritime
+# Havres 11.0 · République marchande
+
+Dans **Grand Large → Mon port → Compagnie maritime → Ma flotte**, achetez un navire, recrutez un capitaine et reliez deux ports des Indiennes. Alma accélère les rotations, Idris augmente les recettes et Maëlle protège les cargaisons. Vous pouvez escorter le navire vous-même ou payer 6 écus pour une escorte. Une nouvelle destination prend effet à la prochaine escale.
+
+## Havres 10.1 · Compagnie maritime
 
 Dans **Grand Large → Mon port → Compagnie maritime**, financez une des deux lignes des Indiennes pour 8 écus. Chaque escale rapporte 4 à 6 écus selon les stocks. Un blocus ou une rupture d’approvisionnement suspend le paiement. Le marchand reprend sa traversée au rechargement.
 

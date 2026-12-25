@@ -1,4 +1,8 @@
-# Clairière Next 6.1 · Les îles peintes
+# Clairière Next 6.2 · Archipel des trois ports
+
+Dans **Carnet**, choisissez **Archipel des trois ports**. La génération remplace la scène et peut être annulée. Les traversées demandent deux quais et un passage libre. Les promeneurs suivent les chemins et les pavés en journée.
+
+## Clairière Next 6.1 · Les îles peintes
 
 Dans **Carnet**, choisissez le village insulaire ou l’île vierge. La graine détermine le rivage. La génération remplace la scène active et garde un cran d’annulation. Le lavis est désactivable indépendamment de la sauvegarde.
 

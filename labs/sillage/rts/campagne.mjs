@@ -78,7 +78,7 @@ export function chooseRoute(g,route){
  return true
 }
 function capture(g,p,i,b,dt){
- const teams=new Set(g.ships.filter(q=>q.hp&&q.kind!=='tanker'&&near(q,b)&&
+ const teams=new Set(g.ships.filter(q=>q.hp&&q.kind!=='tanker'&&q.wing==null&&near(q,b)&&
   Math.hypot(q.vx-b.vx,q.vy-b.vy,q.vz-b.vz)<1.6).map(q=>q.team))
  p.contested=teams.size>1
  if(p.contested)return
@@ -111,7 +111,7 @@ export function tick(g,world,dt,make){
    c.next[team]=g.time+(team===1?1550:1240)
   }
   c.invasion[team]=c.posts.filter(p=>p.owner===team&&!p.contested).length>=3?c.invasion[team]+dt:0
-  if(c.invasion[team]>=900)c.result='Défaite · '+factions[team]+' domine Nacre'
+  if(c.invasion[team]>=900)c.result='Défaite · '+factions[team]+' domine le système'
  }
  const count=owned(c,0)
  c.cut=count?0:c.cut+dt
@@ -133,6 +133,6 @@ export function tick(g,world,dt,make){
   }
  }else if(c.stage===2){
   c.hold=c.posts.filter(p=>p.owner===0&&!p.contested).length>=3?c.hold+dt:0
-  if(c.hold>=480)c.result='Victoire · Nacre sous contrôle'
+  if(c.hold>=480)c.result='Victoire · système sous contrôle'
  }
 }

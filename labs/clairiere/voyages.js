@@ -138,6 +138,7 @@ function readVillage(data){
  })
  check(cost<2800)
  const extra={}
+ if(s.archipelago===true)extra.archipelago=true
  if(s.outline){
   check(Array.isArray(s.outline)&&s.outline.length>=3&&s.outline.length<=128&&s.outline.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>number(v,-18,18)))&&number(s.cliff,1,6))
   extra.outline=s.outline;extra.cliff=s.cliff;extra.format=s.format===1?1:2

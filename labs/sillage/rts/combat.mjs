@@ -13,13 +13,22 @@ function scatter(game,q,count,vent=false){
  }
 }
 export function rupture(game,q){
- event(game,q,'Rupture');scatter(game,q,30);q.hp=0;q.phase='Détruit';q.thrust=0
+ const critical=!q.reactor
+ event(game,q,critical?'Explosion du réacteur':'Rupture');scatter(game,q,critical?60:30)
+ if(critical)for(const other of game.ships){
+  if(other===q||!other.hp)continue
+  const d=range(q,other)
+  if(d<80){
+   other.hp=max(0,other.hp-Math.ceil((80-d)*.45))
+   if(!other.hp)rupture(game,other)
+  }
+ };q.hp=0;q.phase='Détruit';q.thrust=0
 }
 export function impact(game,q,m){
  // The incoming vector selects a hull sector relative to the drive axis.
  const dx=q.vx-m.vx,dy=q.vy-m.vy,dz=q.vz-m.vz
  const dot=((dx*cos(q.a)+dy*sin(q.a))*cos(q.pitch)+dz*sin(q.pitch))/(hypot(dx,dy,dz)||1)
- const damage=Math.round((m.rail?13:31)*(q.kit?.armor?.7:1))
+ const damage=Math.round((m.rail?(m.pierced!=null?7:13):31)*(q.kit?.armor?.7:1))
  const part=dot<-.45?'Réacteur':dot>.55?'Batterie':'Brèche'
  q.hp-=damage
  if(part==='Réacteur'){
@@ -40,10 +49,11 @@ function aim(q,b,speed){
  const course=d.map((x,i)=>x+t*v[i]),length=hypot(...course)||1
  return course.map(x=>x/length)
 }
-function launch(game,q,b,rail){
+function launch(game,q,b,rail,fan=0){
  const dir=aim(q,b,rail?48:18)
  const m={id:game.next++,source:q.id,team:q.team,target:b.id,life:rail?25:130,fuel:rail?0:30,rail}
  axes.forEach((k,i)=>{m[k]=q[k];m['v'+k]=q['v'+k]+dir[i]*(rail?48:6)})
+ m.vz+=fan*1.6;m.vx+=fan*sin(q.a);m.vy-=fan*cos(q.a)
  game.shots.push(m)
 }
 function move(q,dt,world,gravity){
@@ -82,11 +92,14 @@ export function battle(game,dt,world,gravity){
   if(world.some(b=>b.mu&&range(b,m)<b.r))return false
   // Closest point over the entire relative motion segment prevents tunnelling.
   for(const b of game.ships){
-   if(!b.hp||m.team===b.team)continue
+   if(!b.hp||m.team===b.team||b.id===m.pierced)continue
    const v=axes.map(k=>m['v'+k]-b['v'+k])
    const t=min(dt,max(0,axes.reduce((r,k,i)=>r+(m[k]-b[k])*v[i],0)/(hypot(...v)**2||1)))
    if(hypot(...axes.map((k,i)=>m[k]-b[k]-v[i]*t))<(m.rail?2.8:12)){
-    impact(game,b,m);return false
+    impact(game,b,m)
+    if(!m.rail||m.pierced!=null)return false
+    m.pierced=b.id;m.life=min(10,m.life)
+    event(game,b,'Perforation',{end:{x:m.x,y:m.y,z:m.z}})
    }
   }
   return true
@@ -97,8 +110,9 @@ export function battle(game,dt,world,gravity){
   if(!enemy)continue
   const d=range(enemy,q)
   if(q.cool<=0&&q.ammo&&d<1300){
-   launch(game,q,enemy,false)
-   q.ammo--;q.cool=q.kit?.weapon===2?11:q.kit?.weapon===1?32:q.kind==='cruiser'?18:23
+   const salvo=min(q.ammo,q.hull==='carrier'||q.hull==='destroyer'||q.kit?.weapon===2?4:1)
+   for(let i=0;i<salvo;i++)launch(game,q,enemy,false,i-(salvo-1)/2)
+   q.ammo-=salvo;q.cool=q.kit?.weapon===2?11:q.kit?.weapon===1?32:q.kind==='cruiser'?18:23
   }
   if(d<820&&q.rail<=0){launch(game,q,enemy,true);q.rail=q.kit?.weapon===1?10:q.kit?.weapon===2?40:q.kind==='cruiser'?16:29}
  }

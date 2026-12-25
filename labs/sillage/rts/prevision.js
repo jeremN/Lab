@@ -1,2 +1,2 @@
-import {forecast} from './orbites.mjs?v=80'
+import {forecast} from './orbites.mjs?v=90'
 self.onmessage=({data:{game,id,serial}})=>postMessage({serial,path:forecast(game,id,2400)})

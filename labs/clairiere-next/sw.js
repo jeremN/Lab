@@ -1,5 +1,6 @@
-const revision='peintes61'
+const revision='ports62'
 const assets=[
+ "archipel.js",
  "iles.js",
  "../../lab.svg",
  "../album.js",

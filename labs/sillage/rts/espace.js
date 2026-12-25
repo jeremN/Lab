@@ -17,7 +17,7 @@ void main(){
 const surface=`
 varying vec3 N,P;
 uniform vec3 sun;
-uniform float time,kind;
+uniform float time,kind,region;
 uniform vec4 blockers[2];
 float hash(vec3 p){
  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
@@ -61,10 +61,12 @@ void main(){
  }
  col*=vec3(.085,.12,.21)+light*vec3(1.13,1.02,.92);
  col+=vec3(.19,.52,.9)*pow(rim,4.)*(.22+light);
+ if(kind==0.&&region==1.)col=col.bgr*vec3(1.3,1.,.72);
+ if(kind==0.&&region==2.)col=mix(vec3(dot(col,vec3(.3,.48,.22))),col.brg,.56);
  gl_FragColor=vec4(col,1.);
 }`
 function globe(i){
- const uniforms={sun:{value:sun},time:{value:0},kind:{value:i},
+ const uniforms={region:{value:0},sun:{value:sun},time:{value:0},kind:{value:i},
   blockers:{value:[new T.Vector4(),new T.Vector4()]}}
  const m=new T.Mesh(new T.SphereGeometry(1,80,48),new T.ShaderMaterial({vertexShader,fragmentShader:surface,uniforms}))
  if(!i){
@@ -111,7 +113,7 @@ function distant(g,length){
  lod.setIndex(faces);return lod
 }
 function drives(m,kind){
- const [span,radius,z]=({corvette:[.376,.138,-.124],cruiser:[.69,.154,-.095],tanker:[.54,.20,-.036]})[kind]
+ const [span,radius,z]=({corvette:[.376,.138,-.124],cruiser:[.69,.154,-.095],tanker:[.54,.20,-.036]})[kind]||[.32,.1,0]
  const geo=new T.CylinderGeometry(.05,1,1,20,1,true)
  geo.translate(0,.5,0);geo.rotateZ(PI/2)
  const material=new T.ShaderMaterial({
@@ -243,7 +245,7 @@ export function space(renderer,world,models,load){
      lastFrame.w===w&&lastFrame.h===h&&lastFrame.yaw===yaw&&lastFrame.elevation===elevation&&
      lastFrame.group===String([...group])&&lastFrame.ready&&
      lastFrame.static&&still)return focal/radius
-  lastFrame={game,time:game.time,path,key:keyId,w,h,yaw,elevation,group:String([...group]),ready:models.size===3&&[...models.values()].every(Boolean),static:still}
+  lastFrame={game,time:game.time,path,key:keyId,w,h,yaw,elevation,group:String([...group]),ready:models.size>=3&&[...models.values()].every(Boolean),static:still}
   offset.multiplyScalar(exp(-dt*12))
   focus.copy(target).add(offset)
   radius=radius?exp(Math.log(radius)+(Math.log(desired)-Math.log(radius))*(1-exp(-dt*4.7))):desired
@@ -259,7 +261,7 @@ export function space(renderer,world,models,load){
   const unit=v=>max(.000001,v.distanceTo(camera.position)/focal)
   planets.forEach((m,i)=>{
    const b=world[i],u=m.material.uniforms
-   m.position.copy(vec(b));m.scale.setScalar(b.r);u.time.value=game.time
+   m.position.copy(vec(b));m.scale.setScalar(b.r);u.time.value=game.time;u.region.value=game.front?.system||0
    world.slice(0,3).filter(a=>a!==b).forEach((a,j)=>u.blockers.value[j].set(a.x,-a.y,a.z,a.r))
   })
   showRelays(game,world,camera.position)
@@ -271,7 +273,7 @@ export function space(renderer,world,models,load){
    rock.scale.setScalar(max(b.r,unit(rock.position)*4))
    rock.material.color.setScalar(game.yard.stock[i]?.99:.32)
   })
-  for(const [key,mesh] of ships)if(!game.ships[key]||mesh.userData.kind!==game.ships[key].kind){scene.remove(mesh);ships.delete(key)}
+  for(const [key,mesh] of ships)if(!game.ships[key]||mesh.userData.kind!==(game.ships[key].hull||game.ships[key].kind)){scene.remove(mesh);ships.delete(key)}
   station.rotation.set(.7,0,game.time*.007)
   if(path!==previous){
    previous=path
@@ -303,11 +305,12 @@ export function space(renderer,world,models,load){
   })
   for(const q of game.ships){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
+   const hull=q.hull||q.kind
    let m=ships.get(q.id)
-   if(!m&&models.get(q.kind)){
-    m=models.get(q.kind).clone();m.material=m.material.clone();m.userData.kind=q.kind
-    if(!lods.has(q.kind))lods.set(q.kind,distant(m.geometry,m.userData.length))
-    drives(m,q.kind);ships.set(q.id,m);scene.add(m)
+   if(!m&&models.get(hull)){
+    m=models.get(hull).clone();m.material=m.material.clone();m.userData.kind=hull
+    if(!lods.has(hull))lods.set(hull,distant(m.geometry,m.userData.length))
+    drives(m,hull);ships.set(q.id,m);scene.add(m)
    }
    if(m)m.visible=false
    if(!q.hp||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
@@ -317,12 +320,12 @@ export function space(renderer,world,models,load){
     trace(v,end,q.order.mode==='mine'?[1,.58,.13]:[.17,1,.8])
     flare(end,unit(end)*20,0xffbb60)
    }
-   if(!m)load(q.kind)
+   if(!m)load(hull)
    const size=max(q.length,u*(w<650?21:34)*(q.kind==='corvette'?.78:1))
 
    if(m){
     m.material.color.setHex(paint[q.kit?.paint||0])
-    m.geometry=size/u<76?lods.get(q.kind):models.get(q.kind).geometry
+    m.geometry=size/u<76?lods.get(hull):models.get(hull).geometry
     mount(m,q.kit,size/u>=76)
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
@@ -369,6 +372,7 @@ export function space(renderer,world,models,load){
   }
   for(const e of game.events){
    const v=vec(e),age=(game.time-e.time)/14
+   if(e.type==='Explosion du réacteur')flare(v,Math.max(1,unit(v)*250)*(1+age*3),0xffecb2,1-age)
    if(e.end)trace(v,vec(e.end),[.5,1,.95])
    else flare(v,max(2,unit(v)*92)*(1+age),0xff8b43,1-age)
    if(!occluded(v))tag(project(e),e.type,'#ffc177',8,-18-age*18)
@@ -388,6 +392,7 @@ export function space(renderer,world,models,load){
   renderer.render(scene,camera)
   return focal/radius
  }
+ function track(a,dt){yaw+=Math.atan2(sin(-a-1.42-yaw),cos(-a-1.42-yaw))*(1-exp(-dt*5))}
  function compose(mode,a){
   center()
   yaw=-a+[.34,-1.27,.64][mode]
@@ -396,5 +401,5 @@ export function space(renderer,world,models,load){
   targetId=''
   offset.set(0,0,0)
  }
- return {compose,draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
+ return {track,compose,draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
 }
