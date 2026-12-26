@@ -5,6 +5,7 @@
      o.etat('reflexion')   veille, ecoute, reflexion, cherche, outil, navigue, equipe, compacte,
                            accord, parole, fini, pause, erreur, reessaie
      o.niveau(.7)          force de la voix ou du mot en cours, de 0 à 1 ; elle retombe toute seule
+     o.avis(1)             pendant un accord, ce que tu t'apprêtes à répondre : 1 pour oui, −1 pour non, 0 sinon
      o.onde()              une vague partie du devant
 
    Les orbes portent les noms des loaders « Pixels » de loading.dev, qui ont inspiré leurs motifs. Les points qui grossissent, la recherche par bonds, le curseur,
@@ -89,12 +90,13 @@ class Orbe{
   constructor(C,{nom='orbe',nb=9000,etat='veille',rayon=.37,tire=true}={}){
     this.C=C;this.c=C.getContext('2d');this.P=points(nb);this.grain=.0088*Math.sqrt(9000/nb)*(nb<5000?.86:1);this.rayon=rayon;this.nomEtat=etat;this.poids=Object.fromEntries(NOMS.map(e=>[e,+(e===etat)]))
     this.q={...ETATS[etat]};this.clair=[...(this.q.clair||CL)];this.sombre=[...(this.q.sombre||SO)]
-    this.A=0;this.F=0;this.K=0;this.G=0;this.t=.55+toutes.length*1.7;this.depuis=9;this.echelle=this.q.taille;this.v=0;this.secousse=0;this.ondes=[];this.voix=0;this.muet=9;this.ang=0;this.vang=0;this.la=this.lb=this.va=this.vb=this.but=0;this.fx=.2;this.fy=.12;this.vfx=this.vfy=0;this.regard=toutes.length*3%10;this.clic=9;this.px=this.py=this.pX=this.pY=0;this.tient=false;this.L=0;this.vu=true
+    this.A=0;this.F=0;this.K=0;this.G=0;this.elan=0;this.av=0;this.avis0=0;this.t=.55+toutes.length*1.7;this.depuis=9;this.echelle=this.q.taille;this.v=0;this.secousse=0;this.ondes=[];this.voix=0;this.muet=9;this.ang=0;this.vang=0;this.la=this.lb=this.va=this.vb=this.but=0;this.fx=.2;this.fy=.12;this.vfx=this.vfy=0;this.regard=toutes.length*3%10;this.clic=9;this.px=this.py=this.pX=this.pY=0;this.tient=false;this.L=0;this.vu=true
     this.nomme(nom);toutes.push(this);new IntersectionObserver(e=>{this.vu=e[0].isIntersecting;lance()}).observe(C)
     surTaille(C,(l,h)=>{this.L=l;this.H=h;const D=this.D=Math.min(2,devicePixelRatio||1);C.width=l*D;C.height=h*D;calme.matches?this.fige():this.dessine();lance()});if(tire)this.gestes()}
   nomme(k){this.nom=k;this.car=ORBES[k];this.forme=this.car.spirale?{etats:TOUR}:FORMES[k];this.s={...this.forme.etats[this.nomEtat]};this.apparu=0;this.v-=.6;this.C.dataset.pret=k;if(calme.matches&&this.L)this.fige()}
-  etat(e){if(!ETATS[e])return;const meme=e===this.nomEtat;this.nomEtat=e;this.C.dataset.etat=e;this.depuis=0;this.pas=-1;if(!meme)this.v-=.8;if(e==='erreur')this.secousse=1;if(calme.matches)this.fige()}
-  niveau(v){this.voix=Math.max(this.voix,borne(v,0,1));this.muet=0}
+  etat(e){if(!ETATS[e])return;const meme=e===this.nomEtat;this.nomEtat=e;this.C.dataset.etat=e;this.depuis=0;this.pas=-1;this.avis0=0;delete this.C.dataset.avis;if(!meme)this.v-=.8;if(e==='erreur')this.secousse=1;if(calme.matches)this.fige()}
+  niveau(v){this.voix=Math.max(this.voix,borne(v,0,1));this.muet=0;if(this.forme.crans)this.elan+=1}
+  avis(v){this.avis0=v;this.C.dataset.avis=v;if(calme.matches&&this.nomEtat==='accord'){this.av=v;this.dessine()}}
   onde(p=VOIX){if(calme.matches)return;if(this.ondes.length>4)this.ondes.shift();this.ondes.push({p,t:0});this.v-=.35}
   vagues(){const V=[],w=this.poids,t=this.t,{axe:A,axe2:B,largeur:l}=this.car,f=this.muet<1.2?this.voix:null
     if(w.veille>.01)V.push([A,Math.sin(t*.8)*1.15,.34*l,.05*w.veille,0])
@@ -110,17 +112,19 @@ class Orbe{
     if(this.forme.nue&&w.reessaie>.01){const c=this.depuis%2.1;V.push([A,c<.8?1.25-2.5*doux(c/.8):-1.25+2.5*(c-.8)/1.3,.17,.14*w.reessaie,0]);V.push([B,c<.8?1.25-2.5*doux(c/.8):-1.25+2.5*(c-.8)/1.3,.17,.07*w.reessaie,0])}
     for(const o of this.ondes)V.push([o.p,Math.cos(o.t*2.1),.1,.17*Math.exp(-o.t*1.3),0]);return V}
   dessine(){const{c,L,H,D,q}=this;if(!L)return;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,L,H)
-    const V=this.vagues(),R=Math.min(L,H)*this.rayon*this.echelle,cx=L/2+Math.sin(this.t*46)*this.secousse*R*.045,cy=H/2,r=Math.max(.55,R*this.grain),clair=new Path2D(),sombre=new Path2D(),sp=this.car.spirale?this.tourbillon():null,fo=this.forme,vient=Math.min(1,this.apparu*2),cx0=sp||fo.nue?null:this.contexte(),st=cx0?cx0.s:null,force=(sp?sp.creux:st?st.creux:0)*vient,A=sp?1:st?grille(fo,st,this,cx0):null,nuit=fo.lumiere?vient:0
-    const bal=this.tient||calme.matches?0:1,po=this.poids,vise=po.cherche*.95,ya=this.la+bal*Math.sin(this.t*.6)*.13+vise*Math.asin(this.fx)+this.px*.3,yb=this.lb+bal*Math.sin(this.t*.43+1)*.07-vise*Math.asin(this.fy)+this.py*.24,ca=Math.cos(ya),sa=Math.sin(ya),cb=Math.cos(yb),sb=Math.sin(yb),amp=HAUT*force
+    const V=this.vagues(),R=Math.min(L,H)*this.rayon*this.echelle,cx=L/2+Math.sin(this.t*46)*this.secousse*R*.045,cy=H/2,r=Math.max(.55,R*this.grain),clair=new Path2D(),sombre=new Path2D(),sp=this.car.spirale?this.tourbillon():null,fo=this.forme,vient=Math.min(1,this.apparu*2),cx0=sp||fo.nue?null:this.contexte(),st=cx0?cx0.s:null,seule=!!fo.seule,effet=fo.effet&&st?fo.effet(st,this,cx0):null,bandes=fo.bandes&&st?fo.bandes(st,this,cx0):null,Ef={h:0,bo:0,noir:1,ray:1,dx:0,dy:0,nuit:0},force=(sp?sp.creux:st?st.creux:0)*vient,A=sp?1:st?grille(fo,st,this,cx0):null,nuit=fo.lumiere?vient:0
+    const bal=this.tient||calme.matches?0:1,po=this.poids,vise=(po.cherche+(fo.lumiere?po.navigue*.9:0))*.95,ya=this.la+bal*Math.sin(this.t*.6)*.13+vise*Math.asin(this.fx)+this.px*.3,yb=this.lb+bal*Math.sin(this.t*.43+1)*.07-vise*Math.asin(this.fy)+this.py*.24,ca=Math.cos(ya),sa=Math.sin(ya),cb=Math.cos(yb),sb=Math.sin(yb),amp=HAUT*force
     /* pendant qu'un outil travaille, la lumière fait le tour de la sphère */
-    const co0=Math.cos(this.ang),si0=Math.sin(this.ang),lx=LUM[0]*co0-LUM[1]*si0,ly=LUM[0]*si0+LUM[1]*co0,lz=LUM[2]
+    const co0=Math.cos(this.ang),si0=Math.sin(this.ang),so=fo.soleil&&st?fo.soleil(st,this,cx0):null;let lx=LUM[0]*co0-LUM[1]*si0,ly=LUM[0]*si0+LUM[1]*co0,lz=LUM[2];if(so&&so.part>.01){lx=melange(lx,so.x,so.part);ly=melange(ly,so.y,so.part);lz=melange(lz,so.z,so.part);const n=Math.hypot(lx,ly,lz)||1;lx/=n;ly/=n;lz/=n}
     /* ---- les effets du moment, préparés une fois par image ---- */
-    const n0=this.P.length,fin=2.4/n0*1.4,tetes=po.reflexion>.02||fo.trace?this.pensees(ya,yb,cx0):[],pe=po.equipe,pn=po.navigue,pc=po.compacte,ph=po.cherche,pt0=po.outil
+    const n0=this.P.length,fin=2.4/n0*1.4,tetes=po.reflexion>.02||fo.trace?this.pensees(ya,yb,cx0):[],pe=seule?0:po.equipe,pn=po.navigue,pc=seule?0:po.compacte,ph=seule?0:po.cherche,pt0=po.outil
     const fz=Math.sqrt(Math.max(0,1-this.fx*this.fx-this.fy*this.fy)),bat=Math.exp(-this.clic*7)*Math.min(1,this.clic*30),ech=(nbf=>nbf?.72:.56)(n0<2500)*(1-.16*bat)
-    const qc=this.depuis%3.4,front=-1.2+2.4*doux(qc/1.5),gonfle=doux((qc-2.1)/.5),qv=this.depuis%5.2-4.84,cil=po.veille*(qv>0&&!calme.matches?Math.sin(Math.PI*qv/.36):0)
+    const qc=this.depuis%3.4,front=-1.2+2.4*doux(qc/1.5),gonfle=doux((qc-2.1)/.5),qv=this.depuis%5.2-4.84,cil=seule?0:po.veille*(qv>0&&!calme.matches?Math.sin(Math.PI*qv/.36):0)
     for(const pt of this.P){let x=pt[0],y=pt[1],z=pt[2];const seuil=pt[3]
       /* le ressort tord les points autour de l'œil ; la densité ne change pas */
       if(sp&&sp.ressort){const y1=y*cb+z*sb,z1=z*cb-y*sb,x2=x*ca-z1*sa,z2=z1*ca+x*sa,w=sp.ressort*Math.exp(-1.7*Math.max(0,1-z2)),cw=Math.cos(w),sw=Math.sin(w),X=x2*cw-y1*sw,Y=x2*sw+y1*cw,Z=z2*ca-X*sa;x=X*ca+z2*sa;y=Y*cb-Z*sb;z=Z*cb+Y*sb}
+      /* les couronnes du coffre emportent leurs points */
+      if(bandes&&z>0){const y1=y*cb+z*sb,z1=z*cb-y*sb,x2=x*ca-z1*sa,z2=z1*ca+x*sa,w=bandes(Math.atan2(Math.hypot(x2,y1),z2)/OUV);if(w){const cw=Math.cos(w),sw=Math.sin(w),X=x2*cw-y1*sw,Y=x2*sw+y1*cw,Z=z2*ca-X*sa;x=X*ca+z2*sa;y=Y*cb-Z*sb;z=Z*cb+Y*sb}}
       let h=0,gx=0,gy=0,gz=0,m=0,fd=1,bo=0,ray=1,noir=1
       for(const[a,p,l,am,genre]of V){const s=x*a[0]+y*a[1]+z*a[2];let v,d;if(genre){const k=s*l-p;v=Math.sin(k)*am;d=Math.cos(k)*am*l}else[v,d]=crete(s-p,l,am);h+=v;gx+=d*(a[0]-x*s);gy+=d*(a[1]-y*s);gz+=d*(a[2]-z*s)}
       /* le motif : on remet le point dans son repère, on le déplie à plat, puis on ramène la pente sur la sphère */
@@ -129,18 +133,19 @@ class Orbe{
         /* l'œil devient un trou noir : rien au centre, un anneau de lumière autour, plus vif du côté qui vient vers toi */
         if(pt0>.01){const a=(ro-.27)/.045;bo+=pt0*Math.exp(-a*a)*(.55+.45*Math.cos(Math.atan2(y1,x2)-this.A*1.6));noir=1-pt0*borne((.25-ro)/.05,0,1)}h+=R3[0]*amp*pl;const dr=R3[1]/OUV*amp*pl,df=R3[2]/sn*amp*pl;let X=dr*z2*co-df*si,Y=dr*z2*si+df*co,Z=-dr*sn;if(dos){X=-X;Z=-Z}const z3=Z*ca-X*sa;gx+=X*ca+Z*sa;gy+=Y*cb-z3*sb;gz+=z3*cb+Y*sb}else{const sn=Math.max(1e-4,Math.hypot(x2,y1)),co=x2/sn,si=y1/sn,ro=Math.atan2(sn,z2)/OUV
         if(ro<1.24){const u=ro*co,w=ro*si;relief(A,u/E,w/E);const e=R3[0],p=R3[1]/E,k=R3[2]/E,bd=1-doux((ro-.85)/.36),pl=1-.75*borne((ro-.8)/.35,0,1);h+=e*amp*pl*bd
-          if(nuit){noir=melange(1,melange(1,lit(lum,u,w),bd),nuit);bo+=nuit*bd*lit(brd,u,w)}else{m=borne((e-.1)/.65,0,1);m=m*m*(3-2*m)*force*bd;fd=1-bd*Math.min(1,force);if(fo.accent)bo+=fo.accent*m}
+          if(nuit){noir=melange(1,melange(1,lit(lum,u,w),bd),nuit);bo+=nuit*bd*lit(brd,u,w)}else{m=borne((e-.1)/.65,0,1);m=m*m*(3-2*m)*force*bd;fd=1-bd*Math.min(1,force);if(fo.accent)bo+=fo.accent*m;if(fo.eclat)bo+=vient*bd*lit(brd,u,w)}
           const dr=(p*co+k*si)/OUV*amp,df=(k*co-p*si)*ro/sn*amp;let X=dr*z2*co-df*si,Y=dr*z2*si+df*co,Z=-dr*sn;if(dos){X=-X;Z=-Z}const z3=Z*ca-X*sa;gx+=X*ca+Z*sa;gy+=Y*cb-z3*sb;gz+=z3*cb+Y*sb}}}
       /* l'orbe nue devient un phare : un pan de lumière fait le tour */
       if(fo.nue&&pt0>.01){let a=(Math.atan2(x*.96+y*.28,z)-this.A)%6.283185;if(a>3.14159)a-=6.283185;if(a<-3.14159)a+=6.283185;const e=Math.exp(-a*a/(a<0?.16:.02));bo+=pt0*e*.75;h+=pt0*e*.035;noir=1-pt0*.5*(1-e)}
+      if(effet){Ef.h=Ef.bo=Ef.dx=Ef.dy=Ef.nuit=0;Ef.noir=Ef.ray=1;effet(x,y,z,seuil,Ef);h+=Ef.h;bo+=Ef.bo;noir*=Ef.noir}
       if(ph>.01){const d=1-(x*this.fx+y*this.fy+z*fz),a=Math.exp(-d/.034);bo+=ph*a;h+=ph*a*.075}
       for(const[a,b,e,f]of tetes){const d=1-(x*a+y*b+z*e);if(d<fin*9)bo+=f*Math.exp(-d/fin)}
       if(pe>.01)for(const o of ORBITES){const d=x*o.n[0]+y*o.n[1]+z*o.n[2];if(d>.13||d<-.13)continue;let a=(o.v*this.t-Math.atan2(x*o.w[0]+y*o.w[1]+z*o.w[2],x*o.u[0]+y*o.u[1]+z*o.u[2])*1)*Math.sign(o.v)%6.283185;if(a<0)a+=6.283185;const e=Math.exp(-d*d/(.0012+.0038*Math.exp(-a/.35)))*(1.25*Math.exp(-a/.75)+.1);bo+=pe*e;h+=pe*Math.exp(-d*d/.006)*Math.exp(-a/.2)*.05}
       if(pn>.01){const u=(x-this.fx)/ech,v=(y-this.fy)/ech;if(u>-.02&&u<.78&&v<.03&&v>-1.2&&dansFleche(u,v)){bo+=pn*1.2;h+=pn*.05}else if(bat>.01||this.clic<.8){const d=Math.hypot(x-this.fx,y-this.fy),a=(d-this.clic*1.3)/.05;bo+=pn*.8*Math.exp(-a*a)*Math.max(0,1-this.clic/.8)}}
-      if(pc>.01){const d=x*.98+y*.18,k=doux((front-d)/.1)*(1-gonfle);ray=1-.36*k*pc;if(qc<1.6){const a=(d-front)/.055;bo+=pc*Math.exp(-a*a)}}
-      let py=y;if(cil>.01){py=y*(1-.92*cil);bo+=cil*.55*doux((Math.abs(y)-.45)/.4)}
+      if(pc>.01){const d=x*.98+y*.18,k=doux((front-d)/.1)*(1-gonfle);ray*=1-.36*k*pc;if(qc<1.6){const a=(d-front)/.055;bo+=pc*Math.exp(-a*a)}}
+      let py=y;if(effet)ray*=Ef.ray;if(cil>.01){py=y*(1-.92*cil);bo+=cil*.55*doux((Math.abs(y)-.45)/.4)}
       let nx=x-gx,ny=y-gy,nz=z-gz;const n=Math.hypot(nx,ny,nz);nz/=n;if(nz<-.05)continue
-      const e=(nx*lx+ny*ly)/n+nz*lz,on=((e*.78-.02)*(fd+(1-fd)*(CREUX+(1-CREUX)*m))+LUEUR*m*(.55+.45*e))*q.lum*noir+bo*1.3>seuil,f=R*(1+h)*ray,X=cx+x*f,Y=cy-py*f,s=(on?r:r*.94)*(.55+.45*ray)*(1+Math.min(1.1,bo)*.95),T=on?clair:sombre
+      const e=(nx*lx+ny*ly)/n+nz*lz;if(Ef.nuit&&nz>.1&&e*noir<.1)bo+=Ef.nuit*.8;const on=((e*.78-.02)*(fd+(1-fd)*(CREUX+(1-CREUX)*m))+LUEUR*m*(.55+.45*e))*q.lum*noir+bo*1.3>seuil,f=R*(1+h)*ray,X=cx+x*f+Ef.dx*R,Y=cy-py*f-Ef.dy*R,s=(on?r:r*.94)*(.55+.45*ray)*(1+Math.min(1.1,bo)*.95),T=on?clair:sombre
       T.moveTo(X+s,Y);T.arc(X,Y,s,0,6.2832)}
     const j=borne(q.lum*1.6+(pn+pe+ph)*.5,.55,1);c.fillStyle=`rgb(${this.sombre.map(v=>v|0)})`;c.fill(sombre);c.fillStyle=`rgb(${this.clair.map(v=>v*j|0)})`;c.fill(clair)}
   /* en réflexion, quelques pensées suivent le motif : les bras jusqu'à l'œil, les anneaux, les lames, la courbe… */
@@ -152,10 +157,10 @@ class Orbe{
     /* la pointe du stylo */
     if(f.trace&&s.trainee>.05){const[u,v]=f.point(s,this,x,this.F);pose(Math.hypot(u,v),Math.atan2(v,u),s.trainee*1.6)}return L}
   /* ce qui vit à l'intérieur de l'état : la voix, les battements de l'accord */
-  contexte(){const w=this.poids,v=this.muet<1.2?this.voix:parle(this.t)*.8,s={...this.s};s.creux+=.6*v*(w.parole+w.ecoute);return{s,v,bat:battement(this.depuis),accord:w.accord,parole:w.parole,ecoute:w.ecoute,outil:w.outil}}
+  contexte(){const w=this.poids,v=this.muet<1.2?this.voix:parle(this.t)*.8,s={...this.s};s.creux+=.6*v*(w.parole+w.ecoute);return{...w,s,v,bat:battement(this.depuis),av:this.av}}
   /* le regard : il saute d'un point à l'autre pour chercher, et clique quand il navigue */
   regarde(dt){const e=this.nomEtat,nav=e==='navigue';this.clic+=dt;if(nav||e==='cherche'){const d=nav?1.75:.95,i=Math.floor(this.depuis/d);if(i!==this.pas){this.pas=i;this.regard=(this.regard+1+(i*7&1))%REGARDS.length;this.clique=nav}
-      if(nav&&this.clique&&this.depuis%d>.85){this.clique=false;this.clic=0;const z=Math.sqrt(1-this.fx*this.fx-this.fy*this.fy);this.ondes.push({p:[this.fx,this.fy,z],t:0});this.v-=.4}}
+      if(nav&&this.clique&&this.depuis%d>.85){this.clique=false;this.clic=0;if(this.forme.crans)this.elan+=3;const z=Math.sqrt(1-this.fx*this.fx-this.fy*this.fy);this.ondes.push({p:[this.fx,this.fy,z],t:0});this.v-=.4}}
     const[a,b]=REGARDS[this.regard],dx=nav?-.16:0,dy=nav?.26:0,k=nav?70:130,f=2*Math.sqrt(k)*.82;this.vfx+=((a*(nav?.8:1.1)+dx-this.fx)*k-this.vfx*f)*dt;this.vfy+=((b*(nav?.7:1.1)+dy-this.fy)*k-this.vfy*f)*dt;this.fx=borne(this.fx+this.vfx*dt,-.7,.7);this.fy=borne(this.fy+this.vfy*dt,-.65,.65)}
   /* le tourbillon du moment : l'état, plus ce qui vit à l'intérieur de l'état */
   tourbillon(){const s={...this.s},w=this.poids,v=this.muet<1.2?this.voix:parle(this.t)*.8
@@ -173,6 +178,7 @@ class Orbe{
         this.K+=dt*((s.cran||0)+(w>.01?w*rebours(d,16,11):0));this.G+=dt*((s.glisse||0)+(w>.01?w*rebours(d,1.4,1):0))
         /* au repos, chaque motif revient à sa position d'équilibre */
         const p=Math.PI,z=1-Math.exp(-dt*4);if(s.cale>.05)this.A+=(c.cible+Math.round((this.A-c.cible)/p)*p-this.A)*z*s.cale;else if(!c.tourne&&this.nomEtat!=='pause')this.A+=(Math.round(this.A/(2*p))*2*p-this.A)*z;if(s.pas&&!c.glisse&&this.nomEtat!=='pause'&&w<.05)this.G+=(Math.round(this.G/s.pas)*s.pas-this.G)*z}}
+    {const p=this.elan*(1-Math.exp(-dt*13));this.elan-=p;this.K+=p;this.av+=(this.avis0-this.av)*(1-Math.exp(-dt*7))}
     this.regarde(dt);{const k=1-Math.exp(-dt*5);this.px+=(this.pX-this.px)*k;this.py+=(this.pY-this.py)*k}
     this.t+=dt*q.temps*a;this.depuis+=dt;this.apparu+=dt;this.muet+=dt;this.voix*=Math.exp(-dt*4.5);this.secousse*=Math.exp(-dt*4.2)
     if(this.nomEtat==='outil')this.vang+=(-2.5*a-this.vang)*k;else{const v=Math.round(this.ang/6.283185)*6.283185;this.vang+=((v-this.ang)*22-this.vang*8)*dt}this.ang+=this.vang*dt
@@ -180,7 +186,7 @@ class Orbe{
     if(!this.tient){this.va+=((this.but-this.la)*16-this.va*4.6)*dt;this.la+=this.va*dt;this.vb+=(-this.lb*34-this.vb*7)*dt;this.lb+=this.vb*dt}
     for(const o of this.ondes)o.t+=dt;this.ondes=this.ondes.filter(o=>o.t<2.6)}
   /* Sans mouvement, chaque état devient une image fixe, prise au tiers de la boucle. */
-  fige(){const b=ETATS[this.nomEtat];this.q={...b};this.s={...this.forme.etats[this.nomEtat]};this.A=this.s.cale?this.s.cible:.4;this.F=this.nomEtat==='reessaie'?4:1.2;this.K=2.4;this.G=0;this.clair=[...(b.clair||CL)];this.sombre=[...(b.sombre||SO)];for(const e of NOMS)this.poids[e]=+(e===this.nomEtat);this.secousse=this.v=this.vang=0;this.t=.55;this.echelle=b.taille;this.depuis={accord:.45,compacte:.8,reessaie:1.4}[this.nomEtat]??9;this.fx=this.nomEtat==='navigue'?-.12:.3;this.fy=.26;this.clic=9;this.px=this.py=0;this.apparu=9;this.ondes=[];this.ang=this.nomEtat==='outil'?-1.9:0;this.la=this.but;this.lb=0;this.dessine()}
+  fige(){const b=ETATS[this.nomEtat];this.q={...b};this.s={...this.forme.etats[this.nomEtat]};this.A=this.s.cale?this.s.cible:.4;this.F=this.nomEtat==='reessaie'?4:1.2;this.K=2.4;this.elan=0;this.av=this.avis0;this.G=0;this.clair=[...(b.clair||CL)];this.sombre=[...(b.sombre||SO)];for(const e of NOMS)this.poids[e]=+(e===this.nomEtat);this.secousse=this.v=this.vang=0;this.t=.55;this.echelle=b.taille;this.depuis={accord:.45,compacte:.8,reessaie:1.4,reflexion:4.4,equipe:3}[this.nomEtat]??9;this.fx=this.nomEtat==='navigue'?-.12:.3;this.fy=.26;this.clic=9;this.px=this.py=0;this.apparu=9;this.ondes=[];this.ang=this.nomEtat==='outil'?-1.9:0;this.la=this.but;this.lb=0;this.dessine()}
   /* toucher lance une onde, tirer fait glisser le motif sur la sphère ; il revient toujours de face */
   gestes(){const C=this.C;let g=null;C.addEventListener('pointerleave',()=>this.pX=this.pY=0);const pt=e=>{const r=C.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},R=()=>Math.min(this.L,this.H)*this.rayon
     C.addEventListener('pointerdown',e=>{if(e.button)return;const[x,y]=pt(e);g={id:e.pointerId,x,y,X:x,Y:y,m:0,t:performance.now()};C.setPointerCapture(e.pointerId)})
