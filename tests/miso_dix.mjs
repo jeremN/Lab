@@ -33,3 +33,40 @@ for(const hz of [30,60,90,120]){
  assert.ok(s.curl<.01)
 }
 console.log('Miso 10 · trajectoires, reprise en vol et poses OK')
+
+for(const hz of [30,60,120]){
+ const s=kitten()
+ const step=()=>tick(s,1/hz,145)
+ const feet=()=>[0,1,2,3].map(i=>toe(s,i))
+ choose(s,'walk')
+ for(let i=0;i<hz;i++)step()
+ for(const x of [190,-165,120,-100]){
+  const before=feet()
+  assert.ok(call(s,x,40))
+  assert.deepEqual(feet(),before)
+  for(let i=0;i<Math.round(.1*hz);i++)step()
+  assert.ok(s.height>0)
+ }
+ for(let i=0;i<hz;i++){
+  step()
+  assert.ok([s.tailLift,s.tailSpeed,s.hips,s.lead,s.turn].every(Number.isFinite))
+ }
+ assert.ok(Math.abs(s.tailLift-s.pose[11])<.001)
+ assert.equal(s.height,0)
+}
+console.log('Miso 10.2 · continuité des quatre pattes en vol et stabilisation de la queue OK')
+
+// A straight jump to the right should land on one paw before the other.
+// The planted paw stays in world space while the shoulders move past it.
+{
+ const s=kitten()
+ call(s,280,0)
+ const dt=1/120
+ while(!s.flight.hit)tick(s,dt,145)
+ const mark=s.x+toe(s,0)[0]
+ assert.ok(toe(s,0)[2]<toe(s,1)[2])
+ for(let i=0;i<13;i++){
+  tick(s,dt,145)
+  assert.ok(Math.abs(s.x+toe(s,0)[0]-mark)<1e-6)
+ }
+}

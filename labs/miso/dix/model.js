@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs'
+import {toe,clamp,smooth} from './motion.mjs?v=102'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -97,11 +97,12 @@ export function model(canvas){
   iris.color.setRGB(...(orange?[.24,.105,.065]:[1,.74,.07]))
  }
  function draw(s){
-  const [pelvis,hz,chest,cz,nose,nz,,,,,pitch,tip]=s.pose
+  const [pelvis,hz,chest,cz,nose,nz,,,,,pitch,elevation]=s.pose
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
-  const rear=sin(t*2)*.7+walk*2-s.turn*8
+  const rear=sin(t*2)*.7+walk*3-s.hips*12
+  const shoulder=-walk*2.7+6*s.lead
   // Change the orientation of the same rib rings as the kitten sits.
   // Infer the blend from neck height, so a descending jump never folds the rump.
   const sit=smooth((nz-99)/17)
@@ -113,8 +114,8 @@ export function model(canvas){
    [hip-ux*12,rear,hz-uz*12,28,26],
    [hip,rear,hz,30,28],
    [hip+dx*.42,-12*curl,hz+dz*.42+2,30,29],
-   [chest,-walk*2,cz,30,31],
-   [chest+ux*15,0,cz+uz*15,24,26],
+   [chest,shoulder,cz,30,31],
+   [chest+ux*15,shoulder,cz+uz*15,24,26],
    [chest+ux*30,0,cz+uz*30,0,0]]
   if(sit){
    const haunch=[[7,0,1,0,0],[7,0,4,33,38],[4,0,13,41,49],
@@ -124,22 +125,24 @@ export function model(canvas){
   }
   body(spine,sit,
    (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
-  face.position.set(nose-14*curl-4*(1-sit),-walk*1.6-s.face*14*curl,nz)
+  face.position.set(nose-14*curl-4*(1-sit),shoulder*.83-s.face*14*curl,nz)
   face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
-   ears[i].rotation.y=-.12*s.turn-.23*max(0,cos(1.7*t+i))**48-.16*s.height/40
-   const blink=1-smooth((Math.abs(t%3.8-2.85)-.025)/.083)
+   ears[i].rotation.y=-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
+   const blink=1-smooth((Math.abs((t+.21*sin(.87*t))%4.1-2.85)-.017)/.079)
    eyes[i].scale.x=max(.08,1-max(blink,smooth((53-nz)/16)))
   }
   for(let i=0;i<4;i++){
    const front=i<2,d=i%2?1:-1
    const [px,py,lift]=toe(s,i)
    // Extend the hocks only while airborne. Zero offset at ground contact.
-   const reach=front?0:smooth(s.height/34)*smooth((-px-32)/32)
-   const z=lift-22*reach
-   const x=px+(front?2*sit:4-8*sit)-11*reach,y=py*(1-.12*sit-.66*reach)
+   const reach=front?0:smooth(s.height/25)*smooth((-px-42)/22)
+   const z=lift-14*reach
+   const x=px+(front?2*sit:4-8*sit)-14*reach,y=py*(1-.12*sit-.66*reach)
    const pad=front?13:14
-   const ax=(front?chest:hip)+.2*(x-(front?31:-32)),ay=(front?-walk:rear)+d*15,az=(front?cz:hz)
+   const swing=x-(front?31:-32)
+   const ax=(front?chest:hip)+swing*(front?.32:.23)
+   const ay=(front?shoulder:rear)+d*15,az=(front?cz:hz)+d*walk*2
    const fold=clamp(1-(az-z)/54),joint=front?-1:1
    const knee=.46*ax+.54*x+joint*(5+fold*9)*(1-reach),h=max(0,az-z)
    legs[i]([[ax,ay,az+10,0],[ax,ay,az,front?17:20],
@@ -148,16 +151,19 @@ export function model(canvas){
     u=>u>.75?cream:plain)
   }
   const path=[]
+  const rise=smooth(s.height/28)
   let x=hip-19,y=rear,z=hz-24*sit
-  const segment=6.84-2.17*sit-1.16*smooth(s.height/32)
+  const segment=6.84-2.17*sit-1.26*rise
   for(let i=0;i<=18;i++){
    path.push([x,y,z,i===18?0:i===17?4:7.6-i*.17])
    const k=i/17
-   const down=smooth((.53-tip)/.86)
+   const tip=elevation+(s.tailLift-elevation)*k
+   const down=smooth((.53-tip)/.86)*(1-rise)
    const restAngle=i<5?-.44:-.1+.11*sin(t*2-i*.31)
-   const a=down*restAngle+(1-down)*(tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k))
+   const high=tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k)
+   const a=down*restAngle+(1-down)*(high+(elevation+.12-high)*rise)
    const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
-    +(1-down)*(.19*sin(3*t-k*4)-s.turn*(.45+k))
+    +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k))
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
   }
   tail(path,false,u=>cos(u*39)>0?stripe:plain)
