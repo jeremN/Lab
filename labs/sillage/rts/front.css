@@ -46,3 +46,7 @@
 #fleetPick input{accent-color:#83f5df}
 #traffic{white-space:pre-line;color:#ffcf98}
 #galaxy:before{content:"";position:absolute;top:var(--y);left:var(--x);width:var(--distance);height:1px;background:linear-gradient(90deg,#7ce8fb,#f9ae56);transform-origin:left;transform:translateY(-13px) rotate(var(--angle));pointer-events:none}
+#crossing{width:min(640px,96vw)}
+#crossing canvas{display:block;position:static;width:100%;height:auto;touch-action:none;pointer-events:auto;background:radial-gradient(ellipse at 75% 23%,#184161,#070d21 58%,#01030a);border-radius:14px}
+#crossing progress{width:100%;accent-color:#7dfddb}
+#traffic button{margin:4px 3px;padding:10px}

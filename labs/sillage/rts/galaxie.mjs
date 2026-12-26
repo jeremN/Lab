@@ -83,14 +83,25 @@ export function advance(a,active){
   step(g)
   if(g.front.result||stage!==g.front.stage)note(a,systems[g.front.system]+' · '+(g.front.result||'Nouvel objectif'))
  }
+ crossing(a)
+ for(const f of a.freight||[]){
+  if(--f.left>0)continue
+  const blocked=a.flights.some(b=>b.i===f.j&&b.j===f.i&&b.ships[0]?.team)
+  const port=a.worlds[blocked?f.i:f.j]
+  port.yard.metal+=5000
+  note(a,systems[f.j]+(blocked?' · Blocus, fret rapatrié':' · 5 kt livrées'))
+ }
+ if(a.freight?.length)a.freight=a.freight.filter(f=>f.left>0)
  for(let k=a.flights.length-1;k>=0;k--){
   const f=a.flights[k]
+  if(!f.ships.length){a.flights.splice(k,1);continue}
   if(--f.left<=0){arrive(a,f);a.flights.splice(k,1)}
  }
  // AI redeploys a real reserve ship to a weaker front.
  if(a.clock%600===0){
   const open=Object.values(a.worlds).filter(g=>!g.front.result)
   for(const team of [1,2]){
+   if(a.peace?.[team]>a.clock)continue
    const troops=g=>g.ships.filter(q=>q.team===team&&q.hp)
    open.sort((x,y)=>troops(x).length-troops(y).length)
    const strong=open.at(-1),weak=open[0]
@@ -107,4 +118,54 @@ export function detected(g,q){
  if(!g.front||!q.team||!q.hp)return true
  const signature=1100+Math.min(1900,(q.heat||0)*1300+(q.thrust?500:0)+(q.rail>0?700:0))
  return g.ships.some(s=>!s.team&&s.hp&&Math.hypot(s.x-q.x,s.y-q.y,s.z-q.z)<signature*(s.hull==='frigate'?2:1))
+}
+
+// Symmetric constant thrust, coast and braking profile. Mean speed = 80% of peak.
+export function progress(f){
+ const t=1-Math.max(0,f.left)/f.duration
+ return t<.2?t*t/.32:t>.8?1-(1-t)**2/.32:(t-.1)/.8
+}
+export function crossing(a){
+ const flights=a.flights
+ for(let i=0;i<flights.length;i++)for(let j=i+1;j<flights.length;j++){
+  const u=flights[i],v=flights[j]
+  if(u.i!==v.j||u.j!==v.i||!u.ships.length||!v.ships.length||u.ships[0].team===v.ships[0].team)continue
+  if(progress(u)+progress(v)>=1||progress({...u,left:u.left-1})+progress({...v,left:v.left-1})<1)continue
+  // Simultaneous salvos. A surviving wing becomes autonomous if its carrier is lost.
+  for(const [attack,defense] of [[u,v],[v,u]]){
+   attack.ships.forEach((q,k)=>{
+    const target=defense.ships[k%defense.ships.length]
+    const n=Math.min(q.ammo,q.hull==='destroyer'?4:2)
+    q.ammo-=n
+    const damage=Math.round((q.kind==='cruiser'?24:11)+(target.kit?.armor?9:13)*n)
+    target.hp=Math.max(0,target.hp-damage)
+    target.reactor=Math.max(0,target.reactor-Math.floor(damage*.16))
+    target.breaches++
+   })
+  }
+  for(const f of [u,v]){
+   f.contact=a.clock
+   f.ships=f.ships.filter(q=>q.hp)
+   for(const q of f.ships)if(q.wing!=null&&!f.ships.some(s=>s.id===q.wing)){
+    q.wing=null;q.doctrine='attack'
+   }
+  }
+  note(a,'Interception · '+systems[u.i]+' ⇄ '+systems[u.j]+' · '+u.ships.length+' / '+v.ships.length+' survivants')
+ }
+}
+export function treaty(a,g,team){
+ if(![1,2].includes(team)||g.front.result||g.yard.metal<8000||a.peace?.[team]>a.clock)return false
+ g.yard.metal-=8000
+ a.peace??={}
+ a.peace[team]=a.clock+600
+ return true
+}
+export function convoy(a,i,j){
+ const g=a.worlds[i],dest=a.worlds[j]
+ if(i===j||!g||!dest||dest.front.result||g.yard.metal<5000||g.front.result?.startsWith('Défaite'))return false
+ if(a.flights.some(f=>f.i===j&&f.j===i&&f.ships[0].team))return false
+ g.yard.metal-=5000
+ const duration=Math.ceil(distanceLY(i,j)*55)
+ ;(a.freight??=[]).push({i,j,duration,left:duration})
+ return true
 }

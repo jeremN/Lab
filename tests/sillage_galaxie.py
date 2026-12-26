@@ -28,6 +28,7 @@ with sync_playwright() as pw:
   p.screenshot(path=f'/tmp/g10{w}.png')
   tap('launch')
   assert 'Accélération' in p.inner_text('#traffic')
+  tap('traffic button:first-of-type');p.wait_for_timeout(1600);p.screenshot(path=f'/tmp/view101{w}.png');tap('crossing button:first-child')
   tap('visit');p.wait_for_url('**/*system=1')
   tap('time button:last-child')
   p.wait_for_function("JSON.parse(localStorage['sillage.atlas.v1']).flights.length===0",timeout=60000)

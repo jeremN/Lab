@@ -60,20 +60,21 @@ function skipStep(f,ships,wet){
   }
  }
 }
-function squadron(campaign=null){
+function squadron(campaign=null,count=6,admiral=-1){
  const ammo=$('ammo')
  if(ammo.add&&!ammo.querySelector('[value=skip]'))ammo.add(new Option('Ricochet','skip'))
  const ships=[],fx=[],centre=2880
  const names=['Aube','Noroît','Alizé','Sterne','Orage','Mistral']
- for(const side of [-1,1])for(let i=side<0?1:0;i<6;i++){
+ for(const side of [-1,1])for(let i=side<0?1:0;i<count;i++){
+  const column=Math.floor(i/6),row=i%6
   const prize=campaign&&side<0&&!campaign.anchor?campaign.captured[i-1]:undefined
-  const kind=prize??[2,1,1,0,0,2][i]
-  const hp=5+kind*2+(prize!=null?3:0)
+  const kind=prize??[2,1,1,0,0,2][row]
+  const hp=5+(side<0&&admiral===2?2:0)+kind*2+(prize!=null?3:0)
   ships.push({ally:side<0,kind,flag:campaign?(side<0?campaign.banner:campaign.owners[campaign.sortie]):side<0?0:2,base:side>0?[centre,180]:null,
-   x:centre+side*(52+12*(i%2)),y:180+[0,-28,28,-55,55,78][i],a:side>0?Math.PI:0,
-   name:names[i],hp,maxHp:hp,reload:t+i*.57+2,disabled:0,burning:0})
+   x:centre+side*(52+12*(i%2)+column*34),y:180+[0,-28,28,-55,55,78][row]+column*5,a:side>0?Math.PI:0,
+   name:names[row]+(column?" "+(column+1):""),hp,maxHp:hp,reload:t+i*.57+2,disabled:0,burning:0})
  }
- const hull=2*(campaign?.armor||0)+(campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14)
+ const hull=(admiral===2?2:0)+2*(campaign?.armor||0)+(campaign?({sloop:11,brig:13,galleon:15}[rig]+(trip.log.plan===1?2:0)):14)
  Object.assign(p,{lost:{},rigHits:0,ally:true,hp:hull,maxHp:hull,kind:2,disabled:0,burning:0,reload:0})
  const objective=campaign?deploy(campaign.sortie,ships,p,campaign.flank):{x:centre,y:180}
  const guns=campaign?garrison(campaign.sortie,trip.ports):[]
@@ -141,7 +142,7 @@ function squadron(campaign=null){
   }else fx.push({from:[o.x,o.y],to,x:o.x,y:o.y,h:o.fort?19:5,coastal:o.fort,start:t,duration,damage,type,q})
   const damageDelay=(o.scars?.port||0)+(o.scars?.starboard||0)
   const salvo=o===p?(typeof gunDelay==='function'?gunDelay(1.9):1.9):4.7+o.kind*.8
-  o.reload=t+(o.delay||salvo+damageDelay*.45)
+  o.reload=t+(o.delay||salvo+damageDelay*.45)*(o.ally&&admiral===1?.85:1)
   if(o===p)p.loading=o.reload-t
  }
  $('salvo').onclick=()=>launch(p,target)
@@ -242,7 +243,7 @@ function squadron(campaign=null){
   if(won||p.hp<=0||range(p,objective)>290){
    done=true;$('resumeLine').hidden=true
    $('battle').hidden=true
-   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':won?'Victoire':'Retraite')+ ' · '+(6-enemyShips-captures)+' coulés · '+captures+' capturés · '+allies.length+' alliés à flot'
+   $('resultLine').textContent=(p.hp<=0?'Pavillon perdu':won?'Victoire':'Retraite')+ ' · '+(count-enemyShips-captures)+' coulés · '+captures+' capturés · '+allies.length+' alliés à flot'
    if(campaign)settle(!!won)
    $('afterLine').showModal()
    return ''
@@ -295,7 +296,7 @@ function squadron(campaign=null){
     }
    }
    o.a+=Math.atan2(sin(a-o.a),cos(a-o.a))*dt*(1+rigFactor(o))/(1+(o.scars?.stern||0)*.4)
-   const speed=(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*rigFactor(o))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
+   const speed=(o.ally&&admiral===0?1.2:1)*(station?min(1,d/12):1)*(o.disabled>t?2:(13-o.kind*2)*rigFactor(o))*(1-.12*(o.scars?.bow||0))*dt,x=o.x+speed*cos(o.a),y=o.y+speed*sin(o.a)
    if(y>25&&y<H-25&&depth(x,y)>.1&&(!campaign||depth(x+7*cos(o.a),y+7*sin(o.a))>.12)){o.x=x;o.y=y}
    if(!o.ally||order.selectedIndex!==5)launch(o,q)
   }

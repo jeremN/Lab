@@ -1,9 +1,9 @@
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=72'
+import {plant,gait,depth} from './appuis.mjs?v=73'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=72').then(r=>r.json()),fetch('miso.bin?v=72').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=73').then(r=>r.json()),fetch('miso.bin?v=73').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -113,7 +113,7 @@ function animate(dt){
   M[24+j]=u;M[28+j]=v
  }
  // Local roll about the face pivot keeps the projected eyes on the skull.
- const tilt=mix.sit*(seat< -1?1:-1)*(.205+.024*sin(t*1.6))
+ const tilt=mix.sit*(seat< -1?1:-1)*(.155+.024*sin(t*1.6))
  for(let i=24;i<36;i+=4){
   const u=M[i+1],v=M[i+2]
   M[i+1]=u*cos(tilt)+v*sin(tilt)
@@ -139,14 +139,14 @@ function animate(dt){
   // Fold the feet into the seated silhouette. The tail follows the
   // outside hip, mirrored only while its resting pose is blended in.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
-  dst[j]=X+tuck*haunch*5-paw*2
-  dst[j+1]=Y*(1+tuck*.15)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
+  dst[j]=X+tuck*haunch*5-paw*7
+  dst[j+1]=Y*(1+tuck*.09-paw*.14)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
   // Smooth shoulder motion toward the chest without moving the grounded pads.
   const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
-  dst[j+1]+=chest*(b*.11*mix.sit+2.4*sin(g.phase*PI*2)*mix.walk)
+  dst[j+1]+=chest*b*.095*mix.sit
 
   if(a< -73&&seat> -1)dst[j+1]-=2*Y*mix.sit*min(1,(-a-73)/20)
-  dst[j+2]=max(0,Z+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
+  dst[j+2]=max(0,Z+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
  }
  if(previousGesture||action&&action!=="play")for(let j=0;j<dst.length;j+=3)pose(dst,j,gesturePose)
  pos.needsUpdate=true
@@ -207,8 +207,8 @@ function frame(now){
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(17*fold,0,64-14*fold)
- lap.scale.set(42*fold,40*fold,56*fold)
+ lap.position.set(12*fold,0,64-18*fold)
+ lap.scale.set(46*fold,39*fold,51*fold)
  lap.visible=fold>.02
  const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'
