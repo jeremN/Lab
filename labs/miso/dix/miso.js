@@ -1,4 +1,4 @@
-import {model} from './model.js'
+import {model} from './model.js?v=101'
 import {kitten,call,choose,tick,depth,clamp,smooth} from './motion.mjs'
 
 const $=id=>document.getElementById(id)

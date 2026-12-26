@@ -17,7 +17,7 @@ function sweep(parent,material,count,sides=20){
  geometry.setIndex(indices)
  const mesh=new T.Mesh(geometry,material)
  mesh.frustumCulled=false;parent.add(mesh)
- const tangent=new T.Vector3(),side=new T.Vector3(),normal=new T.Vector3()
+ const up=new T.Vector3(0,0,1),tangent=new T.Vector3(),side=new T.Vector3(),normal=new T.Vector3()
  const rows=Array.from({length:count},()=>new Float32Array(5))
  return function update(nodes,vertical=false,paint=null){
   for(let i=0;i<count;i++){
@@ -32,7 +32,7 @@ function sweep(parent,material,count,sides=20){
   for(let i=0;i<count;i++){
    const [x,y,z,w,h]=rows[i],a=rows[max(0,i-1)],b=rows[min(count-1,i+1)]
    tangent.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
-   if(vertical)tangent.set(0,0,1)
+   if(vertical)tangent.lerp(up,Number(vertical)).normalize()
    normal.crossVectors(tangent,side).normalize()
    side.crossVectors(normal,tangent).normalize()
    for(let j=0;j<sides;j++){
@@ -58,18 +58,19 @@ export function model(canvas){
  const body=sweep(root,fur,36,32),tail=sweep(root,fur,43,14)
  const legs=Array.from({length:4},()=>sweep(root,fur,26))
  const head=sweep(face,fur,38,44)
- head([[0,0,-38,0,0],[4,0,-34,22,18],[4,0,-24,36,31],[2,0,-10,43,37],
-  [0,0,7,44,38],[-2,0,22,39,34],[-3,0,33,27,24],[-3,0,38,0,0]],true,
+ head([[1,0,-36,0],[4,0,-33,19,17],[4,0,-23,32,28],[3,0,-8,39,34],
+  [0,0,7,40,35],[-2,0,20,39,33],[-3,0,28,30,26],[-3,0,32,0]],true,
   (t,u,v)=>t<.29&&v<-.6?cream:t>.63&&v<0&&Math.abs(u)<.53&&cos(17*u)>0?stripe:plain)
  const ears=[],eyes=[]
  for(const d of [-1,1]){
-  const ear=new T.Group();ear.position.set(-2,d*22,13);face.add(ear)
-  sweep(ear,fur,24)([[0,0,-12,0],[0,0,0,22,21],[0,d,14,20,19],[-2,4*d,29,14,13],
-   [-4,6*d,42,8,7],[-5,7*d,48,4],[-6,7*d,49,0]],true)
+  const ear=new T.Group();ear.position.set(-2,d*19,12);face.add(ear)
+  sweep(ear,fur,32)([[0,0,-11,0],[0,0,0,21,23],[0,d,14,21,21],
+   [-1,2*d,23,18,17],[-2,4*d,34,14,12],[-3,5*d,44,8,7],
+   [-4,6*d,49,5,4],[-4,6*d,51,0]],true)
   ears.push(ear)
-  const eye=new T.Mesh(new T.TorusGeometry(8,1.52,8,36),iris)
-  eye.position.set(36.8,d*16,-5)
-  eye.rotation.order='ZYX';eye.rotation.z=d*.34;eye.rotation.y=PI/2
+  const eye=new T.Mesh(new T.TorusGeometry(8.1,1.39,8,40),iris)
+  eye.position.set(34.6,d*16,3)
+  eye.rotation.order='ZYX';eye.rotation.z=d*.37;eye.rotation.y=PI/2
   face.add(eye);eyes.push(eye)
  }
  // Isolate the outline from internal intersections.
@@ -96,22 +97,35 @@ export function model(canvas){
   iris.color.setRGB(...(orange?[.24,.105,.065]:[1,.74,.07]))
  }
  function draw(s){
-  const [hip,hz,chest,cz,nose,nz,,,,,pitch,tip]=s.pose
+  const [pelvis,hz,chest,cz,nose,nz,,,,,pitch,tip]=s.pose
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
   const rear=sin(t*2)*.7+walk*2-s.turn*8
-  const sit=smooth((cz-hz-6)/35)
-  const arc=4+3*sit
-  const r=33+5*sit
+  // Change the orientation of the same rib rings as the kitten sits.
+  // Infer the blend from neck height, so a descending jump never folds the rump.
+  const sit=smooth((nz-99)/17)
+  const hip=pelvis+5*(1-sit)
   const dx=chest-hip,dz=cz-hz,L=hypot(dx,dz),ux=dx/L,uz=dz/L
-  body([[hip-ux*r,rear,hz-uz*r,0],[hip-ux*26,rear,hz-uz*26,23+sit*6],
-   [hip-ux*13,rear,hz-uz*13,r],[hip,rear,hz,r+2,r+2],
-   [hip+dx*.42,-12*curl,hz+dz*.42+arc,32,34],[chest,-walk*2,cz,31,32],
-   [chest+ux*15,0,cz+uz*15,26],[chest+ux*30,0,cz+uz*30,0]],false,
+  const spine=[
+   [hip-ux*31,rear,hz-uz*31,0,0],
+   [hip-ux*24,rear,hz-uz*24,20,20],
+   [hip-ux*12,rear,hz-uz*12,28,26],
+   [hip,rear,hz,30,28],
+   [hip+dx*.42,-12*curl,hz+dz*.42+2,30,29],
+   [chest,-walk*2,cz,30,31],
+   [chest+ux*15,0,cz+uz*15,24,26],
+   [chest+ux*30,0,cz+uz*30,0,0]]
+  if(sit){
+   const haunch=[[7,0,1,0,0],[7,0,4,33,38],[4,0,13,41,49],
+    [1,0,31,44,53],[1,0,55,41,47],[9,0,75,36,39],
+    [15,0,91,27,30],[22,0,106,0,0]]
+   spine.forEach((v,i)=>{for(let k=0;k<5;k++)v[k]+=(haunch[i][k]-v[k])*sit})
+  }
+  body(spine,sit,
    (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
-  face.position.set(nose-14*curl,-walk*1.6-s.face*14*curl,nz)
-  face.rotation.order='ZYX';face.rotation.set(s.tilt,-pitch,s.head-.81*s.face*curl)
+  face.position.set(nose-14*curl-4*(1-sit),-walk*1.6-s.face*14*curl,nz)
+  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
    ears[i].rotation.y=-.12*s.turn-.23*max(0,cos(1.7*t+i))**48-.16*s.height/40
    const blink=1-smooth((Math.abs(t%3.8-2.85)-.025)/.083)
@@ -119,26 +133,32 @@ export function model(canvas){
   }
   for(let i=0;i<4;i++){
    const front=i<2,d=i%2?1:-1
-   const [x,y,z]=toe(s,i)
+   const [px,py,lift]=toe(s,i)
+   // Extend the hocks only while airborne. Zero offset at ground contact.
+   const reach=front?0:smooth(s.height/34)*smooth((-px-32)/32)
+   const z=lift-22*reach
+   const x=px+(front?2*sit:4-8*sit)-11*reach,y=py*(1-.12*sit-.66*reach)
+   const pad=front?13:14
    const ax=(front?chest:hip)+.2*(x-(front?31:-32)),ay=(front?-walk:rear)+d*15,az=(front?cz:hz)
    const fold=clamp(1-(az-z)/54),joint=front?-1:1
-   const knee=.46*ax+.54*x+joint*(5+fold*9),h=max(0,az-z)
-   legs[i]([[ax,ay,az+10,0],[ax,ay,az,front?15:19],
-    [knee,(ay+y)/2,z+.49*h,front?12:15],[x+joint*3,y,z+.23*h,10.6],
-    [x,y,z+1,11,12],[x+2,y,z-6,9,10],[x+2,y,z-10,0]],true,
+   const knee=.46*ax+.54*x+joint*(5+fold*9)*(1-reach),h=max(0,az-z)
+   legs[i]([[ax,ay,az+10,0],[ax,ay,az,front?17:20],
+    [knee,(ay+y)/2,z+.49*h,front?14:16],[x+joint*2,y,z+.23*h,pad],
+    [x,y,z+2,pad,pad],[x+1,y,z-5,11,12],[x+1,y,z-10,0]],true,
     u=>u>.75?cream:plain)
   }
   const path=[]
-  let x=hip-19,y=rear,z=hz-12*sit
+  let x=hip-19,y=rear,z=hz-24*sit
+  const segment=6.84-2.17*sit-1.16*smooth(s.height/32)
   for(let i=0;i<=18;i++){
    path.push([x,y,z,i===18?0:i===17?4:7.6-i*.17])
    const k=i/17
    const down=smooth((.53-tip)/.86)
-   const restAngle=i<5?-.44:.018*sin(t*2-i*.31)
-   const a=down*restAngle+(1-down)*(tip*(.22+1.31*sin(k*1.93))+.12*sin(t*3-3*k))
-   const b=down*(s.tailSide)*(-.86+.84*cos(5*k)+-2.7*curl*k)
+   const restAngle=i<5?-.44:-.1+.11*sin(t*2-i*.31)
+   const a=down*restAngle+(1-down)*(tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k))
+   const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
     +(1-down)*(.19*sin(3*t-k*4)-s.turn*(.45+k))
-   x-=7*cos(a)*cos(b);y-=7*cos(a)*sin(b);z=max(6,z+7*sin(a))
+   x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
   }
   tail(path,false,u=>cos(u*39)>0?stripe:plain)
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
