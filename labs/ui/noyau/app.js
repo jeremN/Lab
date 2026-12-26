@@ -1,7 +1,7 @@
 'use strict'
 { /* Noyau : huit orbes séparées. Un même état les traverse toutes, chacune le joue avec son caractère. */
 const NOMS=orbe.libelles,O=[]
-for(const[k,v]of Object.entries(orbe.orbes)){const a=document.createElement('a');a.href='../agent/index.html#'+k;a.dataset.k=k;a.setAttribute('aria-label',v.nom+', la brancher sur l’agent');a.innerHTML='<canvas aria-hidden="true"></canvas><span></span>';a.lastChild.textContent=v.nom;$('mur').append(a)
+for(const[k,v]of Object.entries(orbe.orbes)){if(k==='finale')continue;const a=document.createElement('a');a.href='../agent/index.html#'+k;a.dataset.k=k;a.setAttribute('aria-label',v.nom+', la brancher sur l’agent');a.innerHTML='<canvas aria-hidden="true"></canvas><span></span>';a.lastChild.textContent=v.nom;$('mur').append(a)
   const o=orbe(a.firstChild,{nom:k,nb:3000,etat:'reflexion',rayon:.4,tire:false});O.push(o);a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')o.onde()});a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))o.onde()})}
 const barre=$('etats'),pastille=$('pastille'),place=()=>{const b=barre.querySelector('[aria-pressed=true]');pastille.style.cssText=`width:${b.offsetWidth}px;height:${b.offsetHeight}px;transform:translate(${b.offsetLeft}px,${b.offsetTop}px)`}
 /* l'état se propage d'une orbe à la suivante */
