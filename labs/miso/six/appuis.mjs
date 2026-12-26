@@ -19,11 +19,14 @@ export function plant(g,M,angle,mix,dt){
  const weight=mix.walk+mix.run,run=mix.run/max(weight,.001)
  if(weight<.02){g.pads=[];return}
  const c=cos(angle),s=sin(angle),period=.94-.4*run
- const stance=.62-.25*run,reach=min(29,g.speed*period*stance*.5)
+ const stance=.62-.22*run,reach=min(29,(g.forward??g.speed)*period*stance*.5)
+ const effort=g.effort??1
  for(let i=0;i<4;i++){
   const front=i<2,side=i%2?-1:1
-  const X=front?43:-47,Y=side*(front?16:20),A=front?36:-43,K=front?25:-28
-  const phase=(g.phase+[0,.5-.38*run,.68-.18*run,.18+.44*run][i])%1
+  const inset=5*weight
+  const X=front?43-inset:-47+inset,Y=side*(front?16:20),A=front?36:-43,K=front?25:-28
+  // Circular offsets avoid dragging the rear pair through half a stride.
+  const phase=(1+g.phase+[0,.5-.46*run,-.32+.18*run,.18-.28*run][i])%1
   const ground=phase<stance
   const local=(u,v)=>[g.x+c*u-s*v,g.y+s*u+c*v]
   const target=local(X+reach,Y)
@@ -42,9 +45,13 @@ export function plant(g,M,angle,mix,dt){
   pad.ground=ground
   const dx=pad.x-g.x,dy=pad.y-g.y
   let px=c*dx+s*dy,py=c*dy-s*dx
-  const lift=sin(PI*u)**2,pz=10+lift*(13+10*run)
+  const lift=sin(PI*u)**2*effort,pz=10+lift*(9+6*run)
+  if(g.effort!==undefined){
+   px=X+(px-X)*effort
+   py=Y+(py-Y)*effort
+  }
   // Limit reach on an abrupt touch reversal.
-  px=max(X-36,min(X+36,px));py=max(Y-17,min(Y+17,py))
+  px=max(X-36,min(X+36,px));py=max(Y-10,min(Y+10,py))
   const [bx,by,bz]=move(M,front?12:0,A,0,front?69:66)
   const ax=bx+(px-X)*.21,ay=by+Y,az=bz-(front?4:0)+lift*3
   const vx=px-ax,vz=pz-az,d=max(.01,hypot(vx,vz))
@@ -55,6 +62,6 @@ export function plant(g,M,angle,mix,dt){
   const k=36+i*36
   bone(M,k,A,Y,66,ax,ay,az,atan2(kz-az,kx-ax)-atan2(-28,K-A),weight)
   bone(M,k+12,K,Y,38,kx,(ay+py)/2,kz,atan2(pz-kz,px-kx)-atan2(-28,X-K),weight)
-  bone(M,k+24,X,Y,10,px,py,pz,-lift*.37*sin(2*PI*u),weight)
+  bone(M,k+24,front?43:-47,Y,10,px,py,pz,-lift*.37*sin(2*PI*u),weight)
  }
 }
