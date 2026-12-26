@@ -13,11 +13,11 @@ const lying=[-31,31,24,30,50,37,52,10,-6,10,-.16,-.31]
 const keys=[
  [0,stand],
  [.13,[-37,41,20,48,42,72,31,10,-29,10,-.09,.92]],
- [.26,[-34,47,29,72,54,99,59,23,-60,9,.03,.44]],
- [.47,[-39,56,38,64,64,89,88,20,-82,20,-.16,.19]],
- [.65,[-35,64,34,49,59,68,67,10,-48,32,-.28,.42]],
- [.76,[-28,53,28,36,51,57,53,10,-18,23,-.27,.85]],
- [.86,[-28,43,26,49,48,76,37,10,-28,10,-.08,1.18]],
+ [.26,[-34,50,27,64,49,92,60,17,-66,12,-.09,-.13]],
+ [.47,[-33,56,31,60,53,92,81,12,-76,14,-.19,.29]],
+ [.65,[-34,60,31,51,54,80,67,10,-74,15,-.17,.98]],
+ [.76,[-30,51,27,42,49,72,53,10,-53,10,-.13,1.31]],
+ [.86,[-29,45,26,51,47,84,37,10,-36,10,-.05,1.19]],
  [1,stand]
 ]
 function keyPose(f){
@@ -30,7 +30,8 @@ function keyPose(f){
 export function kitten(){
  return {x:0,y:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
-  tilt:.12,curl:0,roll:0,velocity:0}
+  tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
+  tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0}
 }
 export function choose(s,mode){
  s.mode=mode;s.age=0;s.flight=null;s.face=cos(s.yaw)>0?1:-1
@@ -40,12 +41,13 @@ export function call(s,x,y){
  if(d<55)return false
  const angle=atan2(dy,dx)
  const range=min(d-34,560)
- const air=s.height>2
- const duration=(air?.104:.128)+.107*Math.sqrt(range/560)
+ const air=s.height>2||!!(s.flight&&!s.flight.hit)
+ const duration=(air?.083:.102)+.085*Math.sqrt(range/560)
+ const paws=[0,1,2,3].map(i=>toe(s,i))
  s.mode='follow';s.age=0
- s.flight={x:s.x,y:s.y,dx:dx/d*range,dy:dy/d*range,yaw:s.yaw,
-  turn:delta(angle-s.yaw),start:s.pose.slice(),height:s.height,air,
-  prep:air?0:s.pose[5]>105?.052:.021,duration,amplitude:clamp(range/178,.36,1),xEnd:x,yEnd:y,more:d-34>560}
+ s.flight={paws,x:s.x,y:s.y,dx:dx/d*range,dy:dy/d*range,yaw:s.yaw,
+  turn:delta(angle-s.yaw),start:s.pose.slice(),height:s.height,air,side:dx<0?-1:1,
+  prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude:clamp(range/178,.36,1),xEnd:x,yEnd:y,more:d-34>560}
  return true
 }
 function jump(s,j){
@@ -53,13 +55,13 @@ function jump(s,j){
  const landed=max(0,s.age-j.prep-j.duration)
  const f=s.age<j.prep?.13*s.age/j.prep:u<1?mix(j.air?.37:.13,.65,u):.65+.35*clamp(landed/.172)
  const power=j.amplitude
- const over=min(36*power,hypot(j.dx,j.dy)*.47)
- const travel=mix(0,1-over/hypot(j.dx,j.dy),u)+over/hypot(j.dx,j.dy)*smooth(landed/.112)
+ const over=min(34*power,hypot(j.dx,j.dy)*.47)
+ const travel=mix(0,1-over/hypot(j.dx,j.dy),u*(1+.17*(1-u)))+over/hypot(j.dx,j.dy)*smooth(landed/.112)
  s.x=j.x+j.dx*travel;s.y=j.y+j.dy*travel
- s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.49*j.duration))
- s.height=j.height*(1-u)+4*u*(1-u)*power*(j.air?21:40)
+ s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration))
+ s.height=j.height*(1-u)+4*u*(1-u)*power*(j.air?19:36)
  const pose=keyPose(f)
- const blend=smooth(s.age/(j.air?.052:.065))
+ const blend=smooth(s.age/(j.air?.041:.048))
  s.pose=pose.map((v,i)=>mix(j.start[i],mix(stand[i],v,.44+.56*power),blend))
  // Root advances over the forefeet during the first half of the recoil.
  if(u===1){
@@ -76,10 +78,14 @@ function jump(s,j){
 }
 export function tick(s,dt,bounds){
  s.clock+=dt;s.age+=dt
+ let anticipation=0
  const previous=s.yaw
  const running=s.mode==='run'
  let gait=0
- if(s.flight)jump(s,s.flight)
+ if(s.flight){
+  anticipation=clamp(s.flight.turn,-1,1)*(1-smooth(s.age/.113))
+  jump(s,s.flight)
+ }
  else{
   const moving=running||s.mode==='walk'
   if(s.mode==='follow'&&s.age>3.1)choose(s,'sit')
@@ -90,7 +96,8 @@ export function tick(s,dt,bounds){
   const aim=moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
   const turn=delta(aim-s.yaw)
-  const rate=clamp(turn*6,-4.8,4.8)
+  anticipation=clamp(turn*1.3,-1,1)
+  const rate=clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
   s.yaw+=rate*dt
   const distance=moving?(running?216:89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
@@ -100,12 +107,12 @@ export function tick(s,dt,bounds){
   const target=(sit?sitting:rest?lying:stand).slice()
   if(moving){
    const wave=2*PI*s.phase
-   target[1]+=2.3*sin(2*wave)*gait
+   target[1]+=2.6*sin(2*wave-.7)*gait
    target[3]-=2.3*sin(2*wave)*gait
-   target[5]+=1.7*cos(2*wave)*gait
+   target[5]+=1.25*cos(2*wave-.45)*gait
    if(running){
-    const u=clamp((s.phase-.52)/.44)
-    s.height=4*u*(1-u)*gait*20
+    const u=clamp((s.phase-.52)/.39)
+    s.height=sin(PI*u)**2*gait*14
     target[11]=.55
    }
   }
@@ -122,11 +129,25 @@ export function tick(s,dt,bounds){
  s.tailSide+=lag*(-s.face-s.tailSide)
  s.turn+=lag*(clamp(delta(s.yaw-previous)/dt*.11,-.68,.68)-s.turn)
  const sit=s.mode==='sit'
- const look=sit?-s.face*.48:s.flight?s.flight.turn*.12*(1-smooth(s.age/.15)):-.20*cos(s.yaw)
- s.head+=lag*(look+.45*s.turn-s.head)
+ // Eyes lead, then the shoulders. The hips and tail oppose the turn.
+ s.lead+=(anticipation-s.lead)*(1-exp(-dt*29))
+ s.hips+=(s.turn-s.hips)*(1-exp(-dt*14))
+ s.tailTurn+=(s.hips-s.tailTurn)*(1-exp(-dt*8))
+ const idle=sit?smooth(s.age/1.1):0
+ const glance=idle*.16*sin(2.6*s.clock)*max(0,cos(.98*s.clock))**4
+ const look=sit?-s.face*.48+glance:s.flight?-.45*cos(s.yaw):-.24*cos(s.yaw)
+ s.head+=(look+.53*s.lead+.13*s.turn-s.head)*(1-exp(-dt*22))
+ s.ear+=(abs(s.lead)-s.ear)*lag
+ // Exact critically damped response, including interruptions in mid-air.
+ const w=s.flight?49:17,err=s.tailLift-s.pose[11],v=s.tailSpeed+w*err
+ s.tailLift=s.pose[11]+(err+dt*v)*exp(-w*dt)
+ s.tailSpeed=(s.tailSpeed-w*dt*v)*exp(-w*dt)
  s.tilt+=lag*((sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
- s.roll=s.mode==='roll'?2*PI*smooth((s.age-.32)/1.79):delta(s.roll)*exp(-dt*15)
+ const rolling=s.mode==='roll'
+ const rollTarget=rolling?2*PI*smooth((s.age-.32)/1.79):0
+ s.roll+=delta(rollTarget-s.roll)*(1-exp(-dt*(rolling?32:15)))
+ s.roll=delta(s.roll)
  s.step+=lag*(gait-s.step)
  s.velocity+=lag*((running?1:0)-s.velocity)
 }
@@ -139,7 +160,19 @@ export function toe(s,i){
  const u=clamp((f-contact)/(1-contact))
  const length=68+40*run
  const move=(contact/2-f+smooth(u))*length
- const lift=sin(PI*u)**2*(9+9*run)
+ const lift=sin(PI*u)**2*(11+7*run)*(1+.23*cos(PI*u))
  const effort=s.flight?0:s.step
- return [s.pose[k]+move*effort,side*(front?14:17),s.pose[k+1]+lift*effort]
+ // The leading paw reaches the mark first. Its partner folds under
+ // the chest and catches the weight just after touchdown.
+ const trail=front&&side===s.flight?.side
+  ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
+ const foot=[s.pose[k]+move*effort-23*trail,side*(front?14:17),s.pose[k+1]+lift*effort+18*trail]
+ // Preserve each offset from the old pose during a redirect, even
+ // when the new leading leg was tucked away a frame ago.
+ if(s.flight&&s.age<.052){
+  const from=s.flight.paws[i],fade=1-smooth(s.age/.052)
+  foot[0]+=(from[0]-s.flight.start[k])*fade
+  foot[2]+=(from[2]-s.flight.start[k+1])*fade
+ }
+ return foot
 }
