@@ -1,30 +1,31 @@
-const {min,max,sin,cos,atan2,hypot,PI}=Math
-const clip=u=>max(0,min(1,u))
-const ease=u=>u*u*(3-2*u)
+import {clamp,smooth} from './appuis.mjs?v=90'
+const {min,sin,cos,atan2,hypot,PI,abs}=Math
 
-// Aim the forepaws, not the pelvis, at the cursor. Lock the landing point
-// on takeoff. Changes of direction are picked up after the pads touch down.
 export function launch(x,y,angle,goal,unit,depth){
- const dx=(goal.x-x)/unit,dy=(y-goal.y)/unit/depth
- const distance=hypot(dx,dy)
- if(distance<64)return null
- const turn=atan2(sin(atan2(dy,dx)-angle),cos(atan2(dy,dx)-angle))
- const fraction=min(distance-51,580)/distance
- return {x,y,angle,turn,dx:dx*fraction,dy:dy*fraction,
-  prep:.065+.049*Math.abs(turn),duration:.14+.00034*min(distance,580),
-  power:min(1,distance/215),last:distance<=631,elapsed:0}
+ const a=(goal.x-x)/unit,b=(y-goal.y)/unit/depth,d=hypot(a,b)
+ if(d<58)return null
+ const turn=atan2(sin(atan2(b,a)-angle),cos(atan2(b,a)-angle))
+ const range=min(490,d-51)
+ return {x,y,angle,turn,range,dx:a*range/d,dy:b*range/d,last:d<=541,
+  prep:.085+.034*abs(turn),duration:.135+.16*Math.sqrt(range/490),
+  power:.46+.54*min(1,range/255),elapsed:0}
 }
 
+// Front toes land first. The hind pair stay tucked for another 85 ms.
+// Slide the body over the planted forefeet while the spine recoils.
 export function sample(j,dt){
  j.elapsed+=dt
- const wind=clip(j.elapsed/j.prep)
- const u=clip((j.elapsed-j.prep)/j.duration)
- const settle=clip((j.elapsed-j.prep-j.duration)/.23)
- const arc=4*u*(1-u)
- const reach=ease(clip(2.4*u))*(1-ease(settle))*j.power
- const squash=sin(PI*wind)**2*.55+sin(PI*settle)**2
- const progress=.84*u+.16*ease(u)
- return {angle:j.angle+j.turn*ease(clip(j.elapsed/(j.prep+.04))),
-  dx:j.dx*progress,dy:j.dy*progress,height:arc*49*j.power,
-  reach,squash,air:arc*j.power,done:settle===1}
+ const time=j.elapsed-j.prep,u=clamp(time/j.duration)
+ const after=time-j.duration
+ const turn=smooth(j.elapsed/(j.prep+.04))
+ const power=j.power*min(1,j.range/20),arc=4*u*(1-u)
+ const wind=sin(PI*clamp(j.elapsed/j.prep))**2
+ const land=sin(PI*clamp(after/.19))**2
+ const rear=sin(PI*clamp((after-.07)/.20))**2
+ const reach=smooth(u/.62)*(1-smooth(after/.20))*power
+ const lag=smooth(u/.65)*(1-smooth(after/.085))
+ const progress=u*(1-24*power/j.range)+24*power/j.range*smooth(after/.20)
+ return {angle:j.angle+j.turn*turn,steer:sin(PI*turn)*j.turn*.23,
+  dx:j.dx*progress,dy:j.dy*progress,height:arc*power*45,air:arc*power,
+  wind,land,rear,reach,lag,done:after>=.27}
 }

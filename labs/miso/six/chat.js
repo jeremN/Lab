@@ -1,11 +1,12 @@
-import {launch,sample} from './bond.mjs'
-import {spring,approach} from './elan.mjs?v=80'
-import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=80'
+import {launch,sample} from './bond.mjs?v=90'
+import {bones,solve,head} from './squelette.mjs?v=90'
+import {gesture,wool} from './gestes.js?v=90'
+import {approach,gait,depth} from './appuis.mjs?v=90'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=80').then(r=>r.json()),fetch('miso.bin?v=80').then(r=>r.arrayBuffer())])
+const [{count:n,bones:names},bin]=await Promise.all([fetch('poses.json?v=90').then(r=>r.json()),fetch('miso.bin?v=90').then(r=>r.arrayBuffer())])
+if(bones.some((b,i)=>names[i]!==b.name))throw Error('Squelette incompatible')
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -55,7 +56,7 @@ coat.onclick=()=>{
 try{if(localStorage.getItem('miso.coat')==='orange')coat.click()}catch{}
 cat.frustumCulled=false;scene.add(cat)
 const {min,max,sin,cos,PI,exp}=Math
-let heading=-1,jump=null,pauseUntil=0,roaming=false,settling=false,look=0,seat=-2.41
+let heading=-1,jump=null,pauseUntil=0,roaming=false,settling=false,seat=-2.41
 let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.41,t=0,last=0
 function resize(){
  W=innerWidth;H=innerHeight;size=min(W*.81,H*.49);dpr=min(devicePixelRatio,2)
@@ -66,7 +67,7 @@ function resize(){
  x=W*.5;y=H*.45;goal=null;jump=null;g.jump=null
 }
 resize();addEventListener('resize',resize)
-const mix={sit:1,walk:0,run:0,rest:0},duration={sit:3.7,walk:.94,run:.54,rest:4.7}
+const mix={sit:1,walk:0,run:0,rest:0}
 function choose(p){if(mode===p&&buttons[0].hasAttribute("aria-pressed"))return;mode=p;buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))}
 let previousGesture=null
 let action='',started=0,gesturePose
@@ -83,7 +84,7 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
  document.querySelector('[data-p='+(next==='stretch'?'walk':next==='play'||!next?'sit':'rest')+']').click()
  act(next)
 })
-buttons.forEach(b=>b.onclick=()=>{act('');goal=null;jump=null;g.jump=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;heading=cos(angle)>0?1:-1;choose(b.dataset.p)})
+buttons.forEach(b=>b.onclick=()=>{act('');goal=null;jump=null;g.jump=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;g.pads=[];heading=cos(angle)>0?1:-1;choose(b.dataset.p)})
 choose('sit')
 hint.textContent='Touche le sol pour le faire venir'
 function target(e){
@@ -93,49 +94,10 @@ function target(e){
 canvas.onpointerdown=e=>{act("");held=true;canvas.setPointerCapture(e.pointerId);target(e)}
 canvas.onpointermove=e=>{if(held||(!action&&roaming&&e.pointerType==='mouse'))target(e)}
 canvas.onpointerup=canvas.onpointercancel=()=>held=false
-const M=new Float32Array(frames.sit[0].length)
+const M=new Float32Array(12*bones.length)
 function animate(dt){
- M.fill(0)
- for(const p in mix){
-  mix[p]+=((mode===p?1:0)-mix[p])*(1-exp(-dt*(jump?18:6)))
-  const f=((p==="walk"||p==="run")?g.phase:t/duration[p]%1)*20,i=Math.floor(f),k=f-i,a=frames[p][i],b=frames[p][(i+1)%20]
-  for(let j=0;j<M.length;j++)M[j]+=mix[p]*(a[j]+(b[j]-a[j])*k)
- }
- // Transport steering down the tail one joint at a time.
- let turn=g.bend
- for(let i=0;i<10;i++){
-  g.tail[i]+=(turn-g.tail[i])*(1-exp(-dt*30))
-  turn=g.tail[i]
- }
- const bounce=spring(M,g,mix,seat,t)
- cat.position.z=g.jump?g.jump.height:bounce*g.effort
- plant(g,M,angle,mix,dt)
- // The head anticipates turns while the spine catches up.
- // Turn into the next step. Bias the profile toward the camera on both sides.
- const bias=.04*mix.sit-.88*gesturePose.curl-.26*cos(angle)*(mix.walk+mix.run)-1.10*mix.sit*Number(cos(angle)>0)
- look+=(bias+g.bend*.45-look)*(1-exp(-dt*9))
- const C=cos(look),S=sin(look)
- for(let j=0;j<3;j++){
-  const a=M[24+j],b=M[28+j],u=C*a-S*b,v=S*a+C*b
-  M[27]+=(a-u)*[65,0,93][j];M[31]+=(b-v)*[65,0,93][j]
-  M[24+j]=u;M[28+j]=v
- }
- // Local roll about the face pivot keeps the projected eyes on the skull.
- const tilt=.11*g.bend+.045*mix.walk*sin(g.phase*2*PI+.5)+mix.sit*(seat< -1?1:-1)*(.165+.012*sin(t*1.6))
- for(let i=24;i<36;i+=4){
-  const u=M[i+1],v=M[i+2]
-  M[i+1]=u*cos(tilt)+v*sin(tilt)
-  M[i+2]=v*cos(tilt)-u*sin(tilt)
-  M[i+3]+=93*(v-M[i+2])
- }
- // Pitch the skull as a rigid unit about the neck. Eyes use this matrix too.
- const pitch=.052*mix.walk*sin(4*PI*g.phase-.6)-.19*(g.jump?.reach??0)
- for(let i=24;i<36;i+=4){
-  const u=M[i],v=M[i+2]
-  M[i]=u*cos(pitch)+v*sin(pitch)
-  M[i+2]=v*cos(pitch)-u*sin(pitch)
-  M[i+3]+=65*(u-M[i])+93*(v-M[i+2])
- }
+ for(const p in mix)mix[p]+=((mode===p?1:0)-mix[p])*(1-exp(-dt*(jump?21:7)))
+ cat.position.z=solve(M,g,mix,angle,seat,t,dt,gesturePose)
  const dst=pos.array
  for(let i=0;i<n;i++){
   const j=i*3,a=xyz[j],b=xyz[j+1],c=xyz[j+2]
@@ -146,28 +108,12 @@ function animate(dt){
    Y+=w*(M[off+4]*a+M[off+5]*b+M[off+6]*c+M[off+7])
    Z+=w*(M[off+8]*a+M[off+9]*b+M[off+10]*c+M[off+11])
   }
-  // Delayed curvature from the shoulders through the lumbar region.
-  const back=min(1,max(0,(36-a)/100))
-  // Fold the hocks under the haunches. Keep the forepaws on the floor
-  // while settling the pads and the base of the tail into the seated pose.
-  const tuck=mix.sit*min(1,max(0,(100-Z)/52))
-  const haunch=min(1,max(0,(35-a)/58))
-  // Fold the feet into the seated silhouette.
-  const paw=min(1,max(0,(49-c)/35))*mix.sit
-  dst[j]=X+mix.sit*max(0,-a-79)*.09+tuck*haunch*1.5-paw*6
-  dst[j+1]=Y*(1+tuck*.12-paw*.14)+g.bend*back*back*9*min(1,max(0,(c-14)/27))
-  // Smooth shoulder motion toward the chest without moving the grounded pads.
-  const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
-  dst[j+1]+=chest*b*.056*mix.sit
-
-  const tailDrop=mix.sit*min(1,max(0,(-a-66)/32))*10
-  dst[j+2]=max(0,Z-tailDrop+paw*1.5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
+  dst[j]=X;dst[j+1]=Y;dst[j+2]=max(0,Z)
  }
- if(previousGesture||action&&action!=="play")for(let j=0;j<dst.length;j+=3)pose(dst,j,gesturePose)
  pos.needsUpdate=true
 }
 
-// Seated chest in rig coordinates. Each row sets height, centre, depth and width.
+
 const eye=new T.Vector3()
 function frame(now){
  const dt=min(.085,(now-last)/1000);last=now;t+=dt
@@ -233,14 +179,14 @@ function frame(now){
   angle+=rate*dt
   angle=Math.atan2(sin(angle),cos(angle))
   g.bend+=(rate*.14-g.bend)*(1-exp(-dt*5))
-  const pace=settling||action==='stretch'?0:min(80*mix.walk+267*mix.run,Math.sqrt(1500*distance))
+  const pace=settling||action==='stretch'?0:min(80*mix.walk+250*mix.run,Math.sqrt(1500*distance))
   if(!goal&&active)g.speed=0
   g.forward=approach(g,dt,delta,pace)
   const stride=min(distance,g.forward*dt)
   const effort=min(1,g.forward/62+Math.abs(rate)*.31)
   g.effort=(g.effort||0)+(effort-(g.effort||0))*(1-exp(-dt*12))
-  const cadence=min(1,g.forward/(80+187*mix.run)+Math.abs(rate)*.25)
-  if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.94+mix.run/.54))%1
+  const cadence=min(1,g.forward/(80+170*mix.run)+Math.abs(rate)*.25)
+  if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.87+mix.run/.49))%1
   const dx=cos(angle)*stride,dy=sin(angle)*stride
   g.x+=dx;g.y+=dy
   if(goal||stroll){x+=dx*unit;y-=dy*unit*depth}
@@ -268,16 +214,16 @@ function frame(now){
   ctx.quadraticCurveTo(-17,46,-22,64);ctx.quadraticCurveTo(-20,46,-19,26)
   ctx.fill();ctx.restore()
  }
- const facing=angle+gesturePose.curl*1.05+Math.atan2(M[28],M[24])
+ const facing=angle+Math.atan2(M[12*head+4],M[12*head])
  const eyes=[],point=new Float32Array(3)
  for(const side of [-1,1]){
   const visible=-sin(facing)*.91-side*cos(facing)*.42
   if(visible<.02)continue
   for(let j=0;j<3;j++){
-   const k=24+4*j
+   const k=head*12+4*j
    point[j]=(M[k]*101+M[k+1]*side*18+M[k+2]*97+M[k+3])
   }
-  pose(point,0,gesturePose);eye.fromArray(point)
+  eye.fromArray(point)
   eye.applyMatrix4(cat.matrixWorld).project(camera)
   ctx.strokeStyle=outline.uniforms.ginger.value?'#421f14':'#ffbf1e';ctx.lineWidth=3*min(1,visible*3.5);ctx.beginPath()
   const ex=eye.x*225,ey=-eye.y*225,r=9.1*Math.sqrt(visible)*(1-.16*seated*Number(side*cos(facing)>0))

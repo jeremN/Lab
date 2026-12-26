@@ -1,30 +1,16 @@
-// Courbure continue dans le repère du squelette, appliquée aussi aux yeux.
-const {sin,cos,PI,min,max}=Math
-export function gesture(action,time){
- const wave=(delay,duration)=>sin(PI*min(1,max(0,(time-delay)/duration)))**2
- const stretch=action==='stretch'?wave(.2,2.7):0
- const yawn=action==='stretch'?wave(.55,1.65):0
- const roll=action==='roll'?2*PI*(.5-.5*cos(PI*min(1,max(0,(time-.45)/1.8)))):0
- const curl=action==='sleep'?min(1,time/1.2)**2:0
- return {stretch,yawn,roll,curl}
+const {min,max,PI}=Math
+function ease(t){
+ const v=min(1,max(0,t))
+ return v*v*(3-2*v)
 }
-export function pose(a,j,{stretch,roll,curl}){
- let x=a[j],y=a[j+1],z=a[j+2]
- if(stretch){
-  const front=min(1,max(0,(x+25)/65))
-  x+=stretch*(front*32*(1-min(1,z/70))-(1-front)*12)
-  z+=stretch*((1-front)*27-front*24)*min(1,z/55)
+export function gesture(action,t){
+ const pulse=(a,b,c,d)=>ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)))
+ return {
+  stretch:action==='stretch'?pulse(.12,1.18,1.8,2.77):0,
+  yawn:action==='stretch'?pulse(.56,1.12,1.38,1.92):0,
+  roll:action==='roll'?2*PI*ease((t-.38)/2.12):0,
+  curl:action==='sleep'?ease(t/1.5):0
  }
- if(curl){
-  const k=.017*curl,b=x*k,r=1/k-y
-  x=r*sin(b);y=(1-cos(b))/k+y*cos(b)-24*curl
- }
- if(roll){
-  const c=cos(roll),s=sin(roll)
-  a[j+1]=c*y-s*(z-40)+30*s
-  a[j+2]=s*y+c*(z-40)+40+27*(1-c)
- }else{a[j+1]=y;a[j+2]=z}
- a[j]=x
 }
 export function wool(button,follow){
  let x=innerWidth*.7,y=innerHeight*.63,vx=0,vy=0,drag=false
