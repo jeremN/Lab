@@ -55,10 +55,36 @@ export function orbital(T,scene,vec,g){
  const flame=part(rocket,new T.ConeGeometry(.003,.026,8),0xff9933,0,-.028,0)
  flame.rotateZ(Math.PI);flame.material.emissive.setHex(0xff6a26)
  const up=new T.Vector3(0,1,0)
+ // A segmented solar array above each commissioned city. The core rises
+ // through the atmosphere as steel arrives, then unfurls its two wings.
+ const platforms=[]
+ function platform(){
+  const axis=new T.Group(),hub=new T.Group()
+  group.add(axis);axis.add(hub)
+  part(hub,new T.CylinderGeometry(.009,.013,.046,8),0xdfe9ed,0,0,0)
+  const rim=part(hub,new T.TorusGeometry(.026,.003,6,32),0xf9b354,0,0,0)
+  rim.rotateX(Math.PI/2)
+  const panels=new T.InstancedMesh(new T.BoxGeometry(.012,.002,.033),new T.MeshStandardMaterial({color:0x355d99,metalness:.4,roughness:.5}),10)
+  hub.add(panels)
+  for(let i=0;i<10;i++)panels.setMatrixAt(i,new T.Matrix4().makeTranslation((i%2?1:-1)*(.034+Math.floor(i/2)*.014),0,0))
+  const mast=part(hub,new T.BoxGeometry(.19,.003,.003),0xf1ce92,0,0,0)
+  return {axis,hub,rim,panels,mast}
+ }
  return (s)=>{
   const fleet=g.orbit.fleet||[]
   group.visible=s.zoom<6
   if(!group.visible)return
+  const relays=g.orbit.relays||[]
+  for(const p of platforms)p.axis.visible=false
+  for(const [i,r] of relays.entries()){
+   const p=platforms[i]??=platform()
+   const n=vec(r.base%96*Math.PI/48,((Math.floor(r.base/96)+.5)/48-.5)*Math.PI)
+   p.axis.visible=true;p.axis.quaternion.setFromUnitVectors(up,n)
+   p.axis.position.copy(n).multiplyScalar(r.online?1.26:1.04+r.steel*.017)
+   p.hub.rotation.set(.55,s.time*.08,0)
+   p.panels.scale.x=p.mast.scale.x=r.online?1:.13+r.steel*.06
+   p.rim.material.emissive.setHex(!r.online?0x78370b:r.mode==='solar'?0xf08b26:0x16bede)
+  }
   for(const [i,sat] of fleet.entries()){
    const body=vessels[i]??=craft(sat.station)
    if(body.userData.ring)body.userData.ring.rotation.z=s.time*.31

@@ -1,3 +1,4 @@
+import {relayPanel} from './relais.js'
 import {telemetry} from './survol.js'
 import {approach} from './descent.js'
 import {manifest} from './manifest.js'
@@ -289,6 +290,33 @@ export function atlas(w,g,h,temp,save,step){
     ctx.stroke();ctx.restore()
    }
   }
+  if(s.zoom<6&&!planner.active())for(const r of o.relays||[]){
+   const base=project(r.base)
+   if(!base)continue
+   ctx.save()
+   const signal=r.online?(r.mode==='solar'?'#ffcd70':'#80ecff'):'#91ffe4'
+   function route(a,b,color){
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b)
+    ctx.lineWidth=3;ctx.strokeStyle='#07172bac';ctx.stroke()
+    ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke()
+   }
+   if(!r.online)for(const [k] of r.deliveries){
+    const from=project(k)
+    if(from&&k!==r.base)route(from,base,'#ffc460')
+   }
+   ctx.setLineDash([3,3])
+   const top=coordinates(longitude(r.base),latitude(r.base),r.online?.26:.04+r.steel*.017)
+   if(top)route(base,top,signal)
+   ctx.setLineDash([])
+   ctx.strokeStyle=signal;ctx.lineWidth=2
+   ctx.beginPath();ctx.arc(...base,10,-PI/2,PI*((r.steel+r.oil)/5-.5));ctx.stroke()
+   if(chosen===r.base&&top&&s.zoom>3){
+    const label=r.online?(r.mode==='solar'?'Relais solaire':'Observation'):'Assemblage · '+(r.steel+r.oil)+'/10'
+    ctx.lineWidth=4;ctx.strokeStyle='#081425';ctx.strokeText(label,top[0],top[1]-38)
+    ctx.fillStyle=signal;ctx.fillText(label,top[0],top[1]-38)
+   }
+   ctx.restore()
+  }
   const point=s.zoom>4&&g.cities.some(c=>c.k===chosen)?null:project(chosen)
   if(point){ctx.beginPath();ctx.arc(...point,6,0,2*PI);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
   dirty=false
@@ -459,6 +487,7 @@ export function atlas(w,g,h,temp,save,step){
  const drawManifest=manifest($,w,focus,save,panel)
  function panel(){
   pin.update(chosen)
+  relayPanel(g,chosen,k=>{save();dirty=true;focus(k,1.55)},k=>{details(false);s.pitch=1.06;focus(k,5.3)})
   planner.draw()
   const c=g.cities.find(q=>q.k===chosen)
   tours(c)
@@ -739,7 +768,7 @@ export function atlas(w,g,h,temp,save,step){
  $('farther').onclick=()=>zoom(1/1.7)
  $('pitch').onclick=()=>{s.pitch=s.pitch===.76?1.06:s.pitch===1.06?0:.76;s.zoom=max(s.zoom,12);dirty=true}
  $('homeView').onclick=()=>{s.bearing=0;s.pitch=.76;focus(chosen,1)}
- city.onchange=()=>{if(city.value){focus(Number(city.value),18);page(planner.active()?7:$('inspector').dataset.page==='6'?6:field.selectedIndex>=13?5:field.selectedIndex>=4?3:0)}}
+ city.onchange=()=>{if(city.value){focus(Number(city.value),$('inspector').dataset.page==='1'?1.55:18);page($('inspector').dataset.page==='1'?1:planner.active()?7:$('inspector').dataset.page==='6'?6:field.selectedIndex>=13?5:field.selectedIndex>=4?3:0)}}
  for(const [i,b] of [...$('pages').children].entries())b.onclick=()=>page(i)
  trade.checked=!!g.exchange
  trade.onchange=()=>{g.exchange=trade.checked;save()}

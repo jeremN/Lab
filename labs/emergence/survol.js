@@ -1,3 +1,4 @@
+import {relayNetwork} from './relais.js'
 // Même couverture longitudinale que la simulation, y compris au méridien 0.
 export function coverage(site,orbit){
  const near=(phase,r)=>{
@@ -46,6 +47,7 @@ export function telemetry(w,g,travel){
    $('pinnedName').classList.toggle('suggested',chosen!==city.k)
    $('pinnedStats').textContent=city.pop+' hab. · '+city.grain+' sacs'
    const hits=coverage(city.k,g.orbit)
+   if(relayNetwork(g).get(city.k)?.scan)hits.unshift("Relais")
    $('pinnedScan').textContent=hits.length&&city.pop?hits[0]+(hits.length>1?' +'+(hits.length-1):'')+' · Eau +5':'Hors couverture'
    const records=new Map([...measures(g,city,w.turn),...(samples.get(city.k)||[])])
    records.set(w.turn,city.pop)

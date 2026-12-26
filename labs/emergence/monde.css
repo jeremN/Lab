@@ -334,3 +334,10 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 @media(max-width:850px){#telemetry{left:10px;top:124px;font-size:12px;padding:7px 10px}}
 @media(max-height:650px){#planet #telemetry{top:64px;left:7px;font-size:11px;padding:6px}#planet #summary,#planet #pinnedGraph{display:none}#planet:has(#info[aria-expanded=true]) #telemetry{display:none}}
 #pinnedName.suggested:before{content:"Cible · ";font-size:11px;color:#ace7cd}
+#rCard{padding:12px;border:1px solid #68d4ca55;border-radius:13px;background:linear-gradient(120deg,#12383d,#101e30);margin-bottom:10px;font-size:13px}
+#rCard strong{font-size:15px;color:#effffe}
+#rNetwork,#rHelp{display:block;color:#b8d5df;line-height:1.45}
+#rProgress{width:100%;height:9px;accent-color:var(--aqua)}
+#planet #rAction{width:100%;background:#79e3cd;color:#07252a;font-weight:650;margin:9px 0}
+#planet #rAction:disabled{opacity:.6}
+#rSites{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}

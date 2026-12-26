@@ -1,4 +1,12 @@
-# Émergence 22.1 · De la surface à l’orbite
+# Émergence 23.0 · Les relais du ciel
+
+Sur le [globe](monde.html?continent&reprise&orbite), ouvrir **Détails → Orbite**. Choisir une cité ou conserver la plus peuplée, puis **Construire le relais**. Avancer les saisons. Le bouton ↗ de chaque relais cadre la liaison avec sa base.
+
+Un chantier à la fois, trois relais au maximum. L’assemblage demande un solde électrique non négatif, huit unités d’acier puis deux de pétrole. La cité utilise au plus un acier local par saison et reçoit jusqu’à trois unités supplémentaires des partenaires commerciaux accessibles, en priorité par les meilleures routes. Chaque fournisseur conserve au moins deux aciers. Abandonner le chantier ne restitue pas les lots livrés.
+
+Le relais solaire ajoute cinq unités d’énergie à sa cité et deux à ses voisines directement raccordées par le réseau électrique. **Observer l’eau** remplace cette production par une couverture permanente des mêmes villes (+5 d’eau, comme un survol). Les bonus du même type ne se cumulent pas. Les changements prennent effet à la saison suivante. Les anciens mondes démarrent sans chantier et conservent leurs satellites.
+
+## Émergence 22.1 · De la surface à l’orbite
 
 Sur le [globe](monde.html?continent&reprise&orbite), utiliser **Surface** puis **Orbite**. Depuis le Val la cible suggérée est la ville la plus peuplée. Détails permet de choisir une autre cité. La fiche de survol suit la population, les sacs et la couverture de la cité. Le graphe associe les archives démographiques et les mesures de la session sur vingt points au plus. Les engins rejoignent leur nouvelle position à chaque changement de saison. Le trajet respecte la réduction des animations et conserve le format des sauvegardes.
 

@@ -1,3 +1,4 @@
+import {relayNetwork} from './relais.js'
 import {chronicleEvent as report} from './commonwealth.js'
 // Field trials use the same weather, population and production function as the harvest.
 export const techniques=['Citernes','Semis précoces','Compost','Ombrières','Drainage','Capteurs solaires']
@@ -7,6 +8,7 @@ export function observatory(g){
 }
 export function orbit(w){
  const g=w.globe,o=observatory(g)
+ const relays=relayNetwork(g)
  o.phase=(o.phase+37)%96
  const x=(w.turn+11)%16
  o.event=x<3?Math.floor((w.turn-5)/16+w.origin)%4:null
@@ -14,7 +16,7 @@ export function orbit(w){
  for(const craft of o.fleet||[])craft.phase=(craft.phase+(craft.station?11:19+craft.id*2))%96
  for(const c of g.cities){
   const dx=Math.abs(c.k%96-o.phase)
-  c.scanned=!!c.pop&&(Math.min(dx,96-dx)<7||o.fleet?.some(s=>{
+  c.scanned=!!c.pop&&(relays.get(c.k)?.scan||Math.min(dx,96-dx)<7||o.fleet?.some(s=>{
    const d=Math.abs(c.k%96-s.phase)
    return Math.min(d,96-d)<(s.station?6:3)
   })===true)

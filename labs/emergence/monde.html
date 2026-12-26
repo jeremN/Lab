@@ -2,7 +2,7 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Émergence · Le monde du Val</title>
-<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="monde.css">
+<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="monde.css?v=230">
 </head><body>
 <canvas id="world" aria-label="Vallée en relief, rivière et village"></canvas>
 <header>
@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>22.1</small></div>
+  <div id="brand">ÉMERGENCE <small>23.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -119,7 +119,16 @@
    <div id="techTree" role="group" aria-label="Recherche · trois filières de haut en bas"></div>
    <div id="techEffect" role="status"></div><button id="fund"></button>
    <hr><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
-  <div id="orbitTab" hidden><button id="deepSpace">Explorer le système ↗</button><div id="spaceLog"></div><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
+  <div id="orbitTab" hidden>
+   <div id="rCard">
+    <strong id="rName"></strong>
+    <div id="rNetwork"></div>
+    <progress id="rProgress" max="10" aria-label="Assemblage du relais"></progress>
+    <div id="rStock"></div>
+    <button id="rAction"></button>
+    <div id="rSites"></div>
+    <small id="rHelp"></small>
+   </div><button id="deepSpace">Explorer le système ↗</button><div id="spaceLog"></div><div id="sat"></div><button id="follow">Voir le lancement</button><div id="trend"></div><div id="dispatch"></div></div>
   <label><input id="worldTrade" type="checkbox"> Échanger les surplus du Val</label><div id="valTab" hidden>
    <button data-apply>Appliquer au Val</button><small>La terre sélectionnée détermine le climat et les échanges du Val. Son relief et ses villages sont conservés.</small></div>
   <div id="quality"></div>
@@ -256,5 +265,5 @@
  </nav>
 </footer>
 <script src="../session.js"></script>
-<script src="../clairiere/three.min.js"></script><script type="module" src="monde.js"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="monde.js?v=230"></script>
 </body></html>

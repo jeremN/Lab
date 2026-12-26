@@ -1,3 +1,4 @@
+import {assemble} from './relais.js'
 import {award,learned,yieldOf} from './charter.js'
 import {era} from './millennia.js'
 import {territoriesSeason} from './regions.js'
@@ -95,6 +96,7 @@ export function develop(w,h,temperature){
   }
  }
  build(w,h)
+ assemble(w)
  territoriesSeason(w,g)
  for(const c of cities)if(c.depot)c.construction=w.turn-(c.depot.started??-10)
  for(const [i,c] of cities.entries()){
