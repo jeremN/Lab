@@ -104,7 +104,7 @@ function animate(dt){
  plant(g,M,angle,mix,dt)
  // The head anticipates turns while the spine catches up.
  // Turn into the next step. Bias the profile toward the camera on both sides.
- const bias=-.88*gesturePose.curl-.49*cos(angle)*(mix.walk+mix.run)-.98*mix.sit*Number(cos(angle)>0)
+ const bias=.04*mix.sit-.88*gesturePose.curl-.49*cos(angle)*(mix.walk+mix.run)-1.10*mix.sit*Number(cos(angle)>0)
  look+=(bias+g.bend*.36-look)*(1-exp(-dt*9))
  const C=cos(look),S=sin(look)
  for(let j=0;j<3;j++){
@@ -113,7 +113,7 @@ function animate(dt){
   M[24+j]=u;M[28+j]=v
  }
  // Local roll about the face pivot keeps the projected eyes on the skull.
- const tilt=mix.sit*(seat< -1?1:-1)*(.067+.016*sin(t*1.6))
+ const tilt=mix.sit*(seat< -1?1:-1)*(.165+.012*sin(t*1.6))
  for(let i=24;i<36;i+=4){
   const u=M[i+1],v=M[i+2]
   M[i+1]=u*cos(tilt)+v*sin(tilt)
@@ -139,27 +139,35 @@ function animate(dt){
   // Fold the feet into the seated silhouette. The tail follows the
   // outside hip, mirrored only while its resting pose is blended in.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
-  dst[j]=X+tuck*haunch*5-paw*6
-  dst[j+1]=Y*(1+tuck*.09-paw*.14)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
+  dst[j]=X+mix.sit*max(0,-a-79)*.09+tuck*haunch*1.5-paw*6
+  dst[j+1]=Y*(1+tuck*.035-paw*.14)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
   // Smooth shoulder motion toward the chest without moving the grounded pads.
   const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
   dst[j+1]+=chest*b*.056*mix.sit
 
   if(a< -73&&seat> -1)dst[j+1]-=2*Y*mix.sit*min(1,(-a-73)/20)
-  dst[j+2]=max(0,Z+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
+  const tailDrop=mix.sit*min(1,max(0,(-a-66)/32))*10
+  dst[j+2]=max(0,Z-tailDrop+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
  }
  if(previousGesture||action&&action!=="play")for(let j=0;j<dst.length;j+=3)pose(dst,j,gesturePose)
  pos.needsUpdate=true
 }
 
-// A soft belly folds over the bent knees as the cat sits.
-const breast=new T.SphereGeometry(1,36,28)
+// Seated chest in rig coordinates. Each row sets height, centre, depth and width.
+// Round the haunches independently from the nearly straight front legs.
+const sections=[
+ [1,24,16,12],[3,17,43,33],[8,15,51,39],[14,10,55,42],
+ [23,4,58,43],[37,1,57,46],[53,3,53,44],[68,6,47,40],
+ [82,10,39,36],[95,13,34,33],[108,27,17,17],[116,27,3,3]
+]
+const breast=new T.SphereGeometry(1,40,sections.length-1)
 const bodyPos=breast.attributes.position
 for(let i=0;i<bodyPos.count;i++){
- const h=bodyPos.getZ(i),w=Math.pow(Math.max(.02,1-h*h),-.32)*(1-.18*h)
- bodyPos.setXYZ(i,bodyPos.getX(i)*w+Math.max(0,-h)*.12,bodyPos.getY(i)*w,h)
+ const row=sections.length-1-Math.floor(i/41)
+ const [z,x,d,w]=sections[row],a=(i%41)*2*PI/40
+ bodyPos.setXYZ(i,x+d*cos(a),w*sin(a),z-55)
 }
-const lap=new T.Mesh(breast,new T.MeshBasicMaterial({color:new T.Color(1,.61,.22)}))
+const lap=new T.Mesh(breast,new T.MeshBasicMaterial({color:new T.Color(1,.61,.22),side:T.DoubleSide}))
 cat.add(lap)
 const eye=new T.Vector3()
 function frame(now){
@@ -207,14 +215,14 @@ function frame(now){
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(15*fold,0,64-12*fold)
- lap.scale.set(47*fold,40*fold,53*fold)
+ lap.position.set(0,0,64-9*fold)
+ lap.scale.setScalar(fold)
  lap.visible=fold>.02
- const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
+ const ox=x-24*cos(angle)*(1-fold)*unit,oy=y+24*depth*sin(angle)*unit-7*fold*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'
  const rx=(72+38*Math.abs(cos(angle)))*unit
  shadow.style.width=rx*2+'px';shadow.style.height=36*unit+'px'
- shadow.style.transform='translate3d('+(x-rx)+'px,'+(y+68*unit)+'px,0)'
+ shadow.style.transform='translate3d('+(x+24*cos(angle)*fold*unit-rx)+'px,'+(y+(68-7*fold)*unit)+'px,0)'
  render.setRenderTarget(mask);render.render(scene,camera)
  render.setRenderTarget(null);render.render(compositing,ortho)
  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit)
@@ -225,8 +233,8 @@ function frame(now){
   ctx.globalAlpha=seated*seated
   ctx.scale(seat<-1?1:-1,1)
   ctx.fillStyle=outline.uniforms.ginger.value?'#6c351440':'#ffffff29'
-  ctx.beginPath();ctx.moveTo(-17,21)
-  ctx.quadraticCurveTo(-15,45,-22,65);ctx.quadraticCurveTo(-18,45,-17,21)
+  ctx.beginPath();ctx.moveTo(-19,26)
+  ctx.quadraticCurveTo(-17,46,-22,64);ctx.quadraticCurveTo(-20,46,-19,26)
   ctx.fill();ctx.restore()
  }
  const facing=angle+gesturePose.curl*1.05+Math.atan2(M[28],M[24])
@@ -236,17 +244,32 @@ function frame(now){
   if(visible<.02)continue
   for(let j=0;j<3;j++){
    const k=24+4*j
-   point[j]=(M[k]*99+M[k+1]*side*17+M[k+2]*102+M[k+3])
+   point[j]=(M[k]*99+M[k+1]*side*17+M[k+2]*101+M[k+3])
   }
   pose(point,0,gesturePose);eye.fromArray(point)
   eye.applyMatrix4(cat.matrixWorld).project(camera)
-  ctx.strokeStyle=outline.uniforms.ginger.value?'#421f14':'#ffbf1e';ctx.lineWidth=3.3*min(1,visible*3.5);ctx.beginPath()
-  const ex=eye.x*225,ey=-eye.y*225,r=10*Math.sqrt(visible)
+  ctx.strokeStyle=outline.uniforms.ginger.value?'#421f14':'#ffbf1e';ctx.lineWidth=3*min(1,visible*3.5);ctx.beginPath()
+  const ex=eye.x*225,ey=-eye.y*225,r=9.1*Math.sqrt(visible)*(1-.16*seated*Number(side*cos(facing)>0))
   eyes.push([ex,ey])
   if(mix.rest>.85||gesturePose.yawn>.3){
    ctx.moveTo(ex-r,ey);ctx.quadraticCurveTo(ex,ey+8,ex+r,ey)
-  }else ctx.ellipse(ex,ey,r,max(.4,10*(1-mix.rest)-12*max(0,1-Math.abs(t%4-3)/.13)),0,0,PI*2)
+  }else ctx.ellipse(ex,ey,r,max(.4,9.4*(1-mix.rest)-12*max(0,1-Math.abs(t%4-3)/.13)),0,0,PI*2)
   ctx.stroke()
+ }
+ // Short tapered fur highlights in the local eye frame, fading towards profile.
+ if(eyes.length===2&&!outline.uniforms.ginger.value){
+  const [[ax,ay],[bx,by]]=eyes
+  ctx.save()
+  ctx.translate((ax+bx)/2,(ay+by)/2)
+  ctx.rotate(Math.atan2(by-ay,bx-ax))
+  ctx.globalAlpha=.085*min(1,Math.abs(ax-bx)/30)*(1-mix.rest)
+  ctx.fillStyle='#cec9c5'
+  for(const s of [-1,1])for(let i=0;i<3;i++){
+   ctx.beginPath()
+   ctx.ellipse(s*(4+i*3),-20-i*4+s*1.5,1.65,2.7,-.85*s,0,2*PI)
+   ctx.fill()
+  }
+  ctx.restore()
  }
  if(eyes.length===2&&gesturePose.yawn>.05){
   ctx.fillStyle='#752e36';ctx.beginPath()
