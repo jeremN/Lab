@@ -1,4 +1,4 @@
-import {journey} from './traversee.js'
+import {journey} from './traversee.js?v=102'
 import {detected} from './galaxie.mjs?v=101'
 import {director,systems} from './capitaines.mjs?v=100'
 import {hangar} from './hangar.js?v=100'
@@ -19,7 +19,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.1'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.2'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){

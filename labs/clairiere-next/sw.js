@@ -1,4 +1,4 @@
-const revision='peche64'
+const revision='passeurs65'
 const assets=[
  "archipel.js",
  "iles.js",

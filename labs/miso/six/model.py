@@ -25,7 +25,7 @@ ball(H,(35,34,37));ball(S,(37,34,36))
 ball(F,(41,44,40))
 for s in [-1,1]:
     verts=[];faces=[]
-    for i,(z,x,y,w,d) in enumerate([(8,0,21,25,27),(32,-1,24,20,20),(51,-3,26,15,14),(65,-5,27,8,7),(70,-5,27,4,4),(71,-5,27,1,1)]):
+    for i,(z,x,y,w,d) in enumerate([(8,0,21,25,27),(32,-1,24,20,20),(51,-3,27,14,14),(65,-5,28,7,7),(70,-5,28,3,4),(71,-5,27,1,1)]):
         for j in range(24):
             a=2*pi*j/24
             verts.append((65+x+d*cos(a),s*y+w*sin(a),93+z))
@@ -46,7 +46,10 @@ for i in range(4):
     rod(k,hock,10 if fore else 11);rod(hock,p,8.5)
     ball(k,(10,9,10));ball((p[0]+4,y,8),(12,10,8.5))
 tail=[(-67-13*i,0,74) for i in range(11)]
-for i,(a,z) in enumerate(zip(tail,tail[1:])):rod(a,z,7.7-i*.38)
+# Continuous taper avoids a scalloped outline between controls.
+b.ops.mesh.primitive_cone_add(vertices=32,radius1=5.1,radius2=8.3,depth=130,location=(-132,0,74),rotation=(0,pi/2,0))
+parts.append(b.context.object)
+ball(tail[-1],(5.2,5.2,5.2))
 for o in parts:o.select_set(True)
 b.context.view_layer.objects.active=parts[0]
 b.ops.object.join();cat=b.context.object;cat.name='Miso'
@@ -114,9 +117,9 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
-        hip=(-20,0,34) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
-        neck=(17,0,77+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
-        face=(31,0,122+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
+        hip=(-16,0,35) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
+        neck=(21,0,83+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
+        face=(31,0,128+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
         yaw=.49+.035*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         bend=.65 if sit else -.12*sin(t) if run else 0
@@ -130,16 +133,16 @@ for mode in ['sit','walk','run','rest']:
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip
             anchor=(base[0],p[1]+base[1],base[2]-5 if f else base[2])
-            foot=(39 if f else 5,p[1]*.79,11) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
+            foot=(34 if f else 5,p[1]*.79,11) if sit else (66 if f else -17,p[1],10) if rest else (p[0]+(29 if run else 16)*cos(u),p[1],10+max(0,-sin(u))*(21 if run else 12))
             place('haut%d'%i,anchor);place('patte%d'%i,foot)
         v=V(hip)+V((-24,0,8 if not(sit or rest) else -14))
         for i in range(10):
-            pitch=(-.23 if i<3 else .018+.061*sin(t-i*.52)) if sit else (-.2 if i<2 else .007+.038*sin(t-i*.52)) if rest else (
+            pitch=(-.29 if i<3 else .018+.061*sin(t-i*.52)) if sit else (-.2 if i<2 else .007+.038*sin(t-i*.52)) if rest else (
                 .18+.46*sin(i*.31-.6)+.11*sin(t-i*.37) if run else
                 .1+1.16*sin(i*.237)+.105*sin(t-i*.36))
-            turn=(.36*i if rest else -.63+.61*cos(i*.51) if sit else .028*i)+.1*sin(t-i*.33)
+            turn=(.36*i if rest else -.63+.60*cos(i*.51) if sit else .028*i)+.1*sin(t-i*.33)
             place('queue%d'%i,v,-pitch,turn)
-            v+=V((-(8.1 if sit else 13)*cos(pitch)*cos(turn),-(8.1 if sit else 13)*cos(pitch)*sin(turn),(8.1 if sit else 13)*sin(pitch)))
+            v+=V((-(9.1 if sit else 13)*cos(pitch)*cos(turn),-(9.1 if sit else 13)*cos(pitch)*sin(turn),(9.1 if sit else 13)*sin(pitch)))
         b.context.view_layer.update()
         matrices=[(pb[n].matrix@pb[n].bone.matrix_local.inverted()) for n in names]
         frames[mode].append([round(v,5) for M in matrices for row in list(M)[:3] for v in row])

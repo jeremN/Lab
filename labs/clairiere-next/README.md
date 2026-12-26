@@ -1,4 +1,6 @@
-# Clairière Next 6.4 · Les pêcheurs
+# Clairière Next 6.5 · Les pêcheurs
+
+Les bacs de l’archipel relèvent leurs avirons aux arrêts et transportent une caisse sur le trajet aller. Le sillage suit le sens de la traversée.
 
 Les pêcheurs occupent les quais des lignes actives de 5 h à 19 h. Les passants font une pause en bout de chemin. Les nouvelles générations de l’archipel ajoutent trois petits troupeaux modifiables.
 
