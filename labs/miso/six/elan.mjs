@@ -21,7 +21,7 @@ export function followTail(M,mix,g,seat,t,air){
  let y=M[base+7]-67*M[base+4]+74*M[base+6]
  let z=M[base+11]-67*M[base+8]+74*M[base+10]
  const step=13-3.9*sit
- const travel=clamp(g.speed/195)
+ const travel=g.jump?1.32*g.jump.air:clamp(g.speed/195)
  for(let i=0;i<10;i++){
   const bind=-67-13*i,k=base+i*12
   const wave=sin(3*t-i*.38)
@@ -43,7 +43,13 @@ export function spring(M,g,mix,seat,t){
  const {air,height,load}=bound(g.phase,mix.run)
  const moving=mix.walk+mix.run
  const nod=sin(g.phase*2*PI)
- const crouch=load*7
+ const crouch=g.jump?g.jump.squash*13:load*7
+ if(g.jump){
+  M[35]-=g.jump.reach*21
+  M[23]-=g.jump.reach*6
+  M[11]+=g.jump.air*10
+  M[191]+=g.jump.air*10
+ }
  // Draw the chin over the chest. Keep the snout rigid throughout the stride.
  M[27]-=moving*16-air*5
  M[15]-=moving*4
@@ -55,7 +61,7 @@ export function spring(M,g,mix,seat,t){
  M[35]+=moving*6-crouch*.76+nod*mix.walk*1.5
  for(const i of [25,26,27])M[12*i+11]-=crouch
  M[191]-=crouch
- followTail(M,mix,g,seat,t,air)
+ followTail(M,mix,g,seat,t,g.jump?.air??air)
  return height
 }
 

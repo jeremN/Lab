@@ -45,10 +45,16 @@ export function plant(g,M,angle,mix,dt){
   pad.ground=ground
   const dx=pad.x-g.x,dy=pad.y-g.y
   let px=c*dx+s*dy,py=c*dy-s*dx
-  const lift=sin(PI*u)**2*effort,pz=10+lift*(9+6*run)
+  let lift=sin(PI*u)**2*effort,pz=10+lift*(9+6*run)
   if(g.effort!==undefined){
    px=X+(px-X)*effort
    py=Y+(py-Y)*effort
+  }
+  if(g.jump){
+   const {air,reach}=g.jump
+   px=X+(front?24*reach:-16*air)
+   py=Y+side*reach*4
+   pz=10+(front?air*11:air*14)
   }
   // Limit reach on an abrupt touch reversal.
   px=max(X-36,min(X+36,px));py=max(Y-10,min(Y+10,py))

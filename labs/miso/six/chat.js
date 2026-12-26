@@ -1,6 +1,7 @@
-import {spring,approach} from './elan.mjs'
+import {launch,sample} from './bond.mjs'
+import {spring,approach} from './elan.mjs?v=77'
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=76'
+import {plant,gait,depth} from './appuis.mjs?v=77'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
@@ -54,7 +55,7 @@ coat.onclick=()=>{
 try{if(localStorage.getItem('miso.coat')==='orange')coat.click()}catch{}
 cat.frustumCulled=false;scene.add(cat)
 const {min,max,sin,cos,PI,exp}=Math
-let pauseUntil=0,roaming=false,settling=false,look=0,seat=-2.41
+let jump=null,pauseUntil=0,roaming=false,settling=false,look=0,seat=-2.41
 let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.41,t=0,last=0
 function resize(){
  W=innerWidth;H=innerHeight;size=min(W*.81,H*.49);dpr=min(devicePixelRatio,2)
@@ -62,7 +63,7 @@ function resize(){
  const pixels=Math.round(min(920,size*dpr))
  render.setSize(pixels,pixels,false);mask.setSize(pixels,pixels)
  surface.style.width=surface.style.height=size+'px'
- x=W*.5;y=H*.45;goal=null
+ x=W*.5;y=H*.45;goal=null;jump=null;g.jump=null
 }
 resize();addEventListener('resize',resize)
 const mix={sit:1,walk:0,run:0,rest:0},duration={sit:3.7,walk:.94,run:.54,rest:4.7}
@@ -82,12 +83,12 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
  document.querySelector('[data-p='+(next==='stretch'?'walk':next==='play'||!next?'sit':'rest')+']').click()
  act(next)
 })
-buttons.forEach(b=>b.onclick=()=>{act('');goal=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;choose(b.dataset.p)})
+buttons.forEach(b=>b.onclick=()=>{act('');goal=null;jump=null;g.jump=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;choose(b.dataset.p)})
 choose('sit')
 hint.textContent='Touche le sol pour le faire venir'
 function target(e){
  pauseUntil=0;roaming=true;settling=false
- goal={x:max(size*.235,min(W-size*.235,e.clientX)),y:max(55+size*.2,min(H-size*.14-110,e.clientY-size*.15))}
+ goal={x:max(size*.215,min(W-size*.215,e.clientX)),y:max(55+size*.2,min(H-size*.14-110,e.clientY-size*.16))}
 }
 canvas.onpointerdown=e=>{act("");held=true;canvas.setPointerCapture(e.pointerId);target(e)}
 canvas.onpointermove=e=>{if(held||(!action&&roaming&&e.pointerType==='mouse'))target(e)}
@@ -96,15 +97,16 @@ const M=new Float32Array(frames.sit[0].length)
 function animate(dt){
  M.fill(0)
  for(const p in mix){
-  mix[p]+=((mode===p?1:0)-mix[p])*(1-exp(-dt*6))
+  mix[p]+=((mode===p?1:0)-mix[p])*(1-exp(-dt*(jump?18:6)))
   const f=((p==="walk"||p==="run")?g.phase:t/duration[p]%1)*20,i=Math.floor(f),k=f-i,a=frames[p][i],b=frames[p][(i+1)%20]
   for(let j=0;j<M.length;j++)M[j]+=mix[p]*(a[j]+(b[j]-a[j])*k)
  }
- cat.position.z=spring(M,g,mix,seat,t)*g.effort
+ const bounce=spring(M,g,mix,seat,t)
+ cat.position.z=g.jump?g.jump.height:bounce*g.effort
  plant(g,M,angle,mix,dt)
  // The head anticipates turns while the spine catches up.
  // Turn into the next step. Bias the profile toward the camera on both sides.
- const bias=.04*mix.sit-.88*gesturePose.curl-.36*cos(angle)*(mix.walk+mix.run)-1.10*mix.sit*Number(cos(angle)>0)
+ const bias=.04*mix.sit-.88*gesturePose.curl-.26*cos(angle)*(mix.walk+mix.run)-1.10*mix.sit*Number(cos(angle)>0)
  look+=(bias+g.bend*.45-look)*(1-exp(-dt*9))
  const C=cos(look),S=sin(look)
  for(let j=0;j<3;j++){
@@ -136,15 +138,13 @@ function animate(dt){
   // while settling the pads and the base of the tail into the seated pose.
   const tuck=mix.sit*min(1,max(0,(100-Z)/52))
   const haunch=min(1,max(0,(35-a)/58))
-  // Fold the feet into the seated silhouette. The tail follows the
-  // outside hip, mirrored only while its resting pose is blended in.
+  // Fold the feet into the seated silhouette.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
   dst[j]=X+mix.sit*max(0,-a-79)*.09+tuck*haunch*1.5-paw*6
   dst[j+1]=Y*(1+tuck*.035-paw*.14)+g.bend*back*back*9*min(1,max(0,(c-14)/27))
   // Smooth shoulder motion toward the chest without moving the grounded pads.
   const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
   dst[j+1]+=chest*b*.056*mix.sit
-
 
   const tailDrop=mix.sit*min(1,max(0,(-a-66)/32))*10
   dst[j+2]=max(0,Z-tailDrop+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
@@ -185,37 +185,57 @@ function frame(now){
   x+=(W*.5-x)*(1-exp(-dt*6))
   y+=(H*.45-y)*(1-exp(-dt*6))
  }
- let yaw=settling||mode==='sit'?seat:cos(angle)>0?-.63:-2.51
- const active=!!goal
- let distance=Infinity
- if(goal){
-  const dx=(goal.x-x)/unit,dy=(y-goal.y)/unit/depth
-  distance=Math.hypot(dx,dy)
-  yaw=Math.atan2(dy,dx)
-  if(distance<12){
-   goal=null;settling=true;pauseUntil=t+1.15
-   seat=cos(angle)>0?-.73:-2.41;choose('walk')
+ if(!jump&&goal&&action!=='play'){
+  jump=launch(x,y,angle,goal,unit,depth)
+  if(!jump||jump.last)goal=null
+  if(jump){
+   choose('walk');g.phase=0;g.pads=[];g.speed=g.forward=g.effort=0
+  }else{
+   settling=true;pauseUntil=t+2.6;seat=cos(angle)>0?-.73:-2.41
   }
-  else choose(distance>(mode==='run'?49:112)?'run':'walk')
  }
- if(settling&&t<pauseUntil)yaw=angle
- const delta=Math.atan2(sin(yaw-angle),cos(yaw-angle))
- if(settling&&t>=pauseUntil&&Math.abs(delta)<.11){settling=false;choose('sit')}
- const rate=max(-5.3,min(5.3,delta*6))*min(1,.17+1.15*(mix.walk+mix.run)+mix.rest)
- angle+=rate*dt
- angle=Math.atan2(sin(angle),cos(angle))
- g.bend+=(rate*.14-g.bend)*(1-exp(-dt*5))
- const pace=settling||action==='stretch'?0:min(80*mix.walk+267*mix.run,Math.sqrt(1500*distance))
- if(!goal&&active)g.speed=0
- g.forward=approach(g,dt,delta,pace)
- const stride=min(distance,g.forward*dt)
- const effort=min(1,g.forward/62+Math.abs(rate)*.31)
- g.effort=(g.effort||0)+(effort-(g.effort||0))*(1-exp(-dt*12))
- const cadence=min(1,g.forward/(80+187*mix.run)+Math.abs(rate)*.25)
- if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.94+mix.run/.54))%1
- const dx=cos(angle)*stride,dy=sin(angle)*stride
- g.x+=dx;g.y+=dy
- if(goal){x+=dx*unit;y-=dy*unit*depth}
+ if(jump){
+  const step=g.jump=sample(jump,dt)
+  angle=Math.atan2(sin(step.angle),cos(step.angle))
+  x=jump.x+step.dx*unit;y=jump.y-step.dy*unit*depth
+  g.bend*=exp(-dt*15)
+  if(step.done){
+   jump=null;g.jump=null;g.pads=[]
+   settling=!goal;pauseUntil=t+2.6;seat=cos(angle)>0?-.73:-2.41
+  }
+ }else{
+  let yaw=settling||mode==='sit'?seat:cos(angle)>0?-.63:-2.51
+  const active=!!goal
+  let distance=Infinity
+  if(goal){
+   const dx=(goal.x-x)/unit,dy=(y-goal.y)/unit/depth
+   distance=Math.hypot(dx,dy)
+   yaw=Math.atan2(dy,dx)
+   if(distance<12){
+    goal=null;settling=true;pauseUntil=t+1.15
+    seat=cos(angle)>0?-.73:-2.41;choose('walk')
+   }
+   else choose(distance>(mode==='run'?49:112)?'run':'walk')
+  }
+  if(settling&&t<pauseUntil)yaw=angle
+  const delta=Math.atan2(sin(yaw-angle),cos(yaw-angle))
+  if(settling&&t>=pauseUntil&&Math.abs(delta)<.11){settling=false;choose('sit')}
+  const rate=max(-5.3,min(5.3,delta*6))*min(1,.17+1.15*(mix.walk+mix.run)+mix.rest)
+  angle+=rate*dt
+  angle=Math.atan2(sin(angle),cos(angle))
+  g.bend+=(rate*.14-g.bend)*(1-exp(-dt*5))
+  const pace=settling||action==='stretch'?0:min(80*mix.walk+267*mix.run,Math.sqrt(1500*distance))
+  if(!goal&&active)g.speed=0
+  g.forward=approach(g,dt,delta,pace)
+  const stride=min(distance,g.forward*dt)
+  const effort=min(1,g.forward/62+Math.abs(rate)*.31)
+  g.effort=(g.effort||0)+(effort-(g.effort||0))*(1-exp(-dt*12))
+  const cadence=min(1,g.forward/(80+187*mix.run)+Math.abs(rate)*.25)
+  if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.94+mix.run/.54))%1
+  const dx=cos(angle)*stride,dy=sin(angle)*stride
+  g.x+=dx;g.y+=dy
+  if(goal){x+=dx*unit;y-=dy*unit*depth}
+ }
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
@@ -225,7 +245,7 @@ function frame(now){
  const ox=x-24*cos(angle)*(1-fold)*unit,oy=y+24*depth*sin(angle)*unit-7*fold*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0)'
  const rx=(72+38*Math.abs(cos(angle)))*unit
- shadow.style.opacity=String(1-cat.position.z/38)
+ shadow.style.opacity=String(max(.13,1-cat.position.z/52))
  shadow.style.width=rx*2+'px';shadow.style.height=36*unit+'px'
  shadow.style.transform='translate3d('+(x+24*cos(angle)*fold*unit-rx)+'px,'+(y+(68-7*fold)*unit)+'px,0)'
  render.setRenderTarget(mask);render.render(scene,camera)
