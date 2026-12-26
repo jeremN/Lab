@@ -1,11 +1,11 @@
 import {launch,sample} from './bond.mjs'
-import {spring,approach} from './elan.mjs?v=77'
+import {spring,approach} from './elan.mjs?v=80'
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=77'
+import {plant,gait,depth} from './appuis.mjs?v=80'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=74').then(r=>r.json()),fetch('miso.bin?v=74').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=80').then(r=>r.json()),fetch('miso.bin?v=80').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -55,7 +55,7 @@ coat.onclick=()=>{
 try{if(localStorage.getItem('miso.coat')==='orange')coat.click()}catch{}
 cat.frustumCulled=false;scene.add(cat)
 const {min,max,sin,cos,PI,exp}=Math
-let jump=null,pauseUntil=0,roaming=false,settling=false,look=0,seat=-2.41
+let heading=-1,jump=null,pauseUntil=0,roaming=false,settling=false,look=0,seat=-2.41
 let W,H,size,dpr,x,y,goal=null,held=false,mode='sit',angle=-2.41,t=0,last=0
 function resize(){
  W=innerWidth;H=innerHeight;size=min(W*.81,H*.49);dpr=min(devicePixelRatio,2)
@@ -83,7 +83,7 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
  document.querySelector('[data-p='+(next==='stretch'?'walk':next==='play'||!next?'sit':'rest')+']').click()
  act(next)
 })
-buttons.forEach(b=>b.onclick=()=>{act('');goal=null;jump=null;g.jump=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;choose(b.dataset.p)})
+buttons.forEach(b=>b.onclick=()=>{act('');goal=null;jump=null;g.jump=null;pauseUntil=0;roaming=false;settling=false;seat=cos(angle)>0?-.73:-2.41;g.speed=0;heading=cos(angle)>0?1:-1;choose(b.dataset.p)})
 choose('sit')
 hint.textContent='Touche le sol pour le faire venir'
 function target(e){
@@ -101,6 +101,12 @@ function animate(dt){
   const f=((p==="walk"||p==="run")?g.phase:t/duration[p]%1)*20,i=Math.floor(f),k=f-i,a=frames[p][i],b=frames[p][(i+1)%20]
   for(let j=0;j<M.length;j++)M[j]+=mix[p]*(a[j]+(b[j]-a[j])*k)
  }
+ // Transport steering down the tail one joint at a time.
+ let turn=g.bend
+ for(let i=0;i<10;i++){
+  g.tail[i]+=(turn-g.tail[i])*(1-exp(-dt*30))
+  turn=g.tail[i]
+ }
  const bounce=spring(M,g,mix,seat,t)
  cat.position.z=g.jump?g.jump.height:bounce*g.effort
  plant(g,M,angle,mix,dt)
@@ -115,12 +121,20 @@ function animate(dt){
   M[24+j]=u;M[28+j]=v
  }
  // Local roll about the face pivot keeps the projected eyes on the skull.
- const tilt=mix.sit*(seat< -1?1:-1)*(.165+.012*sin(t*1.6))
+ const tilt=.11*g.bend+.045*mix.walk*sin(g.phase*2*PI+.5)+mix.sit*(seat< -1?1:-1)*(.165+.012*sin(t*1.6))
  for(let i=24;i<36;i+=4){
   const u=M[i+1],v=M[i+2]
   M[i+1]=u*cos(tilt)+v*sin(tilt)
   M[i+2]=v*cos(tilt)-u*sin(tilt)
   M[i+3]+=93*(v-M[i+2])
+ }
+ // Pitch the skull as a rigid unit about the neck. Eyes use this matrix too.
+ const pitch=.052*mix.walk*sin(4*PI*g.phase-.6)-.19*(g.jump?.reach??0)
+ for(let i=24;i<36;i+=4){
+  const u=M[i],v=M[i+2]
+  M[i]=u*cos(pitch)+v*sin(pitch)
+  M[i+2]=v*cos(pitch)-u*sin(pitch)
+  M[i+3]+=65*(u-M[i])+93*(v-M[i+2])
  }
  const dst=pos.array
  for(let i=0;i<n;i++){
@@ -141,34 +155,19 @@ function animate(dt){
   // Fold the feet into the seated silhouette.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
   dst[j]=X+mix.sit*max(0,-a-79)*.09+tuck*haunch*1.5-paw*6
-  dst[j+1]=Y*(1+tuck*.035-paw*.14)+g.bend*back*back*9*min(1,max(0,(c-14)/27))
+  dst[j+1]=Y*(1+tuck*.12-paw*.14)+g.bend*back*back*9*min(1,max(0,(c-14)/27))
   // Smooth shoulder motion toward the chest without moving the grounded pads.
   const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
   dst[j+1]+=chest*b*.056*mix.sit
 
   const tailDrop=mix.sit*min(1,max(0,(-a-66)/32))*10
-  dst[j+2]=max(0,Z-tailDrop+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
+  dst[j+2]=max(0,Z-tailDrop+paw*1.5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
  }
  if(previousGesture||action&&action!=="play")for(let j=0;j<dst.length;j+=3)pose(dst,j,gesturePose)
  pos.needsUpdate=true
 }
 
 // Seated chest in rig coordinates. Each row sets height, centre, depth and width.
-// Round the haunches independently from the nearly straight front legs.
-const sections=[
- [1,24,16,12],[3,17,43,33],[8,15,51,39],[14,10,55,42],
- [23,4,58,43],[37,1,57,46],[53,3,53,44],[68,6,47,40],
- [82,10,39,36],[95,13,34,33],[108,27,17,17],[116,27,3,3]
-]
-const breast=new T.SphereGeometry(1,40,sections.length-1)
-const bodyPos=breast.attributes.position
-for(let i=0;i<bodyPos.count;i++){
- const row=sections.length-1-Math.floor(i/41)
- const [z,x,d,w]=sections[row],a=(i%41)*2*PI/40
- bodyPos.setXYZ(i,x+d*cos(a),w*sin(a),z-55)
-}
-const lap=new T.Mesh(breast,new T.MeshBasicMaterial({color:new T.Color(1,.61,.22),side:T.DoubleSide}))
-cat.add(lap)
 const eye=new T.Vector3()
 function frame(now){
  const dt=min(.085,(now-last)/1000);last=now;t+=dt
@@ -181,7 +180,8 @@ function frame(now){
  }
  play(dt,x,y+size*.14,size*.19)
  const unit=size/450
- if(!roaming){
+ const stroll=!roaming&&!action&&(mode==='walk'||mode==='run')
+ if(!roaming&&!stroll){
   x+=(W*.5-x)*(1-exp(-dt*6))
   y+=(H*.45-y)*(1-exp(-dt*6))
  }
@@ -205,6 +205,15 @@ function frame(now){
   }
  }else{
   let yaw=settling||mode==='sit'?seat:cos(angle)>0?-.63:-2.51
+  if(stroll){
+   // Walk across the floor. Turn inwards at the edge, with the feet
+   // following the same arc as the body rather than sliding in place.
+   const margin=min(W*.36,unit*142)
+   if(x<margin)heading=1
+   else if(x>W-margin)heading=-1
+   const slope=.26*heading+(y-H*.45)/(unit*90)
+   yaw=Math.atan2(max(-.5,min(.5,slope)),heading)
+  }
   const active=!!goal
   let distance=Infinity
   if(goal){
@@ -234,14 +243,11 @@ function frame(now){
   if(action!=="stretch")g.phase=(g.phase+dt*cadence*(mix.walk/.94+mix.run/.54))%1
   const dx=cos(angle)*stride,dy=sin(angle)*stride
   g.x+=dx;g.y+=dy
-  if(goal){x+=dx*unit;y-=dy*unit*depth}
+  if(goal||stroll){x+=dx*unit;y-=dy*unit*depth}
  }
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(0,0,64-9*fold)
- lap.scale.setScalar(fold)
- lap.visible=fold>.02
  const ox=x-24*cos(angle)*(1-fold)*unit,oy=y+24*depth*sin(angle)*unit-7*fold*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0)'
  const rx=(72+38*Math.abs(cos(angle)))*unit
@@ -269,7 +275,7 @@ function frame(now){
   if(visible<.02)continue
   for(let j=0;j<3;j++){
    const k=24+4*j
-   point[j]=(M[k]*99+M[k+1]*side*17+M[k+2]*101+M[k+3])
+   point[j]=(M[k]*101+M[k+1]*side*18+M[k+2]*97+M[k+3])
   }
   pose(point,0,gesturePose);eye.fromArray(point)
   eye.applyMatrix4(cat.matrixWorld).project(camera)

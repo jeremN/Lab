@@ -6,58 +6,61 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 b.ops.wm.read_factory_settings(use_empty=True)
 b.context.preferences.filepaths.save_version=0
 scene=b.context.scene
-parts=[]
-def ball(p,r,axis=None):
-    b.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,location=p)
-    obj=b.context.object
-    obj.scale=r
-    if axis: obj.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
-    parts.append(obj)
-def rod(a,z,r):
-    a,z=V(a),V(z)
-    ball((a+z)/2,(r,r,(z-a).length/2+r*.79),z-a)
+# Build the kitten from cross sections. Every ring belongs to a named
+# anatomical region, so neither the belly nor the tail can inherit a foot.
+verts=[];polys=[];regions=[]
+def loft(region,sections,longitudinal=False,n=28):
+    first=len(verts)
+    # Interpolate centre and radii separately to keep the cheeks round.
+    rows=np.array(sections,dtype=float)
+    for i in range(len(rows)-1):
+        a,b0,c,d=rows[max(0,i-1)],rows[i],rows[i+1],rows[min(i+2,len(rows)-1)]
+        for step in range(3 if i<len(rows)-2 else 4):
+            t=step/3
+            q,u,v,r,h=b0+.5*t*(c-a+t*(2*a-5*b0+4*c-d+t*(3*(b0-c)+d-a)))
+            start=len(verts)
+            for j in range(n):
+                theta=2*pi*j/n
+                U=u+max(.15,r)*cos(theta);V0=v+max(.15,h)*sin(theta)
+                verts.append((q,U,V0) if longitudinal else (U,V0,q))
+                regions.append(region)
+                if start!=first:
+                    k=start+j;l=start+(j+1)%n
+                    polys.append((k-n,l-n,l,k))
+    polys.extend([tuple(reversed(range(first,first+n))),tuple(range(start,start+n))])
+
 H=(-43,0,66); S=(36,0,69); F=(65,0,93)
-# Separate rib cage and lumbar volumes, with a tucked flank.
-ball((14,0,66),(53,34,37))
-ball((-25,0,69),(43,31,31))
-rod((33,0,69),(60,0,91),30)
-ball(H,(35,34,37));ball(S,(37,34,36))
-ball(F,(41,44,40))
-for s in [-1,1]:
-    verts=[];faces=[]
-    for i,(z,x,y,w,d) in enumerate([(8,0,21,25,27),(32,-1,24,20,20),(51,-3,27,14,14),(65,-5,28,7,7),(70,-5,28,3,4),(71,-5,27,1,1)]):
-        for j in range(24):
-            a=2*pi*j/24
-            verts.append((65+x+d*cos(a),s*y+w*sin(a),93+z))
-            k=i*24+j;l=i*24+(j+1)%24
-            if i: faces.append((k-24,l-24,l,k))
-    faces.extend([tuple(reversed(range(24))),tuple(range(120,144))])
-    data=b.data.meshes.new('Oreille');data.from_pydata(verts,[],faces)
-    o=b.data.objects.new('Pointe',data);scene.collection.objects.link(o);parts.append(o)
+loft('trunk',[
+ (-79,0,62,1,1),(-74,0,62,18,20),(-60,0,62,31,34),
+ (-39,0,63,38,39),(-14,0,64,37,39),(10,0,64,36,40),
+ (31,0,66,36,39),(47,0,72,29,34),(59,0,79,18,24),(65,0,82,1,1)],True,40)
+loft('face',[
+ (52,68,0,1,1),(57,69,0,23,26),(68,67,0,36,42),(84,65,0,42,49),
+ (100,64,0,42,48),(117,62,0,34,41),(130,61,0,23,28),(136,60,0,1,1)],n=44)
+for side in [-1,1]:
+    loft('face',[(95,62,side*23,26,22),(111,62,side*24,26,24),
+      (130,60,side*26,20,20),(149,58,side*29,12,12),
+      (161,57,side*31,6,6),(164,57,side*31,1,1)])
 legs={}
 for i in range(4):
     fore=i<2;y=(-1 if i%2 else 1)*(16 if fore else 20)
     a=(36 if fore else -43,y,66);k=(25 if fore else -28,y,38);p=(43 if fore else -47,y,10)
     legs[i]=a,k,p
-    rod(a,k,13 if fore else 16)
-    ball((a[0]-3,y,58),(13 if fore else 18,12 if fore else 14,23))
-    # Narrow wrist, rounded hock, low metacarpal pad.
-    hock=(p[0]-4,y,18)
-    rod(k,hock,10 if fore else 11);rod(hock,p,8.5)
-    ball(k,(10,9,10));ball((p[0]+4,y,8),(12,10,8.5))
+    X=p[0]
+    loft(i,[(0,X+3,y,6,6),(3,X+3,y,12,11),(9,X+2,y,14,13),
+      (16,X,y,13,12),(24,X-5 if fore else X+5,y,12,12),
+      (38,k[0],y,14 if fore else 17,13 if fore else 16),
+      (53,a[0]-3,y,16 if fore else 22,15 if fore else 17),
+      (66,a[0],y,15,14),(78,a[0],y,1,1)],n=24)
 tail=[(-67-13*i,0,74) for i in range(11)]
-# Continuous taper avoids a scalloped outline between controls.
-b.ops.mesh.primitive_cone_add(vertices=32,radius1=5.1,radius2=8.3,depth=130,location=(-132,0,74),rotation=(0,pi/2,0))
-parts.append(b.context.object)
-ball(tail[-1],(5.2,5.2,5.2))
-for o in parts:o.select_set(True)
-b.context.view_layer.objects.active=parts[0]
-b.ops.object.join();cat=b.context.object;cat.name='Miso'
-b.ops.object.transform_apply(location=True,rotation=True,scale=True)
-cat.data.remesh_voxel_size=2.45
-b.ops.object.voxel_remesh()
-m=cat.modifiers.new('Velours','SMOOTH');m.factor=.84;m.iterations=5
-b.ops.object.modifier_apply(modifier=m.name)
+loft('tail',[(-202,0,74,.3,.3),(-200,0,74,4,4),(-196,0,74,5.3,5.3),
+  (-169,0,74,5.7,5.7),(-136,0,74,6,6),(-106,0,74,6.6,6.6),
+  (-79,0,74,8,8),(-67,0,74,10,10),(-61,0,74,1,1)],True,18)
+mesh=b.data.meshes.new('Chaton · profils')
+mesh.from_pydata(verts,[],polys);mesh.update()
+cat=b.data.objects.new('Miso',mesh);scene.collection.objects.link(cat)
+b.context.view_layer.objects.active=cat
+cat.select_set(True)
 b.ops.object.shade_smooth()
 mat=b.data.materials.new('Encre');mat.diffuse_color=(.003,.003,.004,1);cat.data.materials.append(mat)
 b.ops.object.armature_add(enter_editmode=True)
@@ -79,19 +82,19 @@ for i in legs:
     ik=pb['bas%d'%i].constraints.new('IK');ik.target=rig;ik.subtarget='patte%d'%i;ik.chain_count=2
 b.ops.object.mode_set(mode='OBJECT')
 names=list(pb.keys());groups=[cat.vertex_groups.new(name=n) for n in names]
-# Soft overlapping envelopes, excluding the opposite limb at the paws.
-xyz=np.array([v.co[:] for v in cat.data.vertices])
+# Smooth the wrist and ankle within the limb only.
+xyz=np.array(verts)
 x,y,z=xyz.T
 sig=lambda a:1/(1+np.exp(-a))
-head=sig((x+.85*(z-88)-33)/4)*sig((z-54)/4)
-tailw=sig((-x-75)/2.8)
-leg=sig((48-z)/5)*sig((abs(x)-17)/3)*sig((abs(y)+np.maximum(0,32-z)-6)/3)
-front=sig(x/7)
-weights=[(1-front)*(1-leg)*(1-head)*(1-tailw),front*(1-leg)*(1-head)*(1-tailw),head]
+mask=lambda region:np.array([float(r==region) for r in regions])
+trunk=mask('trunk')
+front=sig(x/10)
+weights=[(1-front)*trunk,front*trunk,mask('face')]
 for i in legs:
-    w=leg*(front if i<2 else 1-front)*sig(y*(-1 if i%2 else 1)/1.6)
-    upper=sig((z-37)/4);paw=sig((15-z)/2)
+    w=mask(i)
+    upper=sig((z-38)/5);paw=sig((21-z)/2.4)
     weights.extend([w*upper,w*(1-upper)*(1-paw),w*paw])
+tailw=mask('tail')
 for i in range(10):
     weights.append(tailw*np.maximum(0,1-abs(np.clip((-x-73.5)/13,0,9)-i)))
 lumbar=np.exp(-((x+6)/22)**2)*sig((z-42)/6)*.82
@@ -117,9 +120,9 @@ for mode in ['sit','walk','run','rest']:
         frame+=1;scene.frame_set(frame)
         t=j*pi/10;run=mode=='run';sit=mode=='sit';rest=mode=='rest'
         bob=sin(t)*(1.2 if sit or rest else 0) if sit or rest else -cos(t*(1 if run else 2))*(4 if run else 1.6)
-        hip=(-16,0,35) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),2*sin(t),62+bob)
-        neck=(21,0,83+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-3*sin(t),69+bob)
-        face=(31,0,128+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
+        hip=(-17,0,38) if sit else (-39,0,29) if rest else (-43+(3*cos(t) if run else 0),1.6*sin(t),62+bob)
+        neck=(21,0,83+bob) if sit else (29,0,30+bob) if rest else (36-(3*cos(t) if run else 0),-1.6*sin(t),67+bob)
+        face=(29,0,124+bob) if sit else (62,0,43+bob) if rest else (68-(3*cos(t) if run else 0),-2*sin(t),91+bob*.55)
         yaw=.49+.035*sin(t) if sit else -.35 if rest else 0
         place('bassin',hip,.5 if sit else -.14*sin(t) if run else 0);place('garrot',neck,.55 if sit else .12*sin(t) if run else 0);place('tete',face,0,yaw)
         bend=.65 if sit else -.12*sin(t) if run else 0
@@ -128,7 +131,7 @@ for mode in ['sit','walk','run','rest']:
             side=1-i*2
             phase=t+(0 if not i else .65 if run else pi)
             sweep=0 if sit or rest else cos(phase)
-            place('omoplate%d'%i,V(neck)+V((-5+6*sweep,side*19,4-3*sweep)),.55 if sit else -.13*sweep)
+            place('omoplate%d'%i,V(neck)+V((-5+3*sweep,side*19,4-1.5*sweep)),.55 if sit else -.13*sweep)
         for i,(a,k,p) in legs.items():
             f=i<2;u=t+([0,.65,pi,pi+.65] if run else [0,pi,pi*.65,pi*1.65])[i]
             base=neck if f else hip

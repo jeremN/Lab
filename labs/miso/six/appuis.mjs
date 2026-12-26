@@ -1,10 +1,10 @@
 // Centimetres in rig space. Each pad keeps its touchdown point in world
-// coordinates until lift-off. During preview the ground is a treadmill.
+// coordinates until lift-off. The walk and run buttons move the rig across the floor.
 const {sin,cos,hypot,min,max,PI,atan2}=Math
 const smooth=x=>x*x*(3-2*x)
 export const depth=215/Math.hypot(600,215)
 export function gait(){
- return {pads:[],phase:0,x:0,y:0,speed:0,bend:0}
+ return {tail:new Float32Array(10),pads:[],phase:0,x:0,y:0,speed:0,bend:0}
 }
 function move(M,k,x,y,z){
  return [0,4,8].map(i=>M[k+i]*x+M[k+i+1]*y+M[k+i+2]*z+M[k+i+3])
@@ -26,10 +26,12 @@ export function plant(g,M,angle,mix,dt){
   const inset=5*weight
   const X=front?43-inset:-47+inset,Y=side*(front?16:20),A=front?36:-43,K=front?25:-28
   // Circular offsets avoid dragging the rear pair through half a stride.
-  const phase=(1+g.phase+[0,.5-.46*run,-.32+.18*run,.18-.28*run][i])%1
+  const phase=(1+g.phase+[0,.5-.46*run,-.25+.11*run,.25-.35*run][i])%1
   const ground=phase<stance
   const local=(u,v)=>[g.x+c*u-s*v,g.y+s*u+c*v]
-  const target=local(X+reach,Y)
+  // Aim ahead during swing so the toe slows before contact.
+  const remaining=ground?0:period*(1-phase)
+  const target=local(X+reach+(g.forward??g.speed)*remaining,Y)
   let pad=g.pads[i]
   if(!pad){
    const [x,y]=local(X+reach*(1-2*min(1,phase/stance)),Y)
@@ -45,7 +47,7 @@ export function plant(g,M,angle,mix,dt){
   pad.ground=ground
   const dx=pad.x-g.x,dy=pad.y-g.y
   let px=c*dx+s*dy,py=c*dy-s*dx
-  let lift=sin(PI*u)**2*effort,pz=10+lift*(9+6*run)
+  let lift=sin(PI*u)**2*effort,pz=10+lift*(7+8*run)
   if(g.effort!==undefined){
    px=X+(px-X)*effort
    py=Y+(py-Y)*effort

@@ -26,9 +26,9 @@ export function followTail(M,mix,g,seat,t,air){
   const bind=-67-13*i,k=base+i*12
   const wave=sin(3*t-i*.38)
   const pitch=sit*(i<3?-.29:.016+.043*wave)+rest*(i<2?-.2:.022*wave)
-   +moving*(.28+1.48*sin(.205*i)-.41*travel-.23*air+.082*wave)
+   +moving*(.28+1.48*sin(.205*i)-.41*travel-.23*air+.11*wave-.22*Math.abs(g.tail[i]))
   const yaw=sit*(seat> -1?-1:1)*(-.63+.60*cos(i*.51)+.09*wave)
-   +rest*(.36*i+.08*wave)+moving*(.13*wave-.54*g.bend+.012*i)
+   +rest*(.36*i+.08*wave)+moving*(.18*wave-.9*g.tail[i]+.012*i)
   const a=cos(pitch),b=sin(pitch),c=cos(yaw),d=sin(yaw)
   M[k]=a*c;M[k+1]=-d;M[k+2]=b*c;M[k+3]=x-bind*a*c-74*b*c
   M[k+4]=a*d;M[k+5]=c;M[k+6]=b*d;M[k+7]=y-bind*a*d-74*b*d
