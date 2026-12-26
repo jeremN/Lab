@@ -28,3 +28,18 @@ for(const fps of [15,30,60,120]){
  }
 }
 console.log('Miso · bonds, courtes distances et réceptions OK')
+// A queued second tap must shorten recovery without changing where the pads land.
+for(const fps of [30,60,120]){
+ const normal=launch(0,0,Math.PI,{x:300,y:0},1,depth)
+ const quick={...normal}
+ const dt=1/fps
+ let a,b
+ do{
+  a=sample(normal,dt)
+  b=sample(quick,dt,true)
+  if(a.height>0)assert.equal(a.dx,b.dx)
+ }while(!b.done)
+ assert.ok(!a.done)
+ assert.ok(Math.abs(b.dx-249)<.001)
+ assert.equal(b.height,0)
+}

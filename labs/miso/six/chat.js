@@ -1,5 +1,5 @@
-import {launch,sample} from './bond.mjs?v=90'
-import {bones,solve,head} from './squelette.mjs?v=90'
+import {launch,sample} from './bond.mjs?v=91'
+import {bones,solve,head} from './squelette.mjs?v=91'
 import {gesture,wool} from './gestes.js?v=90'
 import {approach,gait,depth} from './appuis.mjs?v=90'
 const g=gait()
@@ -141,7 +141,7 @@ function frame(now){
   }
  }
  if(jump){
-  const step=g.jump=sample(jump,dt)
+  const step=g.jump=sample(jump,dt,!!goal)
   angle=Math.atan2(sin(step.angle),cos(step.angle))
   x=jump.x+step.dx*unit;y=jump.y-step.dy*unit*depth
   g.bend*=exp(-dt*15)

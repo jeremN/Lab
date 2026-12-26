@@ -60,6 +60,7 @@ export function solve(M,g,mix,angle,seat,t,dt,gesture={}){
  const {sit,rest,walk,run}=mix,moving=walk+run
  const f=run/max(.001,moving),phase=2*PI*g.phase
  const j=g.jump||still
+ const line=j.stretch||0
  const side=seat< -1?1:-1
  const step=walk*g.effort,fast=run*g.effort
  const arc=max(0,min(1,(g.phase-.54)/.42))
@@ -67,20 +68,20 @@ export function solve(M,g,mix,angle,seat,t,dt,gesture={}){
  const load=sin(PI*min(1,g.phase/.54))**2*fast
  const breath=sin(t*2.35)
  const rearZ=32*sit+32*rest+12*stretch+moving*62+2*step*sin(phase*2)-10*j.wind+10*j.lag-10*j.rear-7*load
- const frontZ=(82+breath)*sit+32*rest+moving*65-22*stretch-2*step*sin(phase*2)-5*j.wind-14*j.land-9*j.reach-9*load
- const hx=-14*sit-39*rest-36*moving-5*j.wind-4*j.air
- const sx=21*sit+28*rest+31*moving+6*j.air+10*stretch
+ const frontZ=(82+breath)*sit+32*rest+moving*65-22*stretch-2*step*sin(phase*2)-5*j.wind-18*j.land-9*j.reach-9*load
+ const hx=-14*sit-39*rest-36*moving-5*j.wind-9*line
+ const sx=21*sit+28*rest+31*moving+8*line+10*stretch
  const sway=2.3*step*sin(phase)+g.bend*6
  for(let i=0;i<=3;i++){
   const u=[0,.37,.7,1][i]
-  const hump=sin(PI*u)*(4*moving+3*load-4*j.air)
+  const hump=sin(PI*u)*(4*moving+3*load-9*line)
   put(M,i,hx+(sx-hx)*u,sway*(1-1.6*u),rearZ+(frontZ-rearZ)*u+hump,
    sit*.76+moving*atan2(frontZ-rearZ,sx-hx)*.6,(u-.5)*g.bend*.55,.035*step*cos(phase+i*.8))
  }
  const aim=side*.53*sit-.24*cos(angle)*moving+.62*g.bend+j.steer-.45*rest+.77*curl
  g.look+=(aim-g.look)*(1-exp(-dt*15))
- const x=31*sit+60*rest+52*moving+7*j.air+15*stretch
- const z=(124+breath)*sit+43*rest+94*moving-31*stretch-5*j.wind-11*j.land-16*j.reach+1.6*step*sin(phase*2-.6)-5*load
+ const x=31*sit+60*rest+52*moving+12*line+15*stretch
+ const z=(124+breath)*sit+43*rest+94*moving-31*stretch-5*j.wind-16*j.land-16*j.reach+1.6*step*sin(phase*2-.6)-5*load
  const tilt=.16*side*sit+.10*g.bend+.045*step*sin(phase-.4)
  const pitch=.035*step*cos(phase*2)-.22*j.reach+.11*j.wind+.29*stretch-.14*rest
  put(M,4,(x+sx)/2,0,(z+frontZ)/2,pitch*.5,g.look*.5)
@@ -94,7 +95,7 @@ export function solve(M,g,mix,angle,seat,t,dt,gesture={}){
  for(let i=0;i<4;i++){
   const front=i<2,sign=i%2?-1:1
   const p=foot(g,i,angle,f)
-  const ext=front?24*j.reach+31*stretch:-19*j.air+13*j.lag
+  const ext=front?32*j.reach+31*stretch:-26*j.air+10*j.lag
   const lift=front?8*j.air:16*j.lag+6*j.air
   const toe=[moving*(p[0]+ext)+sit*(front?31:1)+rest*(front?61:-20),
    moving*p[1]+sign*(sit*14+rest*18),10+moving*(p[2]-10+lift),moving*p[3]-.24*j.air]
@@ -109,7 +110,7 @@ export function solve(M,g,mix,angle,seat,t,dt,gesture={}){
   trail=g.tail[i]
   const wave=sin(2.8*t-.32*i)
   const a=sit*(i<3?-.36:.025*wave)+rest*(i<3?-.7:.03*wave)+
-   moving*(.35+1.38*sin(.173*i)-.2*step-.53*fast-.67*j.air+.095*wave-.22*j.reach-.19*Math.abs(trail))
+   moving*(.35+1.38*sin(.173*i)-.2*step-.53*fast-.82*j.air+.095*wave-.22*j.reach-.19*Math.abs(trail))
   const b=sit*side*(-.7+.66*cos(.45*i))+rest*.31*i+moving*(.18*wave-trail)
   put(M,24+i,X,Y,Z,-a,b)
   X-=11*cos(a)*cos(b);Y-=11*cos(a)*sin(b);Z+=11*sin(a)
