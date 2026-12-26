@@ -45,7 +45,7 @@
   yaw=.19;pitch=.84;zoom=innerWidth<620?33:30;view();record(before);save()
  }
  // All boats, posts and pedestrians share one draw call.
- const batch=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),384)
+ const batch=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),448)
  batch.frustumCulled=false;batch.castShadow=true;scene.add(batch)
  const temp=new T.Object3D(),tint=new T.Color()
  let routes=[],roads=[],posts=[]
@@ -74,7 +74,7 @@
  rebuild=function(){previous();survey()}
  survey()
  function piece(x,y,z,w,h,d,col,a=0,tilt=0){
-  if(batch.count===384)return
+  if(batch.count===448)return
   temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(tilt,a,0,'YXZ');temp.updateMatrix()
   batch.setColorAt(batch.count,tint.set(col));batch.setMatrixAt(batch.count++,temp.matrix)
  }
@@ -130,7 +130,29 @@
     part(s*.23,.37,-.15,.048,.62,.045,0x522f26)
    }
    part(0,.71,-.15,.73,.11,.63,i?0x43888e:0xbe4f31)
-   villager(u,y+.12,v,a,0,0x355d70)
+   const direction=cos(phase)>0?1:-1
+   const rowing=Math.abs(1.16*sin(phase))<1
+   const pull=rowing?sin(t*4.2)*.34:0
+   villager(u,y+.12,v,a+(direction<0?Math.PI:0),0,0x355d70)
+   // During the stop the blades lift clear and a parcel changes hands.
+   for(const side of [-1,1]){
+    const lift=rowing?.1*max(0,cos(t*4.2)):.19
+    const end=direction*pull
+    const yaw=a+Math.atan2(side*.54,end)
+    const span=hypot(.54,end)
+    piece(u+side*.41*cos(a)+end*.5*sin(a),y+.15+lift*.5,v-side*.41*sin(a)+end*.5*cos(a),
+          .043,.04,hypot(span,.46-lift),0x6d4325,yaw,Math.atan2(.46-lift,span))
+    part(side*.68,-.08+lift,end,.115,.045,.18,0xedc687)
+    if(rowing)for(let k=0;k<4;k++){
+     const trail=(t*1.6+k/4)%1
+     part(side*(.27+.26*trail),.015-y,-direction*(.36+.56*trail),.055*(1-trail),.02,.16,0xc0ebe0)
+    }
+   }
+   const load=clamp((cos(phase)+.45)*1.12,0,1)
+   if(load>.01){
+    part(0,.22,.33,.31*load,.24*load,.25*load,0xbc743c)
+    part(0,.23,.33,.062*load,.25*load,.26*load,0xf2cc81)
+   }
   })
   if(state.time>5&&state.time<21)roads.slice(0,10).forEach(({edges,length},i)=>{
    const pause=day?2.6:.8,cycle=length+pause

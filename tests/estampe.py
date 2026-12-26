@@ -27,6 +27,7 @@ with sync_playwright() as pw:
   p.mouse.move(w/2-5*unit,h/2)
   p.mouse.down()
   p.mouse.move(w/2+5*unit,h/2,steps=6)
+  p.screenshot(path=f'/tmp/es-ink{w}.png')
   p.mouse.up()
   assert p.evaluate("parseFloat(document.querySelector('#ink i').style.width)<100")
   assert not errors,errors

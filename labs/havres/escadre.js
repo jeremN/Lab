@@ -1,6 +1,14 @@
 'use strict'
 // Port and training fights share physical mast slots. On the flagship the
 // centre slot survives a change of class, while escorts use contiguous slots.
+// Two concentric screens. Keep adjacent frigates outside the 24 m repulsion zone.
+function screenPoint(flag,i,count){
+ const outer=i>=8
+ const n=outer?count-8:Math.min(count,8)
+ const angle=flag.a+2*Math.PI*(outer?i-7.5:i)/n
+ const radius=outer?66:36
+ return {x:flag.x+radius*cos(angle),y:flag.y+radius*sin(angle)}
+}
 function mastSlots(o){
  if(o===p&&typeof rig!=='undefined')return rig==='sloop'?[1]:rig==='brig'?[1,2]:[0,1,2]
  return o.kind===0?[0]:o.kind===1?[0,1]:[0,1,2]
@@ -280,7 +288,7 @@ function squadron(campaign=null,count=6,admiral=-1){
    const q=o.ally?(order.selectedIndex===1?target:closest(o,foes)):closest(o,[p,...allies])
    const escort=o.ally&&order.selectedIndex===2&&range(o,p)>52
    const station=o.ally&&order.selectedIndex>=3
-   const goal=station?stationPoint(p,allies.indexOf(o)+1,order.selectedIndex===4):escort?p:q,d=range(o,goal)
+   const goal=station&&order.selectedIndex===6?screenPoint(p,allies.indexOf(o),allies.length):station?stationPoint(p,allies.indexOf(o)+1,order.selectedIndex===4):escort?p:q,d=range(o,goal)
    let a=Math.atan2(goal.y-o.y,goal.x-o.x)+(d<45&&!escort&&!station?(o.ally?1:-1)*1.45:0)
    let dx=cos(a),dy=sin(a)
    for(const b of [p,...ships]){

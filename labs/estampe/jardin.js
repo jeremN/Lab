@@ -1,3 +1,4 @@
+import {inkLayer} from './encre.js'
 import {hit,distance} from './traits.mjs'
 const T=THREE,$=s=>document.querySelector(s),{cos,sin,PI,min,max,hypot}=Math
 const canvas=$('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -12,9 +13,9 @@ function resize(){
 onresize=resize;resize()
 let seed=72
 const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
-const light=new T.DirectionalLight(0xffecc8,1.5)
-light.position.set(-6,13,6);scene.add(light,new T.HemisphereLight(0xfff9cd,0x848893,1.62))
-const cube=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(.5),orb=new T.SphereGeometry(.5,12,10),cone=new T.ConeGeometry(.5,1,9)
+const light=new T.DirectionalLight(0xfff3e7,2.1)
+light.position.set(-6,13,6);scene.add(light,new T.HemisphereLight(0xfffbf4,0x848893,1.62))
+const cube=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(.5),cone=new T.ConeGeometry(.5,1,9)
 const env=new T.Group(),paints=new Map()
 function part(parent,shape,col,x,y,z,w,h,d,angle=0){
  if(!paints.has(col))paints.set(col,new T.MeshLambertMaterial({color:col}))
@@ -31,7 +32,7 @@ function disc(x,z,r,color){
 for(let i=0;i<3200;i++){
  c.fillStyle=i%3?'#97c2a22c':'#192e332b';c.fillRect(rand()*44-22,rand()*44-22,rand()*1.7,.02+rand()*.05)
 }
-disc(0,0,8.22,'#1b3532');disc(0,0,7.99,'#627357')
+disc(0,0,8.22,'#537135');disc(0,0,7.99,'#627357')
 for(let j=0;j<10;j++){
  const n=6+j*4
  for(let i=0;i<n;i++){
@@ -46,31 +47,67 @@ for(const r of [2.28,2.38,6.26,6.4,7.78]){
 }
 for(let i=0;i<8500;i++){
  const a=rand()*6.28,r=rand()*8
- disc(r*cos(a),r*sin(a),rand()**3*.14,rand()<.5?'#77643420':'#ffffde32')
+ disc(r*cos(a),r*sin(a),rand()**3*.075,rand()<.5?'#77643420':'#ffffde32')
 }
 for(let j=0;j<165;j++){
  const a=rand()*6.28,r=7.1+rand()*1.4
  for(let i=0;i<28;i++)disc(cos(a)*r+rand()-.5,sin(a)*r+rand()-.5,rand()*.16,i%2?'#7c873568':'#4463326b')
 }
 for(let i=0;i<16;i++){
- c.rotate(PI/8);c.fillStyle='#84453288';c.beginPath();c.moveTo(0,1.99);c.quadraticCurveTo(-.45,1.3,0,.62);c.quadraticCurveTo(.45,1.3,0,1.99);c.fill()
+ c.rotate(PI/8);c.fillStyle='#826c4342';c.beginPath();c.moveTo(0,1.99);c.quadraticCurveTo(-.45,1.3,0,.62);c.quadraticCurveTo(.45,1.3,0,1.99);c.fill()
 }
 const tex=new T.CanvasTexture(mat);tex.colorSpace=T.SRGBColorSpace
 const floor=new T.Mesh(new T.PlaneGeometry(44.52,44.52),new T.MeshBasicMaterial({map:tex}))
 floor.rotation.x=-PI/2;scene.add(floor);scene.background=new T.Color(0x386962)
-for(let i=0;i<470;i++){
- const a=rand()*PI*2,r=8.35+rand()**2*9,x=r*cos(a),z=r*sin(a)
+const models=await (await fetch('./atelier.json')).json()
+const pigment=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+for(const [name,[vertices,colors,index]] of Object.entries(models)){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors.flatMap(x=>new T.Color(x).toArray()),3))
+ g.setIndex(index);g.computeVertexNormals();models[name]=g
+}
+function sculpture(parent,name,x=0,z=0){
+ const m=new T.Mesh(models[name],pigment)
+ m.position.set(x,0,z);parent.add(m);return m
+}
+// Shadow washes follow the bank. Paint leaf clusters to a shared cutout atlas.
+disc(0,0,22,'#1c36290d')
+for(let i=0;i<380;i++){
+ const a=rand()*PI*2,r=7.86+rand()*1.6,x=r*cos(a),z=r*sin(a)
  if(Math.abs(x)<1.9)continue
- const h=(.55+rand()*1.95)*(z>0&&r<10?.61:1)
- part(env,stone,i%2?0x405441:0x323d38,x,.06,z,h*1.35,h,h*1.3,a)
- if(i%3){
-  for(let j=0;j<4;j++)part(env,stone,[0x31582c,0x63882c,0x91aa34,0xb6bd49][j],x+.5*cos(j),h*.3+j*.16,z+.45*sin(j),h-j*.13,h*.55,h*.94,a+j)
- }
- if(i%13===0&&r>(z>0?13:10)){
-  part(env,cube,0x412b20,x,1.7,z,.24,3.8,.22,a)
-  for(let j=0;j<7;j++)part(env,stone,j%2?0xb22f1c:0xed7125,x+cos(j),3.7+.45*sin(5*j),z+sin(j),2.65,1.46,2,a)
+ const gradient=c.createRadialGradient(x,z,0,x,z,1.9)
+ gradient.addColorStop(0,'#142d2740');gradient.addColorStop(1,'#17283600')
+ disc(x,z,1.9,gradient)
+ for(let j=0;j<20;j++)disc(x+rand()*3-1.6,z+rand()*3-1.5,rand()*.21,'#30442616')
+}
+const leaves=document.createElement('canvas'),l=leaves.getContext('2d')
+leaves.width=leaves.height=512
+for(let j=0;j<95;j++){
+ const a=j*2.4,r=184*(1-j/95)**.5,x=256+r*cos(a),y=255+r*sin(a)
+ const tone=42+j*.88+rand()*47-y*.09
+ for(let i=0;i<135;i++){
+  const t=rand()*6.28,d=rand()**.6*50,v=tone+(50-d)*.91+rand()*35-18*sin(t)
+  l.fillStyle='rgb('+v*.76+','+v+','+(v*.195+17)+')'
+  l.beginPath();l.ellipse(x+d*cos(t),y+d*sin(t),4+rand()*9,3+rand()*5,t+.3,0,6.29);l.fill()
  }
 }
+const leafTex=new T.CanvasTexture(leaves);leafTex.colorSpace=T.SRGBColorSpace
+const canopy=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:leafTex,alphaTest:.49}),700)
+const pose=new T.Object3D()
+let count=0
+for(let i=0;i<700;i++){
+ const a=rand()*PI*2,r=8.5+rand()*10,x=r*cos(a),z=r*sin(a)
+ if(Math.abs(x)<2.05)continue
+ const h=min(r-7.45,.9+rand()*3.7)
+ part(env,stone,i%2?0x405441:0x323d38,x,.06,z,h*1.35,h,h*1.3,a)
+ pose.position.set(x,h*.48,z);pose.scale.set(h*1.54,h*1.26,1)
+ pose.quaternion.copy(camera.quaternion);pose.rotateZ(rand()-.5);pose.updateMatrix()
+ canopy.setMatrixAt(count,pose.matrix)
+ canopy.setColorAt(count++,new T.Color().setRGB(.58+rand()*.58,.64+rand()*.57,.63+rand()*.6))
+}
+canopy.count=count;scene.add(canopy)
+
 for(const side of [-1,1]){
  for(let i=0;i<39;i++)part(env,cube,0x905330,0,.04,side*(7.95+i*.32),3.22,.13,.29)
  for(const x of [-1.52,1.52]){
@@ -80,17 +117,12 @@ for(const side of [-1,1]){
 }
 for(let j=0;j<8;j++){
  const a=(j+.5)*PI/4,x=7.75*cos(a),z=7.75*sin(a)
- part(env,cube,0x342c28,x,.5,z,.28,1,.28,a)
- part(env,cube,0xffbb39,x,1.1,z,.59,.56,.59,a)
- part(env,cone,0x213335,x,1.59,z,1.35,.5,1.35)
+ if(z<0&&Math.abs(x)>6)sculpture(scene,'Stèle',x,z).rotation.y=-Math.sign(x)*.53
+ else if(z<0||Math.abs(x)>6)sculpture(scene,'Lanterne',x,z)
 }
-for(const x of [-1.65,1.65]){
- part(env,cube,0xae2317,x,1.84,-8,.29,3.7,.29)
- part(env,cube,0x22292c,x,.35,-8,.48,.7,.48)
-}
-part(env,cube,0xa32619,0,3,-8,4.7,.24,.31)
-part(env,cube,0x232526,0,3.64,-8,5.5,.36,.83)
-part(env,cube,0xd64420,0,3.41,-8,5.16,.22,.52)
+sculpture(scene,'Portique',0,-7.98)
+sculpture(scene,'Portique',0,11.3)
+
 // Dappled shadows on the stone and small brush-like sprays at the bank.
 for(let i=0;i<320;i++){
  const a=rand()*2*PI,r=7.95+rand()*.83
@@ -116,53 +148,32 @@ for(const shape of [cube,stone,cone]){
  scene.add(batch)
 }
 env.clear()
-const black=0x20172e,red=0xc52c12,white=0xffeed3
 const shade=new T.MeshBasicMaterial({color:0x151737,opacity:.27,transparent:true})
 const disk=new T.CircleGeometry(1,28).rotateX(-PI/2)
 function actor(type){
  const body=new T.Group(),model=new T.Group(),shadow=new T.Mesh(disk,shade)
  body.add(shadow,model);scene.add(body);shadow.position.y=.019;shadow.scale.set(.6,1,.46)
- const player=type<2,fox=type===0
- part(model,cone,player?fox?red:0x114456:black,0,.54,0,1.14,1.02,1)
- part(model,orb,player?white:black,0,1,0,.95,.94,.87)
- for(const sign of [-1,1]){
-  const horn=part(model,cone,player?fox?white:red:0x542760,sign*.31,1.41,0,.35,fox?.6:.82,.38)
-  horn.rotation.z=-sign*.31
-  part(model,orb,player?black:0xff6935,sign*.18,1.14,.36,.15,.25,.12).rotation.z=sign*.51
-  const arm=part(model,cone,player?fox?black:white:black,sign*.47,.69,0,.36,1.1,.4)
-  arm.rotation.z=-sign*1.17
- }
- if(player){
-  part(model,cube,0x542d22,.67,.91,.26,.09,1.84,.09).rotation.z=-.66
-  part(model,cone,black,1.31,1.76,.26,.32,.6,.32).rotation.z=-.66
-  part(model,orb,0xfcc259,0,.78,.39,.2,.2,.18)
- }
- return {body,model,x:0,z:0,phase:rand()*6.28,charge:0}
+ sculpture(model,['Kitsune','Héron','Ombre'][type])
+ const scarf=type<2?sculpture(model,'Ruban'):null
+ model.rotation.x=.32
+ return {body,model,scarf,x:0,z:0,phase:rand()*6.28,charge:0}
 }
 const heroes=[actor(0),actor(1)],foes=[],petals=[]
 for(let i=0;i<42;i++)petals.push(part(scene,stone,i%2?0xdc4526:0xffb637,rand()*19-9.5,rand()*6,rand()*18-9,.14,.035,.086))
-const brush=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:black,side:T.DoubleSide,transparent:true}))
-scene.add(brush)
-function stroke(points){
- const verts=[]
- points.forEach(({x,z},i)=>{
-  const a=points[max(0,i-1)],b=points[min(points.length-1,i+1)]
-  const k=(.07+.11*sin(PI*i/points.length)+.033*sin(i*7))/max(.001,distance(a,b))
-  for(const s of [-1,1])verts.push(x+s*k*(b.z-a.z),.075,z-s*k*(b.x-a.x))
- })
- const indices=[]
- for(let i=2;i<points.length*2;i++)indices.push(i-2,i-1,i)
- brush.geometry.dispose();brush.geometry=new T.BufferGeometry()
- brush.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));brush.geometry.setIndex(indices)
- brush.material.color.setHex(hero?0x156c72:black);brush.material.opacity=.95
+const brush=inkLayer(T,scene,768,.062),stains=inkLayer(T,scene,768,.025)
+let wet=0,lastWash=-1
+function stroke(points){brush.draw(points,hero)}
+function splatter(target,radius,color){
+ if(clock-lastWash>.46||wet<=0){stains.clear();lastWash=clock}
+ stains.splash(target,radius,color);wet=1.1
 }
 const warning=new T.RingGeometry(.87,1,48).rotateX(-PI/2)
-const danger=new T.MeshBasicMaterial({color:0xdc3017,transparent:true,opacity:.84})
+const danger=new T.MeshBasicMaterial({color:0xdd135d,transparent:true,opacity:.84})
 let wave=1,hero=0,hp=5,ink=23,limit=23,ward=0,clock=0,started=false,boost=0
 let path=[],pointer=null,dash=[],flash=0,aimTime=0
 const dialog=$('dialog')
 function stage(){
- ink=limit;ward=1.6;dash=[];path=[];pointer=null
+ ink=limit;wet=0;ward=1.6;dash=[];path=[];pointer=null
  for(const h of heroes){h.x=0;h.z=2}
  for(let i=0;i<(wave===4?3:wave+2);i++){
   const e=actor(2),a=i*2*PI/(wave===4?3:wave+2)-1.57
@@ -235,15 +246,15 @@ canvas.onpointerup=e=>{
  let captures=0
  for(const q of foes)if(hit(path,q,q.boss?1.17:.68)){
   q.hp-=(loop?3:hero?1:2)+boost
-  q.flash=.22;captures++
+  splatter(q,q.boss?1.8:1.04,hero?"#104452":"#1c1028");q.flash=.22;captures++
  }
  if(hero&&loop&&captures)ink=min(limit,ink+5)
  dash=path;ward=max(ward,.32);flash=.52;stroke(path);path=[]
 }
 function tick(dt){
  clock+=dt;ward-=dt;flash-=dt
- brush.visible=!!path.length||flash>0
- if(!path.length)brush.material.opacity=max(0,flash*1.85)
+ brush.fade(path.length?1:flash*2)
+ wet-=dt;stains.fade(wet*1.25)
  if(pointer===null&&!dash.length)ink=min(limit,ink+dt*6)
  const h=heroes[hero]
  let remaining=dt*52
@@ -255,6 +266,7 @@ function tick(dt){
  }
  if(!dash.length)h.model.rotation.y*=Math.exp(-dt*5)
  for(const a of heroes){
+  a.scarf.rotation.x=.13*sin(clock*5)+min(.7,flash>0?flash:0);a.scarf.rotation.y=.17*cos(clock*4)
   a.body.visible=a===h;a.x=h.x;a.z=h.z
   a.body.position.set(h.x,0,h.z);a.model.position.y=.1+.045*sin(clock*4)
   a.model.rotation.z=ward>0&&started?.1*sin(clock*28):0
@@ -274,7 +286,7 @@ function tick(dt){
    e.charge-=dt
    if(e.charge<=0){
     if((d<e.r||e.boss&&d>5.57&&d<6.4)&&ward<=0&&!dash.length){hp--;ward=1.15}
-    e.wait=1.05
+    splatter(e,e.r*.83,"#ae1457");e.wait=1.05
    }
   }else if(started){
    if(e.wait>0)e.wait-=dt

@@ -1,9 +1,9 @@
 import {gesture,pose,wool} from './gestes.js'
-import {plant,gait,depth} from './appuis.mjs?v=73'
+import {plant,gait,depth} from './appuis.mjs?v=74'
 const g=gait()
 const T=window.THREE,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 const hint=document.querySelector('p'),buttons=document.querySelectorAll('[data-p]')
-const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=73').then(r=>r.json()),fetch('miso.bin?v=73').then(r=>r.arrayBuffer())])
+const [{count:n,frames},bin]=await Promise.all([fetch('poses.json?v=74').then(r=>r.json()),fetch('miso.bin?v=74').then(r=>r.arrayBuffer())])
 const xyz=new Float32Array(bin,0,3*n),idx=new Uint8Array(bin,12*n,4*n),weights=new Float32Array(bin,16*n,4*n)
 const geometry=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3)
 geometry.setAttribute('position',pos);geometry.setIndex(new T.BufferAttribute(new Uint16Array(bin,32*n),1))
@@ -28,10 +28,10 @@ const outline=new T.ShaderMaterial({
   if(a<.999){
    for(int i=0;i<12;i++){
     float angle=float(i)*.52359878;
-    edge=max(edge,texture2D(mask,v+.011*vec2(cos(angle),sin(angle))).a);
+    edge=max(edge,texture2D(mask,v+.015*vec2(cos(angle),sin(angle))).a);
    }
   }
-  gl_FragColor=vec4(mix(vec3(.992,.988,.972),(ginger?texture2D(mask,v).rgb:vec3(.035,.035,.039)),a)*edge,edge);
+  gl_FragColor=vec4(mix(vec3(.992,.988,.972),(ginger?texture2D(mask,v).rgb:vec3(.015,.015,.021)),a)*edge,edge);
  }`
 })
 compositing.add(new T.Mesh(new T.PlaneGeometry(2,2),outline))
@@ -61,7 +61,7 @@ function resize(){
  const pixels=Math.round(min(920,size*dpr))
  render.setSize(pixels,pixels,false);mask.setSize(pixels,pixels)
  surface.style.width=surface.style.height=size+'px'
- x=W*.5;y=H*.49;goal=null
+ x=W*.5;y=H*.45;goal=null
 }
 resize();addEventListener('resize',resize)
 const mix={sit:1,walk:0,run:0,rest:0},duration={sit:3.7,walk:.94,run:.54,rest:4.7}
@@ -113,7 +113,7 @@ function animate(dt){
   M[24+j]=u;M[28+j]=v
  }
  // Local roll about the face pivot keeps the projected eyes on the skull.
- const tilt=mix.sit*(seat< -1?1:-1)*(.155+.024*sin(t*1.6))
+ const tilt=mix.sit*(seat< -1?1:-1)*(.067+.016*sin(t*1.6))
  for(let i=24;i<36;i+=4){
   const u=M[i+1],v=M[i+2]
   M[i+1]=u*cos(tilt)+v*sin(tilt)
@@ -139,11 +139,11 @@ function animate(dt){
   // Fold the feet into the seated silhouette. The tail follows the
   // outside hip, mirrored only while its resting pose is blended in.
   const paw=min(1,max(0,(49-c)/35))*mix.sit
-  dst[j]=X+tuck*haunch*5-paw*7
+  dst[j]=X+tuck*haunch*5-paw*6
   dst[j+1]=Y*(1+tuck*.09-paw*.14)+g.bend*back*back*17*min(1,max(0,(c-14)/27))
   // Smooth shoulder motion toward the chest without moving the grounded pads.
   const chest=max(0,1-Math.abs(a-29)/32)*min(1,max(0,(c-24)/31))
-  dst[j+1]+=chest*b*.095*mix.sit
+  dst[j+1]+=chest*b*.056*mix.sit
 
   if(a< -73&&seat> -1)dst[j+1]-=2*Y*mix.sit*min(1,(-a-73)/20)
   dst[j+2]=max(0,Z+paw*5+chest*2.7*mix.walk*sin(g.phase*PI*2)*(b/34)-tuck*(haunch*3+min(1,max(0,(c-20)/18))*3)*min(1,max(.38,(a+85)/35)))
@@ -156,8 +156,8 @@ function animate(dt){
 const breast=new T.SphereGeometry(1,36,28)
 const bodyPos=breast.attributes.position
 for(let i=0;i<bodyPos.count;i++){
- const h=bodyPos.getZ(i),w=1-.23*h
- bodyPos.setXYZ(i,bodyPos.getX(i)*w+.13*h,bodyPos.getY(i)*w,h)
+ const h=bodyPos.getZ(i),w=Math.pow(Math.max(.02,1-h*h),-.32)*(1-.18*h)
+ bodyPos.setXYZ(i,bodyPos.getX(i)*w+Math.max(0,-h)*.12,bodyPos.getY(i)*w,h)
 }
 const lap=new T.Mesh(breast,new T.MeshBasicMaterial({color:new T.Color(1,.61,.22)}))
 cat.add(lap)
@@ -177,7 +177,7 @@ function frame(now){
  const unit=size*zoom/450
  if(!roaming){
   x+=(W*.5-x)*(1-exp(-dt*6))
-  y+=(H*.49-y)*(1-exp(-dt*6))
+  y+=(H*.45-y)*(1-exp(-dt*6))
  }
  let yaw=settling||mode==='sit'?seat:-.65
  const active=!!goal
@@ -207,8 +207,8 @@ function frame(now){
  cat.rotation.z=angle;cat.position.set(24*cos(angle),24*sin(angle),0)
  animate(dt)
  const fold=mix.sit*mix.sit*(3-2*mix.sit)
- lap.position.set(12*fold,0,64-18*fold)
- lap.scale.set(46*fold,39*fold,51*fold)
+ lap.position.set(15*fold,0,64-12*fold)
+ lap.scale.set(47*fold,40*fold,53*fold)
  lap.visible=fold>.02
  const ox=x-24*cos(angle)*unit,oy=y+24*depth*sin(angle)*unit
  surface.style.transform='translate3d('+(ox-size/2)+'px,'+(oy-size/2)+'px,0) scale('+zoom+')'
@@ -218,6 +218,17 @@ function frame(now){
  render.setRenderTarget(mask);render.render(scene,camera)
  render.setRenderTarget(null);render.render(compositing,ortho)
  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit)
+ // Fine negative space between the forelegs, only in the settled three-quarter view.
+ const seated=fold*Math.max(0,1-Math.abs(angle-seat)*3)
+ if(seated>.1&&!action&&!previousGesture){
+  ctx.save()
+  ctx.globalAlpha=seated*seated
+  ctx.scale(seat<-1?1:-1,1)
+  ctx.fillStyle=outline.uniforms.ginger.value?'#6c351440':'#ffffff29'
+  ctx.beginPath();ctx.moveTo(-17,21)
+  ctx.quadraticCurveTo(-15,45,-22,65);ctx.quadraticCurveTo(-18,45,-17,21)
+  ctx.fill();ctx.restore()
+ }
  const facing=angle+gesturePose.curl*1.05+Math.atan2(M[28],M[24])
  const eyes=[],point=new Float32Array(3)
  for(const side of [-1,1]){
@@ -225,7 +236,7 @@ function frame(now){
   if(visible<.02)continue
   for(let j=0;j<3;j++){
    const k=24+4*j
-   point[j]=(M[k]*99+M[k+1]*side*17+M[k+2]*99+M[k+3])
+   point[j]=(M[k]*99+M[k+1]*side*17+M[k+2]*102+M[k+3])
   }
   pose(point,0,gesturePose);eye.fromArray(point)
   eye.applyMatrix4(cat.matrixWorld).project(camera)

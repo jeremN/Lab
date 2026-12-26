@@ -1,4 +1,6 @@
-# Havres 11.2 · Manœuvres
+# Havres 11.3 · Manœuvres
+
+En bataille, « Écran circulaire » répartit les escortes autour du navire amiral. Une deuxième couronne se forme à partir de neuf escortes. Chaque bâtiment conserve le tir libre.
 
 Choisis 6, 12 ou 18 bâtiments par camp, l’amiral et la voilure dans Manœuvres avant de lancer une bataille immédiate. La campagne conserve ses effectifs et ses prises. [Jouer à 18 contre 18](index.html?ships=18&admiral=2&cloth=1#escadre).
 

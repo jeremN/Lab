@@ -86,3 +86,16 @@ test('Les grandes escadres utilisent les effectifs réels pour le bilan',()=>{
   assert.ok(ui.resultLine.textContent.includes(size+' coulés'))
  }
 })
+test('Écran circulaire · espacement des escortes et feu autonome',()=>{
+ const ctx={}
+ vm.runInNewContext('const {cos,sin}=Math;'+code,ctx)
+ for(let n=1;n<18;n++){
+  const slots=Array.from({length:n},(_,i)=>ctx.screenPoint({x:30,y:0,a:.3},i,n))
+  for(const a of slots)for(const b of slots)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>24)
+ }
+ const {ui,g,step}=start(18)
+ ui.lineOrder.selectedIndex=6
+ step(180)
+ assert.ok(g.ships.some(s=>s.ally&&s.reload>0))
+ assert.ok(g.ships.every(s=>Number.isFinite(s.x+s.y)))
+})
