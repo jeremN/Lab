@@ -27,16 +27,17 @@ void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q); if(d>1.) discard; o=v
 
 function Scene(toile, { sommet, grains, donnees, lumiere, avant, passes = 1 }) {
   const g = toile.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
-  if (!g) { toile.parentElement.classList.add('sans'); return { redessine() {} } }
+  if (!g) { toile.parentElement.classList.add('sans'); return { redessine() {}, donne() {} } }
   const fait = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw Error(toile.id + ' ' + g.getShaderInfoLog(x)); return x }
   const p = g.createProgram(); g.attachShader(p, fait(g.VERTEX_SHADER, OUTILS + sommet)); g.attachShader(p, fait(g.FRAGMENT_SHADER, ROND)); g.linkProgram(p)
   if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p))
   g.useProgram(p)
   const lieux = {}, u = n => n in lieux ? lieux[n] : lieux[n] = g.getUniformLocation(p, n)
-  g.bindVertexArray(g.createVertexArray())
-  for (const [n, [taille, v]] of Object.entries(donnees || {})) { const l = g.getAttribLocation(p, n); if (l < 0) continue; g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, v, g.STATIC_DRAW); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, taille, g.FLOAT, false, 0, 0) }
+  const bacs = {}; g.bindVertexArray(g.createVertexArray())
+  for (const [n, [taille, v]] of Object.entries(donnees || {})) { const l = g.getAttribLocation(p, n); if (l < 0) continue; g.bindBuffer(g.ARRAY_BUFFER, bacs[n] = g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, v, g.STATIC_DRAW); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, taille, g.FLOAT, false, 0, 0) }
   g.enable(g.BLEND); lumiere ? g.blendFuncSeparate(g.ONE, g.ONE, g.ZERO, g.ONE) : g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)
   const s = { t: 0, l: 1, h: 1, px: 0, py: 0, vue: false, pose(n, ...v) { v.length > 1 || v[0].length === undefined ? g['uniform' + v.length + 'f'](u(n), ...v) : g.uniform1fv(u(n), v[0]) } }
+  s.donne = (n, v, de = 0) => { g.bindBuffer(g.ARRAY_BUFFER, bacs[n]); g.bufferSubData(g.ARRAY_BUFFER, de * 4, v) }   // remplace une partie des données d'un grain
   let d = 1, der = 0, prevu = 0
   const taille = () => { const r = toile.getBoundingClientRect(); d = Math.min(2, devicePixelRatio || 1); s.l = r.width; s.h = r.height; toile.width = Math.max(1, r.width * d); toile.height = Math.max(1, r.height * d) }
   const image = q => {
