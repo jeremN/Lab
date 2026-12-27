@@ -43,9 +43,10 @@ export function call(s,x,y){
  const dx=x-s.x,dy=y-s.y,d=hypot(dx,dy)
  if(d<55)return false
  const angle=atan2(dy,dx)
- const range=min(d-34,560)
+ const range=d-34
  const air=s.height>2||!!(s.flight&&!s.flight.hit)
- const duration=(air?.083:.102)+.085*Math.sqrt(range/560)
+ const bounds=Math.max(1,Math.ceil(range/490))
+ const duration=(air?.083:.102)+.085*Math.sqrt(range/bounds/560)+.165*(bounds-1)
  const amplitude=clamp(range/178,.36,1)
  const over=min(34*amplitude,range*.47)
  const speed=min(1.7*over/.112,(range-over)/duration)
@@ -53,7 +54,7 @@ export function call(s,x,y){
  s.mode='follow';s.age=0
  s.flight={paws,x:s.x,y:s.y,dx:dx/d*range,dy:dy/d*range,yaw:s.yaw,
   turn:delta(angle-s.yaw),start:s.pose.slice(),height:s.height,air,side:dx<0?-1:1,
-  prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude,over,speed,range,xEnd:x,yEnd:y,more:d-34>560}
+  prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude,over,speed,range,bounds}
  return true
 }
 // End the approach and begin braking at the same speed. Both planted
@@ -66,21 +67,35 @@ function remaining(j,elapsed){
 function jump(s,j){
  const u=clamp((s.age-j.prep)/j.duration)
  const landed=max(0,s.age-j.prep-j.duration)
- const f=s.age<j.prep?.13*s.age/j.prep:u<1?mix(j.air?.37:.13,.65,u):.65+.35*clamp(landed/.172)
+ const cycle=u===1?1:(u*j.bounds)%1
+ const f=s.age<j.prep?.13*s.age/j.prep:u<1?mix(j.air?.37:.13,.65,cycle):.65+.35*clamp(landed/.172)
  const power=j.amplitude
  const {range,over,speed}=j
- const approach=(range-over)*smooth(u)-speed*j.duration*u*u*(1-u)
+ // Long crossings have a short push-off, a cruising section, then
+ // decelerate into the same braking curve as a single short leap.
+ const ramp=.22,cruise=1/(1-ramp)
+ const path=u<ramp?.5*u*u/ramp:u>1-ramp?1-ramp-.5*(1-u)**2/ramp:u-ramp/2
+ const approach=(range-over)*(j.bounds>1?cruise*path:smooth(u))-speed*j.duration*u*u*(1-u)
  const travel=(u<1?approach:range-remaining(j,landed))/range
  const arc=(j.arc||0)*sin(PI*u)**2/range
  s.x=j.x+j.dx*travel-j.dy*arc;s.y=j.y+j.dy*travel+j.dx*arc
- s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration))
- s.height=j.height*(1-u)+4*u*(1-u)*power*(j.air?19:36)
+ s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration/j.bounds))
+ s.height=j.height*(1-u)+4*cycle*(1-cycle)*power*(j.air?19:j.bounds>1?24:32)
  const pose=keyPose(f)
+ if(j.bounds>1&&u<1){
+  const fold=smooth((cycle-.54)/.38)
+  const tuck=keyPose(.13)
+  const gather=(u<1-1/j.bounds?fold:0)+(u>=1/j.bounds?1-smooth(cycle/.38):0)
+  for(let i=0;i<pose.length;i++)pose[i]=mix(pose[i],tuck[i],gather)
+  pose[6]-=14*gather;pose[8]+=19*gather;pose[5]-=5*gather
+  const final=smooth((u*j.bounds-j.bounds+.28)/.28)
+  pose[11]=mix(.27+.19*cos(2*PI*cycle),pose[11],final)
+ }
  const blend=smooth(s.age/(j.air?.041:.048))
  s.pose=pose.map((v,i)=>mix(j.start[i],mix(stand[i],v,.44+.56*power),blend))
  // Ease into the planted forefoot position instead of snapping to it
  // when a short jump has less braking distance than a long one.
- const contact=smooth((u-.66)/.34)
+ const contact=smooth((1-(1-u)*j.bounds-.66)/.34)
  s.pose[6]=mix(s.pose[6],31+over,contact)
  s.pose[7]=mix(s.pose[7],10,contact)
  // Root advances over the forefeet during the first half of the recoil.
@@ -93,7 +108,7 @@ function jump(s,j){
  }
  if(landed>=.172){
   s.flight=null;s.age=0
-  if(j.more)call(s,j.xEnd,j.yEnd)
+
  }
 }
 export function tick(s,dt,bounds){
@@ -123,9 +138,9 @@ export function tick(s,dt,bounds){
   anticipation=clamp(turn*1.3,-1,1)
   const rate=hunt||s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
   s.yaw+=rate*dt
-  const distance=moving?(running?216:carry?78*smooth(((s.trip||1.85)-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
+  const distance=moving?(running?295:carry?78*smooth(((s.trip||1.85)-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
-  const stride=running?108:68
+  const stride=running?132:68
   s.phase=(s.phase+(distance+abs(rate)*dt*18)/stride)%1
   gait=clamp((distance/dt+abs(rate)*22)/65)
   const target=(s.mode==="catch"?holding:sit?sitting:rest?lying:stand).slice()
@@ -141,9 +156,20 @@ export function tick(s,dt,bounds){
    target[3]-=2.3*sin(2*wave)*gait
    target[5]+=1.25*cos(2*wave-.45)*gait
    if(running){
-    const u=clamp((s.phase-.52)/.39)
-    s.height=sin(PI*u)**2*gait*14
-    target[11]=.55
+    // Front pads land at 0 and .06, rears at .34 and .40.
+    // Once the last hind foot lifts, extend into a low suspended bound.
+    const drive=smooth(distance/dt/265)
+    const gather=cos(wave-2.16)*drive
+    const u=clamp((s.phase-.68)/.32)
+    s.height=sin(PI*u)*drive*11
+    target[0]+=6*gather;target[2]-=4*gather
+    target[1]+=drive*(4*cos(wave-1.6)-4)
+    target[3]-=drive*(6+4*cos(wave-.86))
+    target[4]+=drive*6-4*gather
+    target[5]-=drive*(7+3*cos(wave-.8))
+    target[10]=-.16*drive
+    target[11]=.42+.26*cos(wave-.52)
+    s.drive=drive
    }
   }
   if(s.mode==='wash'){
@@ -199,7 +225,7 @@ export function tick(s,dt,bounds){
  s.roll=delta(s.roll)
  s.yawn=s.mode==='nap'?sin(PI*clamp((s.age-.3)/1.5))**2:0
  s.step+=lag*(gait-s.step)
- s.velocity+=lag*((running?1:0)-s.velocity)
+ s.velocity+=(1-exp(-dt*20))*((running?(s.drive||0):0)-s.velocity)
  articulate(s,dt)
 }
 export function toe(s,i){
@@ -207,12 +233,16 @@ export function toe(s,i){
  const front=i<2,side=i%2?1:-1
  const k=front?6:8
  const run=s.velocity
- const f=(1+s.phase+[0,.5-.46*run,-.24+.1*run,.26-.36*run][i])%1
- const contact=.63-.25*run
- const u=clamp((f-contact)/(1-contact))
- const length=68+40*run
- const move=(contact/2-f+smooth(u))*length
- const lift=sin(PI*u)**2*(11+7*run)*(1+.23*cos(PI*u))
+ // Blend foot positions rather than phase offsets. The latter can
+ // reverse the swing in mid-air when the cat brakes for a turn.
+ const f=(1+s.phase+[0,.5,-.24,.26][i])%1
+ const u=clamp((f-.63)/.37)
+ const gallop=(1+s.phase-[0,.06,.34,.40][i])%1
+ const swing=clamp((gallop-.28)/.72)
+ const reach=sin(2*PI*swing)*sin(PI*swing)
+ const move=mix((.315-f+smooth(u))*68,(.14-gallop+smooth(swing))*132-20*reach,run)
+ const lift=mix(11*sin(PI*u)**2*(1+.23*cos(PI*u)),
+   22*sin(PI*swing)**2*(1+.26*cos(PI*swing)),run)
  const effort=s.flight?0:s.step
  // The leading paw reaches the mark first. Its partner folds under
  // the chest and catches the weight just after touchdown.
@@ -242,9 +272,13 @@ export function toe(s,i){
   const plant=smooth(swing)
   const power=j.amplitude*smooth((s.age-j.prep)/(.6*j.duration))
   const stretch=1-smooth((elapsed-.008)/.088)
-  const back=mix(s.pose[8],-90,power*stretch)
+  const cycle=clamp((s.age-j.prep)/j.duration)*j.bounds
+  const coil=j.bounds>1&&cycle<j.bounds-1?sin(PI*cycle)**2:1
+  const extend=j.bounds>1&&cycle>=j.bounds-1?smooth((cycle-j.bounds+1)/.42):coil
+  const back=mix(s.pose[8],-78,power*stretch*extend)
+  const tuck=j.bounds>1&&cycle<j.bounds-.5?1-smooth(Math.abs(cycle-Math.round(cycle))*4):0
   foot[0]=mix(back,-32+remaining(j,elapsed),plant)
-  foot[2]=mix(s.pose[9],10,plant)+power*6*sin(PI*swing)**2
+  foot[2]=mix(s.pose[9],10,plant)+tuck*10*smooth(cycle*3)+power*6*sin(PI*swing)**2
   foot[1]*=1-.7*power*stretch*(1-plant)
  }
  // Preserve each offset from the old pose during a redirect, even
@@ -285,6 +319,6 @@ function articulate(s,dt){
  const load=smooth((55-s.pose[3])/14)*active
  s.compression+=(load-s.compression)*(1-exp(-dt*37))
  const reach=smooth((-s.pose[8]-41)/29)
- const curve=6*s.compression-4*reach+2.4*s.step*sin(4*PI*s.phase-.95)
+ const curve=6*s.velocity*cos(2*PI*s.phase-2.16)+6*s.compression-4*reach+2.4*s.step*sin(4*PI*s.phase-.95)
  s.flex+=(curve-s.flex)*(1-exp(-dt*24))
 }
