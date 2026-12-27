@@ -15,9 +15,9 @@ const keys=[
  [.13,[-37,41,20,48,42,72,31,10,-29,10,-.09,.92]],
  [.26,[-34,50,27,64,49,91,67,17,-66,13,-.14,-.27]],
  [.47,[-33,56,31,60,53,94,83,14,-76,16,-.21,.23]],
- [.65,[-34,60,31,51,54,84,67,10,-74,14,-.19,.91]],
- [.76,[-30,51,27,42,49,76,53,10,-58,19,-.16,1.31]],
- [.86,[-29,45,26,51,47,84,37,10,-32,13,-.05,1.19]],
+ [.65,[-34,57,31,55,54,85,67,10,-80,15,-.21,1.08]],
+ [.76,[-32,51,28,44,50,78,53,10,-70,19,-.16,1.34]],
+ [.86,[-28,44,26,54,47,86,37,10,-39,16,-.05,1.21]],
  [1,stand]
 ]
 function keyPose(f){
@@ -45,20 +45,31 @@ export function call(s,x,y){
  const range=min(d-34,560)
  const air=s.height>2||!!(s.flight&&!s.flight.hit)
  const duration=(air?.083:.102)+.085*Math.sqrt(range/560)
+ const amplitude=clamp(range/178,.36,1)
+ const over=min(34*amplitude,range*.47)
+ const speed=min(1.7*over/.112,(range-over)/duration)
  const paws=[0,1,2,3].map(i=>toe(s,i))
  s.mode='follow';s.age=0
  s.flight={paws,x:s.x,y:s.y,dx:dx/d*range,dy:dy/d*range,yaw:s.yaw,
   turn:delta(angle-s.yaw),start:s.pose.slice(),height:s.height,air,side:dx<0?-1:1,
-  prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude:clamp(range/178,.36,1),xEnd:x,yEnd:y,more:d-34>560}
+  prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude,over,speed,range,xEnd:x,yEnd:y,more:d-34>560}
  return true
+}
+// End the approach and begin braking at the same speed. Both planted
+// forefeet and hindfeet use the same remaining distance in body space.
+function remaining(j,elapsed){
+ const {over,speed}=j
+ const t=clamp(elapsed/.112)
+ return (1-t)**2*(over*(1+2*t)-.112*speed*t)
 }
 function jump(s,j){
  const u=clamp((s.age-j.prep)/j.duration)
  const landed=max(0,s.age-j.prep-j.duration)
  const f=s.age<j.prep?.13*s.age/j.prep:u<1?mix(j.air?.37:.13,.65,u):.65+.35*clamp(landed/.172)
  const power=j.amplitude
- const over=min(34*power,hypot(j.dx,j.dy)*.47)
- const travel=mix(0,1-over/hypot(j.dx,j.dy),u*(1+.17*(1-u)))+over/hypot(j.dx,j.dy)*smooth(landed/.112)
+ const {range,over,speed}=j
+ const approach=(range-over)*smooth(u)-speed*j.duration*u*u*(1-u)
+ const travel=(u<1?approach:range-remaining(j,landed))/range
  s.x=j.x+j.dx*travel;s.y=j.y+j.dy*travel
  s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration))
  s.height=j.height*(1-u)+4*u*(1-u)*power*(j.air?19:36)
@@ -72,7 +83,7 @@ function jump(s,j){
  s.pose[7]=mix(s.pose[7],10,contact)
  // Root advances over the forefeet during the first half of the recoil.
  if(u===1){
-  s.pose[6]=31+over*(1-smooth(landed/.112))
+  s.pose[6]=31+remaining(j,landed)
   if(!j.hit){
    j.hit=true
    s.trail={time:s.clock,x:s.x+s.pose[6]*cos(s.yaw),y:s.y+s.pose[6]*sin(s.yaw)}
@@ -160,6 +171,7 @@ export function tick(s,dt,bounds){
  articulate(s,dt)
 }
 export function toe(s,i){
+ if(s.flight&&s.age===0)return s.flight.paws[i].slice()
  const front=i<2,side=i%2?1:-1
  const k=front?6:8
  const run=s.velocity
@@ -175,11 +187,27 @@ export function toe(s,i){
  const trail=front&&side===s.flight?.side
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
  const foot=[s.pose[k]+move*effort-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
+ // The hind paw opposite the leading forepaw swings through first.
+ // Both feet approach the floor on an arc, then stay fixed in world space.
+ if(!front && s.flight){
+  const j=s.flight,elapsed=s.age-j.prep-j.duration
+  const delay=side===j.side?0:.023
+  const duration=.077+.024*j.amplitude
+  const swing=clamp((elapsed-delay)/duration)
+  const plant=smooth(swing)
+  const power=j.amplitude*smooth((s.age-j.prep)/(.6*j.duration))
+  const stretch=1-smooth((elapsed-.008)/.088)
+  const back=mix(s.pose[8],-90,power*stretch)
+  foot[0]=mix(back,-32+remaining(j,elapsed),plant)
+  foot[2]=mix(s.pose[9],10,plant)+power*6*sin(PI*swing)**2
+  foot[1]*=1-.7*power*stretch*(1-plant)
+ }
  // Preserve each offset from the old pose during a redirect, even
  // when the new leading leg was tucked away a frame ago.
  if(s.flight&&s.age<.052){
   const from=s.flight.paws[i],fade=1-smooth(s.age/.052)
   foot[0]+=(from[0]-s.flight.start[k])*fade
+  foot[1]=mix(foot[1],from[1],fade)
   foot[2]+=(from[2]-s.flight.start[k+1])*fade
  }
  return foot

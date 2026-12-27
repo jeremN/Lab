@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=104'
+import {toe,clamp,smooth} from './motion.mjs?v=105'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -171,9 +171,9 @@ export function model(canvas){
    const front=i<2,d=i%2?1:-1
    const [px,py,lift]=toe(s,i)
    // Extend the hocks only while airborne. Zero offset at ground contact.
-   const reach=front?0:air*extend
-   const z=lift-13*reach
-   const x=px+(front?2*sit:4-8*sit)-8*reach,y=py*(1-.12*sit-.78*reach)
+   const reach=front?0:smooth((-px-44)/34)
+   const z=lift-11*air*reach
+   const x=px+(front?2*sit:4-8*sit),y=py*(1-.12*sit)
    const pad=front?13:14
    const swing=x-(front?31:-32)
    const ax=front?chest+blades[i].slide+.08*swing:hip+.16*swing
@@ -181,16 +181,17 @@ export function model(canvas){
    const az=front?cz+blades[i].lift:hz+d*walk*2
    const joint=front?-1:1,h=max(0,az-z)
    const span=smooth((Math.abs(x-ax)-9)/22)
-   const straight=span*(front?air:extend)
-   const bend=joint*(5+clamp(1-h/54)*9)*(1-straight)
+   const straight=span*(front?air:reach)
+   const tuck=front?0:smooth((lift-10)/19)*(1-reach)
+   const bend=joint*(5+clamp(1-h/54)*9+8*tuck)*(1-straight)
    // Tilt the section plane along the shin. Blend back to a flat sole
    // before touchdown so the toe never pivots through the ground.
-   const tilt=span*air
+   const tilt=span*(front?air:max(air,reach*smooth((lift-10)/7)))
    limbAxis.set((ax-x)*tilt,(ay-y)*tilt,max(20,h)).normalize()
    const {x:lx,y:ly,z:lz}=limbAxis
    legs[i]([[ax-(front?12:0),ay,az+(front?26:10),0],[ax,ay,az,front?18:20],
     [.46*ax+.54*x+bend,(ay+y)/2,z+.49*h,front?14:16],
-    [x+.2*(ax-x)+.32*bend,y+.2*(ay-y),z+.2*h,pad],
+    [x+.2*(ax-x)+.32*bend-6*tuck,y+.2*(ay-y),z+.2*h,pad],
     [x+2*lx,y+2*ly,z+2*lz,pad,pad],
     [x-6*lx,y-6*ly,z-6*lz,10,11],[x-10*lx,y-10*ly,z-10*lz,0]],true,
     u=>u>.75?cream:plain,limbAxis)
