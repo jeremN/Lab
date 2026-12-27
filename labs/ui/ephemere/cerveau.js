@@ -26,9 +26,10 @@ const SCHEMA={type:'object',required:['titre','blocs'],properties:{titre:S,note:
 const LANGUES={expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]}
 let claude=null,chrome='non',session=null
 const etat={qui:'maison',chrome:()=>chrome,pret:null}
-etat.pret=(async()=>{try{if(self.LanguageModel){const d=await LanguageModel.availability(LANGUES);chrome=d==='available'?'pret':d==='downloadable'||d==='downloading'?'telechargeable':'non';if(chrome==='pret')etat.qui='chrome'}}catch{}})()
-/* la page peut attendre longtemps cette réponse hors de claude.ai : rien ne dépend d'elle */
-if(self.claude&&self.claude.use)self.claude.use('sample').then(s=>{if(s){claude=s;etat.qui='claude';etat.change&&etat.change()}},()=>{})
+const deChrome=(async()=>{try{if(self.LanguageModel){const d=await LanguageModel.availability(LANGUES);chrome=d==='available'?'pret':d==='downloadable'||d==='downloading'?'telechargeable':'non';if(chrome==='pret')etat.qui='chrome'}}catch{}})()
+/* la page peut attendre longtemps cette réponse hors de claude.ai : on lui laisse six secondes, puis le lecteur suivant prend la main */
+const deClaude=self.claude&&self.claude.use?self.claude.use('sample').then(s=>{if(s){claude=s;etat.qui='claude';etat.change&&etat.change()}},()=>{}):null
+etat.pret=Promise.all([deChrome,deClaude&&Promise.race([deClaude,new Promise(r=>setTimeout(r,6000))])])
 const demande=(phrases,avant)=>{const j=new Date();return`Nous sommes le ${j.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.\n`+(avant?`Outil actuel : ${JSON.stringify(avant)}\nPhrase de départ : « ${phrases[0]} »\nChangement demandé : « ${phrases[phrases.length-1]} »\nRends l'outil complet, modifié, en gardant les mêmes id et les mêmes valeurs quand le changement ne les touche pas.`:`Phrase : « ${phrases[0]} »`)}
 async function prepareChrome(suivi){if(session)return session;session=await LanguageModel.create({...LANGUES,initialPrompts:[{role:'system',content:CONSIGNE},...EXEMPLES.flatMap(([u,a])=>[{role:'user',content:`Phrase : « ${u} »`},{role:'assistant',content:a}])],monitor(m){m.addEventListener('downloadprogress',e=>suivi&&suivi(e.loaded))}});chrome='pret';if(etat.qui!=='claude')etat.qui='chrome';return session}
 /* rend {outil, qui} ; ecoute(outil partiel) est appelée pendant l'écriture. L'échec d'un modèle laisse la main au suivant. */
