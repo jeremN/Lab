@@ -1,4 +1,5 @@
-import {industrialPart} from './industrie.js'
+import {residence as housingDesign} from './habitat.js'
+import {industrialPart} from './industrie.js?v=310'
 import {kits as megaKits} from './megas.js'
 import {works as projects} from './charter.js'
 import {furnishings,frontage,vernacular} from './promenades.js'
@@ -40,6 +41,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  let daylight=1
  function animate(time,day=1){
   daylight=day
+  for(const mesh of assets.values())if(mesh?.material.userData.night)
+   mesh.material.userData.night.value=1-day
   nightGrid.opacity=.08+.82*(1-day)
   trees.animate(time)
   for(const m of moving)m.count=0
@@ -84,14 +87,14 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  }
  // Allocate only the families visible on this camera pass. Every visible
  // variant shares one geometry across the selected city and its neighbours.
- const pads=new Map(),sites=new Map(),assets=new Map()
+ const homesByCity=new Map(),pads=new Map(),sites=new Map(),assets=new Map()
  let dead=false
  function industry(id){
   if(!assets.has(id)){
    assets.set(id,null)
    industrialPart(T,id).then(({geo,mat})=>{
     if(dead){geo.dispose();mat.dispose();return}
-    assets.set(id,batch(geo,1,mat));last=null;invalidate()
+    assets.set(id,batch(geo,id.includes('-')?6:1,mat));last=null;invalidate()
    }).catch(e=>console.warn('Modèle simplifié',id,e))
   }
   return assets.get(id)
@@ -436,6 +439,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     add(towers3D.anchor,0,0,.00048,.007,.009,.006,finish)
     add(block,0,0,.0139,.00013,.19,.00013,0x94bbcf)
     animators.push(time=>add(rig,0,0,.015+.073*(1-cos(time*.65)),.0016,.0023,.0016,0xffbb46))
+   }else if(closeUp&&industry(lod?'forum-hd':'forum-lo')){
+    add(assets.get(lod?'forum-hd':'forum-lo'),0,0,.00048-.004,.0076,.008,.0062,0xffffff)
    }else if(modern)add(towers3D['institute'+zoneId],0,0,.00048,.007,.008,.006,finish)
    else if(theme===1)add(landmarks.tower,0,0,.00043,.0036,.009,.0032,0xffffff)
    else if(theme===2)add(landmarks.lab,0,0,.00043,.0055,.0048,.005,0xffffff)
@@ -470,6 +475,8 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   const future=c.skill>=3
   const campuses=future?min(12,Math.floor(c.pop/6)):0
   for(let i=0;i<campuses;i++)zone('campus',p=>-p.score+.009*Math.sin(p.key*19+c.k))
+  const housing=[]
+  if(closeUp)homesByCity.set(c.k,housing)
   const terminals=[]
   let skyline=0,residence=0,towers=0,homes=0,villas=0
   for(const parcel of blocks){
@@ -509,6 +516,24 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     pads.set(c.k,{lon:a+(u*x0-v*y0)/cos(b),lat:b+v*x0+u*y0,angle:axis+angle,
      width:fit?.width??.0086,depth,ground:plotRadius||elevation(u,v)})
     continue
+   }
+   if(closeUp&&!park){
+    const design=housingDesign(c,parcel,type,wealth,blocks.indexOf(parcel))
+    if(design){
+     if(!type&&!parcel.commerce)housing.push({id:design,angle:axis+angle,
+      lon:a+(u*x0-v*y0)/cos(b),lat:b+v*x0+u*y0})
+     const high=lod>0&&Math.hypot(u,v)<(small?.034:.055)
+     const kit=industry(design+(high?'-hd':'-lo'))||assets.get(design+'-lo')
+     if(kit&&kit.count<kit.instanceMatrix.count){
+      const size=min(fit.width,depth*1.23)
+      const height=size*min(1.35,.86+(parcel.wealth??wealth)*.003+c.pop*.001)
+      const tilt=angle+(key%2?PI:0)
+      add(kit,u,v,.000225-height*.5,fit.width*.97,height,depth*.96,
+       [0xfff8eb,0xe3f4ff,0xfffffd,0xe2fff6][key%4],tilt)
+      if(lod)street.furniture(add,u,v,angle,fit.width,depth,parcel,skin)
+      continue
+     }
+    }
    }
    const asset=type==='factory'?'raffinerie':type==='terminal'?'fret':
     type==='plant'&&c.power.fuel?'centrale':parcel.commerce&&wealth>=48&&!type?'arcades':
@@ -918,7 +943,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    stream.climate(climate);street.climate(climate)
   }
   for(const m of group.children)m.count=0
-  pads.clear();sites.clear();animators.length=0
+  homesByCity.clear();pads.clear();sites.clear();animators.length=0
   for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986,highDetail&&i<(small?1:3)&&d>.986)
   for(const [key,kit] of kits){
    if(kits.size<=(small?42:82))break
@@ -939,5 +964,5 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   layout(cities,center,zoom,visible,quality)
   streamNearby(center,zoom,visible)
  }
- return {pads,sites,draw,animate,refresh(){last=null},dispose(){dead=true;stream.dispose();trees.dispose();for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
+ return {homesByCity,pads,sites,draw,animate,refresh(){last=null},dispose(){dead=true;stream.dispose();trees.dispose();for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
 }

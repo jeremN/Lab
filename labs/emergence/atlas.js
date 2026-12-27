@@ -1,4 +1,4 @@
-import {portPanel} from './ports.js?v=300'
+import {portPanel} from './ports.js?v=310'
 import {relayPanel} from './relais.js?v=240'
 import {telemetry} from './survol.js?v=240'
 import {approach} from './descent.js'
@@ -27,7 +27,7 @@ import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {monuments,policies,priority} from './regions.js'
 import {plan} from './fabric.js'
-import {sphere,longitude,latitude,random} from './sphere.js?v=300'
+import {sphere,longitude,latitude,random} from './sphere.js?v=310'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))
@@ -92,6 +92,18 @@ export function atlas(w,g,h,temp,save,step){
  }
  $('portOpen').onclick=()=>{page(1);details(true);panel()}
  $('regionView').onclick=()=>fly(district().k,false)
+ let nextHome=0
+ $('habitat').onclick=()=>{
+  const base=district().k
+  const homes=engine.homesByCity?.get(base)||[]
+  const designs=[...new Map(homes.map(site=>[site.id,site])).values()].sort((a,b)=>Number(/passage|verriere|ateliers/.test(a.id))-Number(/passage|verriere|ateliers/.test(b.id)))
+  const target=designs.length?designs[nextHome%designs.length]:null
+  if(target)nextHome++
+  release();stop();details(false);field.selectedIndex=3
+  s.pitch=target?1.02:.72;s.bearing=target?-.61-target.angle:.21
+  focus(base,target?(innerWidth<600?121:144):48,target)
+  dirty=true
+ }
  let showPad=false
  $('industry').onclick=()=>{
   const base=district().k,site=engine.sites?.get(base)

@@ -354,3 +354,4 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #solarCycle[aria-pressed=true]{background:#ffcf8a;color:#192838}
 @media(max-width:850px){#planet:has(#info[aria-expanded=true]) #spaceTools{display:none}#spaceTools{left:56%}#spaceTools button{padding:0 9px;font-size:12px}}
 @media(max-height:520px){#spaceTools{left:auto;right:9px;bottom:var(--low);transform:none}}
+@media(max-width:600px){#spaceTools{left:50%;gap:2px}#spaceTools button{padding:0 6px;font-size:11px}}

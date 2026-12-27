@@ -1,4 +1,4 @@
-import {circulate,globalSeason} from './planet.js?v=300'
+import {circulate,globalSeason} from './planet.js?v=310'
 import {runoff} from './recovery.js'
 import "./harvest.js"
 import {settle,waters,societies} from './nations.js'
