@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mains nues — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+body{background:#000;color:#f2f2f2}.haut{width:min(1280px,100%)}.carte{width:min(1280px,100%);padding:0;border:0;background:none;box-shadow:none;margin:0 auto;border-radius:0}.carte::before,.carte::after{display:none}
+#ciel{position:relative;height:clamp(440px,68svh,760px);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:none;background:#000}#toile{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#poses{position:absolute;inset:0;pointer-events:none}
+.mot-pose{position:absolute;left:0;top:0;padding:0;border:0;background:none;color:#fff;font-weight:600;letter-spacing:-.035em;line-height:1.24;white-space:nowrap;text-shadow:0 0 8px #000,0 0 3px #000;pointer-events:none;transition:color .2s;will-change:transform}.mot-pose.tenu,.mot-pose.vise{color:#a9dcff}.mot-pose:focus-visible{outline:2px solid #a9dcff;outline-offset:6px;border-radius:6px}
+#egal{height:1.4em;margin:12px 0 0;text-align:center;font-size:clamp(20px,2.400vw,28px);font-weight:500;letter-spacing:-.03em;line-height:1.4;white-space:nowrap}#egal i{font-style:normal;color:#8d8d8d}#egal b{font-weight:600;color:#a9dcff}
+#actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:22px auto 0}#camera{height:50px;padding:0 24px;border:0;border-radius:25px;background:#fff;color:#000;font-size:17px;font-weight:600;letter-spacing:-.015em;transition:background .2s,color .2s}#camera:hover{background:#d9efff}#camera.allumee{background:#262626;color:#fff}#camera.allumee:hover{background:#333}#ajoute{display:flex;height:50px;border-radius:25px;background:#1d1d1d}#ajoute:focus-within{box-shadow:0 0 0 1.500px #a9dcff}#saisie{width:178px;padding:0 0 0 22px;border:0;background:none;color:#fff;font-size:17px;outline:0}#saisie::placeholder{color:#9a9a9a}#ajoute button{width:50px;height:50px;padding:0;border:0;background:none;color:#fff}#ajoute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;vertical-align:middle}
+#etat{min-height:1.4em;margin:12px 16px 0;text-align:center;font-size:16px;line-height:1.4;color:#b5b5b5}
+#gestes{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:8px 34px;margin:20px 0 0;padding:0;list-style:none}#gestes li{width:150px;text-align:center;font-size:15px;line-height:1.35;color:#b5b5b5;transition:color .6s}#gestes canvas{display:block;width:132px;height:78px;margin:0 auto 6px}#gestes b{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em;color:#fff;transition:color .6s}#gestes li.su b{color:#a9dcff}
+@media(max-width:760px){#gestes{grid-template-columns:1fr 1fr;gap:16px 12px}}@media(max-width:620px){#ciel{height:clamp(380px,58svh,560px);margin:0 -14px}#ajoute,#camera{width:100%;max-width:340px}#ajoute button{margin-left:auto}#saisie{flex:1;width:0}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../miroir/index.html" aria-label="Expérience précédente : Miroir">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">Mains nues, prendre les mots entre ses doigts</h1><div id="ciel" role="group" aria-label="Le ciel de mots"><canvas id="toile" aria-hidden="true"></canvas><div id="poses"></div></div><p id="egal"></p><div id="actions"><button id="camera" type="button">Allumer la caméra</button><form id="ajoute"><input id="saisie" aria-label="Ajouter un mot" placeholder="Ajouter un mot" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button aria-label="Ajouter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></form></div><p id="etat" role="status"></p><ul id="gestes"><li data-g="prendre"><canvas aria-hidden="true"></canvas><b>Pincer</b>prend un mot</li><li data-g="fondre"><canvas aria-hidden="true"></canvas><b>Approcher</b>fond deux mots en un</li><li data-g="ouvrir"><canvas aria-hidden="true"></canvas><b>Écarter</b>ouvre un mot en deux</li><li data-g="balayer"><canvas aria-hidden="true"></canvas><b>Balayer</b>jette ce qui est posé</li></ul></main>
+<p class="geste">Chaque point est un mot. Prends-en un entre deux doigts, approche-le d’un autre pour les fondre, tire-le à deux mains pour l’ouvrir, balaie pour tout jeter. Plus tu écartes deux mots, plus tu vois ce qui les relie.<br>Les images de la caméra restent dans la page : le suivi des mains, <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe</a>, est hébergé ici et coupé du réseau. Il pèse 12 Mo, chargés seulement si tu allumes la caméra. Sans elle, la souris est une main, et deux doigts sur l’écran en font deux. Lance un mot pour le jeter, touche-le deux fois pour l’ouvrir.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="../mots.js"></script>
+<script src="../sens.js"></script>
+<script src="mains.js"></script>
+<script src="sens-mains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
