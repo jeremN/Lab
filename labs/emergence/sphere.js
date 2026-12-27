@@ -1,4 +1,4 @@
-import {launchSites} from './launch.js?v=300'
+import {launchSites} from './launch.js?v=310'
 import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
@@ -8,9 +8,9 @@ import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
-import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=300'
+import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=310'
 import {landscape} from './landscape.js'
-import {districts} from './districts.js?v=300'
+import {districts} from './districts.js?v=310'
 const {sin,cos,PI,min,max,floor,round}=Math
 const tau=2*PI
 export const longitude=k=>k%96*PI/48,latitude=k=>((floor(k/96)+.5)/48-.5)*PI
@@ -564,7 +564,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   else renderer.render(scene,camera)
   quality.frame(performance.now(),s.rotating||s.tracked!=null||s.inPort?24:0)
  }
- return {pads:towns.pads,sites:towns.sites,spatial:true,software,draw,update,follow:network.follow,lower:quality.lower,radius,pick(x,y){
+ return {homesByCity:towns.homesByCity,pads:towns.pads,sites:towns.sites,spatial:true,software,draw,update,follow:network.follow,lower:quality.lower,radius,pick(x,y){
   picker.setFromCamera({x,y},camera)
   const hit=picker.intersectObjects(localSurface.visible?[globe,localSurface]:[globe])[0]
   return hit?cell(hit.uv.x,1-hit.uv.y):-1

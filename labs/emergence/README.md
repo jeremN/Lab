@@ -1,4 +1,12 @@
-# Émergence 30.0 · Les districts industriels
+# Émergence 31.0 · Quartiers habités
+
+Depuis la [vue régionale](monde.html?continent&reprise&orbite), ouvrez **Habitat**. Le premier appui rapproche la caméra de la ville. Les suivants parcourent les différents types de résidences. **Cycle** permet d’observer les vitrages éclairés à la tombée du jour.
+
+Les cours plantées, tours jumelles, terrasses, villas et tours en voile se répartissent selon la parcelle, la population et les ressources du quartier. Trois réhabilitations conservent la brique du centre historique. Les marchés, laboratoires et le forum complètent la bibliothèque. Les parcelles en chantier et les équipements publics commandés par le joueur gardent leur propre apparence.
+
+La [scène Blender](../../models/emergence/Habitat31.blend) contient les onze familles et leurs variantes simplifiées, masquées à l’ouverture. Pour les régénérer, lancer `blender -b -P models/emergence/habitat31.py` depuis la racine du dépôt. Le navigateur charge les maillages visibles à la demande. Les variantes éloignées conservent les volumes principaux et omettent les petits éléments comme les stores ou garde-corps. La sauvegarde ne contient aucun maillage.
+
+## Émergence 30.0 · Les districts industriels
 
 Depuis le [globe](monde.html?continent&reprise&orbite), choisissez **Usines** pour rejoindre la raffinerie de la cité sélectionnée. Si la ville est trop petite ou aucune parcelle n’est libre, la caméra cadre le quartier. Après un premier lancement dans **Base**, alternez entre **Usines** et **Base 3D**. **Région** permet de reprendre de la hauteur. Pour parcourir une rue, ouvrez la caméra puis choisissez **Rue**.
 
