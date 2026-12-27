@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forêt — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>@font-face{font-family:Julius;src:url(../julius.woff2) format('woff2');font-display:swap}
+.haut,.geste{width:min(1240px,100%)}.carte{width:min(1240px,100%);padding:0;border:0;border-radius:26px;background:none;box-shadow:none}.carte::before,.carte::after{display:none}
+#cadre{position:relative;border-radius:26px;overflow:hidden;background:var(--f);color:var(--e);isolation:isolate}#cadre h1{font:400 clamp(26px,3vw,38px)/1.05 Julius,Futura,sans-serif;letter-spacing:0}
+#scene{height:clamp(430px,70svh,760px);overflow:hidden}#scene canvas{touch-action:pan-y}#scene.sans::after{content:'Cette scène a besoin de WebGL 2, que ce navigateur ne propose pas.';position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#pied{padding:4px clamp(18px,3vw,36px) clamp(20px,3vw,32px)}#dit{margin:0;font-size:clamp(18px,1.9vw,23px);line-height:1.35;letter-spacing:-.012em;min-height:2.7em;display:flex;align-items:center;text-wrap:balance}
+#cadre button:not(.nu){min-height:44px;padding:9px 18px;border:1px solid color-mix(in srgb,var(--e) 40%,transparent);border-radius:99px;background:none;color:var(--e);font-size:15px;line-height:1.3;transition:background .2s,color .2s,border-color .2s,opacity .3s}#cadre button:not(.nu):hover{border-color:var(--e)}#cadre button[aria-pressed=true]:not(.nu){background:var(--e);color:var(--f)}#cadre button:disabled{opacity:.6;cursor:default}
+#cadre :focus-visible{outline:2px solid #4cb4f0;outline-offset:3px}
+
+#cadre{--f:#08080a;--e:#efe2cb}#scene{height:clamp(380px,56svh,600px)}#foret{cursor:grab;-webkit-mask:linear-gradient(#000 78%,#0003 94%,transparent);mask:linear-gradient(#000 78%,#0003 94%,transparent)}#foret:active{cursor:grabbing}
+#noms{position:absolute;inset:0;pointer-events:none}#noms span{position:absolute;left:0;top:0;font-size:14px;white-space:nowrap;color:#efe2cb;text-shadow:0 0 6px #08080a,0 0 3px #08080a;opacity:0;transition:opacity .4s}#noms .la{opacity:1}#noms .la.ecartee{opacity:.62}
+#pied{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px clamp(28px,5vw,72px);align-items:start;padding-top:10px}#pourquoi{margin:0 0 6px;color:#b3a48c;font-size:15px}#dit{display:block;min-height:4.1em;margin-bottom:12px}
+#cadre #hypotheses{display:grid;gap:8px}#cadre #hypotheses button{display:flex;justify-content:space-between;gap:12px;text-align:left}#hypotheses b{font-weight:500;font-variant-numeric:tabular-nums}#cadre #hypotheses .ecartee:not([aria-pressed=true]){border-color:#efe2cb33;color:#a99b84}#hypotheses .ecartee span{text-decoration:line-through;text-decoration-thickness:1px}
+#titre-sources{margin:0;font-size:15px;font-weight:400;color:#b3a48c;display:flex;min-height:44px;align-items:center}.tet{display:flex;justify-content:space-between;align-items:center;gap:12px}#sources{list-style:none;margin:0;padding:0;min-height:420px}
+#sources li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 9px;border-top:1px solid #efe2cb1f}#sources small{font-size:13px;color:#e0b071}#sources p{margin:1px 0 0;font-size:15.5px;line-height:1.35}#sources .suite{color:#7cc4ee;font-size:14.5px}#sources .contre small::after{content:' · contre'}#sources .contestee div{opacity:.55;text-decoration:line-through;text-decoration-thickness:1px}#sources div{transition:opacity .3s}
+#cadre #sources button,#cadre #raz{flex:none;font-size:14px;padding:8px 14px}
+@media(max-width:760px){#pied{grid-template-columns:minmax(0,1fr);gap:20px}#scene{height:clamp(340px,50svh,480px)}#sources{min-height:0}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../interdit/index.html" aria-label="Expérience précédente : L’interdit">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">Forêt, un raisonnement qu’on peut contester</h1><div id="cadre"><div class="scene" id="scene"><canvas id="foret" aria-hidden="true"></canvas><div id="noms" aria-hidden="true"></div></div><div id="pied"><div><p id="pourquoi">Pourquoi l’eau n’arrive-t-elle plus au jardin ?</p><p id="dit" role="status"></p><div id="hypotheses" role="group" aria-label="Hypothèses"></div></div><div><div class="tet"><h2 id="titre-sources"></h2><button type="button" id="raz" hidden>Tout rétablir</button></div><ul id="sources"></ul></div></div></div></main>
+<p class="geste">Conteste une source : sa branche tombe, et la conclusion se recalcule. Glisse pour tourner autour.<br>Chaque arbre est une hypothèse. Une branche d’or vient d’une source, un trait bleu est déduit par la machine. Le calcul est réel, l’histoire est inventée. Scène originale, d’après <a href="https://territorystudio.com/project/dune-prophecy/" target="_blank" rel="noopener">la forêt de lignées d’Anirul</a> dans Dune: Prophecy.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../nuee.js"></script>
+<script src="preuves.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
