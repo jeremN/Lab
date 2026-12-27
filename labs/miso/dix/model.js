@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=123'
+import {toe,clamp,smooth} from './motion.mjs?v=124'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -129,7 +129,7 @@ export function model(canvas){
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   // Pivot around the rib cage in the cat's frame, not the world origin.
   const angle=s.roll,c=cos(angle),sn=sin(angle),weight=1-c
-  const slide=-14*angle,localY=31*sn+slide
+  const localY=31*sn
   root.position.set(-sin(s.yaw)*localY,cos(s.yaw)*localY,s.height+31*weight)
   const tuck=smooth(Math.abs(angle)/1.65)
   const rear=s.wiggle+sin(t*2)*.7+walk*2.7-s.hips*9-3*s.bank+s.loin*.48
@@ -174,12 +174,12 @@ export function model(canvas){
   face.position.z+=c*cheek
   jaw.visible=s.yawn>.03
   if(jaw.visible)jaw.scale.set(3.2,5.6,8*s.yawn)
-  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14-.54*angle,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
+  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14-.54*sn,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
-   ears[i].rotation.x=-.26*angle
+   ears[i].rotation.x=-.26*sn+(i?1:-1)*.52*weight
    ears[i].rotation.y=.22*s.lean*s.pet*(i?1:-1)+-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
    const blink=1-smooth((Math.abs((t+.21*sin(.87*t))%4.1-2.85)-.017)/.079)
-   eyes[i].scale.x=max(.08,1-max(s.yawn||0,s.pet,blink,smooth((53-nz)/16)))
+   eyes[i].scale.x=max(.08,1-max(s.yawn||0,s.pet,blink,smooth((53-nz)/16)*(1-.89*tuck)))
   }
   for(let i=0;i<4;i++){
    const front=i<2,d=i%2?1:-1
@@ -222,7 +222,7 @@ export function model(canvas){
    const restAngle=i<5?-.44:-.1+.11*sin(t*2-i*.31)
    const high=tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k)
    const a=down*restAngle+(1-down)*(high+(elevation+.07-high)*rise)
-   const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
+   const b=.4*sn*k+down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
     +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k)-.18*s.bank*k)
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
   }

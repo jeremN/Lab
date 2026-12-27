@@ -37,6 +37,7 @@ export function kitten(){
   ribs:0,waist:0,loin:0,flex:0,compression:0}
 }
 export function choose(s,mode){
+ if(mode==='roll'&&s.mode==='roll')return
  s.mode=mode;s.age=0;s.flight=null;s.face=cos(s.yaw)>0?1:-1
 }
 export function call(s,x,y){
@@ -241,15 +242,24 @@ export function tick(s,dt,bounds){
  s.tailSpeed=(s.tailSpeed-w*dt*v)*exp(-w*dt)
  s.tilt+=lag*(s.pet*s.lean*.32-.13*s.bank+(sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
- // Settle onto one shoulder, show the belly, rock and push back
- // onto the same flank. Keep the angle continuous on interruption.
- const a=s.age
- const rock=2.14*smooth((a-.42)/.76)-.28*smooth((a-1.18)/.24)
-  +.16*smooth((a-1.42)/.22)-2.02*smooth((a-1.64)/.73)
- const goal=s.mode==='roll'?-s.face*rock:0
- const ease=(goal-s.roll)*(1-exp(-dt*21))
- s.roll+=clamp(ease,-6*dt,6*dt)
- if(abs(s.roll)<1e-6&&abs(goal)<1e-6)s.roll=0
+ // Roll about the ground contact. Store translation in the playfield
+ // so both the shadow and touch target follow the body past the half turn.
+ if(s.mode==='roll'&&s.age>.42){
+  if(!s.rollDir){
+   const lateral=s.x*sin(s.yaw)-s.y*cos(s.yaw)
+   s.rollDir=abs(lateral)<1?-s.face:lateral>0?-1:1
+  }
+  const u=smooth((s.age-.42)/1.93)
+  const target=s.rollDir*(2*PI*u+.26*sin(2*PI*u))
+  const step=clamp(delta(target-s.roll),-6*dt,6*dt)
+  s.x+=23*sin(s.yaw)*step
+  s.y-=23*cos(s.yaw)*step
+  s.roll=delta(s.roll+step)
+ }else{
+  s.rollDir=0
+  s.roll-=clamp(s.roll,-6*dt,6*dt)
+ }
+ if(abs(s.roll)<1e-8)s.roll=0
  s.yawn=s.mode==='nap'?sin(PI*clamp((s.age-.3)/1.5))**2:0
  s.step+=lag*(gait-s.step)
  s.velocity+=(1-exp(-dt*20))*((running?(s.drive||0):0)-s.velocity)
@@ -324,6 +334,11 @@ export function toe(s,i){
   foot[0]+=fold*((front?-14:-7)+4*kick)
   foot[1]*=1-.32*fold
   foot[2]+=fold*(front?6+2*kick:4-2*kick)
+  // Lift paws clear of the belly, with a staggered hind kick.
+  const belly=smooth((abs(s.roll)-.6)/1.82)
+  foot[2]-=belly*((front?29:32)+6*kick)
+  foot[0]-=belly*(front?14:12)
+  foot[1]+=side*belly*6
   const c=cos(s.roll),sn=sin(s.roll)
   const lift=max(0,10-(31+sn*foot[1]+c*(foot[2]-31)))
   foot[1]+=sn*lift

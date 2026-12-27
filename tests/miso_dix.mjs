@@ -159,19 +159,21 @@ for(const hz of [30,60,120])for(const direction of [-1,1]){
  const s=kitten()
  s.yaw=direction===1?-.86:-2.28
  choose(s,'roll')
- let peak=0
+ let turned=0
  for(let n=0;n<3*hz;n++){
   const last=s.roll
   tick(s,1/hz,145)
-  assert.ok(Math.abs(s.roll-last)*hz<=6.001)
-  assert.ok(direction*s.roll<=.001)
-  peak=Math.max(peak,Math.abs(s.roll))
+  const step=Math.atan2(Math.sin(s.roll-last),Math.cos(s.roll-last))
+  assert.ok(Math.abs(step)*hz<=6.001)
+  assert.ok(direction*step<=.001)
+  turned+=step
   for(let i=0;i<4;i++){
    const [,y,z]=toe(s,i)
    assert.ok(31+Math.sin(s.roll)*y+Math.cos(s.roll)*(z-31)>=9.999)
   }
  }
- assert.ok(peak>2&&peak<2.2)
+ assert.ok(Math.abs(turned+direction*2*Math.PI)<1e-6)
+ assert.ok(Math.hypot(s.x,s.y)>135)
  assert.equal(s.mode,'sit')
  assert.ok(Math.abs(s.roll)<.001)
  choose(s,'roll')

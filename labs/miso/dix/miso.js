@@ -1,7 +1,7 @@
 import {habits,purr} from './humeur.js'
-import {touches,grip} from './pelote.mjs?v=123'
-import {model} from './model.js?v=123'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=123'
+import {touches,grip} from './pelote.mjs?v=124'
+import {model} from './model.js?v=124'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=124'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()
@@ -273,8 +273,7 @@ function frame(ms){
  const x=W/2+s.x*scale,y=H*.52-s.y*depth*scale
  $('cat').style.transform='translate3d('+(x-212*scale)+'px,'+(y-290*scale)+'px,0)'
  const shadow=$('shadow')
- const offset=-14*s.roll*scale
- shadow.style.transform='translate('+(x-65-Math.sin(s.yaw)*offset)+'px,'+(y-18-Math.cos(s.yaw)*offset*depth)+'px) scale('+scale*(1+s.height/100)+')'
+ shadow.style.transform='translate('+(x-65)+'px,'+(y-18)+'px) scale('+scale*(1+s.height/100)+')'
  shadow.style.opacity=1-.65*s.height/50
  if(duo){
   const node=$('friend')
