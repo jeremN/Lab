@@ -154,3 +154,33 @@ for(const hz of [30,60,120]){
  }
 }
 console.log('Miso 10.5 · appuis arrière décalés et sans glissement dans les deux sens OK')
+
+for(const hz of [30,60,120])for(const direction of [-1,1]){
+ const s=kitten()
+ s.yaw=direction===1?-.86:-2.28
+ choose(s,'roll')
+ let peak=0
+ for(let n=0;n<3*hz;n++){
+  const last=s.roll
+  tick(s,1/hz,145)
+  assert.ok(Math.abs(s.roll-last)*hz<=6.001)
+  assert.ok(direction*s.roll<=.001)
+  peak=Math.max(peak,Math.abs(s.roll))
+  for(let i=0;i<4;i++){
+   const [,y,z]=toe(s,i)
+   assert.ok(31+Math.sin(s.roll)*y+Math.cos(s.roll)*(z-31)>=9.999)
+  }
+ }
+ assert.ok(peak>2&&peak<2.2)
+ assert.equal(s.mode,'sit')
+ assert.ok(Math.abs(s.roll)<.001)
+ choose(s,'roll')
+ for(let n=0;n<1.2*hz;n++)tick(s,1/hz,145)
+ choose(s,'sit')
+ for(let n=0;n<hz;n++){
+  const before=s.roll
+  tick(s,1/hz,145)
+  assert.ok(Math.abs(before-s.roll)<=6.001/hz)
+ }
+ assert.ok(Math.abs(s.roll)<.001)
+}

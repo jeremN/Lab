@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=122'
+import {toe,clamp,smooth} from './motion.mjs?v=123'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -127,7 +127,11 @@ export function model(canvas){
   const [pelvis,hipHeight,chest,chestHeight,nose,nz,,,,,pitch,elevation]=s.pose
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
-  root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
+  // Pivot around the rib cage in the cat's frame, not the world origin.
+  const angle=s.roll,c=cos(angle),sn=sin(angle),weight=1-c
+  const slide=-14*angle,localY=31*sn+slide
+  root.position.set(-sin(s.yaw)*localY,cos(s.yaw)*localY,s.height+31*weight)
+  const tuck=smooth(Math.abs(angle)/1.65)
   const rear=s.wiggle+sin(t*2)*.7+walk*2.7-s.hips*9-3*s.bank+s.loin*.48
   const shoulder=s.ribs
   const cz=chestHeight-3*s.compression-2*smooth(s.height/28)
@@ -164,10 +168,15 @@ export function model(canvas){
    (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
   const dive=air*extend
   face.position.set(nose-14*curl-4*(1-sit),shoulder*.65-s.face*14*curl,nz+3*s.compression+.35*crest-7*dive)
+  // Let the cheek rest on the ground while the shoulders turn underneath.
+  const cheek=tuck*(39-(31+sn*face.position.y+c*(face.position.z-31)))
+  face.position.y+=sn*cheek
+  face.position.z+=c*cheek
   jaw.visible=s.yawn>.03
   if(jaw.visible)jaw.scale.set(3.2,5.6,8*s.yawn)
-  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
+  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14-.54*angle,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
+   ears[i].rotation.x=-.26*angle
    ears[i].rotation.y=.22*s.lean*s.pet*(i?1:-1)+-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
    const blink=1-smooth((Math.abs((t+.21*sin(.87*t))%4.1-2.85)-.017)/.079)
    eyes[i].scale.x=max(.08,1-max(s.yawn||0,s.pet,blink,smooth((53-nz)/16)))
@@ -216,6 +225,14 @@ export function model(canvas){
    const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
     +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k)-.18*s.bank*k)
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
+  }
+  // Counter-rotate the relaxed tail about its base so it stays on the floor.
+  if(angle){
+   for(const node of path){
+    const dy=node[1]-rear,dz=node[2]-hz
+    node[1]=rear+c*dy+sn*dz
+    node[2]=hz-sn*dy+c*dz
+   }
   }
   tail(path,false,u=>cos(u*39)>0?stripe:plain)
   renderer.setRenderTarget(rt);renderer.render(scene,camera)

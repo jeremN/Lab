@@ -241,10 +241,15 @@ export function tick(s,dt,bounds){
  s.tailSpeed=(s.tailSpeed-w*dt*v)*exp(-w*dt)
  s.tilt+=lag*(s.pet*s.lean*.32-.13*s.bank+(sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
- const rolling=s.mode==='roll'
- const rollTarget=rolling?2*PI*smooth((s.age-.32)/1.79):0
- s.roll+=delta(rollTarget-s.roll)*(1-exp(-dt*(rolling?32:15)))
- s.roll=delta(s.roll)
+ // Settle onto one shoulder, show the belly, rock and push back
+ // onto the same flank. Keep the angle continuous on interruption.
+ const a=s.age
+ const rock=2.14*smooth((a-.42)/.76)-.28*smooth((a-1.18)/.24)
+  +.16*smooth((a-1.42)/.22)-2.02*smooth((a-1.64)/.73)
+ const goal=s.mode==='roll'?-s.face*rock:0
+ const ease=(goal-s.roll)*(1-exp(-dt*21))
+ s.roll+=clamp(ease,-6*dt,6*dt)
+ if(abs(s.roll)<1e-6&&abs(goal)<1e-6)s.roll=0
  s.yawn=s.mode==='nap'?sin(PI*clamp((s.age-.3)/1.5))**2:0
  s.step+=lag*(gait-s.step)
  s.velocity+=(1-exp(-dt*20))*((running?(s.drive||0):0)-s.velocity)
@@ -310,6 +315,19 @@ export function toe(s,i){
   foot[0]+=(from[0]-s.flight.start[k])*fade
   foot[1]=mix(foot[1],from[1],fade)
   foot[2]+=(from[2]-s.flight.start[k+1])*fade
+ }
+ if(s.roll && !s.flight){
+  // The supporting paw folds last and reaches the floor first.
+  const inside=side*s.roll<0
+  const fold=smooth((abs(s.roll)-(inside ? .34:.04))/(front?1.08:1.32))
+  const kick=sin(s.clock*7+side*1.1+(front?0:2.4))
+  foot[0]+=fold*((front?-14:-7)+4*kick)
+  foot[1]*=1-.32*fold
+  foot[2]+=fold*(front?6+2*kick:4-2*kick)
+  const c=cos(s.roll),sn=sin(s.roll)
+  const lift=max(0,10-(31+sn*foot[1]+c*(foot[2]-31)))
+  foot[1]+=sn*lift
+  foot[2]+=c*lift
  }
  return foot
 }
