@@ -61,7 +61,7 @@ export const vapour=`
   float daylight=smoothstep(-.23,.54,dot(normalize(pos),lightDir));
   float storm=stormField(normalize(pos));
   float solar=dot(normalize(pos),lightDir);
-  float dusk=exp(-8.*abs(solar));
+  float dusk=exp(-6.*abs(solar));
   float forwardScatter=pow(max(0.,dot(eye,lightDir)),6.);
   float flash=storm*storm*pow(max(0.,sin(time*2.7+pos.z*25.)),48.)*.55;
   // Ice crystals at altitude form a thinner, faster layer of cirrus.
@@ -90,7 +90,12 @@ export const vapour=`
    density=max(density,downpour*(.38+.48*billow));
    float a=1.-exp(-density*ds*74.);
    float shade=smoothstep(.48,.78,coverage(q+lightDir*.029))*(1.-height);
-   float sunward=exp(-2.2*shade);
+   float sunward=exp(-2.8*shade);
+   #if STEPS > 6
+    // High frequency erosion only on denser cloud banks.
+    float fold=volume(q*174.+vec3(time*.03,0.,0.));
+    sunward*=.85+.30*fold;
+   #endif
    vec3 lit=mix(vec3(.29,.40,.56),vec3(1.,.99,.96),clamp(.16+.48*height+.5*sunward,0.,1.));
    lit+=vec3(.16,.18,.21)*sunward*billow;
    #if STEPS > 6
@@ -98,13 +103,13 @@ export const vapour=`
     lit*=1.-.29*veil*cap;
    #endif
    lit*=mix(vec3(1.),vec3(1.34,.68,.39),dusk);
-   lit+=vec3(1.,.88,.67)*(.21+.54*forwardScatter)*(1.-density)*height;
+   lit+=vec3(1.,.88,.67)*(.24+.72*forwardScatter)*(1.-density)*height;
    lit*=1.-.27*storm*(1.-height);
    lit=mix(lit,vec3(.16,.27,.39),downpour);
    // Sunlit edge of the cloud facing away from the viewer.
    float lining=(1.-density)*sunward*pow(max(0.,dot(-eye,lightDir)),4.);
    lit+=mix(vec3(.46,.54,.69),vec3(1.,.51,.19),dusk)*lining;
-   sum+=trans*a*mix(vec3(.085,.14,.24),lit,daylight)+trans*a*vec3(.44,.62,1.)*flash;
+   sum+=trans*a*mix(vec3(.092,.16,.28)+vec3(.32,.14,.16)*dusk*height,lit,daylight)+trans*a*vec3(.44,.62,1.)*flash;
    trans*=1.-a;
    if(trans<.04)break;
   }
@@ -116,7 +121,7 @@ export const vapour=`
   // the entire skyline as the camera approaches a city.
   float foreground=smoothstep(.25,.78,dot(normalize(pos),eye));
   float closeup=smoothstep(1.15,3.8,zoom);
-  float veil=(1.-.69*foreground*closeup)*(1.-smoothstep(3.7,9.,zoom));
+  float veil=(1.-.69*foreground*closeup)*(1.-smoothstep(4.3,9.,zoom));
   gl_FragColor=vec4(sum/max(alpha,.001),alpha*veil*.91);
  }`
 

@@ -23,7 +23,9 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  scene.add(group)
  const material=new T.MeshStandardMaterial({roughness:.79})
  const lights=new T.MeshBasicMaterial()
+ const nightGrid=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending})
  const limit=small?14:26
+ const beacons=batch(new T.BoxGeometry(),220,nightGrid)
  function batch(shape,count,mat=material){
   const m=new T.InstancedMesh(shape,mat,count*limit)
   m.count=0;m.receiveShadow=m.castShadow=mat!==lights;m.frustumCulled=false;group.add(m);return m
@@ -37,6 +39,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  let daylight=1
  function animate(time,day=1){
   daylight=day
+  nightGrid.opacity=.08+.82*(1-day)
   trees.animate(time)
   for(const m of moving)m.count=0
   if(group.visible)for(const step of animators)step(time)
@@ -182,6 +185,9 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    const lift=detail?(start+end)*.5-elevation(x,y):0
    const span=Math.hypot(length,end-start)
    add(road,x,y,lift-.00065,span+.00032,.00097,w,avenue?0x3c4650:0x53595b,angle,slope)
+   if(avenue&&!detail){
+    add(beacons,x,y,lift+.00046,span,.00024,.00046,0xffcc79,angle,slope)
+   }
    if(avenue&&closeUp){
     street.crossing(add,segment,lift,slope,w)
     add(block,x,y,lift+.000329,span*.53,.000024,.000044,0xf5ddb3,angle,slope)
@@ -599,7 +605,17 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     continue
    }
    if(!detail){
-    if(!park)add(block,u,v,-.00066,.0068,outskirts?.0024:.003+rand()*.003,.005*spread,0xb3bab1,angle)
+    if(!park){
+     const height=outskirts?.0022:.0036+rand()*.005
+     const w=outskirts?.0059:.0047
+     add(block,u,v,-.00066,.007,.0013,.006*spread,0x596573,angle)
+     add(block,u,v,.00064,w,height,.0046*spread,skin,angle)
+     add(block,u,v,height+.00064,w+.00032,.00053,.00495*spread,finish,angle)
+     if(!outskirts){
+      add(block,u,v,height+.00117,w*.57,.0015,.0029*spread,0xc3cfda,angle)
+      add(beacons,u,v,height+.0001,w+.0002,.00052,.0048*spread,key%3?0xffdfae:0x8be4ff,angle)
+     }
+    }
     continue
    }
    if(c.construction<2&&parcel===blocks.at(-1)&&outskirts){

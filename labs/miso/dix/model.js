@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=106'
+import {toe,clamp,smooth} from './motion.mjs?v=107'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -50,6 +50,7 @@ export function model(canvas){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-212,212,212,-212,1,1300)
  camera.up.set(0,0,1);camera.position.set(0,-600,352);camera.lookAt(0,0,86)
+ const mouth=new T.Vector3()
  const root=new T.Group(),face=new T.Group()
  scene.add(root);root.add(face)
  const fur=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
@@ -125,7 +126,7 @@ export function model(canvas){
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
-  const rear=sin(t*2)*.7+walk*2.7-s.hips*9+s.loin*.48
+  const rear=s.wiggle+sin(t*2)*.7+walk*2.7-s.hips*9+s.loin*.48
   const shoulder=s.ribs
   const cz=chestHeight-3*s.compression-2*smooth(s.height/28)
   const blades=s.blades
@@ -214,7 +215,8 @@ export function model(canvas){
   }
   tail(path,false,u=>cos(u*39)>0?stripe:plain)
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
+  if(s.mode==="carry")mouth.set(40,0,-40).applyMatrix4(face.matrixWorld).project(camera)
   renderer.setRenderTarget(null);renderer.render(poster,flat)
  }
- return {resize,coat,draw}
+ return {resize,coat,draw,mouth}
 }

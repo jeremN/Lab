@@ -1,3 +1,4 @@
+import {gantry} from './gantry.js'
 // Port frame: Y is the surface normal, X is east, Z follows the meridian.
 export function launchSites(T,scene,vec,g,radius){
  const sites=[],up=new T.Vector3(0,1,0),temp=new T.Object3D()
@@ -36,6 +37,7 @@ export function launchSites(T,scene,vec,g,radius){
    mesh(station,new T.BoxGeometry(.073,.002,.003),gold,.058*d,0,0)
    mesh(station,new T.CylinderGeometry(.006,.006,.047,10),iron,0,.017*d,0).rotateX(Math.PI/2)
   }
+  gantry(T,pad,station)
   return {root,station,pad,ring}
  }
  const rocket=new T.Group()
@@ -46,6 +48,17 @@ export function launchSites(T,scene,vec,g,radius){
  for(const d of [-1,1])mesh(hull,new T.CylinderGeometry(.0015,.0019,.016,8),iron,d*.0036,.008,0)
  const jet=mesh(hull,new T.ConeGeometry(.0036,.024,12),0xffcf72,0,-.012,0,0xff7822)
  jet.rotateZ(Math.PI)
+ // Faint additive halo around the hot exhaust, fading towards orbit.
+ const jetGlow=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending}))
+ const pixels=new Uint8Array(32*32*4)
+ for(let i=0;i<1024;i++){
+  const r=Math.hypot(i%32-15.5,Math.floor(i/32)-15.5)/16
+  pixels.set([255,151,61,Math.round(255*Math.pow(Math.max(0,1-r),2))],4*i)
+ }
+ const halo=new T.DataTexture(pixels,32,32)
+ halo.magFilter=T.LinearFilter;halo.needsUpdate=true
+ jetGlow.material.map=halo;jetGlow.material.addEventListener('dispose',()=>halo.dispose())
+ jetGlow.scale.setScalar(.048);jetGlow.position.y=-.008;hull.add(jetGlow)
  const mist=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xe6f4ff,transparent:true,opacity:.26,depthWrite:false}),80)
  mist.frustumCulled=false;rocket.add(mist)
  const point=t=>new T.Vector3(.112*t*t,.004+.22*t-.022*t*t,-.026*t*t)
@@ -63,6 +76,8 @@ export function launchSites(T,scene,vec,g,radius){
    const flying=d.base===s.departure&&s.ascent<1
    p.station.visible=s.zoom<8&&(!flying||d.flights>1)
    p.station.position.copy(point(1))
+   p.station.scale.setScalar(.83)
+   p.pad.scale.setScalar(.24+.27*Math.max(0,Math.min(1,(10-s.zoom)/5)))
    p.station.rotation.set(.53,.18*Math.sin(s.time*.2),-.23)
    p.ring.material.emissive.setHex(!d.supply?0x320800:d.mode==='water'?0x00bfea:0xe68b22)
    if(!flying)continue
@@ -76,13 +91,13 @@ export function launchSites(T,scene,vec,g,radius){
    for(let j=0;j<mist.count;j++){
     const u=j/80,age=t-u
     temp.position.copy(point(u))
-    temp.position.x+=age*(.005*Math.sin(j*2.7)+.008*age)
+    temp.position.x+=age*(.003*Math.sin(j*2.7)+.011*age)
     temp.position.z+=age*.005*Math.cos(j*2.1)
-    temp.scale.setScalar((.0035+.009*age)*(1+.21*Math.sin(j*5.4)))
+    temp.scale.setScalar((.0023+.0058*age)*(1+.21*Math.sin(j*5.4)))
     temp.updateMatrix();mist.setMatrixAt(j,temp.matrix)
    }
    mist.instanceMatrix.needsUpdate=true
-   mist.material.opacity=.32*Math.min(1,(1-t)*5)
+   mist.material.opacity=.25*Math.min(1,(1-t)*6)
   }
  }
 }

@@ -1,4 +1,6 @@
-# Émergence 24.0 · Districts orbitaux
+# Émergence 25.0 · Districts orbitaux
+
+Depuis la région, les avenues et les étages supérieurs s’éclairent à la tombée du jour. Le pas de tir est entouré de réservoirs et de tours de service. Suivez la traînée du lanceur pour retrouver la station et ses panneaux solaires au-dessus de l’horizon.
 
 Le [Lab](monde.html?continent&reprise&orbite) s’ouvre sur la région de la dernière station ou de la plus grande ville. **Base** ouvre le district, **Région** recadre le site et **Cycle** anime la lumière sans avancer les saisons. Le bouton **Surface** permet de descendre en ville, **Orbite** de retrouver la planète entière. Le cycle se met en pause au deuxième appui.
 

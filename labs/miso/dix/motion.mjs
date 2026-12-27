@@ -31,7 +31,7 @@ function keyPose(f){
 export function kitten(){
  return {x:0,y:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
-  tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
+  wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
   tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0,
   blades:[{slide:0,lift:0},{slide:0,lift:0}],
   ribs:0,waist:0,loin:0,flex:0,compression:0}
@@ -71,7 +71,8 @@ function jump(s,j){
  const {range,over,speed}=j
  const approach=(range-over)*smooth(u)-speed*j.duration*u*u*(1-u)
  const travel=(u<1?approach:range-remaining(j,landed))/range
- s.x=j.x+j.dx*travel;s.y=j.y+j.dy*travel
+ const arc=(j.arc||0)*sin(PI*u)**2/range
+ s.x=j.x+j.dx*travel-j.dy*arc;s.y=j.y+j.dy*travel+j.dx*arc
  s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration))
  s.height=j.height*(1-u)+4*u*(1-u)*power*(j.air?19:36)
  const pose=keyPose(f)
@@ -99,31 +100,39 @@ export function tick(s,dt,bounds){
  s.clock+=dt;s.age+=dt
  let anticipation=0
  const previous=s.yaw
- const running=s.mode==='run'
+ const running=s.mode==='run',carry=s.mode==='carry',hunt=s.mode==='hunt'
+ const bounce=hunt?7*sin(31*s.age)*smooth(s.age/.2):0
+ s.wiggle+=(bounce-s.wiggle)*(1-exp(-dt*30))
  let gait=0
  if(s.flight){
   anticipation=clamp(s.flight.turn,-1,1)*(1-smooth(s.age/.113))
   jump(s,s.flight)
  }
  else{
-  const moving=running||s.mode==='walk'
+  const moving=running||carry||s.mode==='walk'
   if(s.mode==='follow'&&s.age>3.1)choose(s,'sit')
   if(['roll','stretch'].includes(s.mode)&&s.age>2.65)choose(s,'sit')
   const sit=s.mode==='sit'
   const rest=['sleep','lie','roll'].includes(s.mode)
   if(moving&&abs(s.x)>bounds&&s.x*s.face>0)s.face*=-1
-  const aim=s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
+  const aim=hunt?s.huntAngle:carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
   const turn=delta(aim-s.yaw)
   anticipation=clamp(turn*1.3,-1,1)
-  const rate=s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
+  const rate=hunt||s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
   s.yaw+=rate*dt
-  const distance=moving?(running?216:89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
+  const distance=moving?(running?216:carry?78*smooth((1.85-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
   const stride=running?108:68
   s.phase=(s.phase+(distance+abs(rate)*dt*18)/stride)%1
   gait=clamp((distance/dt+abs(rate)*22)/65)
   const target=(s.mode==="catch"?holding:sit?sitting:rest?lying:stand).slice()
+  if(hunt){
+   target[1]=49;target[3]=32;target[5]=58;target[6]=47;target[10]=-.15;target[11]=.38
+  }
+  if(carry){
+   target[5]=78-20*smooth((s.age-1.42)/.43);target[10]=-.21;target[11]=.91
+  }
   if(moving){
    const wave=2*PI*s.phase
    target[1]+=2.6*sin(2*wave-.7)*gait
@@ -189,6 +198,10 @@ export function toe(s,i){
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
  const foot=[s.pose[k]+move*effort-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
  if(front&&s.mode==="catch"){
+  if(s.batSide===side){
+   const bat=smooth((s.age-1.19)/.29)
+   foot[0]+=17*bat;foot[1]-=side*bat*29;foot[2]+=13*sin(PI*bat)
+  }
   const close=smooth(s.age/.25)
   foot[1]+=side*close*(9+1.5*sin(s.age*6))
   foot[0]+=side*close*3*cos(s.age*6)

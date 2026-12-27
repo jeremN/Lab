@@ -1,4 +1,4 @@
-import {launchSites} from './launch.js'
+import {launchSites} from './launch.js?v=250'
 import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
@@ -8,9 +8,9 @@ import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
-import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=240'
+import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=250'
 import {landscape} from './landscape.js'
-import {districts} from './districts.js'
+import {districts} from './districts.js?v=250'
 const {sin,cos,PI,min,max,floor,round}=Math
 const tau=2*PI
 export const longitude=k=>k%96*PI/48,latitude=k=>((floor(k/96)+.5)/48-.5)*PI
@@ -267,6 +267,13 @@ const ground=common+`
   float polar=smoothstep(.73,.93,abs(radial.y))*(1.-daylight);
   float bands=sin(abs(radial.y)*158.+time*.56+6.*noiseAt(p*vec2(.5,.08)));
   color+=vec3(.07,.69,.52)*polar*pow(max(0.,bands),3.)*.52;
+  // Approximate the longer path through aerosol at grazing angles.
+  float path=1.-clamp(dot(radial,sight),0.,1.);
+  float veil=path*path*(1.-smoothstep(5.,13.,zoom));
+  float amberLight=exp(-6.*abs(dot(radial,lightDir)));
+  vec3 airTint=mix(vec3(.067,.115,.22),vec3(.53,.73,.92),daylight);
+  airTint=mix(airTint,vec3(1.,.51,.32),amberLight*.55);
+  color=mix(color,airTint,veil*.46);
   float sunsetBand=exp(-8.*abs(dot(radial,lightDir)+.028));
   vec3 fringe=mix(vec3(.18,.48,.89),vec3(1.,.51,.27),sunsetBand);
   gl_FragColor=vec4(color+fringe*rim*(daylight+.22+sunsetBand*.32),1.);
@@ -342,13 +349,13 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
    // the back of the atmosphere. This aligns twilight with the terrain.
    vec3 tangent=n-eye*dot(n,eye);
    float altitude=dot(tangent,lightDir)/max(.001,length(tangent));
-   float twilight=exp(-7.*abs(altitude+.028));
+   float twilight=exp(-5.*abs(altitude+.028));
    float mu=dot(eye,lightDir);
    float rayleigh=.75*(1.+mu*mu);
    float mie=.36/pow(max(.08,1.64-1.6*mu),1.5);
    vec3 halo=mix(vec3(.19,.50,1.)*rayleigh,vec3(1.,.44,.2),twilight);
    float depth=smoothstep(.0,.41,a);
-   float inner=pow(depth,5.);
+   float inner=pow(depth,6.);
    float litSide=smoothstep(-.26,.15,altitude);
    halo=mix(halo,vec3(1.,.72,.44),inner*twilight*.72);
    // Backlit veil outside the limb, with animated polar curtains.
@@ -357,6 +364,10 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
    float curtain=smoothstep(.43,.88,abs(pole.y))*(1.-litSide)
      *pow(.5+.5*sin(pole.x*130.+wave*4.+time*.6),2.);
    float glow=curtain*depth*(1.-.68*inner);
+   float ribbon=sin(39.*pole.x+time*.23+3.*wave);
+   glow+=.52*curtain*exp(-abs(depth-.71-.11*ribbon)*11.);
+   halo+=vec3(.32,.54,.73)*inner*(litSide+.27);
+   halo+=vec3(.78,.28,.46)*twilight*depth*(1.-inner);
    halo+=mix(vec3(.32,.08,.72),vec3(.03,1.,.61),depth)*glow*1.6;
    halo+=vec3(.95,.28,.14)*twilight*inner;
    gl_FragColor=vec4(halo+min(.28,mie*.04),(.35+.37*litSide)*depth*depth+.18*inner*twilight+glow*.52);

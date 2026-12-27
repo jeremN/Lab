@@ -27,7 +27,7 @@ import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {monuments,policies,priority} from './regions.js'
 import {plan} from './fabric.js'
-import {sphere,longitude,latitude,random} from './sphere.js?v=240'
+import {sphere,longitude,latitude,random} from './sphere.js?v=250'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))
@@ -75,7 +75,7 @@ export function atlas(w,g,h,temp,save,step){
  let departAt=-Infinity,cycle=false,solarTime=0
  if(orbitalEntry){
   chosen=o.districts?.at(-1)?.base??primary.k
-  Object.assign(s,{lon:longitude(chosen),lat:latitude(chosen),zoom:3.85,pitch:1.04})
+  Object.assign(s,{lon:longitude(chosen),lat:latitude(chosen),zoom:4.55,pitch:1.04})
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let culturesMap,imports=[],routes=[],owners,launchAt=-Infinity,previousTurn=-1
@@ -84,7 +84,7 @@ export function atlas(w,g,h,temp,save,step){
  dialog.showModal()
  function fly(k,launch){
   release();stop();details(false);field.selectedIndex=3;s.bearing=0;s.pitch=1.04
-  focus(k,3.85)
+  focus(k,4.55)
   if(launch&&engine.spatial){
    s.departure=k;s.ascent=0;departAt=performance.now()+(flight?.duration||0)
   }
