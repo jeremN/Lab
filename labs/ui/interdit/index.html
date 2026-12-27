@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L’interdit — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>@font-face{font-family:Julius;src:url(../julius.woff2) format('woff2');font-display:swap}
+.haut,.geste{width:min(1240px,100%)}.carte{width:min(1240px,100%);padding:0;border:0;border-radius:26px;background:none;box-shadow:none}.carte::before,.carte::after{display:none}
+#cadre{position:relative;border-radius:26px;overflow:hidden;background:var(--f);color:var(--e);isolation:isolate}#cadre h1{font:400 clamp(26px,3vw,38px)/1.05 Julius,Futura,sans-serif;letter-spacing:0}
+#scene{height:clamp(430px,70svh,760px);overflow:hidden}#scene canvas{touch-action:pan-y}#scene.sans::after{content:'Cette scène a besoin de WebGL 2, que ce navigateur ne propose pas.';position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#pied{padding:4px clamp(18px,3vw,36px) clamp(20px,3vw,32px)}#dit{margin:0;font-size:clamp(18px,1.9vw,23px);line-height:1.35;letter-spacing:-.012em;min-height:2.7em;display:flex;align-items:center;text-wrap:balance}
+#cadre button:not(.nu){min-height:44px;padding:9px 18px;border:1px solid color-mix(in srgb,var(--e) 40%,transparent);border-radius:99px;background:none;color:var(--e);font-size:15px;line-height:1.3;transition:background .2s,color .2s,border-color .2s,opacity .3s}#cadre button:not(.nu):hover{border-color:var(--e)}#cadre button[aria-pressed=true]:not(.nu){background:var(--e);color:var(--f)}#cadre button:disabled{opacity:.6;cursor:default}
+#cadre :focus-visible{outline:2px solid #4cb4f0;outline-offset:3px}
+#cadre input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;background:none;margin:0;cursor:pointer}#cadre input::-webkit-slider-runnable-track{height:2px;background:color-mix(in srgb,var(--e) 50%,transparent)}#cadre input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-12px;border:0;border-radius:50%;background:var(--e)}#cadre input::-moz-range-track{height:2px;background:color-mix(in srgb,var(--e) 50%,transparent)}#cadre input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--e)}
+
+#cadre{--f:#140b07;--e:#f6dfbf}#cadre::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 80% at 26% 22%,#4a2a16 0,#2c190e 45%,#140b07 100%);opacity:calc(1 - var(--nuit,0)*.82)}
+#pied{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px clamp(24px,5vw,72px);align-items:center}#reperes{display:grid;grid-template-columns:1fr auto 1fr;margin:0 -10px}#reperes :first-child{justify-self:start}#reperes :last-child{justify-self:end}#reperes button{min-height:40px;padding:0 10px;border:0;background:none;color:#c9ab8a;font-size:15px;transition:color .2s}#reperes button:hover,#reperes button[aria-pressed=true]{color:var(--e)}#reperes button[aria-pressed=true]{font-weight:600}
+#cadre #plie{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#140b07cc;opacity:0;visibility:hidden}#cadre #plie.la{opacity:1;visibility:visible}
+@media(max-width:760px){#pied{grid-template-columns:minmax(0,1fr)}#scene{height:clamp(400px,62svh,620px)}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../caractere/index.html" aria-label="Expérience précédente : Caractère">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">L’interdit, une machine qui nous ressemble trop</h1><div id="cadre"><div class="scene" id="scene"><canvas id="sable" aria-hidden="true"></canvas><button id="plie" type="button" tabindex="-1">Plier l’espace</button></div><div id="pied"><p id="dit" role="status"></p><div><input type="range" id="ressemblance" min="0" max="100" value="0" aria-label="De la machine au navigateur"><div id="reperes"><button class="nu" type="button" value="0">Machine</button><button class="nu" type="button" value="50">Humaine</button><button class="nu" type="button" value="100">Navigateur</button></div></div></div></div></main>
+<p class="geste">Pousse le curseur jusqu’au bout, puis plie l’espace.<br>Dans Dune, une machine n’a pas le droit d’imiter l’esprit humain. Des hommes nourris d’épice ont donc pris sa place. Scène originale, d’après <a href="https://www.motionpictures.org/2026/12/a-monument-to-power-dune-part-three-production-designer-patrice-vermette-on-rebuilding-arrakis/" target="_blank" rel="noopener">le navigateur du troisième film</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../nuee.js"></script>
+<script src="corps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
