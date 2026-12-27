@@ -118,3 +118,39 @@ for(const hz of [30,60,120]){
  assert.ok(frame().every(v=>Math.abs(v)<.001))
 }
 console.log('Miso 10.4 · glissement alterné, flexion en virage et retour au repos OK')
+
+// A rear paw that has landed stays fixed even during the last part
+// of the braking motion. Exercise both leads and a mid-air reversal.
+for(const hz of [30,60,120]){
+ for(const sign of [-1,1])for(const range of [60,155,360]){
+  const s=kitten()
+  const step=()=>tick(s,1/hz,145)
+  if(range===360){
+   call(s,-sign*160,40)
+   for(let n=0;n<Math.round(.09*hz);n++)step()
+  }
+  assert.ok(call(s,range*sign,0))
+  const hits=[],marks=new Map()
+  for(let n=0;n<hz;n++){
+   step()
+   for(const i of [2,3]){
+    const [x,y,z]=toe(s,i)
+    assert.ok(z+s.height>=10-1e-8)
+    if(s.flight&&!s.flight.hit)continue
+    const px=s.x+x*Math.cos(s.yaw)-y*Math.sin(s.yaw)
+    const py=s.y+x*Math.sin(s.yaw)+y*Math.cos(s.yaw)
+    if(marks.has(i)){
+     const [a,b]=marks.get(i)
+     assert.ok(Math.hypot(px-a,py-b)<1e-6)
+     assert.equal(z,10)
+    }else if(z===10){
+     marks.set(i,[px,py])
+     hits.push(i)
+    }
+   }
+  }
+  assert.equal(hits.length,2)
+  if(hz>=60)assert.deepEqual(hits,sign===1?[3,2]:[2,3])
+ }
+}
+console.log('Miso 10.5 · appuis arrière décalés et sans glissement dans les deux sens OK')
