@@ -162,7 +162,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit soixante-huit études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit soixante-dix études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -200,6 +200,8 @@ La section **Expériences UI** de l’accueil réunit soixante-huit études d’
 - **L’interdit** mène une orbe de la machine à l’humaine, puis au navigateur de Dune : le vent prend le visage et ses grains se referment en sarcophage. `corps.js` sculpte la tête et le sarcophage par le calcul, chaque grain gardant ses deux places. `nuee.js` est le moteur commun des scènes de sable (WebGL 2, tout se calcule sur la carte graphique). Au bout du curseur, un bouton plie l’espace.
 - **Forêt** montre un raisonnement qu’on peut contester. Chaque arbre est une hypothèse, ses branches d’or sont des sources, ses traits bleus des déductions. `preuves.js` pèse le tout pour de vrai : retirer une source fait tomber sa branche et la déduction qui en dépend, puis recalcule la confiance. Un arbre écarté retombe en sable et peut repousser.
 - **Oculus** fait réfléchir un bâtiment : sept anneaux de pierre, un par étape, et le jour n’avance que si leurs fentes s’alignent. L’effort se règle à trois, cinq ou sept anneaux, la réponse change avec, et augmenter l’effort reprend le travail là où il en était. Les textes sont dans `questions.js`.
+- **Sous le sable** cache trois tâches de fond : on n’en voit que le sillage. Frapper le sol fait remonter la plus proche, qui s’arrête pour répondre ; une seule remonte d’elle-même, parce qu’elle a une vraie question. Une tâche finie laisse une butte. `taches.js` les fait avancer au vrai temps, même scène hors de l’écran.
+- **Soleil noir** est une lettre écrite à deux. `plume.js` garde l’auteur de chaque caractère (main, machine, collé) à travers les retouches, le copier-coller et l’annulation. Une lumière noire le révèle : la main pâlit, la machine reste à l’encre. La machine pioche dans des phrases toutes faites.
 - **Limaille** fait de n’importe quel mot un aimant : 788 mots s’orientent et s’approchent selon leur sens. Deux aimants font ressortir, en doré, ce qui se trouve entre eux.
 - **Logogramme** dessine une phrase en un cercle d’encre dont chaque branche est un nombre de son sens. Tirer une branche déplace vraiment le point, et les mots lus changent. Idée venue de *Premier Contact*, dessin original.
 - **Profondeur** se zoome comme une carte : un mot, une phrase, un paragraphe, puis chaque phrase qui s’ouvre, pour trois lecteurs. Les textes ont été écrits d’avance par une IA ; la page ne génère rien. La police est Newsreader (OFL).
