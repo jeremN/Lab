@@ -1,7 +1,7 @@
 import {habits,purr} from './humeur.js'
-import {touches,grip} from './pelote.mjs?v=121'
-import {model} from './model.js?v=121'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=121'
+import {touches,grip} from './pelote.mjs?v=122'
+import {model} from './model.js?v=122'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=122'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()
@@ -216,7 +216,7 @@ function update(dt){
    ball.miss=false
    // A stationary ball beside the hind feet needs a turn, not a jump.
    const angle=Math.atan2((H*.52-ball.y)/depth-s.y*scale,ball.x-W/2-s.x*scale)
-   choose(s,'follow');s.yaw+=clamp(Math.atan2(Math.sin(angle-s.yaw),Math.cos(angle-s.yaw)),-.7,.7)
+   choose(s,'hunt');s.huntAngle=angle
   }
  }
  if(s.mode==='carry'&&s.destination&&s.trip===12){

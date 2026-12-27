@@ -1,4 +1,4 @@
-import {launchSites} from './launch.js?v=310'
+import {launchSites} from './launch.js?v=311'
 import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
@@ -10,7 +10,7 @@ import {orbital} from './orbital.js'
 import {forest} from './forest.js'
 import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=310'
 import {landscape} from './landscape.js'
-import {districts} from './districts.js?v=310'
+import {districts} from './districts.js?v=311'
 const {sin,cos,PI,min,max,floor,round}=Math
 const tau=2*PI
 export const longitude=k=>k%96*PI/48,latitude=k=>((floor(k/96)+.5)/48-.5)*PI
@@ -521,7 +521,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   const a=(g.orbit.phase-37*(1-(s.progress??1)))*PI/48
   satellite.position.copy(vec(a,-.42*sin(a))).multiplyScalar(1.155)
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
-  fleet(s);launches(s)
+  fleet(s);launches(s,day)
   towns.animate(time,day)
   if(s.street&&s.ahead&&s.descent>0){
    const to=s.ahead

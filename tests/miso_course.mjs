@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {kitten,call,choose,tick,toe} from '../labs/miso/dix/motion.mjs'
+import {kitten,call,choose,tick,toe,delta} from '../labs/miso/dix/motion.mjs'
 for(const hz of [30,60,120]){
  const s=kitten()
  s.yaw=0
@@ -34,3 +34,23 @@ for(const hz of [30,60,120]){
  }
 }
 console.log('Galop, suspension, quatre appuis et traversées sans arrêt OK')
+
+// Repeat tight U-turns in a phone-sized space without freezing at the edge.
+for(const hz of [30,60,120]){
+ const cat=kitten()
+ choose(cat,'run')
+ let last=0,turns=0
+ for(let frame=0;frame<15*hz;frame++){
+  const {x,y,yaw,face}=cat
+  tick(cat,1/hz,145)
+  const rate=delta(cat.yaw-yaw)*hz
+  if(frame>hz){
+   if(cat.face!==face)turns++
+   assert.ok(Math.abs(rate-last)*hz<135)
+   assert.ok(Math.abs(cat.x)<=145)
+   assert.ok(Math.hypot(cat.x-x,cat.y-y)*hz>1)
+  }
+  last=rate
+ }
+ assert.ok(turns>=8)
+}

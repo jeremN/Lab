@@ -1,5 +1,5 @@
 import {residence as housingDesign} from './habitat.js'
-import {industrialPart} from './industrie.js?v=310'
+import {industrialPart} from './industrie.js?v=311'
 import {kits as megaKits} from './megas.js'
 import {works as projects} from './charter.js'
 import {furnishings,frontage,vernacular} from './promenades.js'

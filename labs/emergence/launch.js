@@ -1,4 +1,4 @@
-import {industrialPart} from './industrie.js'
+import {industrialPart} from './industrie.js?v=311'
 import {gantry} from './gantry.js'
 // Port frame: Y is the surface normal, X is east, Z follows the meridian.
 export function launchSites(T,scene,vec,g,radius,invalidate,pads){
@@ -79,7 +79,8 @@ export function launchSites(T,scene,vec,g,radius,invalidate,pads){
  mist.frustumCulled=false;rocket.add(mist)
  const point=t=>new T.Vector3(.112*t*t,.004+.22*t-.022*t*t,-.026*t*t)
  let kit,pending=false,dead=false
- function update(s){
+ function update(s,day=1){
+  if(kit)kit.mat.userData.night.value=1-day
   for(const p of sites)p.root.visible=false
   rocket.visible=false
   for(const [i,d] of (g.orbit.districts||[]).entries()){

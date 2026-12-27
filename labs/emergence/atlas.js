@@ -27,7 +27,7 @@ import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {monuments,policies,priority} from './regions.js'
 import {plan} from './fabric.js'
-import {sphere,longitude,latitude,random} from './sphere.js?v=310'
+import {sphere,longitude,latitude,random} from './sphere.js?v=311'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))

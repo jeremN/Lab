@@ -29,7 +29,7 @@ function keyPose(f){
  return p.map((v,j)=>mix(v,q[j],smooth(k)))
 }
 export function kitten(){
- return {x:0,y:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
+ return {x:0,y:0,steer:0,pace:0,bank:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
   pet:0,lean:0,spot:0,wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
   tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0,
@@ -46,14 +46,16 @@ export function call(s,x,y){
  const range=d-34
  const air=s.height>2||!!(s.flight&&!s.flight.hit)
  const bounds=Math.max(1,Math.ceil(range/490))
- const duration=(air?.083:.102)+.085*Math.sqrt(range/bounds/560)+.165*(bounds-1)
+ const turn=delta(angle-s.yaw)
+ // Give a reversal enough time to unwind before the landing.
+ const duration=.065*smooth((abs(turn)-.45)/2.69)+(air?.083:.102)+.085*Math.sqrt(range/bounds/560)+.165*(bounds-1)
  const amplitude=clamp(range/178,.36,1)
  const over=min(34*amplitude,range*.47)
  const speed=min(1.7*over/.112,(range-over)/duration)
  const paws=[0,1,2,3].map(i=>toe(s,i))
  s.mode='follow';s.age=0
  s.flight={paws,x:s.x,y:s.y,dx:dx/d*range,dy:dy/d*range,yaw:s.yaw,
-  turn:delta(angle-s.yaw),start:s.pose.slice(),height:s.height,air,side:dx<0?-1:1,
+  turn,entryRate:clamp(s.steer,-6,6),start:s.pose.slice(),height:s.height,air,side:dx<0?-1:1,
   prep:air?0:s.pose[5]>105?.033:.018,duration,amplitude,over,speed,range,bounds}
  return true
 }
@@ -79,7 +81,9 @@ function jump(s,j){
  const travel=(u<1?approach:range-remaining(j,landed))/range
  const arc=(j.arc||0)*sin(PI*u)**2/range
  s.x=j.x+j.dx*travel-j.dy*arc;s.y=j.y+j.dy*travel+j.dx*arc
- s.yaw=j.yaw+j.turn*smooth(s.age/(j.prep+.63*j.duration/j.bounds))
+ const pivot=j.prep+min(j.duration,.78*j.duration/j.bounds+.05*abs(j.turn)/PI)
+ const t=clamp(s.age/pivot)
+ s.yaw=j.yaw+j.turn*smooth(t)+j.entryRate*pivot*t*(1-t)**2
  s.height=j.height*(1-u)+4*cycle*(1-cycle)*power*(j.air?19:j.bounds>1?24:32)
  const pose=keyPose(f)
  if(j.bounds>1&&u<1){
@@ -112,6 +116,7 @@ function jump(s,j){
  }
 }
 export function tick(s,dt,bounds){
+ if(!(dt>0))return
  s.clock+=dt;s.age+=dt
  let anticipation=0
  const previous=s.yaw
@@ -122,6 +127,8 @@ export function tick(s,dt,bounds){
  if(s.flight){
   anticipation=clamp(s.flight.turn,-1,1)*(1-smooth(s.age/.113))
   jump(s,s.flight)
+  s.steer=delta(s.yaw-previous)/dt
+  s.pace=0
  }
  else{
   if(s.mode==='nap'&&s.age>2.6)choose(s,'sleep')
@@ -131,14 +138,26 @@ export function tick(s,dt,bounds){
   if(s.mode==='wash'&&s.age>3.9)choose(s,'sit')
   const sit=['sit','wash','nap'].includes(s.mode)
   const rest=['sleep','lie','roll'].includes(s.mode)
-  if(moving&&abs(s.x)>bounds&&s.x*s.face>0)s.face*=-1
+  const patrol=running||s.mode==='walk'
+  const leadIn=patrol?min(bounds*.37,running?43:16):0
+  if(moving&&abs(s.x)>bounds-leadIn&&s.x*s.face>0)s.face*=-1
   const aim=hunt?s.huntAngle:carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
-  const turn=delta(aim-s.yaw)
+  let turn=delta(aim-s.yaw)
+  // Hold the chosen side of a U-turn when the target crosses the rear axis.
+  if(patrol&&abs(turn)>2.94&&turn*s.steer<0&&abs(s.steer)>.4)turn-=Math.sign(turn)*2*PI
   anticipation=clamp(turn*1.3,-1,1)
-  const rate=hunt||s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
+  const fast=hunt||s.mode==='catch'
+  const limit=fast?8:running?6.7:4.8
+  const wanted=clamp(turn*(fast?12:7),-limit,limit)
+  s.steer+=(wanted-s.steer)*(1-exp(-dt*(fast?38:19)))
+  const rate=clamp(s.steer,-limit,limit)
   s.yaw+=rate*dt
-  const distance=moving?(running?295:carry?78*smooth(((s.trip||1.85)-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
+  const speed=running?295:carry?78*smooth(((s.trip||1.85)-s.age)/.42):89
+  const throttle=patrol ? .23+.77*smooth((cos(turn)+.2)/1.2):max(0,cos(turn))
+  const goal=moving?speed*smooth(s.age/.34)*throttle:0
+  s.pace=patrol?mix(s.pace,goal,1-exp(-dt*(goal<s.pace?18:12))):goal
+  const distance=s.pace*dt
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
   const stride=running?132:68
   s.phase=(s.phase+(distance+abs(rate)*dt*18)/stride)%1
@@ -151,6 +170,8 @@ export function tick(s,dt,bounds){
    target[5]=78-20*smooth((s.age-(s.trip||1.85)+.43)/.43);target[10]=-.21;target[11]=.91
   }
   if(moving){
+   const bend=abs(s.bank)
+   target[1]-=bend*4;target[3]-=bend*6;target[5]-=bend*5
    const wave=2*PI*s.phase
    target[1]+=2.6*sin(2*wave-.7)*gait
    target[3]-=2.3*sin(2*wave)*gait
@@ -201,6 +222,7 @@ export function tick(s,dt,bounds){
   s.pose=s.pose.map((v,i)=>mix(v,target[i],k))
  }
  const lag=1-exp(-dt*12)
+ s.bank+=(clamp(s.steer/6,-1,1)*clamp(s.pace/100)-s.bank)*(1-exp(-dt*13))
  s.tailSide+=lag*(-s.face-s.tailSide)
  s.turn+=lag*(clamp(delta(s.yaw-previous)/dt*.11,-.68,.68)-s.turn)
  const sit=s.mode==='sit'
@@ -217,7 +239,7 @@ export function tick(s,dt,bounds){
  const w=s.flight?49:17,err=s.tailLift-s.pose[11],v=s.tailSpeed+w*err
  s.tailLift=s.pose[11]+(err+dt*v)*exp(-w*dt)
  s.tailSpeed=(s.tailSpeed-w*dt*v)*exp(-w*dt)
- s.tilt+=lag*(s.pet*s.lean*.32+(sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
+ s.tilt+=lag*(s.pet*s.lean*.32-.13*s.bank+(sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
  const rolling=s.mode==='roll'
  const rollTarget=rolling?2*PI*smooth((s.age-.32)/1.79):0
@@ -248,7 +270,7 @@ export function toe(s,i){
  // the chest and catches the weight just after touchdown.
  const trail=front&&side===s.flight?.side
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
- const foot=[s.pose[k]+move*effort-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
+ const foot=[s.pose[k]+move*effort*(1-.29*side*s.bank)-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
  if(front&&s.mode==="catch"){
   if(s.batSide===side){
    const bat=smooth((s.age-1.19)/.29)
@@ -313,7 +335,7 @@ function articulate(s,dt){
  // Propagate the transfer of weight through the rib cage and lumbar
  // spine with different relaxation times. Keep all filters on redirects.
  const shift=active*balance*(1-air)*3.6
- s.ribs+=(6*s.lead+shift-s.ribs)*(1-exp(-dt*32))
+ s.ribs+=(6*s.lead+shift+3*s.bank-s.ribs)*(1-exp(-dt*32))
  s.waist+=(s.ribs-4*s.turn-s.waist)*(1-exp(-dt*20))
  s.loin+=(s.waist-5*s.hips-s.loin)*(1-exp(-dt*14))
  const load=smooth((55-s.pose[3])/14)*active

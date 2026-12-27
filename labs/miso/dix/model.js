@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=121'
+import {toe,clamp,smooth} from './motion.mjs?v=122'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -128,7 +128,7 @@ export function model(canvas){
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
-  const rear=s.wiggle+sin(t*2)*.7+walk*2.7-s.hips*9+s.loin*.48
+  const rear=s.wiggle+sin(t*2)*.7+walk*2.7-s.hips*9-3*s.bank+s.loin*.48
   const shoulder=s.ribs
   const cz=chestHeight-3*s.compression-2*smooth(s.height/28)
   const blades=s.blades
@@ -214,7 +214,7 @@ export function model(canvas){
    const high=tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k)
    const a=down*restAngle+(1-down)*(high+(elevation+.07-high)*rise)
    const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
-    +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k))
+    +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k)-.18*s.bank*k)
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
   }
   tail(path,false,u=>cos(u*39)>0?stripe:plain)
