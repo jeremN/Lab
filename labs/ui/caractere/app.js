@@ -40,13 +40,15 @@ function peintEchelle(){const id=ID[choisi],v=Math.round(but[choisi]);$('trait')
 function profil(v){volonte=null;v.forEach((x,i)=>{but[i]=x;vit[i]+=(x-vu[i])*1.5;if(calme.matches)vu[i]=x});marque();ondes=[];onde(choisi,.08);dis();peintEchelle();guette();redemande()}
 VOIX.PROFILS.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=p.nom;b.onclick=()=>{if(eveil){eveil=0;$('rendormir').hidden=true}profil(p.v)};$('profils').append(b)})
 function va(k){arrete();libre=null;scene=k;$('question').textContent=VOIX.SCENES[k].dit;[...$('scenes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));etat('');dis();peintEchelle();onde(choisi,.06)}
-VOIX.SCENES.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.textContent=s.dit;b.onclick=()=>va(k);$('scenes').append(b)})
+VOIX.SCENES.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.textContent=s.dit;b.onclick=()=>{va(k);montre()};$('scenes').append(b)})
+/* sur téléphone, la réponse est plus haut que le bouton qu'on vient de toucher */
+function montre(){const r=$('boite').getBoundingClientRect();if(r.top<0||r.top>innerHeight-150)$('ecran').scrollIntoView({block:'start',behavior:calme.matches?'auto':'smooth'})}
 /* ---- une phrase à toi, avec un vrai modèle ---- */
 const etat=t=>{$('etat').textContent=t}
 let encours=null,attente=0;function arrete(){clearTimeout(attente);if(encours){encours.abort();encours=null}R.classList.remove('pense')}
 function redemande(){if(!libre)return;clearTimeout(attente);attente=setTimeout(demande,450)}
 async function demande(){arrete();const moi=encours=new AbortController,q=libre;R.classList.add('pense');etat('');voix=1;try{const r=await CERVEAU.parle(q,T(),{signal:moi.signal,ecoute:P=>{if(encours===moi){R.classList.remove('pense');ecris(P)}}});if(encours!==moi)return;ecris(r)}catch(e){if(encours!==moi)return;etat('Le modèle n’a pas répondu. Bouge un trait pour réessayer.')}if(encours===moi){encours=null;R.classList.remove('pense')}}
-$('parler').onsubmit=e=>{e.preventDefault();const q=$('message').value.trim();if(!q)return;if(!CERVEAU.qui)return installe();if(eveil){eveil=0;$('rendormir').hidden=true}clearTimeout(minuteur);libre=q;$('question').textContent=q;[...$('scenes').children].forEach(b=>b.setAttribute('aria-pressed',false));$('message').value='';ecris([]);peintEchelle();demande()}
+$('parler').onsubmit=e=>{e.preventDefault();const q=$('message').value.trim();if(!q)return;if(!CERVEAU.qui)return installe();if(eveil){eveil=0;$('rendormir').hidden=true}clearTimeout(minuteur);libre=q;$('question').textContent=q;[...$('scenes').children].forEach(b=>b.setAttribute('aria-pressed',false));$('message').value='';$('message').blur();montre();ecris([]);peintEchelle();demande()}
 async function installe(){const b=$('installer');b.disabled=true;etat('Téléchargement du modèle de Chrome');try{await CERVEAU.prepareChrome(q=>etat('Téléchargement du modèle de Chrome, '+Math.round(q*100)+'\u00a0%'));etat('Le modèle est prêt.')}catch{etat('Chrome n’a pas pu installer le modèle.')}b.disabled=false;offre()}
 $('installer').onclick=installe
 function offre(){$('parler').hidden=!CERVEAU.qui;$('installer').hidden=!!CERVEAU.qui||CERVEAU.chrome()!=='telechargeable'}
