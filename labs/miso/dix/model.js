@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=102'
+import {toe,clamp,smooth} from './motion.mjs?v=103'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -19,7 +19,7 @@ function sweep(parent,material,count,sides=20){
  mesh.frustumCulled=false;parent.add(mesh)
  const up=new T.Vector3(0,0,1),tangent=new T.Vector3(),side=new T.Vector3(),normal=new T.Vector3()
  const rows=Array.from({length:count},()=>new Float32Array(5))
- return function update(nodes,vertical=false,paint=null){
+ return function update(nodes,vertical=false,paint=null,axis=up){
   for(let i=0;i<count;i++){
    const f=i*(nodes.length-1)/(count-1),k=Math.min(nodes.length-2,Math.floor(f)),t=f-k
    const A=nodes[max(k-1,0)],B=nodes[k],C=nodes[k+1],D=nodes[min(k+2,nodes.length-1)]
@@ -32,7 +32,7 @@ function sweep(parent,material,count,sides=20){
   for(let i=0;i<count;i++){
    const [x,y,z,w,h]=rows[i],a=rows[max(0,i-1)],b=rows[min(count-1,i+1)]
    tangent.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
-   if(vertical)tangent.lerp(up,Number(vertical)).normalize()
+   if(vertical)tangent.lerp(axis,Number(vertical)).normalize()
    normal.crossVectors(tangent,side).normalize()
    side.crossVectors(normal,tangent).normalize()
    for(let j=0;j<sides;j++){
@@ -56,6 +56,7 @@ export function model(canvas){
  const iris=new T.MeshBasicMaterial({side:T.DoubleSide})
  const cream=[1,1.48,2.1],stripe=[.69,.48,.42],plain=[1,1,1]
  const body=sweep(root,fur,36,32),tail=sweep(root,fur,43,14)
+ const limbAxis=new T.Vector3()
  const legs=Array.from({length:4},()=>sweep(root,fur,26))
  const head=sweep(face,fur,38,44)
  head([[1,0,-36,0],[4,0,-33,19,17],[4,0,-23,32,28],[3,0,-8,39,34],
@@ -97,7 +98,7 @@ export function model(canvas){
   iris.color.setRGB(...(orange?[.24,.105,.065]:[1,.74,.07]))
  }
  function draw(s){
-  const [pelvis,hz,chest,cz,nose,nz,,,,,pitch,elevation]=s.pose
+  const [pelvis,hipHeight,chest,cz,nose,nz,,,,,pitch,elevation]=s.pose
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
@@ -106,14 +107,19 @@ export function model(canvas){
   // Change the orientation of the same rib rings as the kitten sits.
   // Infer the blend from neck height, so a descending jump never folds the rump.
   const sit=smooth((nz-99)/17)
-  const hip=pelvis+5*(1-sit)
+  // Arch in compression and flatten the lumbar section on extension.
+  const air=smooth(s.height/28)
+  const extend=smooth((-s.pose[8]-41)/29)
+  const hz=hipHeight-5*extend
+  const arch=5*smooth((56-hz)/13)*(1-sit)*(1-curl)*smooth((nz-44)/24)
+  const hip=pelvis+5*(1-sit)+3*extend
   const dx=chest-hip,dz=cz-hz,L=hypot(dx,dz),ux=dx/L,uz=dz/L
   const spine=[
    [hip-ux*31,rear,hz-uz*31,0,0],
    [hip-ux*24,rear,hz-uz*24,20,20],
-   [hip-ux*12,rear,hz-uz*12,28,26],
-   [hip,rear,hz,30,28],
-   [hip+dx*.42,-12*curl,hz+dz*.42+2,30,29],
+   [hip-ux*12,rear,hz-uz*12,28,26-3*extend],
+   [hip,rear,hz,30,28-4*extend],
+   [hip+dx*.45,(rear+shoulder)*.45-12*curl,hz+dz*.45+2+arch-1.6*extend,30-2*extend,29-4*extend],
    [chest,shoulder,cz,30,31],
    [chest+ux*15,shoulder,cz+uz*15,24,26],
    [chest+ux*30,0,cz+uz*30,0,0]]
@@ -136,24 +142,33 @@ export function model(canvas){
    const front=i<2,d=i%2?1:-1
    const [px,py,lift]=toe(s,i)
    // Extend the hocks only while airborne. Zero offset at ground contact.
-   const reach=front?0:smooth(s.height/25)*smooth((-px-42)/22)
-   const z=lift-14*reach
-   const x=px+(front?2*sit:4-8*sit)-14*reach,y=py*(1-.12*sit-.66*reach)
+   const reach=front?0:air*extend
+   const z=lift-13*reach
+   const x=px+(front?2*sit:4-8*sit)-8*reach,y=py*(1-.12*sit-.78*reach)
    const pad=front?13:14
    const swing=x-(front?31:-32)
-   const ax=(front?chest:hip)+swing*(front?.32:.23)
+   const ax=(front?chest:hip)+swing*(front?.23:.16)
    const ay=(front?shoulder:rear)+d*15,az=(front?cz:hz)+d*walk*2
-   const fold=clamp(1-(az-z)/54),joint=front?-1:1
-   const knee=.46*ax+.54*x+joint*(5+fold*9)*(1-reach),h=max(0,az-z)
+   const joint=front?-1:1,h=max(0,az-z)
+   const span=smooth((Math.abs(x-ax)-9)/22)
+   const straight=span*(front?air:extend)
+   const bend=joint*(5+clamp(1-h/54)*9)*(1-straight)
+   // Tilt the section plane along the shin. Blend back to a flat sole
+   // before touchdown so the toe never pivots through the ground.
+   const tilt=span*air
+   limbAxis.set((ax-x)*tilt,(ay-y)*tilt,max(20,h)).normalize()
+   const {x:lx,y:ly,z:lz}=limbAxis
    legs[i]([[ax,ay,az+10,0],[ax,ay,az,front?17:20],
-    [knee,(ay+y)/2,z+.49*h,front?14:16],[x+joint*2,y,z+.23*h,pad],
-    [x,y,z+2,pad,pad],[x+1,y,z-5,11,12],[x+1,y,z-10,0]],true,
-    u=>u>.75?cream:plain)
+    [.46*ax+.54*x+bend,(ay+y)/2,z+.49*h,front?14:16],
+    [x+.2*(ax-x)+.32*bend,y+.2*(ay-y),z+.2*h,pad],
+    [x+2*lx,y+2*ly,z+2*lz,pad,pad],
+    [x-6*lx,y-6*ly,z-6*lz,10,11],[x-10*lx,y-10*ly,z-10*lz,0]],true,
+    u=>u>.75?cream:plain,limbAxis)
   }
   const path=[]
-  const rise=smooth(s.height/28)
+  const rise=air
   let x=hip-19,y=rear,z=hz-24*sit
-  const segment=6.84-2.17*sit-1.26*rise
+  const segment=6.84-2.17*sit-1.52*rise
   for(let i=0;i<=18;i++){
    path.push([x,y,z,i===18?0:i===17?4:7.6-i*.17])
    const k=i/17

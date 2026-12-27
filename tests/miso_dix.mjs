@@ -70,3 +70,21 @@ console.log('Miso 10.2 · continuité des quatre pattes en vol et stabilisation 
   assert.ok(Math.abs(s.x+toe(s,0)[0]-mark)<1e-6)
  }
 }
+
+// Sample across the exact landing time, including jumps shorter than
+// the full braking distance. The toes must not snap on the contact tick.
+for(const distance of [56,70,95,156,390]){
+ const s=kitten()
+ call(s,distance,0)
+ const contact=s.flight.prep+s.flight.duration
+ const dt=.001
+ while(s.age+dt<contact)tick(s,dt,145)
+ tick(s,contact-s.age-.000001,145)
+ const paw=toe(s,0)
+ tick(s,.000002,145)
+ assert.ok(s.flight.hit)
+ const landed=toe(s,0)
+ assert.ok(Math.hypot(...landed.map((v,i)=>v-paw[i]))<.001)
+ assert.equal(landed[2],10)
+}
+console.log('Miso 10.3 · contact continu sur cinq distances de saut OK')

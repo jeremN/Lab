@@ -13,11 +13,11 @@ const lying=[-31,31,24,30,50,37,52,10,-6,10,-.16,-.31]
 const keys=[
  [0,stand],
  [.13,[-37,41,20,48,42,72,31,10,-29,10,-.09,.92]],
- [.26,[-34,50,27,64,49,92,60,17,-66,12,-.09,-.13]],
- [.47,[-33,56,31,60,53,92,81,12,-76,14,-.19,.29]],
- [.65,[-34,60,31,51,54,80,67,10,-74,15,-.17,.98]],
- [.76,[-30,51,27,42,49,72,53,10,-53,10,-.13,1.31]],
- [.86,[-29,45,26,51,47,84,37,10,-36,10,-.05,1.19]],
+ [.26,[-34,50,27,64,49,91,67,17,-66,13,-.14,-.27]],
+ [.47,[-33,56,31,60,53,94,83,14,-76,16,-.21,.23]],
+ [.65,[-34,60,31,51,54,84,67,10,-74,14,-.19,.91]],
+ [.76,[-30,51,27,42,49,76,53,10,-58,19,-.16,1.31]],
+ [.86,[-29,45,26,51,47,84,37,10,-32,13,-.05,1.19]],
  [1,stand]
 ]
 function keyPose(f){
@@ -63,6 +63,11 @@ function jump(s,j){
  const pose=keyPose(f)
  const blend=smooth(s.age/(j.air?.041:.048))
  s.pose=pose.map((v,i)=>mix(j.start[i],mix(stand[i],v,.44+.56*power),blend))
+ // Ease into the planted forefoot position instead of snapping to it
+ // when a short jump has less braking distance than a long one.
+ const contact=smooth((u-.66)/.34)
+ s.pose[6]=mix(s.pose[6],31+over,contact)
+ s.pose[7]=mix(s.pose[7],10,contact)
  // Root advances over the forefeet during the first half of the recoil.
  if(u===1){
   s.pose[6]=31+over*(1-smooth(landed/.112))
@@ -166,7 +171,7 @@ export function toe(s,i){
  // the chest and catches the weight just after touchdown.
  const trail=front&&side===s.flight?.side
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
- const foot=[s.pose[k]+move*effort-23*trail,side*(front?14:17),s.pose[k+1]+lift*effort+18*trail]
+ const foot=[s.pose[k]+move*effort-28*trail,side*(front?14:17),s.pose[k+1]+lift*effort+26*trail]
  // Preserve each offset from the old pose during a redirect, even
  // when the new leading leg was tucked away a frame ago.
  if(s.flight&&s.age<.052){
