@@ -1,12 +1,18 @@
-import {touches,grip} from './pelote.mjs?v=107'
-import {model} from './model.js?v=107'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=107'
+import {habits,purr} from './humeur.js'
+import {touches,grip} from './pelote.mjs?v=120'
+import {model} from './model.js?v=120'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=120'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()
 const ball={vx:0,vy:0,held:false,spin:0,throws:0}
 let W,H,scale,orange=false,held=false,mouse=false,last=0,stamp=0,now=0
+let profile,petting=false,duo=false,friend,sound=false,quiet=0,returnTo=null,search=0
+const guest=kitten(),voice=purr()
+let partnerTurn=false
 function coat(){
+ profile=habits(orange);s.trust=profile.trust
+ friend?.coat(!orange)
  cat.coat(orange)
  $('coat').textContent=orange?'Noir':'Roux'
 }
@@ -17,6 +23,7 @@ $('coat').onclick=()=>{
  try{localStorage.setItem('miso.coat',orange?'orange':'black')}catch{}
 }
 function drop(){
+ petting=false;quiet=now;returnTo=null;search=0
  ball.chasing=false;ball.ready=0
  ball.miss=false;s.batSide=0;ball.vx=ball.vy=0
  if(['catch','hunt','carry'].includes(s.mode))choose(s,'follow')
@@ -26,10 +33,33 @@ function resize(){
  W=innerWidth;H=innerHeight;scale=Math.min(.91,W/570,H/490)
  const width=424*scale
  $('cat').style.width=$('cat').style.height=width+'px'
+ if(friend)sizeGuest()
  cat.resize(width);ball.x=W*.78;ball.y=H*.68
  s.x=s.y=0;choose(s,'sit')
 }
 resize();addEventListener('resize',resize)
+function sizeGuest(){
+ const width=424*scale
+ $('friend').style.width=$('friend').style.height=width+'px'
+ friend.resize(Math.min(265,width))
+ guest.x=-W*.22/scale;guest.y=H*.145/(scale*depth)
+ choose(guest,'sit')
+}
+$('duo').onclick=()=>{
+ duo=!duo
+ if(duo){
+  friend??=model($('friend'));friend.coat(!orange);sizeGuest()
+ }
+ $('friend').hidden=!duo
+ if(!duo)$('cat').style.zIndex=''
+ $('duo').setAttribute('aria-pressed',duo)
+ menu(false)
+}
+$('sound').onclick=()=>{
+ sound=!sound
+ $('sound').setAttribute('aria-pressed',sound)
+ if(!sound)voice.stop()
+}
 function menu(open){
  for(const tool of document.querySelectorAll('[data-do]'))tool.setAttribute('aria-pressed',tool.dataset.do===s.mode)
  $('tools').hidden=!open;$('menu').setAttribute('aria-expanded',open)
@@ -42,29 +72,58 @@ function aim(x,y){
  return call(s,(a-W/2)/scale,(H*.52-b)/(scale*depth))
 }
 const floor=$('floor')
+function stroke(e,actor=s){
+ const s=actor
+ const dx=(e.clientX-W/2)/scale-s.x,dy=(e.clientY-H*.52)/scale+s.y*depth
+ const headX=s.pose[4]*Math.cos(s.yaw),headY=-s.pose[5]*.91-s.pose[4]*depth*Math.sin(s.yaw)
+ const head=Math.hypot(dx-headX,dy-headY)<44
+ if(!head&&Math.hypot(dx,dy+47)>57)return false
+ s.pet=1;s.lean=clamp((dx-(head?headX:0))/24,-1,1);s.spot=head?1:-1
+ if(sound)voice.stroke()
+ return true
+}
 floor.onpointerdown=e=>{
  if(e.target!==floor)return
  drop();s.pointX=e.clientX;s.pointY=e.clientY;ball.vx=ball.vy=0
  menu(false);mouse=e.pointerType==='mouse';held=true
  floor.setPointerCapture(e.pointerId)
+ if(duo&&!guest.flight&&stroke(e,guest)){
+  mouse=false;petting=guest
+  choose(guest,'sit');return
+ }
+ if(!s.flight&&stroke(e)){
+  mouse=false;petting=s;profile.learn('pet');s.trust=profile.trust
+  if(s.mode!=='sit')choose(s,'sit')
+  return
+ }
  if(!aim(e.clientX,e.clientY)&&!s.flight)choose(s,'sit')
 }
 floor.onpointermove=e=>{
+ if(petting){stroke(e,petting);quiet=now;return}
  if(!held&&!(mouse&&e.pointerType==='mouse'&&e.target===floor))return
  if(Math.hypot(e.clientX-s.pointX,e.clientY-s.pointY)<19)return
  s.pointX=e.clientX;s.pointY=e.clientY
  aim(e.clientX,e.clientY)
 }
-floor.onlostpointercapture=()=>held=false
+floor.onlostpointercapture=()=>{held=petting=false;quiet=now}
 function hunt(){
+ partnerTurn=duo&&ball.throws%2===0
+ if(duo)choose(guest,'follow')
  ball.chasing=true;mouse=false;stamp=ball.ready=now+.57
+ if(partnerTurn){
+  // Let the guest land before the first cat starts its approach.
+  stamp=ball.ready=now+1.05
+ }
  ball.throws++
  ball.miss=ball.throws%3===0
+ ball.dribbles=ball.throws%5===0?2:1
  ball.next=ball.throws%2?'bat':'carry'
  choose(s,'hunt')
 }
-function launch(){
- drop();hunt()
+function launch(fetch=false){
+ drop();profile.learn('play')
+ if(fetch)returnTo={x:clamp(ball.x,112*scale,W-112*scale),y:clamp(ball.y,155,H-100)}
+ hunt()
  ball.vx=(ball.x<W/2?1:-1)*370;ball.vy=-140
 }
 $('ball').onpointerdown=e=>{
@@ -86,18 +145,56 @@ $('ball').onclick=e=>{if(!e.detail)launch()}
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{
  mouse=false;menu(false)
  const mode=b.dataset.do
- if(mode==='play')launch()
+ if(mode==='play'||mode==='fetch')launch(mode==='fetch')
  else{
   drop();ball.vx=ball.vy=0
-  choose(s,mode)
+  choose(s,mode==='sleep'?'nap':mode)
  }
 }
 function update(dt){
+ if(duo){
+  if(guest.mode==='catch'&&guest.age>.38){
+   choose(guest,'follow')
+   call(guest,guest.x>0?W*.22/scale:-W*.22/scale,H*.15/(scale*depth))
+  }
+  if(guest.mode==='follow'&&!guest.flight&&guest.age>.5)choose(guest,'sit')
+  if(guest.mode==='sit'&&guest.age>6)choose(guest,s.mode==='sleep'?'sleep':'wash')
+  if(guest.mode==='sleep'&&s.mode!=='sleep')choose(guest,'sit')
+  guest.face=ball.x>W/2+guest.x*scale?1:-1
+  tick(guest,dt,W/(2*scale)-125)
+  if(guest.mode==='sit')guest.head+=clamp((ball.x-W/2-guest.x*scale)/W,-.4,.4)*dt*6
+ }
+ if(!held&&!ball.held&&!ball.chasing&&!petting&&$('tools').hidden){
+  if(s.mode==='sleep'&&duo&&guest.mode==='sleep'&&guest.age>12)choose(guest,'stretch')
+  if(s.mode==='sit'&&now-quiet>profile.wait&&s.age>4){
+   quiet=now
+   if(search++%2===0)choose(s,'wash')
+   else{ball.vx=ball.x>W/2?-92:92;hunt()}
+  }
+  if(s.mode==='catch'&&ball.next==='rest'&&s.age>profile.wait){
+   drop();choose(s,'stretch')
+  }
+ }
+ if(s.mode==='hunt'&&duo&&s.age<dt*1.1&&!guest.flight){
+  const tx=clamp((ball.x+ball.vx*.26-W/2)/scale,-W*.34/scale,W*.34/scale)
+  const ty=partnerTurn?(H*.52-ball.y-ball.vy*.26)/(scale*depth):H*.13/(scale*depth)
+  call(guest,tx,ty)
+ }
+
  const edge=ball.chasing?Math.max(26,scale*69):26
  const top=ball.chasing?Math.max(105,70+scale*121):105
  if(!ball.held){
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt
-  ball.spin+=ball.vx*dt/23
+  ball.spin+=Math.sign(ball.vx||1)*Math.hypot(ball.vx,ball.vy)*dt/23
+  if(ball.chasing&&duo&&partnerTurn&&s.mode==='hunt'&&guest.height<5){
+   const bx=(ball.x-W/2)/scale,by=(H*.52-ball.y)/(scale*depth)
+   if(guest.mode!=='catch'&&touches(guest,bx,by,20/scale)){
+    const dx=s.x-guest.x,dy=(guest.y-s.y)*depth
+    const speed=360/Math.max(1,Math.hypot(dx,dy))
+    ball.vy=dy*speed;ball.vx=dx*speed
+    partnerTurn=false;choose(guest,'catch');guest.batSide=dx<0?1:-1
+   }
+  }
   ball.vx*=Math.exp(-dt*2);ball.vy*=Math.exp(-dt*2)
   if(ball.x<edge||ball.x>W-edge)ball.vx*=-.87
   if(ball.y<top||ball.y>H-93)ball.vy*=-.87
@@ -122,7 +219,12 @@ function update(dt){
    choose(s,'follow');s.yaw+=clamp(Math.atan2(Math.sin(angle-s.yaw),Math.cos(angle-s.yaw)),-.7,.7)
   }
  }
- tick(s,dt,W/(2*scale)-125)
+ if(s.mode==='carry'&&s.destination&&s.trip===12){
+  const dx=s.destination.x-s.x,dy=s.destination.y-s.y
+  s.face=dx<0?-1:1;s.carrySlope=dy/Math.max(1,Math.abs(dx))
+  if(Math.hypot(dx,dy)<17)s.trip=s.age+.43
+ }
+ tick(s,dt,W/(2*scale)-(s.mode==='carry'&&s.destination?55:125))
  if(ball.chasing&&!ball.held&&now>=ball.ready&&s.height<6){
   const bx=(ball.x-W/2)/scale,by=(H*.52-ball.y)/(scale*depth)
   if(touches(s,bx,by,20/scale)){
@@ -140,7 +242,7 @@ function update(dt){
   if(s.batSide&&s.age>=1.48){
    ball.vx=-s.batSide*324*scale
    ball.vy=ball.y>H*.65?-95:72
-   s.batSide=0;ball.next='carry';ball.chasing=true
+   s.batSide=0;ball.next=--ball.dribbles>0?'bat':'carry';ball.chasing=true
    stamp=ball.ready=now+.47
    choose(s,'follow')
   }else if(ball.next==='carry'&&s.age>=1.3){
@@ -148,8 +250,16 @@ function update(dt){
    choose(s,'carry')
    s.face=s.x>0?-1:1
    s.carrySlope=ball.y>H-155?.32:-.56
+   if(returnTo){
+    const dx=(returnTo.x-W/2)/scale-s.x,dy=(H*.52-returnTo.y)/(scale*depth)-s.y
+    s.face=dx<0?-1:1;s.carrySlope=dy/Math.max(1,Math.abs(dx))
+    // Walk to the drop point with room for the front paws.
+    const facing=dx<0?-1:1
+    s.destination={x:s.x+dx-27*facing,y:s.y+dy+77}
+    s.trip=12
+   }else{s.destination=null;s.trip=1.85}
   }
- }else if(s.mode==='carry'&&s.age>=1.85){
+ }else if(s.mode==='carry'&&s.age>=s.trip){
   ball.fromX=ball.x;ball.fromY=ball.y;ball.next='rest'
   choose(s,'catch')
  }
@@ -165,6 +275,13 @@ function frame(ms){
  const shadow=$('shadow')
  shadow.style.transform='translate('+(x-65)+'px,'+(y-18)+'px) scale('+scale*(1+s.height/100)+')'
  shadow.style.opacity=1-.65*s.height/50
+ if(duo){
+  const node=$('friend')
+  node.style.transform='translate3d('+(W/2+(guest.x-212)*scale)+'px,'+(H*.52-(guest.y*depth+290)*scale)+'px,0)'
+  $('cat').style.zIndex=guest.y<s.y?'0':'1'
+  node.style.zIndex=guest.y<s.y?'1':'0'
+  friend.draw(guest)
+ }
  cat.draw(s)
  const carrying=s.mode==='carry'
  if(carrying){
@@ -172,8 +289,8 @@ function frame(ms){
   ball.x=ball.fromX+(x+cat.mouth.x*212*scale-ball.fromX)*k
   ball.y=ball.fromY+(y-(78+cat.mouth.y*212)*scale-ball.fromY)*k
  }
- $('ball').style.zIndex=carrying?'1':''
- $('ball').style.transform='translate('+(ball.x-25)+'px,'+(ball.y-25)+'px) rotate('+ball.spin+'rad) scale('+(carrying?1-.19*smooth(s.age/.34)*smooth((1.85-s.age)/.24):1)+')'
+ $('ball').style.zIndex=carrying?'2':''
+ $('ball').style.transform='translate('+(ball.x-25)+'px,'+(ball.y-25)+'px) rotate('+ball.spin+'rad) scale('+(carrying?1-.19*smooth(s.age/.34)*smooth((s.trip-s.age)/.24):1)+')'
  if(s.trail){
   const k=smooth((s.clock-s.trail.time)/.36)
   $('trail').style.transform='translate('+(W/2+s.trail.x*scale-19)+'px,'+(H*.52-s.trail.y*scale*depth-8)+'px) scale('+(k+.6)+')'

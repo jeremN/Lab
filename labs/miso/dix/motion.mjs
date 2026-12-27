@@ -31,7 +31,7 @@ function keyPose(f){
 export function kitten(){
  return {x:0,y:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
-  wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
+  pet:0,lean:0,spot:0,wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
   tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0,
   blades:[{slide:0,lift:0},{slide:0,lift:0}],
   ribs:0,waist:0,loin:0,flex:0,compression:0}
@@ -109,10 +109,12 @@ export function tick(s,dt,bounds){
   jump(s,s.flight)
  }
  else{
+  if(s.mode==='nap'&&s.age>2.6)choose(s,'sleep')
   const moving=running||carry||s.mode==='walk'
   if(s.mode==='follow'&&s.age>3.1)choose(s,'sit')
   if(['roll','stretch'].includes(s.mode)&&s.age>2.65)choose(s,'sit')
-  const sit=s.mode==='sit'
+  if(s.mode==='wash'&&s.age>3.9)choose(s,'sit')
+  const sit=['sit','wash','nap'].includes(s.mode)
   const rest=['sleep','lie','roll'].includes(s.mode)
   if(moving&&abs(s.x)>bounds&&s.x*s.face>0)s.face*=-1
   const aim=hunt?s.huntAngle:carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
@@ -121,7 +123,7 @@ export function tick(s,dt,bounds){
   anticipation=clamp(turn*1.3,-1,1)
   const rate=hunt||s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
   s.yaw+=rate*dt
-  const distance=moving?(running?216:carry?78*smooth((1.85-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
+  const distance=moving?(running?216:carry?78*smooth(((s.trip||1.85)-s.age)/.42):89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
   const stride=running?108:68
   s.phase=(s.phase+(distance+abs(rate)*dt*18)/stride)%1
@@ -131,7 +133,7 @@ export function tick(s,dt,bounds){
    target[1]=49;target[3]=32;target[5]=58;target[6]=47;target[10]=-.15;target[11]=.38
   }
   if(carry){
-   target[5]=78-20*smooth((s.age-1.42)/.43);target[10]=-.21;target[11]=.91
+   target[5]=78-20*smooth((s.age-(s.trip||1.85)+.43)/.43);target[10]=-.21;target[11]=.91
   }
   if(moving){
    const wave=2*PI*s.phase
@@ -144,11 +146,30 @@ export function tick(s,dt,bounds){
     target[11]=.55
    }
   }
+  if(s.mode==='wash'){
+   const k=smooth(s.age/.52)*smooth((3.9-s.age)/.6)
+   target[5]-=(22+6*sin(10*s.age))*k
+   target[10]-=.54*k
+  }
+  if(s.mode==='nap'){
+   const k=sin(PI*s.age/2.6)**2
+   target[5]+=8*k;target[10]+=.38*k
+   for(let i=0;i<12;i++)target[i]=mix(target[i],lying[i],smooth((s.age-1.6)/1))
+  }
+  if(s.mode==='sleep'){
+   const dream=max(0,sin(s.age*1.7))**8
+   target[11]+=.23*dream*sin(s.age*19)
+   target[8]+=6*dream*sin(s.age*12)
+  }
   if(s.mode==='stretch'){
    const k=smooth(s.age/.85)*(1-smooth((s.age-1.6)/.85))
    target[1]+=k*15;target[3]-=k*24;target[5]-=k*37;target[6]+=k*33
   }
   if(!running)s.height*=exp(-dt*20)
+  s.pet*=exp(-dt*(2.7-(s.trust||0)))
+  target[5]+=s.pet*(s.spot===1?10:-4)
+  target[1]+=s.pet*(s.spot===-1?11:0)
+  target[10]+=.22*s.pet
   target[5]+=1.2*sin(s.clock*2.7)
   const k=1-exp(-dt*(moving?19:s.mode==="catch"?13:7))
   s.pose=s.pose.map((v,i)=>mix(v,target[i],k))
@@ -170,12 +191,13 @@ export function tick(s,dt,bounds){
  const w=s.flight?49:17,err=s.tailLift-s.pose[11],v=s.tailSpeed+w*err
  s.tailLift=s.pose[11]+(err+dt*v)*exp(-w*dt)
  s.tailSpeed=(s.tailSpeed-w*dt*v)*exp(-w*dt)
- s.tilt+=lag*((sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
+ s.tilt+=lag*(s.pet*s.lean*.32+(sit?-.14*s.face:.09*s.turn+.04*sin(s.phase*PI*2)*gait)-s.tilt)
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
  const rolling=s.mode==='roll'
  const rollTarget=rolling?2*PI*smooth((s.age-.32)/1.79):0
  s.roll+=delta(rollTarget-s.roll)*(1-exp(-dt*(rolling?32:15)))
  s.roll=delta(s.roll)
+ s.yawn=s.mode==='nap'?sin(PI*clamp((s.age-.3)/1.5))**2:0
  s.step+=lag*(gait-s.step)
  s.velocity+=lag*((running?1:0)-s.velocity)
  articulate(s,dt)
@@ -205,6 +227,10 @@ export function toe(s,i){
   const close=smooth(s.age/.25)
   foot[1]+=side*close*(9+1.5*sin(s.age*6))
   foot[0]+=side*close*3*cos(s.age*6)
+ }
+ if(i===0&&s.mode==='wash'){
+  const k=smooth(s.age/.5)*smooth((3.9-s.age)/.55)
+  foot[0]=mix(foot[0],52,k);foot[2]=mix(foot[2],65+8*cos(10*s.age),k)
  }
  // The hind paw opposite the leading forepaw swings through first.
  // Both feet approach the floor on an arc, then stay fixed in world space.

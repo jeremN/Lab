@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=107'
+import {toe,clamp,smooth} from './motion.mjs?v=120'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -63,6 +63,8 @@ export function model(canvas){
  head([[1,0,-36,0],[4,0,-33,19,17],[4,0,-23,32,28],[3,0,-8,39,34],
   [0,0,7,40,35],[-2,0,20,39,33],[-3,0,28,30,26],[-3,0,32,0]],true,
   (t,u,v)=>t<.29&&v<-.6?cream:t>.63&&v<0&&Math.abs(u)<.53&&cos(17*u)>0?stripe:plain)
+ const jaw=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshBasicMaterial({color:0xab5454}))
+ face.add(jaw);jaw.position.set(39,0,-10)
  const ears=[],eyes=[]
  for(const d of [-1,1]){
   const ear=new T.Group();ear.position.set(-2,d*19,12);face.add(ear)
@@ -162,11 +164,13 @@ export function model(canvas){
    (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
   const dive=air*extend
   face.position.set(nose-14*curl-4*(1-sit),shoulder*.65-s.face*14*curl,nz+3*s.compression+.35*crest-7*dive)
+  jaw.visible=s.yawn>.03
+  if(jaw.visible)jaw.scale.set(3.2,5.6,8*s.yawn)
   face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
-   ears[i].rotation.y=-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
+   ears[i].rotation.y=.22*s.lean*s.pet*(i?1:-1)+-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
    const blink=1-smooth((Math.abs((t+.21*sin(.87*t))%4.1-2.85)-.017)/.079)
-   eyes[i].scale.x=max(.08,1-max(blink,smooth((53-nz)/16)))
+   eyes[i].scale.x=max(.08,1-max(s.yawn||0,s.pet,blink,smooth((53-nz)/16)))
   }
   for(let i=0;i<4;i++){
    const front=i<2,d=i%2?1:-1
