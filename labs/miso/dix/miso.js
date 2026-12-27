@@ -1,7 +1,7 @@
 import {habits,purr} from './humeur.js'
-import {touches,grip} from './pelote.mjs?v=124'
-import {model} from './model.js?v=124'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=124'
+import {touches,grip} from './pelote.mjs?v=125'
+import {model} from './model.js?v=125'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=125'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()

@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=124'
+import {toe,clamp,smooth} from './motion.mjs?v=125'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -19,7 +19,7 @@ function sweep(parent,material,count,sides=20){
  mesh.frustumCulled=false;parent.add(mesh)
  const up=new T.Vector3(0,0,1),tangent=new T.Vector3(),side=new T.Vector3(),normal=new T.Vector3()
  const rows=Array.from({length:count},()=>new Float32Array(5))
- return function update(nodes,vertical=false,paint=null,axis=up){
+ return function update(nodes,vertical=false,paint=null,axis=up,rollTwist=0){
   for(let i=0;i<count;i++){
    const f=i*(nodes.length-1)/(count-1),k=Math.min(nodes.length-2,Math.floor(f)),t=f-k
    const A=nodes[max(k-1,0)],B=nodes[k],C=nodes[k+1],D=nodes[min(k+2,nodes.length-1)]
@@ -35,8 +35,11 @@ function sweep(parent,material,count,sides=20){
    if(vertical)tangent.lerp(axis,Number(vertical)).normalize()
    normal.crossVectors(tangent,side).normalize()
    side.crossVectors(normal,tangent).normalize()
+   const turn=rollTwist*(2*smooth((i/(count-1)-.32)/.46)-1)
+   const cs=cos(turn),sn=sin(turn)
    for(let j=0;j<sides;j++){
-    const u=w*ring[j][0],v=h*ring[j][1],k=i*sides+j
+    const a=w*ring[j][0],b=h*ring[j][1],k=i*sides+j
+    const u=cs*a-sn*b,v=sn*a+cs*b
     pos.setXYZ(k,x+side.x*u+normal.x*v,y+side.y*u+normal.y*v,z+side.z*u+normal.z*v)
     if(paint)colors.setXYZ(k,...paint(i/(count-1),ring[j][0],ring[j][1]))
    }
@@ -165,7 +168,7 @@ export function model(canvas){
    spine.forEach((v,i)=>{for(let k=0;k<5;k++)v[k]+=(haunch[i][k]-v[k])*sit})
   }
   body(spine,sit,
-   (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
+   (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain,undefined,s.rollTwist)
   const dive=air*extend
   face.position.set(nose-14*curl-4*(1-sit),shoulder*.65-s.face*14*curl,nz+3*s.compression+.35*crest-7*dive)
   // Let the cheek rest on the ground while the shoulders turn underneath.
@@ -174,7 +177,7 @@ export function model(canvas){
   face.position.z+=c*cheek
   jaw.visible=s.yawn>.03
   if(jaw.visible)jaw.scale.set(3.2,5.6,8*s.yawn)
-  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14-.54*sn,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
+  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14-.54*sn+s.rollTwist,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
    ears[i].rotation.x=-.26*sn+(i?1:-1)*.52*weight
    ears[i].rotation.y=.22*s.lean*s.pet*(i?1:-1)+-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
@@ -191,8 +194,10 @@ export function model(canvas){
    const pad=front?13:14
    const swing=x-(front?31:-32)
    const ax=front?chest+blades[i].slide+.08*swing:hip+.16*swing
-   const ay=(front?shoulder:rear)+d*(front?17+5*air:15)
-   const az=front?cz+blades[i].lift:hz+d*walk*2
+   const rotation=front?s.rollTwist:-s.rollTwist
+   const radius=d*(front?17+5*air:15)
+   const ay=(front?shoulder:rear)+radius*cos(rotation)
+   const az=(front?cz+blades[i].lift:hz+d*walk*2)+radius*sin(rotation)
    const joint=front?-1:1,h=max(0,az-z)
    const span=smooth((Math.abs(x-ax)-9)/22)
    const straight=span*(front?air:reach)
@@ -222,7 +227,7 @@ export function model(canvas){
    const restAngle=i<5?-.44:-.1+.11*sin(t*2-i*.31)
    const high=tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k)
    const a=down*restAngle+(1-down)*(high+(elevation+.07-high)*rise)
-   const b=.4*sn*k+down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
+   const b=.69*k*((1-k)*s.tailSweep+k*s.tailTip)+down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
     +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k)-.18*s.bank*k)
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))
   }

@@ -31,7 +31,7 @@ function keyPose(f){
 export function kitten(){
  return {x:0,y:0,steer:0,pace:0,bank:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
-  pet:0,lean:0,spot:0,wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
+  pet:0,lean:0,spot:0,wiggle:0,batSide:0,tilt:.12,curl:0,roll:0,rollTwist:0,tailSweep:0,tailTip:0,velocity:0,lead:0,hips:0,
   tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0,
   blades:[{slide:0,lift:0},{slide:0,lift:0}],
   ribs:0,waist:0,loin:0,flex:0,compression:0}
@@ -116,6 +116,11 @@ function jump(s,j){
 
  }
 }
+// Two pushes separated by a short rest on the back. Sample each end
+// of the spine independently, before wrapping the root angle.
+function rollPhase(t){
+ return PI*(smooth((t-.43)/.91)+smooth((t-1.6)/.91))
+}
 export function tick(s,dt,bounds){
  if(!(dt>0))return
  s.clock+=dt;s.age+=dt
@@ -135,7 +140,7 @@ export function tick(s,dt,bounds){
   if(s.mode==='nap'&&s.age>2.6)choose(s,'sleep')
   const moving=running||carry||s.mode==='walk'
   if(s.mode==='follow'&&s.age>3.1)choose(s,'sit')
-  if(['roll','stretch'].includes(s.mode)&&s.age>2.65)choose(s,'sit')
+  if((s.mode==='roll'&&s.age>2.88)||(s.mode==='stretch'&&s.age>2.65))choose(s,'sit')
   if(s.mode==='wash'&&s.age>3.9)choose(s,'sit')
   const sit=['sit','wash','nap'].includes(s.mode)
   const rest=['sleep','lie','roll'].includes(s.mode)
@@ -244,22 +249,28 @@ export function tick(s,dt,bounds){
  s.curl+=lag*((s.mode==='sleep'?1:0)-s.curl)
  // Roll about the ground contact. Store translation in the playfield
  // so both the shadow and touch target follow the body past the half turn.
- if(s.mode==='roll'&&s.age>.42){
+ if(s.mode==='roll'&&s.age>.36){
   if(!s.rollDir){
    const lateral=s.x*sin(s.yaw)-s.y*cos(s.yaw)
    s.rollDir=abs(lateral)<1?-s.face:lateral>0?-1:1
   }
-  const u=smooth((s.age-.42)/1.93)
-  const target=s.rollDir*(2*PI*u+.26*sin(2*PI*u))
+  const fore=rollPhase(s.age+.07),hind=rollPhase(s.age-.07)
+  s.rollTwist=s.rollDir*(fore-hind)*.5
+  const target=s.rollDir*(fore+hind)*.5
   const step=clamp(delta(target-s.roll),-6*dt,6*dt)
   s.x+=23*sin(s.yaw)*step
   s.y-=23*cos(s.yaw)*step
   s.roll=delta(s.roll+step)
  }else{
+  s.rollTwist*=exp(-dt*15)
+  if(abs(s.rollTwist)<1e-5)s.rollTwist=0
   s.rollDir=0
   s.roll-=clamp(s.roll,-6*dt,6*dt)
  }
  if(abs(s.roll)<1e-8)s.roll=0
+ const follow=1-exp(-dt*10)
+ s.tailSweep+=follow*(sin(s.roll-s.rollTwist)-s.tailSweep)
+ s.tailTip+=follow*(s.tailSweep-s.tailTip)
  s.yawn=s.mode==='nap'?sin(PI*clamp((s.age-.3)/1.5))**2:0
  s.step+=lag*(gait-s.step)
  s.velocity+=(1-exp(-dt*20))*((running?(s.drive||0):0)-s.velocity)
@@ -328,17 +339,22 @@ export function toe(s,i){
  }
  if(s.roll && !s.flight){
   // The supporting paw folds last and reaches the floor first.
-  const inside=side*s.roll<0
-  const fold=smooth((abs(s.roll)-(inside ? .34:.04))/(front?1.08:1.32))
+  const bend=front?s.rollTwist:-s.rollTwist
+  const local=delta(s.roll+bend)
+  const inside=side*local<0
+  const fold=smooth((abs(local)-(inside ? .34:.04))/(front?1.08:1.32))
   const kick=sin(s.clock*7+side*1.1+(front?0:2.4))
   foot[0]+=fold*((front?-14:-7)+4*kick)
   foot[1]*=1-.32*fold
   foot[2]+=fold*(front?6+2*kick:4-2*kick)
   // Lift paws clear of the belly, with a staggered hind kick.
-  const belly=smooth((abs(s.roll)-.6)/1.82)
+  const belly=smooth((abs(local)-.6)/1.82)
   foot[2]-=belly*((front?29:32)+6*kick)
   foot[0]-=belly*(front?14:12)
   foot[1]+=side*belly*6
+  const y=foot[1],z=foot[2]-31
+  foot[1]=cos(bend)*y-sin(bend)*z
+  foot[2]=31+sin(bend)*y+cos(bend)*z
   const c=cos(s.roll),sn=sin(s.roll)
   const lift=max(0,10-(31+sn*foot[1]+c*(foot[2]-31)))
   foot[1]+=sn*lift

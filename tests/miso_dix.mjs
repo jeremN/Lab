@@ -159,7 +159,7 @@ for(const hz of [30,60,120])for(const direction of [-1,1]){
  const s=kitten()
  s.yaw=direction===1?-.86:-2.28
  choose(s,'roll')
- let turned=0
+ let turned=0,rest=0,lead=0,lag=0
  for(let n=0;n<3*hz;n++){
   const last=s.roll
   tick(s,1/hz,145)
@@ -167,12 +167,21 @@ for(const hz of [30,60,120])for(const direction of [-1,1]){
   assert.ok(Math.abs(step)*hz<=6.001)
   assert.ok(direction*step<=.001)
   turned+=step
+  lead=Math.max(lead,-direction*s.rollTwist)
+  if(Math.abs(Math.abs(s.roll)-Math.PI)<1e-6&&Math.abs(s.rollTwist)<1e-6){
+   rest+=1/hz
+   lag=Math.max(lag,Math.abs(s.tailTip))
+  }
   for(let i=0;i<4;i++){
    const [,y,z]=toe(s,i)
    assert.ok(31+Math.sin(s.roll)*y+Math.cos(s.roll)*(z-31)>=9.999)
   }
  }
  assert.ok(Math.abs(turned+direction*2*Math.PI)<1e-6)
+ assert.ok(rest>=.1-1e-6&&rest<.16)
+ assert.ok(lead>.32&&lead<.4)
+ assert.ok(lag>.12)
+ assert.equal(s.rollTwist,0)
  assert.ok(Math.hypot(s.x,s.y)>135)
  assert.equal(s.mode,'sit')
  assert.ok(Math.abs(s.roll)<.001)
@@ -186,3 +195,4 @@ for(const hz of [30,60,120])for(const direction of [-1,1]){
  }
  assert.ok(Math.abs(s.roll)<.001)
 }
+console.log('Miso 12.5 · tour complet, décalage épaules/bassin, pause et queue OK')
