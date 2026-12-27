@@ -1,6 +1,7 @@
+import {market} from './comptoir.mjs'
 let watchFlight
 export function connect(fn){watchFlight=fn}
-import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=101'
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=110'
 import {systems} from './capitaines.mjs?v=100'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
@@ -80,7 +81,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   }catch{$('saved').textContent='Sauvegarde bloquée · vérifie les autres onglets et le stockage';return false}
  }
  function reset(){
-  if([...atlas.flights,...(atlas.freight||[])].some(f=>f.i===system||f.j===system)){
+  if(state().front.shipment||[...atlas.flights,...(atlas.freight||[])].some(f=>f.i===system||f.j===system)){
    $('saved').textContent='Attends la fin des transits avant de réinitialiser ce système.'
    return
   }
@@ -88,7 +89,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   report.close();restart();lastPhase=-1;ended=false;last=-1;log='';save()
  }
  function open(){
-  pause();save();network(state(),save)
+  pause();save();network(state(),save);market(state(),atlas,save)
   $('dock').close()
   if(!report.open)report.showModal()
  }

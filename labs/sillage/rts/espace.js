@@ -1,4 +1,5 @@
-import {detected} from './galaxie.mjs?v=101'
+import {mist} from '../brumes.mjs'
+import {detected} from './galaxie.mjs?v=110'
 import {mount} from './modules.js'
 import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
@@ -305,6 +306,7 @@ export function space(renderer,world,models,load){
    }
   }
   c.clearRect(0,0,w,h);c.font='11px monospace'
+  mist(c,game,project,q=>1/unit(vec(q)),w,h,{tactical:true,low:w<600,flashes:game.events,pilots:game.ships.filter(b=>detected(game,b))})
   function tag(p,str,color,dx=10,dy=-10){
    if(p.out)return
    c.fillStyle=color;c.shadowColor='#030914';c.shadowBlur=5;c.fillText(str,p.x+dx,p.y+dy);c.shadowBlur=0

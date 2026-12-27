@@ -11,7 +11,7 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=w,height=h),has_touch=True,ignore_https_errors=True)
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto(f'http://127.0.0.1:{s.server_port}/labs/estampe/')
+  p.goto(f'http://127.0.0.1:{s.server_port}/labs/estampe/jardin.html')
   p.wait_for_function("document.querySelector('#round').textContent.length>0")
   p.screenshot(path=f'/tmp/es{w}.png')
   p.locator('#switch').tap()

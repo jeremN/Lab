@@ -1,13 +1,14 @@
+import {mist,ion} from '../brumes.mjs'
 import {journey} from './traversee.js?v=102'
-import {detected} from './galaxie.mjs?v=101'
+import {detected} from './galaxie.mjs?v=110'
 import {director,systems} from './capitaines.mjs?v=100'
-import {hangar} from './hangar.js?v=100'
-import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=101'
+import {hangar} from './hangar.js?v=110'
+import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=110'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=100'
-import {space} from './espace.js?v=101'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=100'
+import {space} from './espace.js?v=110'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=110'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -19,7 +20,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 10.2'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 11.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -32,7 +33,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=100',{type:'module'})
+const worker=new Worker('./prevision.js?v=110',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -386,6 +387,7 @@ function frame(now){
  }else{
  const screen=chart
  c.clearRect(0,0,w,h);c.fillStyle='#06132499';c.fillRect(0,0,w,h)
+ mist(c,game,screen,()=>scale,w,h,{tactical:true,low:w<600,flashes:game.events,pilots:game.ships.filter(b=>detected(game,b))})
  c.font='11px monospace'
  const zero=screen({x:0,y:0})
  for(const [i,b] of bodies(game.time,game.front).entries()){
@@ -510,6 +512,7 @@ function frame(now){
    'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
    'Z '+round(q.z)+' km · Réact. '+q.reactor+'%',
    (q.damage||'Intact')+' · '+(q.kind==='tanker'?'Transport':q.ammo+' missiles'),
+   ion(q)>.05?'Ions · capteurs −'+round(48*ion(q))+' %':'',
    q.ore?'Minerai '+tonnes(q.ore):'',
    'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',
    'T+'+game.time+' s · '+(scale>100?round(100000/scale)+' m':round(100/scale)+' km')+' / 100 px',

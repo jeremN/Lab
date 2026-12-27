@@ -1,3 +1,11 @@
+# Estampe 3.0 · Quatre saisons
+
+Les quatre dioramas se manipulent au doigt ou à la souris. Dans Dégel, frotter la neige découvre les fleurs. Dans Oasis, le tracé creuse un lit et végétalise les berges. Dans Patio, la position horizontale déplace la lumière. Dans Moisson, les épis se courbent puis se redressent. La flèche recommence la page. Changer de scène efface le tracé.
+
+Les surfaces, le relief, les plantes et les architectures sont construits dans saisons.js. Une passe sur la texture de rendu diffuse les couleurs, déplace les contours et ajoute le grain du papier. Le rendu est plafonné à 2,3 millions de pixels. Les scènes au repos s’arrêtent, sauf le champ animé par le vent.
+
+[Encrier](jardin.html) conserve le jeu de la version 0.2.
+
 # Estampe 0.2 · Le jardin des encres
 
 Touche la pierre pour bondir, ou glisse et relâche pour suivre un trait. Une boucle fermée atteint toutes les ombres à l’intérieur. Renard frappe plus fort en ligne droite, Grue récupère de l’encre en capturant des ombres. Le temps ralentit au début du tracé. Esquive les anneaux rouges avant le coup.

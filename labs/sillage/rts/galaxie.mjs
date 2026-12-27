@@ -1,4 +1,6 @@
-import {init,bodies,step} from './orbites.mjs?v=100'
+import {settle} from './comptoir.mjs'
+import {ion} from '../brumes.mjs'
+import {init,bodies,step} from './orbites.mjs?v=110'
 import {systems} from './capitaines.mjs?v=100'
 
 // Positions in light-years in the plane of the campaign.
@@ -78,6 +80,13 @@ export function intercept(a,system,flight,ids){
 export function advance(a,active){
  a.clock++
  for(const g of Object.values(a.worlds)){
+  const receipt=settle(g,a)
+  if(receipt){
+   note(a,systems[g.front.system]+' · '+receipt)
+   g.front.log.unshift({time:g.time,text:receipt});g.front.log.length=Math.min(8,g.front.log.length)
+  }
+ }
+ for(const g of Object.values(a.worlds)){
   if(g===active||g.front.result||g.front.stage===1&&!g.front.route)continue
   const stage=g.front.stage
   step(g)
@@ -117,7 +126,7 @@ export function advance(a,active){
 export function detected(g,q){
  if(!g.front||!q.team||!q.hp)return true
  const signature=1100+Math.min(1900,(q.heat||0)*1300+(q.thrust?500:0)+(q.rail>0?700:0))
- return g.ships.some(s=>!s.team&&s.hp&&Math.hypot(s.x-q.x,s.y-q.y,s.z-q.z)<signature*(s.hull==='frigate'?2:1))
+ return g.ships.some(s=>!s.team&&s.hp&&Math.hypot(s.x-q.x,s.y-q.y,s.z-q.z)<signature*(s.hull==='frigate'?2:1)*(s.crew==='radar'?1.42:1)*(1-.48*ion(s)))
 }
 
 // Symmetric constant thrust, coast and braking profile. Mean speed = 80% of peak.

@@ -35,6 +35,7 @@ import {navigation} from './navigation.js'
 import {discardFrame,recordModels,renderer,model,ship,rock,random} from './render.js'
 import {hasDrones,fleet,duel,drift,dragCommand,thumbCommand} from './sim.js'
 import {graphicsProfile} from './graphics.js'
+import {mist} from './brumes.mjs'
 import {skyPainter,skies} from './sky.js'
 const $=id=>document.getElementById(id)
 const canvas=$('fx'),ctx=canvas.getContext('2d')
@@ -1931,6 +1932,8 @@ function render(dt){
   scene.style.visibility=calls?'hidden':''
   $('titanTour').hidden=!(calls&&viewMode===1&&trip.sector==='yard'&&!photo)
   if(calls)recordModels((m,x,y,a,r)=>calls.push([m,(x-X(p.x))/scale,(y-Y(p.y))/(scale*.84),a,r/scale]))
+  if(mode==='run'&&!calls)mist(ctx,world,q=>({x:X(q.x),y:Y(q.y)-(q.z||0)*scale*.26}),()=>scale,w,h,{
+    low:quality<.8||graphics.value==='eco',flashes,pilots:[p,b],still:reducedMotion.matches})
   if(!trip&&mode==='run')(drawHaze??=haze())(ctx,world,X,Y,scale,reducedMotion.matches,quality,flashes)
   if(trip)atmosphere(ctx,world.route,world.time,X,Y,scale,quality,cinematic(),world.rocks)
   if(trip)flightDust(ctx,stars,w,h,reducedMotion.matches?0:cx+offsetX,reducedMotion.matches?0:cy+offsetY,burst,quality)

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 10.2</title>
+<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 11.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
 header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
@@ -37,7 +37,7 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 @media(max-width:760px){#extra button{padding:7px 3px;white-space:nowrap;font-size:10px}}
 </style><link rel="stylesheet" href="front.css?v=101">
 <canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
-<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 10.2</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 11.0</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
 <div class="panel"><div id="fleet"></div><div id="stats"></div><div id="health" aria-hidden="true"><i></i><i></i><i></i></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
 <button id="industry">Quai 07</button>
 <div id="nav">
@@ -65,6 +65,13 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 <div class="row"><button id="forge">Fonderie</button><button id="raid">Brèche</button></div>
 </div>
 <p id="balance"></p>
+<style>#exchange label{display:inline-flex;align-items:center;gap:4px;padding:8px 4px}#exchange select{max-width:100%}</style><details id="exchange"><summary style="cursor:pointer;padding:12px;background:#19364a;color:#ffda8b">Comptoir · Routes planétaires</summary>
+<canvas id="orbit" width="620" height="360" style="position:static;width:100%;height:auto;display:block;touch-action:pan-y"></canvas>
+<select id="port" aria-label="Destination"><option value="0">Serres</option><option value="1">Chantiers</option><option value="2">Glaces</option></select>
+<label><input type="checkbox" id="escort"> Escorte 1,8 kt</label>
+<label><input type="checkbox" id="black"> Contrebande</label>
+<p id="terms"></p><button id="contract"></button>
+<p>1 s simulée par jour commercial. La courbe dorée mène à la position future de la planète. Les livraisons répétées font baisser les prix. Les risques dépendent du contrôle des relais à l’arrivée. L’escorte protège du pillage. Un pacte encore actif à la livraison neutralise sa faction.</p></details>
 <p>Vous commandez la Ligue. Envoyez une corvette ou un croiseur vers un relais. Restez 90 s dans un rayon de 370 km à moins de 1,6 km/s du relais. Une présence adverse bloque la prise.</p>
 <div id="situation"></div>
 <p>Forge rapporte 9 t/s, les autres relais 5 t/s. Un rival qui contrôle trois relais pendant 900 s gagne. Vous perdez aussi après 720 s sans relais.</p>
@@ -90,6 +97,7 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 <canvas id="preview"></canvas>
 <div id="loadout"><label>Coque<select id="hull"></select></label>
 <label>Capitaine<select id="role"><option value="">Manuel</option><option value="attack">Offensive</option><option value="guard">Défense</option><option value="escort">Escorter Atlas</option></select></label>
+<label>Équipage<select id="crew"><option value="">Standard</option><option value="radar">Veille · portée +42 %</option><option value="engine">Motoristes · conso −15 %</option><option value="cool">Thermiciens · refroidissement +50 %</option></select></label>
 <label>Livrée<select id="paint"><option value="0">Acier</option><option value="1">Cuivre</option><option value="2">Glacier</option><option value="3">Iris</option></select></label>
 <label>Moteur<select id="drive"><option value="0">Croisière</option><option value="1">Poussée</option></select></label>
 <label>Blindage<select id="armor"><option value="0">Allégé</option><option value="1">Composite</option></select></label>
@@ -111,4 +119,4 @@ body.observing #map{opacity:0}
 #loadout,#net{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
 #loadout select{display:block;width:100%;padding:10px 4px;margin-top:4px}
 #outfit,#fit{width:100%;background:#83f5df;color:#101926;margin-top:10px}
-</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=102"></script></html>
+</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=110"></script></html>

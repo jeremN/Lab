@@ -186,7 +186,7 @@ function steer(q,ships,world,dt){
  q.lateral=clip((ay*c-ax*s)/cap,-.11,.11)
  if(q.thrust<.03&&demand>cap*.25)q.phase='Retournement'
  const load=hypot(q.thrust,q.lateral)
- q.fuel=max(0,q.fuel-load*q.force*dt/850*(q.kit?.drive?1.4/1.26:1))
+ q.fuel=max(0,q.fuel-load*q.force*dt/850*(q.crew==='engine'?.85:1)*(q.kit?.drive?1.4/1.26:1))
  q.heat=min(1.2,q.heat+load*.0026*dt)
  return {x:g.x+cap*(q.thrust*c*cp-q.lateral*s),y:g.y+cap*(q.thrust*s*cp+q.lateral*c),z:g.z+cap*q.thrust*sp}
 }
@@ -196,7 +196,7 @@ export function step(game,dt=1,combat=true){
  if(combat)command(game,world,launch)
  for(const q of game.ships){
   if(q.hp<=0)continue
-  q.heat=max(0,q.heat-.0014*dt)
+  q.heat=max(0,q.heat-(q.crew==='cool'?.0021:.0014)*dt)
   const g=gravity(q,world),a=steer(q,game.ships,world,dt)
   q.x+=q.vx*dt+.5*a.x*dt*dt;q.y+=q.vy*dt+.5*a.y*dt*dt
   q.z+=q.vz*dt+.5*a.z*dt*dt

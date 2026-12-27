@@ -1,5 +1,5 @@
 import {yards,hulls,refit,delegate} from './capitaines.mjs?v=100'
-import {bodies} from './orbites.mjs?v=100'
+import {bodies} from './orbites.mjs?v=110'
 import {mount} from './modules.js'
 import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=100'
 import {zones} from './campagne.mjs'
@@ -33,6 +33,8 @@ export function hangar(get,models,load,pause,refresh){
   picker.onchange=()=>{hull=picker.value;load(hull);update()}
   load(hull)
   const kit={paint:0,drive:0,armor:0,weapon:0,...q.kit}
+  const crew=$('crew')
+  crew.value=q.crew||'';crew.onchange=()=>update()
   const keys=Object.keys(kit)
   let m,spin=.35
   view.onpointerdown=e=>view.setPointerCapture(e.pointerId)
@@ -50,10 +52,10 @@ export function hangar(get,models,load,pause,refresh){
   }
   draw()
   function update(){
-   const cost=(hull===(q.hull||q.kind)?0:4000)+keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
+   const cost=(crew.value!==(q.crew||'')?1500:0)+(hull===(q.hull||q.kind)?0:4000)+keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
    $('fit').textContent='Équiper · '+cost/1000+' kt'
    $('fit').disabled=g.yard.metal<cost
-   $('fit').onclick=()=>{g.yard.metal-=cost;equip(q,kit)
+   $('fit').onclick=()=>{g.yard.metal-=cost;q.crew=crew.value;equip(q,kit)
     if(hull!==(q.hull||q.kind))refit(q,hull)
     if(role.value!==(q.doctrine||''))delegate(g,q,role.value,bodies(g.time,g.front))
     refresh();panel.close()}
