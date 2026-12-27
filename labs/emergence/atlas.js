@@ -1,4 +1,4 @@
-import {portPanel} from './ports.js'
+import {portPanel} from './ports.js?v=300'
 import {relayPanel} from './relais.js?v=240'
 import {telemetry} from './survol.js?v=240'
 import {approach} from './descent.js'
@@ -27,7 +27,7 @@ import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {monuments,policies,priority} from './regions.js'
 import {plan} from './fabric.js'
-import {sphere,longitude,latitude,random} from './sphere.js?v=250'
+import {sphere,longitude,latitude,random} from './sphere.js?v=300'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))
@@ -92,6 +92,18 @@ export function atlas(w,g,h,temp,save,step){
  }
  $('portOpen').onclick=()=>{page(1);details(true);panel()}
  $('regionView').onclick=()=>fly(district().k,false)
+ let showPad=false
+ $('industry').onclick=()=>{
+  const base=district().k,site=engine.sites?.get(base)
+  const pad=o.districts?.some(d=>d.base===base)
+  const launch=pad&&(showPad||!site)
+  const target=launch?engine.pads?.get(base)??{lon:longitude(base)+.020/cos(latitude(base)),lat:latitude(base)}:site
+  release();stop();details(false);field.selectedIndex=3;s.pitch=.95;s.bearing=-(target?.angle||0)+(launch ? .54 : -.62)
+  focus(base,target?(innerWidth<600?113:139):42,target)
+  showPad=!launch
+  $('industry').textContent=pad&&showPad?'Base 3D':'Usines'
+  dirty=true
+ }
  $('solarCycle').onclick=()=>{
   cycle=!cycle
   $('solarCycle').setAttribute('aria-pressed',cycle)
@@ -688,15 +700,16 @@ export function atlas(w,g,h,temp,save,step){
   }
   planner.draw()
  }
- function focus(k,zoom=s.zoom){
+ function focus(k,zoom=s.zoom,target){
+  const lon=target?.lon??longitude(k),lat=target?.lat??latitude(k)
   chosen=k
-  const dx=Math.atan2(sin(longitude(k)-s.lon),cos(longitude(k)-s.lon)),dy=latitude(k)-s.lat
+  const dx=Math.atan2(sin(lon-s.lon),cos(lon-s.lon)),dy=lat-s.lat
   const distance=hypot(dx*cos(s.lat),dy)
   if(reduced||!engine.spatial||s.lighting){
-   flight=null;s.lon=longitude(k);s.lat=latitude(k);s.zoom=zoom
+   flight=null;s.lon=lon;s.lat=lat;s.zoom=zoom
   }else{
    const arc=max(0,Math.log(Math.sqrt(s.zoom*zoom)*min(1,distance)))
-   flight={start:performance.now(),duration:380+min(560,330*distance),lon:s.lon,lat:s.lat,zoom:s.zoom,end:zoom,arc,dx,dy}
+   flight={start:performance.now(),duration:380+min(560,330*distance)+min(1420,420*Math.abs(Math.log(zoom/s.zoom))),lon:s.lon,lat:s.lat,zoom:s.zoom,end:zoom,arc,dx,dy}
   }
   panel()
  }

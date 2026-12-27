@@ -4,7 +4,7 @@ import {tectonics,wild} from './biosphere.js'
 import {runoff} from './watershed.js'
 import {coast} from './freight.js'
 import {orbit} from './science.js?v=240'
-import {atlas} from './atlas.js?v=250'
+import {atlas} from './atlas.js?v=300'
 import {populate,develop} from './peuples.js?v=240'
 const {sin,cos,PI,round,floor,max,min}=Math
 const W=96,H=48,N=W*H

@@ -1,4 +1,14 @@
-# Émergence 25.0 · Districts orbitaux
+# Émergence 30.0 · Les districts industriels
+
+Depuis le [globe](monde.html?continent&reprise&orbite), choisissez **Usines** pour rejoindre la raffinerie de la cité sélectionnée. Si la ville est trop petite ou aucune parcelle n’est libre, la caméra cadre le quartier. Après un premier lancement dans **Base**, alternez entre **Usines** et **Base 3D**. **Région** permet de reprendre de la hauteur. Pour parcourir une rue, ouvrez la caméra puis choisissez **Rue**.
+
+Au deuxième vol du district (premier ravitaillement), le chantier orbital comprend une couronne et deux bras de service. Au troisième vol, la cabine monte vers le chantier. Ces extensions illustrent la progression des vols. Les coûts et les missions ne changent pas.
+
+Les sept [maquettes Blender](../../models/emergence/Industrie30.blend) se chargent à proximité selon les parcelles. Les réservoirs et conduites représentent l’équipement du site. Les stocks de carburant sont suivis par cité. Les trains de fret empruntent la boucle des quartiers dotés d’un dépôt développé. Les grues portuaires, avions, voitures et piétons utilisent les circuits de la ville.
+
+Pour régénérer les pièces depuis la racine du dépôt avec Blender 4.3, exécutez `blender -b -P models/emergence/industrie30.py`. Chaque fichier dans `usines/` contient des triangles compressés avec gzip. Chaque sommet porte trois coordonnées entières sur 16 bits, trois composantes de normale signées et trois canaux sRGB sur 8 bits. Les matériaux et le grain sont appliqués par `industrie.js`. Les maquettes simplifiées restent visibles pendant le chargement ou si la décompression est indisponible.
+
+## Émergence 25.0 · Districts orbitaux
 
 Depuis la région, les avenues et les étages supérieurs s’éclairent à la tombée du jour. Le pas de tir est entouré de réservoirs et de tours de service. Suivez la traînée du lanceur pour retrouver la station et ses panneaux solaires au-dessus de l’horizon.
 

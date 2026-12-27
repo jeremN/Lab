@@ -1,3 +1,4 @@
+import {industrialPart} from './industrie.js'
 import {kits as megaKits} from './megas.js'
 import {works as projects} from './charter.js'
 import {furnishings,frontage,vernacular} from './promenades.js'
@@ -83,6 +84,18 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
  }
  // Allocate only the families visible on this camera pass. Every visible
  // variant shares one geometry across the selected city and its neighbours.
+ const pads=new Map(),sites=new Map(),assets=new Map()
+ let dead=false
+ function industry(id){
+  if(!assets.has(id)){
+   assets.set(id,null)
+   industrialPart(T,id).then(({geo,mat})=>{
+    if(dead){geo.dispose();mat.dispose();return}
+    assets.set(id,batch(geo,1,mat));last=null;invalidate()
+   }).catch(e=>console.warn('Modèle simplifié',id,e))
+  }
+  return assets.get(id)
+ }
  const kits=new Map()
  let lod=0
  const towers3D=metropolis(T,batch,(key,build,mat)=>{
@@ -215,9 +228,18 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     if(!loop)continue
     if(closeUp)animators.push(walkers(c,loop,side,small,add,crowd,heads))
     const transit=!!urban?.riders
+    const freight=side===1&&c.depot?.blocks>=3&&closeUp
+    if(freight)animators.push(time=>{
+     for(let i=0;i<5;i++){
+      const d=(time*.0032+loop.length-i*.00105)%loop.length
+      const p=loop.sample(d),q=loop.sample(d+.00016)
+      const yaw=Math.atan2(q.y-p.y,q.x-p.x)
+      add(rig,p.x,p.y,.00039,.00096,.00041,.00038,i?0x187883:0xe98b36,yaw)
+     }
+    })
     const tram=urban?.mode==='Tramway'
     const count=Math.min(small?10:17,Math.floor(loop.length/.004),urban?2+Math.ceil(urban.vehicles/6):12)
-    if(closeUp&&transit){
+    if(closeUp&&(transit||freight)){
      for(const stop of [0,.5]){
       const p=loop.sample(stop*loop.length+.0019),q=loop.sample(stop*loop.length+.0022)
       const yaw=Math.atan2(q.y-p.y,q.x-p.x)
@@ -227,7 +249,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
       add(block,x,y,.00095,.00163,.00008,.00052,tram?0xeb7146:0x149e91,yaw)
       add(glow,x,y,.00071,.00061,.00008,.00013,0xffcf78,yaw)
      }
-     if(tram)for(let i=1;i<loop.points.length;i++){
+     if(tram||freight)for(let i=1;i<loop.points.length;i++){
       const p=loop.points[i-1],q=loop.points[i]
       const yaw=Math.atan2(q.y-p.y,q.x-p.x)
       for(const rail of [.00012,.00027])add(block,(p.x+q.x)/2+sin(yaw)*rail,(p.y+q.y)/2-cos(yaw)*rail,.00035,Math.hypot(p.x-q.x,p.y-q.y)+.00003,.000021,.000034,0xb8c3cc,yaw)
@@ -281,7 +303,11 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
     for(const sign of [-1,1])add(glow,runway+.00162*sign,y,.00046,.00011,.00012,.00014,Math.abs(i)===6?0xff653b:0xb6fcff)
    }
    add(quay,runway+.004,0,-.00097,.005,.00138,.012,0x899190)
-   add(towers3D.airport,runway+.004,0,.00042,.009,.006,.007,0xffffff,PI/2)
+   const terminal=closeUp&&lod&&industry('aerogare')
+   if(terminal){
+    terminal.harbor=true
+    add(terminal,runway+.004,0,.00042-.004,.009,.008,.005,0xffffff,PI/2)
+   }else add(towers3D.airport,runway+.004,0,.00042,.009,.006,.007,0xffffff,PI/2)
    add(quay,runway+.004,.007,-.001,.005,.0015,.005,0x899190)
    add(parked,runway+.004,.007,.00052,.0035,.0035,.0035,0xffffff,PI/2)
    if(closeUp){
@@ -433,9 +459,11 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    }
    if(best)types.set(best,type)
   }
-  if(detail&&c.pop>=24)zone('monument',p=>-p.score)
+
   if(detail&&(r.fire||!urban?.job&&(r.damage||r.works)))zone('rebuild',p=>p.score)
   if(c.pop>=22)zone('factory',p=>-p.i+.37*p.j)
+  if(world?.orbit?.districts?.some(d=>d.base===c.k))zone('launch',p=>p.i-.28*p.j)
+  if(detail&&c.pop>=24)zone('monument',p=>-p.score)
   if(c.power)zone('plant',p=>-p.i-.83*p.j)
   if(station)zone('terminal',p=>p.i-1.42*p.j)
   if(c.pop>=16&&theme!==2)zone('lab',p=>-p.score)
@@ -466,11 +494,67 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
      elevation(...point(x+.0052,y+sign*.0044)),elevation(...point(x-.0052,y+sign*.0044))
     ]))
     plotRadius=max(floor-.00079,min(floor+.00011,low+.000119))
+    if(type==='launch'||type==='factory'){
+     // Use the highest sampled corner for a level industrial foundation.
+     plotRadius=max(floor,...[-1,1].flatMap(a=>[-1,1].map(b=>
+      elevation(...point(x+a*.0043,y+b*.0035)))))
+    }
    }
    add(pad,u,v,-.0028,(fit?.width??.0086)+.00049,.00301,depth+.00016,base,angle)
    if(parcel.publicWork!=null){
     add(towers3D[projects[parcel.publicWork]],u,v,.000206,fit?.width??.0086,.0077,depth,0xffffff,angle)
     continue
+   }
+   if(type==='launch'){
+    pads.set(c.k,{lon:a+(u*x0-v*y0)/cos(b),lat:b+v*x0+u*y0,angle:axis+angle,
+     width:fit?.width??.0086,depth,ground:plotRadius||elevation(u,v)})
+    continue
+   }
+   const asset=type==='factory'?'raffinerie':type==='terminal'?'fret':
+    type==='plant'&&c.power.fuel?'centrale':parcel.commerce&&wealth>=48&&!type?'arcades':
+    !park&&!type&&!parcel.heritage&&!outskirts&&key%5===1&&c.pop>=32&&wealth>=46?'jardins':null
+   if(asset){
+    if(asset==='raffinerie')sites.set(c.k,{angle:axis+angle,lon:a+(u*x0-v*y0)/cos(b),lat:b+v*x0+u*y0})
+    const part=closeUp&&lod&&industry(asset)
+    if(part){
+     const width=fit.width
+     const height=asset==='arcades'||asset==='jardins'?width*min(1.6,wealth/65+c.pop/220):width
+     add(part,u,v,.00023-height/2,width,height,depth,0xffffff,angle)
+     if(asset==='fret'&&motion){
+      const ground=plotRadius||elevation(u,v)
+      animators.push(time=>{
+       plotRadius=ground
+       const travel=.14+.21*sin(time*.8),drop=.08+.21*Math.pow(sin(time*.8),6)
+       const x=u+travel*width*cos(angle),y=v+travel*width*sin(angle),z=.00023+height*(.35-drop)
+       add(rig,x,y,z,.00006,height*drop,.00006,0x354858)
+       add(rig,x,y,z-.00026,.00061,.00026,.00032,0xc96a37,angle)
+       plotRadius=0
+      })
+     }
+     if(asset==='raffinerie'||asset==='centrale'){
+      const axisX=cos(angle),axisY=sin(angle)
+      for(const side of [-1,1]){
+       for(let j=0;j<4;j++){
+        const dx=(j-1.5)*width*.21,dy=side*depth*.44
+        add(beacons,u+dx*axisX-dy*axisY,v+dx*axisY+dy*axisX,.00047,.00013,.00017,.00012,0xffbb60)
+       }
+      }
+     }
+     if(motion&&asset==='raffinerie'){
+      const tx=u+.34*width*cos(angle)+.35*depth*sin(angle)
+      const ty=v+.34*width*sin(angle)-.35*depth*cos(angle)
+      const ground=plotRadius||elevation(u,v)
+      animators.push(time=>{
+       plotRadius=ground
+       for(let i=0;i<9;i++){
+        const f=(time*.32+i/9)%1,size=width*(.033+.14*f)
+        add(steam,tx+f*f*width*.61,ty+.00023*sin(9*f),.00023+width*(.8+f*.64),size,size,size,0x776b5a)
+       }
+       plotRadius=0
+      })
+     }
+     continue
+    }
    }
    if(modern&&(type==='monument'||type==='factory'||(type==='campus'&&terminals.length<3))){
     const station=type==='factory'?'raffinerie':type==='monument'?(theme%2?'portique':'belvedere'):(key%2?'belvedere':'portique')
@@ -834,7 +918,7 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    stream.climate(climate);street.climate(climate)
   }
   for(const m of group.children)m.count=0
-  animators.length=0
+  pads.clear();sites.clear();animators.length=0
   for(const [i,[c,d]] of list.slice(0,limit).entries())if(d>(close ? .88:0))city(c,close&&d>.975,close&&i<4&&d>.986,highDetail&&i<(small?1:3)&&d>.986)
   for(const [key,kit] of kits){
    if(kits.size<=(small?42:82))break
@@ -855,5 +939,5 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
   layout(cities,center,zoom,visible,quality)
   streamNearby(center,zoom,visible)
  }
- return {draw,animate,refresh(){last=null},dispose(){stream.dispose();trees.dispose();for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
+ return {pads,sites,draw,animate,refresh(){last=null},dispose(){dead=true;stream.dispose();trees.dispose();for(const kit of kits.values()){group.remove(kit.mesh);kit.dispose()}}}
 }

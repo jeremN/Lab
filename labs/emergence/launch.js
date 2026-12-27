@@ -1,6 +1,7 @@
+import {industrialPart} from './industrie.js'
 import {gantry} from './gantry.js'
 // Port frame: Y is the surface normal, X is east, Z follows the meridian.
-export function launchSites(T,scene,vec,g,radius){
+export function launchSites(T,scene,vec,g,radius,invalidate,pads){
  const sites=[],up=new T.Vector3(0,1,0),temp=new T.Object3D()
  const white=0xe6ecf1,iron=0x52667d,gold=0xf69636
  function mesh(root,geo,color,x,y,z,glow=0){
@@ -38,7 +39,22 @@ export function launchSites(T,scene,vec,g,radius){
    mesh(station,new T.CylinderGeometry(.006,.006,.047,10),iron,0,.017*d,0).rotateX(Math.PI/2)
   }
   gantry(T,pad,station)
-  return {root,station,pad,ring}
+  const elevator=new T.Group()
+  root.add(elevator)
+  mesh(elevator,new T.CylinderGeometry(.00044,.00072,.202,6),iron,0,.101,0)
+  const cabin=mesh(elevator,new T.BoxGeometry(.004,.008,.004),gold,0,0,0,0xff8822)
+  const dock=mesh(station,new T.TorusGeometry(.046,.002,5,12),white,0,0,0)
+  const yard=new T.Group()
+  station.add(yard)
+  for(const sign of [-1,1]){
+   mesh(yard,new T.BoxGeometry(.036,.004,.004),white,.026*sign,0,0)
+   for(let j=0;j<3;j++){
+    mesh(yard,new T.BoxGeometry(.008,.003,.022),iron,.044*sign,.011*(j-1),0)
+    mesh(yard,new T.BoxGeometry(.003,.002,.003),gold,.044*sign,.011*(j-1),.012,0xff8334)
+   }
+  }
+  const platform=new T.Group();root.add(platform)
+  return {root,station,pad,ring,elevator,cabin,dock,yard,platform}
  }
  const rocket=new T.Group()
  const hull=new T.Group()
@@ -62,22 +78,50 @@ export function launchSites(T,scene,vec,g,radius){
  const mist=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xe6f4ff,transparent:true,opacity:.26,depthWrite:false}),80)
  mist.frustumCulled=false;rocket.add(mist)
  const point=t=>new T.Vector3(.112*t*t,.004+.22*t-.022*t*t,-.026*t*t)
- return s=>{
+ let kit,pending=false,dead=false
+ function update(s){
   for(const p of sites)p.root.visible=false
   rocket.visible=false
   for(const [i,d] of (g.orbit.districts||[]).entries()){
-   const p=sites[i]??=site(),lon=d.base%96*Math.PI/48,lat=((Math.floor(d.base/96)+.5)/48-.5)*Math.PI
+   const lot=pads.get(d.base)
+   const p=sites[i]??=site(),lon=d.base%96*Math.PI/48,lat=lot?.lat??((Math.floor(d.base/96)+.5)/48-.5)*Math.PI
    // Reserve an outlying plot, rather than covering the city centre.
-   const padLon=lon+.020/Math.max(.26,Math.cos(lat))
+   const padLon=lot?.lon??lon+.020/Math.max(.26,Math.cos(lat))
    const normal=vec(padLon,lat),east=new T.Vector3(Math.cos(padLon),0,-Math.sin(padLon))
-   p.root.visible=!s.street&&s.layer<=3&&s.zoom<70
-   p.root.position.copy(normal).multiplyScalar(radius(padLon/(2*Math.PI),lat/Math.PI+.5)+.0005)
+   p.root.visible=!s.street&&s.layer<=3&&s.zoom<170
+   p.root.position.copy(normal).multiplyScalar(lot?lot.ground+.00024:radius(padLon/(2*Math.PI),lat/Math.PI+.5)+.0005)
    p.root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(east,normal,east.clone().cross(normal)))
    const flying=d.base===s.departure&&s.ascent<1
    p.station.visible=s.zoom<8&&(!flying||d.flights>1)
    p.station.position.copy(point(1))
    p.station.scale.setScalar(.83)
    p.pad.scale.setScalar(.24+.27*Math.max(0,Math.min(1,(10-s.zoom)/5)))
+   if(s.zoom>=18&&!pending){
+    pending=true
+    industrialPart(T,'cosmodrome').then(part=>{
+     if(dead){part.geo.dispose();part.mat.dispose();return}
+     kit=part;invalidate()
+    }).catch(e=>console.warn('Pas de tir simplifié',e))
+   }
+   if(kit&&!p.platform.children.length){
+    const deck=new T.Mesh(kit.geo,kit.mat)
+    deck.castShadow=deck.receiveShadow=true
+    p.platform.add(deck)
+   }
+   p.platform.rotation.y=-(lot?.angle||0)
+   p.platform.scale.set(lot?.width||.008,.009,lot?.depth||.007)
+   p.platform.visible=!!kit&&s.zoom>=18
+   p.pad.visible=!p.platform.visible
+   p.dock.visible=d.flights>=2
+   p.dock.rotation.z=s.time*.13
+   p.yard.visible=p.dock.visible
+   p.yard.rotation.copy(p.dock.rotation)
+   p.elevator.visible=d.flights>=3&&s.zoom<8
+   // Span from the service tower to the inclined docking axis.
+   const end=p.station.position
+   p.elevator.quaternion.setFromUnitVectors(up,end.clone().normalize())
+   p.elevator.scale.y=end.length()/.202
+   p.cabin.position.y=.1-.09*Math.cos(s.time*.32)
    p.station.rotation.set(.53,.18*Math.sin(s.time*.2),-.23)
    p.ring.material.emissive.setHex(!d.supply?0x320800:d.mode==='water'?0x00bfea:0xe68b22)
    if(!flying)continue
@@ -100,4 +144,6 @@ export function launchSites(T,scene,vec,g,radius){
    mist.material.opacity=.25*Math.min(1,(1-t)*6)
   }
  }
+ update.dispose=()=>{dead=true;if(kit&&!sites.some(p=>p.platform.children.length)){kit.geo.dispose();kit.mat.dispose()}}
+ return update
 }

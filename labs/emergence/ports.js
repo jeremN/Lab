@@ -41,6 +41,7 @@ export function portPanel(g,k,turn,save,fly){
  $('fuel').hidden=$('task').hidden=$('replay').hidden=!d
  $('fuel').value=d?.supply||0
  $('missionLog').textContent=(d?d.flights+' vol(s) · '+d.supply+' saisons de réserve. '+(d.mode==='energy'?'Énergie +5':'Eau +5')+' à la prochaine saison alimentée. ':'Premier vol avec lanceur fourni. Réserve de 8 saisons. ')+(reason||'')
+ if(d)$('missionLog').textContent+=' · '+(d.flights>=3?'Ascenseur orbital':d.flights===2?'Chantier orbital · Ascenseur au prochain vol':'Chantier orbital au prochain vol')
  $('task').textContent=d?.mode==='energy'?'Affecter à l’eau':'Affecter à l’énergie'
  $('task').onclick=()=>{d.mode=d.mode==='energy'?'water':'energy';save();portPanel(g,k,turn,save,fly)}
  $('replay').onclick=()=>fly(c.k,true)

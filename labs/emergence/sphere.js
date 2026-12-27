@@ -1,4 +1,4 @@
-import {launchSites} from './launch.js?v=250'
+import {launchSites} from './launch.js?v=300'
 import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
@@ -8,9 +8,9 @@ import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
-import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=250'
+import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=300'
 import {landscape} from './landscape.js'
-import {districts} from './districts.js?v=250'
+import {districts} from './districts.js?v=300'
 const {sin,cos,PI,min,max,floor,round}=Math
 const tau=2*PI
 export const longitude=k=>k%96*PI/48,latitude=k=>((floor(k/96)+.5)/48-.5)*PI
@@ -229,7 +229,12 @@ const ground=common+`
    vec3 amber=vec3(1.34,.88,.69);
    color*=mix(vec3(1.),amber,lowSun*.67);
    float cloudCover=cloudShadow(pos)*(1.-smoothstep(5.,9.,zoom));
-   color*=1.-.38*cloudCover*daylight;
+   color*=1.-.43*cloudCover*daylight;
+   if(zoom<8.){
+    float storm=stormField(radial);
+    float pulse=pow(max(0.,sin(time*2.7+pos.z*25.)),48.);
+    color+=vec3(.31,.44,.69)*storm*storm*pulse*(1.-daylight*.64);
+   }
    if(h>0.){
     float fog=smoothstep(.56,.88,wet)*(1.-smoothstep(.09,.43,h));
     color=mix(color,vec3(.64,.74,.81)*daylight,fog*(.07+.15*lowSun+.09*cloudCover));
@@ -256,7 +261,9 @@ const ground=common+`
    color=mix(base+color*.29,vec3(1.,.30,.075),smoothstep(.0,.68,air.r+detail*.07));
   }
   if(layer==0.){
-   color=mix(color,vec3(.72,.57,.42),air.r*daylight*(.28+grain*.36));
+   float soot=air.r*(.68+.32*noiseAt(st*vec2(385.,192.)-vec2(time*.013,0.)));
+   vec3 smog=mix(vec3(.41,.21,.08),vec3(.72,.57,.42),daylight);
+   color=mix(color,smog,soot*(.25+.29*grain+.19*daylight));
    if(air.b>.02&&h>0.){
     float blaze=air.b*(.65+.35*sin(time*8.+grain*6.));
     color=mix(color,vec3(.13,.088,.054),smoothstep(.05,.42,air.b));
@@ -407,7 +414,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  scene.add(path)
  const antenna=new T.Mesh(new T.SphereGeometry(.014,16,8,0,tau,0,PI*.42),new T.MeshStandardMaterial({color:0xfff6df,side:T.DoubleSide}))
  antenna.position.y=.019;satellite.add(antenna)
- const launches=launchSites(T,scene,vec,g,radius)
+ const launches=launchSites(T,scene,vec,g,radius,invalidate,towns.pads)
  const fleet=orbital(T,scene,vec,g)
  const picker=new T.Raycaster()
  function update(){
@@ -557,12 +564,12 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   else renderer.render(scene,camera)
   quality.frame(performance.now(),s.rotating||s.tracked!=null||s.inPort?24:0)
  }
- return {spatial:true,software,draw,update,follow:network.follow,lower:quality.lower,radius,pick(x,y){
+ return {pads:towns.pads,sites:towns.sites,spatial:true,software,draw,update,follow:network.follow,lower:quality.lower,radius,pick(x,y){
   picker.setFromCamera({x,y},camera)
   const hit=picker.intersectObjects(localSurface.visible?[globe,localSurface]:[globe])[0]
   return hit?cell(hit.uv.x,1-hit.uv.y):-1
  },dispose(){
-  towns.dispose()
+  launches.dispose();towns.dispose()
   scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
   quality.dispose();lens?.dispose();sun.shadow.dispose();airMap.dispose();waterTable.dispose();terrain.dispose();noise.dispose();climate.dispose();renderer.dispose()
   if(!gl.isContextLost())renderer.forceContextLoss()
