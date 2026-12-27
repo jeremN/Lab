@@ -127,7 +127,7 @@ export function tick(s,dt,bounds){
  let anticipation=0
  const previous=s.yaw
  const running=s.mode==='run',carry=s.mode==='carry',hunt=s.mode==='hunt'
- const bounce=hunt?7*sin(31*s.age)*smooth(s.age/.2):0
+ const bounce=hunt?5.8*sin(24*s.age)*smooth(s.age/.15)*(1-.66*smooth((s.age-.39)/.18)):0
  s.wiggle+=(bounce-s.wiggle)*(1-exp(-dt*30))
  let gait=0
  if(s.flight){
@@ -147,7 +147,7 @@ export function tick(s,dt,bounds){
   const patrol=running||s.mode==='walk'
   const leadIn=patrol?min(bounds*.37,running?43:16):0
   if(moving&&abs(s.x)>bounds-leadIn&&s.x*s.face>0)s.face*=-1
-  const aim=hunt?s.huntAngle:carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
+  const aim=hunt?(s.huntAngle??s.yaw):carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
   let turn=delta(aim-s.yaw)
   // Hold the chosen side of a U-turn when the target crosses the rear axis.
@@ -170,7 +170,8 @@ export function tick(s,dt,bounds){
   gait=clamp((distance/dt+abs(rate)*22)/65)
   const target=(s.mode==="catch"?holding:sit?sitting:rest?lying:stand).slice()
   if(hunt){
-   target[1]=49;target[3]=32;target[5]=58;target[6]=47;target[10]=-.15;target[11]=.38
+   const tense=smooth((s.age-.14)/.41)
+   target[1]=49+4*sin(12*s.age)-7*tense;target[3]=32-4*tense;target[5]=58-6*tense;target[6]=47;target[10]=-.15;target[11]=.38
   }
   if(carry){
    target[5]=78-20*smooth((s.age-(s.trip||1.85)+.43)/.43);target[10]=-.21;target[11]=.91
@@ -210,6 +211,9 @@ export function tick(s,dt,bounds){
    for(let i=0;i<12;i++)target[i]=mix(target[i],lying[i],smooth((s.age-1.6)/1))
   }
   if(s.mode==='sleep'){
+   const breath=sin(2.42*s.age)
+   target[4]-=10;target[5]+=1.3*breath;target[3]+=1.15*breath
+   target[6]-=13;target[8]+=7
    const dream=max(0,sin(s.age*1.7))**8
    target[11]+=.23*dream*sin(s.age*19)
    target[8]+=6*dream*sin(s.age*12)
@@ -238,7 +242,7 @@ export function tick(s,dt,bounds){
  s.tailTurn+=(s.hips-s.tailTurn)*(1-exp(-dt*8))
  const idle=sit?smooth(s.age/1.1):0
  const glance=idle*.16*sin(2.6*s.clock)*max(0,cos(.98*s.clock))**4
- const look=sit?-s.face*.48+glance:s.flight?-.45*cos(s.yaw):-.24*cos(s.yaw)
+ const look=Number.isFinite(s.watch)&&!s.flight&&(s.mode==='sit'||s.mode==='lie'||hunt)?clamp(delta(s.watch-s.yaw),-.81,.81):sit?-s.face*.48+glance:s.flight?-.45*cos(s.yaw):-.24*cos(s.yaw)
  s.head+=(look+.53*s.lead+.13*s.turn-s.head)*(1-exp(-dt*22))
  s.ear+=(abs(s.lead)-s.ear)*lag
  // Exact critically damped response, including interruptions in mid-air.

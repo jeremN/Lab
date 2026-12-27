@@ -79,6 +79,19 @@ const craft=(()=>{
       box(wood,u,y+.024,z,hypot(span,.49),.076,.103,Math.atan(.49/span)*dir)
       if(!low&&span>.74&&o.h>2.3)box(wood,u,y+.024,z,hypot(span,.49),.066,.099,-Math.atan(.49/span)*dir)
       if(i)box(wood,u-span/2,y,z,.086,.51,.102)
+      if(!low&&i&&span>.68&&o.h>=2.3){
+       const post=u-span/2
+       // Tie the overhanging floor to the plate with pegged knee braces.
+       for(const d of [-1,1]){
+        const v=post+d*span*.21
+        box(wood,v,y+.315,z+sign*.042,hypot(span*.42,.23),.065,.085,d*Math.atan2(.23,span*.42))
+       }
+       box(0xc49357,post,y-.21,z+sign*.064,.051,.056,.042)
+       if(!o.k&&o.form!=='Terrasse'){
+        const edge=sign*(o.d/2+.18),level=roofY(o,post,edge)
+        if(level>o.h-.28)box(wood,post,level-.094,edge,.091,.115,.39,0,0,sign*.28)
+       }
+      }
       // Projecting eaves rest on paired corbels at the posts of tall bays.
       if(!low&&o.h>=2.6&&span>.68&&i){
        const post=u-span/2

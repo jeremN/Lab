@@ -30,6 +30,11 @@ export function industry(g,world,dt){
  for(const [i,s] of p.entries()){
   if(!s.station||s.owner!==0||s.contested)continue
   const b=world[first+i]
+  if(s.slip&&g.yard.build)g.yard.build.remaining-=dt*.22
+  if(s.clinic)for(const unit of g.ships)if(!unit.team&&unit.hp&&unit.wounds&&Math.hypot(unit.x-b.x,unit.y-b.y,unit.z-b.z)<240){
+   unit.care=(unit.care||0)+dt
+   if(unit.care>=22){unit.care=0;unit.wounds--}
+  }
   g.yard.metal+=(s.role==="forge"?10:3)*dt
   for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240){
    a.hp=Math.min(a.maxHp,a.hp+(s.role==="depot"?.48:.12)*dt)

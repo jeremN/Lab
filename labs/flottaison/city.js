@@ -1,3 +1,4 @@
+import {shafts as stormRays,floe,wreck} from './banquise.js'
 import {fishMarket,shift} from './landing.js'
 import {proposals} from './quarters.js'
 import {districtKit} from './districts.js'
@@ -30,6 +31,7 @@ export function city(canvas,onPick,still,onPilot){
  small=quality.small
  renderer.setPixelRatio(quality.ratio)
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
+ const rays=stormRays(T,scene),expedition=wreck(T,scene)
  scene.background=new T.Color(0x102e3b)
  const sun=new T.DirectionalLight(0xffdfae,2.4),sky=new T.HemisphereLight(0xfff2d5,0x71a1b5,1.66)
  sun.position.set(-7,18,8);scene.add(sun,sky)
@@ -421,6 +423,7 @@ export function city(canvas,onPick,still,onPilot){
   sun.intensity=3.1*light.sun
   sky.intensity=1.74*light.ambient+u.flash.value*1.7
   sun.intensity+=u.flash.value*3
+  rays(t,w,u.flash.value);expedition(g,radius,t)
   rain.visible=u.rain.value>.05&&!still;fog.visible=w.fog
   surroundings(zone(g),progress(g),t,radius,meta)
   beam.rotation.y=t*.66;bulb.intensity=u.night.value?17:5
@@ -561,9 +564,9 @@ export function city(canvas,onPick,still,onPilot){
   const front=g.docks.filter(p=>!p.away).reduce((a,b)=>b.z>a.z?b:a)
   obstacleMesh.visible=progress(g)>.22&&progress(g)<.75
   obstacleMesh.material.color.setHex(zone(g)===3?0xbce9ef:0x624634)
-  obstacleMesh.position.set(front.x*step+(obstacle(g)-g.lane)*radius*1.6,.02,front.z*step+2.55+(8-g.miles%12)*1.6)
+  obstacleMesh.position.set(front.x*step+(obstacle(g)-g.lane)*radius*1.6+floe(g,w)*step,.02,front.z*step+2.55+(8-g.miles%12)*1.6)
   obstacleMesh.rotation.y=t*.08
-  ice.visible=meta.ice&&obstacleMesh.visible
+  ice.visible=(meta.ice||w.ice>.24)&&obstacleMesh.visible
   if(ice.visible){obstacleMesh.visible=false;ice.position.copy(obstacleMesh.position);ice.rotation.y=t*.08}
   shadows.update(focus.position,center,extent,renderer.shadowMap.enabled&&quality.level>=2&&!depth)
   const eye=mode==='quai'?promenade(gap):camera

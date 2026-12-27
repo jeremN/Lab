@@ -1,3 +1,4 @@
+import {dispatchDiver} from './banquise.js'
 import {convoy} from './convoy.js'
 import {stations,nearby,equipped,colony,surveyReef} from './sounder.js'
 import {forecastStorm} from './tempests.js'
@@ -32,9 +33,9 @@ import {saveStore} from '../shared/storage.js'
 import {taskWorker} from '../shared/task.js'
 import {forecast} from './outlook.js'
 import {tow} from './secours.js'
-import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js'
-import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js'
-import {city,paints} from './city.js'
+import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=13'
+import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=13'
+import {city,paints} from './city.js?v=13'
 const $=q=>document.querySelector(q),dialog=$('dialog'),body=$('#body'),canvas=$('canvas')
 const icons={
  build:'M4 20l9-10m-5-4 4-4 9 9-4 4zM3 19l2 2',
@@ -162,7 +163,7 @@ function render(){
  $('#water').textContent='Eau '+sea.water+'  ·  Carburant '+sea.fuel
  const risky=g.links.some(e=>!e.broken&&stress(g,e)>strength(g,e))
  const alert=forecastStorm(g)
- const warning=alert?alert.name+' · '+alert.height+' m · '+(alert.delay?'dans '+alert.delay+' relève(s)':'imminent')+' · Haute mer':g.world.skirmish?'Bataille · choisir une cible':g.world.poison>=40?'Eau contaminée · Santé':g.ocean.raid?'Abordage imminent · Haute mer':g.docks.some(q=>q.flood)?'Voie d’eau · Ouvrir le registre':g.docks.some(q=>q.fire)?'Incendie · Ouvrir le registre':!free(g)&&sea.water<7?'Eau basse · Vérifier les réseaux':offline?offline+' ponton(s) isolé(s) · Réparer':path.hit?'Obstacle en approche · Vérifier le cap':risky?'Rupture probable · Vérifier les amarres':!free(g)&&total(g,2)<need(g)?'Réserves basses · Envoyer la flotte':''
+ const warning=path.hit&&w.ice>.24?'Iceberg en approche · changer de voie ou ralentir':alert?alert.name+' · '+alert.height+' m · '+(alert.delay?'dans '+alert.delay+' relève(s)':'imminent')+' · Haute mer':g.world.skirmish?'Bataille · choisir une cible':g.world.poison>=40?'Eau contaminée · Santé':g.ocean.raid?'Abordage imminent · Haute mer':g.docks.some(q=>q.flood)?'Voie d’eau · Ouvrir le registre':g.docks.some(q=>q.fire)?'Incendie · Ouvrir le registre':!free(g)&&sea.water<7?'Eau basse · Vérifier les réseaux':offline?offline+' ponton(s) isolé(s) · Réparer':path.hit?'Obstacle en approche · Vérifier le cap':risky?'Rupture probable · Vérifier les amarres':!free(g)&&total(g,2)<need(g)?'Réserves basses · Envoyer la flotte':''
  $('#context').innerHTML=placing?'× &nbsp; Annuler · '+(placing==='move'?'Déplacer':plans[placing][0]):name(p)+' <span>'+load(p)+' / '+capacity(g,p)+' t</span> ›'
  $('#feedback').textContent=placing?(g.openWater?'Glisse pour prévisualiser. Relâche sur le vert.':'Touche un emplacement vert pour placer le ponton.'):notice||warning||(g.mode==='campaign'&&!g.turn&&!has(g,'water')?'Premier objectif · Bâtir → Dessalement':g.logs[0])
  $('#feedback').classList.toggle('warning',!!warning&&!notice&&!placing)
@@ -211,6 +212,12 @@ function open(tab,vessel){
   html=convoy(g,vessel??0,{act,head,open,save,render})
  }else if(['horizon','senate','orders'].includes(tab)){
   html=admiralty(g,{act,card,row,head,finish,open,ok,lens,fallback},tab,vessel)
+  if(tab==='horizon'){
+   const label=g.recon?'Retour dans '+g.recon.left+' relèves':g.ruinsAt===g.sea.id?'Archives récupérées':'Explorer la cité abandonnée'
+   html=html.replace('</h2>','</h2>'+card(label,'2 carburants · métal et savoir · 3 relèves hors ouragan',()=>{
+    if(dispatchDiver(g))finish('horizon','Expédition en route')
+   },!!g.recon||g.ruinsAt===g.sea.id||g.sea.fuel<2))
+  }
   if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>'+act('Routes des cités',()=>open('migration'),false,'card'))
  }else if(tab==='forecast'){
   html=head('Prévisions')+'<p>Jusqu’à douze relèves à cap constant, sans intervention. La projection s’arrête à la prochaine décision.</p><div id="outlook">Calcul en cours…</div>'

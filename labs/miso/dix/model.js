@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=125'
+import {toe,clamp,smooth} from './motion.mjs?v=130'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 

@@ -1,4 +1,4 @@
-import {toe,depth} from './motion.mjs?v=125'
+import {toe,depth} from './motion.mjs?v=130'
 
 // The yarn and the cat share the same ground plane. Use the actual
 // animated forefeet, including their height, not the canvas bounds.

@@ -1,3 +1,4 @@
+import {breakLine,floe,returnDiver} from './banquise.js'
 import {castaways} from './secours.js'
 import {forecastStorm,prepareStorm,validStorm,stormTick} from './tempests.js'
 import {evolveCity,checkUrban,community} from './quarters.js'
@@ -254,6 +255,7 @@ export function advance(g){
  if(path.hit){
   const p=pier(g,path.hit)
   p.damage=Math.min(10,p.damage+(region===3?7:4))
+  if(breakLine(g,p,w,path.step))notes.push('Impact · liaison arrachée')
   notes.push('Collision · '+plans[p.type][0]+' endommagé')
  }
  for(const e of g.links){
@@ -263,6 +265,7 @@ export function advance(g){
   }
  }
  voyageTick(g,w,notes)
+ returnDiver(g,w,notes,deliver)
  castaways(g,notes)
  infrastructure(g,w,notes)
  stormTick(g,notes)
@@ -297,6 +300,8 @@ export function valid(g){
  const int=n=>Number.isSafeInteger(n)&&n>=0
  if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>81)return false
  if(![g.turn,g.seq,g.people,g.sick,g.morale,g.knowledge,g.miles,g.lane,g.rescued].every(int)||g.lane>2||g.sick>g.people||!g.people)return false
+ if(g.recon&&(!int(g.recon.site)||![1,2,3].includes(g.recon.left)))return false
+ if(g.ruinsAt!=null&&!int(g.ruinsAt))return false
  if(g.meal!==undefined&&(!int(g.meal)||g.meal>g.turn))return false
  if(!Array.isArray(g.jobs)||g.jobs.length!==4||!g.jobs.every(int)||!Array.isArray(g.logs)||!g.logs.every(v=>typeof v==='string'))return false
  if(!Array.isArray(g.tech)||!g.tech.every(k=>Object.hasOwn(techs,k))||![0,1,2].includes(g.policy)||![null,0,1,2].includes(g.event))return false
@@ -319,11 +324,14 @@ export function valid(g){
 export function impact(g,lane,step){
  const main=g.docks.filter(p=>!p.away)
  const lead=main.reduce((front,p)=>p.z>front.z? p:front)
- const dx=(obstacle(g)-lane)*9
+ const w=weather(g),offset=(obstacle(g)-lane)*9
+ const dx=offset+floe(g,w),drift=floe(g,w,g.miles+step)-floe(g,w)
+
  const from=lead.z+8-g.miles%12,to=from-step
  let first=null
  for(const p of main){
-  const gap=Math.hypot(p.x-lead.x-dx,p.z-cap(p.z,to,from))
+  const t=cap(((p.x-lead.x-dx)*drift+(from-p.z)*step)/(drift*drift+step*step||1),0,1)
+  const gap=Math.hypot(p.x-lead.x-dx-t*drift,p.z-from+t*step)
   if(gap<.61&&(!first||p.z>first.z))first=p
  }
  return first

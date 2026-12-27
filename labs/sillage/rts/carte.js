@@ -1,14 +1,15 @@
+import {approach} from './patrouille.mjs'
 import {mist,ion} from '../brumes.mjs'
-import {journey} from './traversee.js?v=102'
-import {detected} from './galaxie.mjs?v=110'
-import {director,systems} from './capitaines.mjs?v=100'
-import {hangar} from './hangar.js?v=110'
-import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=110'
+import {journey} from './traversee.js?v=140'
+import {detected} from './galaxie.mjs?v=140'
+import {director,systems} from './capitaines.mjs?v=140'
+import {hangar} from './hangar.js?v=140'
+import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=140'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=100'
-import {space} from './espace.js?v=110'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=110'
+import {space} from './espace.js?v=140'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=140'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -20,7 +21,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 11.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 14.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -33,7 +34,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=110',{type:'module'})
+const worker=new Worker('./prevision.js?v=140',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -74,6 +75,12 @@ function updateYard(){
  $('industry').classList.toggle('busy',!!buildOrder)
  if(!$('dock').open)return
  $('manifest').textContent=q.name+'  /  '+tonnes(q.ore)+' sur '+tonnes(capacity(q))
+ const prize=approach(game,q)
+ $('board').disabled=!prize||q.silent||q.wounds>2
+ $('board').textContent=prize?'Aborder '+prize.name:'Aucune prise à portée'
+ $('teamStatus').textContent='Équipage · '+(q.xp||0)+' XP · '+(q.wounds||0)+' blessés'
+ $('ping').textContent=q.radar?'Radar actif':'Radar passif'
+ $('emcon').textContent=q.silent?'Rompre le silence':'Silence'
  $('reserves').textContent='Métal disponible · '+tonnes(y.metal)
  $('news').textContent=y.news
  $('supply').disabled=!task(game,q,'supply')
@@ -89,7 +96,28 @@ function updateYard(){
  $('construction').textContent=buildOrder?plans[buildOrder.kind].label+' · '+Math.ceil(buildOrder.remaining)+' s':allies(game).length+' / '+shipLimit+' bâtiments'
  $('progress').value=buildOrder?1-buildOrder.remaining/plans[buildOrder.kind].duration:0
 }
-$('industry').onclick=()=>{if(game.front?.result)return;$('dock').showModal();updateYard()}
+$('industry').onclick=()=>{if(game.front?.result)return;$('optic').value=100*Math.log(max(1,goal))/Math.log(min(w,h)*.54/game.ships[id].length/base);$('dock').showModal();updateYard()}
+$('optic').onchange=()=>{
+ const t=Number($('optic').value)/100
+ if(spatial&&!tilted)setView(true)
+ spatial?.center();site=0;chase=null;follow=t>0;cx=cy=0
+ goal=Math.pow(min(w,h)*.54/game.ships[id].length/base,t)
+ $('dock').close()
+}
+for(const action of ['emcon','ping','board','swing1','swing2'])$(action).onclick=()=>{
+ const q=game.ships[id]
+ if(!q.hp||game.front?.result)return
+ if(action==='emcon'){q.silent=!q.silent;q.radar=false}
+ else if(action==='ping'){q.radar=!q.radar;q.silent=false}
+ else{
+  const b=approach(game,q)
+  if(action==='board'&&!b)return
+  q.silent=false;q.queue=[];q.doctrine='';q.boarding=action==='board'?b.id:null
+  q.order=action==='board'?{mode:'boarding',target:b.id,dx:14}:{mode:'swing',body:+action.at(-1)}
+  $('dock').close();follow=true;site=0;spatial?.center();goal=2
+ }
+ invalidate();spatial?.invalidate();updateYard();briefing.save()
+}
 $('closeDock').onclick=()=>$('dock').close()
 for(const btn of document.querySelectorAll('[data-site]'))btn.onclick=()=>{
  $('dock').close();reset();site=Number(btn.dataset.site)
@@ -124,7 +152,7 @@ function select(i,center=false){
  id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===allies(game).length;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
  if(center||zoom>3){spatial?.center();follow=true}
 }
-const labels={trade:'Convoi',sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
+const labels={swing:'Survol',boarding:'Abordage',trade:'Convoi',sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
 const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact adverse pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
 const modes={}
 function choose(key){
@@ -508,10 +536,11 @@ function frame(now){
   fleet.forEach((b,i)=>active(b,group.has(i)))
   const levels=[q.hp/q.maxHp,q.fuel/(q.dry*.32),q.heat]
   Array.from($('health').children).forEach((el,i)=>el.style.setProperty('--fill',min(100,round(levels[i]*100))+'%'))
-  $('stats').textContent=[q.phase+(q.phase===labels[q.order.mode]?'':' · '+labels[q.order.mode])+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
+  $('stats').textContent=[q.phase+(q.phase===(labels[q.order.mode]||q.phase)?'':' · '+(labels[q.order.mode]||q.phase))+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
    'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
    'Z '+round(q.z)+' km · Réact. '+q.reactor+'%',
    (q.damage||'Intact')+' · '+(q.kind==='tanker'?'Transport':q.ammo+' missiles'),
+   q.radar?'Radar actif':q.silent?'Émissions réduites':'',
    ion(q)>.05?'Ions · capteurs −'+round(48*ion(q))+' %':'',
    q.ore?'Minerai '+tonnes(q.ore):'',
    'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',

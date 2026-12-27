@@ -1,3 +1,7 @@
+# Estampe 5.0 · Sept tableaux
+
+Déplacez le curseur du printemps à l’hiver pour faire évoluer le lavis. Les pigments de Dégel et Oasis diffusent dans le voisinage du tracé. Touchez Étang pour attirer les carpes, parcourez les façades du Village pour déplacer le soleil ou effleurez Bois pour faire tomber les feuilles. Les couleurs, les ombres et les mouvements sont calculés dans le navigateur. Les sept tableaux sont testés avec `python3 tests/estampe_saisons.py`.
+
 # Estampe 3.0 · Quatre saisons
 
 Les quatre dioramas se manipulent au doigt ou à la souris. Dans Dégel, frotter la neige découvre les fleurs. Dans Oasis, le tracé creuse un lit et végétalise les berges. Dans Patio, la position horizontale déplace la lumière. Dans Moisson, les épis se courbent puis se redressent. La flèche recommence la page. Changer de scène efface le tracé.

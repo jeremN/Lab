@@ -13,9 +13,9 @@ scene.background=new T.Color('#f6eddb')
 const sky=new T.HemisphereLight(0xdce6ff,0xd3ada1,1.96)
 scene.add(sky,sun)
 const page=new T.WebGLRenderTarget(1,1),paper=new T.Scene(),flat=new T.Camera()
-const shader=new T.ShaderMaterial({uniforms:{ink:{value:page.texture},px:{value:new T.Vector2()}},
+const shader=new T.ShaderMaterial({uniforms:{season:{value:0},ink:{value:page.texture},px:{value:new T.Vector2()}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`varying vec2 v;uniform sampler2D ink;uniform vec2 px;
+ fragmentShader:`varying vec2 v;uniform sampler2D ink;uniform float season;uniform vec2 px;
  float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  vec3 pigment(vec2 p){return pow(texture2D(ink,p).rgb,vec3(.4545));}
@@ -26,10 +26,16 @@ const shader=new T.ShaderMaterial({uniforms:{ink:{value:page.texture},px:{value:
  vec3 c=pigment(q),bleed=vec3(0.);
  for(int i=0;i<6;i++){float a=float(i)*1.0472;bleed+=pigment(q+vec2(cos(a),sin(a))*px*(2.4+wash*2.))/6.;}
  float edge=length(c-bleed);
- c=mix(c,bleed,.21)-.17*edge;
+ float pool=grain(p*.018)*.19;
+ c=mix(c,bleed,.18+pool)-(.17+pool)*edge;
+ c=mix(c,pigment(q+px*vec2(4.*wash,grain(p*.22)*3.)),.08);
  c=mix(c,pigment(q+px*d*13.),.105);
  float wet=clamp(2.*length(c-vec3(.97,.93,.86)),0.,1.);
  c+=dry*(.035+.074*wet)+wash*(.018+.12*wet)+.018*(grain(p*.5)-.5);
+ float foliage=smoothstep(.01,.15,c.g-c.b);
+ float autumn=1.-smoothstep(.0,.32,abs(season-.68));
+ c=mix(c,c*vec3(1.41,.84,.59),autumn*wet*foliage);
+ c=mix(c,vec3(.85,.89,.97)+wash*.11,wet*smoothstep(.74,1.,season)*smoothstep(.16,.76,c.g)*.86);
  gl_FragColor=vec4(c,1.);
  }`})
 paper.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
@@ -84,7 +90,7 @@ function tree(x,z,h){
  solid(x,y-.15,z,.13,h*.81,.13,'#674630',2,.16)
  for(let i=0;i<34;i++){
   const a=rand()*6.28,k=rand()*.32*h,s=h*(.07+rand()*.105)
-  solid(x+k*cos(a),y+h*.78-k*.36+r(h*.16),z+k*sin(a),s,s*1.35,s,['#506533','#80913f','#284937','#a3a733'][i%4])
+  solid(x+k*cos(a),y+h*.78-k*.36+r(h*.16),z+k*sin(a),s,s*1.35,s,(mode===6?['#a23619','#cc7322','#cc5320','#dda83c']:mode===4?['#eea3a0','#f4cfc5','#c77273','#f6d5bd']:['#506533','#80913f','#284937','#a3a733'])[i%4])
  }
 }
 function patio(){
@@ -120,18 +126,98 @@ function patio(){
  for(let i=0;i<3;i++)box(-3.85,.04+i*.16,-2.35,.61,.16,.75-i*.16,'#e9c2a3')
 }
 const buttons=[...document.querySelectorAll('nav button')]
+let season=0,wanted=0,visitor,life=0,clock=0,focus=new T.Vector3(),school=[]
+function village(){
+ for(const [x,z,w,h] of [[-4,-2,1.3,1.8],[-1.42,-3.5,1.12,3.8],[.72,-3.36,.9,2.38],[3,-2,1.25,2.82],[4.3,.44,.89,1.89],[-3.9,.97,.85,1.59]]){
+  const stucco=['#f5dab5','#f1c688','#eaa18c'][floor(rand()*3)]
+  solid(x,-.25,z,w,h+.25,1,stucco,1)
+  for(let i=0;i<12;i++){
+   const k=i/11
+   solid(x,h+.52*(1-k),z,w+.16,.085,k*1.14+.035,i%2?'#b65032':'#cc643e',1)
+  }
+  solid(x+w*.5,h+.26,z,.16,.66,.16,stucco,1)
+  solid(x,0,z+1,.235,1,.05,'#355d65',1)
+  for(let j=1.3;j<h-.25;j+=.91)for(const d of [-1,1]){
+   const u=x+d*w*.54
+   solid(u,j,z+1,.19,.52,.06,'#343c46',1)
+   for(const l of [-1,1])solid(u+l*.23,j,z+1.1,.07,.53,.04,'#477b73',1)
+   solid(u,j-.05,z+1.11,.29,.085,.12,'#fff1c8',1)
+  }
+ }
+ for(let i=0;i<80;i++){
+  const z=4.9-i*.08
+  solid(sin(z*1.1)+r(.59),base[grid(sin(z),z)],z,.16,.063,.12,'#f8debc')
+ }
+ tree(2.9,2,2.45);tree(-2.2,-1.36,2.94)
+}
+function pond(){
+ for(let i=0;i<90;i++){
+  const a=i*.88,d=4.5+r(.46),s=.22+rand()*.45
+  solid(cos(a)*d,-.21,sin(a)*d*.89,s,s*1.26,s*.91,i%2?'#758279':'#58565b')
+ }
+ for(const x of [-4,3.5])tree(x,-3,3.64)
+ for(const x of [-1,1])solid(x,0,-3.6,.12,2.9,.12,'#be3c20',1)
+ for(const y of [2.26,2.8])solid(0,y,-3.6,1.65,.16,.16,'#bd4028',1)
+ solid(0,2.96,-3.6,1.86,.13,.26,'#333b45',1)
+ for(let i=0;i<36;i++){
+  const z=r(2.9),x=-2.21+r(.88)
+  solid(x,.02,z,.23,.038,.2,'#83a25b')
+  if(i%5===0)solid(x,.06,z,.13,.18,.13,'#ed94a8')
+ }
+}
+function animals(){
+ school=[]
+ if(mode===4)for(let i=0;i<7;i++){
+  solid(0,0,0,.33,.15,.13,i%2?'#fff5cd':'#ed5522')
+  solid(.1,.11,0,.093,.05,.11,i%2?'#bb3620':'#ffce94')
+  triangle([-.2,.09,0],[-.53,.1,-.15],[-.53,.1,.15],'#da7040')
+  const fish=batch(true);fish.position.set(r(2),.052,r(2));school.push(fish)
+ }
+ if(mode===6)for(let i=0;i<94;i++){
+  const x=r(4),z=r(4)
+  triangle([x,0,z],[x+.12,.16,z],[x+.23,0,z+.05],i%2?'#efad36':'#b63518')
+ }
+ else{
+  solid(0,0,0,.13,.17,.22,'#604335')
+  for(const d of [-1,1])solid(d*.19,.07,0,.21,.057,.16,mode===5?'#545265':'#ffae22')
+ }
+ visitor=batch(true);visitor.visible=false
+}
+function animateLife(dt){
+ clock+=dt
+ const fade=1-Math.exp(-dt*3)
+ season+=(wanted-season)*fade
+ shader.uniforms.season.value=season
+ sky.intensity=2.04-.26*sin(season*PI)
+ for(const [i,m] of school.entries()){
+  const a=clock*.44+i*4.3,k=life>0?.68:0
+  const x=cos(a)*(1.43+i*.23)*(1-k)+focus.x*k,z=sin(a)*1.99*(1-k)+focus.z*k
+  m.rotation.y=-Math.atan2(z-m.position.z,x-m.position.x)+.16*sin(clock*7+i)
+  m.position.x+=(x-m.position.x)*fade*.46;m.position.z+=(z-m.position.z)*fade*.46
+ }
+ life=max(0,life-dt);visitor.visible=life>0&&mode!==4
+ if(!visitor.visible)return
+ const a=3-life
+ visitor.position.set(focus.x+sin(4*a)*.66,mode===6?.34+life*.84:1+sin(a*5)*.24,focus.z+cos(3*a)*.57)
+ visitor.rotation.y=a*1.73
+ visitor.scale.setScalar(min(1,life*3,a*6))
+ if(mode!==6)visitor.scale.x*=.63+.37*sin(32*a)
+}
+
+document.querySelector('#season').oninput=e=>{wanted=+e.target.value/100;settle=2;dirty=true}
 function start(id){
+ life=0
  dirty=true;mode=id;seed=152+id;wet.fill(0);field.fill(0);wind=[];azimuth=-.85
  for(const mesh of [...pool.children]){pool.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===id)))
- document.querySelector('small').textContent=['Effleure la neige pour réveiller la prairie','Trace un cours d’eau dans les terres arides','Glisse de gauche à droite pour guider le soleil','Fais onduler les blés du bout des doigts'][id]
+ document.querySelector('small').textContent=['Effleure la neige pour réveiller la prairie','Trace un cours d’eau dans les terres arides','Glisse de gauche à droite pour guider le soleil','Fais onduler les blés du bout des doigts','Touche l’eau pour rassembler les carpes','Glisse pour changer la lumière du village','Secoue les branches pour faire tomber les feuilles'][id]
  for(let j=0;j<L;j++)for(let i=0;i<L;i++){
   const x=i*16/N-8,z=j*16/N-8,idx=j*L+i
   const rim=mode===2?max(Math.abs(x),Math.abs(z))*1.22+r(.07):radius(x,z)+r(.12)
-  const h=mode===2?0:.09*sin(x+z)+.12*cos(1.7*x-z)+r(.036)
+  const h=mode===4&&radius(x,z)<4.4?0:mode===2?0:.09*sin(x+z)+.12*cos(1.7*x-z)+r(.036)
   base[idx]=h
   positions.push(x,h,z)
-  const col=mode===0?'#d8e2fa':mode===1?'#e7ab73':mode===2?'#e9b08d':'#b39745'
+  const col=mode===4?(radius(x,z)<4.5?'#429e92':'#94ad62'):mode===5?'#e7bf92':mode===6?'#bb813c':mode===0?'#d8e2fa':mode===1?'#e7ab73':mode===2?'#e9b08d':'#b39745'
   tint.set(col).multiplyScalar(1+r(.13)+.09*sin(2*x+z)).lerp(paint.set('#f6eddb'),max(0,min(1,(rim-6.64)*1.6)))
   colors.push(tint.r,tint.g,tint.b)
  }
@@ -143,6 +229,12 @@ function start(id){
  }
  land.setIndex(ix);land.computeVertexNormals()
  ground.userData.dry=land.attributes.color.array.slice()
+ if(mode===4)pond()
+ if(mode===5)village()
+ if(mode===6)for(let i=0;i<24;i++){
+  const x=r(5),z=r(4.5)
+  if(radius(x,z)<5.9&&Math.abs(x-sin(z))>1.05)tree(x,z,2.1+rand()*2.13)
+ }
  if(mode===2)patio()
  if(mode===0){
   for(let i=0;i<32;i++){
@@ -166,7 +258,7 @@ function start(id){
  }
  if(mode===3)for(let i=0;i<10;i++)tree(i-4.5,-4.55+.04*(i-4)**2,1.4+rand()*1.7)
  batch()
- if(mode!==2){
+ if(mode<4&&mode!==2){
   for(let i=0;i<(mode===3?12600:6200);i++){
    const x=r(6.9),z=r(6.1),key=grid(x,z),y=base[key]
    if(radius(x,z)>6.65||z< -4.1||(mode===3&&Math.abs(x-3.68+.46*sin(z))<.48))continue
@@ -180,7 +272,7 @@ function start(id){
   }
   blades=batch(true);blades.frustumCulled=false
  }
- update(0,0)
+ animals();update(0,0)
 }
 let dirty=true,drag=null,settle=0
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),point=new T.Vector3()
@@ -188,7 +280,9 @@ function touch(e){
  if(!drag||drag.id!==e.pointerId)return
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  ray.ray.intersectPlane(plane,point)
- if(mode===2)azimuth=(e.clientX/innerWidth-.5)*4.9
+ life=3;focus.copy(point)
+ if(mode===4)focus.clampLength(0,3.24)
+ if(mode===2||mode===5)azimuth=(e.clientX/innerWidth-.5)*4.9
  else{
   const a=drag.point||point,n=Math.ceil(a.distanceTo(point)*4)||1
   const size=mode===1?10:14
@@ -208,12 +302,17 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={id:e.pointe
 canvas.onpointermove=touch
 canvas.onlostpointercapture=()=>drag=null
 function update(t,dt){
+ animateLife(dt)
  renderer.shadowMap.needsUpdate=dirty
  sun.position.set(13*sin(azimuth),mode===2?7+4*cos(azimuth):14,13*cos(azimuth))
- if(mode!==2){
+ if(mode<4&&mode!==2){
   const {color,position}=land.attributes,dry=ground.userData.dry
   let change=false
   for(let i=0;i<wet.length;i++){
+   if(mode<2&&i>L&&i<field.length-L&&field[i]<.38){
+    const spread=(field[i-1]+field[i+1]+field[i-L]+field[i+L])*.25
+    field[i]+=max(0,spread-field[i]-.006)*dt*2
+   }
    if(mode===3)field[i]*=Math.exp(-dt*1.85)
    if(wet[i]===field[i])continue
    let f=wet[i]+(field[i]-wet[i])*(1-Math.exp(-dt*9))
@@ -254,6 +353,6 @@ document.querySelector('#reset').onclick=()=>start(mode)
 addEventListener('resize',()=>dirty=true)
 start(0)
 renderer.setAnimationLoop(ms=>{
- if(((mode===2||mode===0||mode===1)&&!dirty&&settle<=0)||ms-last<32)return
+ if(((mode===2||mode===0||mode===1)&&!dirty&&life<=0&&settle<=0)||ms-last<32)return
  const dt=min(.1,(ms-last)/1000);last=ms;settle-=dt;update(ms/1000,dt)
 })

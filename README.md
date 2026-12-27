@@ -1,6 +1,6 @@
 # Lab
 
-[Accueil](index.html) · [Miso 12.1](labs/miso/dix/) · [Estampe 3.0 · Quatre saisons](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 0.4 · Miniatures et portraits](labs/epreuves/portraits.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 0.4 · Miniatures et portraits](labs/epreuves/portraits.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
@@ -8,9 +8,21 @@ Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `pyth
 
 [Valbrume 0.1 · Le gué aux lucioles](labs/valbrume/) est un petit RPG en pixel art à défilement horizontal. Iris doit rendre le vent au moulin. Touchez le décor ou utilisez les flèches pour marcher. Le bouton du bas conduit à la prochaine étape et permet de parler aux habitants. Pendant le duel, frappez ou parez pour gagner des notes, puis faites sonner la cloche. La progression se conserve dans le navigateur à chaque étape, hors combat. Le bouton Rejouer relance la quête.
 
-## Quatre saisons et routes planétaires
+## Nouveautés du Lab
 
-[Estampe](labs/estampe/) propose quatre paysages tactiles en 3D. Balayez la neige, dessinez un cours d’eau, déplacez le soleil ou couchez les blés. Encrier ouvre [le jardin des encres](labs/estampe/jardin.html). Clairière Next et Faubourgs utilisent leurs options de papier existantes pour activer le lavis.
+**[Sillage RTS 14.0](labs/sillage/rts/?campagne=1)** — Au quai, le curseur rapproche la caméra de la coque. Silence coupe la propulsion et le tir sans annuler l’ordre en cours. Le radar porte à 3 400 km avant modificateurs et révèle votre position à 5 500 km. Un survol vise la tangente de la lune puis coupe les moteurs. Surveillez la trajectoire, une approche trop rapide ou un départ mal placé peuvent conduire à une collision. Aborder demande une cible détectée à 45 % de coque ou moins, une distance inférieure à 42 km et une vitesse relative sous 800 m/s. Les coups au but donnent de l’expérience. Le quai et les infirmeries soignent les blessés.
+
+Dans le hangar, les cales des stations accélèrent la construction. Ouvrez deux fronts pour exporter le minerai des soutes ou automatiser le fret de métal. Le rendement du minerai dépend des stocks et des fonderies. Tenir la majorité des relais dans trois systèmes pendant 600 secondes attribue l’hégémonie. Les campagnes locales continuent.
+
+**[Flottaison 13.0](labs/flottaison/)** — Haute mer envoie une chaloupe vers une cité abandonnée. Prévoyez deux carburants et trois relèves hors ouragan. Les chocs latéraux avec la glace peuvent rompre une amarre. Une soudure protège la liaison de ce choc.
+
+**[Clairière](labs/clairiere-next/) et [Faubourgs](labs/faubourgs/)** — Dans Jardin, placez un Marché ou une Cour fleurie près du bout d’un chemin. Les passants s’y arrêtent en journée.
+
+**[Miso 13.0](labs/miso/dix/)** — Dans Jouer, essayez Cache-cache. Le chat se glisse derrière le bouton et bondit. Les deux chats du mode Duo se repoussent légèrement au contact.
+
+## Saisons et routes planétaires
+
+[Estampe](labs/estampe/) propose sept paysages tactiles en 3D. Balayez la neige, dessinez un cours d’eau, déplacez le soleil ou couchez les blés. Attirez aussi les carpes, éclairez les façades du village ou secouez les feuilles du bois. Le curseur modifie la palette en continu. Encrier ouvre [le jardin des encres](labs/estampe/jardin.html). Clairière Next et Faubourgs utilisent leurs options de papier existantes pour activer le lavis.
 
 [Sillage 25.3](labs/sillage/) et Nacre partagent trois couches de poussière projetées à des profondeurs différentes, une seule sur les petits écrans du RTS. Les capteurs du RTS perdent jusqu’à 48 % de portée dans une poche ionisée. Au quai, le hangar permet de choisir des spécialistes pour les capteurs, le refroidissement ou la consommation d’ergols.
 
@@ -20,7 +32,7 @@ Les cargos suivent des transferts de Hohmann entre orbites circulaires coplanair
 
 ## Sillage RTS et Miso
 
-[Sillage RTS 11.0 · Nacre](labs/sillage/rts/?campagne=1) démarre en pause. Vous commandez la Ligue de Nacre face au Directoire et aux Nomades. Le Directoire vise Traverse et défend sa base. Les Nomades privilégient les relais peu défendus. Chaque faction finance ses renforts avec les revenus de ses relais.
+[Sillage RTS 14.0 · Nacre](labs/sillage/rts/?campagne=1) démarre en pause. Vous commandez la Ligue de Nacre face au Directoire et aux Nomades. Le Directoire vise Traverse et défend sa base. Les Nomades privilégient les relais peu défendus. Chaque faction finance ses renforts avec les revenus de ses relais.
 
 1. Épervier est déjà sélectionné. Touchez **Sélect. → Rempart → 2 Forge → ×100**. Pour prendre un relais, maintenez une unité de combat à moins de 370 km et sous 1,6 km/s de vitesse relative pendant 90 secondes. La présence de deux factions suspend la capture et les revenus. Forge rapporte 9 t/s et les autres relais 5 t/s.
 2. À deux relais, choisissez **Fonderie** pour tenir Forge 360 s et gagner 24 kt, ou **Brèche** pour prendre Veille ou Bastion, réparer votre flotte et retarder les prochaines décisions adverses de 600 s. Relancez le temps après votre choix.

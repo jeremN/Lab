@@ -1,5 +1,6 @@
 // Fixed simulation steps. All velocities are inertial, including at launch.
 const {hypot,min,max,sin,cos,sqrt}=Math
+import {contact} from './patrouille.mjs'
 const axes=['x','y','z']
 function range(a,b){return hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
 function event(game,q,type,extra={}){
@@ -30,6 +31,9 @@ export function impact(game,q,m){
  const dot=((dx*cos(q.a)+dy*sin(q.a))*cos(q.pitch)+dz*sin(q.pitch))/(hypot(dx,dy,dz)||1)
  const damage=Math.round((m.rail?(m.pierced!=null?7:13):31)*(q.kit?.armor?.7:1))
  const part=dot<-.45?'Réacteur':dot>.55?'Batterie':'Brèche'
+ const source=game.ships?.[m.source]
+ if(source&&source.team!==q.team)source.xp=(source.xp||0)+(q.hp<=damage?3:1)
+ if(damage>=20)q.wounds=min(5,(q.wounds||0)+1)
  q.hp-=damage
  if(part==='Réacteur'){
   q.reactor=max(0,q.reactor-damage*2)
@@ -69,7 +73,9 @@ export function battle(game,dt,world,gravity){
    q.leak-=dt;q.fuel=max(0,q.fuel-dt*3*q.breaches)
    if(game.time%2===0)scatter(game,q,1,true)
   }
-  q.pdc-=dt;q.cool-=dt;q.rail-=dt
+  const skill=1+min(.25,(q.xp||0)*.012)-.08*(q.wounds||0)
+  q.pdc-=dt*skill;q.cool-=dt*skill;q.rail-=dt*skill
+  if(q.silent)continue
   const threat=game.shots.filter(m=>!m.rail&&m.team!==q.team&&!m.dead&&range(q,m)<124)
    .sort((a,b)=>range(a,q)-range(b,q))[0]
   if(threat&&q.pdc<=0){
@@ -105,8 +111,8 @@ export function battle(game,dt,world,gravity){
   return true
  })
  for(const q of game.ships){
-  if(!q.hp||q.kind==='tanker')continue
-  const enemy=game.ships.filter(b=>b.hp&&b.team!==q.team).sort((a,b)=>range(a,q)-range(b,q))[0]
+  if(!q.hp||q.silent||q.boarding!=null||q.kind==='tanker')continue
+  const enemy=game.ships.filter(b=>b.hp&&b.team!==q.team&&(!game.front||contact(q,b))).sort((a,b)=>range(a,q)-range(b,q))[0]
   if(!enemy)continue
   const d=range(enemy,q)
   if(q.cool<=0&&q.ammo&&d<1300){

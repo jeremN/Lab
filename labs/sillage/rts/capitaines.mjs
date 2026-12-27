@@ -1,3 +1,4 @@
+import {contact} from './patrouille.mjs'
 export const hulls={
  corvette:['Épervier',.12],cruiser:['Rempart',.448],tanker:['Atlas',1.2],
  frigate:['Vigie',.165],destroyer:['Foudre',.219],dard:['Dard',.108],
@@ -13,8 +14,8 @@ export function refit(q,hull){
 const range=(q,b)=>Math.hypot(q.x-b.x,q.y-b.y,q.z-b.z)
 export function command(g,world,make){
  for(const q of g.ships){
-  if(q.team||!q.hp)continue
-  const enemies=g.ships.filter(b=>b.hp&&b.team!==q.team)
+  if(q.team||!q.hp||q.silent)continue
+  const enemies=g.ships.filter(b=>b.hp&&b.team!==q.team&&(!g.front||contact(q,b)))
   let target=enemies.sort((a,b)=>range(a,q)-range(b,q))[0]
   if(q.hull==='carrier'&&target&&range(q,target)<1800&&!q.launched){
    q.launched=true

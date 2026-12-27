@@ -7,7 +7,7 @@ const styles={
 }
 const plans=['Maison','Maison en L','Maison en U','Cour intérieure','Tour','Tour carrée','Tour octogonale']
 const extras=['Banc','Tonneau','Puits','Charrette','Lanterne','Linge','Moulin à vent','Moulin à eau']
-const greens=['Haie','Buisson','Potager','Blé','Jardin fleuri','Hautes herbes']
+const greens=['Marché','Cour fleurie','Haie','Buisson','Potager','Blé','Jardin fleuri','Hautes herbes']
 const millParts=[]
 let roadsNow=[],selectedStyle='Vallon',age=.24
 for(const n of [4,8]){
@@ -162,6 +162,43 @@ function garden(o,id){
  const {x,z,w,kind}=o
  const s=state.season===3?0xd4e1cc:state.season===2?0xb97e30:0x619038
  origin(x,height(x,z),z,o.a||0);owner=id
+ if(kind==='Marché'||kind==='Cour fleurie'){
+  const market=kind==='Marché'
+  for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++)
+   box((i+j)%3?0xcaaa80:0xc39974,i*.29*w,-.076*w,j*.38*w,.28*w,.23*w,.37*w)
+  for(const d of [-1,1]){
+   if(market){
+    box(timber,d*.86*w,.74*w,0,.082*w,1.48*w,.085*w)
+    box(timber,d*.68*w,.29*w,.21*w,.11*w,.54*w,.42*w)
+   }else{
+    box(timber,d*.92*w,.68*w,-.76*w,.1*w,1.36*w,.1*w)
+    box(0x935338,d*.79*w,.18*w,.55*w,.31*w,.34*w,.32*w)
+    for(let i=0;i<6;i++)ball(i%2?0x729344:0xd98688,(d*.79+.12*cos(i))*w,(.42+.085*sin(i))*w,(.55+.12*sin(i))*w,.16*w,.19*w,.16*w)
+   }
+  }
+  if(market){
+   box(0x88572e,0,.54*w,.16*w,1.76*w,.11*w,.63*w)
+   const dye=sin(x*21+z)>0?0xab4635:0x317978
+   for(let j=-4;j<=4;j++){
+    const c=j%2?0xffe6bc:dye
+    for(const d of [-1,1])box(c,j*.221*w,1.36*w,d*.32*w,.223*w,.046*w,.72*w,0,0,d*.36)
+    box(c,j*.221*w,1.17*w,.65*w,.222*w,.15*w,.04*w)
+   }
+   for(let j=-1;j<=1;j++){
+    box(0xaa703e,j*.53*w,.636*w,.16*w,.49*w,.1*w,.48*w)
+    for(let i=0;i<8;i++)ball([0xd84328,0xffb03f,0x829e38][j+1],(j*.53+.14*cos(i))*w,(.727+i%2*.035)*w,(.16+.14*sin(i))*w,.11*w,.125*w,.11*w)
+   }
+  }else{
+   box(timber,0,1.33*w,-.77*w,2.13*w,.11*w,.105*w)
+   for(let i=0;i<11;i++){
+    box(timber,(i-5)*.186*w,1.38*w,-.65*w,.062*w,.062*w,.7*w)
+    ball(i%3?0x688541:0xbb7faa,(i-5)*.177*w,(1.41+.09*sin(i))*w,-.6*w,.36*w,.26*w,.38*w)
+   }
+   box(timber,0,.28*w,-.51*w,1.62*w,.089*w,.32*w)
+   for(const d of [-1,1])box(timber,d*.59*w,.15*w,-.51*w,.089*w,.25*w,.28*w)
+  }
+  return
+ }
  if(kind==='Haie'||kind==='Buisson'){
   for(let i=0;i<13;i++){
    const u=kind==='Haie'?(i/12-.5)*w*1.7:(rand()-.5)*w

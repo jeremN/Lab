@@ -1,7 +1,7 @@
 import {settle} from './comptoir.mjs'
-import {ion} from '../brumes.mjs'
-import {init,bodies,step} from './orbites.mjs?v=110'
-import {systems} from './capitaines.mjs?v=100'
+import {contact,supply,standings} from './patrouille.mjs'
+import {init,bodies,step} from './orbites.mjs?v=140'
+import {systems} from './capitaines.mjs?v=140'
 
 // Positions in light-years in the plane of the campaign.
 export const stars=[[7,31],[24,12],[39,34],[54,13],[71,33],[90,14],[90,55],[60,56],[32,59],[9,54]]
@@ -92,11 +92,24 @@ export function advance(a,active){
   step(g)
   if(g.front.result||stage!==g.front.stage)note(a,systems[g.front.system]+' · '+(g.front.result||'Nouvel objectif'))
  }
+ supply(a)
+ if(a.clock%60===0&&a.victor==null){
+  const scores=standings(a),team=scores.findIndex(n=>n>=3)
+  a.hold=team<0?0:team===a.leader?(a.hold||0)+60:0
+  a.leader=team
+  if(a.hold>=600){a.victor=team;note(a,'Hégémonie · '+['Ligue','Directoire','Nomades'][team])}
+ }
  crossing(a)
  for(const f of a.freight||[]){
   if(--f.left>0)continue
   const blocked=a.flights.some(b=>b.i===f.j&&b.j===f.i&&b.ships[0]?.team)
   const port=a.worlds[blocked?f.i:f.j]
+  if(f.ore===1000){
+   const amount=blocked?1000:Math.round(1000*f.rate)
+   port.yard.metal+=amount
+   note(a,systems[blocked?f.i:f.j]+' · '+(blocked?'Fret rapatrié':'Minerai raffiné')+' · +'+amount+' t')
+   continue
+  }
   port.yard.metal+=5000
   note(a,systems[f.j]+(blocked?' · Blocus, fret rapatrié':' · 5 kt livrées'))
  }
@@ -125,8 +138,7 @@ export function advance(a,active){
 // Passive sensor envelope in km. Hot engines and firing reveal distant ships.
 export function detected(g,q){
  if(!g.front||!q.team||!q.hp)return true
- const signature=1100+Math.min(1900,(q.heat||0)*1300+(q.thrust?500:0)+(q.rail>0?700:0))
- return g.ships.some(s=>!s.team&&s.hp&&Math.hypot(s.x-q.x,s.y-q.y,s.z-q.z)<signature*(s.hull==='frigate'?2:1)*(s.crew==='radar'?1.42:1)*(1-.48*ion(s)))
+ return g.ships.some(s=>!s.team&&s.hp&&contact(s,q))
 }
 
 // Symmetric constant thrust, coast and braking profile. Mean speed = 80% of peak.

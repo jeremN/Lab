@@ -1,8 +1,9 @@
-import {systems,command} from './capitaines.mjs?v=100'
-import {industry} from './industrie.mjs?v=100'
+import {operations,contact} from './patrouille.mjs'
+import {systems,command} from './capitaines.mjs?v=140'
+import {industry} from './industrie.mjs?v=140'
 import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=100'
 import {logistics,service} from './logistique.mjs?v=100'
-import {battle,rupture} from './combat.mjs?v=100'
+import {battle,rupture} from './combat.mjs?v=140'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -89,7 +90,26 @@ function steer(q,ships,world,dt){
  const cap=q.force/mass(q)*(.16+.84*q.reactor/100)*max(.28,1-max(0,q.heat-.75)*2)
  q.thrust=0;q.lateral=0;q.phase='Dérive';q.eta=null
  let ax=0,ay=0,az=0
- if(o.mode==='orbit'){
+ if(q.silent){q.phase='Silence';return g}
+ if((o.mode==='intercept'||o.mode==='boarding')&&ships[o.target]?.team&&!contact(q,ships[o.target])){
+  q.phase='Contact perdu';return g
+ }
+ if(o.mode==='swing'){
+  const b=world[o.body],r=distance(q,b),x=q.x-b.x,y=q.y-b.y
+  const approach=(x*(q.vx-b.vx)+y*(q.vy-b.vy)+(q.z-b.z)*(q.vz-b.vz))/r
+  if(o.coast||r<b.r+420&&approach<0){
+   o.coast=true;q.phase='Survol balistique'
+   if(approach>0&&r>b.r+480)advance(q)
+   return g
+  }
+  // Aim for the tangent of a safe encounter circle in the moon's frame.
+  const k=min(1,(b.r+175)/r),v=2.1,along=-sqrt(1-k*k)
+  const speed=hypot(x,y)||1,side=x*(q.vy-b.vy)-y*(q.vx-b.vx)<0?-1:1
+  ax=(b.vx+v*(along*x-side*k*y)/speed-q.vx)/28-g.x
+  ay=(b.vy+v*(along*y+side*k*x)/speed-q.vy)/28-g.y
+  az=(b.vz+clip((b.z-q.z)/80,-2,2)-q.vz)/28-g.z
+  q.phase='Approche de '+b.name
+ }else if(o.mode==='orbit'){
   const b=world[o.body],c=cos(o.tilt||0),s=sin(o.tilt||0)
   const x=q.x-b.x,y=(q.y-b.y)*c+(q.z-b.z)*s,h=(q.z-b.z)*c-(q.y-b.y)*s
   const r=hypot(x,y)||1,nx=x/r,ny=y/r
@@ -196,6 +216,7 @@ export function step(game,dt=1,combat=true){
  if(combat)command(game,world,launch)
  for(const q of game.ships){
   if(q.hp<=0)continue
+  if(combat)operations(game,q,world,dt)
   q.heat=max(0,q.heat-(q.crew==='cool'?.0021:.0014)*dt)
   const g=gravity(q,world),a=steer(q,game.ships,world,dt)
   q.x+=q.vx*dt+.5*a.x*dt*dt;q.y+=q.vy*dt+.5*a.y*dt*dt

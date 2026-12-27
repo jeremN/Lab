@@ -1,8 +1,9 @@
 import {market} from './comptoir.mjs'
+import {standings,orePrice,cargo,shipOre} from './patrouille.mjs'
 let watchFlight
 export function connect(fn){watchFlight=fn}
-import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=110'
-import {systems} from './capitaines.mjs?v=100'
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=140'
+import {systems} from './capitaines.mjs?v=140'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
 const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
@@ -155,6 +156,9 @@ export function network(game,save){
  const dialog=$('transit'),map=$('galaxy'),pick=$('fleetPick')
  $('atlas').onclick=()=>{
   dialog.showModal()
+  $('dominance').textContent='Majorités · '+standings(atlas).map((n,i)=>factions[i]+' '+n).join(' / ')+(atlas.victor!=null?' · Hégémonie de '+factions[atlas.victor]:' · 3 systèmes pendant 600 s · '+(atlas.hold||0)+' s')
+  $('exporting').checked=!!game.front.exporting
+  $('exporting').onchange=()=>{game.front.exporting=$('exporting').checked;save()}
   $('origin').textContent='DÉPART  /  '+systems[system].toUpperCase()+'     ·     1 victoire = +3 t/s ailleurs'
   let target=(system+1)%systems.length
   const ids=new Set()
@@ -168,6 +172,9 @@ export function network(game,save){
    $('estimate').textContent=label+' · '+(v.error||v.duration+' s · '+v.fuel+' t d’ergols')
    $('launch').disabled=!!v.error
    $('trade').disabled=!atlas.worlds[target]||target===system||game.yard.metal<5000||!!atlas.worlds[target].front.result
+   const buyer=atlas.worlds[target]
+   $('oreDeal').disabled=!buyer||target===system||!!buyer.front.result||!!game.front.result||cargo(game)<1000
+   $('oreDeal').textContent='Exporter 1 kt de minerai · soutes '+Math.floor(cargo(game))+' t'+(buyer?' · rendement ×'+orePrice(buyer):' · ouvrir le front')
    $('visit').textContent='Voir '+systems[target]
    for(const [i,b] of [...map.querySelectorAll('button')].entries())b.classList.toggle('chosen',i===target)
   }
@@ -199,7 +206,7 @@ export function network(game,save){
     const b=document.createElement('button')
     b.textContent=title;b.onclick=fn;$('traffic').append(b)
    }
-   for(const f of atlas.freight||[])$('traffic').append(' · Fret vers '+systems[f.j]+' · '+f.left+' s')
+   for(const f of atlas.freight||[])$('traffic').append((f.ore?' · Fer vers ':' · Fret vers ')+systems[f.j]+' · '+f.left+' s')
    $('traffic').append(document.createElement('br'))
    for(const f of atlas.flights){
     if(watchFlight)action('◉ '+systems[f.i]+' → '+systems[f.j],()=>watchFlight(atlas,f,()=>{save();draw()}))
@@ -222,6 +229,9 @@ export function network(game,save){
     })
    }
    refresh()
+  }
+  $('oreDeal').onclick=()=>{
+   if(shipOre(atlas,system,target,Math.ceil(distanceLY(system,target)*55))){save();draw()}
   }
   $('trade').onclick=()=>{
    if(!convoy(atlas,system,target)){$('estimate').textContent='Route bloquée';return}

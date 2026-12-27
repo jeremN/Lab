@@ -257,7 +257,7 @@ function apply(p,ending=false){
   terrain()
  }else if(tool==='Jardin'){
   if(a.last&&hypot(x-a.last.x,z-a.last.z)<size*(kind==='Fleurs'?.64:1.45))return
-  if(extras.includes(kind)&&a.last)return
+  if((extras.includes(kind)||['Marché','Cour fleurie'].includes(kind))&&a.last)return
   const bed=kind==='Fleurs'&&state.items.find(q=>q.kind===kind&&(q.petal||'Prairie')===petal&&hypot(q.x-x,q.z-z)<size*.42)
   if(bed)bed.density=min(3,(bed.density||1)+1)
   else state.items.push({x,z,kind,w:size,a:canOrient(kind)?bearing:0,...(kind==='Fleurs'?{petal}:{})})
@@ -522,6 +522,9 @@ function walker(i){
  piece('cone',coat,0,.29,.15,.41,.13)
  piece('soft',new T.MeshLambertMaterial({color:0xe5a46f}),0,.48,.1,.11,.1)
  piece('cone',coat,0,.6,.129,.19,.129)
+ for(const d of [-1,1])piece('box',coat,d*.126,.31,.05,.22,.07)
+ piece('box',new T.MeshLambertMaterial({color:0xb98442}),0,.28,.23,.12,.19)
+ g.children[7].position.z=.165
  life.add(g);return g
 }
 function stroll(t){
@@ -547,9 +550,24 @@ function stroll(t){
      }
      if(target){u+=(target[0]-u)*pause;v+=(target[1]-v)*pause}
     }
+    let visit=0
+    if(pause>0){
+     for(const q of state.items){
+      if(!['Marché','Cour fleurie','Potager'].includes(q.kind))continue
+      if(q.kind==='Marché'&&(state.time<8||state.time>17))continue
+      const x=q.x+sin(q.a||0)*q.w*.88,z=q.z+cos(q.a||0)*q.w*.88
+      if(hypot(x-u,z-v)>2.35)continue
+      visit=pause;u+=(x-u)*pause;v+=(z-v)*pause
+      break
+     }
+    }
+    const carrying=state.time>8&&state.time<17&&step>len
+    g.children[7].visible=carrying
+    for(const k of [5,6])g.children[k].rotation.x=carrying?-1.28:visit*(-1.1+.44*sin(5*t))+(1-pause)*sin(t*6+k*PI)*.42
+    g.rotation.x=visit*(.18+.13*sin(t*4))
     g.position.set(u,max(.37,height(u,v)+.055)+.018*abs(sin(t*6)),v)
     g.rotation.y=Math.atan2(c,s)+(step>len?PI:0)
-    g.children[0].rotation.x=sin(t*6)*.5
+    g.children[0].rotation.x=sin(t*6)*.5*(1-pause)
     g.children[1].rotation.x=-g.children[0].rotation.x
     distance=-1
    }else distance-=l

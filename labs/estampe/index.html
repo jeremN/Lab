@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estampe · Quatre saisons</title>
+<title>Estampe 5.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6eddb;color:#493e32;font:16px Georgia,serif}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:crosshair}
 header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:1rem 4vw;pointer-events:none}
@@ -10,9 +10,13 @@ strong{font-weight:400;letter-spacing:.22em;text-transform:uppercase;font-size:1
 nav{display:flex;border-block:1px solid #81614155}button[aria-pressed=true]{color:#a03924;box-shadow:inset 0 -3px #a03924}
 small{font:12px system-ui;letter-spacing:.06em;text-align:center}#reset{position:fixed;top:calc(58px + env(safe-area-inset-top));right:4vw;font-size:23px}
 @media(min-width:660px){nav button{padding:14px 26px}}@media(max-height:520px){header,footer{padding:0 2vw}footer{gap:0}small{background:#f6eddbcc}}
+footer label{font:12px system-ui;pointer-events:auto;display:flex;align-items:center;gap:12px}input{accent-color:#974732}
+nav{flex-wrap:wrap;justify-content:center;max-width:100%}nav button{padding:10px clamp(6px,1.6vw,23px)}
+@media(max-width:480px){nav{max-width:302px}nav button{width:25%}footer{gap:7px}nav button{padding:11px 12px}}
+@media(max-height:520px){footer label{position:fixed;right:60px;top:44px;background:#f6eddbdb}nav button{padding:8px}}
 </style>
 <canvas aria-label="Paysage à peindre au doigt"></canvas>
 <header><a href="../../">‹ Lab</a><strong>Estampe</strong><a href="jardin.html">Encrier ↗</a></header>
 <button id="reset" aria-label="Recommencer">↺</button>
-<footer><small aria-live="polite"></small><nav><button>Dégel</button><button>Oasis</button><button>Patio</button><button>Moisson</button></nav></footer>
-<script src="../clairiere/three.min.js"></script><script type="module" src="saisons.js"></script></html>
+<footer><label>Printemps <input type="range" id="season" min="0" max="100" value="0" aria-label="Saison"> Hiver</label><small aria-live="polite"></small><nav><button>Dégel</button><button>Oasis</button><button>Patio</button><button>Moisson</button><button>Étang</button><button>Village</button><button>Bois</button></nav></footer>
+<script src="../clairiere/three.min.js"></script><script type="module" src="saisons.js?v=5"></script></html>

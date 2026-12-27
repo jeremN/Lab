@@ -1,5 +1,5 @@
 import {mist} from '../brumes.mjs'
-import {detected} from './galaxie.mjs?v=110'
+import {detected} from './galaxie.mjs?v=140'
 import {mount} from './modules.js'
 import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
