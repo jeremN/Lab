@@ -38,8 +38,10 @@ export const weather=`
   return volume((p+bend)*8.)*.58+volume((p-bend)*19.)*.29+volume(p*43.)*.13;
  }
  float cloudShadow(vec3 p){
-  vec3 q=wind(p+lightDir*.043);
-  return smoothstep(.53,.71,coverage(q));
+  // Project the weather onto the ground along the sunlight ray.
+  float mu=max(.0,dot(normalize(p),lightDir));
+  vec3 q=wind(normalize(p+lightDir*(sqrt(mu*mu+.072)-mu))*1.035);
+  return smoothstep(.52,.72,coverage(q))*smoothstep(.0,.26,mu);
  }
 `
 
@@ -112,9 +114,9 @@ export const vapour=`
   float alpha=1.-trans*(1.-cirrus);
   // Thin foreground clouds above the inspected area without fading
   // the entire skyline as the camera approaches a city.
-  float foreground=smoothstep(.68,.98,dot(normalize(pos),eye));
+  float foreground=smoothstep(.25,.78,dot(normalize(pos),eye));
   float closeup=smoothstep(1.15,3.8,zoom);
-  float veil=(1.-.56*foreground*closeup)*(1.-smoothstep(2.4,6.,zoom));
+  float veil=(1.-.69*foreground*closeup)*(1.-smoothstep(3.7,9.,zoom));
   gl_FragColor=vec4(sum/max(alpha,.001),alpha*veil*.91);
  }`
 

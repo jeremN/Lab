@@ -1,12 +1,13 @@
-import {assemble} from './relais.js'
+import {service} from './ports.js'
+import {assemble} from './relais.js?v=240'
 import {award,learned,yieldOf} from './charter.js'
 import {era} from './millennia.js'
 import {territoriesSeason} from './regions.js'
 import {climateMoves} from './currents.js'
 import {govern,council,knows} from './commonwealth.js'
 import {capacity,extract,build} from './industry.js'
-import {affinity,infrastructure,politics,chronicle,nation} from './systems.js'
-import {observatory,harvest,study,transmit,census} from './science.js'
+import {affinity,infrastructure,politics,chronicle,nation} from './systems.js?v=240'
+import {observatory,harvest,study,transmit,census} from './science.js?v=240'
 // The Val is simulated in detail by nations.js. Other regions keep seasonal
 // totals. Route length is a great-circle angle in radians.
 const {sin,cos,PI,max,min,floor,round}=Math
@@ -119,6 +120,7 @@ export function develop(w,h,temperature){
  colonize(w,h)
  era(w,h,links)
  census(g)
+ service(g,w.turn)
  chronicle(w)
 }
 function colonize(w,h){

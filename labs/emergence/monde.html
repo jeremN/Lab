@@ -2,7 +2,7 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Émergence · Le monde du Val</title>
-<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="monde.css?v=230">
+<link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="monde.css?v=240">
 </head><body>
 <canvas id="world" aria-label="Vallée en relief, rivière et village"></canvas>
 <header>
@@ -20,7 +20,7 @@
  <div id="sky"><canvas id="earth" aria-label="Globe en relief"></canvas><canvas id="markers" aria-label="Tourner par glissement, zoomer par pincement ou à la molette" tabindex="0"></canvas></div>
  <div class="topline">
   <form method="dialog"><button autofocus>‹ Val</button></form>
-  <div id="brand">ÉMERGENCE <small>23.0</small></div>
+  <div id="brand">ÉMERGENCE <small>24.0</small></div>
   <select id="layerWorld" aria-label="Couche planétaire"><option>Biomes</option><option>Températures</option><option>Pluies</option><option>Peuples</option><option>Bassins</option><option>Frontières</option><option>Énergie</option><option>Vie</option><option>Failles</option><option>Industrie</option><option>Courants</option><option>Pollution</option><option>Migrations</option><option>Influence</option><option>Commerce</option></select>
   <button id="info" aria-controls="inspector" aria-expanded="true">Détails</button>
  </div>
@@ -29,6 +29,7 @@
   <div><b id="pinnedName"></b><div id="pinnedStats"></div><small id="pinnedScan"></small></div>
   <div><div id="pinnedGraph" role="img"></div><button id="transfer">↓ Surface</button></div>
  </div>
+ <div id="spaceTools"><button id="portOpen">↗ Base</button><button id="regionView">Région</button><button id="solarCycle" aria-pressed="false">☀ Cycle</button></div>
  <div id="inspector">
   <select id="worldCity" aria-label="Centrer sur une cité"></select>
   <p id="conditions"></p><div id="production"></div>
@@ -120,6 +121,12 @@
    <div id="techEffect" role="status"></div><button id="fund"></button>
    <hr><b id="research"></b><div id="method"></div><div id="bars"></div><div id="learning"></div></div>
   <div id="orbitTab" hidden>
+   <section id="spaceport">
+    <small>DISTRICT ORBITAL</small><strong id="districtName"></strong>
+    <div id="reserve"></div><progress id="fuel" max="12" aria-label="Saisons de réserve"></progress>
+    <button id="portLaunch"></button><div id="missionLog" role="status"></div>
+    <button id="task"></button><button id="replay">Revoir le vol</button><div id="ports"></div>
+   </section>
    <div id="rCard">
     <strong id="rName"></strong>
     <div id="rNetwork"></div>
@@ -265,5 +272,5 @@
  </nav>
 </footer>
 <script src="../session.js"></script>
-<script src="../clairiere/three.min.js"></script><script type="module" src="monde.js?v=230"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="monde.js?v=240"></script>
 </body></html>

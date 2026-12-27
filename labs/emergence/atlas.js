@@ -1,5 +1,6 @@
-import {relayPanel} from './relais.js'
-import {telemetry} from './survol.js'
+import {portPanel} from './ports.js'
+import {relayPanel} from './relais.js?v=240'
+import {telemetry} from './survol.js?v=240'
 import {approach} from './descent.js'
 import {manifest} from './manifest.js'
 import {consignment} from './supply.js'
@@ -26,7 +27,7 @@ import {labs,peoples,nation,colors,affinity,policy} from './systems.js'
 import {traffic,shipment,modes} from './freight.js'
 import {monuments,policies,priority} from './regions.js'
 import {plan} from './fabric.js'
-import {sphere,longitude,latitude,random} from './sphere.js'
+import {sphere,longitude,latitude,random} from './sphere.js?v=240'
 import {observatory,techniques,phenomena} from './science.js'
 const {cos,sin,PI,round,floor,max,min,hypot}=Math
 const clamp=(v,l,h)=>min(h,max(l,v))
@@ -68,11 +69,35 @@ export function atlas(w,g,h,temp,save,step){
  const o=observatory(g),field=$('layerWorld'),trade=$('worldTrade')
  let migration=[],chosen=g.site,speed=1,timer,raf,last=0,dirty=true,slow=0
  const s={lon:longitude(chosen),lat:latitude(chosen)*.5,zoom:1,bearing:0,pitch:.76,sun:longitude(g.site)-.64,time:0}
+ const orbitalEntry=new URLSearchParams(location.search).has('orbite')
+ const primary=g.cities.reduce((a,b)=>a.pop>=b.pop?a:b)
+ const district=()=>g.cities.find(c=>c.k===chosen)||primary
+ let departAt=-Infinity,cycle=false,solarTime=0
+ if(orbitalEntry){
+  chosen=o.districts?.at(-1)?.base??primary.k
+  Object.assign(s,{lon:longitude(chosen),lat:latitude(chosen),zoom:3.85,pitch:1.04})
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let culturesMap,imports=[],routes=[],owners,launchAt=-Infinity,previousTurn=-1
  s.reduced=reduced
  let engine
  dialog.showModal()
+ function fly(k,launch){
+  release();stop();details(false);field.selectedIndex=3;s.bearing=0;s.pitch=1.04
+  focus(k,3.85)
+  if(launch&&engine.spatial){
+   s.departure=k;s.ascent=0;departAt=performance.now()+(flight?.duration||0)
+  }
+  dirty=true
+ }
+ $('portOpen').onclick=()=>{page(1);details(true);panel()}
+ $('regionView').onclick=()=>fly(district().k,false)
+ $('solarCycle').onclick=()=>{
+  cycle=!cycle
+  $('solarCycle').setAttribute('aria-pressed',cycle)
+  $('solarCycle').textContent=cycle?'Ⅱ Soleil':'☀ Cycle'
+  dirty=true
+ }
  const planner=planning(w,h,()=>chosen,save,update,focus,stop,page,details)
  let flight=null
  const pin=telemetry(w,g,(k,zoom)=>{
@@ -290,6 +315,12 @@ export function atlas(w,g,h,temp,save,step){
     ctx.stroke();ctx.restore()
    }
   }
+  if(s.zoom<6&&!planner.active()&&[0,3].includes(s.layer))for(const d of o.districts||[]){
+   const base=project(d.base)
+   if(!base)continue
+   ctx.strokeStyle=d.supply?'#86f5da':'#ffb968'
+   ctx.beginPath();ctx.arc(...base,13,-PI/2,-PI/2+PI*2*min(1,d.supply/8));ctx.lineWidth=2;ctx.stroke()
+  }
   if(s.zoom<6&&!planner.active())for(const r of o.relays||[]){
    const base=project(r.base)
    if(!base)continue
@@ -335,6 +366,15 @@ export function atlas(w,g,h,temp,save,step){
   }
   // Stop continuous WebGL work while the map is hidden or covered.
   s.launch=reduced?1:min(1,(now-launchAt)/4500)
+  if(departAt!==-Infinity&&now-last>32){
+   if(now>departAt&&!document.hidden&&!$('showroom').open){
+    s.ascent=reduced?1:min(1,s.ascent+min(340,now-departAt)/6100)
+    departAt=now
+   }
+   dirty=true
+   if(s.ascent===1)departAt=-Infinity
+   dialog.dataset.ascent=String(Math.round(100*s.ascent))
+  }
   const touring=s.tracked!=null||s.inPort
   if(walking&&stepControl&&!document.hidden&&!$('showroom').open){
    move(stepControl,min(.105,(now-last)/1000))
@@ -351,12 +391,16 @@ export function atlas(w,g,h,temp,save,step){
   }
   s.progress=s.transit==null?1:clamp((now-s.transit)/790,0,1)
   if(s.transit!=null&&s.progress===1){s.transit=null;dirty=true}
-  const animate=touring?riding:s.rotating||engine.spatial&&(s.zoom<6&&(s.launch<1||s.progress<1)||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
+  const animate=touring?riding:cycle||s.rotating||engine.spatial&&(s.zoom<6&&(s.launch<1||s.progress<1)||!reduced&&!engine.software&&(s.layer===0||s.layer===3))
   const moving=!s.lighting&&!reduced&&(s.layer===14&&imports.length||s.layer===10||s.layer===12&&migration.length||s.layer===4&&g.waterways||s.layer===7||g.tectonics?.events.length&&[0,3,8].includes(s.layer)||[3,9].includes(s.layer)&&routes.length>0||g.waterways?.storms.length&&[0,2,3,4].includes(s.layer))
   if(!document.hidden&&!$('showroom').open&&!$('archiveDialog').open&&!$('cityHistory').open&&!$('spaceDialog').open&&(dirty||(animate||moving)&&now-last>(riding&&engine.software?320:s.rotating||riding?32:80))){
    if(pointers.size&&dirty&&last&&now-last>45&&++slow>=6){engine.lower();slow=0}
    if(s.rotating)s.bearing=orbitStep(s.bearing,(now-last)/1000)
    if((!reduced&&!touring)||riding)s.time+=min(.2,(now-last)/1000)
+   if(cycle&&!s.lighting){
+    const delta=min(.25,(now-last)/1000)*.24
+    solarTime+=delta;s.sun+=delta
+   }
    last=now;paint(!dirty&&!animate)
   }
   raf=requestAnimationFrame(frame)
@@ -487,6 +531,7 @@ export function atlas(w,g,h,temp,save,step){
  const drawManifest=manifest($,w,focus,save,panel)
  function panel(){
   pin.update(chosen)
+  portPanel(g,district().k,w.turn,save,fly)
   relayPanel(g,chosen,k=>{save();dirty=true;focus(k,1.55)},k=>{details(false);s.pitch=1.06;focus(k,5.3)})
   planner.draw()
   const c=g.cities.find(q=>q.k===chosen)
@@ -618,7 +663,7 @@ export function atlas(w,g,h,temp,save,step){
   }
   engine.update()
   if(engine.software)s.time=w.turn*2
-  s.sun=longitude(g.site)-.64+w.turn*PI/6
+  s.sun=longitude(orbitalEntry?primary.k:g.site)-.64+w.turn*PI/6+solarTime
   if(city.options.length!==g.cities.length+2)city.replaceChildren(new Option('Choisir une cité',''),new Option('Val',g.site),...g.cities.map(c=>new Option(c.name,c.k)))
   const total=g.cities.reduce((n,c)=>n+c.pop,0)+w.towns.reduce((n,c)=>n+c.people,0)
   $('worldCensus').textContent=total+' hab. · '+g.migrants+' migrants · '+g.traded+' sacs échangés'
@@ -783,6 +828,6 @@ export function atlas(w,g,h,temp,save,step){
   release();exitFilm();dialog.controlsAbort.abort();stop();cancelAnimationFrame(raf);resize.disconnect();engine.dispose()
   document.removeEventListener('visibilitychange',hide)
  }
- city.replaceChildren();page(0);details(!location.search.includes('orbite')||innerWidth>850)
+ city.replaceChildren();page(orbitalEntry&&innerWidth>850?1:0);details(!orbitalEntry||innerWidth>850)
  update();frame(performance.now())
 }

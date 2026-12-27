@@ -9,6 +9,7 @@ const mix=(a,b,k)=>a+(b-a)*k
 // Land on the front pads, then catch the hips and push back to neutral.
 const stand=[-30,55,26,57,46,87,31,10,-32,10,0,1.22]
 const sitting=[-19,32,14,77,25,118,29,10,1,10,.035,-.33]
+const holding=[-24,37,23,41,38,73,71,12,-21,10,-.31,-.23]
 const lying=[-31,31,24,30,50,37,52,10,-6,10,-.16,-.31]
 const keys=[
  [0,stand],
@@ -111,18 +112,18 @@ export function tick(s,dt,bounds){
   const sit=s.mode==='sit'
   const rest=['sleep','lie','roll'].includes(s.mode)
   if(moving&&abs(s.x)>bounds&&s.x*s.face>0)s.face*=-1
-  const aim=moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
+  const aim=s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
   const turn=delta(aim-s.yaw)
   anticipation=clamp(turn*1.3,-1,1)
-  const rate=clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
+  const rate=s.mode==="catch"?clamp(turn*12,-8,8):clamp(turn*6,-4.8,4.8)*smooth(s.age/.105)
   s.yaw+=rate*dt
   const distance=moving?(running?216:89)*smooth(s.age/.34)*max(0,cos(turn))*dt:0
   s.x+=cos(s.yaw)*distance;s.y+=sin(s.yaw)*distance
   const stride=running?108:68
   s.phase=(s.phase+(distance+abs(rate)*dt*18)/stride)%1
   gait=clamp((distance/dt+abs(rate)*22)/65)
-  const target=(sit?sitting:rest?lying:stand).slice()
+  const target=(s.mode==="catch"?holding:sit?sitting:rest?lying:stand).slice()
   if(moving){
    const wave=2*PI*s.phase
    target[1]+=2.6*sin(2*wave-.7)*gait
@@ -140,7 +141,7 @@ export function tick(s,dt,bounds){
   }
   if(!running)s.height*=exp(-dt*20)
   target[5]+=1.2*sin(s.clock*2.7)
-  const k=1-exp(-dt*(moving?19:7))
+  const k=1-exp(-dt*(moving?19:s.mode==="catch"?13:7))
   s.pose=s.pose.map((v,i)=>mix(v,target[i],k))
  }
  const lag=1-exp(-dt*12)
@@ -187,6 +188,11 @@ export function toe(s,i){
  const trail=front&&side===s.flight?.side
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
  const foot=[s.pose[k]+move*effort-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
+ if(front&&s.mode==="catch"){
+  const close=smooth(s.age/.25)
+  foot[1]+=side*close*(9+1.5*sin(s.age*6))
+  foot[0]+=side*close*3*cos(s.age*6)
+ }
  // The hind paw opposite the leading forepaw swings through first.
  // Both feet approach the floor on an arc, then stay fixed in world space.
  if(!front && s.flight){

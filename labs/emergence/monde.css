@@ -341,3 +341,16 @@ body{height:100dvh;background:radial-gradient(ellipse at 42% 28%,#fbf2cc,#cedfc3
 #planet #rAction{width:100%;background:#79e3cd;color:#07252a;font-weight:650;margin:9px 0}
 #planet #rAction:disabled{opacity:.6}
 #rSites{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#spaceTools{position:absolute;bottom:calc(var(--low) + 66px);left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:4px;background:#07101de6;border:1px solid #ffffff20;border-radius:15px;padding:4px}
+#spaceTools button{height:40px;padding:0 12px}
+#planet.filming #spaceTools,#planet:has(#rideStatus:not([hidden])) #spaceTools{display:none}
+#planet #spaceport{position:static;display:block;padding:13px;border:1px solid #7ecff33d;border-radius:15px;background:linear-gradient(125deg,#18364a,#0b1725);margin:10px 0;color:#cce0ec;line-height:1.55;font-size:12px}
+#spaceport strong,#spaceport small{display:block;color:white}
+#spaceport small{letter-spacing:.18em;color:#82dfd8}
+#spaceport strong{font-size:17px}
+#spaceport progress{width:100%;accent-color:#ffc780}
+#spaceport button{margin:5px 3px 1px 0}
+#planet #portLaunch{background:#ffcf8a;color:#1b2731;font-weight:700;width:100%}
+#planet #solarCycle[aria-pressed=true]{background:#ffcf8a;color:#192838}
+@media(max-width:850px){#planet:has(#info[aria-expanded=true]) #spaceTools{display:none}#spaceTools{left:56%}#spaceTools button{padding:0 9px;font-size:12px}}
+@media(max-height:520px){#spaceTools{left:auto;right:9px;bottom:var(--low);transform:none}}

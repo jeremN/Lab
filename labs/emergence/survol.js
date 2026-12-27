@@ -1,4 +1,4 @@
-import {relayNetwork} from './relais.js'
+import {relayNetwork} from './relais.js?v=240'
 // Même couverture longitudinale que la simulation, y compris au méridien 0.
 export function coverage(site,orbit){
  const near=(phase,r)=>{

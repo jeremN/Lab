@@ -1,4 +1,4 @@
-import {relayNetwork} from './relais.js'
+import {relayNetwork} from './relais.js?v=240'
 import {chronicleEvent as report} from './commonwealth.js'
 // Field trials use the same weather, population and production function as the harvest.
 export const techniques=['Citernes','Semis précoces','Compost','Ombrières','Drainage','Capteurs solaires']
