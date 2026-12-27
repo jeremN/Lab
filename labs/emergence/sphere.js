@@ -1,3 +1,4 @@
+import {launchSites} from './launch.js'
 import {streetLens} from './descent.js'
 import {adaptiveQuality,waterGLSL} from '../shared/lab.js'
 import {elevation} from './relief.js'
@@ -7,7 +8,7 @@ import {optics} from './optics.js'
 import {structures} from './structures.js'
 import {orbital} from './orbital.js'
 import {forest} from './forest.js'
-import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js'
+import {packSlices,weather,vapour,precipitation,streetSky} from './atmosphere.js?v=240'
 import {landscape} from './landscape.js'
 import {districts} from './districts.js'
 const {sin,cos,PI,min,max,floor,round}=Math
@@ -227,7 +228,7 @@ const ground=common+`
    float lowSun=exp(-9.*abs(dot(radial,lightDir)-.067));
    vec3 amber=vec3(1.34,.88,.69);
    color*=mix(vec3(1.),amber,lowSun*.67);
-   float cloudCover=cloudShadow(pos);
+   float cloudCover=cloudShadow(pos)*(1.-smoothstep(5.,9.,zoom));
    color*=1.-.38*cloudCover*daylight;
    if(h>0.){
     float fog=smoothstep(.56,.88,wet)*(1.-smoothstep(.09,.43,h));
@@ -350,7 +351,15 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
    float inner=pow(depth,5.);
    float litSide=smoothstep(-.26,.15,altitude);
    halo=mix(halo,vec3(1.,.72,.44),inner*twilight*.72);
-   gl_FragColor=vec4(halo+min(.28,mie*.04),(.35+.37*litSide)*depth*depth+.18*inner*twilight);
+   // Backlit veil outside the limb, with animated polar curtains.
+   vec3 pole=normalize(tangent+vec3(.00001));
+   float wave=sin(pole.x*28.+pole.z*15.+time*.42);
+   float curtain=smoothstep(.43,.88,abs(pole.y))*(1.-litSide)
+     *pow(.5+.5*sin(pole.x*130.+wave*4.+time*.6),2.);
+   float glow=curtain*depth*(1.-.68*inner);
+   halo+=mix(vec3(.32,.08,.72),vec3(.03,1.,.61),depth)*glow*1.6;
+   halo+=vec3(.95,.28,.14)*twilight*inner;
+   gl_FragColor=vec4(halo+min(.28,mie*.04),(.35+.37*litSide)*depth*depth+.18*inner*twilight+glow*.52);
   }`}))
  const towns=districts(T,scene,vec,radius,random,small,temp,g,invalidate,quality)
  const network=structures(T,scene,g,vec,radius,small,random)
@@ -387,6 +396,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
  scene.add(path)
  const antenna=new T.Mesh(new T.SphereGeometry(.014,16,8,0,tau,0,PI*.42),new T.MeshStandardMaterial({color:0xfff6df,side:T.DoubleSide}))
  antenna.position.y=.019;satellite.add(antenna)
+ const launches=launchSites(T,scene,vec,g,radius)
  const fleet=orbital(T,scene,vec,g)
  const picker=new T.Raycaster()
  function update(){
@@ -442,7 +452,8 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   const {w,height,r,lon,lat,zoom,layer,time}=s
   const ratio=quality.ratio
   if(canvas.width!==floor(w*ratio)||canvas.height!==floor(height*ratio))renderer.setSize(floor(w*ratio),floor(height*ratio),false)
-  s.tilt=s.pitch*max(0,min(1,(zoom-2)/8))
+  const incline=max(0,min(1,(zoom-1.15)/2.65))
+  s.tilt=s.pitch*incline*incline*(3-2*incline)
   s.shift=sin(s.tilt)*radius(lon/tau,lat/PI+.5)
   const center=vec(lon,lat)
   const north=vec(lon,lat-PI/2).applyAxisAngle(center,s.bearing)
@@ -465,7 +476,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   sun.color.setHex(0xffe6bc).lerp(sunset,zoom>6?min(1,max(0,1-2*light.dot(center))):0)
   uniforms.time.value=time;uniforms.zoom.value=zoom;uniforms.layer.value=layer===3||layer>4&&layer!==7&&layer!==10&&layer!==11?0:layer
   localSurface.visible=terrainDetail.update(lon,lat,zoom,quality.level)
-  clouds.visible=zoom<6&&(layer===0||layer===3)
+  clouds.visible=zoom<9&&(layer===0||layer===3)
   falls.draw(zoom,uniforms.layer.value===0)
   showers?.(lon,lat,radius(lon/tau,lat/PI+.5),zoom,ratio,layer===0,quality.level)
   network.draw(center,zoom>4&&uniforms.layer.value===0,time,s.tracked)
@@ -492,7 +503,7 @@ export function sphere(canvas,h,g,temp,seed,invalidate){
   const a=(g.orbit.phase-37*(1-(s.progress??1)))*PI/48
   satellite.position.copy(vec(a,-.42*sin(a))).multiplyScalar(1.155)
   satellite.lookAt(0,0,0);satellite.rotateX(.76)
-  fleet(s)
+  fleet(s);launches(s)
   towns.animate(time,day)
   if(s.street&&s.ahead&&s.descent>0){
    const to=s.ahead

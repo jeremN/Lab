@@ -1,4 +1,14 @@
-# Émergence 23.0 · Les relais du ciel
+# Émergence 24.0 · Districts orbitaux
+
+Le [Lab](monde.html?continent&reprise&orbite) s’ouvre sur la région de la dernière station ou de la plus grande ville. **Base** ouvre le district, **Région** recadre le site et **Cycle** anime la lumière sans avancer les saisons. Le bouton **Surface** permet de descendre en ville, **Orbite** de retrouver la planète entière. Le cycle se met en pause au deuxième appui.
+
+Dans **Base**, le premier vol coûte 12 sacs, lanceur fourni. La cité doit conserver une saison de vivres et ne pas avoir de déficit électrique. La station dessert sa cité pendant huit saisons. Choisissez énergie (+5) ou eau (+5) avant la saison suivante. Les relais de même type ne cumulent pas leurs bonus.
+
+À quatre saisons de réserve ou moins, dépensez cinq sacs et un pétrole pour huit saisons supplémentaires. À zéro, le service est suspendu. Trois districts peuvent fonctionner indépendamment. **Revoir le vol** rejoue uniquement l’animation. La préférence de réduction des animations affiche directement le résultat.
+
+Les mondes antérieurs conservent leurs relais et satellites. La durée du vol est illustrative, la mission démarre dès la validation et ses effets s’appliquent à la prochaine saison.
+
+## Émergence 23.0 · Les relais du ciel
 
 Sur le [globe](monde.html?continent&reprise&orbite), ouvrir **Détails → Orbite**. Choisir une cité ou conserver la plus peuplée, puis **Construire le relais**. Avancer les saisons. Le bouton ↗ de chaque relais cadre la liaison avec sa base.
 

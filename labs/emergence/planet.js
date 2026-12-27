@@ -3,9 +3,9 @@ import {transport} from './currents.js'
 import {tectonics,wild} from './biosphere.js'
 import {runoff} from './watershed.js'
 import {coast} from './freight.js'
-import {orbit} from './science.js'
-import {atlas} from './atlas.js'
-import {populate,develop} from './peuples.js'
+import {orbit} from './science.js?v=240'
+import {atlas} from './atlas.js?v=240'
+import {populate,develop} from './peuples.js?v=240'
 const {sin,cos,PI,round,floor,max,min}=Math
 const W=96,H=48,N=W*H
 const clip=x=>max(0,min(1,x))

@@ -1,4 +1,4 @@
-import {relayNetwork} from './relais.js'
+import {relayNetwork} from './relais.js?v=240'
 import {yieldOf} from './charter.js'
 import {chronicleEvent as log} from './commonwealth.js'
 import {link} from './industry.js'

@@ -26,6 +26,13 @@ export function relayNetwork(g){
    active.set(c.k,bonus)
   }
  }
+ for(const d of g.orbit?.districts||[]){
+  if(!d.supply)continue
+  const bonus=active.get(d.base)||{solar:0,scan:false}
+  if(d.mode==="water")bonus.scan=true
+  else bonus.solar=Math.max(5,bonus.solar)
+  active.set(d.base,bonus)
+ }
  return active
 }
 export function assemble(w){

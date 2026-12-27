@@ -1,8 +1,8 @@
-import {controls} from './archives.js'
-import {openPlanet} from './planet.js'
+import {controls} from './archives.js?v=240'
+import {openPlanet} from './planet.js?v=240'
 import {initialize,commission,projects,ready,mobilize,services,hypotheses} from './recovery.js'
 import {crafts,jobs} from './nations.js'
-import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js'
+import {large,W,N,create,advance,intervene,methods,names,climates,adopt,proven} from './basin.js?v=240'
 import {diorama} from './diorama.js'
 const $=id=>document.getElementById(id)
 const recovery=large&&new URLSearchParams(location.search).has('reprise')
