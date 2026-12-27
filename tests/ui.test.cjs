@@ -5,12 +5,12 @@ const racine=path.join(__dirname,'..'),enfant=(e,n)=>e.enfants.find(x=>x.nom===n
 test('Chaque carte UI mène à une page complète qui revient au Lab',()=>{
  const html=fs.readFileSync(path.join(racine,'index.html'),'utf8')
  const pages=[...html.matchAll(/href="(labs\/ui\/[^"]+)"/g)].map(m=>m[1])
- assert.equal(pages.length,57)
+ assert.equal(pages.length,60)
  for(const p of pages){
   const dossier=path.dirname(path.join(racine,p)),t=fs.readFileSync(path.join(racine,p),'utf8')
   assert.ok(fs.existsSync(path.join(dossier,'apercu.webp')),p)
   assert.match(t,/href="\.\.\/\.\.\/\.\.\/index\.html#ui"/)
-  assert.match(t,/<p class=\"geste\">.*<a href=\"https:\/\/(x\.com\/\w+\/status\/\d+|github\.com\/[\w-]+\/[\w-]+|loading\.dev\/)\"/s,p+' cite sa source')
+  assert.match(t,/<p class=\"geste\">.*<a href=\"https:\/\/(x\.com\/\w+\/status\/\d+|github\.com\/[\w-]+\/[\w-]+|loading\.dev\/|wattenberger\.com\/thoughts\/[\w-]+)\"/s,p+' cite sa source')
   for(const m of t.matchAll(/(?:src|href)="((?!http|#)[^"]+)"/g))assert.ok(fs.existsSync(path.join(dossier,m[1].split('#')[0])),p+' → '+m[1])
  }
 })
@@ -33,4 +33,15 @@ test('tree et « nom taille » lisent les unités',()=>{
  const n=lisListe('react 6,5 Mo\n@types/node: 2 MB').racine
  assert.equal(enfant(n,'@types/node').poids,2097152)
  assert.equal(enfant(n,'react').poids,6815744)
+})
+
+test('Le petit modèle de sens rapproche des phrases sans mot commun',()=>{
+ const lis=f=>fs.readFileSync(path.join(racine,'labs/ui',f),'utf8')
+ const S=new Function(lis('mots.js')+lis('sens.js').replace("'use strict'",'')+';return SENS')()
+ const p=(a,b)=>S.cos(S.phrase(a).v,S.phrase(b).v)
+ assert.ok(p('Un chien dort dans le jardin','Le chat se repose sous un arbre')>.5)
+ assert.ok(p('Un chien dort dans le jardin','La bourse s’effondre')<.15)
+ assert.equal(S.mots[S.trouve('chevaux')],'cheval')
+ assert.equal(S.mots[S.trouve('l’amour')],'amour')
+ assert.equal(S.trouve('xqzt'),-1)
 })

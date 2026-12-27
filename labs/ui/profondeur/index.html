@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profondeur — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+@font-face{font-family:Titre;src:url(../tournesols/titre.woff2) format('woff2');font-weight:200 800;font-display:swap}
+body{background:#0b1220}.haut{width:min(1080px,100%)}.haut a{color:#a9b6cc}.carte{width:min(1080px,100%);padding:0;border:0;background:none;box-shadow:none;margin:0 auto}.carte::before,.carte::after{display:none}.geste{color:#9aa8c0}.geste a{color:#d5deee}
+#ciel{position:relative;height:clamp(520px,78svh,800px);border-radius:30px;overflow:hidden;background:#17386f;isolation:isolate;box-shadow:0 30px 80px #0007,inset 0 0 0 1px #ffffff1f}#ciel>.fond{position:absolute;inset:0;z-index:-1;transition:opacity 1.1s}#ciel>.fond:nth-of-type(1){background:linear-gradient(#0a1c45,#123b86 38%,#2a6cc0 74%,#5fa0dc)}#ciel>.fond:nth-of-type(2){background:linear-gradient(#142250,#3b3f7d 34%,#9c4f6b 62%,#de7547 84%,#f3a65a)}#ciel>.fond:nth-of-type(3){background:linear-gradient(#020308,#04060d 55%,#0c1220)}#ciel>.fond:nth-of-type(n+2){opacity:0}#ciel[data-ciel=soir]>.fond:nth-of-type(2),#ciel[data-ciel=nu]>.fond:nth-of-type(3){opacity:1}
+#ciel::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:110px;background:linear-gradient(#0000,#050c1e99);pointer-events:none}#lecteurs{position:absolute;z-index:3;left:50%;top:18px;transform:translateX(-50%);display:flex;padding:3px;border-radius:24px;background:#0813294d;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff26}#lecteurs button{height:42px;padding:0 19px;border:0;border-radius:21px;background:none;color:#dce7f8;font-size:15px;font-weight:500;transition:background .25s,color .25s}#lecteurs button[aria-pressed=true]{background:#fff;color:#0d2148}
+#texte{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;padding:86px 96px 40px 52px;display:grid;align-items:center;-webkit-mask:linear-gradient(#0000 54px,#000 92px calc(100% - 46px),#0000);mask:linear-gradient(#0000 54px,#000 92px calc(100% - 46px),#0000)}#texte::-webkit-scrollbar{display:none}
+#corps{max-width:33em;margin:0 auto;font-family:Titre,Georgia,serif;font-size:var(--z,24px);line-height:var(--h,1.42);letter-spacing:-.012em;color:#fff;text-wrap:pretty;font-optical-sizing:auto}#corps .ph{cursor:pointer;border-radius:7px;transition:background .2s,color .3s;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:.06em .1em;margin:0 -.1em}#corps .ph:hover{background:#ffffff24}#corps .ph:focus-visible{outline:2px solid #fff;outline-offset:2px}#corps .fin{color:#ffffffc9;font-size:.86em}#corps .ph[aria-expanded=true]{background:#ffffff17}#corps.bouge .ph{background:none!important}#corps u{display:inline-block;text-decoration:none;white-space:pre;will-change:transform}
+#corps.un{text-align:center;max-width:none}#fantomes{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:Titre,Georgia,serif;letter-spacing:-.012em;color:#fff}#fantomes u{position:absolute;text-decoration:none;white-space:pre;line-height:1}
+#sonde{position:absolute;z-index:2;right:22px;top:92px;bottom:58px;width:52px}#sonde i{position:absolute;left:50%;top:0;bottom:0;width:1px;background:repeating-linear-gradient(#ffffff9c 0 1px,#0000 1px 8px);width:9px;margin-left:-4.5px;opacity:.55}#sonde b{position:absolute;left:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:#fff;box-shadow:0 5px 16px #0005,0 0 0 7px #ffffff2e;top:calc(var(--d,0)*100%);transition:top .35s cubic-bezier(.2,.9,.3,1),scale .2s}#sonde.tire b{transition:scale .2s;scale:1.15}#sonde input{position:absolute;inset:-22px 0;width:100%;height:calc(100% + 44px);opacity:0;writing-mode:vertical-lr;cursor:grab;touch-action:none;appearance:auto;-webkit-appearance:auto}#sonde:has(input:focus-visible) b{outline:2px solid #fff;outline-offset:9px}
+#compte{position:absolute;z-index:3;left:52px;bottom:20px;margin:0;font-size:14px;color:#ffffffd6;font-variant-numeric:tabular-nums}#niveau{position:absolute;z-index:3;right:22px;bottom:20px;margin:0;font-size:14px;color:#ffffffd6;text-align:right}
+@media(max-width:620px){#ciel{border-radius:24px;height:clamp(500px,76svh,680px)}#texte{padding:82px 62px 40px 20px}#sonde{right:4px}#compte{left:20px}#niveau{right:18px}#lecteurs button{padding:0 14px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../logogramme/index.html" aria-label="Expérience précédente : Logogramme">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">Pourquoi le ciel est bleu, à toutes les profondeurs</h1><div id="ciel"><i class="fond"></i><i class="fond"></i><i class="fond"></i><div id="lecteurs" role="group" aria-label="Pour qui"><button value="0" type="button" aria-pressed="false">Enfant</button><button value="1" type="button" aria-pressed="true">Curieux</button><button value="2" type="button" aria-pressed="false">Physicienne</button></div><div id="texte" tabindex="-1"><p id="corps"></p></div><div id="fantomes" aria-hidden="true"></div><div id="sonde"><i></i><b></b><input type="range" id="prof" min="0" max="6" step="1" value="1" aria-label="Profondeur du texte" aria-orientation="vertical"></div><p id="compte"></p><p id="niveau"></p></div></main>
+<p class="geste">Molette ou pincement pour descendre dans le texte, un clic sur une phrase pour l’ouvrir seule. En haut, change de lecteur.<br>Les quarante-deux fragments ont été écrits d’avance par une IA : la page les choisit et les recoud. L’envie vient d’un <a href="https://wattenberger.com/thoughts/our-interfaces-have-lost-their-senses" target="_blank" rel="noopener">essai d’Amelia Wattenberger</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
