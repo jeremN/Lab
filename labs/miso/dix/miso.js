@@ -1,5 +1,5 @@
-import {model} from './model.js?v=103'
-import {kitten,call,choose,tick,depth,clamp,smooth} from './motion.mjs?v=103'
+import {model} from './model.js?v=104'
+import {kitten,call,choose,tick,depth,clamp,smooth} from './motion.mjs?v=104'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()

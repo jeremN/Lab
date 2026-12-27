@@ -1,4 +1,4 @@
-import {toe,clamp,smooth} from './motion.mjs?v=103'
+import {toe,clamp,smooth} from './motion.mjs?v=104'
 const T=window.THREE
 const {cos,sin,PI,hypot,max,min}=Math
 
@@ -76,42 +76,69 @@ export function model(canvas){
  }
  // Isolate the outline from internal intersections.
  const rt=new T.WebGLRenderTarget(1,1,{samples:2})
+ // Sample the existing depth buffer for short overlap lines. Keep
+ // the silhouette-only pass on older WebGL implementations.
+ const detail=renderer.capabilities.isWebGL2
+ if(detail)rt.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
  const poster=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,2)
- const finish=new T.ShaderMaterial({uniforms:{picture:{value:rt.texture}},
+ const finish=new T.ShaderMaterial({defines:detail?{OVERLAPS:1}:{},
+ uniforms:{picture:{value:rt.texture},depthMap:{value:rt.depthTexture},offset:{value:0},ink:{value:0}},
  vertexShader:'varying vec2 p; void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 p;uniform sampler2D picture;
+ #ifdef OVERLAPS
+ uniform sampler2D depthMap;
+ uniform float offset,ink;
+ float crease(vec2 uv,float z){
+  float gap=(texture2D(depthMap,uv).r-z)*1299.;
+  return smoothstep(5.,17.,gap)*(1.-smoothstep(100.,140.,gap));
+ }
+ #endif
  void main(){
   vec4 c=texture2D(picture,p);float a=c.a;
   if(a<.999)for(int i=0;i<16;i++){
    float b=float(i)*.39269908;
    a=max(a,texture2D(picture,p+.013*vec2(cos(b),sin(b))).a);
   }
+  #ifdef OVERLAPS
+  if(c.a>.999 && ink>0. && c.r<.1){
+   float z=texture2D(depthMap,p).r;
+   vec2 d=vec2(offset,0.);
+   float line=max(max(crease(p+d,z),crease(p-d,z)),max(crease(p+d.yx,z),crease(p-d.yx,z)));
+   c.rgb+=vec3(ink*line);
+  }
+  #endif
   gl_FragColor=vec4(c.rgb+vec3(1.,.993,.98)*(a-c.a),a);
  }`})
  poster.add(new T.Mesh(new T.PlaneGeometry(2,2),finish))
  function resize(px){
   const n=Math.min(850,Math.ceil(px*devicePixelRatio))
   renderer.setSize(n,n,false);rt.setSize(n,n)
+  finish.uniforms.offset.value=max(1/n,.0037)
  }
  function coat(orange){
+  finish.uniforms.ink.value=orange?0:.14
   fur.color.setRGB(...(orange?[1,.54,.22]:[.012,.013,.017]))
   iris.color.setRGB(...(orange?[.24,.105,.065]:[1,.74,.07]))
  }
  function draw(s){
-  const [pelvis,hipHeight,chest,cz,nose,nz,,,,,pitch,elevation]=s.pose
+  const [pelvis,hipHeight,chest,chestHeight,nose,nz,,,,,pitch,elevation]=s.pose
   const curl=s.curl,t=s.clock,walk=sin(s.phase*PI*2)*s.step
   root.rotation.order='ZYX';root.rotation.z=s.yaw;root.rotation.x=s.roll
   root.position.set(0,43*sin(s.roll),s.height+49*(1-cos(s.roll)))
-  const rear=sin(t*2)*.7+walk*3-s.hips*12
-  const shoulder=-walk*2.7+6*s.lead
+  const rear=sin(t*2)*.7+walk*2.7-s.hips*9+s.loin*.48
+  const shoulder=s.ribs
+  const cz=chestHeight-3*s.compression-2*smooth(s.height/28)
+  const blades=s.blades
+  const crest=(blades[0].lift+blades[1].lift)*.34
+  const twist=(blades[1].slide-blades[0].slide)*.18
   // Change the orientation of the same rib rings as the kitten sits.
   // Infer the blend from neck height, so a descending jump never folds the rump.
   const sit=smooth((nz-99)/17)
   // Arch in compression and flatten the lumbar section on extension.
   const air=smooth(s.height/28)
   const extend=smooth((-s.pose[8]-41)/29)
-  const hz=hipHeight-5*extend
-  const arch=5*smooth((56-hz)/13)*(1-sit)*(1-curl)*smooth((nz-44)/24)
+  const hz=hipHeight-5*extend-3*s.compression
+  const arch=3*smooth((56-hz)/13)*(1-sit)*(1-curl)*smooth((nz-44)/24)
   const hip=pelvis+5*(1-sit)+3*extend
   const dx=chest-hip,dz=cz-hz,L=hypot(dx,dz),ux=dx/L,uz=dz/L
   const spine=[
@@ -119,20 +146,22 @@ export function model(canvas){
    [hip-ux*24,rear,hz-uz*24,20,20],
    [hip-ux*12,rear,hz-uz*12,28,26-3*extend],
    [hip,rear,hz,30,28-4*extend],
-   [hip+dx*.45,(rear+shoulder)*.45-12*curl,hz+dz*.45+2+arch-1.6*extend,30-2*extend,29-4*extend],
-   [chest,shoulder,cz,30,31],
+   [hip+dx*.32,rear*.53+s.loin*.47-10*curl,hz+dz*.32+2+arch+.83*s.flex,30-2*extend,29-3*extend],
+   [hip+dx*.68,shoulder*.48+s.waist*.52-9*curl, hz+dz*.68+2+.58*s.flex+.6*crest,30,30-2*extend],
+   [chest,shoulder+twist,cz+crest,30,31],
    [chest+ux*15,shoulder,cz+uz*15,24,26],
    [chest+ux*30,0,cz+uz*30,0,0]]
   if(sit){
    const haunch=[[7,0,1,0,0],[7,0,4,33,38],[4,0,13,41,49],
-    [1,0,31,44,53],[1,0,55,41,47],[9,0,75,36,39],
+    [1,0,31,44,53],[1,0,55,41,47],[5,0,65,39,44],[9,0,75,36,39],
     [15,0,91,27,30],[22,0,106,0,0]]
    spine.forEach((v,i)=>{for(let k=0;k<5;k++)v[k]+=(haunch[i][k]-v[k])*sit})
   }
   body(spine,sit,
    (u,a,b)=>b>.42&&u>.25&&u<.72&&cos(44*u+2*a)>0?stripe:plain)
-  face.position.set(nose-14*curl-4*(1-sit),shoulder*.83-s.face*14*curl,nz)
-  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045,s.head-.81*s.face*curl)
+  const dive=air*extend
+  face.position.set(nose-14*curl-4*(1-sit),shoulder*.65-s.face*14*curl,nz+3*s.compression+.35*crest-7*dive)
+  face.rotation.order='ZYX';face.rotation.set(s.tilt*1.14,-pitch-.045+.16*dive,s.head-.81*s.face*curl)
   for(let i=0;i<2;i++){
    ears[i].rotation.y=-.13*s.turn-.18*s.ear-.22*max(0,cos((1.63+i*.18)*t+i))**60-.16*s.height/40
    const blink=1-smooth((Math.abs((t+.21*sin(.87*t))%4.1-2.85)-.017)/.079)
@@ -147,8 +176,9 @@ export function model(canvas){
    const x=px+(front?2*sit:4-8*sit)-8*reach,y=py*(1-.12*sit-.78*reach)
    const pad=front?13:14
    const swing=x-(front?31:-32)
-   const ax=(front?chest:hip)+swing*(front?.23:.16)
-   const ay=(front?shoulder:rear)+d*15,az=(front?cz:hz)+d*walk*2
+   const ax=front?chest+blades[i].slide+.08*swing:hip+.16*swing
+   const ay=(front?shoulder:rear)+d*(front?17+5*air:15)
+   const az=front?cz+blades[i].lift:hz+d*walk*2
    const joint=front?-1:1,h=max(0,az-z)
    const span=smooth((Math.abs(x-ax)-9)/22)
    const straight=span*(front?air:extend)
@@ -158,7 +188,7 @@ export function model(canvas){
    const tilt=span*air
    limbAxis.set((ax-x)*tilt,(ay-y)*tilt,max(20,h)).normalize()
    const {x:lx,y:ly,z:lz}=limbAxis
-   legs[i]([[ax,ay,az+10,0],[ax,ay,az,front?17:20],
+   legs[i]([[ax-(front?12:0),ay,az+(front?26:10),0],[ax,ay,az,front?18:20],
     [.46*ax+.54*x+bend,(ay+y)/2,z+.49*h,front?14:16],
     [x+.2*(ax-x)+.32*bend,y+.2*(ay-y),z+.2*h,pad],
     [x+2*lx,y+2*ly,z+2*lz,pad,pad],
@@ -176,7 +206,7 @@ export function model(canvas){
    const down=smooth((.53-tip)/.86)*(1-rise)
    const restAngle=i<5?-.44:-.1+.11*sin(t*2-i*.31)
    const high=tip*(.4+1.17*sin(k*2.08))+.12*sin(t*3-3*k)
-   const a=down*restAngle+(1-down)*(high+(elevation+.12-high)*rise)
+   const a=down*restAngle+(1-down)*(high+(elevation+.07-high)*rise)
    const b=down*s.tailSide*(-.86+.84*cos(5*k)*(1-sit)-2.7*curl*k-.32*sit*cos(PI*k))
     +(1-down)*(.19*sin(3*t-k*4)-(s.hips*(1-k)+s.tailTurn*k)*(.45+k))
    x-=segment*cos(a)*cos(b);y-=segment*cos(a)*sin(b);z=max(6,z+segment*sin(a))

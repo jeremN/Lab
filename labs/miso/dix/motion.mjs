@@ -31,7 +31,9 @@ export function kitten(){
  return {x:0,y:0,yaw:-2.28,head:.45,turn:0,mode:'sit',clock:0,age:0,
   pose:sitting.slice(),height:0,phase:0,flight:null,trail:null,face:-1,tailSide:1,step:0,
   tilt:.12,curl:0,roll:0,velocity:0,lead:0,hips:0,
-  tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0}
+  tailLift:-.33,tailSpeed:0,tailTurn:0,ear:0,
+  blades:[{slide:0,lift:0},{slide:0,lift:0}],
+  ribs:0,waist:0,loin:0,flex:0,compression:0}
 }
 export function choose(s,mode){
  s.mode=mode;s.age=0;s.flight=null;s.face=cos(s.yaw)>0?1:-1
@@ -155,6 +157,7 @@ export function tick(s,dt,bounds){
  s.roll=delta(s.roll)
  s.step+=lag*(gait-s.step)
  s.velocity+=lag*((running?1:0)-s.velocity)
+ articulate(s,dt)
 }
 export function toe(s,i){
  const front=i<2,side=i%2?1:-1
@@ -171,7 +174,7 @@ export function toe(s,i){
  // the chest and catches the weight just after touchdown.
  const trail=front&&side===s.flight?.side
   ?smooth(s.age/.062)*(1-smooth((s.age-s.flight.prep-s.flight.duration+.017)/.079))*s.flight.amplitude:0
- const foot=[s.pose[k]+move*effort-28*trail,side*(front?14:17),s.pose[k+1]+lift*effort+26*trail]
+ const foot=[s.pose[k]+move*effort-41*trail,side*(front?14:17),s.pose[k+1]+lift*effort+31*trail]
  // Preserve each offset from the old pose during a redirect, even
  // when the new leading leg was tucked away a frame ago.
  if(s.flight&&s.age<.052){
@@ -180,4 +183,35 @@ export function toe(s,i){
   foot[2]+=(from[2]-s.flight.start[k+1])*fade
  }
  return foot
+}
+
+// Follow each forepaw independently. This is a one-way constraint:
+// moving a scapula must never shift a planted toe.
+function articulate(s,dt){
+ const active=smooth((s.pose[5]-46)/24)*(1-smooth((s.pose[5]-98)/18))
+ const air=smooth(s.height/23)
+ const response=1-exp(-dt*38)
+ let balance=0
+ for(let i=0;i<2;i++){
+  const [x,,z]=toe(s,i),blade=s.blades[i]
+  const stride=clamp((x-31)/23,-1,1)
+  const fold=smooth((z-10)/14)
+  const load=(1-fold)*(1-air)*(1-stride*stride)*s.step
+  const forward=active*(stride*8-2.5*fold)
+  const lift=active*(6*fold+3*load-2*stride)
+  blade.slide+=response*(forward-blade.slide)
+  blade.lift+=response*(lift-blade.lift)
+  balance+=(i?1:-1)*(load-fold*.48)
+ }
+ // Propagate the transfer of weight through the rib cage and lumbar
+ // spine with different relaxation times. Keep all filters on redirects.
+ const shift=active*balance*(1-air)*3.6
+ s.ribs+=(6*s.lead+shift-s.ribs)*(1-exp(-dt*32))
+ s.waist+=(s.ribs-4*s.turn-s.waist)*(1-exp(-dt*20))
+ s.loin+=(s.waist-5*s.hips-s.loin)*(1-exp(-dt*14))
+ const load=smooth((55-s.pose[3])/14)*active
+ s.compression+=(load-s.compression)*(1-exp(-dt*37))
+ const reach=smooth((-s.pose[8]-41)/29)
+ const curve=6*s.compression-4*reach+2.4*s.step*sin(4*PI*s.phase-.95)
+ s.flex+=(curve-s.flex)*(1-exp(-dt*24))
 }

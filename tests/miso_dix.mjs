@@ -88,3 +88,33 @@ for(const distance of [56,70,95,156,390]){
  assert.equal(landed[2],10)
 }
 console.log('Miso 10.3 · contact continu sur cinq distances de saut OK')
+
+// Both scapulae glide independently. The trunk should bend through
+// the turn, retain its state on a redirect, and settle again at rest.
+for(const hz of [30,60,120]){
+ const s=kitten()
+ const step=()=>tick(s,1/hz,145)
+ const frame=()=>[s.ribs,s.waist,s.loin,s.flex,s.compression,
+  ...s.blades.flatMap(b=>[b.slide,b.lift])]
+ choose(s,'walk')
+ const gap=[]
+ let offset=0
+ for(let n=0;n<4*hz;n++){
+  step()
+  assert.ok(frame().every(Number.isFinite))
+  gap.push(s.blades[0].slide-s.blades[1].slide)
+  offset=Math.max(offset,Math.abs(s.waist-s.ribs))
+ }
+ assert.ok(Math.max(...gap)>8&&Math.min(...gap)<-8)
+ assert.ok(offset>1)
+ call(s,215,10)
+ for(let n=0;n<Math.round(.1*hz);n++)step()
+ const snapshot=frame()
+ assert.ok(call(s,-190,30))
+ assert.deepEqual(frame(),snapshot)
+ for(let n=0;n<hz;n++)step()
+ choose(s,'sit')
+ for(let n=0;n<2*hz;n++)step()
+ assert.ok(frame().every(v=>Math.abs(v)<.001))
+}
+console.log('Miso 10.4 · glissement alterné, flexion en virage et retour au repos OK')
