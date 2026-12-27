@@ -12,11 +12,30 @@ with sync_playwright() as pw:
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.route(url+'**',lambda r:r.fulfill(path=root/r.request.url[len(url):].split('?')[0]))
+        # Control the game clock so slow software rendering cannot move
+        # the ball between measuring the centre and sending the finger.
+        page.add_init_script("""{
+            let time=0, callbacks=[]
+            window.requestAnimationFrame=f=>callbacks.push(f)
+            window.step=()=>{
+                const current=callbacks
+                callbacks=[]
+                time+=50
+                current.forEach(f=>f(time))
+                return document.getElementById('ball').dataset.state
+            }
+        }""")
         page.goto(url+'labs/miso/dix/index.html')
         ball=page.locator('#ball')
+        def until(state):
+            assert page.evaluate('''state=>{
+                for(let i=0;i<180;i++)if(step()===state)return true
+                return false
+            }''',state), (state,errors)
+        until('free')
         def check():
-            page.wait_for_selector('#ball[data-state="caught"]',timeout=20000)
-            page.wait_for_timeout(650)
+            until('caught')
+            page.evaluate('for(let i=0;i<13;i++)step()')
             assert not errors,errors
         ball.tap()
         check()
@@ -32,13 +51,13 @@ with sync_playwright() as pw:
         check()
         page.screenshot(path=f'/tmp/prise107-{w}.png')
         page.touchscreen.tap(125,360)
-        page.wait_for_selector('#ball[data-state="free"]')
+        until('free')
         page.tap('#menu')
         page.tap('[data-do="play"]')
         check()
-        page.wait_for_selector('#ball[data-state=carry]',timeout=25000)
+        until('carry')
         check()
-        page.wait_for_timeout(1600)
+        page.evaluate('for(let i=0;i<32;i++)step()')
         assert ball.get_attribute('data-state')=='caught'
         assert not errors,errors
         print(w,'prise, relance, glisser, menu, transport et dépose OK',flush=True)
