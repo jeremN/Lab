@@ -1,7 +1,7 @@
-import {yards,hulls,refit,delegate} from './capitaines.mjs?v=170'
-import {bodies} from './orbites.mjs?v=170'
-import {mount} from './modules.js?v=170'
-import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=170'
+import {yards,hulls,refit,delegate} from './capitaines.mjs?v=220'
+import {bodies} from './orbites.mjs?v=220'
+import {mount} from './modules.js?v=220'
+import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=220'
 import {zones} from './campagne.mjs'
 const T=window.THREE,$=id=>document.getElementById(id)
 export function hangar(get,models,load,pause,refresh){
@@ -79,7 +79,7 @@ export function hangar(get,models,load,pause,refresh){
      $('net').append(el)
     }
     if(p.station){
-     for(const [k,text] of [['slip','Cale · construction +22 %'],['clinic','Infirmerie · soigne à 240 km']]){
+     for(const [k,text] of [['magazine','Arsenal · 25 t par missile · '+(p.rounds||0)+'/36'],['screen','Conduite de tir · interception +72 % à 240 km'],['slip','Cale · construction +22 %'],['clinic','Infirmerie · soigne à 240 km']]){
       if(!p[k])add(name+' · '+text+' · 5 kt',5000,()=>{p[k]=true;g.yard.metal-=5000})
       else $('net').append(' ✓ '+name+' · '+text)
      }

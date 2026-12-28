@@ -1,7 +1,8 @@
+import {stone,shape,finish} from './dunes.js'
 import {mist} from '../brumes.mjs'
-import {detected} from './galaxie.mjs?v=170'
-import {mount} from './modules.js?v=170'
-import {flags,relays} from './relais.js?v=80'
+import {detected} from './galaxie.mjs?v=220'
+import {mount} from './modules.js?v=220'
+import {flags,relays} from './relais.js?v=220'
 import {colors as factions} from './campagne.mjs'
 import {shipyard,reef} from './chantier.js'
 // Kilometres, Z up. The simulation's positive Y points down the tactical chart.
@@ -83,9 +84,23 @@ function globe(i){
   const air=new T.Mesh(m.geometry,new T.ShaderMaterial({vertexShader,uniforms,side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fragmentShader:`
    varying vec3 N,P;uniform vec3 sun;
    void main(){
-    vec3 n=normalize(N);
-    float h=max(0.,dot(n,normalize(P-cameraPosition)));
-    gl_FragColor=vec4(.15,.64,1.,smoothstep(.1,.46,h)*(.22+.78*max(0.,dot(n,sun))));
+    // Back-face exit, in planet radii. Intersect the other end of the chord.
+    vec3 ray=normalize(P-cameraPosition);
+    float R=length(P)/1.09;
+    vec3 exitPoint=P/R;
+    float span=min(length(P-cameraPosition)/R,max(0.,2.*dot(exitPoint,ray)));
+    float mu=dot(ray,sun);
+    float forward=pow(max(0.,mu),14.);
+    vec3 sum=vec3(0.);
+    for(int k=0;k<8;k++){
+     vec3 q=exitPoint-ray*(float(k)+.5)*span/8.;
+     float h=max(0.,length(q)-1.);
+     float night=smoothstep(-.13,.14,dot(normalize(q),sun)+sqrt(2.*h));
+     vec3 rayleigh=vec3(.12,.45,.95)*exp(-h*54.)*(1.+mu*mu);
+     vec3 mist=vec3(1.,.52,.23)*(.07+forward*1.6)*exp(-h*95.);
+     sum+=(rayleigh+mist)*(.06+.94*night);
+    }
+    gl_FragColor=vec4(1.-exp(-sum*span*.54),1.);
    }`}))
   air.scale.setScalar(1.09);m.add(air)
  }
@@ -165,7 +180,7 @@ function torpedo(){
  }
  return root
 }
-import {paint} from './industrie.mjs'
+import {paint} from './industrie.mjs?v=220'
 export function space(renderer,world,models,load){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,1,100000)
  camera.up.set(0,0,1)
@@ -177,6 +192,7 @@ export function space(renderer,world,models,load){
  const showRelays=relays(scene)
  const station=shipyard(),rocks=[reef(1),reef(5)]
  scene.add(station,...rocks)
+ const study=!new URLSearchParams(location.search).has('campagne')&&[1,2,3].includes(+new URLSearchParams(location.search).get('sel'))
  const starPositions=[]
  for(let i=0;i<4800;i++){
   const z=2*((i*.61803398875)%1)-1,r=Math.sqrt(1-z*z),a=i*i*.21
@@ -190,6 +206,8 @@ export function space(renderer,world,models,load){
 
  const particles=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xe9a46c}),256)
  particles.frustumCulled=false;scene.add(particles)
+ const wreckage=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x80766e,roughness:.72,metalness:.43}),24*7)
+ wreckage.frustumCulled=false;scene.add(wreckage)
  const streaks=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.97}))
  const xyz=new T.BufferAttribute(new Float32Array(512*3),3),colors=new T.BufferAttribute(new Float32Array(512*3),3)
  streaks.geometry.setAttribute('position',xyz);streaks.geometry.setAttribute('color',colors)
@@ -239,6 +257,7 @@ export function space(renderer,world,models,load){
  function home(){center();yaw=.21;elevation=.84}
  function draw({w,h,dt,base,game,world,id,follow,chase,site,goal,path,visual,group,c,still}){
   W=w;H=h
+  const onboard=controls.seat===id&&follow&&game.ships[id].hp
   focal=h/(2*Math.tan(43*PI/360))
   const selected=game.ships[id],shot=game.shots.find(m=>m.id===chase)
   const anchor=shot||(site&&world[site])||(follow?selected:null),target=anchor?vec(visual(anchor)):new T.Vector3()
@@ -250,7 +269,7 @@ export function space(renderer,world,models,load){
    if(radius)radius=max(radius,offset.length()*.33)
    targetId=keyId
   }
-  if(abs(radius-desired)<desired*.0001&&offset.length()<desired*.0001&&
+  if(!onboard&&abs(radius-desired)<desired*.0001&&offset.length()<desired*.0001&&
      lastFrame?.game===game&&game.time===lastFrame.time&&lastFrame.path===path&&lastFrame.key===keyId&&
      lastFrame.w===w&&lastFrame.h===h&&lastFrame.yaw===yaw&&lastFrame.elevation===elevation&&
      lastFrame.group===String([...group])&&lastFrame.ready&&
@@ -267,6 +286,12 @@ export function space(renderer,world,models,load){
   }
   camera.aspect=w/h;camera.near=max(.0005,radius*.00025)
   camera.updateProjectionMatrix();camera.lookAt(focus);camera.updateMatrixWorld()
+  if(onboard){
+   const f=new T.Vector3(cos(selected.a)*cos(selected.pitch),-sin(selected.a)*cos(selected.pitch),sin(selected.pitch))
+   camera.position.copy(vec(visual(selected))).addScaledVector(f,selected.length*.52)
+   camera.position.z+=selected.length*.15
+   camera.lookAt(camera.position.clone().add(f));camera.updateMatrixWorld()
+  }
   stars.position.copy(camera.position)
   const unit=v=>max(.000001,v.distanceTo(camera.position)/focal)
   planets.forEach((m,i)=>{
@@ -318,13 +343,18 @@ export function space(renderer,world,models,load){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
    const hull=q.hull||q.kind
    let m=ships.get(q.id)
+   const salt=study&&!q.team
+   if(salt&&!m){
+    m=new T.Mesh(stone(shape(hull),true),finish());m.userData.length=1;m.userData.kind=hull
+    drives(m,hull);ships.set(q.id,m);scene.add(m)
+   }
    if(!m&&models.get(hull)){
     m=models.get(hull).clone();m.material=m.material.clone();m.userData.kind=hull
     if(!lods.has(hull))lods.set(hull,distant(m.geometry,m.userData.length))
     drives(m,hull);ships.set(q.id,m);scene.add(m)
    }
    if(m)m.visible=false
-   if(!q.hp||!detected(game,q)||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
+   if(onboard&&q.id===id||!q.hp||!detected(game,q)||p.out||p.x< -w||p.x>2*w||p.y< -h||p.y>2*h||occluded(v))continue
    if(q.link!=null){
     const t=q.link<0?world[-q.link]:game.ships[q.link]
     const end=vec(visual(t))
@@ -336,7 +366,7 @@ export function space(renderer,world,models,load){
 
    if(m){
     m.material.color.setHex(paint[q.kit?.paint||0])
-    m.geometry=size/u<76?lods.get(hull):models.get(hull).geometry
+    m.geometry=salt?stone(shape(hull),size/u<92):size/u<76?lods.get(hull):models.get(hull).geometry
     mount(m,q.kit,size/u>=76)
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
@@ -390,7 +420,21 @@ export function space(renderer,world,models,load){
   }
   const temp=new T.Object3D()
   particles.count=0
-  for(const e of game.wrecks||[])if(!occluded(vec(e)))tag(project(e),'◇ '+e.name,'#ffcd83')
+  wreckage.count=0
+  for(const e of game.wrecks||[]){
+   const pos=vec(e)
+   if(occluded(pos))continue
+   tag(project(e),'◇ '+e.name,'#ffcd83')
+   const span=max(unit(pos)*8,game.ships[e.id]?.length||.23)
+   for(let j=0;j<7;j++){
+    const a=game.time*.007+e.id+j*2.39
+    temp.position.copy(pos).add(new T.Vector3((j-3)*span*.14,sin(a)*span*.095,cos(a)*span*.12))
+    temp.rotation.set(a,e.id*.76+j*.3,.16*cos(a))
+    temp.scale.set(span*.12,span*(j%3===0?.054:.16),span*.055)
+    temp.updateMatrix();wreckage.setMatrixAt(wreckage.count++,temp.matrix)
+   }
+  }
+  wreckage.instanceMatrix.needsUpdate=true
   for(const d of game.debris){
    temp.position.copy(vec(visual(d)));temp.rotation.set(d.life,d.vx,d.vy)
    temp.scale.setScalar(max(.006,unit(temp.position)*1.8))
@@ -413,5 +457,6 @@ export function space(renderer,world,models,load){
   targetId=''
   offset.set(0,0,0)
  }
- return {track,compose,draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
+ const controls={track,compose,draw,project,point,rotation,pan,center,home,visible:p=>!occluded(vec(p)),invalidate:()=>{lastFrame=null}}
+ return controls
 }

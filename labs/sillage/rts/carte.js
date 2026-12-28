@@ -1,16 +1,17 @@
 import {tank,status as faults,colony} from './confins.mjs'
 import {approach} from './patrouille.mjs'
 import {mist,ion} from '../brumes.mjs'
-import {journey} from './traversee.js?v=170'
-import {detected} from './galaxie.mjs?v=170'
-import {director,systems} from './capitaines.mjs?v=170'
-import {hangar} from './hangar.js?v=170'
-import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=170'
+import {journey} from './traversee.js?v=220'
+import {detected} from './galaxie.mjs?v=220'
+import {director,systems} from './capitaines.mjs?v=220'
+import {hangar} from './hangar.js?v=220'
+import {download} from '../../shared/copie22.mjs'
+import {exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=220'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
-import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=170'
-import {space} from './espace.js?v=170'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=170'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
+import {space} from './espace.js?v=220'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=220'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -22,7 +23,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 17.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 22.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -35,7 +36,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=170',{type:'module'})
+const worker=new Worker('./prevision.js?v=220',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -158,6 +159,7 @@ for(const kind of Object.keys(plans))$(kind).onclick=()=>{
  }
 }
 function select(i,center=false){
+ if(spatial)spatial.seat=null
  site=0;chase=null
  if(!game.ships[i].hp)return
  if(multiple){
@@ -194,7 +196,7 @@ const briefing=commandPanel({state:()=>game,send:issue,pause:()=>setSpeed(0),res
  group=new Set(allies(game).map(q=>q.id));all=true
 }})
 $('restart').onclick=briefing.reset
-function reset(){spatial?.home();site=0;chase=null;cx=cy=0;zoom=goal=1;follow=false}
+function reset(){if(spatial)spatial.seat=null;spatial?.home();site=0;chase=null;cx=cy=0;zoom=goal=1;follow=false}
 function leaveView(){
  watching=null;live=false;document.body.classList.remove("cinema")
  document.body.classList.remove('observing');$('observer').hidden=true
@@ -356,9 +358,22 @@ async function model(kind){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.5,side:T.DoubleSide}))
  m.userData.length=length;scene.add(m);meshes.set(kind,m)
 }
+$('copy22').onclick=()=>download('Nacre',exportState(game))
+$('pilotSeat').onclick=()=>{
+ $('dock').close();setView(true);site=0;chase=null;follow=true
+ spatial?.center();goal=min(w,h)*.54/game.ships[id].length/base
+ if(spatial){spatial.seat=id;$('guide').textContent='Caméra de bord · touche la vue pour sortir'}
+}
+map.addEventListener('pointerdown',e=>{
+ if(spatial?.seat!=null){spatial.seat=null;spatial.invalidate();e.stopImmediatePropagation();$('guide').textContent='Caméra libre'}
+},true)
 if(renderer){
  spatial=space(renderer,bodies(0),meshes,model)
  setView(true)
+ const study=Number(new URLSearchParams(location.search).get('sel'))
+ if(!campaign&&[1,2,3].includes(study)){
+  select(study-1,true);goal=min(w,h)*.54/game.ships[id].length/base
+ }
 }else $('tilt').hidden=true
 function globe(i){
  const g=document.createElement('canvas');g.width=g.height=600

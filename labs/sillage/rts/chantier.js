@@ -1,4 +1,4 @@
-import {plans} from './logistique.mjs?v=170'
+import {plans} from './logistique.mjs?v=220'
 const T=window.THREE
 // Repeated gantries, rails and service lights share one instanced draw.
 export function shipyard(){

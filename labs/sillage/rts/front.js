@@ -1,10 +1,11 @@
+import {sectorMap,envoy} from './ligues.mjs'
 import {shipping} from './confins.mjs'
 import {market} from './comptoir.mjs'
 import {standings,orePrice,cargo,shipOre} from './patrouille.mjs'
 let watchFlight
 export function connect(fn){watchFlight=fn}
-import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=170'
-import {systems} from './capitaines.mjs?v=170'
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=220'
+import {systems} from './capitaines.mjs?v=220'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
 const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
@@ -35,6 +36,8 @@ export function restore(){
     if(valid(old)){old.front.system=i;atlas.worlds[i]=old}
    }catch{/* Leave the unreadable legacy slot untouched. */}
   }
+  if(!previous&&!Object.keys(atlas.worlds).length)atlas.seed=Math.floor(Math.random()*4294967296)
+  if(Number.isInteger(atlas.seed))sectorMap(stars,atlas.seed)
   return atlas.worlds[system]
  }catch{blocked=true;return null}
 }
@@ -150,6 +153,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
  return {frame,save,reset}
 }
 
+export function exportState(game){return campaign?{...atlas,worlds:{...atlas.worlds,[system]:game}}:game}
 export function network(game,save){
  if(!campaign)return
  atlas.worlds[system]=game
@@ -160,6 +164,9 @@ export function network(game,save){
  const dialog=$('transit'),map=$('galaxy'),pick=$('fleetPick')
  $('atlas').onclick=()=>{
   dialog.showModal()
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   map.animate([{opacity:.25,transform:'scale(1.7)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'ease-out'})
+  }
   $('dominance').textContent='Majorités · '+standings(atlas).map((n,i)=>factions[i]+' '+n).join(' / ')+(atlas.victor!=null?' · Hégémonie de '+factions[atlas.victor]:' · 3 systèmes pendant 600 s · '+(atlas.hold||0)+' s')
   $('exporting').checked=!!game.front.exporting
   $('exporting').onchange=()=>{game.front.exporting=$('exporting').checked;save()}
@@ -225,8 +232,20 @@ export function network(game,save){
     }
     $('traffic').append(document.createElement('br'),btn)
    }
+   $('traffic').append(document.createElement('br'),'Carte '+(atlas.seed??'historique'))
    for(const team of [1,2]){
     const remaining=atlas.peace?.[team]-atlas.clock
+    const v=atlas.ties?.[team]
+    if(v?.ally>atlas.clock)$('traffic').append(' · Alliance '+factions[team]+' '+(v.ally-atlas.clock)+' s')
+    if(!game.front.result){
+     if(v?.next>atlas.clock)$('traffic').append(' · Contact dans '+(v.next-atlas.clock)+' s')
+     else for(const [key,name] of [['scan','Espionner · 1 kt'],...(remaining>0?[['aid','Alliance logistique · 6 kt']]:v?.intel?[['cut','Saboter · 2,5 kt']]:[])]){
+      action(factions[team]+' · '+name,()=>{
+       if(envoy(atlas,game,team,key)){save();draw()}
+       else $('estimate').textContent='Réserves insuffisantes'
+      })
+     }
+    }
     if(remaining>0)$('traffic').append(' · '+factions[team]+' '+remaining+' s')
     else if(!game.front.result)action('Pacte de transit · '+factions[team]+' · 8 kt',()=>{
      if(treaty(atlas,game,team)){save();draw()}
@@ -244,7 +263,16 @@ export function network(game,save){
   }
   $('backStar').onclick=()=>dialog.close()
   $('visit').onclick=()=>{
-   if(save())location.assign('?campagne=1&system='+target)
+   if(save()){
+    const dest=target
+    const visit=()=>location.assign('?campagne=1&system='+dest)
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){visit();return}
+    const node=map.querySelector('[data-system="'+dest+'"]')
+    map.style.transformOrigin=node.style.left+' '+node.style.top
+    dialog.inert=true
+    map.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3.2)'}],{duration:440,fill:'forwards',easing:'ease-in'}).finished.then(visit,visit)
+    addEventListener('pageshow',()=>{dialog.inert=false;map.getAnimations().forEach(a=>a.cancel())},{once:true})
+   }
    else $('estimate').textContent=$('saved').textContent
   }
   $('launch').onclick=()=>{

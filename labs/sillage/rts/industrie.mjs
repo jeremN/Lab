@@ -32,6 +32,13 @@ export function industry(g,world,dt){
  for(const [i,s] of p.entries()){
   if(!s.station||s.owner!==0||s.contested)continue
   const b=world[first+i]
+  if(s.magazine){
+   s.rounds??=0
+   if(s.rounds<36&&g.yard.metal>=25){
+    s.press=(s.press||0)+dt
+    if(s.press>=12){s.press-=12;s.rounds++;g.yard.metal-=25}
+   }
+  }
   if(s.slip&&g.yard.build)g.yard.build.remaining-=dt*.22
   if(s.clinic)for(const unit of g.ships)if(!unit.team&&unit.hp&&unit.wounds&&Math.hypot(unit.x-b.x,unit.y-b.y,unit.z-b.z)<240){
    unit.care=(unit.care||0)+dt
@@ -39,6 +46,8 @@ export function industry(g,world,dt){
   }
   g.yard.metal+=(s.role==="forge"?10:3)*dt
   for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240){
+   if(s.magazine&&s.rounds&&a.kind!=='tanker'&&a.ammo<(a.kind==='corvette'?8:14)){a.ammo++;s.rounds--}
+   if(s.screen)a.pdc=Math.max(-20,a.pdc-dt*.72)
    a.hp=Math.min(a.maxHp,a.hp+(s.role==="depot"?.48:.12)*dt)
    const fuel=Math.min(g.yard.metal,Math.max(0,tank(a)-a.fuel),(s.role==="depot"?24:6)*dt)
    a.fuel+=fuel;g.yard.metal-=fuel

@@ -1,10 +1,10 @@
 import {local} from './confins.mjs'
 import {operations,contact} from './patrouille.mjs'
-import {systems,command} from './capitaines.mjs?v=170'
-import {industry} from './industrie.mjs?v=170'
+import {systems,command} from './capitaines.mjs?v=220'
+import {industry} from './industrie.mjs?v=220'
 import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=100'
-import {logistics,service} from './logistique.mjs?v=170'
-import {battle,rupture} from './combat.mjs?v=170'
+import {logistics,service} from './logistique.mjs?v=220'
+import {battle,rupture} from './combat.mjs?v=220'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -77,6 +77,11 @@ export function dispatch(game,ids,o,formation='line',append=false){
   const dx=formation==='wedge'&&i?-180*Math.ceil(i/2):formation==='column'?slot*175:0
   const dy=formation==='wedge'?(i%2?150*Math.ceil(i/2):-150*Math.ceil(i/2)):formation==='column'?0:slot*175
   const cmd={...o}
+  if(formation==='tier'){
+   if(o.mode==='go')cmd.z=(o.z||0)+slot*145
+   if(['escort','sector','intercept'].includes(o.mode))cmd.dz=slot*145
+   if(o.mode==='orbit')cmd.tilt=(o.tilt||0)+slot*.17
+  }
   if(o.mode==='go'){cmd.x+=dx;cmd.y+=dy;cmd.durationSync=duration}
   if(['intercept','escort','sector'].includes(o.mode)){cmd.dx=(o.dx||0)+dx;cmd.dy=(o.dy||0)+dy}
   if(o.mode==='sector'&&group.length>3){cmd.dx*=.45;cmd.dy*=.45}
@@ -145,7 +150,7 @@ function steer(q,ships,world,dt){
    const offset=remaining*(1-remaining/(2*o.duration))
    dx-=o.vx*offset;dy-=o.vy*offset
   }
-  let dz=(target.z||0)-q.z,d=hypot(dx,dy,dz)||.001
+  let dz=(target.z||0)+(o.dz||0)-q.z,d=hypot(dx,dy,dz)||.001
   // Route the powered leg around the planet, retaining the chosen side.
   const r=hypot(q.x,q.y,q.z),clear=primary.r+520
   const k=clip(-(q.x*dx+q.y*dy+q.z*dz)/(d*d),0,1)

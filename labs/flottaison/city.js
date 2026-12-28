@@ -1,4 +1,4 @@
-import {coastline} from './archipel15.js'
+import {coastline} from './archipel15.js?v=20'
 import {shafts as stormRays,floe,wreck} from './banquise.js'
 import {fishMarket,shift} from './landing.js'
 import {proposals} from './quarters.js'
@@ -12,9 +12,9 @@ import {cascades} from '../shared/cascades.js'
 import {journeys,walk} from './commute.js'
 import {aperture} from './lens.js'
 import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
-import {createMotion} from './motion.js?v=15'
+import {createMotion} from './motion.js?v=20'
 import {iceberg} from './encounters.js'
-import {shoal} from './shoal.js'
+import {shoal} from './shoal.js?v=20'
 import {services,gallery,liftHeight,evolve,cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
 import {shipyard} from './models.js'
 import {attitude,ocean} from './sea.js'
@@ -44,7 +44,7 @@ export function city(canvas,onPick,still,onPilot){
  const shadows=cascades(T,scene,sun)
  const sea=ocean(T,small,true),u=sea.material.uniforms
  scene.add(sea)
- const offshore=coastline(T,scene)
+ const offshore=coastline(T,scene,()=>dirty=true)
  const motion=createMotion(T,scene,small)
  const surroundings=scenery(T,scene,small)
  const kit=shipyard(T),models=buildings(T),bridge=kit.bridge(true)

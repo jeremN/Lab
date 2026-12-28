@@ -1,8 +1,9 @@
+import {aid} from './ligues.mjs'
 import {lanes,blockade} from './confins.mjs'
 import {settle} from './comptoir.mjs'
 import {contact,supply,standings} from './patrouille.mjs'
-import {init,bodies,step} from './orbites.mjs?v=170'
-import {systems} from './capitaines.mjs?v=170'
+import {init,bodies,step} from './orbites.mjs?v=220'
+import {systems} from './capitaines.mjs?v=220'
 
 // Positions in light-years in the plane of the campaign.
 export const stars=[[7,31],[24,12],[39,34],[54,13],[71,33],[90,14],[90,55],[60,56],[32,59],[9,54]]
@@ -93,7 +94,7 @@ export function advance(a,active){
   step(g)
   if(g.front.result||stage!==g.front.stage)note(a,systems[g.front.system]+' · '+(g.front.result||'Nouvel objectif'))
  }
- lanes(a);supply(a)
+ aid(a);lanes(a);supply(a)
  if(a.clock%60===0&&a.victor==null){
   const scores=standings(a),team=scores.findIndex(n=>n>=3)
   a.hold=team<0?0:team===a.leader?(a.hold||0)+60:0

@@ -1,3 +1,5 @@
+import {download} from '../shared/copie22.mjs'
+import {sheet} from './papier.mjs'
 const T=THREE,canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:false})
 const {sin,cos,hypot,min,max,floor,PI}=Math
 let seed=71
@@ -13,9 +15,9 @@ scene.background=new T.Color('#f6eddb')
 const sky=new T.HemisphereLight(0xdce6ff,0xd3ada1,1.96)
 scene.add(sky,sun)
 const page=new T.WebGLRenderTarget(1,1),paper=new T.Scene(),flat=new T.Camera()
-const shader=new T.ShaderMaterial({uniforms:{season:{value:0},ink:{value:page.texture},px:{value:new T.Vector2()}},
+const shader=new T.ShaderMaterial({uniforms:{garden:{value:0},season:{value:0},ink:{value:page.texture},px:{value:new T.Vector2()}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`varying vec2 v;uniform sampler2D ink;uniform float season;uniform vec2 px;
+ fragmentShader:`varying vec2 v;uniform sampler2D ink;uniform float season,garden;uniform vec2 px;
  float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  vec3 pigment(vec2 p){return pow(texture2D(ink,p).rgb,vec3(.4545));}
@@ -32,6 +34,11 @@ const shader=new T.ShaderMaterial({uniforms:{season:{value:0},ink:{value:page.te
  c=mix(c,pigment(q+px*d*13.),.105);
  float wet=clamp(2.*length(c-vec3(.97,.93,.86)),0.,1.);
  c+=dry*(.035+.074*wet)+wash*(.018+.12*wet)+.018*(grain(p*.5)-.5);
+ if(garden>.5){
+  vec2 stepInk=px*(1.15+.45*wash);
+  float line=length(pigment(q+stepInk)-pigment(q-stepInk))+.6*length(pigment(q+vec2(-stepInk.x,stepInk.y))-pigment(q+vec2(stepInk.x,-stepInk.y)));
+  c=mix(c,vec3(.09,.073,.105),.47*smoothstep(.19,.84,line));
+ }
  float foliage=smoothstep(.01,.15,c.g-c.b);
  float autumn=1.-smoothstep(.0,.32,abs(season-.68));
  c=mix(c,c*vec3(1.41,.84,.59),autumn*wet*foliage);
@@ -86,7 +93,7 @@ function batch(dynamic=false){
  positions=[];colors=[];return mesh
 }
 function tree(x,z,h){
- const y=base[grid(x,z)]
+ const y=mode===8?paperState.relief[grid(x,z)]:base[grid(x,z)]
  solid(x,y-.15,z,.13,h*.81,.13,'#674630',2,.16)
  for(let i=0;i<34;i++){
   const a=rand()*6.28,k=rand()*.32*h,s=h*(.07+rand()*.105)
@@ -213,7 +220,30 @@ const shower=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xbadcec,tr
 shower.frustumCulled=false;shower.visible=false;scene.add(shower)
 rain.onclick=()=>{shower.visible=drizzle=!drizzle;rain.setAttribute('aria-pressed',drizzle);dirty=true}
 function stamp([type,x,z]){
- const y=base[grid(x,z)]
+ const y=mode===8?paperState.relief[grid(x,z)]:base[grid(x,z)]
+ if(type===4&&machiya){
+  const [palette,faces]=machiya
+  for(const [c,...face] of faces){
+   const [a,b,u,v]=face.map(([i,h,j])=>[x+i*.68,y+h*.68,z+j*.68])
+   triangle(a,b,u,palette[c]);triangle(a,u,v,palette[c])
+  }
+ }
+ if(type===5)for(let j=0;j<4;j++){
+  const h=1.5+rand(),a=x+r(.23),b=z+r(.21)
+  solid(a,y,b,.048,h,.048,'#456444')
+  for(let i=1;i<6;i++){
+   const k=y+h*i/6
+   solid(a,k,b,.059,.03,.059,'#939c65')
+   for(const s of [-1,1])triangle([a,k,b],[a+s*.22,k+.16,b],[a+s*.42,k-.08,b+.1],'#527344')
+  }
+ }
+ if(type===11){
+  solid(x,y,z,.22,.46,.17,'#263248')
+  solid(x,y+.46,z,.1,.18,.1,'#c38a61')
+  solid(x,y+.62,z,.24,.141,.23,'#d99d51')
+  solid(x+.16,y+.23,z,.016,1.08,.018,'#4c3531',2,.51)
+  triangle([x+.67,y+1.31,z],[x+.75,y,z],[x+.762,y,z],'#2d2936')
+ }
  if(type===1)tree(x,z,1.9)
  if(type===2)solid(x,y,z,.51,.39,.45,'#655761')
  if(type===3&&model){
@@ -237,7 +267,44 @@ function lantern(x,z){
  const m=batch(true);m.material.emissive.setHex(0xb65a17);m.position.set(x,.04,z)
  lights.push(m)
 }
-const ink=new Float32Array(field.length)
+const paperState=sheet(L),memory=[],studio=document.querySelector('#studio')
+let machiya,flock=[],terrainDirty=false
+const layers=new Set([1,2,3,4,5,11])
+function checkpoint(){
+ memory.push({stamps:stamps.map(a=>a.slice()),field:field.slice(),paint:paperState.pack()})
+ if(memory.length>8)memory.shift()
+}
+document.querySelector('#undo').onclick=()=>{
+ const data=memory.pop()
+ if(!data)return
+ field.set(data.field);stamps=data.stamps;paperState.unpack(data.paint);start(8)
+}
+document.querySelector('#backup').onclick=()=>download('Estampe',{stamps,season:wanted,field:Array.from(field),paint:paperState.pack()})
+document.querySelector('#print').onclick=()=>{
+ update(clock,0)
+ canvas.toBlob(async blob=>{
+  if(!blob)return
+  const files=[new File([blob],'estampe.png',{type:'image/png'})]
+  if(navigator.canShare?.({files})){
+   try{await navigator.share({files,title:'Mon jardin'}) ;return}catch(e){if(e.name==='AbortError')return}
+  }
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='estampe.png';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+ })
+}
+function bird(x,z){
+ for(const s of [-1,1]){
+  triangle([0,0,0],[s*.17,.08,.08],[s*.39,.13,-.09],'#25232c')
+  triangle([0,0,0],[s*.17,.08,.08],[0,0,.2],'#26212b')
+ }
+ const m=batch(true);flock.push({m,x,z})
+}
+function flow(t){
+ for(const [i,{m,x,z}] of flock.entries()){
+  m.position.set(x+2.6*cos(t*.27+i*.32),2.3+.2*sin(t+i),z+sin(t*.27+i*.32))
+  m.rotation.y=-t*.27-i*.32;m.scale.y=.25+sin(t*5+i)*.94
+ }
+}
 function wash(dt){
  const {color,position}=land.attributes
  if(drizzle){
@@ -249,15 +316,22 @@ function wash(dt){
   drops.attributes.position.needsUpdate=true
   if(mode<2)field[grid(r(5),r(5))]=.87
  }
+ flow(clock)
  if(mode===8){
-  ink.set(field)
-  for(let i=L+1;i<ink.length-L-1;i++){
-   if(! (i%L)||i%L===N)continue
-   const f=ink[i],avg=(ink[i+1]+ink[i-1]+ink[i+L]+ink[i-L])*.25
-   field[i]=f+(avg-f)*dt*(drizzle?8:.26)
-   tint.fromArray(ground.userData.dry,i*3).lerp(paint.set('#182636'),min(1,field[i]*1.64))
+  paperState.step(field,dt,drizzle)
+  const {red,blue,relief}=paperState
+  for(let i=0;i<field.length;i++){
+   const v=relief[i],f=field[i]
+   tint.fromArray(ground.userData.dry,i*3)
+   if(v<-.035)tint.lerp(paint.set('#407d89'),min(1,-v*6)).multiplyScalar(.91+.1*sin(clock*2+i*.34))
+   if(v>.04)tint.lerp(paint.set('#8b9576'),min(.85,v))
+   tint.r*=Math.exp(-f*4-red[i]*.32-blue[i]*3)
+   tint.g*=Math.exp(-f*3.4-red[i]*2.8-blue[i]*1.55)
+   tint.b*=Math.exp(-f*2.7-red[i]*2.9-blue[i]*.45)
    color.setXYZ(i,tint.r,tint.g,tint.b)
+   if(terrainDirty)position.setY(i,v)
   }
+  if(terrainDirty){position.needsUpdate=true;land.computeVertexNormals();terrainDirty=false}
   color.needsUpdate=true
  }
  if(mode!==7)return
@@ -281,11 +355,12 @@ function wash(dt){
  color.needsUpdate=position.needsUpdate=true
 }
 function remember(){
- try{localStorage.setItem('estampe.libre',JSON.stringify({stamps,field:Array.from(field,f=>Math.round(f*255))}))}catch{}
+ try{localStorage.setItem('estampe.libre',JSON.stringify({stamps,paint:paperState.pack(),field:Array.from(field,f=>Math.round(f*255))}))}catch{}
 }
 
 function start(id){
  if(mode===8)remember()
+ flock=[];studio.hidden=id!==8;terrainDirty=true;shader.uniforms.garden.value=Number(id>=7||id===5)
  lights=[];brush.hidden=id!==8
  sky.color.set(id===7?0x9caaff:0xdce6ff);sun.intensity=id===7?1.42:2.1
 
@@ -331,11 +406,16 @@ function start(id){
  if(mode===8){
   try{
    const data=JSON.parse(localStorage.getItem('estampe.libre'))
-   if(data?.field.length===field.length){field.set(data.field.map(n=>n/255));stamps=data.stamps;stamps.forEach(stamp)}
+   if(data?.field.length===field.length){field.set(data.field.map(n=>n/255));paperState.unpack(data.paint);stamps=data.stamps;stamps.forEach(stamp)}
   }catch{}
  }
  if(mode===4)pond()
- if(mode===5)village()
+ if(mode===5){
+  village()
+  if(machiya)for(let i=-1;i<=1;i++)stamp([4,i*2.15,3.8])
+  stamp([11,-3,2.1])
+  for(let i=0;i<5;i++)stamp([5,4+r(.24),-2+i*.55])
+ }
  if(mode===6)for(let i=0;i<24;i++){
   const x=r(5),z=r(4.5)
   if(radius(x,z)<5.9&&Math.abs(x-sin(z))>1.05)tree(x,z,2.1+rand()*2.13)
@@ -377,6 +457,7 @@ function start(id){
   }
   blades=batch(true);blades.frustumCulled=false
  }
+ if(mode===8||mode===5)for(let i=0;i<4;i++)bird(-1+i*.36,-3+.19*i)
  animals();update(0,0)
 }
 let dirty=true,drag=null,settle=0
@@ -385,12 +466,12 @@ function touch(e){
  if(!drag||drag.id!==e.pointerId)return
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  ray.ray.intersectPlane(plane,point)
- if(mode===7||mode===8&&brush.selectedIndex){
-  if(mode===8&&brush.selectedIndex===3&&!model)return
+ if(mode===7||mode===8&&layers.has(brush.selectedIndex)){
+  if(mode===8&&(brush.selectedIndex===3&&!model||brush.selectedIndex===4&&!machiya))return
   if(!drag.placed&&hypot(point.x,point.z)<(mode===7?3.9:6.4)){
    drag.placed=true
    if(mode===7){if(point.z> -2||Math.abs(point.x)>1.65)lantern(point.x,point.z)}
-   else if(stamps.length<80&&(brush.selectedIndex!==3||stamps.filter(a=>a[0]===3).length<4)){
+   else if(stamps.length<80&&(brush.selectedIndex!==4||stamps.filter(a=>a[0]===4).length<14)&&(brush.selectedIndex!==3||stamps.filter(a=>a[0]===3).length<4)){
     const o=[brush.selectedIndex,point.x,point.z];stamps.push(o);stamp(o);batch();remember()
    }
    dirty=true
@@ -402,22 +483,37 @@ function touch(e){
  if(mode===2||mode===5)azimuth=(e.clientX/innerWidth-.5)*4.9
  else{
   const a=drag.point||point,n=Math.ceil(a.distanceTo(point)*4)||1
-  const size=mode===8?4:mode===1?10:14
+  const tool=brush.selectedIndex
+  const size=mode===8?Math.round((tool===8?12:tool===9?6:5)*(e.pointerType==='pen'?.44+1.6*e.pressure:1)):mode===1?10:14
   for(let step=1;step<=n;step++){
    const idx=grid(a.x+(point.x-a.x)*step/n,a.z+(point.z-a.z)*step/n)
    const x=idx%L,z=floor(idx/L)
    for(let j=max(0,z-size);j<=min(N,z+size);j++)for(let i=max(0,x-size);i<=min(N,x+size);i++){
     const k=j*L+i
-    field[k]=max(field[k],max(0,1-hypot(i-x,j-z)/size))
+    const pigment=max(0,1-hypot(i-x,j-z)/size)
+    if(mode===8){
+     if(!pigment)continue
+     paperState.dab(tool,k,pigment)
+     if(tool===12)field[k]*=1-pigment
+     if([8,9,12].includes(tool))terrainDirty=true
+     if(tool!==0)continue
+    }
+    field[k]=max(field[k],pigment)
    }
   }
   drag.point=point.clone();settle=1.1
  }
  dirty=true
 }
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId};touch(e)}
+canvas.onpointerdown=e=>{if(mode===8)checkpoint();canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId};touch(e)}
 canvas.onpointermove=touch
-canvas.onlostpointercapture=()=>{drag=null;if(mode===8)remember()}
+canvas.onlostpointercapture=()=>{
+ drag=null
+ if(mode===8){
+  remember()
+  if([8,9,12].includes(brush.selectedIndex)&&stamps.length)start(8)
+ }
+}
 function update(t,dt){
  animateLife(dt);wash(dt)
  renderer.shadowMap.needsUpdate=dirty
@@ -466,10 +562,11 @@ function update(t,dt){
  dirty=false
 }
 buttons.forEach((b,i)=>b.onclick=()=>start(i))
-document.querySelector('#reset').onclick=()=>{if(mode===8){field.fill(0);stamps=[]}start(mode)}
+document.querySelector('#reset').onclick=()=>{if(mode===8){checkpoint();field.fill(0);paperState.unpack();stamps=[]}start(mode)}
 addEventListener('resize',()=>dirty=true)
 start(0)
 addEventListener('pagehide',()=>{if(mode===8)remember()})
+fetch('./machiya.json').then(res=>res.json()).then(data=>{machiya=data;if(mode===8||mode===5)start(mode)}).catch(()=>brush.options[4].disabled=true)
 fetch('./pagode.json').then(res=>res.json()).then(data=>{model=data;if(mode>=7)start(mode)}).catch(()=>brush.options[3].disabled=true)
 renderer.setAnimationLoop(ms=>{
  if(((mode===2||mode===0||mode===1)&&!drizzle&&!dirty&&life<=0&&settle<=0)||ms-last<32)return

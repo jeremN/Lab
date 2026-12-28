@@ -82,7 +82,7 @@ export function riskReport(g,height,bearing){
  const risk=[]
  for(const {id,factor} of exposure(g,angle)){
   const p=pier(g,id),energy=Math.min(1.4,factor*height/20)
-  const force=energy*10+Math.max(0,.35-buoyancy(g,p).freeboard)*2-(p.reinforced?2:0)
+  const force=energy*(g.veilles?.keel.includes(id)?8:10)+Math.max(0,.35-buoyancy(g,p).freeboard)*2-(p.reinforced?2:0)
   const loss=Math.max(0,Math.floor(force-(id===1?4:2)))
   risk.push({id,energy,force,loss,sinks:id!==1&&loss>0&&p.damage+loss>=10})
  }

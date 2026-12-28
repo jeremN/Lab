@@ -1,18 +1,22 @@
+import {download,localCopy} from '../../shared/copie22.mjs'
+import {cats,record} from './compagnon.mjs'
 import {care} from './foyer.mjs'
 import {habits,purr} from './humeur.js'
 import {touches,grip} from './pelote.mjs?v=130'
-import {model} from './model.js?v=140'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=140'
+import {model} from './model.js?v=180'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=180'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()
 const ball={vx:0,vy:0,held:false,spin:0,throws:0}
-let ritual=null,toast=0,tilting=false,lean=0
+let visits=0,ritual=null,toast=0,tilting=false,lean=0
 function reward(action,coat=orange){
+ record(cats[+coat],action)
  const d=care(coat,action)
  $('love').textContent='♥ '+d.stars+' · '+({meal:'Bon appétit',sleep:'Douce sieste',play:'Encore !',pet:'Ronron…'})[action]
  $('love').hidden=false;toast=now+2.3
 }
+$('pack').onclick=()=>download('Miso',localCopy('miso.'))
 $('close').onclick=()=>$('home').close()
 $('care').onclick=()=>{
  menu(false)
@@ -22,6 +26,18 @@ $('care').onclick=()=>{
  const least=needs.reduce((a,b)=>d[b]<d[a]?b:a)
  $('mood').textContent=d[least]>72?'Comblé, il ronronne.':({meal:'Son ventre gargouille.',sleep:'Il cherche un coin douillet.',play:'Il guette la pelote.',pet:'Il réclame une caresse.'})[least]
  $('stars').textContent='♥ '+d.stars+' · '+(d.stars>=12?'Inséparables':d.stars>=4?'Complices':'Premiers pas')+(d.stars<3?' · Carton à 3 ♥':'')
+ const cat=cats[+orange],book=record(cat)
+ $('mood').textContent=cat.trait+' · '+$('mood').textContent
+ $('wash').textContent='Toilette · '+Math.round(book.clean)+' %'
+ $('decor').textContent=$('room').hidden?'Appartement':'Fond simple'
+ const entries=$('diary').querySelector('div')
+ entries.replaceChildren()
+ for(const e of book.events){
+  const line=document.createElement('div')
+  line.textContent=new Date(e.time).toLocaleString('fr',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(labels[e.key]||'Promenade')
+  entries.append(line)
+ }
+ if(!book.events.length)entries.textContent='Ton premier soin sera noté ici.'
  $('box').disabled=d.stars<3
  list.replaceChildren()
  needs.forEach((key,i)=>{
@@ -32,13 +48,45 @@ $('care').onclick=()=>{
  h.showModal()
 }
 $('box').onclick=()=>begin('box')
+const labels={meal:'Croquettes',play:'Pelote',sleep:'Sieste',pet:'Câlin',wash:'Toilette',pair:'Toilette à deux',tree:'Griffoir',window:'À la fenêtre',sofa:'Canapé'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js').catch(()=>{})
+try{$('room').hidden=localStorage['miso.simple']==='1'}catch{}
+$('room').classList.toggle('dusk',record(cats[0]).night)
+$('decor').onclick=()=>{
+ $('room').hidden=!$('room').hidden
+ try{localStorage['miso.simple']=+$('room').hidden}catch{}
+ $('home').close()
+}
+let reminder
+$('remind').onclick=async()=>{
+ const tip=$('hint')
+ if(reminder){clearTimeout(reminder);reminder=0;tip.textContent='Rappel annulé.';return}
+ try{
+  if(!('Notification' in window)||!navigator.serviceWorker||await Notification.requestPermission()!=='granted')throw Error()
+  tip.textContent='Rappel dans une heure si Miso reste ouvert. Retouche pour annuler.'
+  reminder=setTimeout(async()=>{
+   reminder=0
+   const reg=await navigator.serviceWorker.getRegistration()
+   reg?.showNotification('Miso',{body:'Un petit moment pour jouer ?',icon:'miso.svg'}).catch(()=>{})
+  },3600000)
+ }catch{tip.textContent='Notifications indisponibles ou refusées.'}
+}
+function furniture(kind){
+ drop();mouse=false;menu(false)
+ const rect=$(kind).getBoundingClientRect()
+ const x=(rect.left+rect.width/2-W/2)/scale,y=(H*.52-rect.bottom-12)/(scale*depth)
+ ritual={kind,start:now,rest:kind==='sofa'}
+ call(s,x,y)
+}
+for(const k of ['sofa','tree','window'])$(k).onclick=()=>furniture(k)
+$('wash').onclick=()=>begin('wash')
 function begin(kind){
  $('home').close();drop();mouse=false
  if(kind==='play'){launch();return}
  const rest=kind==='sleep'||kind==='box',x=duo?-60:0
  ritual={kind,rest,start:now}
  const prop=$('prop')
- prop.hidden=kind==='pet';prop.className=kind
+ prop.hidden=kind==='pet'||kind==='wash';prop.className=kind
  prop.style.left=W/2+x*scale+'px';prop.style.top=H*.52+'px'
  if(rest&&duo)prop.style.left='50%'
  call(s,x,0)
@@ -50,6 +98,18 @@ function tend(){
  const a=ritual
  if(!a.arrived&&!s.flight&&(!duo||!guest.flight)){
   a.arrived=now
+  if(['wash','tree','window','sofa'].includes(a.kind)){
+   choose(s,a.kind==='sofa'?'nap':a.kind==='wash'?'wash':a.kind==='tree'?'stretch':'sit')
+   record(cats[+orange],a.kind)
+   if(duo&&a.kind==='wash'){
+    choose(guest,'sit');choose(s,'sit')
+    if(s.x>guest.x){a.left=guest;a.right=s}else{a.left=s;a.right=guest}
+    a.left.social=0;a.right.social=-Math.PI
+    record(cats[+!orange],'wash');record(cats[+orange],'pair')
+   }
+   if(a.rest)reward('sleep')
+   return
+  }
   choose(s,a.rest?'nap':a.kind==='pet'?'sit':'meal')
   if(a.kind==='pet'){s.pet=1;if(sound)voice.stroke();profile.learn('pet');s.trust=profile.trust}
   reward(a.rest?'sleep':a.kind)
@@ -59,11 +119,19 @@ function tend(){
   }
  }
  if(a.arrived){
+  if(a.left){
+   const t=now-a.arrived
+   const groom=t<2.6?a.left:a.right,other=groom===a.left?a.right:a.left
+   const k=smooth((t-.38)*2)*smooth((5.2-t)*2)
+   groom.nuzzle=k*(.55+.45*Math.sin(10*t));other.nuzzle=0
+   other.pet=k*.9;other.spot=1
+  }
+  if(a.kind==='window')s.watch=Math.PI/2+.63*Math.sin(now*1.6)
   if(a.kind==='meal'){
    $('prop').style.left=W/2+(s.x+Math.cos(s.yaw)*79)*scale+'px'
    $('prop').style.top=H*.52-(s.y+Math.sin(s.yaw)*79)*depth*scale+'px'
   }
-  if(now-a.arrived>(a.rest?19:3.6)){ritual=null;$('prop').hidden=true}
+  if(now-a.arrived>(a.rest?19:a.left?5.3:3.6)){endSocial();ritual=null;$('prop').hidden=true}
  }
 }
 function tilt(e){lean=clamp((e.gamma||0)/30,-1,1)}
@@ -107,6 +175,13 @@ function playPeek(){
 function nudge(dt){
  if(s.flight||guest.flight||s.height>2||guest.height>2||s.roll||guest.roll)return
  const dx=guest.x-s.x,dy=guest.y-s.y,d=Math.hypot(dx,dy)
+ if(ritual?.left){
+  const k=1-Math.exp(-dt*3)
+  for(const [q,x] of [[ritual.left,-69],[ritual.right,69]]){
+   q.x+=(x-q.x)*k;q.y-=q.y*k
+  }
+  return
+ }
  if(d>=98)return
  const push=(98-d)*(1-Math.exp(-dt*8))
  const x=d?dx/d:1,y=d?dy/d:0
@@ -131,7 +206,11 @@ $('coat').onclick=()=>{
  drop();orange=!orange;coat()
  try{localStorage.setItem('miso.coat',orange?'orange':'black')}catch{}
 }
+function endSocial(){
+ for(const q of [s,guest]){q.social=null;q.nuzzle=0}
+}
 function drop(){
+ endSocial()
  if(s.mode==='meal')choose(s,'sit')
  ritual=null;$('prop').hidden=true
  peek=0
@@ -282,11 +361,14 @@ function update(dt){
   tick(guest,dt,W/(2*scale)-125)
   if(guest.mode==='sit')guest.head+=clamp((ball.x-W/2-guest.x*scale)/W,-.4,.4)*dt*6
  }
- if(!ritual&&!held&&!ball.held&&!ball.chasing&&!petting&&$('tools').hidden){
+ if(!ritual&&!held&&!ball.held&&!ball.chasing&&!petting&&$('tools').hidden&&!$('home').open){
   if(s.mode==='sleep'&&duo&&guest.mode==='sleep'&&guest.age>12)choose(guest,'stretch')
   if(s.mode==='sit'&&now-quiet>profile.wait&&s.age>4){
    quiet=now
-   if(search++%2===0)choose(s,'wash')
+   const cat=cats[+orange],book=record(cat)
+   if(!$('room').hidden&&visits++%3===0)furniture(book.night||book.favorite==='sleep'?'sofa':book.favorite==='play'?'tree':search%2?'window':cat.place)
+   else if(book.clean<58||duo&&search%2===0)begin('wash')
+   else if(search++%2===0)choose(s,'wash')
    else{ball.vx=ball.x>W/2?-92:92;hunt()}
   }
   if(s.mode==='catch'&&ball.next==='rest'&&s.age>profile.wait){

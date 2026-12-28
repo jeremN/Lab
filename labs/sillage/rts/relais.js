@@ -7,15 +7,22 @@ export function relays(scene){
   const ring=new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,opacity:.76,depthWrite:false}))
   const mark=new T.Mesh(gem,new T.MeshBasicMaterial())
   scene.add(ring,mark)
-  return {ring,mark}
+  const kits=['magazine','screen','slip','clinic'].map((name,k)=>{
+   const m=new T.Mesh(new T.BoxGeometry(36,24,28),new T.MeshStandardMaterial({color:[0xcf8833,0x498ed1,0x8e9da8,0x56c796][k]}))
+   const a=k*Math.PI/2
+   m.position.set(Math.cos(a)*100,Math.sin(a)*100,0);m.rotation.z=a
+   mark.add(m);return {m,name}
+  })
+  return {ring,mark,kits}
  })
  return (game,world,eye)=>{
-  items.forEach(({ring,mark},i)=>{
+  items.forEach(({ring,mark,kits},i)=>{
    const p=game.front?.posts[i]
    ring.visible=mark.visible=!!p
    if(!p)return
    const b=world[first+i]
    ring.position.set(b.x,-b.y,b.z)
+   for(const {m,name} of kits)m.visible=!!(p.station&&p[name])
    mark.geometry=p.station?dock:gem
    mark.position.copy(ring.position)
    mark.visible=eye.distanceTo(mark.position)>250

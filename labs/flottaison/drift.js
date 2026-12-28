@@ -1,3 +1,4 @@
+import {consistent,watch as household} from './veillees.mjs'
 import {breakLine,floe,returnDiver} from './banquise.js?v=15'
 import {castaways} from './secours.js'
 import {forecastStorm,prepareStorm,validStorm,stormTick} from './tempests.js'
@@ -285,7 +286,7 @@ export function advance(g){
  }
  for(const p of connected(g))p.damage=Math.max(0,p.damage-g.jobs[1])
  if(!g.end)community(g,notes)
- societyTick(g,notes)
+ societyTick(g,notes);household(g,notes)
  const arrive=g.miles%12+path.step>=12
  g.miles+=path.step;g.lane=path.lane;g.steer=0;g.turn++
  if(arrive)enter(g,destination(g),notes)
@@ -297,6 +298,7 @@ export function advance(g){
  return true
 }
 export function valid(g){
+ if(!consistent(g?.veilles))return false
  const int=n=>Number.isSafeInteger(n)&&n>=0
  if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>81)return false
  if(![g.turn,g.seq,g.people,g.sick,g.morale,g.knowledge,g.miles,g.lane,g.rescued].every(int)||g.lane>2||g.sick>g.people||!g.people)return false

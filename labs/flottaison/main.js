@@ -1,10 +1,16 @@
+import {download} from '../shared/copie22.mjs'
+import {book,story as watchStory,echo,stations20} from './veillees.mjs'
+import {rescue} from './drift.js?v=20'
+import {cities as capitals} from './society.js'
 import {chartWreck} from './archipel15.js'
 import {dispatchDiver} from './banquise.js'
 import {convoy} from './convoy.js'
-import {stations,nearby,equipped,colony,surveyReef} from './sounder.js'
+import {stations as fixedSites,equipped,colony,surveyReef} from './sounder.js'
 import {forecastStorm} from './tempests.js'
 import {evolveCity,proposals,patterns,stages,quarter} from './quarters.js'
 import {watch,chart} from './watch.js'
+const stations=[...fixedSites,...stations20]
+const nearby=d=>stations.findIndex(q=>Math.hypot(d.x-q.x,d.z-q.z)<=q.range)
 const radar={layer:0,angle:0}
 let playback
 function timeline(){
@@ -34,9 +40,9 @@ import {saveStore} from '../shared/storage.js'
 import {taskWorker} from '../shared/task.js'
 import {forecast} from './outlook.js'
 import {tow} from './secours.js'
-import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=15'
-import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=15'
-import {city,paints} from './city.js?v=15'
+import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=20'
+import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=20'
+import {city,paints} from './city.js?v=20'
 const $=q=>document.querySelector(q),dialog=$('dialog'),body=$('#body'),canvas=$('canvas')
 const icons={
  build:'M4 20l9-10m-5-4 4-4 9 9-4 4zM3 19l2 2',
@@ -192,7 +198,8 @@ function open(tab,vessel){
  const p=pier(g,selected),online=connected(g),w=weather(g),s=g.sea
  let html=''
  $('#close').hidden=tab==='episode'&&!g.end
- if(['storm','walls','past','maps'].includes(tab)){
+ if(tab==='veilles')html=book(g,{act,finish,open,lens,fallback,rescue,cities:capitals})
+ else if(['storm','walls','past','maps'].includes(tab)){
   html=watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,select:id=>{selected=id;render();open('pier')}},radar)
  }else if(tab==='menu'){
   const alternate=free(g)?'survival':'sandbox'
@@ -201,7 +208,7 @@ function open(tab,vessel){
   html+=card(free(g)?'Survie infinie':'Bac à sable','Sauvegarde distincte · '+(free(g)?'Gérer l’équipage et les pénuries':'Construction gratuite, technologies acquises'),()=>{dialog.close();resume(alternate)})
   html+=g.mode==='campaign'?card('Survie infinie','Reprendre ta partie classique',()=>{dialog.close();resume('survival')}):card('Campagne · Le dernier phare','Cinq chapitres et trois fins · sauvegarde distincte',()=>{dialog.close();resume('campaign')})
   if(!fallback)html+='<div id="quality"></div>'+act('Coursives',()=>lens('gallery'),!view.hasGallery())+act('Promenade',()=>lens('quai'))+act('Diorama',()=>lens('deck'))+act('Nuit',()=>lens('deck',0,true))+act('Plongée',()=>lens('dive'))
-  html+='<h3>Instantané local</h3><p>Une copie compressée indépendante par mode.</p>'+act('Créer une copie',()=>archiveAction(false))+act('Retrouver',()=>archiveAction(true))+'<div id="archiveResult"></div>'
+  html+='<h3>Instantané local</h3><p>Une copie compressée indépendante par mode.</p>'+act('Exporter en JSON',()=>download('Flottaison',g))+act('Créer une copie',()=>archiveAction(false))+act('Retrouver',()=>archiveAction(true))+'<div id="archiveResult"></div>'
   html+=card('Sauvegarder et continuer','Reprise automatique sur ce navigateur',()=>{if(session.write(key(g.mode),JSON.stringify(g))){notice='Partie sauvegardée';render()}dialog.close()})
   html+=card('Recommencer','Remplacer uniquement cette partie',()=>open('restart'))
   html+='<a href="grain.html">Le premier grain · initiation ↗</a><a href="../../">‹ Retour au Lab</a>'
@@ -220,7 +227,7 @@ function open(tab,vessel){
     if(dispatchDiver(g))finish('horizon','Expédition en route')
    },!!g.recon||g.ruinsAt===g.sea.id||g.sea.fuel<2))
   }
-  if(tab==='horizon')html=html.replace('</h2>','</h2><div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>'+act('Routes des cités',()=>open('migration'),false,'card'))
+  if(tab==='horizon')html=html.replace('</h2>','</h2>'+act('Les îles de verre · campagne',()=>open('veilles'),false,'card')+'<div class="grid seaTabs">'+act('Archipel',()=>open('colonies'))+act('Santé',()=>open('climate'))+act('Défense',()=>open('defence'))+act('Port',()=>open('port'))+act('Familles',()=>open('families'))+act('Diplomatie',()=>open('diplomacy'))+act('Vagues',()=>open('storm'))+act('Cartes',()=>open('maps'))+act('Histoire',()=>open('past'))+'</div>'+act('Routes des cités',()=>open('migration'),false,'card'))
  }else if(tab==='forecast'){
   html=head('Prévisions')+'<p>Jusqu’à douze relèves à cap constant, sans intervention. La projection s’arrête à la prochaine décision.</p><div id="outlook">Calcul en cours…</div>'
  }else if(tab==='guide'){
@@ -242,6 +249,10 @@ function open(tab,vessel){
  }else if(tab==='pier'){
   html=head(name(p))+'<p>'+plans[p.type][3]+'</p>'
   html+=row(quarter(p),stages[g.urban.blocks[p.id].stage],act('Protection',()=>open('walls')))
+  const keel=watchStory(g).keel
+  html+=card(keel.includes(p.id)?'Quille installée':'Ajouter une quille','2 savoirs · amortit le roulis et réduit la charge des vagues',()=>{
+   g.knowledge-=2;keel.push(p.id);finish('pier')
+  },keel.includes(p.id)||g.knowledge<2||!!p.flood)
   if(p.flood)html+=card(p.flood===4?'Renflouer l’épave':'Pomper · '+p.flood+' / 4',p.flood===4?cost(3,2)+' puis rétablir les amarres':cost(1,0),()=>{salvage(g,p);finish('pier')},p.flood===4?!ok(3,2):!ok(1,0))
   if(p.flood===4)html+=act('Reconstruire sur l’épave',()=>open('refit'))
   if(p.fire)html+=card('Éteindre le feu','3 eaux · risque de propagation',()=>{extinguish(g,p);finish('pier')},!free(g)&&s.water<3)
@@ -447,14 +458,14 @@ function diveInfo(d,target){
  const available=p.wreck>g.ocean.ships.filter(v=>v.kind===2&&v.left&&v.dest===g.sea.id).length
  const n=nearby(d),q=stations[n],reef=colony(g)
  const visited=g.society.sites.includes(g.sea.id)
- const done=[visited,!available,!!reef][n]
+ const done=n>=3?g.veilles?.echoes.includes(g.sea.id*2+n-3):[visited,!available,!!reef][n]
  const deep=q&&-d.y>=q.depth
  const action=$('#extract'),mine=$('#mine')
  sonar.forEach((el,i)=>{
   const active=q===stations[i]
   if(el.classList.contains('active')!==active)el.classList.toggle('active',active)
  })
- const label=['Explorer','Extraire','Étudier'][n]||'Extraire'
+ const label=['Explorer','Extraire','Étudier','Décoder','Décoder'][n]||'Extraire'
  if(action.textContent!==label)action.textContent=label
  action.disabled=!ready||!deep||!!done||!!g.end
  mine.hidden=n!==2||!!reef
@@ -464,6 +475,7 @@ function diveInfo(d,target){
  const route=target&&stations.find(r=>r.x===target.x&&r.z===target.z)
  const msg=route?'Vers '+route.label+' · '+Math.hypot(d.x-route.x,d.z-route.z).toFixed(1)+' m':
   !q?'Choisis un écho ou touche le fond':
+  n>=3?done?'Signal décodé':!ready?'Bathyscaphe requis':deep?'Signal · +3 savoirs':'Descends à '+q.depth+' m':
   done?['Ruines explorées','Épave vide ou réservée',reef==='study'?'Colonie préservée':'Filon exploité'][n]:
   !ready?'Bathyscaphe requis':!deep?'Descends à '+q.depth.toFixed(1)+' m':
   n===0?ruins[site(g)]:n===1?'Caisse · métal et savoir':mine.disabled?'Stock plein · étude +6 savoir':'Étude +6 savoir ou mine +4 pièces'
@@ -483,6 +495,10 @@ for(const [id,delta] of [['sink',-.4],['rise',.4]])$('#'+id).onclick=()=>{
 }
 $('#extract').onclick=()=>{
  const d=g.world.dive
+ if(nearby(d)>=3){
+  if(equipped(g)&&echo(g,nearby(d))){save();diveInfo(d);view.redraw()}
+  return
+ }
  if(nearby(d)===2)return reefAction('study')
  if(nearby(d)===0){
   if(d.y<=-1.9&&explore(g)){

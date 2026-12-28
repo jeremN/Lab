@@ -252,8 +252,9 @@ export function createMotion(T,scene,small){
     const impulse=b.impact*response*(loose?1.82:.86)
     b.tx+=front.x*impulse;b.tz+=front.y*impulse
    }
-   b.rx=(p.defense===4?.65:1)*clamp((rx+gust*dz*.16)*response+pitch,.41)
-   b.rz=(p.defense===4?.65:1)*clamp((rz-gust*dx*.16)*response+roll,.46)
+   const ballast=g.veilles?.keel.includes(p.id)?.63:1
+   b.rx=ballast*(p.defense===4?.65:1)*clamp((rx+gust*dz*.16)*response+pitch,.41)
+   b.rz=ballast*(p.defense===4?.65:1)*clamp((rz-gust*dx*.16)*response+roll,.46)
    b.ry=sway*.34*Math.sin(t*.72+p.id)
    b.inv=14/hydro.mass
    b.splash=dissipate(b.splash,Math.max(b.impact,b.surface-heave-.13,.15-hydro.freeboard),dt)

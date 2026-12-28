@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 260">
+<defs>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#90cbd2"/><stop offset="1" stop-color="#f8efc6"/></linearGradient>
+<pattern id="c" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 5l12-3" stroke="#985532" opacity=".44" stroke-width="2"/></pattern>
+</defs>
+<path fill="#f3e9d8" d="M0 0h500v190H0z"/><path fill="#fff7ec" d="M0 175h500v14H0z"/>
+<g transform="translate(192 10)">
+<rect width="126" height="142" rx="60" fill="url(#glass)" stroke="#fffcf0" stroke-width="11"/>
+<circle cx="92" cy="47" r="18" fill="#fff3ac"/>
+<path d="M2 91Q15 54 46 92Q64 69 83 92Q104 56 124 69V131H2" fill="#8dab87"/>
+<path d="M-1 116Q22 85 51 115Q73 96 87 121Q114 84 127 90V136H-1" fill="#587765"/>
+<path d="M63 0v134M1 69h123M-8 134h142" fill="none" stroke="#fff9ee" stroke-width="7"/>
+</g>
+<path d="M192 189h126l178 71H268" fill="#fff9da" opacity=".42"/>
+<ellipse cx="117" cy="218" rx="112" ry="15" fill="#986139" opacity=".18"/>
+<g transform="translate(9 96)">
+<path d="M34 88v35m147-35v35" stroke="#81543e" stroke-width="12"/>
+<rect x="15" width="180" height="108" rx="29" fill="#b85d45"/><rect x="20" y="2" width="83" height="73" rx="18" fill="#e6875e"/><rect x="106" y="2" width="84" height="73" rx="18" fill="#ed956e"/>
+<rect x="10" y="65" width="190" height="28" rx="12" fill="#fdab7c"/>
+<rect y="49" width="31" height="61" rx="14" fill="#d97857"/><rect x="179" y="49" width="31" height="61" rx="14" fill="#d97857"/>
+<path d="M38 32Q55 39 73 22L89 57Q72 74 47 69Z" fill="#fff2b6"/><path d="M51 47l9 8 8-13 9 10" fill="none" stroke="#df9944" stroke-width="4"/>
+</g>
+<g transform="translate(350 12)">
+<ellipse cx="70" cy="203" rx="76" ry="13" fill="#82543c" opacity=".17"/>
+<rect x="3" y="178" width="133" height="26" rx="13" fill="#b57245"/><rect x="47" y="39" width="26" height="143" fill="#d6a467"/><rect x="47" y="39" width="26" height="143" fill="url(#c)"/>
+<rect x="6" y="29" width="106" height="26" rx="13" fill="#637e72"/><rect x="5" y="23" width="108" height="21" rx="11" fill="#9eb99d"/>
+<rect x="45" y="108" width="86" height="72" rx="24" fill="#ddb275"/><path d="M67 180v-23a21 21 0 0 1 42 0v23" fill="#624535"/>
+<path d="M21 53v49" stroke="#764039" stroke-width="2"/><circle cx="21" cy="103" r="12" fill="#efb43f"/>
+</g></svg>

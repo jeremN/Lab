@@ -1,3 +1,4 @@
+import {stations20} from './veillees.mjs'
 import {garden} from './garden.js'
 import {equipped} from './sounder.js'
 import {site} from './society.js'
@@ -109,7 +110,20 @@ export function shoal(T,scene,models){
  const light=new T.PointLight(0xffe6a8,9,5)
  group.add(light)
  let last=-1
+ const buoys=stations20.map((q,i)=>{
+  const hub=new T.Group()
+  group.add(hub);hub.position.set(q.x,-2.97,q.z)
+  const brass=new T.MeshStandardMaterial({color:0xaf733f,roughness:.5})
+  const glass=new T.MeshBasicMaterial({color:0xffcf65})
+  for(let n=0;n<6;n++){
+   const ring=new T.Mesh(new T.CylinderGeometry(.13+n*.025,.17+n*.022,.088,12),n%2?brass:glass)
+   ring.position.y=.6-.085*n;hub.add(ring)
+  }
+  const cap=new T.Mesh(new T.TorusGeometry(.24,.027,6,24),brass);cap.position.y=.56;hub.add(cap)
+  return glass
+ })
  return (g,t,r,target)=>{
+  buoys.forEach((m,i)=>m.color.setHex(g.veilles?.echoes.includes(g.sea.id*2+i)?0x47757a:Math.sin(t*4+i)>.2?0xffef99:0xfb7734))
   animateReef(g,t)
   plankton.rotation.y=t*.019
   const p=g.ocean.ports[g.sea.id]

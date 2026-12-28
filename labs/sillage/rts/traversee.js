@@ -1,5 +1,5 @@
-import {progress} from './galaxie.mjs?v=170'
-import {systems} from './capitaines.mjs?v=170'
+import {progress} from './galaxie.mjs?v=220'
+import {systems} from './capitaines.mjs?v=220'
 const T=window.THREE
 export function journey(models,load,speed){
  const panel=document.createElement('dialog')

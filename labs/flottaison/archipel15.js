@@ -27,7 +27,29 @@ export function chartWreck(g,act,finish){
  return html+'</div><p>Traverse une case voisine. La chaloupe récupère tes trouvailles au retour.</p>'
 }
 
-export function coastline(T,scene){
+export function coastline(T,scene,invalidate){
+ const harbor=new T.Group()
+ scene.add(harbor)
+ let foundry,loading=false
+ function works(){
+  if(loading)return
+  loading=true
+  fetch(new URL('./phare.json',import.meta.url)).then(r=>r.json()).then(([palette,faces])=>{
+   const geo=new T.BufferGeometry(),points=[],colors=[],tint=new T.Color()
+   for(const [k,a,b,c,d] of faces){
+    tint.setHex(palette[k]).multiplyScalar(k===3?2:1)
+    for(const v of [a,b,c,a,c,d]){points.push(...v);colors.push(tint.r,tint.g,tint.b)}
+   }
+   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+   foundry=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72}))
+   foundry.position.set(0,.35,2);harbor.add(foundry)
+   for(const s of [-1,1]){
+    const tower=foundry.clone();tower.position.set(s*4.82,.36,2.52);tower.scale.setScalar(.66);harbor.add(tower)
+   }
+   invalidate()
+  }).catch(()=>loading=false)
+ }
  const city=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),190)
  const crest=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshStandardMaterial(),120)
  const dummy=new T.Object3D(),color=new T.Color()
@@ -41,8 +63,9 @@ export function coastline(T,scene){
   refresh(g){
    front=forecastStorm(g)
    neighbor=g.society.cities.find(c=>c.id===g.sea.id)
-   city.count=0
+   harbor.visible=!!neighbor;city.count=0
    if(!neighbor)return
+   works()
    const c=neighbor.ally?0x3f9184:neighbor.relation?0xb88245:0xb54b37
    for(let i=-5;i<=5;i++){
     const x=i*1.63,z=.23*Math.abs(i)**1.5,h=1.3+Math.cos(i*5+neighbor.people)*.86+3/(1+i*i)
@@ -58,6 +81,8 @@ export function coastline(T,scene){
   draw(r,t){
    city.visible=!!neighbor
    city.position.set(0,.1*Math.sin(t),-r-7)
+   harbor.position.copy(city.position)
+   if(foundry&&neighbor)foundry.scale.setScalar(.84+neighbor.people*.003)
    crest.visible=!!front&&front.delay>=0&&front.height>=9
    if(!crest.visible)return
    const d=r+3+front.delay*2.7

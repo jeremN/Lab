@@ -147,7 +147,7 @@ export function tick(s,dt,bounds){
   const patrol=running||s.mode==='walk'
   const leadIn=patrol?min(bounds*.37,running?43:16):0
   if(moving&&abs(s.x)>bounds-leadIn&&s.x*s.face>0)s.face*=-1
-  const aim=hunt?(s.huntAngle??s.yaw):carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
+  const aim=Number.isFinite(s.social)?s.social:hunt?(s.huntAngle??s.yaw):carry?atan2(s.carrySlope,s.face):s.mode==="catch"?-PI/2+.34*s.face:moving?atan2(clamp(-.26-s.y/120,-.7,.65),s.face)
    :sit||rest||s.mode==='stretch'?(s.face<0?-2.28:-.86):s.yaw
   let turn=delta(aim-s.yaw)
   // Hold the chosen side of a U-turn when the target crosses the rear axis.
@@ -232,6 +232,10 @@ export function tick(s,dt,bounds){
    const k=smooth(s.age/.85)*(1-smooth((s.age-1.6)/.85))
    target[1]+=k*15;target[3]-=k*24;target[5]-=k*37;target[6]+=k*33
   }
+  if(s.nuzzle){
+   target[2]+=4*s.nuzzle;target[4]+=11*s.nuzzle
+   target[5]+=3*s.nuzzle;target[10]-=.28*s.nuzzle
+  }
   if(!running)s.height*=exp(-dt*20)
   s.pet*=exp(-dt*(2.7-(s.trust||0)))
   target[5]+=s.pet*(s.spot===1?10:-4)
@@ -252,7 +256,7 @@ export function tick(s,dt,bounds){
  s.tailTurn+=(s.hips-s.tailTurn)*(1-exp(-dt*8))
  const idle=sit?smooth(s.age/1.1):0
  const glance=idle*.16*sin(2.6*s.clock)*max(0,cos(.98*s.clock))**4
- const look=Number.isFinite(s.watch)&&!s.flight&&(s.mode==='sit'||s.mode==='lie'||hunt)?clamp(delta(s.watch-s.yaw),-.81,.81):sit?-s.face*.48+glance:s.flight?-.45*cos(s.yaw):-.24*cos(s.yaw)
+ const look=Number.isFinite(s.social)?-.09*s.face:Number.isFinite(s.watch)&&!s.flight&&(s.mode==='sit'||s.mode==='lie'||hunt)?clamp(delta(s.watch-s.yaw),-.81,.81):sit?-s.face*.48+glance:s.flight?-.45*cos(s.yaw):-.24*cos(s.yaw)
  s.head+=(look+.53*s.lead+.13*s.turn-s.head)*(1-exp(-dt*22))
  s.ear+=(abs(s.lead)-s.ear)*lag
  // Exact critically damped response, including interruptions in mid-air.
