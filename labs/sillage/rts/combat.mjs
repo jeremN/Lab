@@ -1,5 +1,6 @@
 // Fixed simulation steps. All velocities are inertial, including at launch.
 const {hypot,min,max,sin,cos,sqrt}=Math
+import {wreck} from './confins.mjs'
 import {contact} from './patrouille.mjs'
 const axes=['x','y','z']
 function range(a,b){return hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
@@ -14,6 +15,7 @@ function scatter(game,q,count,vent=false){
  }
 }
 export function rupture(game,q){
+ wreck(game,q)
  const critical=!q.reactor
  event(game,q,critical?'Explosion du réacteur':'Rupture');scatter(game,q,critical?60:30)
  if(critical)for(const other of game.ships){
@@ -40,6 +42,9 @@ export function impact(game,q,m){
   q.fuel*=.88
  }else if(part==='Batterie'){q.ammo=max(0,q.ammo-2);q.rail+=35;q.pdc+=10}
  else{q.breaches++;q.leak=30}
+ if(part==='Réacteur')q.torn=true
+ if(part==='Batterie')q.jam=38
+ if(part==='Brèche')q.hot=true
  q.damage=part
  event(game,q,part);scatter(game,q,5)
  if(q.hp<=0||!q.reactor)rupture(game,q)
@@ -55,7 +60,7 @@ function aim(q,b,speed){
 }
 function launch(game,q,b,rail,fan=0){
  const dir=aim(q,b,rail?48:18)
- const m={id:game.next++,source:q.id,team:q.team,target:b.id,life:rail?25:130,fuel:rail?0:30,rail}
+ const m={id:game.next++,source:q.id,team:q.team,target:b.id,life:rail?25:190,fuel:rail?0:30,rail}
  axes.forEach((k,i)=>{m[k]=q[k];m['v'+k]=q['v'+k]+dir[i]*(rail?48:6)})
  m.vz+=fan*1.6;m.vx+=fan*sin(q.a);m.vy-=fan*cos(q.a)
  game.shots.push(m)
@@ -69,6 +74,8 @@ export function battle(game,dt,world,gravity){
  game.debris=game.debris.filter(p=>{move(p,dt,world,gravity);return (p.life-=dt)>0}).slice(-200)
  for(const q of game.ships){
   if(!q.hp)continue
+  if(q.torn)q.fuel=max(0,q.fuel-dt*.42)
+  if(q.jam>0)q.jam-=dt
   if(q.leak>0){
    q.leak-=dt;q.fuel=max(0,q.fuel-dt*3*q.breaches)
    if(game.time%2===0)scatter(game,q,1,true)
@@ -111,11 +118,11 @@ export function battle(game,dt,world,gravity){
   return true
  })
  for(const q of game.ships){
-  if(!q.hp||q.silent||q.boarding!=null||q.kind==='tanker')continue
+  if(!q.hp||q.silent||q.jam>0||q.boarding!=null||q.kind==='tanker')continue
   const enemy=game.ships.filter(b=>b.hp&&b.team!==q.team&&(!game.front||contact(q,b))).sort((a,b)=>range(a,q)-range(b,q))[0]
   if(!enemy)continue
   const d=range(enemy,q)
-  if(q.cool<=0&&q.ammo&&d<1300){
+  if(q.cool<=0&&q.ammo&&d<(q.radar?2550:1300)){
    const salvo=min(q.ammo,q.hull==='carrier'||q.hull==='destroyer'||q.kit?.weapon===2?4:1)
    for(let i=0;i<salvo;i++)launch(game,q,enemy,false,i-(salvo-1)/2)
    q.ammo-=salvo;q.cool=q.kit?.weapon===2?11:q.kit?.weapon===1?32:q.kind==='cruiser'?18:23

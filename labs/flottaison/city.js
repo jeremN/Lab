@@ -1,3 +1,4 @@
+import {coastline} from './archipel15.js'
 import {shafts as stormRays,floe,wreck} from './banquise.js'
 import {fishMarket,shift} from './landing.js'
 import {proposals} from './quarters.js'
@@ -11,7 +12,7 @@ import {cascades} from '../shared/cascades.js'
 import {journeys,walk} from './commute.js'
 import {aperture} from './lens.js'
 import {adaptiveQuality,weatherLight,surface} from '../shared/lab.js'
-import {createMotion} from './motion.js'
+import {createMotion} from './motion.js?v=15'
 import {iceberg} from './encounters.js'
 import {shoal} from './shoal.js'
 import {services,gallery,liftHeight,evolve,cutBuilding,setStyle,buildings,upgradeBuilding,animateBuilding,paintBuilding} from './shipyard.js'
@@ -43,6 +44,7 @@ export function city(canvas,onPick,still,onPilot){
  const shadows=cascades(T,scene,sun)
  const sea=ocean(T,small,true),u=sea.material.uniforms
  scene.add(sea)
+ const offshore=coastline(T,scene)
  const motion=createMotion(T,scene,small)
  const surroundings=scenery(T,scene,small)
  const kit=shipyard(T),models=buildings(T),bridge=kit.bridge(true)
@@ -229,7 +231,9 @@ export function city(canvas,onPick,still,onPilot){
   extent=Math.max(7,Math.hypot(dim.x,dim.z)*.5+2.55)
   for(const link of g.links)if(!link.broken){
    const node=link.welded?null:bridge.clone()
-   connections.push({link,node,start:new V(),end:new V(),danger:stress(g,link)>strength(g,link)});if(node)town.add(node)
+   const upper=node&&pier(g,link.a).level&&pier(g,link.b).level?bridge.clone():null
+   if(upper)town.add(upper)
+   connections.push({link,node,upper,start:new V(),end:new V(),danger:stress(g,link)>strength(g,link)});if(node)town.add(node)
   }
   for(const p of fleet(g)){
    const boat=models.tug.clone()
@@ -351,6 +355,7 @@ export function city(canvas,onPick,still,onPilot){
  const axis=new V(1,0,0),point=new V(),target=new V(),delta=new V()
  let active=[],w,boats=[],radius=7
  function refresh(g,id,construction,shape=0,orientation=0){
+  offshore.refresh(g)
   sync(g,id,construction,shape,orientation)
   active=connected(g);w=weather(g)
   meta={seed:sector(g).seed,encounter:g.sea.contact,storm:w.hurricane,ice:zone(g)===3}
@@ -423,7 +428,7 @@ export function city(canvas,onPick,still,onPilot){
   sun.intensity=3.1*light.sun
   sky.intensity=1.74*light.ambient+u.flash.value*1.7
   sun.intensity+=u.flash.value*3
-  rays(t,w,u.flash.value);expedition(g,radius,t)
+  rays(t,w,u.flash.value);expedition(g,radius,t);offshore.draw(radius,t)
   rain.visible=u.rain.value>.05&&!still;fog.visible=w.fog
   surroundings(zone(g),progress(g),t,radius,meta)
   beam.rotation.y=t*.66;bulb.intensity=u.night.value?17:5
@@ -517,6 +522,11 @@ export function city(canvas,onPick,still,onPilot){
    const {link,node,danger}=edge
    const a=objects.get(link.a).deck,b=objects.get(link.b).deck
    const sag=kit.placeBridge(node,a,b,point,target,motion.tension(link),danger)
+   if(edge.upper){
+    edge.upper.position.copy(node.position);edge.upper.position.y+=2.45
+    edge.upper.quaternion.copy(node.quaternion);edge.upper.scale.copy(node.scale)
+    edge.upper.morphTargetInfluences[0]=sag*.4
+   }
    edge.start.copy(point);edge.end.copy(target);edge.sag=sag
    if(!node)continue
    const flow=active.includes(pier(g,link.a))

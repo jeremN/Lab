@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Estampe 5.0</title>
+<title>Estampe 7.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6eddb;color:#493e32;font:16px Georgia,serif}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:crosshair}
 header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:1rem 4vw;pointer-events:none}
@@ -12,11 +12,11 @@ small{font:12px system-ui;letter-spacing:.06em;text-align:center}#reset{position
 @media(min-width:660px){nav button{padding:14px 26px}}@media(max-height:520px){header,footer{padding:0 2vw}footer{gap:0}small{background:#f6eddbcc}}
 footer label{font:12px system-ui;pointer-events:auto;display:flex;align-items:center;gap:12px}input{accent-color:#974732}
 nav{flex-wrap:wrap;justify-content:center;max-width:100%}nav button{padding:10px clamp(6px,1.6vw,23px)}
-@media(max-width:480px){nav{max-width:302px}nav button{width:25%}footer{gap:7px}nav button{padding:11px 12px}}
+@media(max-width:480px){nav{max-width:302px}nav button{width:33%}footer{gap:7px}nav button{padding:11px 12px}}
 @media(max-height:520px){footer label{position:fixed;right:60px;top:44px;background:#f6eddbdb}nav button{padding:8px}}
-</style>
+#rain[aria-pressed=true]{color:white;background:#325362;border-radius:20px}@media(max-height:520px){#brush{position:fixed;left:8px;top:66px}} </style>
 <canvas aria-label="Paysage à peindre au doigt"></canvas>
-<header><a href="../../">‹ Lab</a><strong>Estampe</strong><a href="jardin.html">Encrier ↗</a></header>
+<header><a href="../../">‹ Lab</a><button id="rain" aria-pressed="false">☂ Pluie</button><a href="jardin.html">Encrier ↗</a></header>
 <button id="reset" aria-label="Recommencer">↺</button>
-<footer><label>Printemps <input type="range" id="season" min="0" max="100" value="0" aria-label="Saison"> Hiver</label><small aria-live="polite"></small><nav><button>Dégel</button><button>Oasis</button><button>Patio</button><button>Moisson</button><button>Étang</button><button>Village</button><button>Bois</button></nav></footer>
-<script src="../clairiere/three.min.js"></script><script type="module" src="saisons.js?v=5"></script></html>
+<footer><select id="brush" hidden style="pointer-events:auto;font:inherit;color:inherit;background:#fcf1da;padding:5px"><option>Encre</option><option>Pin</option><option>Rocher</option><option>Pagode</option></select><label>Printemps <input type="range" id="season" min="0" max="100" value="0" aria-label="Saison"> Hiver</label><small aria-live="polite"></small><nav><button>Dégel</button><button>Oasis</button><button>Patio</button><button>Moisson</button><button>Étang</button><button>Village</button><button>Bois</button><button>Nuit</button><button>Libre</button></nav></footer>
+<script src="../clairiere/three.min.js"></script><script type="module" src="saisons.js?v=7"></script></html>

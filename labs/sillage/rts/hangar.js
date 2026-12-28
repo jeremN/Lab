@@ -1,7 +1,7 @@
-import {yards,hulls,refit,delegate} from './capitaines.mjs?v=140'
-import {bodies} from './orbites.mjs?v=140'
-import {mount} from './modules.js'
-import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=140'
+import {yards,hulls,refit,delegate} from './capitaines.mjs?v=170'
+import {bodies} from './orbites.mjs?v=170'
+import {mount} from './modules.js?v=170'
+import {paint,equip,upgrade,freight,specialize} from './industrie.mjs?v=170'
 import {zones} from './campagne.mjs'
 const T=window.THREE,$=id=>document.getElementById(id)
 export function hangar(get,models,load,pause,refresh){
@@ -32,7 +32,7 @@ export function hangar(get,models,load,pause,refresh){
   picker.value=hull;role.value=q.doctrine||'';role.disabled=q.kind==='tanker'||q.wing!=null
   picker.onchange=()=>{hull=picker.value;load(hull);update()}
   load(hull)
-  const kit={paint:0,drive:0,armor:0,weapon:0,...q.kit}
+  const kit={paint:0,drive:0,armor:0,weapon:0,tank:0,cooler:0,...q.kit}
   const crew=$('crew')
   crew.value=q.crew||'';crew.onchange=()=>update()
   const keys=Object.keys(kit)
@@ -59,7 +59,7 @@ export function hangar(get,models,load,pause,refresh){
     if(hull!==(q.hull||q.kind))refit(q,hull)
     if(role.value!==(q.doctrine||''))delegate(g,q,role.value,bodies(g.time,g.front))
     refresh();panel.close()}
-   $('stock').textContent=(g.yard.metal/1000).toFixed(1)+' kt · '+(kit.drive?'+26 % poussée, +40 % conso':'Propulsion standard')+(kit.armor?' · −30 % dégâts, +16 % masse':'')
+   $('stock').textContent=(g.yard.metal/1000).toFixed(1)+' kt · '+(kit.drive?'+26 % poussée, +40 % conso':'Propulsion standard')+(kit.cooler?' · dissipation +72 %':'')+(kit.tank?' · ergols +62 %':'')+(kit.armor?' · −30 % dégâts, +16 % masse':'')
    $('net').replaceChildren()
    function add(label,price,fn){
     const b=document.createElement('button');b.textContent=label;b.disabled=g.yard.metal<price

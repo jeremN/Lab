@@ -1,6 +1,6 @@
 import {mist} from '../brumes.mjs'
-import {detected} from './galaxie.mjs?v=140'
-import {mount} from './modules.js'
+import {detected} from './galaxie.mjs?v=170'
+import {mount} from './modules.js?v=170'
 import {flags,relays} from './relais.js?v=80'
 import {colors as factions} from './campagne.mjs'
 import {shipyard,reef} from './chantier.js'
@@ -390,6 +390,7 @@ export function space(renderer,world,models,load){
   }
   const temp=new T.Object3D()
   particles.count=0
+  for(const e of game.wrecks||[])if(!occluded(vec(e)))tag(project(e),'◇ '+e.name,'#ffcd83')
   for(const d of game.debris){
    temp.position.copy(vec(visual(d)));temp.rotation.set(d.life,d.vx,d.vy)
    temp.scale.setScalar(max(.006,unit(temp.position)*1.8))

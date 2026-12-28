@@ -1,4 +1,5 @@
 import {chapters,entries,chapter,decision,canChoose,choose,routes,plan,launch,epilogue} from './chronicle.mjs'
+import {night,nights} from './nights.mjs'
 const $=id=>document.getElementById(id)
 const cost=([,oil,wood,fear])=>[oil&&oil+(Math.abs(oil)>1?' huiles':' huile'),wood&&wood+' bois',fear&&fear+' peur'].filter(Boolean).map(t=>t.startsWith('-')?t:'+'+t).join(' · ')
 function option(name,tip,action,enabled){
@@ -23,6 +24,14 @@ export function journal(s,render){
    const el=document.createElement('p');el.textContent=text;panel.append(el)
   }
   if(travel){
+   let remaining=s.scouts||3
+   const steps=[]
+   for(let day=s.day;remaining>0&&day<s.day+12&&(s.infinite||day<=30);day++){
+    const kind=night({...s,day})
+    steps.push('N'+day+' '+nights[kind][0]+(kind===3?' · halte':''))
+    if(kind!==3)remaining--
+   }
+   note((s.scouts?'Trajet prévu':'Trois prochaines étapes')+' · '+steps.join(' → '))
    routes.forEach(([name],i)=>{
     const p=plan(s,i)
     const tip=p.locked?(s.sky?'Carte du ciel retrouvée.':'Clé du col requise.'):p.late?'Retour après la fin de campagne.':p.desc+(s.scouts?'':' Retour après la nuit '+p.arrival+'.')

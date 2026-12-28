@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{server.server_port}/labs/estampe/')
         clip = dict(x=w//2-100, y=h//2-90, width=200, height=180)
-        for i in range(7):
+        for i in range(9):
             leaf = page.locator('nav button').nth(i)
             leaf.tap()
             assert leaf.get_attribute('aria-pressed') == 'true'
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         page.locator('header a').last.tap()
         page.wait_for_selector('#round')
         assert not errors, errors
-        print(w, 'Sept tableaux et Encrier OK', flush=True)
+        print(w, 'Neuf tableaux et Encrier OK', flush=True)
         page.close()
     browser.close()
 server.shutdown()

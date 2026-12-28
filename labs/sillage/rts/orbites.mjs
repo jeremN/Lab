@@ -1,9 +1,10 @@
+import {local} from './confins.mjs'
 import {operations,contact} from './patrouille.mjs'
-import {systems,command} from './capitaines.mjs?v=140'
-import {industry} from './industrie.mjs?v=140'
+import {systems,command} from './capitaines.mjs?v=170'
+import {industry} from './industrie.mjs?v=170'
 import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=100'
-import {logistics,service} from './logistique.mjs?v=100'
-import {battle,rupture} from './combat.mjs?v=140'
+import {logistics,service} from './logistique.mjs?v=170'
+import {battle,rupture} from './combat.mjs?v=170'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -132,7 +133,7 @@ function steer(q,ships,world,dt){
    ax=cap*(nx-.55*sign*ny);ay=cap*(ny+.55*sign*nx);az=cap*nz;q.phase='Évitement'
   }
  }else if(o.mode!=='drift'){
-  const target=o.mode==='go'?o:o.target<0?world[-o.target]:ships[o.target]
+  const target=['go','salvage'].includes(o.mode)?o:o.target<0?world[-o.target]:ships[o.target]
   if(!target||target.hp<=0){advance(q);return g}
   // A nonzero terminal velocity needs a run-up. Stage upstream, then
   // follow a constant-acceleration reference ending at the fixed point.
@@ -213,11 +214,11 @@ function steer(q,ships,world,dt){
 export function step(game,dt=1,combat=true){
  if(game.front?.result)return
  const world=bodies(game.time,game.front),end=bodies(game.time+dt,game.front)
- if(combat)command(game,world,launch)
+ if(combat){local(game,world,dt,gravity);command(game,world,launch)}
  for(const q of game.ships){
   if(q.hp<=0)continue
   if(combat)operations(game,q,world,dt)
-  q.heat=max(0,q.heat-(q.crew==='cool'?.0021:.0014)*dt)
+  q.heat=max(0,q.heat-(q.crew==='cool'?.0021:.0014)*dt*(q.hot?.28:q.kit?.cooler?1.72:1))
   const g=gravity(q,world),a=steer(q,game.ships,world,dt)
   q.x+=q.vx*dt+.5*a.x*dt*dt;q.y+=q.vy*dt+.5*a.y*dt*dt
   q.z+=q.vz*dt+.5*a.z*dt*dt

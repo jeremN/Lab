@@ -188,7 +188,7 @@ $('orders').onclick=()=>sheet([
   if(!own().some(u=>u.type==='engineer'))return tell('Former → Génie à la caserne')
   setMode('bridge','Touche la croix jaune du pont à rétablir')
  }],
- ['Éteindre','25 ⚙ · incendie',()=>setMode('water','Touche un incendie · rayon 3,5 cases')],
+ ['Éteindre','25 ⚙ · incendie',()=>setMode('water','Rayon 3,5 cases · ou poste un ingénieur à moins de 2,6 cases')],
  ['Tenir','Feu libre',()=>{for(const u of selected()){u.path=[];u.hold=true;delete u.job;delete u.mark}}],
  ['Ralliement','Renforts',()=>setMode('rally','Touche la destination des renforts')],
  ['Autre groupe','1 ⇄ 2',()=>{group=1-group;$('group').textContent='Groupe '+(group+1)}],

@@ -22,9 +22,9 @@ function comptoir(log,ships,s){
  function arrive(o,port){
   if(!o.link?.paid)return
   const origin=ends(o).find(i=>i!==port)
-  if(embargo(origin)||embargo(port)||!log.goods[origin])return
+  if(embargo(origin)||embargo(port)||!log.goods[origin]||log.goods[port]>=16)return
   const pay=4+Number(log.goods[port]<8)*2
-  log.goods[origin]--;o.link.profit+=pay;coin+=pay
+  log.goods[origin]--;log.goods[port]++;o.link.profit+=pay;coin+=pay
   report(trip.names[port]+' · fret +'+pay+' écus')
  }
  function panel(){
@@ -38,7 +38,7 @@ function comptoir(log,ships,s){
   }
   routes.forEach(o=>{
    const ids=ends(o),name=ids.map(i=>trip.names[i]).join(' ↔ ')
-   const info=ids.some(embargo)?'Blocus':ids.some(i=>!log.goods[i])?'Stock épuisé':'En service'
+   const info=ids.some(embargo)?'Blocus':ids.map(i=>trip.names[i]+' '+log.goods[i]+'/16').join(' · ')
    if(o.link.paid)row(name+' · '+info+' · +'+o.link.profit,0)
    else row(name+' · 8 écus',8,()=>{o.link.paid=true;sync(o)})
   })

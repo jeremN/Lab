@@ -291,7 +291,7 @@ export function createMotion(T,scene,small){
   for(const b of bodies){
    const deck=objects.get(b.id).deck
    deck.position.set(b.x,b.y,b.z)
-   deck.rotation.set(b.pitch,b.yaw,b.roll)
+   deck.rotation.set(b.pitch,b.yaw,b.roll+(b.id%2?1:-1)*Math.max(0,b.flood-2)**2*.29)
    deck.updateWorldMatrix(false,false)
    const contact=Math.max(0,Math.min(1,1.3+b.y-b.surface))
    if(contact)stamp(field.image,span,b.x,b.z,b.weldMask?4.82:b.shape?4.22:3.4,0,contact,b.shape||b.weldMask?b:null)

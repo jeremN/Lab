@@ -1,15 +1,16 @@
+import {tank,status as faults,colony} from './confins.mjs'
 import {approach} from './patrouille.mjs'
 import {mist,ion} from '../brumes.mjs'
-import {journey} from './traversee.js?v=140'
-import {detected} from './galaxie.mjs?v=140'
-import {director,systems} from './capitaines.mjs?v=140'
-import {hangar} from './hangar.js?v=140'
-import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=140'
+import {journey} from './traversee.js?v=170'
+import {detected} from './galaxie.mjs?v=170'
+import {director,systems} from './capitaines.mjs?v=170'
+import {hangar} from './hangar.js?v=170'
+import {connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=170'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
-import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=100'
-import {space} from './espace.js?v=140'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=140'
+import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=170'
+import {space} from './espace.js?v=170'
+import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=170'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -21,7 +22,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 14.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 17.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -34,7 +35,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=140',{type:'module'})
+const worker=new Worker('./prevision.js?v=170',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -74,6 +75,20 @@ function updateYard(){
  $('industry').textContent=buildOrder?'Quai · '+Math.ceil(buildOrder.remaining)+' s':'Quai 07 · '+tonnes(y.metal)
  $('industry').classList.toggle('busy',!!buildOrder)
  if(!$('dock').open)return
+ $('failures').textContent=faults(q)||'Circuits opérationnels'
+ const colonies=[]
+ for(const j of [0,1]){
+  const name=j?'Opale':'Silex',b=$('moon'+j),out=game.front?.moons?.[j]
+  b.textContent=name+(out?.factory?' · Usine':out?' · Raffiner 5,5 kt':' · Fonder 8 kt')
+  b.disabled=!game.front||!!out?.factory||!!out?.siege||game.yard.metal<(out?5500:8000)
+  b.onclick=()=>{if(colony(game,j)){briefing.save();updateYard()}}
+  if(out)colonies.push(name+' · '+(out.siege?'Siège '+out.siege+'/240':round(out.ore+out.goods)+' t · départ dans '+(240-out.clock)+' s'))
+ }
+ $('lunar').textContent=colonies.join(' · ')||'Colonisation disponible en campagne'
+ const wreck=game.wrecks?.slice().sort((a,b)=>distance(q,a)-distance(q,b))[0]
+ $('salvage').textContent=wreck?'Récupérer '+wreck.name+' · '+round(wreck.metal)+' t':'Aucune épave'
+ $('salvage').disabled=!wreck||q.ore>=capacity(q)
+ $('salvage').onclick=()=>{q.order={...wreck,mode:'salvage',prize:wreck.id};q.queue=[];q.silent=false;q.doctrine='';$('dock').close();invalidate();briefing.save()}
  $('manifest').textContent=q.name+'  /  '+tonnes(q.ore)+' sur '+tonnes(capacity(q))
  const prize=approach(game,q)
  $('board').disabled=!prize||q.silent||q.wounds>2
@@ -152,7 +167,7 @@ function select(i,center=false){
  id=group.has(i)?i:[...group][0];fleet.forEach((b,j)=>active(b,group.has(j)));all=group.size===allies(game).length;invalidate();if(goal>500)goal=min(w,h)*.54/game.ships[id].length/base
  if(center||zoom>3){spatial?.center();follow=true}
 }
-const labels={swing:'Survol',boarding:'Abordage',trade:'Convoi',sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
+const labels={salvage:'Épave',swing:'Survol',boarding:'Abordage',trade:'Convoi',sector:'Relais',mine:'Extraction',dock:'Retour au quai',supply:'Ravitaillement',go:'Rejoindre',intercept:'Intercepter',orbit:'Orbiter',escort:'Escorter',drift:'Dériver',avoid:'Éviter'}
 const tips={go:'Maintiens une destination puis glisse pour fixer la vitesse finale.',intercept:'Touche un contact adverse pour le poursuivre.',orbit:'Touche un astre. Glisse pour régler le rayon orbital.',escort:'Touche un allié ou le quai pour suivre sa course.',avoid:'Touche un astre à contourner.',drift:'Moteurs coupés. La gravité reste active.'}
 const modes={}
 function choose(key){
@@ -492,6 +507,7 @@ function frame(now){
    line(p,screen(visual(game.ships[m.target])),'#ffc36b55')
   }
  }
+ for(const e of game.wrecks||[])text(screen(e),'◇ '+e.name,gold)
  for(const d of game.debris){
   const p=screen(visual(d))
   if(p.x<0||p.y<0||p.x>w||p.y>h)continue
@@ -534,10 +550,10 @@ function frame(now){
   active($('all'),all);active($('chain'),chain);active($('focus'),follow)
   $('cargo').hidden=id!==2||!q.cargo
   fleet.forEach((b,i)=>active(b,group.has(i)))
-  const levels=[q.hp/q.maxHp,q.fuel/(q.dry*.32),q.heat]
+  const levels=[q.hp/q.maxHp,q.fuel/(tank(q)),q.heat]
   Array.from($('health').children).forEach((el,i)=>el.style.setProperty('--fill',min(100,round(levels[i]*100))+'%'))
   $('stats').textContent=[q.phase+(q.phase===(labels[q.order.mode]||q.phase)?'':' · '+(labels[q.order.mode]||q.phase))+(q.queue.length?' +'+q.queue.length:''),hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s   '+round(q.thrust*100)+' % gaz',
-   'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/q.dry/.0032)+'%',
+   'Coque '+round(q.hp/q.maxHp*100)+'%  Ergols '+round(q.fuel/tank(q)*100)+'%',
    'Z '+round(q.z)+' km · Réact. '+q.reactor+'%',
    (q.damage||'Intact')+' · '+(q.kind==='tanker'?'Transport':q.ammo+' missiles'),
    q.radar?'Radar actif':q.silent?'Émissions réduites':'',

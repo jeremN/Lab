@@ -438,7 +438,20 @@ export function districts(T,scene,vec,radius,random,small,temp,world,invalidate,
    if(closeUp&&world?.space?.elevator===c.k){
     add(towers3D.anchor,0,0,.00048,.007,.009,.006,finish)
     add(block,0,0,.0139,.00013,.19,.00013,0x94bbcf)
-    animators.push(time=>add(rig,0,0,.015+.073*(1-cos(time*.65)),.0016,.0023,.0016,0xffbb46))
+    // Counterweight and pressurised orbital interchange.
+    for(const side of [-1,1]){
+     add(block,.0014*side,0,.014,.00009,.19,.00009,0xb7d3e2)
+     add(block,0,0,side<0?.014:.201,.0034,.0005,.00055,finish)
+    }
+    for(let n=0;n<8;n++){
+     const angle=n*PI/4,x=.008*cos(angle),y=.008*sin(angle)
+     add(block,x*.5,y*.5,.162,.008,.00054,.00044,0x899ca1,-angle)
+     add(round,x,y,.161,.0018,.0032,.0018,n%2?0x458aa6:0xdbdfda)
+     add(glow,x,y,.1643,.00043,.00033,.00043,0xffba57)
+    }
+    animators.push(time=>{
+     for(const side of [-1,1])add(rig,side*.0014,0,.088+side*.073*cos(time*.65),.0014,.0023,.0014,side<0?0xffbb46:0x74ebff)
+    })
    }else if(closeUp&&industry(lod?'forum-hd':'forum-lo')){
     add(assets.get(lod?'forum-hd':'forum-lo'),0,0,.00048-.004,.0076,.008,.0062,0xffffff)
    }else if(modern)add(towers3D['institute'+zoneId],0,0,.00048,.007,.008,.006,finish)

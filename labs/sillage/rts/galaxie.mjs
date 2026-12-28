@@ -1,7 +1,8 @@
+import {lanes,blockade} from './confins.mjs'
 import {settle} from './comptoir.mjs'
 import {contact,supply,standings} from './patrouille.mjs'
-import {init,bodies,step} from './orbites.mjs?v=140'
-import {systems} from './capitaines.mjs?v=140'
+import {init,bodies,step} from './orbites.mjs?v=170'
+import {systems} from './capitaines.mjs?v=170'
 
 // Positions in light-years in the plane of the campaign.
 export const stars=[[7,31],[24,12],[39,34],[54,13],[71,33],[90,14],[90,55],[60,56],[32,59],[9,54]]
@@ -92,7 +93,7 @@ export function advance(a,active){
   step(g)
   if(g.front.result||stage!==g.front.stage)note(a,systems[g.front.system]+' · '+(g.front.result||'Nouvel objectif'))
  }
- supply(a)
+ lanes(a);supply(a)
  if(a.clock%60===0&&a.victor==null){
   const scores=standings(a),team=scores.findIndex(n=>n>=3)
   a.hold=team<0?0:team===a.leader?(a.hold||0)+60:0
@@ -102,7 +103,7 @@ export function advance(a,active){
  crossing(a)
  for(const f of a.freight||[]){
   if(--f.left>0)continue
-  const blocked=a.flights.some(b=>b.i===f.j&&b.j===f.i&&b.ships[0]?.team)
+  const blocked=blockade(a,a.worlds[f.j])||a.flights.some(b=>b.i===f.j&&b.j===f.i&&b.ships[0]?.team)
   const port=a.worlds[blocked?f.i:f.j]
   if(f.ore===1000){
    const amount=blocked?1000:Math.round(1000*f.rate)

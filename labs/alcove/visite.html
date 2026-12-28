@@ -17,6 +17,9 @@
 .inside #panel,.inside nav{display:none}
 .inside h1{font-size:clamp(18px,4vw,36px);white-space:nowrap}
 .inside main:after{display:none}
+#atlas{max-width:min(360px,92vw);background:#fff5da;border:0;border-radius:20px;padding:20px;color:#433422}
+#atlas::backdrop{background:#29201670}#atlas button,#atlas a{display:block;width:100%;height:auto;margin:6px 0;padding:11px;background:#eddab8;border:0;border-radius:13px;font:inherit;color:inherit;text-decoration:none}
+#atlas h2{margin:0 0 12px}
 </style>
 </head><body>
 <main id="garden" aria-label="Tourner en glissant, pincer pour zoomer, toucher pour marcher"><canvas></canvas></main>
@@ -25,7 +28,7 @@
 <h1>Alcôve</h1>
 <button id="clock" aria-label="Passer à la nuit" title="Passer à la nuit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="#ffb02d"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><svg viewBox="0 0 24 24"><path d="M20 16A10 10 0 0 1 8 3a10 10 0 1 0 12 13Z" fill="#e2bb79"/><path d="M16 3v6m-3-3h6"/></svg></button>
 </header>
-<div id="panel"><button id="weather" aria-label="Pluie" aria-pressed="false">☂</button><button id="reset" aria-label="Recentrer">⌖</button><a href="index.html" title="Jardin classique">2D</a></div>
+<dialog id="atlas"><h2>Les passages</h2><form method="dialog"><button>Retour</button></form></dialog><div id="panel"><button id="guide" title="Les passages" aria-label="Les passages">✥</button><button id="weather" aria-label="Pluie" aria-pressed="false">☂</button><button id="reset" aria-label="Recentrer">⌖</button><a href="index.html" title="Jardin classique">2D</a></div>
 <footer>
 <p id="hint" role="status">Ouverture du quartier…</p>
 <button id="outside" hidden>← Sortir</button>
@@ -36,5 +39,5 @@
 <a href="../sillage/index.html"><svg viewBox="0 0 32 32"><path fill="#79acb5" d="M3 15a13 13 0 0 1 26 0Z"/><path fill="#ffe5ae" d="M4 15h24v13H4ZM14 18l12-12 4 5-13 9Z"/><path d="M14 4q-5 5-4 11m6 5-4 8m5-7 4 7"/></svg>Sillage</a>
 <button id="change" aria-label="Changer de quartier">⇄</button></nav>
 </footer>
-<script src="../clairiere/three.min.js"></script><script type="module" src="visite.js?v=4"></script>
+<script src="../clairiere/three.min.js"></script><script type="module" src="visite.js?v=5"></script>
 </body></html>

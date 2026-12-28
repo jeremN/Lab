@@ -41,7 +41,15 @@ function schedule(net,used=new Set()){
   if(remote&&(!cfg.remote||!net.bins.length||!net.keys.some(k=>g.blocks[k]==='relay'))){state.reason='Hors portée';continue}
   let source
   if(type==='drill'){
-   source=drillSite(key,used)
+   // Saturated bins never consume power or destroy a deposit.
+   if(cfg.limit&&net.bins.length){
+    const choices=new Set(used),[x,y]=key.split(',').map(Number)
+    for(let i=x-3;i<=x+3;i++)for(let j=y-3;j<=y+3;j++){
+     if((x-i)**2+(y-j)**2<=9&&bin[rock(i,j)]>=cfg.limit)choices.add(i+','+j)
+    }
+    source=drillSite(key,choices)
+    if(!source&&drillSite(key,used)){state.reason='Quota atteint';continue}
+   }else source=drillSite(key,used)
    if(!source){state.reason='Filon épuisé';continue}
   }else{
    if(!net.bins.length){state.reason='Entrepôt requis';continue}
@@ -103,7 +111,7 @@ function station(k){
   options.push(['Pilotage distant · '+(cfg.remote?'Actif':'Inactif')+' · relais, stock et 2 énergie',()=>set('remote',!cfg.remote)])
   options.push(['Priorité · '+['Pause','Normale','Haute'][cfg.priority],()=>set('priority',(cfg.priority+1)%3)])
   if(p==='drill')options.push(['Cible · '+(ores[cfg.filter]||'Tous les minerais'),()=>set('filter',cfg.filter===2?-1:cfg.filter+1)])
-  else options.push(['Quota · '+(cfg.limit?cfg.limit+' alliage'+(cfg.limit===1?'':'s'):'Illimité'),()=>set('limit',({0:1,1:5,5:10,10:0})[cfg.limit])])
+  if(p!=='drill'||bin)options.push(['Quota · '+(cfg.limit?cfg.limit+(p==='drill'?' par minerai':' alliage'+(cfg.limit===1?'':'s')):'Illimité'),()=>set('limit',({0:1,1:5,5:10,10:0})[cfg.limit])])
  }
  if(bin)options.push(['Charger la soute',()=>{net.keys.forEach(emptyBin);save()}],
   ['Déposer 2 cuivre et 1 glace',()=>{

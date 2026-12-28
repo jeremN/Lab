@@ -1,3 +1,4 @@
+import {chartWreck} from './archipel15.js'
 import {dispatchDiver} from './banquise.js'
 import {convoy} from './convoy.js'
 import {stations,nearby,equipped,colony,surveyReef} from './sounder.js'
@@ -33,9 +34,9 @@ import {saveStore} from '../shared/storage.js'
 import {taskWorker} from '../shared/task.js'
 import {forecast} from './outlook.js'
 import {tow} from './secours.js'
-import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=13'
-import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=13'
-import {city,paints} from './city.js?v=13'
+import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=15'
+import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=15'
+import {city,paints} from './city.js?v=15'
 const $=q=>document.querySelector(q),dialog=$('dialog'),body=$('#body'),canvas=$('canvas')
 const icons={
  build:'M4 20l9-10m-5-4 4-4 9 9-4 4zM3 19l2 2',
@@ -213,6 +214,7 @@ function open(tab,vessel){
  }else if(['horizon','senate','orders'].includes(tab)){
   html=admiralty(g,{act,card,row,head,finish,open,ok,lens,fallback},tab,vessel)
   if(tab==='horizon'){
+   if(g.recon)html=html.replace('</h2>','</h2>'+chartWreck(g,act,finish))
    const label=g.recon?'Retour dans '+g.recon.left+' relèves':g.ruinsAt===g.sea.id?'Archives récupérées':'Explorer la cité abandonnée'
    html=html.replace('</h2>','</h2>'+card(label,'2 carburants · métal et savoir · 3 relèves hors ouragan',()=>{
     if(dispatchDiver(g))finish('horizon','Expédition en route')
@@ -287,7 +289,7 @@ function open(tab,vessel){
   html=head('Saborder '+name(p)+' ?')+'<p>Son stock sera perdu et les amarres seront coupées. Tu pourras renflouer la coque plus tard.</p>'+act('Saborder et isoler',()=>{scuttle(g,p);finish(null,'Ponton sabordé')})
  }else if(tab==='style'){
   html=head('Atelier · '+name(p))+'<p>Orientation · '+90*(p.orientation||0)+'°</p>'
-  html+=card('Surélever · niveau '+(p.level||0)+' / 2',cost(3,2)+' · +3 t, bonus selon le bâtiment',()=>{expand(g,p);finish('style')},!online.includes(p)||!!p.flood||p.level===2||!ok(3,2))
+  html+=card('Surélever · niveau '+(p.level||0)+' / 2',cost(3,2)+' · +3 t, bonus bâtiment · passerelle haute entre deux étages',()=>{expand(g,p);finish('style')},!online.includes(p)||!!p.flood||p.level===2||!ok(3,2))
   for(const d of [-1,1])html+=act(d<0?'↶ Quart gauche':'Quart droit',()=>{p.orientation=((p.orientation||0)+d+4)%4;finish('style')})
   html+='<h3>Livrée</h3><div class="grid">'+paints.map((hex,i)=>act('<i style="background:#'+hex.toString(16)+'"></i>'+['Rouille','Lagon','Ambre','Marine','Ivoire','Prune'][i],()=>{p.paint=i;finish('style')},false,p.paint===i?'active':'')).join('')+'</div>'
   html+=act('Couleur d’origine',()=>{delete p.paint;finish('style')})+act('Terminé',()=>finish(null))

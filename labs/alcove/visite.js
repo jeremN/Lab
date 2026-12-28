@@ -133,6 +133,34 @@ async function start(){
   hint.textContent=id<0?'En promenade…':'En route vers '+links[id].lastChild.textContent
   links.forEach((a,i)=>a.toggleAttribute('aria-current',i===id))
  }
+ const atlas=$('#atlas')
+ const paths=[
+  [['Les galeries','../filon/'],['L’étang','../estampe/'],['Le poste de commandement','../sillage/rts/?campagne=1']],
+  [['L’arsenal','../braise/'],['La tour du feu','../veille/campaign.html'],['La maison de Miso','../miso/dix/']]
+ ]
+ $('#guide').onclick=()=>{
+  if(switching)return
+  atlas.querySelectorAll('section').forEach(el=>el.remove())
+  const sections=document.createElement('section')
+  links.forEach((a,i)=>{
+   const b=document.createElement('button')
+   const seen=localStorageSeen(a.href)
+   b.textContent=(seen?'✓ ':'')+'Marcher vers '+a.lastChild.textContent.trim()
+   b.onclick=()=>{atlas.close();visit(i)}
+   sections.append(b)
+   if(seen){
+    const link=document.createElement('a'),[label,href]=paths[+quay][i]
+    link.href=href;link.textContent='↳ '+label;sections.append(link)
+   }
+  })
+  const info=document.createElement('p');info.textContent='Découvre chaque maison pour ouvrir un passage vers un autre jeu.'
+  sections.append(info);atlas.querySelector('form').before(sections);atlas.showModal()
+ }
+ const visited=new Set()
+ function localStorageSeen(url){
+  try{if(localStorage.getItem('alcove.pass.'+url))return true}catch{}
+  return visited.has(url)
+ }
  function visit(id){walk((id-1)*6,-.54,id)}
  links.forEach((a,i)=>a.onclick=e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();visit(i)}})
  const change=$('#change')
@@ -236,6 +264,8 @@ async function start(){
    if(d<.08){
     at=goal.id;goal=null;hint.textContent=help
     if(at>=0){
+     visited.add(links[at].href)
+     try{localStorage.setItem('alcove.pass.'+links[at].href,'1')}catch{}
      enter.href=links[at].href;enter.textContent='Entrer · '+links[at].lastChild.textContent
      enter.hidden=false;hint.hidden=true;rooms.show(at)
     }

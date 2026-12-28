@@ -81,6 +81,15 @@ const craft=(()=>{
       if(i)box(wood,u-span/2,y,z,.086,.51,.102)
       if(!low&&i&&span>.68&&o.h>=2.3){
        const post=u-span/2
+       if(o.seam&&!atLanding(o,post,z+sign*.38)&&!overlap(o,post,z+sign*.38,y)){
+        // Shared cornice with a recessed row of corbels along party houses.
+        const edge=z+sign*.19
+        box(wood,post,y-.21,edge,span,.09,.38)
+        for(const d of [-1,1]){
+         box(wood,post+d*span*.31,y-.35,edge,.077,.088,.46,0,0,sign*.55)
+         box(0xcfac75,post+d*span*.31,y-.24,edge+sign*.19,.074,.095,.044)
+        }
+       }
        // Tie the overhanging floor to the plate with pegged knee braces.
        for(const d of [-1,1]){
         const v=post+d*span*.21

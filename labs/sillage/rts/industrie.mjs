@@ -1,3 +1,4 @@
+import {tank} from './confins.mjs'
 import {first,zones,radius} from './campagne.mjs'
 export const paint=[0xffffff,0xff8049,0x71bcff,0xd18cff]
 export function equip(q,kit){
@@ -5,7 +6,8 @@ export function equip(q,kit){
  q.baseMass??=q.dry
  q.kit=kit
  q.force=q.baseForce*(kit.drive?1.26:1)
- q.dry=q.baseMass*(kit.armor?1.16:1)
+ q.dry=q.baseMass*((kit.armor?1.16:1)+(kit.tank?.09:0)+(kit.cooler?.04:0))
+ q.fuel=Math.min(q.fuel,tank(q))
 }
 export function upgrade(g,i){
  const p=g.front?.posts[i]
@@ -38,7 +40,7 @@ export function industry(g,world,dt){
   g.yard.metal+=(s.role==="forge"?10:3)*dt
   for(const a of g.ships)if(!a.team&&a.hp&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<240){
    a.hp=Math.min(a.maxHp,a.hp+(s.role==="depot"?.48:.12)*dt)
-   const fuel=Math.min(g.yard.metal,Math.max(0,(a.baseMass??a.dry)*.32-a.fuel),(s.role==="depot"?24:6)*dt)
+   const fuel=Math.min(g.yard.metal,Math.max(0,tank(a)-a.fuel),(s.role==="depot"?24:6)*dt)
    a.fuel+=fuel;g.yard.metal-=fuel
   }
  }

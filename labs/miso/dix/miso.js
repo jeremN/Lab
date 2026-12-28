@@ -1,11 +1,83 @@
+import {care} from './foyer.mjs'
 import {habits,purr} from './humeur.js'
 import {touches,grip} from './pelote.mjs?v=130'
-import {model} from './model.js?v=130'
-import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=130'
+import {model} from './model.js?v=140'
+import {kitten,call,choose,tick,depth,clamp,smooth,delta} from './motion.mjs?v=140'
 
 const $=id=>document.getElementById(id)
 const cat=model($('cat')),s=kitten()
 const ball={vx:0,vy:0,held:false,spin:0,throws:0}
+let ritual=null,toast=0,tilting=false,lean=0
+function reward(action,coat=orange){
+ const d=care(coat,action)
+ $('love').textContent='♥ '+d.stars+' · '+({meal:'Bon appétit',sleep:'Douce sieste',play:'Encore !',pet:'Ronron…'})[action]
+ $('love').hidden=false;toast=now+2.3
+}
+$('close').onclick=()=>$('home').close()
+$('care').onclick=()=>{
+ menu(false)
+ const h=$('home'),d=care(orange),list=h.querySelector('section')
+ h.querySelector('h2').textContent=orange?'Miso roux':'Miso noir'
+ const needs=['meal','sleep','play','pet']
+ const least=needs.reduce((a,b)=>d[b]<d[a]?b:a)
+ $('mood').textContent=d[least]>72?'Comblé, il ronronne.':({meal:'Son ventre gargouille.',sleep:'Il cherche un coin douillet.',play:'Il guette la pelote.',pet:'Il réclame une caresse.'})[least]
+ $('stars').textContent='♥ '+d.stars+' · '+(d.stars>=12?'Inséparables':d.stars>=4?'Complices':'Premiers pas')+(d.stars<3?' · Carton à 3 ♥':'')
+ $('box').disabled=d.stars<3
+ list.replaceChildren()
+ needs.forEach((key,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML=['Croquettes','Sieste','Pelote','Câlin'][i]+'<i><em style="width:'+d[key]+'%"></em></i><b>'+(d.done&(1<<i)?'✓':'♡')+'</b>'
+  b.onclick=()=>begin(key);list.append(b)
+ })
+ h.showModal()
+}
+$('box').onclick=()=>begin('box')
+function begin(kind){
+ $('home').close();drop();mouse=false
+ if(kind==='play'){launch();return}
+ const rest=kind==='sleep'||kind==='box',x=duo?-60:0
+ ritual={kind,rest,start:now}
+ const prop=$('prop')
+ prop.hidden=kind==='pet';prop.className=kind
+ prop.style.left=W/2+x*scale+'px';prop.style.top=H*.52+'px'
+ if(rest&&duo)prop.style.left='50%'
+ call(s,x,0)
+ if(duo&&kind!=='meal')call(guest,65,0)
+}
+function tend(){
+ if(now>toast)$('love').hidden=true
+ if(!ritual)return
+ const a=ritual
+ if(!a.arrived&&!s.flight&&(!duo||!guest.flight)){
+  a.arrived=now
+  choose(s,a.rest?'nap':a.kind==='pet'?'sit':'meal')
+  if(a.kind==='pet'){s.pet=1;if(sound)voice.stroke();profile.learn('pet');s.trust=profile.trust}
+  reward(a.rest?'sleep':a.kind)
+  if(duo&&a.kind!=='meal'){
+   choose(guest,a.rest?'nap':'wash')
+   care(!orange,a.rest?'sleep':'pet')
+  }
+ }
+ if(a.arrived){
+  if(a.kind==='meal'){
+   $('prop').style.left=W/2+(s.x+Math.cos(s.yaw)*79)*scale+'px'
+   $('prop').style.top=H*.52-(s.y+Math.sin(s.yaw)*79)*depth*scale+'px'
+  }
+  if(now-a.arrived>(a.rest?19:3.6)){ritual=null;$('prop').hidden=true}
+ }
+}
+function tilt(e){lean=clamp((e.gamma||0)/30,-1,1)}
+$('tilt').onclick=async()=>{
+ try{
+  if(!tilting){
+   if(!window.DeviceOrientationEvent||DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error()
+   addEventListener('deviceorientation',tilt)
+  }else removeEventListener('deviceorientation',tilt)
+  tilting=!tilting;lean=0
+  $('tilt').textContent=tilting?'Désactiver l’inclinaison':'Incliner le téléphone'
+ }catch{$('hint').textContent='Capteur indisponible. Fais glisser la pelote au doigt.'}
+}
+
 let W,H,scale,orange=false,held=false,mouse=false,last=0,stamp=0,now=0
 let profile,petting=false,duo=false,friend,sound=false,quiet=0,returnTo=null,search=0
 const guest=kitten(),voice=purr()
@@ -56,10 +128,12 @@ function coat(){
 try{orange=localStorage.getItem('miso.coat')==='orange'}catch{}
 coat()
 $('coat').onclick=()=>{
- orange=!orange;coat()
+ drop();orange=!orange;coat()
  try{localStorage.setItem('miso.coat',orange?'orange':'black')}catch{}
 }
 function drop(){
+ if(s.mode==='meal')choose(s,'sit')
+ ritual=null;$('prop').hidden=true
  peek=0
  petting=false;quiet=now;returnTo=null;search=0
  ball.chasing=false;ball.ready=0
@@ -84,7 +158,7 @@ function sizeGuest(){
  choose(guest,'sit')
 }
 $('duo').onclick=()=>{
- duo=!duo
+ drop();duo=!duo
  if(duo){
   friend??=model($('friend'));friend.coat(!orange);sizeGuest()
  }
@@ -126,11 +200,11 @@ floor.onpointerdown=e=>{
  menu(false);mouse=e.pointerType==='mouse';held=true
  floor.setPointerCapture(e.pointerId)
  if(duo&&!guest.flight&&stroke(e,guest)){
-  mouse=false;petting=guest
+  reward("pet",!orange);mouse=false;petting=guest
   choose(guest,'sit');return
  }
  if(!s.flight&&stroke(e)){
-  mouse=false;petting=s;profile.learn('pet');s.trust=profile.trust
+  reward("pet");mouse=false;petting=s;profile.learn('pet');s.trust=profile.trust
   if(s.mode==='sleep'||s.mode==='nap')choose(s,'stretch');else if(s.mode!=='sit')choose(s,'sit')
   return
  }
@@ -160,7 +234,7 @@ function hunt(){
  choose(s,'hunt')
 }
 function launch(fetch=false){
- drop();profile.learn('play')
+ drop();reward('play');profile.learn('play')
  if(fetch)returnTo={x:clamp(ball.x,112*scale,W-112*scale),y:clamp(ball.y,155,H-100)}
  hunt()
  ball.vx=(ball.x<W/2?1:-1)*370;ball.vy=-140
@@ -208,7 +282,7 @@ function update(dt){
   tick(guest,dt,W/(2*scale)-125)
   if(guest.mode==='sit')guest.head+=clamp((ball.x-W/2-guest.x*scale)/W,-.4,.4)*dt*6
  }
- if(!held&&!ball.held&&!ball.chasing&&!petting&&$('tools').hidden){
+ if(!ritual&&!held&&!ball.held&&!ball.chasing&&!petting&&$('tools').hidden){
   if(s.mode==='sleep'&&duo&&guest.mode==='sleep'&&guest.age>12)choose(guest,'stretch')
   if(s.mode==='sit'&&now-quiet>profile.wait&&s.age>4){
    quiet=now
@@ -228,6 +302,7 @@ function update(dt){
  const edge=ball.chasing?Math.max(26,scale*69):26
  const top=ball.chasing?Math.max(105,70+scale*121):105
  if(!ball.held){
+  if(tilting&&!ball.chasing&&s.mode!=='carry')ball.vx=clamp(ball.vx+lean*dt*1440,-460,460)
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt
   ball.spin+=Math.sign(ball.vx||1)*Math.hypot(ball.vx,ball.vy)*dt/23
   if(ball.chasing&&duo&&partnerTurn&&s.mode==='hunt'&&guest.height<5){
@@ -311,7 +386,7 @@ function update(dt){
 }
 function frame(ms){
  const dt=clamp((ms-last)/1000,0,.07)
- last=ms;now+=dt
+ last=ms;now+=dt;tend()
  const steps=Math.ceil(dt*100)
  for(let i=0;i<steps;i++)update(dt/steps)
  const x=W/2+s.x*scale,y=H*.52-s.y*depth*scale

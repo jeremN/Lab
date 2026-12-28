@@ -1,9 +1,10 @@
+import {shipping} from './confins.mjs'
 import {market} from './comptoir.mjs'
 import {standings,orePrice,cargo,shipOre} from './patrouille.mjs'
 let watchFlight
 export function connect(fn){watchFlight=fn}
-import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=140'
-import {systems} from './capitaines.mjs?v=140'
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=170'
+import {systems} from './capitaines.mjs?v=170'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
 const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
@@ -23,6 +24,7 @@ export function restore(){
   previous=localStorage.getItem(key)
   if(previous){
    const a=JSON.parse(previous)
+   if(a.civils&&(!Array.isArray(a.civils)||a.civils.length>8||!a.civils.every(f=>a.worlds[f.i]&&a.worlds[f.j]&&Number.isFinite(f.left)&&f.left>0&&f.duration>=f.left)))throw Error()
    if(a.freight&&(!Array.isArray(a.freight)||!a.freight.every(f=>a.worlds[f.i]&&a.worlds[f.j]&&Number.isFinite(f.left))))throw Error()
    if(!a.worlds||!Array.isArray(a.flights)||!Array.isArray(a.news)||!Number.isFinite(a.clock)||
     !Object.values(a.worlds).every(valid)||!a.flights.every(f=>a.worlds[f.j]&&Array.isArray(f.ships)&&f.ships.length&&f.left>0))throw Error()
@@ -42,6 +44,8 @@ function valid(g){
   if(![0,1,2].includes(c?.stage)||!Number.isFinite(g.time)||!Array.isArray(c.log))return null
   if(![c.reserve,c.next,c.invasion].every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))return null
   if(!Array.isArray(c.posts)||c.posts.length!==5||!c.posts.every(p=>[-1,0,1,2].includes(p.owner)&&Number.isFinite(p.progress)))return null
+  if(g.wrecks&&(!Array.isArray(g.wrecks)||g.wrecks.length>24||!g.wrecks.every(q=>[q.x,q.y,q.z,q.vx,q.vy,q.vz,q.metal].every(Number.isFinite))))return null
+  if(c.moons&&(!Array.isArray(c.moons)||c.moons.length!==2||!c.moons.every(o=>!o||[o.ore,o.goods,o.siege,o.clock].every(Number.isFinite))))return null
   if(g.ships.length>=7&&g.ships.every((q,i)=>q.id===i&&[q.x,q.y,q.z,q.vx,q.vy,q.vz,q.hp].every(Number.isFinite)&&q.order&&Array.isArray(q.queue))&&g.yard?.stock&&Array.isArray(g.shots))return g
  }catch{}
  return null
@@ -183,13 +187,14 @@ export function network(game,save){
    for(const [i,[x,y]] of stars.entries()){
     const b=document.createElement('button')
     b.style.left=x+'%';b.style.top=y/70*100+'%'
-    b.textContent=systems[i]
+    b.dataset.system=i;b.textContent=systems[i]
     b.disabled=i===system
     const front=atlas.worlds[i]?.front
     b.dataset.status=i===system?'ICI':front?.result?.split(' ')[0]||(front?owned(front,0)+'/5':'')
     b.onclick=()=>{target=i;refresh()}
     map.append(b)
    }
+   shipping(atlas,map,game,save)
    for(const q of game.ships.filter(eligible)){
     const row=document.createElement('label'),check=document.createElement('input')
     check.type='checkbox'

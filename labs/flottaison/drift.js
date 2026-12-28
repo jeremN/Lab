@@ -1,4 +1,4 @@
-import {breakLine,floe,returnDiver} from './banquise.js'
+import {breakLine,floe,returnDiver} from './banquise.js?v=15'
 import {castaways} from './secours.js'
 import {forecastStorm,prepareStorm,validStorm,stormTick} from './tempests.js'
 import {evolveCity,checkUrban,community} from './quarters.js'
@@ -300,6 +300,7 @@ export function valid(g){
  const int=n=>Number.isSafeInteger(n)&&n>=0
  if(!g||typeof g.end!=='string'||g.end.includes('<')||![1,2,3].includes(g.speed)||![-1,0,1].includes(g.steer)||g.version!==1||!['sandbox','survival','campaign'].includes(g.mode)||!Array.isArray(g.docks)||!g.docks.length||g.docks.length>81)return false
  if(![g.turn,g.seq,g.people,g.sick,g.morale,g.knowledge,g.miles,g.lane,g.rescued].every(int)||g.lane>2||g.sick>g.people||!g.people)return false
+ if(g.recon&&Object.entries({air:6,at:8,seen:511,steel:6,archives:6}).some(([k,max])=>g.recon[k]!=null&&(!int(g.recon[k])||g.recon[k]>max)))return false
  if(g.recon&&(!int(g.recon.site)||![1,2,3].includes(g.recon.left)))return false
  if(g.ruinsAt!=null&&!int(g.ruinsAt))return false
  if(g.meal!==undefined&&(!int(g.meal)||g.meal>g.turn))return false

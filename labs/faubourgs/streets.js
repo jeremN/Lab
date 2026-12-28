@@ -40,13 +40,21 @@ function roadside(items,homes,tracks,ground,reachable){
  }
  let best,score=Infinity
  for(const {segments,total,wear} of streets){
+  const sample=t=>{
+   const e=segments.find(v=>v.start+v.d>=t)||segments.at(-1)
+   return [e.x+e.dx*(t-e.start),e.z+e.dz*(t-e.start)]
+  }
   let i=0
   for(let at=1.5;at<=total-1.5;at+=1.75){
    while(i<segments.length-1&&segments[i].start+segments[i].d<at)i++
    const e=segments[i],u=e.x+(at-e.start)*e.dx,v=e.z+(at-e.start)*e.dz
    if(e.w>1.3||ground(u,v)<.06)continue
+   // Align the whole frontage with the street, even on short curved strokes.
+   const [ax,az]=sample(at-1.42),[bx,bz]=sample(at+1.42),span=hypot(bx-ax,bz-az)
+   if(span<2.32)continue
+   const eFront={dx:(bx-ax)/span,dz:(bz-az)/span}
    for(const side of [-1,1]){
-    const nx=-side*e.dz,nz=side*e.dx,gap=2.15+e.w
+    const nx=-side*eFront.dz,nz=side*eFront.dx,gap=2.15+e.w
     const x=u+gap*nx,z=v+gap*nz
     if(abs(x)>15.8||abs(z)>15.8)continue
     let near=Infinity
@@ -62,7 +70,7 @@ function roadside(items,homes,tracks,ground,reachable){
     const h=ground(x,z)
     let safe=true
     for(const a of [-1.52,0,1.52])for(const b of [-1.25,0,1.25]){
-     const y=ground(x+a*e.dx+b*nx,z+a*e.dz+b*nz)
+     const y=ground(x+a*eFront.dx+b*nx,z+a*eFront.dz+b*nz)
      if(y<.08||abs(h-y)>.4)safe=false
     }
     for(let d=.25;d<gap;d+=.25)if(ground(u+d*nx,v+d*nz)<.06)safe=false

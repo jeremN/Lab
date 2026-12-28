@@ -65,9 +65,14 @@ export function burn(s,dt){
  const fires=s.fires
  for(let k=fires.length-1;k>=0;k--){
   const f=fires[k],i=f.i
-  f.age+=dt
+  // An engineer on the perimeter contains the fire before it jumps.
+  const contained=s.units.some(u=>u.type==='engineer'&&u.hp>0&&!u.cargoOf&&Math.hypot(u.x-i%W-.5,u.y-(i/W|0)-.5)<2.6)
+  if(contained){
+   f.age-=dt*1.5
+   if(f.age<=0){fires.splice(k,1);continue}
+  }else f.age+=dt
   for(const u of s.units)if(!flying(u)&&!u.cargoOf&&Math.hypot(u.x-i%W-.5,u.y-(i/W|0)-.5)<1.1)u.hp-=dt*7
-  if(f.age>=2&&f.age-dt<2){
+  if(!contained&&f.age>=2&&f.age-dt<2){
    for(const j of [i-1,i+1,i-W,i+W])if(Math.abs(i%W-j%W)<=1&&s.tiles[j]==='wood')ignite(s,j)
   }
   if(f.age>=6){

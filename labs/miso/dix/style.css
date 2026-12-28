@@ -22,3 +22,19 @@ nav button[aria-pressed=true],nav button:hover{background:#ffe5a7}
 #ball{transform-origin:25px 25px}
 #friend{position:absolute;left:0;top:0;pointer-events:none;filter:drop-shadow(0 4px 3px #0001)}
 @media(max-width:365px){nav button{font-size:11px;padding:0 3px}}
+#care{color:#973f31;padding:0 12px}
+#home{width:min(355px,95vw);padding:21px;border:none;border-radius:26px;background:#fff9ed;color:#382619;box-shadow:0 10px 70px #48270e38}
+#home::backdrop{background:#39181124}
+#home h2{font:italic bold 29px Georgia;margin:5px 0}
+#close{float:right;padding:0;font-size:25px}
+#home section button{display:grid;grid-template-columns:1fr 1fr 17px;text-align:left;width:100%;margin:7px 0;gap:8px}
+#home i{border-radius:8px;background:#eee7dd;height:9px;overflow:hidden}
+#home em{display:block;height:100%;background:#df875a;border-radius:8px}
+#home b,#stars{color:#aa4834}
+#home button:disabled{opacity:.55}
+#hint{font:12px/1.45 system-ui;color:#77645b}
+#prop{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 6px 0 #9e6043,0 11px 8px #693f3322;background:radial-gradient(ellipse,#ec9460,#faba84 63%,#ffd1a4 65%);width:152px;height:53px}
+#prop.meal{background:radial-gradient(circle,#673d25 3px,#b56b38 4px) 0 0/10px 10px;border:6px solid #fff9ec;width:60px;height:28px}
+#prop.box{border-radius:6px;border:6px solid #e4b376;background:#995a35;box-shadow:0 17px #d59857;transform:translate(-50%,-50%) skewX(-12deg)}
+#love{position:fixed;pointer-events:none;top:15%;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:40px;background:#fff8ed;color:#a84936;z-index:2;white-space:nowrap}
+@media(max-width:365px){header span{display:none}header{gap:5px;padding:12px}}

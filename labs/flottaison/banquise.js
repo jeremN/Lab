@@ -23,9 +23,9 @@ export function returnDiver(g,w,notes,deliver){
  if(!f)return
  if(w.hurricane){notes.push('Expédition abritée sous les ponts');return}
  if(--f.left>0)return
- const n=deliver(g,1,3+f.site%4)
- g.knowledge+=2
- notes.unshift('Archives de la cité '+(f.site+1)+' · +2 savoir · +'+n+' métal')
+ const n=deliver(g,1,3+f.site%4+(f.steel||0))
+ g.knowledge+=2+(f.archives||0)
+ notes.unshift('Archives de la cité '+(f.site+1)+' · +'+(2+(f.archives||0))+' savoir · +'+n+' métal')
  delete g.recon
 }
 export function shafts(T,scene){

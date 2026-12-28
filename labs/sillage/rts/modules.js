@@ -31,7 +31,7 @@ function plating(geo,l){
 }
 const titanium=new T.MeshStandardMaterial({vertexColors:true,metalness:.63,roughness:.48,side:T.DoubleSide})
 export function mount(m,kit,close=true){
- const key=kit&&close?[kit.armor,kit.drive,kit.weapon].join('/'):''
+ const key=kit&&close?[kit.armor,kit.drive,kit.weapon,kit.tank,kit.cooler].join('/'):''
  if((m.userData.parts||'')===key)return
  m.userData.parts=key
  const prev=m.getObjectByName('modules')
@@ -52,6 +52,15 @@ export function mount(m,kit,close=true){
   skin.scale.setScalar(1/l);group.add(skin)
  }
  for(const s of [-1,1]){
+  if(kit.tank){
+   const y=s*(w*.72+.045)
+   part(barrel,steel,-.135,y,0,.32,.082,.082)
+   for(let i=0;i<4;i++)part(barrel,ceramic,-.28+i*.092,y,0,.013,.087,.087)
+  }
+  if(kit.cooler){
+   for(let i=0;i<9;i++)part(shell,i%3?ceramic:steel,.05+i*.02,s*(w*.61+.1),0,.017,.21,.012)
+   part(shell,steel,.13,s*(w*.61+.19),0,.2,.012,.017)
+  }
   if(kit.drive){
    part(barrel,ceramic,-.42,s*({corvette:.376,cruiser:.69,tanker:.54}[m.userData.kind]||w*l*.33)/l,0,.165,.062,.062)
    part(barrel,steel,-.467,s*({corvette:.376,cruiser:.69,tanker:.54}[m.userData.kind]||w*l*.33)/l,0,.035,.067,.067)

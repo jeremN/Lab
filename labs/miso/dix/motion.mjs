@@ -200,6 +200,16 @@ export function tick(s,dt,bounds){
     s.drive=drive
    }
   }
+  if(s.mode==='meal'){
+   const k=smooth(s.age/.66)*smooth((3.55-s.age)/.65)
+   const nibble=sin(s.age*14)*2.1
+   target[1]-=5*k;target[2]+=8*k;target[3]-=19*k
+   target[4]+=22*k;target[5]-=(47+nibble)*k
+   target[6]+=9*k;target[8]-=6*k
+   target[10]-=(.73+.032*nibble)*k
+   target[11]-=.62*k
+   if(s.age>=3.55)choose(s,'sit')
+  }
   if(s.mode==='wash'){
    const k=smooth(s.age/.52)*smooth((3.9-s.age)/.6)
    target[5]-=(22+6*sin(10*s.age))*k
