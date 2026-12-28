@@ -1,4 +1,4 @@
-import {hull,alloy} from './model.js?v=231'
+import {hull,alloy} from './model.js?v=232'
 const T=THREE,$=s=>document.querySelector(s),cv=$('canvas'),renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true})
 const scene=new T.Scene(),eye=new T.PerspectiveCamera(33,1,.005,60),ortho=new T.OrthographicCamera(-1,1,1,-1,.01,12)
 // Procedural HDR studio. Cool reflected sky and warm slit softboxes.

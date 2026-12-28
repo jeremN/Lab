@@ -1,4 +1,4 @@
-import {hull as templeGeo,alloy} from './hegemonie/model.js?v=231'
+import {hull as templeGeo,alloy} from './hegemonie/model.js?v=232'
 import {stone,shape,finish} from './dunes.js'
 import {mist} from '../brumes.mjs'
 import {detected} from './galaxie.mjs?v=230'

@@ -10,7 +10,7 @@ import {exportState,connect,simulate,system,network,campaign,restore,commandPane
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
-import {space} from './espace.js?v=231'
+import {space} from './espace.js?v=232'
 import {printOracle} from './hegemonie/pacte.mjs'
 import {trial,init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=230'
 import {cosmos,halo} from '../cosmos.js'
