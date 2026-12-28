@@ -2,6 +2,7 @@
 const {hypot,min,max,sin,cos,sqrt}=Math
 import {wreck} from './confins.mjs'
 import {contact} from './patrouille.mjs'
+import {field} from './hegemonie/pacte.mjs'
 const axes=['x','y','z']
 function range(a,b){return hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
 function event(game,q,type,extra={}){
@@ -70,6 +71,7 @@ function move(q,dt,world,gravity){
  for(const k of axes){q['v'+k]+=g[k]*dt;q[k]+=q['v'+k]*dt}
 }
 export function battle(game,dt,world,gravity){
+ if(game.empire)field(game)
  game.events=game.events.filter(e=>game.time-e.time<14)
  game.debris=game.debris.filter(p=>{move(p,dt,world,gravity);return (p.life-=dt)>0}).slice(-200)
  for(const q of game.ships){

@@ -1,6 +1,7 @@
+import {hull as templeGeo,alloy} from './hegemonie/model.js'
 import {stone,shape,finish} from './dunes.js'
 import {mist} from '../brumes.mjs'
-import {detected} from './galaxie.mjs?v=220'
+import {detected} from './galaxie.mjs?v=230'
 import {mount} from './modules.js?v=220'
 import {flags,relays} from './relais.js?v=220'
 import {colors as factions} from './campagne.mjs'
@@ -192,6 +193,15 @@ export function space(renderer,world,models,load){
  const showRelays=relays(scene)
  const station=shipyard(),rocks=[reef(1),reef(5)]
  scene.add(station,...rocks)
+ const temples=new Map()
+ function request(k,low){
+  const key=k*2+Number(low)
+  if(!temples.has(key)){
+   temples.set(key,null)
+   templeGeo(k,low).then(geo=>{temples.set(key,geo);lastFrame=null}).catch(e=>{console.warn(e);temples.set(key,false)})
+  }
+  return temples.get(key)
+ }
  const study=!new URLSearchParams(location.search).has('campagne')&&[1,2,3].includes(+new URLSearchParams(location.search).get('sel'))
  const starPositions=[]
  for(let i=0;i<4800;i++){
@@ -200,6 +210,19 @@ export function space(renderer,world,models,load){
  }
  const stars=new T.Points(new T.BufferGeometry().setFromPoints(starPositions),new T.PointsMaterial({color:0xcddfff,size:1.35,sizeAttenuation:false,transparent:true,opacity:.7}))
  scene.add(stars)
+ const fill=new T.DirectionalLight(0xffdfb5,0)
+ fill.position.set(.56,-1,.37)
+ const well={value:new T.Vector4()}
+ stars.material.onBeforeCompile=shader=>{
+  shader.uniforms.well=well
+  shader.vertexShader='uniform vec4 well;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   if(well.z>0. && gl_Position.w>0.){
+    vec2 d=gl_Position.xy/gl_Position.w-well.xy;
+    float r=length(d*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.))/well.z;
+    gl_Position.xy+=d*gl_Position.w*well.w*exp(-16.*(r-1.)*(r-1.));
+   }`)
+ }
+ scene.add(fill)
  const lods=new Map(),ships=new Map(),focus=new T.Vector3(),offset=new T.Vector3()
  const texture=glowMap()
  const pathLine=line(scene,0x73ffe1,.8),brake=line(scene,0xffc46d,.94)
@@ -222,7 +245,8 @@ export function space(renderer,world,models,load){
   }
   return flashes[i]
  }
- let yaw=.21,elevation=.84,radius=0,targetId='',W,H,focal,previous
+ const firstView=Number(new URLSearchParams(location.search).get('heg')??-1)
+ let yaw=[1.11,1.04,2.61,2.18][firstView]??.21,elevation=[-.15,.1,.07,.13][firstView]??.84,radius=0,targetId='',W,H,focal,previous
  let lastFrame=null
  const shift=new T.Vector3()
  function pan(dx,dy){
@@ -293,6 +317,15 @@ export function space(renderer,world,models,load){
    camera.lookAt(camera.position.clone().add(f));camera.updateMatrixWorld()
   }
   stars.position.copy(camera.position)
+  fill.intensity=game.empire?2.45:0
+  well.value.set(0,0,0,0)
+  if(selected.temple!=null&&selected.hp){
+   const center=vec(visual(selected)),dist=center.distanceTo(camera.position)
+   if(dist<15*selected.length){
+    center.project(camera)
+    if(Math.abs(center.z)<1)well.value.set(center.x,center.y,selected.length*.59*camera.projectionMatrix.elements[5]/dist,selected.fieldUntil>game.time+32?.44:.09)
+   }
+  }
   const unit=v=>max(.000001,v.distanceTo(camera.position)/focal)
   planets.forEach((m,i)=>{
    const b=world[i],u=m.material.uniforms
@@ -308,7 +341,7 @@ export function space(renderer,world,models,load){
    rock.scale.setScalar(max(b.r,unit(rock.position)*4))
    rock.material.color.setScalar(game.yard.stock[i]?.99:.32)
   })
-  for(const [key,mesh] of ships)if(!game.ships[key]||mesh.userData.kind!==(game.ships[key].hull||game.ships[key].kind)){scene.remove(mesh);ships.delete(key)}
+  for(const [key,mesh] of ships)if(!game.ships[key]||mesh.userData.temple!==game.ships[key].temple||mesh.userData.kind!==(game.ships[key].hull||game.ships[key].kind)){scene.remove(mesh);ships.delete(key)}
   station.rotation.set(.7,0,game.time*.007)
   if(path!==previous){
    previous=path
@@ -343,12 +376,19 @@ export function space(renderer,world,models,load){
    const pos=visual(q),v=vec(pos),p=project(pos),u=unit(v)
    const hull=q.hull||q.kind
    let m=ships.get(q.id)
-   const salt=study&&!q.team
+   const imperial=q.temple!=null,salt=study&&!q.team&&!imperial
+   if(imperial&&!m){
+    const geo=request(q.temple,true)
+    if(geo){
+     m=new T.Mesh(geo,alloy());m.userData={length:1,kind:hull,temple:q.temple}
+     ships.set(q.id,m);scene.add(m)
+    }
+   }
    if(salt&&!m){
     m=new T.Mesh(stone(shape(hull),true),finish());m.userData.length=1;m.userData.kind=hull
     drives(m,hull);ships.set(q.id,m);scene.add(m)
    }
-   if(!m&&models.get(hull)){
+   if(!imperial&&!m&&models.get(hull)){
     m=models.get(hull).clone();m.material=m.material.clone();m.userData.kind=hull
     if(!lods.has(hull))lods.set(hull,distant(m.geometry,m.userData.length))
     drives(m,hull);ships.set(q.id,m);scene.add(m)
@@ -361,18 +401,26 @@ export function space(renderer,world,models,load){
     trace(v,end,q.order.mode==='mine'?[1,.58,.13]:[.17,1,.8])
     flare(end,unit(end)*20,0xffbb60)
    }
-   if(!m)load(hull)
+   if(!m&&!imperial)load(hull)
    const size=max(q.length,u*(w<650?21:34)*(q.kind==='corvette'?.78:1))
 
    if(m){
+    if(imperial){
+     const preview=request(q.temple,true)
+     m.geometry=size/u>90?request(q.temple,false)||preview:preview
+     const gate=m.material.userData.aperture
+     const deployed=q.door>game.time||q.print>0||q.fieldUntil>game.time+32||q.temple===1&&q.radar
+     gate.value+=((deployed?[.077,.018,.065,.09][q.temple]:0)-gate.value)*(1-exp(-dt*4))
+    }else{
     m.material.color.setHex(paint[q.kit?.paint||0])
     m.geometry=salt?stone(shape(hull),size/u<92):size/u<76?lods.get(hull):models.get(hull).geometry
     mount(m,q.kit,size/u>=76)
+    }
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
    }
    const tint=factions[q.team],r=size/u*.54+5
-   if(m)for(const plume of m.children){
+   if(m&&!imperial)for(const plume of m.children){
     if(plume.name==="modules")continue
     plume.visible=q.thrust>.02
     if(!plume.visible)continue

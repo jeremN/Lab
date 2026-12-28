@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 22.0</title>
+<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 23.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
 header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
@@ -37,7 +37,7 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 @media(max-width:760px){#extra button{padding:7px 3px;white-space:nowrap;font-size:10px}}
 #traffic button{display:block;width:100%;margin:6px 0;white-space:normal}#private button{width:100%;white-space:normal}</style><link rel="stylesheet" href="front.css?v=101">
 <canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
-<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 22.0</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 23.0</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
 <div class="panel"><div id="fleet"></div><div id="stats"></div><div id="health" aria-hidden="true"><i></i><i></i><i></i></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
 <button id="industry">Quai 07</button>
 <div id="nav">
@@ -82,11 +82,13 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 <button id="closeDock" aria-label="Fermer">×</button>
 <h2 id="yardTitle">Quai 07</h2><span id="news"></span>
 <details><summary style="padding:12px;cursor:pointer;color:#feca8b">Colonies et récupération</summary><p id="failures"></p><div class="row"><button id="moon0"></button><button id="moon1"></button></div><p id="lunar"></p><button id="salvage"></button><p>Une navette livre les minerais toutes les 240 s. Une présence hostile supérieure à la garde pendant 240 s évacue la colonie. Le quai répare les circuits.</p></details>
-<a href="dunes.html" style="display:block;text-align:center;padding:13px;border:1px solid #ca996f;color:#ffd9a8">Étude de flotte · Les géants du sel ↗</a><button id="copy22">Exporter la partie</button><button id="outfit">Hangar 3D · Industrie</button><h3>VAISSEAU ACTIF</h3><b id="manifest"></b>
+<div class="row"><a style="color:#ffdc94;padding:12px" href="hegemonie/">Hégémonie · 3D ›</a><a style="color:#ffdc94;padding:12px" href="?campagne=1&amp;empire=1">Campagne Hégémonie ›</a></div>
+<div id="imperial" hidden><p>Oracle sonde au radar. Obélisque dévie un tir à 195 km toutes les 37 s. Cathédrale déploie deux gardes au premier contact à 1 400 km. Couronne répare les alliés à 240 km pour 12 t par point de coque.</p><button id="forge23"></button></div>
+<a href="dunes.html" style="display:block;text-align:center;padding:13px;border:1px solid #ca996f;color:#ffd9a8">Étude de flotte · Les géants du sel ›</a><button id="copy22">Exporter la partie</button><button id="outfit">Hangar 3D · Industrie</button><h3>VAISSEAU ACTIF</h3><b id="manifest"></b>
 <div class="row"><button id="emcon">Silence</button><button id="ping">Radar</button><button id="swing1">Survol Silex</button><button id="swing2">Survol Opale</button></div>
 <label style="display:block;margin:10px 0">Système ↔ coque <input id="optic" type="range" min="0" max="100" value="0" style="width:100%"></label><button id="board">Aborder</button><p id="teamStatus"></p>
 <small>Silence coupe poussée et armes. Le radar porte à 3 400 km et vous révèle à 5 500 km. Le survol coupe la poussée en approche. Abordage sous 45 % de coque adverse, à 42 km et moins de 800 m/s. Le quai soigne les blessés.</small>
-<p>Extraire puis livrer au quai. Atlas transporte six fois plus de minerai qu’une unité de combat.</p>
+<p>Extraire puis livrer au quai. Le ravitailleur transporte six fois plus de minerai qu’une unité de combat.</p>
 <div class="row"><button id="mine4"></button><button id="mine5"></button></div>
 <h3>MAINTENANCE</h3><p id="resupply"></p>
 <div class="row"><button id="pilotSeat">Caméra de bord</button><button id="repair">Réparer au quai</button><button id="supply">Rejoindre Atlas</button></div>
@@ -125,4 +127,4 @@ body.observing #map{opacity:0}
 #loadout,#net{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
 #loadout select{display:block;width:100%;padding:10px 4px;margin-top:4px}
 #outfit,#fit{width:100%;background:#83f5df;color:#101926;margin-top:10px}
-</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=220"></script></html>
+</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=230"></script></html>

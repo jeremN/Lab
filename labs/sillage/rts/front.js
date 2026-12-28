@@ -4,14 +4,16 @@ import {market} from './comptoir.mjs'
 import {standings,orePrice,cargo,shipOre} from './patrouille.mjs'
 let watchFlight
 export function connect(fn){watchFlight=fn}
-import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=220'
+import {treaty,convoy,stars,galaxy,intercept,send,eligible,advance,quote,distanceLY} from './galaxie.mjs?v=230'
 import {systems} from './capitaines.mjs?v=220'
 import {colors,zones,first,chooseRoute,objective,owned,titles,factions} from './campagne.mjs'
 const $=id=>document.getElementById(id)
 const slot=i=>'sillage.nacre.campaign.v1'+(i?'.'+i:'')
 const params=new URLSearchParams(location.search)
 export const system=params.has('campagne')&&systems.map((_,i)=>String(i)).includes(params.get('system'))?Number(params.get('system')):0
-const key='sillage.atlas.v1'
+import {imperial} from './hegemonie/pacte.mjs'
+const key=imperial?'sillage.hegemonie.v1':'sillage.atlas.v1'
+if(imperial)factions[0]='Hégémonie'
 let atlas=galaxy(),previous=null,blocked=false
 export function simulate(game){
  const n=atlas.news[0]
@@ -30,7 +32,7 @@ export function restore(){
    if(!a.worlds||!Array.isArray(a.flights)||!Array.isArray(a.news)||!Number.isFinite(a.clock)||
     !Object.values(a.worlds).every(valid)||!a.flights.every(f=>a.worlds[f.j]&&Array.isArray(f.ships)&&f.ships.length&&f.left>0))throw Error()
    atlas=a
-  }else for(let i=0;i<3;i++){
+  }else if(!imperial)for(let i=0;i<3;i++){
    try{
     const old=JSON.parse(localStorage.getItem(slot(i)))
     if(valid(old)){old.front.system=i;atlas.worlds[i]=old}
@@ -128,7 +130,7 @@ export function commandPanel({state,send,pause,restart,selectFleet}){
   $('warning').textContent=danger>=0&&!c.result?factions[danger]+' menace de gagner dans '+Math.ceil(900-c.invasion[danger])+' s':''
   $('balance').textContent=factions.map((name,i)=>name+' '+owned(c,i)).join('  ·  ')
   const shipments=(c.imports||0)+c.posts.reduce((rate,p,i)=>rate+(!p.contested&&p.owner===0?(i===1?9:5)+(p.station?(p.role==='forge'?10:3):0):0),0)
-  $('income').textContent='Ligue · +'+shipments+' t/s'
+  $('income').textContent=(imperial?'Hégémonie':'Ligue')+' · +'+shipments+' t/s'
   controls.forEach(({btn,row},i)=>{
    const p=c.posts[i],color=colors[p.owner]||'#ffe4aa',name=zones[i][0]
    const status=p.contested?'Contesté':p.progress?factions[p.claim]+' '+Math.floor(p.progress/90*100)+'%':factions[p.owner]||'Libre'
@@ -265,7 +267,7 @@ export function network(game,save){
   $('visit').onclick=()=>{
    if(save()){
     const dest=target
-    const visit=()=>location.assign('?campagne=1&system='+dest)
+    const visit=()=>location.assign('?campagne=1&system='+dest+(imperial?'&empire=1':''))
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){visit();return}
     const node=map.querySelector('[data-system="'+dest+'"]')
     map.style.transformOrigin=node.style.left+' '+node.style.top

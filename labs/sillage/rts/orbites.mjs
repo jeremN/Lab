@@ -4,7 +4,9 @@ import {systems,command} from './capitaines.mjs?v=220'
 import {industry} from './industrie.mjs?v=220'
 import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=100'
 import {logistics,service} from './logistique.mjs?v=220'
-import {battle,rupture} from './combat.mjs?v=220'
+import {imperial,armada,tend} from './hegemonie/pacte.mjs'
+import {shipLimit} from './logistique.mjs?v=220'
+import {battle,rupture} from './combat.mjs?v=230'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -53,8 +55,9 @@ export function init(campaign=false,system=0){
   g.front.next[1+(system-1)%2]-=260
   g.yard.stock[(system-1)%2]*=2
  }
- return g
+ return imperial?armada(g,launch):g
 }
+export function trial(i){return armada(init(),launch)}
 function launch(kind,id,quay,serial){
  const q=shipAtStart(kind==='corvette'?0:1)
  return {...q,id,name:q.name+' '+serial,x:quay.x+24,y:quay.y-30*serial,z:quay.z,
@@ -234,7 +237,7 @@ export function step(game,dt=1,combat=true){
  }
  game.time+=dt
  service(game,end,dt,launch)
- if(combat)battle(game,dt,end,gravity)
+ if(combat){tend(game,dt,launch,shipLimit);battle(game,dt,end,gravity)}
  if(game.front){
   if(combat)game.yard.metal+=(game.front.imports||0)*dt
   if(combat){tick(game,end,dt,launch);industry(game,end,dt)}

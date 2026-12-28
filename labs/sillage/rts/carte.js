@@ -2,28 +2,32 @@ import {tank,status as faults,colony} from './confins.mjs'
 import {approach} from './patrouille.mjs'
 import {mist,ion} from '../brumes.mjs'
 import {journey} from './traversee.js?v=220'
-import {detected} from './galaxie.mjs?v=220'
+import {detected} from './galaxie.mjs?v=230'
 import {director,systems} from './capitaines.mjs?v=220'
 import {hangar} from './hangar.js?v=220'
 import {download} from '../../shared/copie22.mjs'
-import {exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=220'
+import {exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=230'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
-import {space} from './espace.js?v=220'
-import {init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=220'
+import {space} from './espace.js?v=230'
+import {printOracle} from './hegemonie/pacte.mjs'
+import {trial,init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=230'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
 const $=s=>document.getElementById(s),c=$('map').getContext('2d')
 const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
-let game=restore()||init(campaign,system),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
+const demo=new URLSearchParams(location.search).get('heg')
+const testFleet=!campaign&&['0','1','2','3'].includes(demo)
+const fresh=()=>testFleet?trial():init(campaign,system)
+let game=restore()||fresh(),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
 const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 22.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 23.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -36,7 +40,7 @@ function setView(enabled){
 }
 $('tilt').onclick=()=>{setView(!tilted);reset()}
 $('multi').onclick=()=>{multiple=!multiple;active($('multi'),multiple)}
-const worker=new Worker('./prevision.js?v=220',{type:'module'})
+const worker=new Worker('./prevision.js?v=230',{type:'module'})
 worker.onmessage=e=>{pending=false;if(e.data.serial===serial)path=e.data.path}
 function invalidate(){serial++;lastForecast=-1;path=[]}
 function button(parent,text,fn){
@@ -76,6 +80,13 @@ function updateYard(){
  $('industry').textContent=buildOrder?'Quai · '+Math.ceil(buildOrder.remaining)+' s':'Quai 07 · '+tonnes(y.metal)
  $('industry').classList.toggle('busy',!!buildOrder)
  if(!$('dock').open)return
+ $('imperial').hidden=!game.empire
+ $('outfit').hidden=q.temple!=null
+ $('forge23').hidden=q.temple!==3
+ $('forge23').disabled=!!q.print||y.metal<18000||allies(game).length>=shipLimit||!!game.front?.result
+ $('forge23').textContent=q.print?'Oracle · '+q.print+' s · '+(q.silent?'silence':'assemblage'):'Assembler un Oracle · 18 kt · 150 s'
+ $('forge23').onclick=()=>{if(printOracle(game,q,shipLimit)){briefing.save();updateYard()}}
+ $('resupply').title='Réserve mobile'
  $('failures').textContent=faults(q)||'Circuits opérationnels'
  const colonies=[]
  for(const j of [0,1]){
@@ -101,7 +112,7 @@ function updateYard(){
  $('news').textContent=y.news
  $('supply').disabled=!task(game,q,'supply')
  $('repair').disabled=!q.hp
- $('resupply').textContent=game.ships[2].hp?'Réserve Atlas · '+tonnes(game.ships[2].cargo):'Atlas détruit'
+ $('resupply').textContent=game.ships[2].hp?'Réserve '+game.ships[2].name+' · '+tonnes(game.ships[2].cargo):'Ravitailleur détruit'
  for(const i of [4,5]){
   $('mine'+i).textContent='Fer 0'+(i-3)+' · '+tonnes(y.stock[i-4])
   $('mine'+i).disabled=!task(game,q,'mine',i)
@@ -191,7 +202,7 @@ choose('go')
 $('all').onclick=()=>{all=!all;group=new Set(all?allies(game).map(q=>q.id):[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-function restart(){leaveView();game=init(campaign,system);network(game);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function restart(){leaveView();game=fresh();network(game);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
 const briefing=commandPanel({state:()=>game,send:issue,pause:()=>setSpeed(0),restart,selectFleet:()=>{
  group=new Set(allies(game).map(q=>q.id));all=true
 }})
@@ -371,7 +382,9 @@ if(renderer){
  spatial=space(renderer,bodies(0),meshes,model)
  setView(true)
  const study=Number(new URLSearchParams(location.search).get('sel'))
- if(!campaign&&[1,2,3].includes(study)){
+ if(testFleet){
+  select(game.ships.find(q=>q.temple===Number(demo)).id,true);goal=min(w,h)*.54/game.ships[id].length/base
+ }else if(!campaign&&[1,2,3].includes(study)){
   select(study-1,true);goal=min(w,h)*.54/game.ships[id].length/base
  }
 }else $('tilt').hidden=true
