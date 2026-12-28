@@ -35,7 +35,14 @@ function rebuild(){
  let mat
  if(mode===0){
  mat=new T.MeshStandardMaterial({map,metalness:.43,roughness:.5})
- mat.onBeforeCompile=s=>{s.uniforms.patina={value:+$('wear').value/100};s.fragmentShader='uniform float patina;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 m=texture2D(map,vMapUv).rgb;diffuseColor.rgb=mix(vec3(.44,.45,.46),vec3(.69,.66,.59)*(.25+m.r)*(1.-.85*m.g)+m.b*.24,patina);`)}
+ mat.onBeforeCompile=s=>{s.uniforms.fasteners={value:+$("rivets").value/100};s.uniforms.patina={value:+$('wear').value/100};s.fragmentShader='uniform float fasteners,patina;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 m=texture2D(map,vMapUv).rgb;diffuseColor.rgb=mix(vec3(.44,.45,.46),vec3(.69,.66,.59)*(.25+m.r)*(1.-.85*m.g)+m.b*.24,patina);
+ vec2 q=vMapUv*48.;
+ float aa=1.-smoothstep(.07,.38,length(fwidth(q)));
+ vec2 cell=fract(q);
+ float seam=1.-smoothstep(.01,.048,abs(cell.y-.5));
+ float bolt=1.-smoothstep(.054,.095,length(cell-vec2(.5,.63)));
+ diffuseColor.rgb+=fasteners*aa*(.23*bolt+seam*(.12+.05*sin(q.x*75.))-.16*(1.-smoothstep(.016,.052,abs(cell.y-.43))));
+`)}
  }else if(mode===2)mat=new T.MeshNormalMaterial()
  else mat=new T.MeshBasicMaterial({wireframe:mode>=3,map:mode===1?map:null,color:mode>=3?0xb7d8e6:0xffffff})
  mat.side=T.DoubleSide;model=new T.Mesh(g,mat);scene.add(model)
@@ -64,7 +71,7 @@ async function load(){
  map?.dispose();map=m;map.flipY=false;size=b.byteLength;source=decode(b);rebuild();pose()
 }
 $('file').onchange=e=>{let f=e.target.files[0];if(!f)return;if(refs[key()])URL.revokeObjectURL(refs[key()]);refs[key()]=URL.createObjectURL(f);pose();e.target.value=''}
-$('ship').onchange=load;$('angle').onchange=pose;$('pass').onchange=$('lod').onchange=$('wear').onchange=rebuild
+$('ship').onchange=load;$('angle').onchange=pose;$('pass').onchange=$('lod').onchange=$("rivets").onchange=$("wear").onchange=rebuild
 $('alpha').oninput=$('sun').oninput=onresize=draw
 box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
 box.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-1.57,Math.min(1.57,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];draw()}

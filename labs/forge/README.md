@@ -1,4 +1,4 @@
-# Forge 1.0
+# Forge 2.0
 
 Inspecteur local des maillages S122 de Sillage. Choisir la coque et une projection, puis importer une image de référence et baisser l’opacité. Utiliser une image par vue. Les fichiers restent dans le navigateur jusqu'au rechargement.
 

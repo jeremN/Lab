@@ -66,7 +66,8 @@ function integrate(bodies,lines,h){
   line.tension=Math.min(1,stretch*3.3)
   if(!stretch)continue
   const speed=((b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz)/length
-  const impulse=h*Math.max(0,stretch*36+speed*2)/length
+  const strain=stretch/line.rest
+  const impulse=h*Math.max(0,stretch*(32+Math.min(28,strain*75))+speed*2.7)/length
   a.vx+=dx*impulse*a.inv;a.vy+=dy*impulse*a.inv;a.vz+=dz*impulse*a.inv
   b.vx-=dx*impulse*b.inv;b.vy-=dy*impulse*b.inv;b.vz-=dz*impulse*b.inv
  }
@@ -229,7 +230,7 @@ export function createMotion(T,scene,small){
    const flood=pending?b.flood:Math.min(4,Math.max(0,p.flood||0))
    b.flood=reset?flood:b.flood+clamp(flood-b.flood,Math.min(dt,.2)*1.6)
    const hydro=buoyancy(g,p,b.flood)
-   const conformity=loose?0:.42
+   const conformity=loose?0:Math.max(.15,.42-.025*p.damage-.036*b.flood)
    const response=Math.min(1.13,Math.sqrt(19/hydro.mass))
    const pitch=hydro.pitch*(1-conformity)+trim.pitch*conformity
    const roll=hydro.roll*(1-conformity)+trim.roll*conformity

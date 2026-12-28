@@ -4,7 +4,7 @@ export function serviceFinish(T,canvas,request){
  let selected=''
  const loader=new T.TextureLoader()
  function select(kind,size){
-  const hull={cruiser:'rempart',hive:'chrysalide',dread:'zenith'}[kind]
+  const hull={cruiser:'rempart',hive:'chrysalide',tanker:'atlas',dread:'zenith'}[kind]
   const next=hull?hull+'-service'+(size<=1024?'-mobile':'')+'.webp':''
   if(next===selected)return
   selected=next;rempart.value=false

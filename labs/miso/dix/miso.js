@@ -75,6 +75,7 @@ function furniture(kind){
  drop();mouse=false;menu(false)
  const rect=$(kind).getBoundingClientRect()
  const x=(rect.left+rect.width/2-W/2)/scale,y=(H*.52-rect.bottom-12)/(scale*depth)
+ if(kind==='tree')$('bobbin').classList.remove('fallen')
  ritual={kind,start:now,rest:kind==='sofa'}
  call(s,x,y)
 }
@@ -472,18 +473,28 @@ function frame(ms){
  const steps=Math.ceil(dt*100)
  for(let i=0;i<steps;i++)update(dt/steps)
  const x=W/2+s.x*scale,y=H*.52-s.y*depth*scale
- $('cat').style.transform='translate3d('+(x-212*scale)+'px,'+(y-290*scale)+'px,0)'
+ const place=ritual?.kind
+ if(ritual?.arrived&&place==='tree'&&now-ritual.arrived>.39)$('bobbin').classList.add('fallen')
+ const perch=ritual?.arrived&&['sofa','window','tree'].includes(place)
+ const age=perch?now-ritual.arrived:0
+ const ease=perch?smooth(age/.56)*smooth(((ritual.rest?19:3.6)-age)/.48):0
+ const lift=ease*($('flat').offsetHeight*(place==='sofa'?.23:place==='tree'?.41:.32)+12)+
+  (age>0&&age<.56?Math.sin(age/.56*Math.PI)*28:0)
+ const climbing=lift>1
+ $('cat').style.zIndex=climbing?'2':''
+ $('cat').style.transform='translate3d('+(x-212*scale)+'px,'+(y-290*scale-lift)+'px,0)'
  const shadow=$('shadow')
  shadow.style.transform='translate('+(x-65)+'px,'+(y-18)+'px) scale('+scale*(1+s.height/100)+')'
- shadow.style.opacity=1-.65*s.height/50
+ shadow.style.opacity=(1-.65*s.height/50)*(1-ease)
  if(duo){
   const node=$('friend')
   node.style.transform='translate3d('+(W/2+(guest.x-212)*scale)+'px,'+(H*.52-(guest.y*depth+290)*scale)+'px,0)'
-  $('cat').style.zIndex=guest.y<s.y?'0':'1'
+  $('cat').style.zIndex=climbing?'2':guest.y<s.y?'0':'1'
   node.style.zIndex=guest.y<s.y?'1':'0'
   friend.draw(guest)
  }
  cat.draw(s)
+ if(visitor&&!$("pup").hidden)visitor(x,y,dt,now,scale)
  const carrying=s.mode==='carry'
  if(carrying){
   const k=smooth(s.age/.34)
@@ -506,3 +517,14 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+let visitor
+$('visit').onclick=async()=>{
+ if(!visitor){
+ try{visitor=(await import('./chiot.js')).puppy($('pup'))}
+ catch{$('visit').textContent='Chiot indisponible';return}
+ }
+ $('pup').hidden=!$('pup').hidden
+ $('visit').textContent=$('pup').hidden?'Inviter le chiot':'Raccompagner le chiot'
+ $('home').close()
+}

@@ -9,7 +9,7 @@ sys.path.insert(0,str(root/'image-to-sculpt-main/skills/image-to-sculpt/scripts'
 from i2s.register import surface_points
 from i2s.geom import unit
 ship=sys.argv[2] if len(sys.argv)>2 else 'rempart'
-assert ship in ('zenith','chrysalide','rempart')
+assert ship in ('zenith','chrysalide','rempart','atlas')
 b=Path(ship+'.bin').read_bytes()
 assert b[:4]==b'S122'
 i=4;vertices=[];faces=[];offset=0

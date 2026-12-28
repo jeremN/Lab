@@ -4,13 +4,13 @@
 </style>
 <main><section><img id="ref" alt="" hidden></section><aside><a href="../../index.html">‹ Lab</a><h1>Forge</h1>
 <output id="metrics">Chargement…</output>
-<select id="ship" aria-label="Coque"><option value="zenith">Zénith</option><option value="chrysalide">Chrysalide</option><option value="rempart">Rempart</option></select>
+<select id="ship" aria-label="Coque"><option value="zenith">Zénith</option><option value="chrysalide">Chrysalide</option><option value="atlas">Atlas</option><option value="rempart">Rempart</option></select>
 <label for="angle">Projection</label><select id="angle"><option>Trois quarts</option><option>Bâbord</option><option>Tribord</option><option>Dessus</option><option>Dessous</option><option>Avant</option><option>Arrière</option></select>
 <label for="pass">Matière</label><select id="pass"><option>Alliage témoin</option><option>Usure · RVB</option><option>Normales</option><option>Îlots UV</option><option>Fil de fer</option></select>
 <label for="lod">Géométrie</label><select id="lod"><option>Maillage source</option><option>Mobile · aperçu simplifié</option></select>
 <label for="sun">Lumière rasante</label><input id="sun" type=range min=-314 max=314 value=70>
-<label for="wear">Patine</label><input id="wear" type=range value=70>
+<label for="rivets">Rivets et cordons</label><input id="rivets" type=range value=60><label for="wear">Patine</label><input id="wear" type=range value=70>
 <label for="file">Référence locale pour cette vue</label><input id="file" type=file accept="image/*">
 <label for="alpha">Opacité du modèle</label><input type=range id="alpha" value=100>
 <small>Glisser pour tourner · Molette pour cadrer. Une référence par projection et par coque, conservée pendant la session. Le matériau témoin isole la patine du rendu du jeu.</small>
-</aside></main><script src="../clairiere/three.min.js"></script><script type=module src="forge.js"></script></html>
+</aside></main><script src="../clairiere/three.min.js"></script><script type=module src="forge.js?v=2"></script></html>

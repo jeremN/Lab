@@ -1,4 +1,4 @@
-import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=3'
+import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
 import {operate,recoil,bayFlight} from './flottille.js'
@@ -286,6 +286,15 @@ function createDock(T){
     }
     ${historyGLSL}
     diffuseColor.rgb*=1.-scar*.90;
+    // Scorched cross section and exposed warm service conduits in model space.
+    vec2 wound=hullPos.xy-impact;
+    float rim=length(wound)+.009*sin(wound.y*205.)+.014*cos(wound.x*127.);
+    float radius=.155*smoothstep(.22,.96,condition);
+    float opening=(1.-smoothstep(radius-.013,radius+.005,rim))*smoothstep(.2,.41,condition);
+    vec2 machinery=fract((wound+vec2(hullPos.z*.12,0.))*vec2(20.,36.));
+    float rib=step(machinery.x,.18)+step(machinery.y,.13);
+    vec3 compartment=vec3(.014,.019,.024)+.052*rib;
+    diffuseColor.rgb=mix(diffuseColor.rgb,compartment,opening);
    `)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
@@ -313,7 +322,9 @@ function createDock(T){
      float rimGlow=exp(-34.*abs(hullPos.z)-11.*abs(gill));
      totalEmissiveRadiance+=vec3(.73,.126,.012)*rimGlow*power;
     }
-    totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);`)
+    totalEmissiveRadiance*=1.-smoothstep(.08,.44,scar);
+    float spark=(.7+.3*sin(elapsed*24.+hullPos.x*124.));
+    totalEmissiveRadiance+=vec3(2.,.35,.04)*opening*spark*(.7*step(.91,machinery.y)+smoothstep(radius-.028,radius,rim));`)
  }
  let strokeStart=0,strokeFrom=0
  const industrialViews={
@@ -354,7 +365,7 @@ function createDock(T){
    surface[b+2]=v[a+9]
   }
   for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
-  geo.setAttribute('resting',['cruiser','dread','hive'].includes(data.authored)?new T.BufferAttribute(pos.slice(),3):geo.attributes.position)
+  geo.setAttribute('resting',['cruiser','dread','hive','tanker'].includes(data.authored)?new T.BufferAttribute(pos.slice(),3):geo.attributes.position)
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
@@ -373,7 +384,7 @@ function createDock(T){
   $('grip').value=0
   $('serviceLink').hidden=kind!=='cruiser'
   const patina=document.getElementById('patina')
-  patina.hidden=!['dread','hive','cruiser'].includes(kind)
+  patina.hidden=!['dread','hive','tanker','cruiser'].includes(kind)
   patina.textContent='Voir avant'
   patina.onclick=()=>{const show=patina.textContent==='Voir après';service.rempart.value=show&&!!service.serviceMap.value;patina.textContent=show?'Voir avant':'Voir après';request()}
   const hasSheet=!!view||['bastide','orque','cathedrale'].includes(kind)

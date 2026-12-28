@@ -42,7 +42,7 @@ import {forecast} from './outlook.js'
 import {tow} from './secours.js'
 import {landing,distribute,create,valid,pier,plans,techs,total,load,capacity,connected,sites,build,demolish,transfer,reinforce,repair,study,weather,zone,zones,course,obstacle,progress,has,free,homes,sailors,jobs,tasks,fleet,policies,need,stress,strength,events,decide,advance} from './drift.js?v=20'
 import {berths,canRemove,sector,coord,cell,destination,plot,canSteer,resident,network,moveSites,relocate,island,voyages,launch,recall,negotiate,signals,story,upgrade,extinguish} from './drift.js?v=20'
-import {city,paints} from './city.js?v=20'
+import {city,paints} from './city.js?v=21'
 const $=q=>document.querySelector(q),dialog=$('dialog'),body=$('#body'),canvas=$('canvas')
 const icons={
  build:'M4 20l9-10m-5-4 4-4 9 9-4 4zM3 19l2 2',
@@ -201,10 +201,23 @@ function open(tab,vessel){
  if(tab==='veilles')html=book(g,{act,finish,open,lens,fallback,rescue,cities:capitals})
  else if(['storm','walls','past','maps'].includes(tab)){
   html=watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,select:id=>{selected=id;render();open('pier')}},radar)
+  if(tab==='storm'){
+   const strained=g.links.filter(e=>!e.broken&&stress(g,e)>strength(g,e))
+   const safe=connected({...g,links:g.links.filter(e=>!strained.includes(e))})
+   const isolated=g.docks.filter(p=>!safe.includes(p)&&!p.away&&p.flood!==4)
+   const evacuable=isolated.filter(p=>['home','tower'].includes(p.type)&&!g.society.shelters.includes(p.id))
+   html+='<h3>Si les amarres cèdent</h3><p>'+strained.length+' surcharges · '+isolated.length+' plateformes isolées selon la houle actuelle. Les liaisons de secours sont prises en compte.</p>'
+   if(evacuable.length)html+=card('Évacuer les logements exposés · '+evacuable.length,'Ferme les habitations jusqu’à leur réouverture manuelle',()=>{
+     for(const p of evacuable)evacuate(g,p)
+     finish('storm')
+   })
+   for(const p of isolated)html+=card(plans[p.type][0]+' nº '+p.id,online.includes(p)?'Menacé · renforcer les amarres':'À la dérive · voir le remorquage',()=>{selected=p.id;render();open('pier')})
+  }
  }else if(tab==='menu'){
   const alternate=free(g)?'survival':'sandbox'
   html=head('Flottaison')+'<p>Fais vivre ta cité au fil des courants. Chaque relève avance la dérive, les équipages et les besoins des habitants.</p>'
   html+=card('Comment jouer','Commandes et premières décisions',()=>open('guide'))
+  html+=card('Sécurité des amarres','Prévoir les ruptures et évacuer les quartiers',()=>open('storm'))
   html+=card(free(g)?'Survie infinie':'Bac à sable','Sauvegarde distincte · '+(free(g)?'Gérer l’équipage et les pénuries':'Construction gratuite, technologies acquises'),()=>{dialog.close();resume(alternate)})
   html+=g.mode==='campaign'?card('Survie infinie','Reprendre ta partie classique',()=>{dialog.close();resume('survival')}):card('Campagne · Le dernier phare','Cinq chapitres et trois fins · sauvegarde distincte',()=>{dialog.close();resume('campaign')})
   if(!fallback)html+='<div id="quality"></div>'+act('Coursives',()=>lens('gallery'),!view.hasGallery())+act('Promenade',()=>lens('quai'))+act('Diorama',()=>lens('deck'))+act('Nuit',()=>lens('deck',0,true))+act('Plongée',()=>lens('dive'))

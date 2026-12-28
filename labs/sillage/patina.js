@@ -103,11 +103,18 @@ export function machineFinish(mat,i,ceramic=false,dock=false){
     diffuseColor.rgb*=max(.23,1.+mill.b*2.7*toolScale)*tone*mix(vec3(1.),vec3(.47,.35,.27),oil);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.46,.415),metal);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.58,.69),soot);
+    float bloom=smoothstep(.35,.8,scuff.r)*smoothstep(.5,.8,abrasion.g);
+    float worn=edge*smoothstep(.27,.73,scuff.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.49,.43),.48*worn);
+    diffuseColor.rgb*=1.-.52*bloom*(1.-exposureAO);
+    #ifndef A731
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.067,.027),.42*bloom*oil);
+    #endif
     float relief=sheet.g+.32*scuff.g;
    `)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=clamp(roughnessFactor-mill.b*.28+.19*(.94-tone)-.22*metal+.19*oil+.13*soot,.145,.84);
+    roughnessFactor=clamp(roughnessFactor+.12*bloom-.19*worn-mill.b*.28+.19*(.94-tone)-.22*metal+.19*oil+.13*soot,.145,.84);
    `)
    .replace('#include <metalnessmap_fragment>',`
     #include <metalnessmap_fragment>

@@ -48,3 +48,8 @@ nav button[aria-pressed=true],nav button:hover{background:#ffe5a7}
 #diary{font-size:13px;line-height:1.75}#diary summary{padding:12px 0;cursor:pointer}
 #room.dusk{filter:brightness(.85) saturate(.75) hue-rotate(-14deg)}
 #room[hidden],#prop[hidden],#friend[hidden],#love[hidden]{display:none}
+#flat button{pointer-events:auto}
+#flat button:focus-visible{opacity:.42;outline:2px solid #a34a24}
+#bobbin{position:absolute;right:13%;top:46%;width:7%;aspect-ratio:1;border-radius:50%;background:repeating-linear-gradient(45deg,#d67a45 0 3px,#fcb878 3px 5px);box-shadow:inset -3px -4px 4px #95340f66,0 3px 2px #62391144}
+#bobbin.fallen{animation:rollout .94s forwards ease-out}
+@keyframes rollout{35%{transform:translate(-80%,525%) rotate(-180deg)}55%{transform:translate(-145%,423%) rotate(-245deg)}80%{transform:translate(-200%,525%) rotate(-315deg)}100%{transform:translate(-230%,525%) rotate(-380deg)}}
