@@ -1,3 +1,4 @@
+import {helm,regroup} from './ligne.mjs'
 import {local} from './confins.mjs'
 import {operations,contact} from './patrouille.mjs'
 import {systems,command} from './capitaines.mjs?v=220'
@@ -6,7 +7,7 @@ import {start,zones,tick,first,radius as sectorRadius} from './campagne.mjs?v=10
 import {logistics,service} from './logistique.mjs?v=220'
 import {imperial,armada,tend} from './hegemonie/pacte.mjs'
 import {shipLimit} from './logistique.mjs?v=220'
-import {battle,rupture} from './combat.mjs?v=230'
+import {battle,rupture} from './combat.mjs?v=300'
 // Spatial restricted N-body system. km, s, metric tonnes, MN, km³/s².
 const {hypot,cos,sin,atan2,sqrt,min,max,abs,PI}=Math
 const clip=(v,l,h)=>min(h,max(l,v))
@@ -77,9 +78,16 @@ export function dispatch(game,ids,o,formation='line',append=false){
  const duration=sync?max(...group.map(q=>2.45*sqrt((distance(q,o)+200)*mass(q)/q.force)+150)):0
  group.forEach((q,i)=>{
   const slot=i-(group.length-1)/2
-  const dx=formation==='wedge'&&i?-180*Math.ceil(i/2):formation==='column'?slot*175:0
-  const dy=formation==='wedge'?(i%2?150*Math.ceil(i/2):-150*Math.ceil(i/2)):formation==='column'?0:slot*175
+  let dx=formation==='wedge'&&i?-180*Math.ceil(i/2):formation==='column'?slot*175:0
+  let dy=formation==='wedge'?(i%2?150*Math.ceil(i/2):-150*Math.ceil(i/2)):formation==='column'?0:slot*175
   const cmd={...o}
+  if(formation==='wall'){
+   const cols=Math.ceil(sqrt(group.length)),rows=Math.ceil(group.length/cols)
+   const z=(Math.floor(i/cols)-(rows-1)/2)*44
+   dx=0;dy=(i%cols-(cols-1)/2)*44
+   if(o.mode==='go')cmd.z=(o.z||0)+z
+   else cmd.dz=z
+  }
   if(formation==='tier'){
    if(o.mode==='go')cmd.z=(o.z||0)+slot*145
    if(['escort','sector','intercept'].includes(o.mode))cmd.dz=slot*145
@@ -93,13 +101,14 @@ export function dispatch(game,ids,o,formation='line',append=false){
  })
 }
 function advance(q){q.order=q.queue.shift()||{mode:'drift'}}
-function steer(q,ships,world,dt){
+function steer(q,ships,world,dt,input){
  const o=q.order
  const g=gravity(q,world)
  const cap=q.force/mass(q)*(.16+.84*q.reactor/100)*max(.28,1-max(0,q.heat-.75)*2)
  q.thrust=0;q.lateral=0;q.phase='Dérive';q.eta=null
  let ax=0,ay=0,az=0
  if(q.silent){q.phase='Silence';return g}
+ if(input)return helm(q,input,dt,g,cap)
  if((o.mode==='intercept'||o.mode==='boarding')&&ships[o.target]?.team&&!contact(q,ships[o.target])){
   q.phase='Contact perdu';return g
  }
@@ -219,15 +228,15 @@ function steer(q,ships,world,dt){
  q.heat=min(1.2,q.heat+load*.0026*dt)
  return {x:g.x+cap*(q.thrust*c*cp-q.lateral*s),y:g.y+cap*(q.thrust*s*cp+q.lateral*c),z:g.z+cap*q.thrust*sp}
 }
-export function step(game,dt=1,combat=true){
+export function step(game,dt=1,combat=true,input=null){
  if(game.front?.result)return
  const world=bodies(game.time,game.front),end=bodies(game.time+dt,game.front)
- if(combat){local(game,world,dt,gravity);command(game,world,launch)}
+ if(combat){local(game,world,dt,gravity);if(game.line)regroup(game);else command(game,world,launch)}
  for(const q of game.ships){
   if(q.hp<=0)continue
   if(combat)operations(game,q,world,dt)
   q.heat=max(0,q.heat-(q.crew==='cool'?.0021:.0014)*dt*(q.hot?.28:q.kit?.cooler?1.72:1))
-  const g=gravity(q,world),a=steer(q,game.ships,world,dt)
+  const g=gravity(q,world),a=steer(q,game.ships,world,dt,input?.id===q.id?input:null)
   q.x+=q.vx*dt+.5*a.x*dt*dt;q.y+=q.vy*dt+.5*a.y*dt*dt
   q.z+=q.vz*dt+.5*a.z*dt*dt
   const next=gravity(q,end)
@@ -237,7 +246,7 @@ export function step(game,dt=1,combat=true){
  }
  game.time+=dt
  service(game,end,dt,launch)
- if(combat){tend(game,dt,launch,shipLimit);battle(game,dt,end,gravity)}
+ if(combat){tend(game,dt,launch,shipLimit);battle(game,dt,end,gravity,input)}
  if(game.front){
   if(combat)game.yard.metal+=(game.front.imports||0)*dt
   if(combat){tick(game,end,dt,launch);industry(game,end,dt)}

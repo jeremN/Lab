@@ -1,18 +1,21 @@
+import {veil} from './voile.mjs'
+import {engagement} from './ligne.mjs'
+import {bridge} from './passerelle.js'
 import {tank,status as faults,colony} from './confins.mjs'
 import {approach} from './patrouille.mjs'
 import {mist,ion} from '../brumes.mjs'
 import {journey} from './traversee.js?v=220'
 import {detected} from './galaxie.mjs?v=230'
 import {director,systems} from './capitaines.mjs?v=220'
-import {hangar} from './hangar.js?v=220'
+import {hangar} from './hangar.js?v=300'
 import {download} from '../../shared/copie22.mjs'
 import {exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=230'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
-import {space} from './espace.js?v=232'
+import {space} from './espace.js?v=300'
 import {printOracle} from './hegemonie/pacte.mjs'
-import {trial,init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=230'
+import {trial,init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=300'
 import {cosmos,halo} from '../cosmos.js'
 import {ship} from '../render.js'
 import {prepareCapital} from '../capital.js'
@@ -21,13 +24,19 @@ const {sin,cos,min,max,hypot,PI,exp,round}=Math
 const teal='#88f8df',red='#ff997d',gold='#ffd07e',ink='#b6daef'
 const demo=new URLSearchParams(location.search).get('heg')
 const testFleet=!campaign&&['0','1','2','3'].includes(demo)
-const fresh=()=>testFleet?trial():init(campaign,system)
+const lineMode=!campaign&&!testFleet&&new URLSearchParams(location.search).has('ligne')
+document.body.classList.toggle('line30',lineMode)
+if(lineMode){
+ $('formation').value='wall'
+ $('line30').replaceWith(Object.assign(document.createElement('output'),{id:'line30',title:'Alliés / adversaires'}))
+}
+const fresh=()=>lineMode?engagement(init()):testFleet?trial():init(campaign,system)
 let game=restore()||fresh(),id=0,speed=0,mode='go',all=false,chain=false,follow=false,zoom=1,goal=1,cx=0,cy=0,w,h,base,path=[],serial=0,pending=false,lastForecast=-1,last=0,acc=0
 const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 23.1'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 30.0'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
@@ -60,7 +69,16 @@ function squad(){
  if($('fleet').dataset.ids!==key){
   $('fleet').dataset.ids=key
   $('fleet').replaceChildren();fleet.clear()
-  for(const q of living)fleet.set(q.id,button('fleet',q.name,()=>select(q.id,true)))
+  if(game.line){
+   for(let j=0;j<12;j++){
+    const wing=living.filter(q=>Math.floor(q.id/9)===j)
+    if(!wing.length)continue
+    const b=button('fleet',String.fromCharCode(65+j)+' · '+wing.length,()=>{
+     id=wing[0].id;group=new Set(wing.map(q=>q.id));spatial?.center();site=0;chase=null;follow=true;goal=28;invalidate()
+    })
+    fleet.set(wing[0].id,b)
+   }
+  }else for(const q of living)fleet.set(q.id,button('fleet',q.name,()=>select(q.id,true)))
   for(const i of group)if(!game.ships[i]?.hp)group.delete(i)
   if(!game.ships[id]?.hp&&living.length){
    id=group.values().next().value??living[0].id;group.add(id);invalidate()
@@ -75,7 +93,7 @@ function updateYard(){
  const y=game.yard,q=game.ships[id],buildOrder=y.build
  if(y.news!==lastNews){
   lastNews=y.news
-  if(game.time>0)$('guide').textContent=y.news
+  if(!game.line&&game.time>0)$('guide').textContent=y.news
  }
  $('industry').textContent=buildOrder?'Quai · '+Math.ceil(buildOrder.remaining)+' s':'Quai 07 · '+tonnes(y.metal)
  $('industry').classList.toggle('busy',!!buildOrder)
@@ -202,7 +220,7 @@ choose('go')
 $('all').onclick=()=>{all=!all;group=new Set(all?allies(game).map(q=>q.id):[id])}
 $('chain').onclick=()=>{chain=!chain}
 $('cargo').onclick=()=>{if(id===2){game.ships[id].cargo=0;invalidate()}}
-function restart(){leaveView();game=fresh();network(game);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate()}
+function restart(){pilot.exit();leaveView();game=fresh();network(game);id=0;squad();acc=0;setSpeed(0);chain=all=multiple=false;setView(true);group=new Set([0]);active($('tilt'),false);active($('multi'),false);reset();choose('go');invalidate();if(lineMode)deploy()}
 const briefing=commandPanel({state:()=>game,send:issue,pause:()=>setSpeed(0),restart,selectFleet:()=>{
  group=new Set(allies(game).map(q=>q.id));all=true
 }})
@@ -246,8 +264,10 @@ $('missile').onclick=()=>{
  spatial?.center();site=0;chase=m.id;follow=false;setSpeed(1);goal=24;$('guide').textContent='Suivi du missile · Glisse pour tourner · ➤ pour revenir'
 }
 function magnify(k){
- if(tilted&&!site&&!follow&&!chase&&goal*k>4){spatial.center();follow=true}
- goal=max(.42,min(65000,goal*k))
+ if(tilted&&!site&&!follow&&chase==null&&goal*k>4){spatial.center();follow=true}
+ const limit=tilted&&follow?min(w,h)*1.25/game.ships[id].length/base:65000
+ goal=max(.42,min(limit,goal*k))
+ if(tilted&&follow&&goal<1.6&&!spatial?.piloting){follow=false;spatial.center()}
 }
 $('plus').onclick=()=>magnify(2)
 $('minus').onclick=()=>magnify(.5)
@@ -335,14 +355,14 @@ map.onpointerup=e=>{
 }
 function resize(){
  w=innerWidth;h=innerHeight;base=min(w/10500,h/(campaign&&w>h?13200:10900))
- const ratio=min(devicePixelRatio,2)
+ const ratio=min(devicePixelRatio,lineMode?1.25:2)
  map.width=w*ratio;map.height=h*ratio;c.scale(ratio,ratio)
  $('sky').width=w;$('sky').height=h;cosmos($('sky'),false)
 }
 addEventListener('resize',resize);resize()
 const T=window.THREE,scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,10000)
 let renderer
-try{renderer=new T.WebGLRenderer({canvas:$('models'),alpha:true,antialias:true});renderer.setPixelRatio(min(devicePixelRatio,1.6))}catch{}
+try{renderer=new T.WebGLRenderer({canvas:$('models'),alpha:true,antialias:true});renderer.setPixelRatio(min(devicePixelRatio,lineMode?1.15:1.6))}catch{}
 camera.position.z=4000
 const sun=new T.DirectionalLight(0xffeed9,3)
 sun.position.set(-4,6,3);scene.add(sun,new T.HemisphereLight(0xbdeeff,0x714338,1.4))
@@ -378,11 +398,28 @@ $('pilotSeat').onclick=()=>{
 map.addEventListener('pointerdown',e=>{
  if(spatial?.seat!=null){spatial.seat=null;spatial.invalidate();e.stopImmediatePropagation();$('guide').textContent='Caméra libre'}
 },true)
+function deploy(){
+ follow=true;goal=w<h?4:5;setSpeed(5)
+ $('guide').textContent='216 coques · Sélectionne une aile A–L ou touche un vaisseau.'
+}
+const pilot=bridge(()=>{
+ const q=game.ships[id]
+ if(!spatial||!q.hp||q.boarding!=null||game.front?.result)return null
+ q.silent=false
+ setView(true);site=0;chase=null;follow=true
+ spatial.center();spatial.seat=null;spatial.piloting=true
+ goal=min(w,h)*.54/q.length/base
+ setSpeed(1);invalidate()
+ return id
+},()=>{
+ spatial.piloting=false;spatial.invalidate();goal=game.line?7:4;invalidate()
+})
 if(renderer){
  spatial=space(renderer,bodies(0),meshes,model)
  setView(true)
  const study=Number(new URLSearchParams(location.search).get('sel'))
- if(testFleet){
+ if(lineMode)deploy()
+ else if(testFleet){
   select(game.ships.find(q=>q.temple===Number(demo)).id,true);goal=min(w,h)*.54/game.ships[id].length/base
  }else if(!campaign&&[1,2,3].includes(study)){
   select(study-1,true);goal=min(w,h)*.54/game.ships[id].length/base
@@ -420,15 +457,22 @@ function text(p,str,color=ink){c.fillStyle=color;c.fillText(str,p.x,p.y)}
 let lastUI=0
 function frame(now){
  const dt=min(.12,(now-last)/1000);last=now
+ const stick=pilot.read()
+ if(stick){
+  const ship=game.ships[stick.id]
+  ship.a+=stick.yaw*ship.turn*dt
+  ship.pitch=max(-1.5,min(1.5,ship.pitch+stick.pitch*ship.turn*dt))
+ }
  acc+=dt*speed
  while(acc>=1){
   const stage=game.front?.stage
-  step(game);if(campaign)simulate(game);acc--
+  step(game,1,true,pilot.read(true));if(campaign)simulate(game);acc--
   if(game.front?.result||stage===0&&game.front.stage===1){acc=0;setSpeed(0);break}
  }
+ if(spatial?.piloting&&(!game.ships[id].hp||!speed))pilot.exit()
  squad()
  const q=game.ships[id]
- if(!pending&&(lastForecast<0||game.time-lastForecast>=24)&&q.hp>0){
+ if(!game.line&&!spatial?.piloting&&!pending&&(lastForecast<0||game.time-lastForecast>=24)&&q.hp>0){
   pending=true;lastForecast=game.time;worker.postMessage({game,id,serial})
  }
  zoom+=(goal-zoom)*(1-exp(-dt*9))
@@ -453,7 +497,7 @@ function frame(now){
   }
   if(watching!=null&&!game.ships[watching]?.hp)observe(0)
   if(watching!=null&&shotMode===1)spatial.track(game.ships[watching].a,dt)
-  scale=scale3D=spatial.draw({w,h,dt,base,game,world:bodies(game.time,game.front),id:watching??id,follow,chase,site,goal,path:watching==null?path:emptyPath,visual,group,c,still:!speed&&!drag})
+  scale=scale3D=spatial.draw({w,h,dt,base,game,sub:acc,world:bodies(game.time,game.front),id:watching??id,follow,chase,site,goal,path:watching==null?path:emptyPath,visual,group,c,still:!speed&&!drag})
   if(drag?.to)line(drag,drag.to,gold)
  }else{
  const screen=chart
@@ -569,6 +613,14 @@ function frame(now){
  if(game.front&&!tilted)flags(c,game,bodies(game.time,game.front),chart)
  if(now-lastUI>100){
   lastUI=now;updateYard();briefing.frame()
+  $('take').disabled=!q.hp||!spatial
+  if(spatial?.piloting)$('flightInfo').textContent=q.name+' · '+round(100*q.hp/q.maxHp)+' % · '+hypot(q.vx,q.vy,q.vz).toFixed(2)+' km/s · '+q.ammo+' M'
+  if(game.line){
+   const blue=allies(game).length,red=game.ships.filter(b=>b.hp&&b.team).length
+   $('industry').hidden=true
+   $('line30').textContent=blue+' / '+red
+   if(!blue||!red){pilot.exit();setSpeed(0);$('guide').textContent=blue?'Victoire · ↺ Rejouer':'Flotte perdue · ↺ Rejouer'}
+  }
   if(watching!=null&&$('report').open)leaveView()
   document.body.classList.toggle('inspection',site>0)
   $('formation').hidden=group.size<2
@@ -587,6 +639,8 @@ function frame(now){
    q.radar?'Radar actif':q.silent?'Émissions réduites':'',
    ion(q)>.05?'Ions · capteurs −'+round(48*ion(q))+' %':'',
    q.ore?'Minerai '+tonnes(q.ore):'',
+   'Voile '+round(q.charge??0)+' / '+veil(q).capacity,
+   q.dome!=null?'Égide '+round(q.dome):'',
    'Temp. '+round(q.heat*100)+'%  '+round(mass(q)/1000)+' kt',
    'T+'+game.time+' s · '+(scale>100?round(100000/scale)+' m':round(100/scale)+' km')+' / 100 px',
    q.eta!=null?(q.phase==='Extraction'?'Chargement · ':'Arrivée ≈ ')+round(q.eta)+' s':''].filter(Boolean).join('\n')

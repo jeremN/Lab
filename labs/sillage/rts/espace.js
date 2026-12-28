@@ -1,3 +1,5 @@
+import {refraction} from './refraction.js'
+import {theatre} from './bataille.js'
 import {hull as templeGeo,alloy} from './hegemonie/model.js?v=232'
 import {stone,shape,finish} from './dunes.js'
 import {mist} from '../brumes.mjs'
@@ -223,16 +225,18 @@ export function space(renderer,world,models,load){
    }`)
  }
  scene.add(fill)
+ const effects=theatre(scene),fields=refraction()
+ let frameCost=.016
  const lods=new Map(),ships=new Map(),focus=new T.Vector3(),offset=new T.Vector3()
  const texture=glowMap()
  const pathLine=line(scene,0x73ffe1,.8),brake=line(scene,0xffc46d,.94)
 
  const particles=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xe9a46c}),256)
  particles.frustumCulled=false;scene.add(particles)
- const wreckage=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x80766e,roughness:.72,metalness:.43}),24*7)
+ const wreckage=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x80766e,roughness:.72,metalness:.43}),24*7+256)
  wreckage.frustumCulled=false;scene.add(wreckage)
  const streaks=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.97}))
- const xyz=new T.BufferAttribute(new Float32Array(512*3),3),colors=new T.BufferAttribute(new Float32Array(512*3),3)
+ const xyz=new T.BufferAttribute(new Float32Array(2048*3),3),colors=new T.BufferAttribute(new Float32Array(2048*3),3)
  streaks.geometry.setAttribute('position',xyz);streaks.geometry.setAttribute('color',colors)
  streaks.frustumCulled=false;scene.add(streaks)
  const missile=torpedo(),axisY=new T.Vector3(0,1,0)
@@ -279,7 +283,7 @@ export function space(renderer,world,models,load){
   yaw-=dx*.006;elevation=max(-1.54,min(1.54,elevation+dy*.006))
  }
  function home(){center();yaw=.21;elevation=.84}
- function draw({w,h,dt,base,game,world,id,follow,chase,site,goal,path,visual,group,c,still}){
+ function draw({w,h,dt,sub=0,base,game,world,id,follow,chase,site,goal,path,visual,group,c,still}){
   W=w;H=h
   const onboard=controls.seat===id&&follow&&game.ships[id].hp
   focal=h/(2*Math.tan(43*PI/360))
@@ -310,6 +314,13 @@ export function space(renderer,world,models,load){
   }
   camera.aspect=w/h;camera.near=max(.0005,radius*.00025)
   camera.updateProjectionMatrix();camera.lookAt(focus);camera.updateMatrixWorld()
+  if(controls.piloting){
+   const f=new T.Vector3(cos(selected.a)*cos(selected.pitch),-sin(selected.a)*cos(selected.pitch),sin(selected.pitch))
+   const pos=vec(visual(selected))
+   camera.position.copy(pos).addScaledVector(f,-selected.length*(w<h?2.45:1.75))
+   camera.position.z+=selected.length*.34
+   camera.lookAt(pos.addScaledVector(f,selected.length*3.5));camera.updateMatrixWorld()
+  }
   if(onboard){
    const f=new T.Vector3(cos(selected.a)*cos(selected.pitch),-sin(selected.a)*cos(selected.pitch),sin(selected.pitch))
    camera.position.copy(vec(visual(selected))).addScaledVector(f,selected.length*.52)
@@ -352,13 +363,17 @@ export function space(renderer,world,models,load){
   }
   pathLine.visible=pathLine.geometry.attributes.position.count>1&&radius>5
   brake.visible=brake.geometry.attributes.position.count>1&&radius>5
+  if(!still)frameCost+=(dt-frameCost)*.06
+  const lean=w<700||frameCost>.035
+  effects.begin(game,visual,q=>detected(game,q),camera,sub,lean)
   let lights=0,segments=0
   function flare(v,size,color,alpha=1){
+   if(lights>=(lean?52:130))return
    const f=glow(lights++);f.visible=true;f.position.copy(v);f.scale.setScalar(size)
    f.material.color.setHex(color);f.material.opacity=alpha
   }
   function trace(a,b,color){
-   if(segments>=510)return
+   if(segments>=2046)return
    for(const v of [a,b]){
     xyz.setXYZ(segments,v.x,v.y,v.z);colors.setXYZ(segments++, ...color)
    }
@@ -377,6 +392,14 @@ export function space(renderer,world,models,load){
    const hull=q.hull||q.kind
    let m=ships.get(q.id)
    const imperial=q.temple!=null,salt=study&&!q.team&&!imperial
+   if(game.line&&q.id!==id&&q.length/u<(lean?6:3)){
+    if(m)m.visible=false
+    if(q.hp&&!p.out&&!occluded(v)){
+     effects.far(q,v,max(q.length,u*(lean?8:11)))
+     if(group.has(q.id)){c.strokeStyle='#89ffff';c.beginPath();c.arc(p.x,p.y,7,0,2*PI);c.stroke()}
+    }
+    continue
+   }
    if(imperial&&!m){
     const geo=request(q.temple,true)
     if(geo){
@@ -418,6 +441,7 @@ export function space(renderer,world,models,load){
     }
     m.visible=true;m.position.copy(v);m.rotation.set(0,-q.pitch,-q.a,'ZYX')
     m.scale.setScalar(size/m.userData.length)
+    if(size/u>15)fields.add(q,m,game.time+sub)
    }
    const tint=factions[q.team],r=size/u*.54+5
    if(m&&!imperial)for(const plume of m.children){
@@ -430,13 +454,14 @@ export function space(renderer,world,models,load){
     flare(m.localToWorld(plume.position.clone()),size*.23,0x42caff,q.thrust)
    }
    if(m&&(q.leak>0||q.reactor<100))flare(m.localToWorld(new T.Vector3(-m.userData.length*.36,0,0)),size*.55,0xff6424)
-   if(r<65){
+   if(r<65&&!controls.piloting){
     c.strokeStyle=tint;c.beginPath();if(group.has(q.id))c.arc(p.x,p.y,r,0,2*PI)
     else{c.moveTo(p.x-4,p.y+r);c.lineTo(p.x+4,p.y+r)}
     c.stroke()
     if(q.id===id||w>650||radius<5000)tag(p,q.name,tint,q.team?-r-11:5,q.team?r+10:-r-2)
    }
   }
+  effects.end()
   missile.visible=false
   for(const m of game.shots){
    const v=vec(visual(m)),u=unit(v),dir=new T.Vector3(m.vx,-m.vy,m.vz).normalize()
@@ -457,14 +482,18 @@ export function space(renderer,world,models,load){
     continue
    }
    trace(v,v.clone().addScaledVector(dir,-u*(m.rail?29:15)),m.rail?[1,.92,.6]:m.team?[1,.23,.09]:[.25,.84,1])
-   flare(v,12*u,m.rail?0xffddaa:m.team?0xff6038:0x88ddff)
+   if(!game.line||m.source===id)flare(v,12*u,m.rail?0xffddaa:m.team?0xff6038:0x88ddff)
   }
   for(const e of game.events){
    const v=vec(e),age=(game.time-e.time)/14
-   if(e.type==='Explosion du réacteur')flare(v,Math.max(1,unit(v)*250)*(1+age*3),0xffecb2,1-age)
+   if(e.type==='Voile'||e.type==='Égide'){flare(v,unit(v)*(game.line?10:26),0x86ddff,1-age);continue}
+   if(e.type==='Explosion du réacteur'||e.type==='Rupture'){
+    flare(v,Math.max(1,unit(v)*(game.line?48:250))*(1+age*2),0xffecb2,1-age)
+    continue
+   }
    if(e.end)trace(v,vec(e.end),[.5,1,.95])
-   else flare(v,max(2,unit(v)*92)*(1+age),0xff8b43,1-age)
-   if(!occluded(v))tag(project(e),e.type,'#ffc177',8,-18-age*18)
+   else flare(v,max(2,unit(v)*(game.line?18:92))*(1+age),0xff8b43,1-age)
+   if(!game.line&&!occluded(v))tag(project(e),e.type,'#ffc177',8,-18-age*18)
   }
   const temp=new T.Object3D()
   particles.count=0
@@ -472,7 +501,7 @@ export function space(renderer,world,models,load){
   for(const e of game.wrecks||[]){
    const pos=vec(e)
    if(occluded(pos))continue
-   tag(project(e),'◇ '+e.name,'#ffcd83')
+   if(!game.line)tag(project(e),'◇ '+e.name,'#ffcd83')
    const span=max(unit(pos)*8,game.ships[e.id]?.length||.23)
    for(let j=0;j<7;j++){
     const a=game.time*.007+e.id+j*2.39
@@ -485,6 +514,12 @@ export function space(renderer,world,models,load){
   wreckage.instanceMatrix.needsUpdate=true
   for(const d of game.debris){
    temp.position.copy(vec(visual(d)));temp.rotation.set(d.life,d.vx,d.vy)
+   if(d.section&&wreckage.count<wreckage.instanceMatrix.count){
+    const l=max(d.section,unit(temp.position)*4)
+    temp.scale.set(l,l*.43,l*.18);temp.updateMatrix()
+    wreckage.setMatrixAt(wreckage.count++,temp.matrix);continue
+   }
+   if(particles.count>=particles.instanceMatrix.count)continue
    temp.scale.setScalar(max(.006,unit(temp.position)*1.8))
    temp.updateMatrix();particles.setMatrixAt(particles.count++,temp.matrix)
   }
@@ -494,6 +529,7 @@ export function space(renderer,world,models,load){
   if(selected.order.mode==='go')tag(project(selected.order),'⊕ CIBLE','#ffcf80',-4,2)
   flags(c,game,world,project,p=>!occluded(vec(p)))
   renderer.render(scene,camera)
+  fields.render(renderer,camera)
   return focal/radius
  }
  function track(a,dt){yaw+=Math.atan2(sin(-a-1.42-yaw),cos(-a-1.42-yaw))*(1-exp(-dt*5))}

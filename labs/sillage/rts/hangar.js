@@ -1,3 +1,4 @@
+import {veil} from './voile.mjs'
 import {yards,hulls,refit,delegate} from './capitaines.mjs?v=220'
 import {bodies} from './orbites.mjs?v=220'
 import {mount} from './modules.js?v=220'
@@ -32,7 +33,7 @@ export function hangar(get,models,load,pause,refresh){
   picker.value=hull;role.value=q.doctrine||'';role.disabled=q.kind==='tanker'||q.wing!=null
   picker.onchange=()=>{hull=picker.value;load(hull);update()}
   load(hull)
-  const kit={paint:0,drive:0,armor:0,weapon:0,tank:0,cooler:0,...q.kit}
+  const kit={generator:0,paint:0,drive:0,armor:0,weapon:0,tank:0,cooler:0,...q.kit}
   const crew=$('crew')
   crew.value=q.crew||'';crew.onchange=()=>update()
   const keys=Object.keys(kit)
@@ -52,6 +53,8 @@ export function hangar(get,models,load,pause,refresh){
   }
   draw()
   function update(){
+   const p=veil({...q,hull,kit})
+   $('fieldInfo').textContent=p.depth.toFixed(1)+' m · '+p.capacity+' pts · +'+p.rate+' pt/s après '+p.wait+' s'
    const cost=(crew.value!==(q.crew||'')?1500:0)+(hull===(q.hull||q.kind)?0:4000)+keys.filter(k=>k!=='paint'&&kit[k]!== (q.kit?.[k]||0)).length*2000
    $('fit').textContent='Équiper · '+cost/1000+' kt'
    $('fit').disabled=g.yard.metal<cost

@@ -1,3 +1,5 @@
+import {recover,deflect} from './voile.mjs'
+import {screenHit} from './ligne.mjs'
 // Fixed simulation steps. All velocities are inertial, including at launch.
 const {hypot,min,max,sin,cos,sqrt}=Math
 import {wreck} from './confins.mjs'
@@ -16,6 +18,7 @@ function scatter(game,q,count,vent=false){
  }
 }
 export function rupture(game,q){
+ q.hp=0
  wreck(game,q)
  const critical=!q.reactor
  event(game,q,critical?'Explosion du réacteur':'Rupture');scatter(game,q,critical?60:30)
@@ -48,6 +51,11 @@ export function impact(game,q,m){
  if(part==='Brèche')q.hot=true
  q.damage=part
  event(game,q,part);scatter(game,q,5)
+ if(damage>=20){
+  const a=q.a+(part==='Réacteur'?Math.PI:part==='Brèche'?1.57:0)
+  game.debris.push({x:q.x,y:q.y,z:q.z,vx:q.vx+.06*cos(a),vy:q.vy+.06*sin(a),vz:q.vz+.015,
+   life:110,section:q.length*.22})
+ }
  if(q.hp<=0||!q.reactor)rupture(game,q)
 }
 // Intercept a constant-velocity contact in the launcher's frame.
@@ -70,7 +78,17 @@ function move(q,dt,world,gravity){
  const g=gravity(q,world)
  for(const k of axes){q['v'+k]+=g[k]*dt;q[k]+=q['v'+k]*dt}
 }
-export function battle(game,dt,world,gravity){
+export function battle(game,dt,world,gravity,input=null){
+ const guards=[]
+ for(const q of game.ships){
+  if(!q.hp)continue
+  recover(q,game.time,dt)
+  if(!game.line&&q.dome==null&&q.kind==='cruiser')q.dome=95
+  if(q.dome!=null){
+   if(game.time>=(q.recharge||0))q.dome=min(game.line?240:95,q.dome+dt*1.5)
+   guards.push(q)
+  }
+ }
  if(game.empire)field(game)
  game.events=game.events.filter(e=>game.time-e.time<14)
  game.debris=game.debris.filter(p=>{move(p,dt,world,gravity);return (p.life-=dt)>0}).slice(-200)
@@ -85,8 +103,12 @@ export function battle(game,dt,world,gravity){
   const skill=1+min(.25,(q.xp||0)*.012)-.08*(q.wounds||0)
   q.pdc-=dt*skill;q.cool-=dt*skill;q.rail-=dt*skill
   if(q.silent)continue
-  const threat=game.shots.filter(m=>!m.rail&&m.team!==q.team&&!m.dead&&range(q,m)<124)
-   .sort((a,b)=>range(a,q)-range(b,q))[0]
+  let threat,near=124*124
+  if(q.pdc<=0)for(const m of game.shots){
+   if(m.rail||m.team===q.team||m.dead)continue
+   const d=(q.x-m.x)**2+(q.y-m.y)**2+(q.z-m.z)**2
+   if(d<near){threat=m;near=d}
+  }
   if(threat&&q.pdc<=0){
    q.pdc=q.kind==='cruiser'?13:27
    threat.dead=true;event(game,q,'Défense',{end:{x:threat.x,y:threat.y,z:threat.z}})
@@ -105,12 +127,15 @@ export function battle(game,dt,world,gravity){
   m.life-=dt
   move(m,dt,world,gravity)
   if(world.some(b=>b.mu&&range(b,m)<b.r))return false
+  if(screenHit(game,m,dt,guards))return false
   // Closest point over the entire relative motion segment prevents tunnelling.
   for(const b of game.ships){
    if(!b.hp||m.team===b.team||b.id===m.pierced)continue
+   if(Math.abs(m.x-b.x)>12+dt*Math.abs(m.vx-b.vx))continue
    const v=axes.map(k=>m['v'+k]-b['v'+k])
    const t=min(dt,max(0,axes.reduce((r,k,i)=>r+(m[k]-b[k])*v[i],0)/(hypot(...v)**2||1)))
    if(hypot(...axes.map((k,i)=>m[k]-b[k]-v[i]*t))<(m.rail?2.8:12)){
+    if(deflect(game,b,m)){event(game,b,'Voile');return false}
     impact(game,b,m)
     if(!m.rail||m.pierced!=null)return false
     m.pierced=b.id;m.life=min(10,m.life)
@@ -121,7 +146,16 @@ export function battle(game,dt,world,gravity){
  })
  for(const q of game.ships){
   if(!q.hp||q.silent||q.jam>0||q.boarding!=null||q.kind==='tanker')continue
-  const enemy=game.ships.filter(b=>b.hp&&b.team!==q.team&&(!game.front||contact(q,b))).sort((a,b)=>range(a,q)-range(b,q))[0]
+  const manual=input?.id===q.id
+  if(manual&&!input.fire)continue
+  let enemy,dist=Infinity
+  for(const b of game.ships){
+   if(!b.hp||b.team===q.team||game.front&&!contact(q,b))continue
+   const x=b.x-q.x,y=b.y-q.y,z=b.z-q.z,d=x*x+y*y+z*z
+   if(d>=dist)continue
+   if(manual&&(x*cos(q.a)*cos(q.pitch)+y*sin(q.a)*cos(q.pitch)+z*sin(q.pitch))<.88*sqrt(d))continue
+   enemy=b;dist=d
+  }
   if(!enemy)continue
   const d=range(enemy,q)
   if(q.cool<=0&&q.ammo&&d<(q.radar?2550:1300)){
@@ -131,4 +165,5 @@ export function battle(game,dt,world,gravity){
   }
   if(d<820&&q.rail<=0){launch(game,q,enemy,true);q.rail=q.kit?.weapon===1?10:q.kit?.weapon===2?40:q.kind==='cruiser'?16:29}
  }
+ if(game.debris.length>256)game.debris=game.debris.slice(-256)
 }
