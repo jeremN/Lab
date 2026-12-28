@@ -1,4 +1,4 @@
-import {hull,alloy} from './model.js'
+import {hull,alloy} from './model.js?v=231'
 const T=THREE,$=s=>document.querySelector(s),cv=$('canvas'),renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true})
 const scene=new T.Scene(),eye=new T.PerspectiveCamera(33,1,.005,60),ortho=new T.OrthographicCamera(-1,1,1,-1,.01,12)
 // Procedural HDR studio. Cool reflected sky and warm slit softboxes.
@@ -19,9 +19,15 @@ sun.castShadow=true;const resolution=innerWidth<700?1024:2048;sun.shadow.mapSize
 Object.assign(sun.shadow.camera,{left:-.87,right:.87,bottom:-.87,top:.87,near:.1,far:4});sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.normalBias=.00048;sun.shadow.bias=-.00011
 const mat=alloy(),ship=new T.Mesh(new T.BufferGeometry(),mat);ship.castShadow=ship.receiveShadow=true;scene.add(ship)
+// Share the moving door transform between the PBR and shadow passes.
+ship.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ship.customDepthMaterial.onBeforeCompile=s=>{
+ s.uniforms.deploy=mat.userData.aperture
+ s.vertexShader='attribute float leaf;uniform float deploy;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=leaf*deploy;')
+}
 const names=['Obélisque','Oracle','Cathédrale','Couronne'],roles=['Forteresse · 1 400 m','Sanctuaire · 380 m','Vaisseau amiral · 8 km','Chantier mobile · 8 km']
 const params=new URLSearchParams(location.search)
-let elapsed=0,amount=0
+let elapsed=0,amount=0,dock=false
 let k=0,yaw,tilt,zoom=1,sheet=params.has('six'),auto=false,open=false,drag,time=0
 function resize(){
  renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(2150000/innerWidth/innerHeight)))
@@ -29,6 +35,7 @@ function resize(){
 }
 resize();onresize=resize
 async function select(i){
+ dock=false;$('#dock').classList.remove('on')
  k=i;amount=0;open=false;$('#open').classList.remove('on');yaw=[-.46,-.59,1.04,.59][k];tilt=[-.15,.1,.07,.13][k];zoom=1;time=0
  $('#notice').textContent='Construction de la coque…'
  try{
@@ -46,6 +53,7 @@ function camera(c,y,p,d){
  c.up.set(0,0,1);c.position.set(Math.cos(y)*Math.cos(p),Math.sin(y)*Math.cos(p),Math.sin(p)).multiplyScalar(d);c.lookAt(0,0,0)
 }
 function grid(){
+ renderer.clear()
  renderer.setScissorTest(true)
  const views=[[yaw,tilt],[0,0],[Math.PI/2,0],[Math.PI,0],[0,Math.PI/2],[0,-Math.PI/2]]
  const cols=innerWidth>innerHeight?3:2,W=innerWidth/cols,H=innerHeight/(6/cols)
@@ -70,11 +78,27 @@ function grid(){
 function toggle(){sheet=!sheet;document.body.classList.toggle('sheet',sheet)}
 document.body.classList.toggle('sheet',sheet)
 $('#six').onclick=toggle
+// View from outside each docking axis. Drag around its own target point.
+const quays=[
+ [.097,0,-.343,-.20,-.041,.51],
+ [.038,0,.043,-.27,.05,.54],
+ [.213,.058,-.026,1.18,.063,.335],
+ [.00,.36,-.399,1.32,.086,.36]
+]
+let offsets=[0,0],closeZoom=1
+$('#dock').onclick=e=>{
+ dock=!dock;offsets=[0,0];closeZoom=1;time=0
+ e.target.classList.toggle('on',dock)
+}
 cv.onpointerdown=e=>{if(sheet){toggle();return}drag=e;cv.setPointerCapture(e.pointerId);auto=false;$('#film').classList.remove('on')}
-cv.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag.clientX)*.009;tilt=Math.max(-1.54,Math.min(1.54,tilt+.009*(e.clientY-drag.clientY)));drag=e}}
+cv.onpointermove=e=>{if(drag){if(dock){
+ offsets[0]+=(e.clientX-drag.clientX)*.004
+ offsets[1]=Math.max(-1.3,Math.min(1.3,offsets[1]+(e.clientY-drag.clientY)*.004))
+ drag=e;return
+ }yaw+=(e.clientX-drag.clientX)*.009;tilt=Math.max(-1.54,Math.min(1.54,tilt+.009*(e.clientY-drag.clientY)));drag=e}}
 cv.onlostpointercapture=()=>drag=null
-cv.onwheel=e=>zoom=Math.min(2,Math.max(.43,zoom*Math.exp(e.deltaY*.001)))
-cv.ondblclick=()=>zoom=zoom===1?.59:1
+cv.onwheel=e=>dock?closeZoom=Math.max(.7,Math.min(2,closeZoom*Math.exp(e.deltaY*.001))):zoom=Math.min(2,Math.max(.43,zoom*Math.exp(e.deltaY*.001)))
+cv.ondblclick=()=>dock?closeZoom=closeZoom===1?.75:1:zoom=zoom===1?.59:1
 $('#film').onclick=e=>{auto=!auto;e.target.classList.toggle('on',auto)}
 $('#open').onclick=e=>{open=!open;e.target.classList.toggle('on',open)}
 // View-dependent haze accumulated along a short camera ray through moving dust.
@@ -103,12 +127,14 @@ const fog=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
 }))
 fog.frustumCulled=false;fog.renderOrder=10;scene.add(fog)
 const fleet=new T.Group();scene.add(fleet)
-const shuttle=new T.CylinderGeometry(.13,.25,1,7);shuttle.rotateZ(Math.PI/2)
+// Flattened tenders with a recessed waist and transverse amber running lights.
+const shuttle=new T.LatheGeometry([[0,-.5],[.09,-.5],[.13,-.45],[.132,-.39],[.115,-.38],[.115,-.32],[.144,-.31],[.167,-.06],[.149,.13],[.102,.34],[.083,.36],[.082,.4],[.058,.465],[0,.49]].map(([r,x])=>new T.Vector2(r,x)),16)
+shuttle.rotateZ(-Math.PI/2);shuttle.scale(1,1.53,.81)
 const skin=new T.MeshStandardMaterial({color:0x594b40,metalness:.45})
 const lamp=new T.MeshBasicMaterial({color:0xffe59b})
 for(let i=0;i<8;i++){
  const hull=new T.Mesh(shuttle,skin)
- const window=new T.Mesh(new T.BoxGeometry(.04,.38,.16),lamp);window.position.x=-.5
+ const window=new T.Mesh(new T.BoxGeometry(.015,.232,.025),lamp);window.position.x=-.501
  hull.add(window);fleet.add(hull)
 }
 const pts=[]
@@ -135,13 +161,21 @@ function animate(dt){
   if(k===0)f.position.set(.126+d,side*(i<2?.21:.041),-.368+.015*i)
   if(k===1)f.position.set(d-.26,side*.039,.011*i)
   if(k===2)f.position.set(.477+d,side*.019,-.029+.004*i)
-  if(k===3)f.position.set(.013*i-.04,.48+d,side*.392)
+  if(k===3)f.position.set(.009*i-.04,.397+d,side*.393)
+  if(dock){
+   // Keep the witness craft in the approach lane, away from the inspection camera.
+   f.scale.multiplyScalar(.62)
+   if(k===1)f.position.x=progress*.4-.21
+   if(k===2&&i<2)f.position.set(.13+progress*.21,.128,-.017-i*.019)
+   if(k===3&&i<2)f.position.set(side*.021,.394+.079*progress,-.389)
+   if(k===0&&i<2)f.position.set(.14+.13*progress,side*.039,-.354-.024*i)
+  }
   f.rotation.z=k===3?Math.PI/2:0
  })
 }
 let last=0
 renderer.setAnimationLoop(ms=>{
- if(ms-last<32||!ship.geometry.boundingBox)return
+ if(ms-last<(sheet||auto||drag||amount!==(open?1:0)?32:70)||!ship.geometry.boundingBox)return
  const dt=Math.min(.09,(ms-last)/1000);last=ms
  if(sheet){
   if(sheet!==ship.geometry){
@@ -156,6 +190,10 @@ renderer.setAnimationLoop(ms=>{
  animate(dt)
  renderer.setViewport(0,0,innerWidth,innerHeight)
  if(auto)time+=dt
- camera(eye,yaw+.71*Math.sin(time*.23),tilt+.22*Math.sin(time*.38),Math.max(2.28,2.07/eye.aspect)*zoom*(.72+.28*Math.cos(time*.29)))
+ if(dock){
+  const [x,y,z,az,el,r]=quays[k]
+  camera(eye,az+offsets[0]+.16*Math.sin(.28*time),el+offsets[1]+.045*Math.sin(.51*time),r*closeZoom*Math.max(1,.75/eye.aspect)*(1+.12*Math.sin(.22*time)))
+  eye.position.add(new T.Vector3(x,y,z))
+ }else camera(eye,yaw+.71*Math.sin(time*.23),tilt+.22*Math.sin(time*.38),Math.max(2.28,2.07/eye.aspect)*zoom*(.72+.28*Math.cos(time*.29)))
  renderer.render(scene,eye)
 })

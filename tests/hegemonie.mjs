@@ -44,3 +44,23 @@ test('Les 8 maillages ont des indices valides et des normales quantifiées',()=>
   for(let j=8;j<8+n*11;j+=11)assert.ok(Math.hypot(...[6,7,8].map(t=>b.readInt8(j+t)))>120)
  }
 })
+test('Cathédrale · la ville et ses piliers restent au-dessus de la quille aux deux résolutions',()=>{
+ // Keel stations in hull space. The bronze outer armour (7) encloses
+ // the city's footing. Its dark cores used to protrude through the bevel.
+ const keel=[[-.5,.018],[-.39,.032],[-.21,.066],[.04,.111],[.216,.151],[.325,.16],[.403,.153],[.461,.126]]
+ for(const model of ['2','2l']){
+  const b=gunzipSync(readFileSync(new URL('../labs/sillage/rts/hegemonie/'+model+'.bin',import.meta.url)))
+  const n=b.readUInt32LE()
+  let checked=0
+  for(let i=8;i<8+n*11;i+=11){
+   const x=b.readInt16LE(i)/30000,z=b.readInt16LE(i+4)/30000
+   if(x<-.47||x>.444||z>=0||b[i+9]===7)continue
+   const j=keel.findIndex(([u])=>u>=x)
+   const [a,h]=keel[j-1],[c,g]=keel[j]
+   const depth=h+(g-h)*(x-a)/(c-a)
+   assert.ok(z>=-.655*depth,model+' · support exposé à '+x)
+   checked++
+  }
+  assert.ok(checked>100)
+ }
+})

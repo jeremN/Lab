@@ -90,9 +90,9 @@ def obelisque():
   solid(rings,lambda a,j: 3 if j in (7,8) else 11 if j in (2,9) else 0)
  finish('01 • Élytres',.004)
  # sunken structural core
- box(-.043,0,.005,.189,.39,.958,4)
+ box(-.092,0,.005,.098,.39,.958,4)
  for j in range(-9,10):
-  y=j*.019;x=.052+rand()*.028
+  y=j*.019;x=-.043+rand()*.027
   box(x,y,.002,.025,.014,.96,j%3+3 if j%3!=2 else 7)
   if low:continue
   for i in range(34):
@@ -104,11 +104,11 @@ def obelisque():
  for s in (-1,1):
   for j in range(6):
    y=s*(.038+j*.029);h=.35-j*.055
-   box(.112,y,-.485+h/2,.083,.013,h,3)
+   box(.05,y,-.485+h/2,.208,.013,h,3)
    box(.155,y,-.485+h/2,.004,.002,h,5)
   for i in range(5):
    z=-.459+i*.062;y=s*(.17-i*.024)
-   box(.169,y,z,.162,.076,.011,7)
+   box(.105,y,z,.29,.076,.011,7)
    box(.25,y,z,.007,.065,.003,5)
    if not low:
     for j in range(13):
@@ -128,11 +128,29 @@ def obelisque():
    for j in range(5):
     for i in range(20):
      y=s*(.008+i*.004)
-     box(.109,y,-.455+j*.042,.003,.002,.0016,6 if rand()<.22 else 3)
+     box(-.006,y,-.455+j*.042,.003,.002,.0016,6 if rand()<.22 else 3)
+  # Deep service trench behind the two receding wall galleries.
+  for s in (-1,1):
+   for j in range(7):
+    x=.007+j*.027
+    w=.047+j*.008
+    box(x,s*w,-.37,.006,.014,.225,7)
+    box(x+.004,s*(w-.007),-.373,.002,.003,.198,5)
+    for z in (-.446,-.39,-.325,-.283):
+     box(x,s*w,z,.024,.021,.005,3)
+     box(x,s*(w-.011),z+.003,.014,.001,.0016,10 if j%2 else 6)
+   # tapered overhead buttresses
+   for j in range(4):
+    x=.01+j*.037
+    solid([[(x+i,y*s,z+v) for i,v in [(-.004,0),(.004,0),(.004,.012),(-.004,.012)]] for y,z in [(.084,-.32),(.03,-.236),(0,-.225)]],7)
+   for j in range(9):
+    x=.012+.021*j
+    box(x,s*.035,-.476,.022,.005,.004,5)
+    box(x,s*.031,-.474,.004,.002,.002,10)
  finish('02 • Nef et consoles')
  for s in (-1,1):
-  box(.093,.046*s,-.369,.01,.091,.205,11)
-  for j in range(8):box(.10,.046*s,-.46+j*.026,.006,.084,.003,7)
+  box(.005,.046*s,-.369,.01,.091,.205,11)
+  for j in range(8):box(.012,.046*s,-.46+j*.026,.006,.084,.003,7)
   finish('Sas '+str(s),0,False,1 if s>0 else 2)
 def oracle():
  n=40 if low else 112
@@ -165,6 +183,18 @@ def oracle():
      box(-.078+i*.009,y-s*.014,z+.002,.004,.002,.002,6 if rand()<.23 else 3)
   for j in range(10):
    box((j-5)*.014,0,-.496,.011,.029,.009,3)
+  # Twenty small arcades sit behind the front collar, facing into the void.
+  for s in (-1,1):
+   for j in range(10):
+    z=-.128+j*.035
+    y=s*(.103*sqrt(1-((z-.062)/.273)**2)-.009)
+    for x in (-.061,.021,.091):
+     span=.028
+     for a in (-1,1):
+      box(x+a*span,y,z+.008,.003,.012,.02,5)
+     solid([[(x+r*cos(t),y+s*v,z+.017+.012*sin(t)*r/span) for r,v in [(span,-.006),(span+.003,-.006),(span+.003,.006),(span,.006)]] for t in (l*pi/6 for l in range(7))],7)
+     box(x,y,z,.049,.015,.002,5)
+     box(x,y-s*.008,z+.001,.021,.001,.001,10 if j%3 else 7)
  finish('02 • Déambulatoire')
  # Equatorial band follows the true cross section at z=-.23
  for s in (-1,1):
@@ -187,45 +217,71 @@ def oracle():
 def cathedrale():
  # Longitudinal stations: roof width, crown, arch springline, keel depth
  ribs=[(-.5,.035,.017,.002,-.018),(-.39,.066,.042,.005,-.032),(-.21,.097,.083,.012,-.066),(.04,.137,.127,.018,-.111),(.216,.176,.175,.035,-.151),(.325,.183,.192,.042,-.16),(.403,.169,.189,.026,-.153),(.461,.125,.176,.007,-.126),(.49,.072,.15,-.013,-.089),(.5,.019,.119,-.027,-.06)]
+ # Corner cutting in station space. The keel and its inset deck always
+ # sample the same longitudinal surface, including at the narrowing stern.
+ if not low:
+  for _ in range(2):
+   ribs=[ribs[0]]+[tuple(u+(v-u)*t for u,v in zip(a,b)) for a,b in zip(ribs,ribs[1:]) for t in (.25,.75)]+[ribs[-1]]
  roof=[];floor=[]
  for x,w,h,z,l in ribs:
-  a=[(.011,1),(.41,.967),(.65,.88),(.84,.72),(.95,.5),(.992,.272),(1,.028),(.98,0),(.68,.065),(.4,.014),(.07,-.182),(0,-.193)]
+  a=[(.011,1),(.41,.967),(.65,.88),(.84,.72),(.95,.5),(.992,.272),(1,.028),(.98,0),(.68,.065),(.4,.014),(.10,-.036),(0,-.04)]
   roof.append([(x,s*y*w,z+(h-z)*r) for s,seq in [(1,a),(-1,a[-2::-1])] for y,r in seq])
-  if x<=.461:
-   t=[(.03,.93),(.43,.925),(.724,.97),(.72,.79),(.34,.08),(.226,0)]
+  if x<=.472:
+   t=[(.03,.93),(.43,.925),(.724,.97),(.72,.79),(.49,.31),(.26,.044),(.174,0)]
    floor.append([(x,s*y*w,l*(1-.46*r)) for s,seq in [(1,t),(-1,t[::-1])] for y,r in seq])
  solid(roof,lambda i,j:4 if j==22 else 7 if 7<=j<=14 else 8)
- finish('01 • Manteau',.0014,True)
- solid(floor,lambda i,j:3 if j in (0,1,9,10,11) else 7)
- finish('02 • Quille',.0016)
+ finish('01 • Manteau',smooth=True)
+ solid(floor,lambda i,j:3 if j in (0,1,11,12,13) else 7)
+ finish('02 • Quille',.0006)
  def section(x):
   for a,b in zip(ribs,ribs[1:]):
    if a[0]<=x<=b[0]:return [u+(v-u)*(x-a[0])/(b[0]-a[0]) for u,v in zip(a,b)][1:]
- n=28 if low else 88
+ # The old rectangular support blocks extended through the underside.
+ # Retain an inset seat inside the rim and shape every city bay to its station.
+ n=24 if low else 54
+ def block(x0,x1,y0,y1,z0,z1,col):
+  rings=[]
+  for x in (x0,x1):
+   w,h,z,l=section(x)
+   rings.append([(x,y*w,-l*t) for y,t in [(y0,z0),(y1,z0),(y1,z1),(y0,z1)]])
+  solid(rings,col)
  for i in range(n):
-  x=-.48+.92*i/n
-  w,h,z,l=section(x)
-  box(x,0,l*.4,.928/n,.54*w,abs(l)*1.05,4)
+  a=-.486+.909*i/n;b=-.486+.909*(i+1)/n
+  block(a,b,-.19,.19,-.604,.19,4)
   for s in (-1,1):
-   y=s*w*(.27+.23*rand())
-   box(x,y,l*.33,.79/n,.021,-l*1.14,pick([3,4,7]))
-   if i%5==1:
-    level=l*(.18+i%3*.135)
-    box(x,s*w*.68,level,.014,w*.85,.002,7)
-    box(x,s*w*1.1,level,.009,.002,.001,6)
+   d=.245+.157*rand()
+   block(a,b,s*.18,s*d,-.59,.18,pick([3,4,7]))
+   if i%5==1 and .08<a<.4:
+    # Only three principal berths; return each gangway within the mantle.
+    z=-.34+.055*(i%3)
+    block(a,b,s*d,s*.90,z,z+.034,7)
+    block(a,b,s*.886,s*.902,z+.035,z+.042,6)
+    for t in (a,b-.002):block(t,t+.002,s*.38,s*.87,z+.037,z+.055,5)
    if low:continue
-   for j in range(3):
-    zz=l*(.24+j*.24)
-    box(x,y+s*.012,zz,.008,.014,.002,5 if i%9==0 else 3)
-    box(x,y+s*.02,zz,.004,.001,.0016,6 if rand()<.35 else 4)
-   box(x,y+s*.011,l*.42,.001,.002,-l*.76,5 if i%5==1 else 11)
- for i in (-1,0,1):
-  box(-.501,i*.018,0,.005,.009,.027,4)
+   if i%3==0:
+    block(a,a+.003,s*d,s*(d+.048),-.554,.138,5)
+   for j in range(4):
+    level=-.51+j*.143
+    out=d+.04+.094*rand()
+    block(a+.0004,b-.0004,s*(d-.01),s*out,level,level+.021,7 if j%2 else 11)
+    if i>12:
+     block(a+.001,b-.001,s*(out-.025),s*out,level+.021,level+.036,5 if i%3 else 3)
+     if rand()<.7:block(a+.002,a+.009,s*d,s*(d+.007),level+.064,level+.078,6 if j%2 else 10)
+   if i%2:
+    block(a+.007,a+.011,s*d,s*(d+.052),-.55,.094,11)
  finish('03 • Ville basse')
+ # Inset apron and lintels at the head of the central nave
+ for j in range(5):
+  x=.422+.006*j
+  for s in [-1,1]:
+   box(x,s*(.045+.004*j),-.026,.003,.004,.082,7)
+   box(x,s*(.045+.004*j),-.046,.004,.005,.002,10)
+  box(x,0,-.066,.005,.093+.008*j,.005,3)
+ finish('04 • Débarcadère')
  for s in (-1,1):
-  box(.447,s*.037,-.028,.017,.074,.067,3)
-  for j in range(8):box(.457,s*(.004+j*.009),-.028,.004,.003,.065,5 if j%4==0 else 7)
-  finish('Sas '+str(s),.0008,False,1 if s>0 else 2)
+  box(.426,s*.023,-.026,.006,.045,.072,3)
+  for j in range(6):box(.43,s*(.004+j*.007),-.026,.003,.002,.071,7)
+  finish('Sas '+str(s),.0004,False,1 if s>0 else 2)
 def couronne():
  # C-shaped spine sweeps upward around X. A Hermite-like flattened crown
  # extends past the circular arc for the two axial docking halls.
@@ -239,11 +295,11 @@ def couronne():
  def shell(t):
   return [arc(t,x,r) for x,r in [(-.115,.005),(.115,.005),(.158,.055),(.165,.192),(.122,.251),(.106,.256),(.103,.222),(-.103,.222),(-.106,.256),(-.122,.251),(-.165,.192),(-.158,.055)]]
  n=9 if low else 24
- for a,b in [(-1.45,-.448),(-.437,-.006),(.006,.437),(.448,1.49)]:
+ for a,b in [(-1.32,-.448),(-.437,-.006),(.006,.437),(.448,1.36)]:
   solid([shell(a+(b-a)*i/n) for i in range(n+1)],lambda i,j:4 if j in (5,6,7) or i==n else 8 if j in (0,1,11,4,8) else 1)
   finish('01 • Arc',.0018,True)
- solid([[arc(t,x,r) for x,r in [(-.104,.022),(.104,.022),(.104,.216),(-.104,.216)]] for t in (i/40 for i in range(-58,59))],3)
- for i in range(-39,40,4 if low else 1):
+ solid([[arc(t,x,r) for x,r in [(-.104,.022),(.104,.022),(.104,.216),(-.104,.216)]] for t in (i/40 for i in range(-52,54))],3)
+ for i in range(-35,36,4 if low else 1):
   t=i/27
   solid([[arc(t+dt,x,r) for x,r in [(-.107,.22),(.107,.22),(.102,.24),(-.102,.24)]] for dt in (-.005,.005)],7)
   if low:continue
@@ -269,18 +325,32 @@ def couronne():
  for s in (-1,1):
   t=1.49 if s==1 else -1.45
   x,y,z=arc(t,0,.129)
+  # Both halls are hollow for 1 km to the back wall.
   for a in (-1,1):
-   box(0,y+.021,z+a*.061,.16,.069,.014,8)
-   box(a*.077,y+.021,z,.009,.069,.116,1)
-  box(0,y+.002,z,.133,.006,.11,4)
-  for j in range(4):
-   box(0,y+.019,z-.039+j*.022,.136,.04,.003,7)
+   box(0,y-.023,z+a*.062,.167,.155,.014,8)
+   box(a*.078,y-.023,z,.012,.154,.118,1)
+  box(0,y-.079,z,.143,.006,.11,4)
+  for j in range(6):
+   q=y-.067+j*.022
+   for a in (-1,1):
+    box(a*.065,q,z,.014,.006,.109,7)
+    box(0,q,z+a*.05,.135,.006,.011,7)
+    if not low:
+     box(a*.057,q,z,.002,.002,.086,5)
+     for i in range(3):
+      level=z-.032+i*.03
+      box(a*.059,q,level,.026,.021,.002,3)
+      box(a*.046,q,level,.001,.013,.001,6)
    if not low:
-    for l in range(10):box((l-4.5)*.013,y+.04,z-.039+j*.022,.005,.002,.0014,6 if rand()<.6 else 3)
-  finish('03 • Bassin',.0006)
-  box(0,y-.045,z-.047,.116,.22,.005,7)
-  for a in (-1,1):box(a*.056,y-.045,z-.043,.003,.22,.002,5)
-  finish('04 • Rampe',.0006,False,1)
+    for l in range(4):
+     box((l-1.5)*.029,q,z+.044,.014,.003,.002,10 if j%2 else 5)
+  finish('03 • Bassin')
+  box(0,y-.005,z-.041,.099,.113,.005,7)
+  for a in (-1,1):
+   box(a*.043,y-.005,z-.038,.003,.113,.002,5)
+   if not low:
+    for j in range(9):box(a*.038,y-.05+j*.011,z-.038,.002,.006,.001,6)
+  finish('04 • Rampe',0,False,1)
 for k in map(int,sys.argv[sys.argv.index('--')+1:]):
  for low in (True,False):
   random.seed(885+k);rand=random.random;pick=random.choice
@@ -290,5 +360,5 @@ for k in map(int,sys.argv[sys.argv.index('--')+1:]):
   [obelisque,oracle,cathedrale,couronne][k]()
   export(k)
   collection.hide_viewport=collection.hide_render=low
- bpy.ops.wm.save_as_mainfile(filepath='/workspace/'+names[k]+'-23.blend',compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(root.parent if not os.getenv('BLEND_DIR') else Path(os.environ['BLEND_DIR']))+'/'+names[k]+'-23.1.blend',compress=True)
  for obj in list(bpy.data.objects):bpy.data.objects.remove(obj,do_unlink=True)

@@ -10,7 +10,7 @@ import {exportState,connect,simulate,system,network,campaign,restore,commandPane
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
-import {space} from './espace.js?v=230'
+import {space} from './espace.js?v=231'
 import {printOracle} from './hegemonie/pacte.mjs'
 import {trial,init,bodies,order,dispatch,step,distance,mass} from './orbites.mjs?v=230'
 import {cosmos,halo} from '../cosmos.js'
@@ -27,7 +27,7 @@ const emptyPath=[]
 let watching=null,shotMode=0
 let live=false,cutAt=0
 network(game)
-document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 23.0'
+document.querySelector('header strong').textContent=systems[system].toUpperCase()+' / RTS 23.1'
 let site=0,chase=null,spatial=null,scale3D=1
 let group=new Set([0]),multiple=false,tilted=false,view=0
 function setView(enabled){
