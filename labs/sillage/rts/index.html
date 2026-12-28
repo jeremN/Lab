@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 23.1</title>
+<link rel="icon" href="../../../lab.svg"><title>Sillage · Nacre · RTS 30.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040910;color:#edfaff;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#models,#sky{pointer-events:none}
 header,footer,.panel,#zoom{position:fixed;background:#09131feb;border:1px solid #90defc30;border-radius:14px;padding:8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(16px)}header{left:16px;right:16px;top:12px;justify-content:space-between}a,button,select{font:600 13px system-ui;color:inherit;text-decoration:none;background:#d3edff0c;border:1px solid #96c8ed20;border-radius:8px;padding:10px;cursor:pointer}button.active,button:hover{background:#96f3df;color:#041317}select{background:#152538}strong{letter-spacing:.18em;font-size:12px}small,#guide{color:#a7bfd2}#zoom{right:16px;top:35%;flex-direction:column}#zoom button{width:44px;font-size:16px}.panel{top:84px;left:16px;align-items:stretch;flex-direction:column;min-width:215px}#stats{font:12px/1.7 monospace;white-space:pre;color:#bce6ed;padding:4px}footer{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;width:min(760px,96%)}#orders,#fleet,#time{display:flex;gap:4px}#orders{width:100%;flex-wrap:wrap}#orders button{flex:auto}#guide{font-size:13px;text-align:center}#fleet button{padding:9px 6px}#fleet .dead{opacity:.35}#extra{display:flex;gap:4px}#extra button{flex:1}
@@ -37,14 +37,20 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 @media(max-width:760px){#extra button{padding:7px 3px;white-space:nowrap;font-size:10px}}
 #traffic button{display:block;width:100%;margin:6px 0;white-space:normal}#private button{width:100%;white-space:normal}</style><link rel="stylesheet" href="front.css?v=101">
 <canvas id="sky"></canvas><canvas id="map"></canvas><canvas id="models"></canvas>
-<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 23.1</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
+<header><a href="../index.html">‹ Sillage</a><strong>NACRE　 /　 RTS 30.0</strong><a id="scenario"></a><div id="time"></div><button id="restart" title="Recommencer">↺</button></header>
 <div class="panel"><div id="fleet"></div><div id="stats"></div><div id="health" aria-hidden="true"><i></i><i></i><i></i></div><div id="extra"><button id="all">Flotte</button><button id="multi">Sélect.</button><button id="chain">＋ Suite</button><button id="cargo">Délester</button></div>
+<div id="actions30"><button id="take">Piloter</button><a href="?ligne=1" id="line30">Bataille</a></div>
 <button id="industry">Quai 07</button>
 <div id="nav">
-<select id="formation" aria-label="Formation"><option value="line">Ligne</option><option value="wedge">Delta</option><option value="tier">Étages 3D</option><option value="column">Colonne</option></select>
+<select id="formation" aria-label="Formation"><option value="wall">Rempart 3D</option><option selected value="line">Ligne</option><option value="wedge">Delta</option><option value="tier">Étages 3D</option><option value="column">Colonne</option></select>
 <select id="slope" aria-label="Inclinaison orbitale"><option value="0">Orbite 0°</option><option value="30">+30°</option><option value="-30">−30°</option><option value="60">+60°</option><option value="-60">−60°</option></select>
 </div></div>
 <div id="zoom"><button id="tilt" title="Incliner la carte">3D</button><button id="missile" aria-label="Suivre un missile" title="Suivre un missile">➤</button><button id="plus">+</button><button id="minus">−</button><button id="focus" title="Suivre la coque">◎</button><button id="wide" title="Système">⊙</button><button id="watch" aria-label="Observer la flotte" title="Observer la flotte">◉</button></div>
+<section id="helm" hidden>
+<div><button id="release">‹ Flotte</button> <output id="flightInfo"></output></div>
+<div class="stick"><button aria-label="Cabrer" data-key="up">↑</button><button data-key="left">←</button><button data-key="right">→</button><button data-key="down">↓</button></div>
+<div class="power"><button data-key="drive">Gaz</button><button data-key="fire">Feu</button></div>
+</section>
 <div id="observer" hidden><button id="previous" aria-label="Précédent">‹</button><b id="watched"></b><button id="nextShip" aria-label="Suivant">›</button><button id="shot">Sillage</button><button id="cinema">Auto</button><button id="resume">Carte</button></div><button id="returnHUD" aria-label="Afficher les commandes">◉</button>
 <footer><section id="campaign" hidden><div><button id="mission"></button><span id="income"></span></div><div id="sectors"></div></section><div id="guide"></div><div id="orders"></div></footer>
 <dialog id="transit">
@@ -104,7 +110,8 @@ dialog button{padding:12px 5px}dialog button:disabled{opacity:.42;cursor:default
 <div id="loadout"><label>Coque<select id="hull"></select></label>
 <label>Capitaine<select id="role"><option value="">Manuel</option><option value="attack">Offensive</option><option value="guard">Défense</option><option value="escort">Escorter Atlas</option></select></label>
 <label>Équipage<select id="crew"><option value="">Standard</option><option value="radar">Veille · portée +42 %</option><option value="engine">Motoristes · conso −15 %</option><option value="cool">Thermiciens · refroidissement +50 %</option></select></label>
-<label>Livrée<select id="paint"><option value="0">Acier</option><option value="1">Cuivre</option><option value="2">Glacier</option><option value="3">Iris</option></select></label>
+<label>Générateur de voile<select id="generator"><option value="0">Standard</option><option value="1">Réactif</option><option value="2">Bastion</option></select></label>
+<p id="fieldInfo" style="color:#9edbff"></p><label>Livrée<select id="paint"><option value="0">Acier</option><option value="1">Cuivre</option><option value="2">Glacier</option><option value="3">Iris</option></select></label>
 <label>Moteur<select id="drive"><option value="0">Croisière</option><option value="1">Poussée</option></select></label>
 <label>Blindage<select id="armor"><option value="0">Allégé</option><option value="1">Composite</option></select></label>
 <label>Ergols<select id="tank"><option value="0">Interne</option><option value="1">Réservoirs externes</option></select></label>
@@ -127,4 +134,24 @@ body.observing #map{opacity:0}
 #loadout,#net{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
 #loadout select{display:block;width:100%;padding:10px 4px;margin-top:4px}
 #outfit,#fit{width:100%;background:#83f5df;color:#101926;margin-top:10px}
-</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=232"></script></html>
+#actions30{display:flex;gap:6px;align-items:center}
+#actions30>*{flex:1;text-align:center;color:#85f3dd}
+#actions30 a{padding:9px 5px;color:#ffdc99;text-decoration:none}
+body.line30 #fleet{grid-template-columns:repeat(4,1fr);max-height:86px;overflow:auto}
+.line30 #fleet button{padding:7px 4px;font-size:12px}
+.line30 #industry,.line30 #time button:nth-last-child(-n+2),body.flying :is(.panel,footer,#zoom,header,#campaign,#map){display:none}
+#helm{position:fixed;inset:0;z-index:9;touch-action:none;padding:14px;background:radial-gradient(circle,transparent 55%,#01050a80);font:12px monospace;color:#c6faff}
+#helm:after{content:'＋';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px}
+#helm button{min-height:44px;touch-action:none;background:#0a1e2ee6}
+#helm button:active{background:#216674}
+#helm .stick,#helm .power{display:grid;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));gap:5px}
+.stick{grid-template-columns:repeat(3,46px)}
+.stick button:first-child,.stick button:last-child{grid-column:2}
+.stick button:nth-child(2){grid-column:1}
+.stick button:nth-child(3){grid-column:3}
+.power{right:18px}
+.power button{width:72px;height:58px}
+.power button:last-child{color:#ffb57d}
+@media(max-width:600px){.line30 #fleet{max-height:62px}.line30 #stats{max-height:67px;overflow:auto}.line30 .panel{max-width:170px}}
+@media(max-height:520px){.panel{max-height:72vh;overflow:auto}}
+</style><script src="../../clairiere/three.min.js"></script><script type="module" src="carte.js?v=300"></script></html>

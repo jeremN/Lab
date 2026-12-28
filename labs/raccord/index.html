@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raccord · Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:4vw;background:#131819;color:#f1ede0;font:15px/1.5 system-ui}
+a,output,b{color:#c3df99}header,section,label{display:flex;align-items:center;justify-content:space-between;gap:14px}
+h1{font:normal clamp(40px,6vw,80px) Georgia;margin:12px 0}
+small{letter-spacing:.18em;color:#bebbb1}main{display:grid;grid-template-columns:1fr 315px;gap:3vw}
+canvas{width:100%;aspect-ratio:1;display:block;background:#222;cursor:crosshair;touch-action:manipulation}
+section{margin-top:10px}button,.pick{cursor:pointer;background:#293233;color:inherit;padding:12px;border:1px solid #495253;border-radius:6px;font:inherit}
+button:hover,.pick:hover{border-color:#c3df99}#save{background:#c3df99;color:#151c14;width:100%;font-weight:600}
+input{accent-color:#c3df99}input[type=range]{width:100%}aside{display:grid;align-content:start;gap:14px}
+p{margin:0;color:#b7c1bd}hr{width:100%;border:0;border-top:1px solid #414945}
+@media(max-width:750px){main{grid-template-columns:1fr}section{margin-bottom:20px}}
+</style>
+<header><a href="../../">‹ Lab</a><small>OUTILS / 01</small></header>
+<h1>Raccord</h1>
+<main><div><canvas id="grid" width="1024" height="1024" aria-label="Mosaïque de contrôle"></canvas>
+<section><span id="fileName">Essai · métal brossé</span><button id="compare">Voir l’original</button></section></div>
+<aside>
+<label class="pick">Ouvrir une texture <span>＋</span><input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+<p id="info">Traitement local. PNG, JPG ou WebP, jusqu’à 4096 px par côté.</p>
+<hr><label for="width">Bande de correction <output id="value"></output></label>
+<input id="width" type="range" min="0" max="25" value="8">
+<label>Répétition<select id="tiles"><option>2</option><option selected>3</option><option>5</option></select></label>
+<label>Repères de raccord<input type="checkbox" id="guides"></label>
+<hr><small>ÉCART MOYEN RVB / 255</small>
+<label>Gauche ↔ droite <output id="dx"></output></label>
+<label>Haut ↔ bas <output id="dy"></output></label>
+<p>Les valeurs comparent les pixels des bords opposés. Vérifie aussi les motifs au centre et les variations de lumière.</p>
+<button id="save">Exporter la tuile PNG ↓</button><p>Pour les textures de couleur. Évite les cartes de normales et les atlas UV.</p>
+</aside></main>
+<script type="module">
+const $=id=>document.getElementById(id)
+const tile=document.createElement('canvas'),ctx=tile.getContext('2d',{willReadFrequently:true}),g=$('grid').getContext('2d')
+let source,original=false,before,after,stem='metal'
+function borders({data,width:w,height:h},edit){
+ return [[w,h,4,w*4],[h,w,w*4,4]].map(([span,count,step,row])=>{
+  const n=Math.floor(span*Number($('width').value)/100)
+  let sum=0
+  for(let i=0;i<count;i++)for(let c=0;c<3;c++){
+   const a=i*row+c,b=a+(span-1)*step,delta=data[b]-data[a]
+   sum+=Math.abs(delta)
+   if(edit)for(let k=0;k<n;k++){
+    const shift=delta*.25*(1+Math.cos(Math.PI*k/n))
+    data[a+k*step]+=shift;data[b-k*step]-=shift
+   }
+  }
+  return (sum/count/3).toFixed(1)
+ })
+}
+function show(){
+ const n=+$('tiles').value,r=1024/n,w=tile.width,h=tile.height
+ ctx.putImageData(original?source:after,0,0)
+ g.clearRect(0,0,1024,1024)
+ $('grid').style.aspectRatio=w+'/'+h
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const a=Math.round(x*r),b=Math.round(y*r)
+  g.drawImage(tile,a,b,Math.round((x+1)*r)-a,Math.round((y+1)*r)-b)
+  if($('guides').checked){g.strokeStyle='#c3df99';g.lineWidth=2;g.strokeRect(a,b,r,r)}
+ }
+ $('compare').textContent=original?'Voir la correction':'Voir l’original'
+}
+function correct(){
+ after=new ImageData(new Uint8ClampedArray(source.data),tile.width,tile.height)
+ borders(after,true)
+ borders(after,false).forEach((v,i)=>$(['dx','dy'][i]).textContent=before[i]+' → '+v)
+ $('value').textContent=$('width').value+' %'
+ original=false;show()
+}
+function capture(){
+ source=ctx.getImageData(0,0,tile.width,tile.height);before=borders(source,false);correct()
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ let im
+ try{
+  im=await createImageBitmap(f)
+  if(Math.max(im.width,im.height)>4096)throw Error()
+  tile.width=im.width;tile.height=im.height;ctx.drawImage(im,0,0)
+  $('fileName').textContent=f.name;stem=f.name.replace(/\.[^.]+$/,'')
+  $('info').textContent=im.width+' × '+im.height+' px · local'
+  capture()
+ }catch{$('info').textContent='Fichier illisible ou trop grand. Maximum 4096 px.'}finally{im?.close()}
+}
+$('width').onchange=correct
+$('tiles').onchange=$('guides').onchange=show
+$('compare').onclick=()=>{original=!original;show()}
+$('save').onclick=()=>{
+ original=false;show();tile.toBlob(b=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=stem+'-raccord.png';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ })
+}
+tile.width=tile.height=512
+const metal=ctx.createLinearGradient(0,0,512,170)
+;['#3c3b39','#ba9774','#716354','#756452'].forEach((v,i)=>metal.addColorStop(i/3,v))
+ctx.fillStyle=metal;ctx.fillRect(0,0,512,512)
+for(let i=0;i<13000;i++){
+ ctx.fillStyle=i%2?'#ffffff10':'#160c0217';ctx.fillRect(512*Math.random(),512*Math.random(),Math.random()*65,1)
+}
+capture()
+</script></html>
