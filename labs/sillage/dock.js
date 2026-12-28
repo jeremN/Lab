@@ -1,3 +1,4 @@
+import {serviceFinish,historyGLSL,sheetGLSL} from './service.js'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
 import {operate,recoil,bayFlight} from './flottille.js'
@@ -212,18 +213,20 @@ function createDock(T){
  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,side:T.DoubleSide})
  const condition={value:0},atlas={value:null},nacre={value:false}
  const relief={value:null},impact={value:new T.Vector2()}
+ const service=serviceFinish(T,canvas,request)
  const loadAtlas=plating(T,atlas,relief,canvas,request)
  function finishFor(data){
   const size=atlasSize(data.authored,$('graphics').value,mobile)
   nacre.value=data.authored==='hive'
+  service.select(data.authored,mobile?1024:size)
   loadAtlas(data.authored,Math.min(size,renderer.capabilities.maxTextureSize))
  }
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{impact,reliefMap:relief})
+  Object.assign(shader.uniforms,{serviceMap:service.serviceMap,rempart:service.rempart,impact,reliefMap:relief})
   shader.uniforms.platingMap=atlas;shader.uniforms.nacre=nacre;shader.uniforms.hatch=hatch
   shader.uniforms.condition=condition;shader.uniforms.elapsed=elapsed
-  shader.vertexShader='varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;finish=surface;hullPos=position;')
-  shader.fragmentShader=scars+'\nuniform sampler2D reliefMap; varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; uniform float hatch; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
+  shader.vertexShader='attribute vec3 resting;varying vec3 bindPos;varying vec2 plateUV; attribute vec3 surface; varying vec3 finish; varying vec3 hullPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplateUV=uv;bindPos=resting;finish=surface;hullPos=position;')
+  shader.fragmentShader=sheetGLSL+scars+'\nuniform sampler2D serviceMap; uniform bool rempart; uniform sampler2D reliefMap; varying vec2 plateUV; uniform sampler2D platingMap; uniform bool nacre; uniform float hatch; varying vec3 finish; varying vec3 hullPos; uniform float condition, elapsed;\n'+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 ink=vec3(.5,0.,0.);
     if(plateUV.x>=0.)ink=texture2D(platingMap,plateUV).rgb;
@@ -249,6 +252,7 @@ function createDock(T){
     float grain=fract(sin(dot(floor(hullPos*760.),vec3(73.3,19.7,52.3)))*416.73)-.5;
     grain*=1.-smoothstep(.4,2.,length(fwidth(hullPos*760.)));
     float chipped=smoothstep(.72,.97,lot+grain*.32)*seam*condition;
+    if(rempart){seam=0.;weld=0.;brush=0.;chipped=0.;wear=0.;}
     if(finish.y>.90){
      // No etched plating or hull seams on an optical surface.
      grooves=vec3(.5);
@@ -268,6 +272,7 @@ function createDock(T){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.095,.023),ink.g*intact);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.056,.067),stencil*intact);
     }
+    if(!rempart){
     diffuseColor.rgb*=1.+.89*etch+.085*brush+.18*weld+.21*grain+.54*chipped;
     // Reduce grain on flat ceramic plates, darken recessed seams and
     // catch the light on the shiny lip. Uses the existing packed map.
@@ -278,6 +283,8 @@ function createDock(T){
     diffuseColor.rgb*=1.-.25*seam-.25*wear-.79*scorch;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.34,.29),wear*step(.91,lot)*.75);
     }
+    }
+    ${historyGLSL}
     diffuseColor.rgb*=1.-scar*.90;
    `)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -286,9 +293,14 @@ function createDock(T){
     vec3 sx=cross(dy,normal),sy=cross(normal,dx);
     vec3 tx=sx*ux.x+sy*uy.x,ty=sx*ux.y+sy*uy.y;
     float inv=inversesqrt(max(1.e-18,max(dot(tx,tx),dot(ty,ty))));
-    normal=normalize(normal+inv*1.6*((grooves.r-.5)*tx+(grooves.g-.5)*ty));`)
-   .replace('#include <roughnessmap_fragment>' ,'float roughnessFactor=clamp(finish.x+.73*(grooves.b-.5)+.28*scar-.48*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98);')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.);')
+    normal=normalize(normal+inv*1.6*((grooves.r-.5)*tx+(grooves.g-.5)*ty));
+    if(rempart){
+      float det=dot(dx,sx);
+      vec3 grad=dFdx(press)*sx+dFdy(press)*sy;
+      normal=normalize(normal-.00083*sign(det)*grad/max(abs(det),1.e-10));
+    }`)
+   .replace('#include <roughnessmap_fragment>' ,'float roughnessFactor=clamp(finish.x+.73*(grooves.b-.5)+.28*scar-.48*etch+.1*ink.g+.1*grain-.16*chipped+.07*brush-.11*weld+.32*wear,.17,.98); if(rempart)roughnessFactor=clamp(roughnessFactor+.27*dirt-.17*polished-.09*bare+.1*hot-.34*satin,.18,.94);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(finish.y+.19*etch-.32*ink.g,0.,1.); if(rempart)metalnessFactor=mix(mix(metalnessFactor,.93,bare),.13,dirt*.69);')
    .replace('#include <emissivemap_fragment>',`float cabin=step(.85,diffuseColor.r)*step(.28,diffuseColor.g)*step(diffuseColor.b,.42);
     float cycle=sin(elapsed*.39+floor(hullPos.x*18.)*7.+sign(hullPos.y)*2.);
     totalEmissiveRadiance=finish.z*diffuseColor.rgb*mix(4.,.04+3.4*smoothstep(-.83,-.65,cycle),nacre?0.:cabin);
@@ -342,6 +354,7 @@ function createDock(T){
    surface[b+2]=v[a+9]
   }
   for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
+  geo.setAttribute('resting',data.authored==='cruiser'?new T.BufferAttribute(pos.slice(),3):geo.attributes.position)
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
@@ -358,6 +371,7 @@ function createDock(T){
   $('gripLabel').textContent=label
   $('gripControl').hidden=!view||!data.rig?.fitting
   $('grip').value=0
+  $('serviceLink').hidden=kind!=='cruiser'
   const hasSheet=!!view||['bastide','orque','cathedrale'].includes(kind)
   $('designLinks').hidden=!hasSheet
   if(hasSheet){

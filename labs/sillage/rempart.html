@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rempart · 12.0 et 12.2</title>
+<title>Rempart · Étude des matériaux</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#050914;color:#e4ecfc;font:16px system-ui}
@@ -20,9 +20,56 @@ b{position:absolute;top:50%;left:var(--split);transform:translate(-50%,-50%);bac
 span{position:absolute;top:12px;left:12px;padding:6px 11px;background:#061227dd;border-radius:12px;font:14px monospace}
 span+span{right:12px;left:auto}
 footer{color:#a7bad0;font-size:14px}
+
+button{padding:10px 15px;border:1px solid #53677d;background:#101b2c;color:#c5d5e6;border-radius:22px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:#e8c18d;color:#181821;border-color:transparent}
+section{display:flex;gap:8px;flex-wrap:wrap}
+p{color:#baccdc;line-height:1.55;max-width:66ch}
+figure{margin:18px 0}
+#pair span{top:auto;bottom:12px}
+#pair{aspect-ratio:1320/780}
+#pair input{z-index:2}
+summary{cursor:pointer;color:#a6bfce}
+details{margin-top:42px}
+small{font:12px monospace;letter-spacing:.14em;color:#e8c18d}
+@media(max-width:600px){button{font-size:14px;padding:10px}#pair span{font-size:11px;bottom:4px}h1{margin-bottom:0}}
 </style>
 <main>
-<nav><h1>Rempart Mk II</h1><a href="index.html#rempart">Voir en 3D ↗</a></nav>
+<small>SILLAGE　 /　 CALE 05</small>
+<nav><h1>Rempart · Étude des matériaux</h1><a href="index.html#rempart">Voir en 3D ↗</a></nav>
+<p>Fais glisser la ligne pour comparer les finitions sur la même coque. Les deux rendus WebGL utilisent le même cadrage et la même lumière.</p>
+<section aria-label="Angle de vue"><button aria-pressed="true">Proue</button><button aria-pressed="false">Poupe</button><button aria-pressed="false">Batteries</button></section>
+<figure id="pair">
+<img src="outillage/avant-0.webp" alt="Finition précédente">
+<img src="outillage/apres-0.webp" alt="Nouvelle patine">
+<span>Avant</span><span>Après</span><b aria-hidden="true">↔</b>
+<input type="range" min="0" max="100" value="50" aria-label="Part de la finition précédente">
+</figure>
+<p id="note" aria-live="polite">Observe les arêtes exposées du blindage blanc et les dépôts aux jonctions des plaques.</p>
+<footer><a href="https://github.com/jeremN/Lab/tree/main/labs/sillage/outillage">Sources de l’atelier ↗</a><a href="../raccord/">Tester une texture ↗</a></footer>
+<script type="module">
+const pair=document.querySelector('#pair'),slider=pair.querySelector('input')
+slider.oninput=()=>pair.style.setProperty('--split',slider.value+'%')
+const notes=[document.querySelector('#note').textContent,'La chaleur colore les chemises des tuyères. Les creux retiennent les dépôts autour des anneaux.','Les manchons portent des stries de tournage. La peinture se polit aux points de friction.']
+const buttons=document.querySelectorAll('section button')
+let current=0
+buttons.forEach((b,i)=>b.onclick=async()=>{
+ const token=++current
+ const images=['avant','apres'].map((name,k)=>{
+  const img=new Image()
+  img.src='outillage/'+name+'-'+i+'.webp'
+  img.alt=(k?'Après · ':'Avant · ')+b.textContent
+  return img
+ })
+ try{await Promise.all(images.map(img=>img.decode()))}
+ catch{if(current===token)document.querySelector('#note').textContent='Vue indisponible. Réessaie dans un instant.';return}
+ if(current!==token)return
+ pair.querySelectorAll('img').forEach((img,k)=>img.replaceWith(images[k]))
+ buttons.forEach(el=>el.setAttribute('aria-pressed',el===b))
+ document.querySelector('#note').textContent=notes[i]
+})
+</script>
+<details><summary>Archives · Rempart 12.0 et 12.2</summary>
 <figure>
 <img src="rempart-120.webp" alt="Rempart 12.0">
 <img src="rempart.webp" alt="Rempart Mk II avec ses nacelles intégrées et ses affûts latéraux">
@@ -30,5 +77,5 @@ footer{color:#a7bad0;font-size:14px}
 <input type="range" min="0" max="100" value="50" aria-label="Part de la vue 12.0" oninput="this.parentNode.style.setProperty('--split',this.value+'%')">
 </figure>
 <footer>Fais glisser le curseur pour comparer les deux coques sous le même angle.<a href="rempart-poupe.webp">Vue de poupe ↗</a></footer>
-</main>
+</details></main>
 </html>
