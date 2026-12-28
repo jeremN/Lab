@@ -2,7 +2,7 @@
 // One buffer per hull and LOD, shared between the gallery and tactical view.
 const T=THREE,{PI,sin,cos,abs}=Math
 export const classes=[
- ['Serein','Éclaireur',120,'Une aile de céramique, deux lèvres et une fente de veille.'],
+ ['Serein','Éclaireur',120,'Une aile en croissant, nervurée de bronze et de céramique.'],
  ['Méridien','Croiseur',448,'Une citadelle de basalte ceinturée de coursives.'],
  ['Gisant','Transport',1200,'Deux nefs de fret de part et d’autre d’une gorge de service.']
 ]
@@ -21,10 +21,85 @@ export function stone(k,low=false){
   for(let i=0;i<6;i++)colors.push(tint.r,tint.g,tint.b)
  }
  const n=low?20:52,m=low?20:48
- for(const sign of k===2?[-1,1]:[0]){
+ // A cranked crescent. Each rib describes the leading and trailing edges,
+ // camber and thickness. All armour, vents and lamps use the same loft.
+ if(k===0||k===3){
+  const shuttle=k===3
+  const ribs=shuttle?[[0,.5,-.5,0,.146],[.13,.37,-.5,0,.127],[.23,-.16,-.45,0,.065]]:
+   [[0,.518,-.222,0,.102],[.038,.503,-.224,0,.098],[.075,.466,-.254,0,.079],
+   [.092,.446,-.32,0,.066],[.15,.366,-.353,.005,.063],[.19,.309,-.351,.008,.055],
+   [.22,.258,-.28,.01,.042],[.32,.081,-.31,.023,.032],[.414,-.115,-.393,.05,.024],
+   [.499,-.347,-.491,.095,.013],[.523,-.431,-.498,.114,.006]]
+  const ivory=0xc9bda6,iron=0x342c28,voidTint=0x120f0e,bronze=0xb47835
+  for(const side of [-1,1])for(let i=1;i<ribs.length;i++){
+   const A=ribs[i-1],B=ribs[i]
+   // Clockwise around the section, with a set-back sensor band at the nose.
+   const profile=[[0,.38],[.025,.69],[.23,1],[.63,.93],[.88,.63],[.99,.29],[1,.12],
+    [.986,.092],[.986,-.105],[1,-.13],[.93,-.42],[.46,-.84],[.05,-.65],[0,-.46]]
+   const point=(v,u,h)=>{
+    const [y,front,back,z,r]=A.map((a,j)=>a+(B[j]-a)*v)
+    return [back+(front-back)*u,side*y,z+h*r]
+   }
+   function skin(j,u,v,end,w,col,light=1,raise=0){
+    const [x,z]=profile[j],[X,Z]=profile[(j+1)%profile.length]
+    const offset=col===voidTint?0:j===7?.003:j===13?-.003:0
+    const p=(a,b)=>point(b,x+(X-x)*a+offset,z+(Z-z)*a+raise)
+    quad(p(u,v),p(end,v),p(end,w),p(u,w),col,light)
+   }
+   const vent=!shuttle&&(i===3||i===6)
+   for(let j=0;j<profile.length;j++){
+    const slot=j===7||j===13||vent&&j>=1&&j<=3
+    const base=slot?voidTint:j===6||j===8||j===0?bronze:j===1||j===12?iron:ivory
+    skin(j,0,0,1,1,base,j>9?.57:1)
+    if(low||shuttle)continue
+    if(slot){
+     const count=j===13?5:vent&&j<4?12:6
+     for(let q=0;q<count;q++){
+      const a=q/count,b=(q+.51)/count
+      if(j===13){
+       skin(j,.22,a,.76,b,iron,1,.001)
+       if(i===4||i===5||i===1)skin(j,.41,a,.56,b,0xff9634,4,.002)
+      }else if(j===7){
+       if(i<7&&q%3!==2)skin(j,.3,a,.51,b,0xffb64a,3)
+      }else skin(j,a,.05,b,.95,iron,1,.032)
+     }
+    }else if(j===2||j===3||j===4||j===10||j===11){
+     const N=j===3?7:4
+     for(let q=0;q<N;q++){
+      const l=q/N,r=(q+.978)/N
+      const lift=j>9?-.011:.011
+      skin(j,l,.016,r,.984,i===8&&q===1&&j===3?0x783c27:base,(.78+.22*rand())*(j>9?.56:1),lift)
+      if(rand()<.38)skin(j,l,.08,l+.009,.27,iron,1,lift*1.65)
+     }
+    }
+   }
+   if(i===ribs.length-1)for(let j=0;j<profile.length;j++)
+    quad(point(1,...profile[j]),point(1,...profile[(j+1)%profile.length]),point(1,.48,0),point(1,.48,0),iron)
+  }
+  if(!shuttle){
+   // Flush upper bridge with a smoked viewing strip and stepped fairings.
+   const deck=[[-.184,.027,.077,.087],[-.103,.04,.093,.119],[.051,.042,.101,.136],[.146,.031,.101,.13],[.235,.013,.098,.101]]
+   for(const s of [-1,1])for(let i=1;i<deck.length;i++){
+    const edge=([x,w,h,t])=>[[x,0,h-.03],[x,w,h-.017],[x,w,t-.012],[x,w*.77,t-.006],[x,w*.81,t],[x,0,t+.004]]
+    const a=edge(deck[i-1]),b=edge(deck[i])
+    for(let j=0;j<5;j++)quad(...[a[j],a[j+1],b[j+1],b[j]].map(([x,y,z])=>[x,y*s,z]),[iron,iron,voidTint,bronze,ivory][j])
+   }
+   if(!low)for(const s of [-1,1]){
+    for(let i=0;i<2;i++){
+     // Paired louvres above each thrust duct
+     const y=s*(.12+i*.045)
+     beam(-.211,y,.061,.118,.035,.01,0x211c19)
+     for(let q=0;q<11;q++)beam(-.261+q*.01,y,.067,.004,.031,.004,q%4?0x67513b:bronze)
+    }
+   }
+   if(!low)for(const s of [-1,1])for(let j=0;j<14;j++){
+    beam(-.079+j*.012,s*.042,.105,.006,.003,.003,0xa97034)
+   }
+  }
+ }
+ if(k===1||k===2)for(const sign of k===2?[-1,1]:[0]){
   function hull(i,j,l=1){
    const u=PI*(i/n-.5),v=2*PI*j/m,span=cos(u),c=cos(v),s=sin(v)
-   if(!k)return [.5*sin(u)-.126*span*c*c,.42*c*span**1.25*l,.072*s*span**.82*l+.023*span*c*c]
    if(k===1){
     const x=power(sin(u),.82),a=span**.62*(1-.17*x)
     return [.5*x,.304*power(c,.72)*a*l,.218*power(s,.72)*a*l+.032*span]
@@ -96,15 +171,37 @@ export function stone(k,low=false){
  return geo
 }
 export function finish(){
- const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72,metalness:.26})
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.54,metalness:.32})
  mat.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 rock;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrock=position;')
-  s.fragmentShader='varying vec3 rock;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  vec3 st=floor(rock*1800.);
-  float grain=fract(sin(dot(mod(st,77.),vec3(19.2,17.1,2.4)))*754.72);
-  float etch=sin(rock.x*580.+.3*sin(rock.z*140.));
-  diffuseColor.rgb*=.91+.14*grain+.05*etch;
+  s.fragmentShader=`varying vec3 rock;
+  float saltHash(vec2 c){
+   vec3 a=fract(c.xyx*vec3(.1031,.103,.0973));
+   a+=dot(a,a.yzx+33.33);
+   return fract((a.x+a.y)*a.z);
+  }
+  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  // Object-space plating. Filter edges at distance to avoid sparkling in flight.
+  vec3 face=abs(cross(dFdx(rock),dFdy(rock)));
+  vec2 uv=face.z>=max(face.x,face.y)?rock.xy:(face.y>=face.x?rock.xz:rock.yz);
+  vec2 grid=uv*vec2(17.,34.);
+  vec2 aa=clamp(fwidth(grid),.0001,1.);
+  grid.x+=saltHash(vec2(floor(grid.y),3.))*.86;
+  vec2 cell=floor(grid),q=fract(grid);
+  float mask=1.-smoothstep(.15,.55,max(aa.x,aa.y));
+  float id=saltHash(cell);
+  vec2 edge=min(q,1.-q);
+  vec2 gap=1.-smoothstep(vec2(.003,.006),vec2(.008,.015)+aa*.7,edge);
+  vec2 lip=1.-smoothstep(vec2(.005,.01),vec2(.02,.04)+aa,abs(q-vec2(.018,.04)));
+  float pin=1.-smoothstep(.016,.03+aa.y,length((edge-vec2(.054,.108))*vec2(2.,1.)));
+  float grain=saltHash(floor(uv*2300.));
+  float streak=saltHash(floor(uv*vec2(46.,645.)));
+  float plate=.87+.22*id-.63*max(gap.x,gap.y)+.24*max(lip.x,lip.y)-.57*pin;
+  if(id>.86&&q.x>.27&&q.x<.67&&q.y>.36&&q.y<.56)plate*=.45;
+  diffuseColor.rgb*=mix(.96,plate,mask)*(.84+.19*grain+.11*streak);
   if(vColor.r>1.5)totalEmissiveRadiance+=vec3(1.,.51,.17);`)
+  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+  roughnessFactor+=mask*(.22*(id-.5)+.1*(grain-.5));`)
  }
  return mat
 }
