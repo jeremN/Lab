@@ -36,8 +36,10 @@
     if (t - dernier < 12) return; dernier = t; const q = geste.etat(t); if (!q) return; e = { ...q, u: [...q.u] }; film.push(e); if (film.length > 80) film.shift()
     const j = R.juge(e, C); P = j.p; mesure.voit(t, e, C, P, joue); chef = -1; for (let i = 0; i < n; i++) if (chef < 0 || P[i] > P[chef]) chef = i
     R.note(j.F, chef * 9); actif = t
-    if (methode === 'modele') { let enCours = 0; for (let i = 0; i < n; i++) if (albums[i].etat === 'charge') { if (P[i] < .06) { albums[i].deb = 0; pose(albums[i], '') } else enCours++ } for (let i = 0; i < n; i++) if (P[i] >= SEUIL && enCours < 2) charge(albums[i], t) }
-    else { const D_ = mesure.debut[methode]; for (const [i, d] of D_) if (!albums[i].deb) charge(albums[i], d) }
+    /* L'écran montre exactement ce que la mesure compte : les albums lancés, puis jetés s'ils ne servent pas. */
+    const M = mesure.debut[methode]; for (let i = 0; i < n; i++) { const a = albums[i], q = M.get(i); if (q && !a.deb) charge(a, q.d); else if (!q && a.deb) { a.deb = 0; pose(a, '') } }
+    /* Au doigt, s'arrêter sur un album vaut un clic : pas besoin de lever le doigt. */
+    if (doigt !== null && e.pose > 160) { const i = vise.survol(e, C); if (i >= 0 && i !== joue && i !== origine && film.length > 8) { choisit(i, t, true); origine = -1 } } else if (doigt !== null && origine >= 0 && vise.survol(e, C) !== origine) origine = -1
   }
   const choisit = (i, t, humain) => {
     const a = albums[i]; if (i === joue) return; const la = a.deb ? t - a.deb : 0, attente = Math.max(0, CHARGE - la), ok = attente < 1
@@ -57,11 +59,11 @@
   /* ---- les mots et les chiffres ---- */
   const affiche = () => {
     const T = totaux, v = T.n; for (const m in noms) { const w = $('m-' + m), a = v ? T[m][0] / v : 0; w.querySelector('.att').textContent = v ? `${Math.round(a)}${NB_}ms` : '–'; w.querySelector('.inu').textContent = v ? nombre(T[m][1] / v, 1) : '–'; w.style.setProperty('--w', v ? a / CHARGE : 0) }
-    $('mesure').textContent = !v ? `Clique quelques albums pour comparer. Chaque album met ${CHARGE}${NB_}ms à charger.` : `Mesuré sur ${source === 'main' ? 'la main simulée' : 'ta main'}, ${pluriel(v, 'clic')}. Chaque album met ${CHARGE}${NB_}ms à charger.`
-    $('appris').textContent = appris ? `Il s’est ajusté à ta main sur ${pluriel(appris, 'geste')}.` : 'Entraîné sur des gestes simulés. Il s’ajuste à chacun de tes clics.'; $('oublie').hidden = !appris
+    $('mesure').textContent = !v ? `${matchMedia('(hover: none)').matches ? 'Ouvre' : 'Clique'} quelques albums pour comparer. Chaque album met ${CHARGE}${NB_}ms à charger.` : `Mesuré sur ${source === 'main' ? 'la main simulée' : 'ta main'}, ${pluriel(v, 'choix').replace('choixs', 'choix')}. Chaque album met ${CHARGE}${NB_}ms à charger.`
+    $('appris').textContent = appris ? `Il s’est ajusté à ta main sur ${pluriel(appris, 'geste')}.` : 'Entraîné sur des gestes simulés. Il s’ajuste à chacun de tes choix.'; $('oublie').hidden = !appris
   }
   let ditP = ''; const parle = () => {
-    let a = '', b = ''; if (!P || pVue < .02) { a = '–'; b = 'Bouge la souris vers un album.'; if (matchMedia('(hover: none)').matches) b = 'Glisse le doigt vers un album, puis relâche.' } else { const p = P[chef]; a = pct(p); let s = -1; for (let i = 0; i < n; i++) if (i !== chef && (s < 0 || P[i] > P[s])) s = i; b = chef === joue ? `Toujours sur ${albums[chef].t}.` : p >= SEUIL ? `Il parie sur ${albums[chef].t}.` : p > .16 && P[s] > .1 ? `Il hésite : ${albums[chef].t} ou ${albums[s].t}\u202f?` : 'Il ne sait pas encore.' }
+    let a = '', b = ''; if (!P || pVue < .02) { a = '–'; b = 'Bouge la souris vers un album.'; if (matchMedia('(hover: none)').matches) b = 'Glisse d’un album à l’autre. Arrête-toi, il s’ouvre.' } else { const p = P[chef]; a = pct(p); let s = -1; for (let i = 0; i < n; i++) if (i !== chef && (s < 0 || P[i] > P[s])) s = i; b = chef === joue ? `Toujours sur ${albums[chef].t}.` : p >= SEUIL ? `Il parie sur ${albums[chef].t}.` : p > .16 && P[s] > .1 ? `Il hésite : ${albums[chef].t} ou ${albums[s].t}\u202f?` : 'Il ne sait pas encore.' }
     if (a + b !== ditP) { ditP = a + b; $('sur').textContent = a; $('pari').textContent = b }
   }
 
@@ -80,11 +82,12 @@
   let place = []
   const dispose = () => { const g = RL < 380 ? 82 : 92, d = RL - 46; place = TAILLES.map((k, c) => Array.from({ length: k }, (_, i) => [[g + 14, g + (d - g) * .4, g + (d - g) * .71, d][c], k === 1 ? RH / 2 : 15 + (RH - 30) * (c === 2 ? (i + .9) / (k + .8) : i / (k - 1))])) }
   const dessineReseau = t => {
+    const petit = Math.min(1, (RH - 30) / 11 / 23);
     cr.setTransform(D, 0, 0, D, 0, 0); cr.clearRect(0, 0, RL, RH); cr.lineCap = 'round'; const w = R.w; let o = 0; const tour = calme.matches ? .6 : t * .0007
     for (let c = 1; c < 4; c++) { const m = TAILLES[c - 1]; for (let j = 0; j < TAILLES[c]; j++) { for (let i = 0; i < m; i++) { const v = w[o + i] * vue[c - 1][i], k = Math.min(1, Math.abs(v) * (c === 3 ? .4 : .62)), l = lueur * delta[o + i], A = place[c - 1][i], B = place[c][j], mx = (A[0] + B[0]) / 2; if (k < .2 && l < .12) { cr.strokeStyle = 'rgba(185,163,204,.1)'; cr.lineWidth = 1; cr.beginPath(); cr.moveTo(...A); cr.bezierCurveTo(mx, A[1], mx, B[1], ...B); cr.stroke(); continue }
       cr.strokeStyle = l > .12 ? `rgba(255,255,255,${.25 + .75 * l})` : rgba(v > 0 ? JAUNE : LILAS, .12 + .75 * k); cr.lineWidth = 1.2 + 1.5 * Math.max(k, l); cr.setLineDash([.1, 6]); cr.lineDashOffset = calme.matches ? 0 : l > .12 ? t * .09 : -t * .03 * (1 + k); cr.beginPath(); cr.moveTo(...A); cr.bezierCurveTo(mx, A[1], mx, B[1], ...B); cr.stroke(); cr.setLineDash([]) } o += m + 1 } }
     cr.font = '500 13px Geist,sans-serif'; cr.textBaseline = 'middle'; cr.textAlign = 'right'
-    place.forEach((col, c) => col.forEach(([x, y], i) => { const v = c === 3 ? pVue : c ? vue[c][i] : borne(vue[0][i], -1, 1); if (c === 3) orbe(x, y, 22 + 18 * pVue, pVue, GRAND, tour * 1.6, 1.4); else { cr.fillStyle = '#1c1222'; cr.beginPath(); cr.arc(x, y, 10, 0, TAU); cr.fill(); orbe(x, y, 7.5 + 4.5 * Math.min(1, Math.abs(v)), v, PETIT, tour + i, 1.12) } if (!c) { cr.fillStyle = rgba([246, 238, 251], .62 + .38 * Math.min(1, Math.abs(v))); cr.fillText(INDICES[i], x - 17, y) } }))
+    place.forEach((col, c) => col.forEach(([x, y], i) => { const v = c === 3 ? pVue : c ? vue[c][i] : borne(vue[0][i], -1, 1); if (c === 3) orbe(x, y, 22 + 18 * pVue, pVue, GRAND, tour * 1.6, 1.4); else { cr.fillStyle = '#1c1222'; cr.beginPath(); cr.arc(x, y, 10 * petit, 0, TAU); cr.fill(); orbe(x, y, (7.5 + 4.5 * Math.min(1, Math.abs(v))) * petit, v, PETIT, tour + i, 1.12 * Math.sqrt(petit)) } if (!c) { cr.fillStyle = rgba([246, 238, 251], .62 + .38 * Math.min(1, Math.abs(v))); cr.fillText(INDICES[i], x - 17, y) } }))
   }
   const boucle = t => {
     rq = 0; if (document.hidden) return; t = performance.now(); if (demo) joueDemo(t); if (sur) pense(t)
@@ -95,14 +98,15 @@
   const lance = () => { if (!rq && L) rq = requestAnimationFrame(boucle) }
 
   /* ---- la main : souris, doigt, clavier ---- */
-  let bouge = 0, demo = null, doigt = null, glisse = 0
+  let bouge = 0, demo = null, doigt = null, glisse = 0, depart = null, origine = -1
   const entre = (x, y, t) => { if (!sur) { sur = true; geste = new Geste(); efface() } geste.bouge(x, y, t); trace.push([x, y, t]); if (trace.length > 160) trace.shift(); bouge = performance.now(); lance() }
   const sort = () => { if (!sur) return; sur = false; e = P = null; efface(); lance() }
   const lit = ev => { const r = Z.getBoundingClientRect(); for (const q of ev.getCoalescedEvents?.().length ? ev.getCoalescedEvents() : [ev]) entre(q.clientX - r.left, q.clientY - r.top, q.timeStamp || performance.now()) }
   Z.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch' && doigt !== ev.pointerId) return; if (demo) { if (Math.hypot(ev.movementX || 0, ev.movementY || 0) < 1) return; arrete() } vient('toi'); lit(ev) })
   Z.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'touch' && !demo) sort() })
-  Z.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; if (demo) arrete(); vient('toi'); doigt = ev.pointerId; sort(); lit(ev); film.o = [ev.clientX, ev.clientY] })
-  Z.addEventListener('pointerup', ev => { if (ev.pointerId !== doigt) return; doigt = null; const o = film.o, d = o ? Math.hypot(ev.clientX - o[0], ev.clientY - o[1]) : 0; if (d > 14) { glisse = performance.now(); pense(glisse + 13); const r = Z.getBoundingClientRect(), i = C.findIndex(c => dedans(c, ev.clientX - r.left, ev.clientY - r.top)); if (i >= 0) choisit(i, glisse, true) } setTimeout(() => { if (doigt === null && !demo) sort() }, 60) })
+  Z.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; if (demo) arrete(); vient('toi'); doigt = ev.pointerId; sort(); lit(ev); depart = [ev.clientX, ev.clientY]; const r = Z.getBoundingClientRect(); origine = C.findIndex(c => dedans(c, ev.clientX - r.left, ev.clientY - r.top)) })
+  Z.addEventListener('contextmenu', ev => { if (doigt !== null) ev.preventDefault() })
+  Z.addEventListener('pointerup', ev => { if (ev.pointerId !== doigt) return; doigt = null; const d = Math.hypot(ev.clientX - depart[0], ev.clientY - depart[1]); if (d > 14 || origine < 0) { glisse = performance.now(); pense(glisse + 13); const r = Z.getBoundingClientRect(), i = C.findIndex(c => dedans(c, ev.clientX - r.left, ev.clientY - r.top)); if (i >= 0) choisit(i, glisse, true) } setTimeout(() => { if (doigt === null && !demo) sort() }, 60) })
   Z.addEventListener('pointercancel', () => { doigt = null; sort() })
   albums.forEach(a => {
     a.b.addEventListener('click', ev => { const t = performance.now(); if (t - glisse < 120) return; if (ev.detail === 0) { if (demo) arrete(); vient('toi'); P = null; film = [] } choisit(a.i, t, true); foc(a.i, false) })

@@ -2,14 +2,14 @@
 /* Élan : deviner où va la souris avant qu'elle n'arrive.
    Un réseau minuscule regarde le geste, pas le contenu. Il note chaque cible avec les mêmes neuf indices, puis les notes sont mises en concurrence. */
 const ELAN = (() => {
-  const TAILLES = [9, 12, 8, 1], CHARGE = 500 /* ms, durée simulée d'un chargement */, SEUIL = .45, PAS = 16
+  const TAILLES = [9, 12, 8, 1], CHARGE = 500 /* ms, durée simulée d'un chargement */, SEUIL = .45, PAS = 16, OUBLI = 1500 /* ms avant de jeter un album que plus rien ne vise */
   const INDICES = ['direction', 'écart', 'distance', 'dessus', 'freinage', 'chemin fait', 'délai', 'virage', 'accélère']
   const NB = TAILLES.slice(1).reduce((s, n, i) => s + n * (TAILLES[i] + 1), 0), borne = (v, a, b) => v < a ? a : v > b ? b : v
 
   /* ---- le geste : ce que la main vient de faire ---- */
   class Geste {
     constructor() { this.pts = []; this.repos = 0; this.vide() }
-    vide() { this.o = null; this.vmax = 0; this.u = [0, 0]; this.pu = [0, 0]; this.v = 0; this.pv = 0; this.tv = 0; this.a = 0; this.tour = 0 }
+    vide() { this.o = null; this.vmax = 0; this.u = [0, 0]; this.pu = [0, 0]; this.v = 0; this.pv = 0; this.tv = 0; this.a = 0; this.tour = 0; this.calme = 0 }
     bouge(x, y, t) {
       const p = this.pts, d = p[p.length - 1]
       if (d && t - d[2] > 90) { this.vide(); p.length = 0 }   // une vraie pause : un nouveau geste commence
@@ -21,10 +21,12 @@ const ELAN = (() => {
       const p = this.pts, d = p[p.length - 1]; if (!d) return null
       let i = p.length - 1; while (i > 0 && t - p[i - 1][2] < 56) i--
       const q = p[i > 0 ? i - 1 : 0], dt = Math.max(16, t - q[2]), dx = d[0] - q[0], dy = d[1] - q[1], l = Math.hypot(dx, dy), v = l / dt
+      /* Un doigt posé tremble toujours un peu : c'est la lenteur qui dit l'arrêt, pas le silence. Au redémarrage, un nouveau geste commence. */
+      if (v < .045) { if (!this.calme) this.calme = t } else { if (this.calme && t - this.calme > 80) { this.vide(); this.o = [q[0], q[1]] } this.calme = 0 }
       if (l > 1.5) { const u = [dx / l, dy / l], tour = this.u[0] || this.u[1] ? this.u[0] * u[1] - this.u[1] * u[0] : 0; this.tour += (borne(tour * 6, -1, 1) - this.tour) * .4; this.u = u } else this.tour *= .8
       if (t - this.tv >= 12) { this.a += (borne((v - this.pv) / (t - this.tv) * 90 / Math.max(.25, this.vmax), -1, 1) - this.a) * .5; this.pv = v; this.tv = t }
       this.vmax = Math.max(this.vmax, v); this.v = v
-      return { x: d[0], y: d[1], u: this.u, v, vmax: Math.max(.05, this.vmax), a: this.a, tour: this.tour, fait: Math.hypot(d[0] - this.o[0], d[1] - this.o[1]) }
+      return { x: d[0], y: d[1], u: this.u, v, vmax: Math.max(.05, this.vmax), a: this.a, tour: this.tour, pose: this.calme ? t - this.calme : 0, fait: Math.hypot(d[0] - this.o[0], d[1] - this.o[1]) }
     }
   }
   /* Les neuf indices d'une cible c = {x, y, s} (centre et côté) pour l'état e */
@@ -74,22 +76,25 @@ const ELAN = (() => {
   const vise = { survol: (e, C) => C.findIndex(c => dedans(c, e.x, e.y)), vitesse: (e, C) => { const x = e.x + e.u[0] * e.v * 120, y = e.y + e.u[1] * e.v * 120; return C.findIndex(c => dedans(c, x, y)) } }
   /* Suit un geste et note ce que chaque méthode aurait chargé, et quand. */
   class Mesure {
-    constructor() { this.debut = { survol: new Map(), vitesse: new Map(), modele: new Map() }; this.sur = -1; this.t = 0 }
-    voit(t, e, C, p, sauf = -1) { const s = vise.survol(e, C), v = vise.vitesse(e, C), D = this.debut, lance = (m, j) => { if (j >= 0 && j !== sauf && !D[m].has(j)) D[m].set(j, t) }; if (s !== this.sur) { this.sur = s; this.t = t } if (t - this.t >= 65) lance('survol', s); lance('vitesse', v); for (let j = 0; j < p.length; j++) if (p[j] >= SEUIL) lance('modele', j) }
-    bilan(t, b) { const o = {}; for (const m in this.debut) { const D = this.debut[m], a = D.has(b) ? t - D.get(b) : 0; o[m] = { attente: Math.max(0, CHARGE - a), inutiles: D.size - (D.has(b) ? 1 : 0) } } return o }
+    constructor() { this.debut = { survol: new Map(), vitesse: new Map(), modele: new Map() }; this.jetes = { survol: 0, vitesse: 0, modele: 0 }; this.sur = -1; this.t = 0 }
+    voit(t, e, C, p, sauf = -1) { const s = vise.survol(e, C), v = vise.vitesse(e, C), D = this.debut, lance = (m, j) => { if (j < 0 || j === sauf) return; const q = D[m].get(j); if (q) q.vu = t; else D[m].set(j, { d: t, vu: t }) }; if (s !== this.sur) { this.sur = s; this.t = t } if (t - this.t >= 65) lance('survol', s); lance('vitesse', v); for (let j = 0; j < p.length; j++) if (p[j] >= SEUIL) lance('modele', j); for (const m in D) for (const [j, q] of D[m]) if (t - q.vu > OUBLI) { D[m].delete(j); this.jetes[m]++ } }
+    bilan(t, b) { const o = {}; for (const m in this.debut) { const D = this.debut[m], a = D.has(b) ? t - D.get(b).d : 0; o[m] = { attente: Math.max(0, CHARGE - a), inutiles: this.jetes[m] + D.size - (D.has(b) ? 1 : 0) } } return o }
   }
   /* Apprendre d'un clic : on repasse le geste, en sachant maintenant où il allait. Quelques gestes simulés évitent d'oublier le reste. */
-  const apprend = (R, film, C, b, r, pas = .012) => { const n = film.length; if (n < 4) return false; for (let k = 0; k < 3; k++) { for (let i = 0; i < 10; i++) R.pente(film[Math.min(n - 1, Math.floor((i + r()) / 10 * n))], C, b, .1); for (let i = 0; i < 4; i++) { const x = exemple(r); R.pente(x.film[r() * x.film.length | 0], x.C, x.b, .1) } R.descend(pas) } return true }
+  const apprend = (R, film, C, b, r, pas = .012) => { const n = film.length; if (n < 4) return false; for (let k = 0; k < 3; k++) { for (let i = 0; i < 10; i++) R.pente(film[Math.min(n - 1, Math.floor((i + r()) / 10 * n))], C, b, .1); for (let i = 0; i < 4; i++) { const x = exemple(r, null, null, .3), e = x.film[r() * x.film.length | 0]; R.pente(e, x.C, e.b, .1) } R.descend(pas) } return true }
   /* Un geste simulé complet, vu image par image */
-  const exemple = (r, m, C0) => {
+  const doigt = r => main(r, { vite: .45 + .65 * r(), courbe: .13, vise: .05, court: .02, tremble: .5 })
+  /* suite : part des gestes qui repartent d'un album où le doigt vient de se poser, sans se lever */
+  const exemple = (r, m, C0, suite_ = 0) => {
     const s = 58 + 75 * r(), cols = 4 + (r() * 3 | 0), C = C0 || grille(cols, 4, s, 8 + 12 * r(), 0, 0, 10 + 40 * r()), l = Math.max(...C.map(c => c.x)) + C[0].s, h = Math.max(...C.map(c => c.y)) + C[0].s, G = new Geste(), film = [], ts = []
-    const hors = r() < .1, b = hors ? -1 : r() * C.length | 0, main_ = m || main(r); let x = -60 + (l + 120) * r(), y = -40 + (h + 80) * r(); const suite = []; let t0 = 0
+    const hors = r() < .1, b = hors ? -1 : r() * C.length | 0, main_ = m || (suite_ && r() < .45 ? doigt(r) : main(r)); let x = -60 + (l + 120) * r(), y = -40 + (h + 80) * r(); const suite = []; let t0 = 0, bAvant = -1, tAvant = 0
     const va = (but) => { const T = trajet(r, x, y, but, main_); for (const q of T.pts) suite.push([q[0], q[1], q[2] + t0]); x = T.x; y = T.y; return T }
-    if (r() < .16) { const autre = C[r() * C.length | 0], T = va(autre), g = suite.length; if (r() < .6) { suite.length = Math.max(3, g * (.35 + .5 * r()) | 0); [x, y, t0] = suite[suite.length - 1] } else t0 += T.fin + 120 * r() }
+    if (r() < suite_) { const i = r() * C.length | 0, T = va(C[i]); bAvant = i; t0 += T.pts.length ? T.pts[T.pts.length - 1][2] : 0; const pose = 130 + 520 * r(), muet = r() < .4; if (!muet) for (let q = 12; q < pose; q += 12) suite.push([x + cloche(r) * .5, y + cloche(r) * .5, t0 + q]); t0 += pose; tAvant = t0 }
+    else if (r() < .16) { const autre = C[r() * C.length | 0], T = va(autre), g = suite.length; if (r() < .6) { suite.length = Math.max(3, g * (.35 + .5 * r()) | 0); [x, y, t0] = suite[suite.length - 1] } else t0 += T.fin + 120 * r() }
     const T = va(hors ? { x: r() < .5 ? l + 160 : l * r(), y: r() < .5 ? h + 130 : -120, s: 70 } : C[b]), fin = t0 + T.fin; let i = 0
-    for (let t = PAS; t < fin; t += PAS) { let neuf = false; while (i < suite.length && suite[i][2] <= t) { G.bouge(...suite[i]); i++; neuf = true } if (i) { const e = G.etat(t); film.push({ ...e, u: [...e.u] }); ts.push(t) } }
-    return { C, b, film, ts, fin }
+    for (let t = PAS; t < fin; t += PAS) { let neuf = false; while (i < suite.length && suite[i][2] <= t) { G.bouge(...suite[i]); i++; neuf = true } if (i) { const e = G.etat(t); film.push({ ...e, u: [...e.u], b: t < tAvant ? bAvant : b }); ts.push(t) } }
+    return { C, b, film, ts, fin, tAvant }
   }
-  return { TAILLES, INDICES, NB, CHARGE, SEUIL, Geste, Reseau, Mesure, indices, main, trajet, grille, exemple, apprend, dedans, vise }
+  return { TAILLES, INDICES, NB, CHARGE, SEUIL, Geste, Reseau, Mesure, indices, main, doigt, trajet, grille, exemple, apprend, dedans, vise }
 })()
 if (typeof module !== 'undefined') module.exports = ELAN

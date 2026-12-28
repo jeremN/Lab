@@ -16,6 +16,14 @@ test('il apprend d’une main inhabituelle sans oublier les autres',()=>{
  const z={courbe:.4,court:-.16,vite:.7,vise:.12,attente:70},R=new E.Reseau(POIDS),avant=mesure(R,250,98,z),r=H(3),r2=H(4);for(let i=0;i<40;i++){const x=E.exemple(r,E.main(r,z),G);if(x.b>=0)E.apprend(R,x.film,x.C,x.b,r2)}
  const apres=mesure(R,250,98,z);assert.ok(apres.modele[1]<avant.modele[1]*.9,`inutiles ${avant.modele[1]} puis ${apres.modele[1]}`);assert.ok(apres.modele[0]<avant.modele[0]+25);assert.ok(mesure(R,250,99).juste>.92);assert.equal(E.apprend(R,[],G,0,r2),false)
 })
+test('un doigt qui glisse d’un album à l’autre sans se lever fait bien deux gestes',()=>{
+ const R=new E.Reseau(POIDS),r=H(77),G4=E.grille(4,3,78,12);let n=0,juste=0,total=0,remis=0
+ while(n<250){const m=E.doigt(r),a=r()*12|0,b=r()*12|0;if(a===b)continue;const A=E.trajet(r,150,300,G4[a],m,8),pts=[...A.pts];let t0=pts[pts.length-1][2];for(let q=12;q<400;q+=12)pts.push([A.x+r()-.5,A.y+r()-.5,t0+q]);t0+=400;const B=E.trajet(r,A.x,A.y,G4[b],m,8);for(const q of B.pts)pts.push([q[0],q[1],q[2]+t0]);const arr=t0+B.pts[B.pts.length-1][2],g=new E.Geste();let i=0,pose=0,fait=1e9
+  for(let t=16;t<arr;t+=16){while(i<pts.length&&pts[i][2]<=t)g.bouge(...pts[i++]);const e=g.etat(t);if(!e)continue;if(t<t0)pose=Math.max(pose,e.pose);else fait=Math.min(fait,e.fait);if(arr-t<=150&&arr-t>134){const{p}=R.juge(e,G4);total++;juste+=p.indexOf(Math.max(...p))===b}}
+  assert.ok(pose>160,'l’arrêt se voit malgré le tremblement : '+pose);remis+=fait<45;n++}
+ assert.ok(juste/total>.95,'juste 150 ms avant l’arrivée : '+juste/total);assert.ok(remis/n>.95,'le second geste repart de zéro : '+remis/n)
+})
+test('un album que plus rien ne vise finit jeté, et reste compté',()=>{const M=new E.Mesure(),e={x:56,y:56,v:0,u:[1,0]},p=new Array(24).fill(0);p[5]=.9;M.voit(0,e,G,p);p[5]=0;M.voit(1000,e,G,p);assert.ok(M.debut.modele.has(5));M.voit(1600,e,G,p);assert.ok(!M.debut.modele.has(5));assert.equal(M.bilan(1700,3).modele.inutiles,1)})
 test('le bilan compte l’attente et les chargements inutiles',()=>{
  const M=new E.Mesure(),e=(x,y,v=0,u=[1,0])=>({x,y,v,u}),p=new Array(24).fill(0);M.voit(0,e(56,56),G,p);M.voit(40,e(56,56),G,p);assert.equal(M.debut.survol.size,0,'pas avant 65 ms');M.voit(70,e(56,56),G,p);M.voit(80,e(56,56,1.05),G,p);p[2]=.5;M.voit(100,e(56,56),G,p);const b=M.bilan(370,0);assert.deepEqual(b.survol,{attente:200,inutiles:0});assert.equal(b.vitesse.inutiles,1);assert.deepEqual(b.modele,{attente:500,inutiles:1});const N=new E.Mesure();N.voit(0,e(56,56),G,p,2);assert.equal(N.debut.modele.size,0,'l’album déjà ouvert ne compte pas')
 })
