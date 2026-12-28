@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forge · Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#13171d;color:#dcddd8;font:14px system-ui}main{display:grid;grid-template-columns:1fr 285px;height:100dvh}section{position:relative;min-width:0;min-height:0;background:radial-gradient(#303840,#11141a);overflow:hidden}canvas,img{position:absolute;width:100%;height:100%;touch-action:none;object-fit:contain;pointer-events:none}canvas{pointer-events:auto}aside{padding:18px;background:#1a2027;border-left:1px solid #fff2;overflow:auto}h1{font:36px Georgia;margin:14px 0}a,output{color:#f5be82}output{display:block;line-height:2}label{display:block;margin:16px 0 6px}select,input{display:block;width:100%;padding:7px;background:#282f38;color:white;border:1px solid #ffffff25;border-radius:6px;accent-color:#ecb277}small{display:block;margin-top:12px;color:#b1bfcc} @media(max-width:700px){main{grid-template-columns:auto;grid-template-rows:45% 55%}aside{padding:12px}h1{display:inline;margin-left:20px;font-size:23px}}
+</style>
+<main><section><img id="ref" alt="" hidden></section><aside><a href="../../index.html">‹ Lab</a><h1>Forge</h1>
+<output id="metrics">Chargement…</output>
+<select id="ship" aria-label="Coque"><option value="zenith">Zénith</option><option value="chrysalide">Chrysalide</option><option value="rempart">Rempart</option></select>
+<label for="angle">Projection</label><select id="angle"><option>Trois quarts</option><option>Bâbord</option><option>Tribord</option><option>Dessus</option><option>Dessous</option><option>Avant</option><option>Arrière</option></select>
+<label for="pass">Matière</label><select id="pass"><option>Alliage témoin</option><option>Usure · RVB</option><option>Normales</option><option>Îlots UV</option><option>Fil de fer</option></select>
+<label for="lod">Géométrie</label><select id="lod"><option>Maillage source</option><option>Mobile · aperçu simplifié</option></select>
+<label for="sun">Lumière rasante</label><input id="sun" type=range min=-314 max=314 value=70>
+<label for="wear">Patine</label><input id="wear" type=range value=70>
+<label for="file">Référence locale pour cette vue</label><input id="file" type=file accept="image/*">
+<label for="alpha">Opacité du modèle</label><input type=range id="alpha" value=100>
+<small>Glisser pour tourner · Molette pour cadrer. Une référence par projection et par coque, conservée pendant la session. Le matériau témoin isole la patine du rendu du jeu.</small>
+</aside></main><script src="../clairiere/three.min.js"></script><script type=module src="forge.js"></script></html>

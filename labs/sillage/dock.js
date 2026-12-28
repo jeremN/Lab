@@ -1,4 +1,4 @@
-import {serviceFinish,historyGLSL,sheetGLSL} from './service.js'
+import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=3'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
 import {operate,recoil,bayFlight} from './flottille.js'
@@ -354,7 +354,7 @@ function createDock(T){
    surface[b+2]=v[a+9]
   }
   for(const [k,v] of Object.entries({position:pos,normal:norm,color:colors,surface}))geo.setAttribute(k,new T.BufferAttribute(v,3))
-  geo.setAttribute('resting',data.authored==='cruiser'?new T.BufferAttribute(pos.slice(),3):geo.attributes.position)
+  geo.setAttribute('resting',['cruiser','dread','hive'].includes(data.authored)?new T.BufferAttribute(pos.slice(),3):geo.attributes.position)
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(data.faces,1))
   return geo
@@ -372,6 +372,10 @@ function createDock(T){
   $('gripControl').hidden=!view||!data.rig?.fitting
   $('grip').value=0
   $('serviceLink').hidden=kind!=='cruiser'
+  const patina=document.getElementById('patina')
+  patina.hidden=!['dread','hive','cruiser'].includes(kind)
+  patina.textContent='Voir avant'
+  patina.onclick=()=>{const show=patina.textContent==='Voir après';service.rempart.value=show&&!!service.serviceMap.value;patina.textContent=show?'Voir avant':'Voir après';request()}
   const hasSheet=!!view||['bastide','orque','cathedrale'].includes(kind)
   $('designLinks').hidden=!hasSheet
   if(hasSheet){

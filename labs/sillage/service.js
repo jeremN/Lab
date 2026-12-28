@@ -4,7 +4,8 @@ export function serviceFinish(T,canvas,request){
  let selected=''
  const loader=new T.TextureLoader()
  function select(kind,size){
-  const next=kind==='cruiser'?(size<=1024?'rempart-service-mobile.webp':'rempart-service.webp'):''
+  const hull={cruiser:'rempart',hive:'chrysalide',dread:'zenith'}[kind]
+  const next=hull?hull+'-service'+(size<=1024?'-mobile':'')+'.webp':''
   if(next===selected)return
   selected=next;rempart.value=false
   serviceMap.value?.dispose();serviceMap.value=null
@@ -37,9 +38,11 @@ export const historyGLSL=`
      float steel=step(.51,finish.y);
      float enamel=1.-steel;
      float engine=(1.-smoothstep(.20,.29,length(at.yz-vec2(.69,0.))))*(1.-smoothstep(-1.48,-.93,at.x));
+     if(nacre)engine=(1.-smoothstep(-1.6,-.85,at.x))*smoothstep(.15,.43,at.y);
      float barrel=smoothstep(.22,.31,at.z)*smoothstep(.16,.3,at.y)*(1.-smoothstep(.52,.61,at.y));
      float rail=1.-smoothstep(.018,.056,abs(at.y-(.50-.29*(at.x+.44)))+abs(abs(at.z)-.081));
      rail*=smoothstep(-.97,-.83,at.x)*(1.-smoothstep(-.14,.12,at.x));
+     if(nacre){barrel=0.;rail=0.;history.gb*=.69;}
      satin=history.r-.50;
      float lip=smoothstep(.03,.24,etch);
      float joint=smoothstep(.045,.27,-etch);

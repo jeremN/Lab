@@ -8,7 +8,9 @@ root=Path(sys.argv[1])
 sys.path.insert(0,str(root/'image-to-sculpt-main/skills/image-to-sculpt/scripts'))
 from i2s.register import surface_points
 from i2s.geom import unit
-b=Path('rempart.bin').read_bytes()
+ship=sys.argv[2] if len(sys.argv)>2 else 'rempart'
+assert ship in ('zenith','chrysalide','rempart')
+b=Path(ship+'.bin').read_bytes()
 assert b[:4]==b'S122'
 i=4;vertices=[];faces=[];offset=0
 while i<len(b):
@@ -73,7 +75,7 @@ for t in range(0,len(x),30000):
     polish=ledge*(.45+rust)+scratch**3*np.clip((brush-.46)*4,0,.92)
     # Paired covers recessed in the outer engine cowls.
     sx=(X+.92)*2240+256;sy=(Z-.02)*2240+132
-    inside=(sx>=0)&(sx<512)&(sy>=0)&(sy<264)&(np.abs(Y)>.78)
+    inside=(ship=='rempart')&(sx>=0)&(sx<512)&(sy>=0)&(sy<264)&(np.abs(Y)>.78)
     r=stamp[sy[inside].astype(int),sx[inside].astype(int)]
     metal[inside]+=.08*np.sign(r)
     cavity[inside]+=np.exp(-abs(r+4)/6)*.9
@@ -82,6 +84,6 @@ for t in range(0,len(x),30000):
 # Pad charts into unused pixels before mip generation.
 pad=ndi.distance_transform_edt(idx<0,return_distances=False,return_indices=True)
 im=Image.fromarray(result[tuple(pad)])
-im.save('rempart-service.webp',quality=92,method=6)
-im.resize((768,768),Image.Resampling.LANCZOS).save('rempart-service-mobile.webp',quality=89)
+im.save(ship+'-service.webp',quality=92,method=6)
+im.resize((768,768),Image.Resampling.LANCZOS).save(ship+'-service-mobile.webp',quality=89)
 print(result[y,x].mean(0))

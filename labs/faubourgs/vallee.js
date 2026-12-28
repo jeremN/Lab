@@ -1,0 +1,263 @@
+const T=THREE,$=id=>document.getElementById(id),models=await fetch('bourg.json').then(r=>r.json())
+const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.1,480)
+document.body.prepend(canvas)
+const mobile=innerWidth<740
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.45:1.75))
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+onresize=resize;resize()
+const sky=new T.HemisphereLight(0xfffaff,0x92755c,1.25),sun=new T.DirectionalLight(0xffe6bb,2)
+sun.position.set(-48,60,26);sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?768:1536)
+Object.assign(sun.shadow.camera,{left:-43,right:43,top:43,bottom:-43,near:1,far:170});sun.shadow.normalBias=.036
+scene.add(sky,sun)
+let seed=23
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const {sin,cos,hypot,abs,max,min}=Math,river=x=>16+6*sin(x*.085),height=(x,z)=>{
+ const d=abs(z-river(x)),r=hypot(x,z)
+ return min(1,max(-1,(d-3.1)*.52))*(1.38+min(1,r/40)*(.57*sin(.22*x)+.38*cos(.28*z)))+
+ max(0,min(1,(d-6)/12))*max(0,r-29)*(.25+.115*sin(x*.18+z*.13)+.074*cos(z*.31))
+}
+const cube=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(.5),pine=new T.ConeGeometry(.5,1,7)
+let batches=new Map(),fixed=[],winter=false,dark=false,season=0
+const mat=new T.MeshStandardMaterial({roughness:.92}),dummy=new T.Object3D()
+function put(g,c,x,y,z,w=1,h=1,d=1,a=0){
+ if(!batches.has(g))batches.set(g,[])
+ dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,a,0);dummy.updateMatrix()
+ batches.get(g).push([dummy.matrix.clone(),new T.Color(c)])
+}
+function box(...args){put(cube,...args)}
+function flush(){
+ for(let [g,arr] of batches){
+ let m=new T.InstancedMesh(g,g.attributes.color?paint:mat,arr.length)
+ arr.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
+ m.castShadow=m.receiveShadow=true;fixed.push(m);scene.add(m)
+ }batches.clear();renderer.shadowMap.needsUpdate=true
+}
+const paint=new T.MeshStandardMaterial({vertexColors:true})
+let library={}
+function building(kind,x,z,a,roof=0){
+ const key=kind+roof
+ if(!library[key]){
+ const g=new T.BufferGeometry(),p=[],colors=[],ar=models[kind],palette=[0x968a77,0xefd2a1,0x50311e,dark?0xffbe53:0x342f2c,winter?0xe9eff5:[0x884530,0x524847,0x445464,0xae5736][roof],0xa12f18,0xedb52d,0xc0ad8e]
+ for(let i=0;i<ar.length;i+=10){
+ p.push(...ar.slice(i+1,i+10));const color=new T.Color(palette[ar[i]])
+ if(ar[i]===3&&dark)color.multiplyScalar(9)
+ for(let k=0;k<3;k++)colors.push(...color.toArray())
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();library[key]=g
+ }
+ put(library[key],0xffffff,x,height(x,z)-.1,z,1,1,1,a)
+}
+const ground=new T.PlaneGeometry(240,240,212,212);ground.rotateX(-Math.PI/2)
+const land=new T.Mesh(ground,paint);land.receiveShadow=true;scene.add(land)
+const water=new T.Mesh(new T.PlaneGeometry(245,245),new T.MeshStandardMaterial({color:0x327f87,roughness:.29}))
+water.rotation.x=-Math.PI/2;scene.add(water)
+const key='faubourgs.couronnes.1'
+let placed=[]
+try{let p=JSON.parse(localStorage.getItem(key));if(Array.isArray(p))placed=p.slice(0,120)}catch{}
+const villages=[[-29,-11],[26,1],[0,31]],owned=new Set()
+let chapter=1
+try{chapter=Math.min(3,Math.max(1,Number(localStorage.getItem(key+'.chapter'))||1))}catch{}
+let siege=false,raised=false,goal=[0,7],troops=[],burn=[],wave=0,elapsed=0,health=100
+function rebuild(){
+ seed=23
+ for(const m of fixed){scene.remove(m);m.dispose()}fixed=[]
+ Object.values(library).forEach(g=>g.dispose());library={}
+ winter=season===2
+ scene.background=new T.Color(dark?0x22334b:winter?0xd4e1f1:0xd9e4dc);scene.fog=new T.FogExp2(scene.background,dark?.009:.005)
+ sky.intensity=dark?.29:1.31;sun.intensity=dark?.25:2.06;sky.color.set(dark?0x759cfa:0xfffaff)
+ const pos=ground.attributes.position,colors=[]
+ for(let i=0;i<pos.count;i++){
+ let x=pos.getX(i),z=pos.getZ(i),y=height(x,z);pos.setY(i,y)
+ let road=abs(x)<1.55||abs(z-2*sin(x*.16))<1.46||hypot(x,z)<4.4||placed.some(p=>p.k==='Maison'&&hypot(x-p.x,z-p.z)<3.1)
+ let c=new T.Color(y>7?0x716e58:y<.92?0xab9d7c:road?0xb09268:[0x909850,0xab9043,0xe3edf3,0x86a854][season])
+ if(winter&&y>7)c.set(0xbac7cd)
+ c.multiplyScalar(.84+.19*rand()+.085*sin(x*.42+z*.19)+.07*cos(z*.87))
+ colors.push(...c.toArray())
+ }
+ pos.needsUpdate=true;ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals()
+ for(let i=0;i<(mobile?3650:6100);i++){
+ let x=rand()*174-87,z=rand()*160-80,y=height(x,z),d=abs(z-river(x)),r=hypot(x,z)
+ if(d<5.4&&d>2.65&&abs(x)>2){put(stone,0x827965,x,y,z,1+rand(),.4+rand(),.7+rand(),x);continue}
+ if(d<6||r<17||abs(x)<3||abs(z)<4||villages.some(([a,b])=>hypot(a-x,b-z)<7)||placed.some(p=>hypot(p.x-x,p.z-z)<2))continue
+ if(sin(x*.24)+cos(z*.34)+rand()<.52)continue
+ let h=1.45+rand()*3.8,w=h*.52
+ box(0x513829,x,y+h*.23,z,.23,h*.6,.23)
+ let c=winter?0xbcd1c8:season===1?(rand()<.5?0xa64e18:0xc38d28):rand()<.5?0x475f26:0x688034
+ if(rand()<.4)put(stone,c,x,y+h*.72,z,w*1.3,h*.82,w*1.25,x)
+ else{put(pine,0x234933,x,y+h*.54,z,w,h*.88,w,x);put(pine,winter?c:0x37603b,x,y+h*.84,z,w*.78,h*.75,w*.78,x)}
+ }
+ for(let s of [-1,1])for(let i=-3;i<=3;i++)for(let row=0;row<2;row++){
+ if(!i||row&&abs(i)===3)continue
+ let x=i*3.13,z=s*(4.4+row*3.66)+sin(x*.16)*1.5
+ building('home'+(!row&&abs(i)<3?2:Math.floor(rand()*2)),x,z,(s>0?0:Math.PI)+rand()*.16-.08,Math.floor(rand()*4))
+ }
+ for(let [x,z] of [[-11,7],[11,8],[-10,-10],[10,-10],[-3,9],[3,9],[0,-6]])building('spire',x,z,0,2)
+ for(let s of [-1,1])for(let i=-10;i<10;i++){
+ if(abs(i)>3)box(0x948777,i,height(i,s*10)+1,s*10,1.03,2.4,.74)
+ if(abs(i)>1)box(0x988b73,s*11,height(s*11,i)+1,i,.74,2.5,1.05)
+ }
+ for(let [x,z] of villages){
+ for(let i=0;i<6;i++)building('home0',x+4*sin(i*1.047),z+4*cos(i*1.047),i*1.047,i%4)
+ building('spire',x,z,0,2)
+ }
+ for(let i=0;i<36;i++)for(let j=0;j<20;j++){
+ let x=-27+i*.32,z=4+j*.34
+ box(winter?0xdce9ec:i%3?0xdab45a:0xaa843b,x,height(x,z)+.1,z,.23,.3+rand()*.32,.4)
+ }
+ for(let i=0;i<14;i++){
+ const z=10+i;box(0x93806a,0,1.34,z,3.2,.54,1.02)
+ for(let s of [-1,1])box(0xac9f87,s*1.53,1.85,z,.24,.63,1)
+ if(i%4===0)box(0x84796a,0,.2,z,3.3,2.4,.96)
+ }
+ for(let p of placed){
+ let {x,z,k}=p,y=height(x,z)
+ if(k==='Maison'||k==='Tour')building(k==='Tour'?'spire':'home1',x,z,Math.atan2(x,z),2)
+ if(k==='Mur')box(0x967f6c,x,y+1,z,3,2.6,.94)
+ if(k==='Douve')box(0x20515a,x,y+.08,z,3,.28,2.4)
+ if(k==='Pont')box(0x79502c,x,1.34,z,2.6,.57,3.1)
+ if(k==='Garde')box(0x1d5688,x,y+1,z,.6,2,.6)
+ }
+ flush();stats()
+}
+let tx=0,tz=0,distance=53,angle=-.5,tool='',timer
+function tip(msg){$('tip').hidden=false;$('tip').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('tip').hidden=true,4100)}
+function stats(){$('stats').textContent='Acte '+chapter+' · Fort '+Math.ceil(health)+' %   ·   '+owned.size+'/3 domaines   ·   '+(siege?'Vague '+wave+'   ·   '+troops.filter(t=>t.red&&t.hp>0).length+' assaillants':placed.length+'/120 constructions')}
+function mesh(g,c){let m=new T.Mesh(g,new T.MeshLambertMaterial({color:c}));scene.add(m);return m}
+let gate=mesh(cube,0x603727);gate.scale.set(4,.3,4)
+function bridge(){gate.position.set(0,raised?3.4:1.55,raised?9:10.4);gate.rotation.x=raised?Math.PI/2:0}
+$('gate').onclick=()=>{raised=!raised;bridge();$('gate').textContent=raised?'Baisser le pont':'Lever le pont'}
+function man(red,x,z,i,civil=false){
+ let m=new T.Group();scene.add(m)
+ function part(g,c,w,h,d,y){let p=mesh(g,c);m.add(p);p.scale.set(w,h,d);p.position.y=y;return p}
+ let cloth=civil?[0x693e31,0xb58135,0x646e47,0x733731,0x425369][i%5]:red?0xb52613:0x155695
+ part(cube,cloth,.32,.42,.23,.49)
+ part(cube,0x573b28,.34,.058,.24,.41)
+ for(const side of [-1,1]){
+ let arm=part(cube,cloth,.105,.35,.13,.51);arm.position.x=.205*side;arm.rotation.z=side*.16
+ part(cube,0xcb996a,.10,.10,.11,.31).position.x=.234*side
+ let leg=part(cube,0x473527,.123,.34,.153,.17);leg.position.x=side*.084
+ }
+ 
+ part(stone,0xd1ae83,.32,.35,.32,.82)
+ part(stone,civil?0x57362a:0x444251,.37,.24,.37,.93)
+ if(civil){if(i%2)part(pine,0xbb8b4a,.55,.13,.55,.99);return {p:m.position,m}}
+ if(i%8===0){part(cube,0x443423,.06,2.4,.06,1.2);part(cube,red?0xdf270d:0x1964b3,.98,.59,.08,2.16).position.x=.5}
+ else part(cube,0x735437,.04,1.66,.04,.86).position.x=.23
+ m.position.set(x,height(x,z),z)
+ return {red,m,i,hp:10,p:m.position}
+}
+let folks=Array.from({length:20},(_,i)=>man(false,0,0,i+1,true))
+function clean(){
+ for(let {m} of troops){scene.remove(m);m.children.forEach(p=>p.material.dispose())}
+ troops=[];burn.forEach(m=>{scene.remove(m);m.material.dispose()});burn=[]
+}
+function finish(msg){siege=false;clean();$('battle').textContent='Lancer le siège';tip(msg);stats()}
+$('battle').onclick=()=>{
+ if(siege)return finish('Siège interrompu')
+ health=100;wave=0;elapsed=0;siege=true;owned.clear();goal=[0,7];$('battle').textContent='Arrêter'
+ for(let i=0;i<24+placed.filter(p=>p.k==='Garde').length*3;i++)troops.push(man(false,(i%8-4)*.68,6+Math.floor(i/8)*.72,i))
+ tip('Tiens trois vagues. Utilise Rallier pour déplacer les gardes et prendre les tours.')
+}
+function fight(dt){
+ if(elapsed<=0&&wave<3){
+ wave++;elapsed=29
+ for(let i=0;i<12+wave*4+(chapter-1)*6;i++)troops.push(man(true,(i%4-2)*.6,24+Math.floor(i/4),i))
+ }
+ elapsed-=dt
+ const friends=troops.filter(t=>!t.red&&t.hp>0)
+ for(let [i,[x,z]] of villages.entries())if(friends.some(t=>hypot(t.p.x-x,t.p.z-z)<4))owned.add(i)
+ for(let t of troops){
+ if(t.hp<=0)continue
+ let {p,red,i}=t,dx=(red?0:goal[0])+(i%6-2.5)*.57-p.x,dz=(red?0:goal[1]+(Math.floor(i/6)-2)*.7)-p.z
+ let close=2.8,target
+ for(let b of troops)if(b.red!==red&&b.hp>0){let d=p.distanceTo(b.p);if(d<close){close=d;target=b}}
+ if(target){
+ if(close<1.46){target.hp-=dt*(red?2.45+.32*chapter:3.25+owned.size);if(target.hp<=0)target.m.visible=false;continue}
+ dx=target.p.x-p.x;dz=target.p.z-p.z
+ }
+ let speed=red?1.38:3.9
+ if(red){
+ if(raised&&p.z>8.6&&p.z<11){speed=.39;t.hp-=dt*.72}
+ for(let b of placed){
+ let d=hypot(p.x-b.x,p.z-b.z)
+ if(b.k==='Tour'&&d<7)t.hp-=dt*1.72
+ if((b.k==='Mur'||b.k==='Douve')&&d<2)speed*=.18
+ }
+ if(p.z<3){health=max(0,health-dt*1.8);if(burn.length<(100-health)/3){let f=mesh(pine,0xff6611);f.position.set(rand()*6-3,1.7,rand()*4-2);burn.push(f)}}
+ }
+ if(t.hp<=0){t.m.visible=false;continue}
+ let k=min(1,dt*speed/max(.01,hypot(dx,dz)));p.x+=dx*k;p.z+=dz*k
+ p.y=max(height(p.x,p.z),abs(p.x)<2?1.6:0)+.07*sin(i+performance.now()*.012)
+ }
+ for(let f of burn)f.scale.set(1,2+rand()*2,1)
+ if(!health)finish('La place est tombée. Tes constructions sont conservées.')
+ else if(wave===3&&!troops.some(t=>t.red&&t.hp>0)){
+ const won=chapter
+ chapter=min(3,chapter+1)
+ try{localStorage.setItem(key+'.chapter',chapter)}catch{}
+ finish(won===3?'Victoire finale · Les Couronnes sont réunies !':'Siège repoussé · Acte '+chapter+' disponible')
+ }
+ stats()
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(placed))}catch{tip('Sauvegarde locale indisponible')}rebuild()}
+$('undo').onclick=()=>{placed.pop();save()}
+$('night').onclick=()=>{dark=!dark;$('night').textContent=dark?'Jour':'Nuit';rebuild()}
+$('season').onclick=()=>{season=(season+1)%4;$('season').textContent=['Été','Automne','Hiver','Printemps'][season];rebuild()}
+$('near').onclick=()=>{tx=tz=0;distance=7;angle=1.28}
+$('far').onclick=()=>{tx=tz=0;distance=84}
+$('order').dataset.k='Rallier'
+for(let b of document.querySelectorAll('[data-k]'))b.onclick=()=>{
+ tool=tool===b.dataset.k?'':b.dataset.k
+ document.querySelectorAll('[data-k]').forEach(n=>n.classList.toggle('on',n.dataset.k===tool))
+ tip(tool?tool+' · Touche le terrain':'Exploration')
+}
+let taps=new Map(),drag=false
+const clamp=(x,n)=>min(n,max(-n,x))
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);taps.set(e.pointerId,[e.clientX,e.clientY]);drag=taps.size>1}
+canvas.onpointermove=e=>{
+ const a=taps.get(e.pointerId);if(!a)return
+ let x=e.clientX,y=e.clientY,dx=x-a[0],dy=y-a[1]
+ if(!drag&&hypot(dx,dy)<4)return
+ drag=true
+ if(taps.size===2){
+ let [u,v]=Array.from(taps.values()).find(b=>b!==a)
+ distance*=max(5,hypot(a[0]-u,a[1]-v))/max(5,hypot(x-u,y-v))
+ angle+=Math.atan2(y-v,x-u)-Math.atan2(a[1]-v,a[0]-u)
+ }else if(e.buttons===2||e.shiftKey)angle+=dx*.009
+ else{let k=distance/innerHeight;tx=clamp(tx-k*(dx*cos(angle)+dy*sin(angle)),47);tz=clamp(tz-k*(dy*cos(angle)-dx*sin(angle)),47)}
+ taps.set(e.pointerId,[x,y])
+}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onwheel=e=>distance*=Math.exp(e.deltaY*.0012)
+canvas.onpointercancel=e=>taps.delete(e.pointerId)
+canvas.onpointerup=e=>{
+ taps.delete(e.pointerId);if(drag||!tool)return
+ let ray=new T.Raycaster();ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+ let hit=ray.intersectObject(land)[0];if(!hit)return
+ let {x,z,y}=hit.point
+ if(tool==='Rallier'){goal=[x,z];return tip(siege?'Ordre transmis':'Lance le siège pour mobiliser les gardes')}
+ if(placed.length>=120||hypot(x,z)>50||(tool==='Pont'?y>1:y<.6)||placed.some(p=>hypot(x-p.x,z-p.z)<1.9)||abs(x)<12&&abs(z)<10&&abs(x)>2)return tip('Choisis un emplacement libre adapté')
+ placed.push({k:tool,x,z});save()
+}
+const flakes=new T.BufferGeometry(),coords=new Float32Array(4200)
+for(let i=0;i<coords.length;i+=3){coords[i]=rand()*90-45;coords[i+1]=rand()*31;coords[i+2]=rand()*90-45}
+flakes.setAttribute('position',new T.BufferAttribute(coords,3))
+const snow=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.115,transparent:true,opacity:.78}))
+scene.add(snow)
+bridge();rebuild()
+let last=0
+function frame(t){
+ requestAnimationFrame(frame)
+ if(t-last<24)return;let dt=min(.12,(t-last)/1000);last=t
+ distance=min(144,max(4,distance))
+ let tilt=.14+min(.98,distance*.012),r=distance*cos(tilt),h=max(.5,height(tx,tz))
+ let x=tx+r*sin(angle),z=tz+r*cos(angle)
+ camera.position.set(x,max(height(x,z)+1.2,h+distance*sin(tilt)+1.23),z);camera.lookAt(tx,h+.88,tz)
+ folks.forEach(({p,m},i)=>{m.rotation.y=cos(i*35+t*.00017)>0?1.38:-1.76;p.x=9*sin(i*35+t*.00017);p.z=sin(.16*p.x)*2+sin(i)*1.15;p.y=height(p.x,p.z)+.046*abs(sin(t*.01+i))})
+ snow.visible=winter
+ if(winter){for(let i=1;i<coords.length;i+=3)coords[i]=(coords[i]+31-dt*2.7)%31;flakes.attributes.position.needsUpdate=true;snow.position.x=sin(t*.001)*2}
+ if(siege)fight(dt)
+ renderer.render(scene,camera)
+}
+requestAnimationFrame(frame);tip($('tip').textContent)
