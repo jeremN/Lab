@@ -22,6 +22,8 @@ Dans le hangar, les cales des stations accélèrent la construction. Ouvrez deux
 
 ## Saisons et routes planétaires
 
+[Tournesols](labs/tournesols/) est un champ peint par le programme, en plein écran, qui suit le soleil à l’heure de l’appareil. `soleil.js` calcule la vraie position du soleil et de la lune : la ville vient du fuseau horaire, sans géolocalisation ni réseau. Hors de sa liste de villes, le calcul est approximatif. Le jour, chaque fleur vise le soleil au bout de sa tige ; la nuit, elle baisse la tête et revient vers l’est. On peut tirer le soleil, régler l’heure, accélérer la journée, ou ouvrir `?heure=07:30`. La peinture (`labs/ui/tournesols/fleurs.js`) est partagée avec l’expérience UI.
+
 [Estampe](labs/estampe/) propose sept paysages tactiles en 3D. Balayez la neige, dessinez un cours d’eau, déplacez le soleil ou couchez les blés. Attirez aussi les carpes, éclairez les façades du village ou secouez les feuilles du bois. Le curseur modifie la palette en continu. Encrier ouvre [le jardin des encres](labs/estampe/jardin.html). Clairière Next et Faubourgs utilisent leurs options de papier existantes pour activer le lavis.
 
 [Sillage 25.3](labs/sillage/) et Nacre partagent trois couches de poussière projetées à des profondeurs différentes, une seule sur les petits écrans du RTS. Les capteurs du RTS perdent jusqu’à 48 % de portée dans une poche ionisée. Au quai, le hangar permet de choisir des spécialistes pour les capteurs, le refroidissement ou la consommation d’ergols.
