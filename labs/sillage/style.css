@@ -347,3 +347,6 @@ body.transit #dock{pointer-events:none}
  #expedition button{padding:10px 12px}
  .lobby:has(#settings[hidden]){padding-bottom:12px}
 }
+.yards{display:flex;gap:6px;max-width:84vw}
+.yards select{font-size:12px;min-width:0;padding:7px 5px;background:#110e11c9;border:1px solid #e6bc8066;color:#ffdda0;border-radius:5px}
+@media(max-height:500px){#portTag small,#portTag strong{display:none}}

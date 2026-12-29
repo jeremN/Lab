@@ -26,6 +26,15 @@ with sync_playwright() as p:
     t.wait_for_selector('#portMore:visible',timeout=90000)
     assert t.locator('#panel button:visible').count()==7
     t.screenshot(path='/tmp/sighome.png')
+    t.set_default_timeout(120000)
+    assert t.locator('#site option').count()==5
+    t.select_option('#site',index=2)
+    t.select_option('#quays',index=1)
+    t.wait_for_function("document.querySelector('#quays').options[1].text.startsWith('Ensemble')")
+    assert t.locator('#quays').is_enabled()
+    t.select_option('#quays',index=3)
+    t.select_option('#quays',index=0)
+    t.select_option('#site',index=0)
     t.tap('#explore');t.select_option('#zone','moon');t.select_option('#vessel','corvette');t.tap('#contracts')
     assert 'Traversée' in t.locator('#leg').text_content()
     t.tap('#contracts')

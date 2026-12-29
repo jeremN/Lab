@@ -1,20 +1,29 @@
+import {outerDocks} from './outer.js'
 // Port Nacre. The moving frame keeps the ship at the world origin.
 const berths=[
  [70,98,'Baie intérieure'],[145,198,'Hangar industriel'],
  [420,550,'Cale sèche'],[Infinity,1050,'Chantier extérieur']
 ]
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
-export function createPort(T,world,canvas,request,mobile){
+export function createPort(T,world,canvas,request,mobile,sun,rim){
  const root=new T.Group(),station=new T.Group(),planet=new T.Group()
  root.add(station,planet);world.add(root);root.visible=false
+ const sites=[
+ [0x191b25,0x514f50,0x978c7e,0x95432a,0xfff6df,0xe34922,0xffbc68,0xffc694,0x90b9ef],
+ [0x100e13,0x302a31,0x56434a,0x711717,0xff503e,0xff1717,0xf33a1a,0xee8772,0xa6a7cc],
+ [0x33231e,0x966347,0xc69b6b,0xc1722c,0xffeeaf,0xff9538,0xffdba4,0xffce84,0xeb9669],
+ [0x202534,0x666981,0xd5d3d4,0xaf8643,0xe9feff,0xffb66b,0xffe7c9,0xfff5e1,0xaccaff],
+ [0x13181f,0x394244,0x85848a,0xc46822,0xa7ecff,0xff4125,0xff981d,0xffac7c,0x66c8ff]]
+ const pick=document.getElementById('site'),outer=outerDocks(T,root,request)
+ let site=0,cranes=[],overview=false
  const box=new T.BoxGeometry(),palette=[0x182439,0x405775,0x8195a5,0xf18a20,0x95edff,0xff481c,0xffba57]
  const mats=palette.map((color,i)=>i<4?new T.MeshStandardMaterial({color,roughness:.48,metalness:.59}):new T.MeshBasicMaterial({color,toneMapped:false}))
  // Stable local coordinates on moving doors and on repeating hull modules.
- const origin={value:station.position},unit={value:1}
+ const fogHue={value:new T.Color()},origin={value:station.position},unit={value:1}
  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.61,roughness:.42})
  for(const mat of [...mats.slice(0,4),metal]){
  mat.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,{origin,unit})
+ Object.assign(shader.uniforms,{origin,unit,fogHue})
  shader.vertexShader='varying vec3 fixture,portPoint;uniform vec3 origin;uniform float unit;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
  fixture=(instanceMatrix*vec4(position,1.)).xyz;
@@ -27,7 +36,7 @@ export function createPort(T,world,canvas,request,mobile){
  fixture*=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz))*unit;
  #endif`)
  shader.fragmentShader=`varying vec3 fixture,portPoint;
- uniform vec3 origin;
+ uniform vec3 origin,fogHue;
  uniform float unit;
  // Integrate light scattered between the camera and the visible surface.
  // Clip the ray to the bay before sampling, even on distant approaches.
@@ -51,7 +60,7 @@ export function createPort(T,world,canvas,request,mobile){
    sum+=.004+exp(-dot(cone,cone))*max(.0,.44-.53*h);
    pt+=delta;
   }
-  return (vec3(.10,.24,.71)*sum+vec3(.58,.68,1.)*shaft)*length(delta);
+  return (fogHue*sum+mix(fogHue,vec3(.83),.54)*shaft)*length(delta);
  }
  float serial(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -90,7 +99,13 @@ export function createPort(T,world,canvas,request,mobile){
  outgoingLight+=vec3(.24,.092,.019)*(amber+.59*bearing)*(.25+diffuseColor.rgb);
  float topLight=(1.-smoothstep(.10,.18,radial))*smoothstep(-.28,-.17,bay.y)*(1.-smoothstep(.08,.2,bay.y));
  outgoingLight+=topLight*(.42+.58*abs(normal.y))*vec3(.59,.71,.96)*diffuseColor.rgb;
+ float reflected=exp(-92.*abs(z-.31))*exp(-16.*abs(bay.y+.27));
+ outgoingLight+=vec3(.29,.11,.027)*reflected*inside*pool;
+ float occlusion=1.-.52*inside*exp(-65.*abs(bay.y+.295))*smoothstep(.21,.39,z);
+ float patina=serial(floor(q*vec2(48.,11.)));
+ outgoingLight*=occlusion*(.95+.09*patina);
  outgoingLight+=mist(bay);
+ outgoingLight+=vec3(.002)*(serial(gl_FragCoord.xy)-.5);
  #include <opaque_fragment>`)
  }
  }
@@ -129,23 +144,39 @@ export function createPort(T,world,canvas,request,mobile){
  rings.rotation.x=1.29;rings.rotation.y=.23;planet.add(rings)
  const slice=new T.Plane()
  const components={}
+ function tint(){
+ site=pick.selectedIndex
+ mats.forEach((m,i)=>m.color.set(sites[site][i]))
+ fogHue.value.set([0x8299bd,0xb7352c,0xf4bc75,0xddeaff,0x7894ac][site])
+ for(const g of Object.values(components)){
+ const c=g.attributes.color,color=new T.Color()
+ g.userData.indices.forEach((k,i)=>{
+ color.set(sites[site][k])
+ for(let v=0;v<3;v++)c.setXYZ(3*i+v,color.r,color.g,color.b)
+ })
+ c.needsUpdate=true
+ }
+ current='';request()
+ }
+ pick.onchange=tint
  for(const mat of [...mats,metal])mat.clippingPlanes=[slice]
  let lift,stopHeight,fitted,current='',scale=1,doors=[],arms=[],shuttles=[],beacons=[],index=0
+ tint()
  const anchor=new T.Vector3(),eye=new T.Vector3()
- fetch(new URL('port.json?v=3',import.meta.url)).then(r=>r.json()).then(data=>{
+ fetch(new URL('port.json?v=27',import.meta.url)).then(r=>r.json()).then(data=>{
  for(const [key,a] of Object.entries(data)){
- const g=new T.BufferGeometry(),p=[],c=[]
+ const g=new T.BufferGeometry(),p=[],c=[];g.userData.indices=[]
  for(let i=0;i<a.length;i+=10){
- p.push(...a.slice(i+1,i+10));const color=new T.Color(palette[a[i]])
+ g.userData.indices.push(a[i]);p.push(...a.slice(i+1,i+10));const color=new T.Color(palette[a[i]])
  for(let j=0;j<3;j++)c.push(...color.toArray())
  }
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();components[key]=g
  }
- current='';request()
+ tint()
  }).catch(()=>{canvas.dataset.portFallback='true'})
  function rebuild(length,kind){
  for(const child of station.children)child.dispose?.()
- station.clear();arms=[];doors=[];shuttles=[];beacons=[]
+ station.clear();cranes=[];arms=[];doors=[];shuttles=[];beacons=[]
  index=kind==='tanker'?2:berths.findIndex(b=>length<=b[0])
  const [,B,label]=berths[index]
  const L=length/3.38
@@ -178,19 +209,23 @@ export function createPort(T,world,canvas,request,mobile){
  }}
  for(let side of [-1,1]){
  // Enclosed ships pass through a pair of retracting blast doors.
- if(index<2){
+ if(index<2&&site!==4){
  const door=moving(box,mats[1],-.73,.04,0,.048,.73,.495)
  const rail=new T.Mesh(box,mats[4]);rail.scale.set(1.1,.88,.009);rail.position.z=-side*.48;door.add(rail)
  for(let row=0;row<5;row++){
   const p=new T.Mesh(box,mats[row%2?0:2]);door.add(p);p.scale.set(.36,.165,.041);p.position.set(-.63,(row-2)*.191,-side*.414)
   const light=new T.Mesh(box,mats[3]);door.add(light);light.scale.set(.4,.055,.039);light.position.set(-.84,(row-2)*.191,-side*.414)
  }
+ for(let j=0;j<3;j++){
+ const plate=new T.Mesh(box,mats[j===0?3:0]);door.add(plate)
+ plate.scale.set(.43,.977,.043);plate.position.set(-.67,0,-side*(.303-j*.074))
+ }
  doors.push({door,side})
  add(0,0,.447,0,1.57,.086,1.08)
  add(1,0,.066,.552*side,1.54,.8,.075)
  add(1,.75,.054,0,.07,.8,1.1)
  }
- if(index<2){
+ if(index<2&&site!==4){
  // Armoured service lock at the end of the guideway.
  add(0,.69,.02,side*.174,.055,.576,.344)
  for(let row=0;row<6;row++){
@@ -241,7 +276,7 @@ export function createPort(T,world,canvas,request,mobile){
  if(components.tug)shuttles.push({m:moving(components.tug,metal,0,deck+.008,.224*side,1/B),side})
  for(let i=0;i<3;i++){
  const x=(i-1)*.245
- const width=Math.min(.026,.11/scale)
+ const width=Math.min(.024,.146/scale)
  const arm=moving(box,mats[3],x,-.12,.36*side,width,width,.2)
  const rod=new T.Mesh(box,mats[2]);arm.add(rod);rod.scale.set(.55,.65,.79);rod.position.z=-side*.62
  // Black guide collars, paired hydraulic rams and toothed clamp.
@@ -259,7 +294,8 @@ export function createPort(T,world,canvas,request,mobile){
  arm.userData.shoe=shoe
  }
  const pad=new T.Mesh(box,mats[0]);arm.add(pad);pad.scale.set(1.6,1.5,.15);pad.position.z=-side*.99
- arms.push({arm,side,i})
+ const boom=components.boom?moving(components.boom,metal,x,0,0,width*1.6):null
+ arms.push({arm,side,i,boom})
  prop('motor',x,deck,.35*side,.04,side*1.57)
  }
  for(let i=0;i<4;i++){
@@ -271,7 +307,7 @@ export function createPort(T,world,canvas,request,mobile){
  // Telescoping cradle and a segmented outer service ring.
  prop('jack',0,deck+.01,0,.033)
  lift=components.cradle?moving(components.cradle,metal,0,deck+.082,0,.033):null
- if(index<3){
+ if(index<3&&site!==4){
  for(let i=0;i<80;i++){
  const a=i*Math.PI/40
  const rim=(k,r,y,w,h,d)=>add(k,-.76+r*Math.sin(a),y,r*Math.cos(a),w,h,d,0,a)
@@ -289,7 +325,7 @@ export function createPort(T,world,canvas,request,mobile){
  }
  for(const s of [-1,1]){
  // Twin mooring outriggers and service traffic.
- if(index<3){
+ if(index<3&&site!==4){
  add(0,-1.524,-.271,s*.738,.351,.241,.494)
  add(1,-1.52,-.154,s*.738,.369,.052,.514)
  add(3,-1.707,-.16,s*.738,.012,.026,.478)
@@ -334,7 +370,7 @@ export function createPort(T,world,canvas,request,mobile){
  for(let j=-3;j<=3;j++)add(4,x,-.211+j*.018,s*(.299+j*.019),.048,.008,.015,-s*.75)
  }
  }
- if(index<2){
+ if(index<2&&site!==4){
  for(let j=0;j<7;j++){
  const x=-.62+j*.19
  add(1,x,.389,0,.17,.061,.51)
@@ -381,7 +417,7 @@ export function createPort(T,world,canvas,request,mobile){
  }
  }
  // Service soffit and stacked octagonal pressure seals at the threshold.
- if(index<3){
+ if(index<3&&site!==4){
  for(const s of [-1,1]){
  for(let j=0;j<3;j++){
  let x=-.82+j*.046
@@ -462,8 +498,87 @@ export function createPort(T,world,canvas,request,mobile){
  add(5,-.68,.597+i*.0275,z,.013,.012,.013)
  }
  }
+ // Recessed windows and horizontal lighting galleries above the service deck.
+ for(const s of [-1,1]){
+ for(let j=0;j<3;j++){
+ const y=.023+j*.084
+ add(0,.01,y,s*.311,1.31,.068,.025)
+ add(1,.01,y-.027,s*.294,1.31,.017,.024)
+ for(let k=0;k<32;k++){
+ const x=k*.04-.61
+ if((k+j)%7<4)add((k+j)%5?6:2,x,y,s*.297,.018,.006,.003)
+ }
+ }
+ for(let j=0;j<5;j++){
+ const x=-.62+j*.30
+ add(1,x,.116,s*.296,.033,.257,.034)
+ add(2,x,.076,s*.276,.012,.14,.012)
+ }
+ }
+ // Set-back facade with a continuous slit gallery behind raked armour.
+ if(index<3&&site!==4){
+ for(const s of [-1,1]){
+ const count=site===3?7:5
+ for(let i=0;i<count;i++){
+ const z=s*(.624+i*.296),h=site===3?1.26-.055*i:site===1?1.04-.092*i:.79-.057*i
+ add(0,-.372,h*.5-.275,z,.774,h,.3)
+ for(let row=0;row<3;row++){
+ const y=-.18+row*h*.34
+ add(1,-.77,y,z,.098,h*.213,.291)
+ add(2,-.81,y+.10*h,z,.036,.012,.287)
+ for(let j=0;j<7;j++)if((i*3+j+row)%4)add(6,-.764,y+.153*h,z+j*.03-.09,.019,.006,.014)
+ }
+ if(components.bastion)add('bastion',-.847,-.299,z-.12*s,.088,h/7.6,site===3?.052:.071)
+ if(site===1){
+ add(0,-.91,h*.48-.26,z,.11,h,.12)
+ add(5,-.969,h*.48-.26,z,.007,h*.75,.009)
+ }
+ if(site===3){
+ add(2,-.75,h-.13,z,.127,.361,.129)
+ add(4,-.819,h-.08,z,.004,.183,.017)
+ }
+ if(site===2)for(let k=0;k<6;k++)add(3,-.56,h-.18+k*.019,z,.43-k*.045,.019,.263)
+ }
+ add(0,-.08,-.28,s*2.08,.7,.278,2.1)
+ for(let i=0;i<14;i++){
+ const z=s*(1.55+i*.115)
+ add(1,-.211,-.125,z,.561,.034,.1)
+ add(6,-.502,-.122,z,.012,.008,.077)
+ }
+ }
+ }else{
+ for(const s of [-1,1])for(let i=0;i<9;i++){
+ const x=-1.24+i*.24
+ add(0,x,.176,s*.664,.073,.864,.084)
+ add(3,x,.605,s*.664,.106,.08,.113)
+ add(6,x,.652,s*.664,.048,.019,.054)
+ add(1,x,.385,s*.784,.042,.597,.049,-s*.54)
+ add(1,x,.445,s*.609,.232,.021,.022)
+ }
+ }
+ // Gantry rails, hoist carriage and variable length cables
+ for(const s of [-1,1]){
+ add(1,-.01,.285,s*.231,1.323,.041,.046)
+ add(3,-.01,.275,s*.206,1.31,.009,.006)
+ if(components.hoist){
+ const hoist=moving(components.hoist,metal,.36,.25,s*.23,.026)
+ const crate=moving(box,mats[3],.36,.171,s*.23,.074,.036,.059)
+ const lines=[-1,1].map(j=>moving(box,mats[0],.36,.201,s*.23+j*.021,.003,.1,.003))
+ cranes.push({hoist,crate,lines,s})
+ }
+ }
+ // Triple outer collar with overlapping bevel plates and inset lights
+ if(index<3&&site!==4)for(const s of [-1,1]){
+ for(const [y,z,w,d,a] of [[.04,.45,.33,.079,0],[.295,.355,.27,.079,-.785],[-.215,.355,.27,.079,.785],[.39,.13,.079,.26,0],[-.31,.13,.079,.26,0]]){
+ for(let j=0;j<3;j++){
+ const u=.047+j*.032
+ const yy=y+(a?-Math.sin(a):z<.2?Math.sign(y):0)*u,zz=z+(z<.2?0:Math.cos(a))*u
+ add([2,3,1][j],-.854+j*.017,yy,s*zz,.077,z<.2?.034:w+u*.86,z<.2?d+.012:.034,s*a)
+ }
+ }
+ }
  // Offset command island above the entrance
- if(index!==3){
+ if(index!==3&&site!==4){
  add(0,-.43,.523,0,.65,.165,.67)
  for(let i=0;i<6;i++){
  add(1,-.51+i*.029,.61+i*.035,0,.48-i*.046,.033,.46-i*.034)
@@ -494,6 +609,16 @@ export function createPort(T,world,canvas,request,mobile){
  }
  }
  }
+ const feed=new T.BufferAttribute(new Float32Array(6*24*3),3)
+ const hoseGeo=new T.BufferGeometry();hoseGeo.setAttribute('position',feed)
+ const hoses=new T.LineSegments(hoseGeo,new T.LineBasicMaterial({color:0x101018,clippingPlanes:[slice]}))
+ hoses.frustumCulled=false;root.add(hoses)
+ const dustCount=mobile?80:320
+ const grains=new T.BufferGeometry(),grit=new Float32Array(3*dustCount)
+ for(let i=0;i<grit.length;i++)grit[i]=Math.sin(i*482.41)*.32
+ grains.setAttribute('position',new T.BufferAttribute(grit,3))
+ const motes=new T.Points(grains,new T.PointsMaterial({color:0xffe2bf,transparent:true,opacity:.43,depthWrite:false,blending:T.AdditiveBlending}))
+ root.add(motes)
  const sparks=new Float32Array((mobile?28:82)*3),dust=new T.BufferGeometry()
  dust.setAttribute('position',new T.BufferAttribute(sparks,3))
  const shower=new T.Points(dust,new T.PointsMaterial({color:0xffb24e,size:.017,blending:T.AdditiveBlending,depthWrite:false,transparent:true}))
@@ -520,6 +645,12 @@ export function createPort(T,world,canvas,request,mobile){
  lights.setAttribute('position',new T.Float32BufferAttribute(lamps,3))
  const glow=new T.Points(lights,new T.PointsMaterial({map:beam.map,color:0x68baff,opacity:.57,depthWrite:false,transparent:true,blending:T.AdditiveBlending,clippingPlanes:[slice]}))
  root.add(glow)
+ // Six short bursts of coolant from the locking ring, with soft edges.
+ const steamGeo=new T.BufferGeometry()
+ const steamP=new T.BufferAttribute(new Float32Array((mobile?24:60)*3),3)
+ steamGeo.setAttribute('position',steamP)
+ const steam=new T.Points(steamGeo,new T.PointsMaterial({map:beam.map,transparent:true,opacity:.08,blending:T.AdditiveBlending,depthWrite:false,color:0xbad7ff}))
+ steam.frustumCulled=false;root.add(steam)
  const bots=[]
  for(let side of [-1,1]){
  const bot=new T.Group();root.add(bot);bots.push(bot)
@@ -528,6 +659,16 @@ export function createPort(T,world,canvas,request,mobile){
  }
  }
  function service(t,lock,working){
+ steam.visible=lock>.04&&working&&t%7<2.1
+ if(steam.visible){
+ steam.material.size=scale*.116
+ steam.material.opacity=.108*Math.sin(Math.PI*(t%7)/2.1)
+ for(let j=0;j<steamP.count;j++){
+ const u=(t*.82+j*.381)%1,a=j*Math.PI/3
+ steamP.setXYZ(j,scale*(.195*Math.cos(a)+u*.045*Math.sin(j)),scale*(-.26+.23*u),scale*.19*Math.sin(a))
+ }
+ steamP.needsUpdate=true
+ }
  for(const [j,bot] of bots.entries()){
  bot.visible=lock>.86
  bot.position.set(1.23*Math.sin(.53*t+j*3),.65+.13*Math.cos(t+j),(.93+.08*Math.cos(t*.8))*(j?1:-1))
@@ -567,7 +708,8 @@ export function createPort(T,world,canvas,request,mobile){
  document.getElementById('skipPort').onclick=()=>{finish();request()}
  function update(camera,length,kind,t,mode,points,working){
  root.visible=mode===5
- if(!root.visible)return false
+ if(overview){camera.far=mode===5||mode===3?410:70;camera.near=.04;camera.updateProjectionMatrix();overview=false}
+ if(!root.visible){outer.hide();return false}
  if(current!==kind){rebuild(length,kind);current=kind;fitted=null}
  if(fitted!==points){fit(points);fitted=points}
  const flying=state==='launch'
@@ -575,8 +717,14 @@ export function createPort(T,world,canvas,request,mobile){
  if(flying)launch=Math.min(1,travel/2.35)
  const inMotion=state==='arriving'||state==='leaving'
  if(inMotion){const step=Math.min(1,travel/4.2);p=state==='arriving'?step:1-step}
- const glide=smooth(.04,.84,p),pan=smooth(.56,1,p),lock=smooth(.81,1,p)
+ const glide=smooth(.04,.84,p),pan=smooth(.52,.96,p),lock=smooth(.81,1,p)
  const offset=1.89*(1-glide)
+ sun.color.set(sites[site][7]);rim.color.set(sites[site][8])
+ sun.position.set(-2,2.4,-3.6+glide*5)
+ sun.intensity=6.9-4.65*glide;rim.intensity=1.84+glide*.74
+ motes.position.set(offset*scale,-.095*scale*(1-glide),0);motes.scale.setScalar(scale)
+ motes.rotation.x=t*.037;motes.material.size=.0045*scale
+ motes.visible=glide>.67&&site!==4
  if(lift)lift.position.y=-.232+(stopHeight+.232)*smooth(.75,.99,p)
  const pass=.5+.5*Math.cos((offset-.02)*Math.PI/.18)
  task.position.set((.14-.21*glide)*scale,.29*scale,-.054*scale)
@@ -586,29 +734,65 @@ export function createPort(T,world,canvas,request,mobile){
  glow.position.copy(station.position);glow.scale.setScalar(scale)
  glow.material.size=.295*scale
  glow.visible=index<3&&!flying
- const open=(.37+.63*smooth(.07,.4,p))*(1-smooth(.91,1,p))
+ const open=(.62+.38*smooth(.07,.4,p))*(1-smooth(.91,1,p))
  doors.forEach(({door,side})=>door.position.z=side*(.25+.51*open))
- for(const {arm,side,end} of arms){
- const reach=(.46-(end?Math.abs(end.z):.27))*lock+.06*(1-lock)
- const rise=((end?.y??0)+.12)*lock
- arm.position.set(arm.position.x,-.12+rise*.33,side*(.46-reach*.33))
- arm.scale.z=Math.hypot(reach,rise)/1.32
- if(arm.userData.shoe)arm.userData.shoe.scale.set(.73,.73,.73*arm.scale.x/arm.scale.z)
- arm.rotation.x=side*Math.atan2(rise,reach)
+ for(const {hoist,lines,crate,s} of cranes){
+ const x=s*(.343+.087*Math.cos(t*.32+s))
+ hoist.position.x=crate.position.x=x
+ crate.position.y=.137+.043*Math.sin(t*.51+s)
+ for(const line of lines){
+ line.position.x=x;line.position.y=(.245+crate.position.y)/2;line.scale.y=.245-crate.position.y
  }
+ }
+ for(const {arm,side,end,i,boom} of arms){
+ const lock=smooth(.74+i*.041,.912+i*.041,p)
+ // The elbow moves away from the hull as the shoe descends.
+ const py=-.061+lock*(i===1?.108:.161)
+ const pz=side*(.376-lock*.082)
+ const ey=-.078+(end?.y+.078||0)*lock
+ const ez=side*(.346*(1-lock)+Math.abs(end?.z??.19)*lock)
+ arm.position.set(arm.position.x,py+(ey-py)/3,pz+(ez-pz)/3)
+ arm.scale.z=Math.hypot(ey-py,ez-pz)/1.49
+ if(arm.userData.shoe)arm.userData.shoe.scale.set(.73,.73,.73*arm.scale.x/arm.scale.z)
+ arm.rotation.x=side*Math.atan2(ey-py,Math.abs(ez-pz))
+ if(boom){
+ const dy=py+.141,dz=pz-.36*side
+ boom.position.set(arm.position.x,-.141+dy*.5,side*.36+dz*.5)
+ boom.scale.z=Math.hypot(dy,dz)/4
+ boom.rotation.x=-Math.atan2(dy,dz)
+ }
+ const hose=(i+(side>0?3:0))*24
+ for(let j=0;j<24;j++){
+ const u=(Math.floor(j/2)+j%2)/12
+ feed.setXYZ(hose+j,arm.position.x+.017,py+(ey-py)*u-.066*Math.sin(u*Math.PI),pz+(ez-pz)*u)
+ }
+ }
+ hoses.visible=true;feed.needsUpdate=true
+ hoses.scale.setScalar(scale);hoses.position.copy(station.position)
  service(t,lock,working)
  for(const {m,side} of shuttles)m.position.x=side*Math.sin(t*.33)*.46-.31
  beacons.forEach((m,i)=>m.visible=Math.sin(4*t+i*.82)>.1)
  const portrait=Math.min(1,camera.aspect)
- const r=scale*(2.15-1.20*smooth(0,.48,p)+1.03*(1-portrait)*(1-glide))
- const angle=(.038+.128*portrait)*(1-smooth(0,.48,p))+.035*Math.sin(t*.32)*(1-glide)
- eye.set(-r*Math.cos(angle),r*(.242-.165*glide),r*Math.sin(angle))
+ const r=scale*(2.58-1.63*smooth(0,.48,p)+1.03*(1-portrait)*(1-glide))
+ const angle=(.021+.075*portrait)*(1-smooth(0,.48,p))+.035*Math.sin(t*.32)*(1-glide)
+ eye.set(-r*Math.cos(angle),r*(.169-.098*glide),r*Math.sin(angle))
  anchor.set((.065+.465*portrait)*offset*scale,-(.147+.25*(1-portrait))*scale*(1-glide),0)
- if(pan<1){camera.position.lerp(eye,1-pan);camera.lookAt(anchor)}
+ if(pan<1){
+ // Continuous turn around the keel, without cutting through the hull.
+ const distance=r+(camera.position.length()-r)*pan
+ const yaw=angle+(Math.atan2(camera.position.z,-camera.position.x)-angle)*pan
+ camera.position.set(-distance*Math.cos(yaw),eye.y+(camera.position.y-eye.y)*pan,distance*Math.sin(yaw))
+ camera.lookAt(anchor.multiplyScalar(1-pan))
+ }
  planet.scale.setScalar(3.92*scale);planet.position.set(9*scale,-6.67*scale,-7.12*scale)
  slice.normal.copy(camera.position).normalize().negate()
  slice.constant=scale*(8.-(7.69+.14*(1-portrait))*smooth(.37,.59,p))
+ if(state!=='approach'||!document.getElementById('quays').selectedIndex)outer.hide()
+ else overview=outer.frame(camera,3.38/length,station,t)
+ planet.visible=!overview
+ if(overview)slice.constant=scale*100
  if(flying){
+  hoses.visible=false
   station.position.x-=scale*4*launch*launch
   station.position.y-=scale*1.87*smooth(0,.52,launch)
   camera.position.z*=1-launch
@@ -617,5 +801,5 @@ export function createPort(T,world,canvas,request,mobile){
  if(flying&&launch===1||inMotion&&(p===0||p===1))finish()
  return inMotion||flying
  }
- return {update,transition,finish,get thrust(){return state==='launch'?launch*.89:state==='arriving'?.32*(1-smooth(.22,.65,p)):0},get braking(){return state==='arriving'?smooth(.43,.64,p)*(1-smooth(.66,.8,p)):0},reset(){state='approach';p=0;done=null;root.visible=false;document.getElementById('skipPort').hidden=true}}
+ return {update,get exposure(){return overview?1:1.04-.25*smooth(.25,.5,p)+.19*smooth(.51,.91,p)},transition,finish,get thrust(){return state==='launch'?launch*.89:state==='arriving'?.32*(1-smooth(.22,.65,p)):0},get braking(){return state==='arriving'?smooth(.43,.64,p)*(1-smooth(.66,.8,p)):0},reset(){outer.hide();state='approach';p=0;done=null;root.visible=false;document.getElementById('skipPort').hidden=true}}
 }

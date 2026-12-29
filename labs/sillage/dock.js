@@ -1,4 +1,4 @@
-import {createPort} from './port.js?v=3'
+import {createPort} from './port.js?v=27'
 import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
@@ -589,6 +589,7 @@ function createDock(T){
     lamp.visible=power>.01;lamp.scale.setScalar(.54*power)
   }
   const transit=port?.update(camera,length,shownKind,elapsed.value,mode,source.points,active&&!tech.open)
+  if(mode===5&&port)renderer.toneMappingExposure*=port.exposure
   renderer.render(world,camera)
   if(transit)request()
   renderer.shadowMap.autoUpdate=false
@@ -646,7 +647,7 @@ function createDock(T){
  }
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
- $('lighting').onchange=e=>{if(e.target.selectedIndex===5){port??=createPort(T,world,canvas,request,mobile);port.transition('arriving',null,true)}environment(e.target.selectedIndex);request()}
+ $('lighting').onchange=e=>{if(e.target.selectedIndex===5){port??=createPort(T,world,canvas,request,mobile,sun,rim);port.transition('arriving',null,true)}environment(e.target.selectedIndex);request()}
  $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;strokeStart=performance.now();strokeFrom=deploy;desired=1-desired;$('deploy').dataset.position='moving';if(reduced.matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
  $('wear').oninput=e=>{healing=-1;condition.value=e.target.value/100;request()}
  addEventListener('resize',resize)
@@ -659,7 +660,7 @@ function createDock(T){
    spin(false);tech.close()
    $('lighting').selectedIndex=5
    if(mode!==5)environment(5)
-   port??=createPort(T,world,canvas,request,mobile)
+   port??=createPort(T,world,canvas,request,mobile,sun,rim)
    port.transition(inside?'arriving':'leaving',null,true)
   },
   transfer(direction,cb){

@@ -125,4 +125,43 @@ for y in [-.66,.66]:
     part(0,y,-.4,.31,.31,8,2,0,8,math.pi/2)
 for i in range(8):part(i-3.5,0,.2,.9,1.2,.08,0,0)
 bake('walkway')
+# Raked breakwater. Blender X is the approach axis, front faces negative X.
+def wedge(x,y,z,w,d,h,lean,k):
+    part(x,y,z,w,d,h,k,.075)
+    for v in bpy.context.object.data.vertices:v.co.x+=lean*v.co.z/h
+wedge(0,0,3.8,2.4,2.45,7.6,2.1,1)
+for s in [-1,1]:
+    wedge(-1.22,s*.95,3.8,.26,.38,7.6,2.1,2)
+    wedge(-1.19,s*.62,3.8,.12,.08,7.5,2.07,0)
+for i in range(5):
+    z=.76+i*1.52
+    x=(z-3.8)*2.1/7.6-1.19
+    wedge(x,0,z,.22,1.14,1.49,.41,3 if i==3 else 1)
+    part(x-.19,0,z-.53,.14,.95,.1,0,0)
+    for j in [-1,1]:part(x-.28,.34*j,z-.53,.06,.12,.053,6,0)
+part(1,0,7.6,2.6,2.55,.29,2)
+bake('bastion')
+# Gantry, traverse wheels and underslung operator cabin
+part(0,0,0,1.8,4,1.32,0,.2)
+for s in [-1,1]:
+    part(s*.91,0,.05,.22,4.2,1.24,3)
+    for y in [-1.4,1.4]:
+        part(s*1.04,y,.4,.94,.94,.38,1,0,12,math.pi/2)
+        part(s*1.26,y,.4,.56,.56,.09,2,0,8,math.pi/2)
+part(0,1.2,-1.23,1.67,1.5,1.25,3)
+part(0,1.2,-1.14,1.75,1.57,.54,0)
+for i in [-1,0,1]:part(-.891,1.2+i*.45,-1.14,.055,.34,.31,6,0)
+bake('hoist')
+# Upper boom with bearing, side rams and flexible hose guides
+part(0,0,0,1,1,4,1,.12)
+for side in [-1,1]:
+    part(.52*side,0,0,.21,1.16,3.65,3)
+    part(.34*side,.69,0,.24,.24,3.83,2,0,8)
+    part(.34*side,.69,-.8,.34,.34,1.87,0,0,8)
+    for j in range(3):part(.65*side,0,j*.57-.62,.07,.85,.23,0,0)
+part(0,0,2,1.62,1.62,1.47,0,0,12,math.pi/2)
+for side in [-1,1]:
+    part(side*.78,0,2,1.24,1.24,.15,2,0,12,math.pi/2)
+    part(side*.87,0,2,.81,.81,.12,3,0,8,math.pi/2)
+bake('boom')
 with open('port.json','w') as f:json.dump(out,f,separators=(',',':'))

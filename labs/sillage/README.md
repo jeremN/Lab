@@ -1,4 +1,10 @@
-# Sillage 26.2 · Port Nacre
+# Sillage 27.0 · Les grands chantiers
+
+Sur l’accueil 3D, choisir un chantier sous le nom de la coque. **Port Nacre** accueille les premières manœuvres, **Le Mausolée** possède des pylônes sombres et un balisage rouge, **L’Héliostat** des gradins ocre, **La Basilique** des contreforts élancés et **La Fosse** une charpente à ciel ouvert. La sélection est locale à la visite. La baie dépend du gabarit du vaisseau. Les grandes unités restent en chantier ouvert.
+
+Le second menu passe de l’approche aux quais extérieurs et à quatre points de vue. La traverse de 15,4 km porte les amarrages d’Obélisque (1,4 km), Oracle (380 m), Cathédrale et Couronne (8 km chacune). Ces quatre expositions partagent les maillages et matériaux de Sillage RTS. Elles conservent la coque jouable sélectionnée pour les missions. Le retour à l’approche est automatique lors de l’entrée au hangar.
+
+Les quais extérieurs sont chargés à la demande dans outer.js et nécessitent DecompressionStream. Les versions détaillées se chargent en sélectionnant une vue rapprochée. Les portiques, le berceau et le sas suivent une chorégraphie de présentation. Les projecteurs, la brume intégrée aux parois, les particules et les reflets locaux sont des approximations temps réel. En mode Économie, l’accueil 3D reste désactivé.
 
 Le pont de la 26.2 monte en fin d’accostage. La hauteur du berceau est calculée sur les sommets de la coque au-dessus du vérin. La lumière de travail varie au passage des rampes. La couronne et les plateformes de ravitaillement entourent les trois premières baies. Le grand chantier reste ouvert.
 
