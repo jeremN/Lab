@@ -1,3 +1,4 @@
+import {createPort} from './port.js'
 import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
@@ -62,7 +63,12 @@ function createDock(T){
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(glow),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})
  const runJets=testJets(T,body)
  const engines=[-1,1,-1,1].map(()=>{const lamp=new T.Sprite(flare);body.add(lamp);return lamp})
- const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23],['stars',0x050810,0x88baff,1.03]]
+ let port
+ const brakes=[-1,1].map(side=>{
+ const m=flare.clone(),lamp=new T.Sprite(m)
+ lamp.position.set(1.38,.26*side,0);lamp.visible=false;body.add(lamp);return lamp
+ })
+ const profiles=[['dock',0x132331,0xa6cce3,1.34],['dawn',0x080f26,0xfa8742,1.44],['ice',0x091c35,0x71d9ff,1.27],['yard',0x101833,0x82bdff,1.23],['stars',0x050810,0x88baff,1.03],['port',0x050810,0x94d8ff,1.14]]
  // Reflection probes are generated locally. A broad planetary limb, opposing
  // light banks and the horizon become increasingly diffuse with roughness.
  const generator=new T.PMREMGenerator(renderer)
@@ -91,16 +97,17 @@ function createDock(T){
   room.visible=mode===0
   $('scaleInfo').hidden=mode!==3
   $('moor').disabled=mode!==0
-  camera.far=mode===3?410:70
+  camera.far=mode===3||mode===5?410:70
   camera.updateProjectionMatrix()
   if(mode===3){angle=-.67;elevation=.57;zoom=1}
   sun.intensity=index===4?4.1:index?5.4:3.8
   rim.intensity=index?1.72:3.2
   baseExposure=exposure
   world.fog=index?null:new T.FogExp2(bg,.079)
-  world.background=index===4?(stars??=starfield(T)):index?null:new T.Color(bg)
+  world.background=index>=4?(stars??=starfield(T)):index?null:new T.Color(bg)
   sun.color.set(index===1?0xffbd80:0xfff0dc);rim.color.set(tint)
   sun.position.set(index===1?-4:1,index?3:5,2)
+  if(index===5){angle=-.65;elevation=.22;zoom=1;rim.intensity=3;sun.position.set(-2,4,2)}
   if(index===4){
    if($('previewKind').value==='hive')world.background=violet??=starfield(T,true)
    angle=-.49;elevation=.37
@@ -516,7 +523,7 @@ function createDock(T){
    renderer.shadowMap.needsUpdate=true
   }else canvas.dataset.transit=''
   runJets(shownKind,source.rig?.fitting?.span??fleet[shownKind]?.span,elapsed.value,
-    (fleet[shownKind]||source.rig?.fitting)&&!tech.open&&!latch?opened*.74:0,angleJet)
+    (fleet[shownKind]||source.rig?.fitting)&&!tech.open&&!latch?Math.max(opened*.74,mode===5?port?.thrust||0:0):0,angleJet)
   if(source.rig?.petals){
    hatch.value=opened
    if(opened&&!brood)brood=broodDisplay(T,body,()=>geometry(ship([255,154,56],false,true,'larva')))
@@ -563,7 +570,7 @@ function createDock(T){
    b.rotation.x=-s*3.085*f
    c.rotation.x=s*3.085*f
   })
-  tech.overlay(mode!==4)
+  tech.overlay(mode!==4&&mode!==5)
   const rotating=spinning&&!tech.open&&!pointers.size
   if(rotating)angle+=dt*Math.PI/9
   const clearance=framing[shownKind]?.[camera.aspect>1?0:1]??1
@@ -577,7 +584,13 @@ function createDock(T){
   renderer.toneMappingExposure=baseExposure*(1.12-.2*keyFacing)
   const moving=tech.update(camera,dt,reduced.matches)
   if(moving)renderer.shadowMap.needsUpdate=true
+  for(const lamp of brakes){
+    const power=mode===5?port?.braking||0:0
+    lamp.visible=power>.01;lamp.scale.setScalar(.54*power)
+  }
+  const transit=port?.update(camera,length,shownKind,elapsed.value,mode,source.points,active&&!tech.open)
   renderer.render(world,camera)
+  if(transit)request()
   renderer.shadowMap.autoUpdate=false
   if(moving||healing>=0||salute>=0||desired!==deploy||lock!==target)request()
   else if(rotating)timer=setTimeout(request,mobile?24:12)
@@ -633,7 +646,7 @@ function createDock(T){
  }
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.78,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));request()}
- $('lighting').onchange=e=>{environment(e.target.selectedIndex);request()}
+ $('lighting').onchange=e=>{if(e.target.selectedIndex===5){port??=createPort(T,world,canvas,request,mobile);port.transition('arriving',null,true)}environment(e.target.selectedIndex);request()}
  $('deploy').onclick=()=>{renderer.shadowMap.needsUpdate=true;strokeStart=performance.now();strokeFrom=deploy;desired=1-desired;$('deploy').dataset.position='moving';if(reduced.matches)deploy=desired;$('deploy').setAttribute('aria-pressed',String(!!desired));request()}
  $('wear').oninput=e=>{healing=-1;condition.value=e.target.value/100;request()}
  addEventListener('resize',resize)
@@ -642,6 +655,25 @@ function createDock(T){
  environment($('lighting').selectedIndex)
  const cinema=flightCamera(T,renderer,canvas,material,geometry,flare)
  return {
+  berth(inside){
+   spin(false);tech.close()
+   $('lighting').selectedIndex=5
+   if(mode!==5)environment(5)
+   port??=createPort(T,world,canvas,request,mobile)
+   port.transition(inside?'arriving':'leaving',null,true)
+  },
+  transfer(direction,cb){
+   spin(false);tech.close()
+   if(mode!==5){$('lighting').selectedIndex=5;environment(5)}
+   port.transition(direction,cb,reduced.matches)
+  },
+  armament(){if(!['halo','hive'].includes(shownKind))tech.select(2)},
+  panel(){tools(false);toggle.hidden=false;request()},
+  unberth(){
+   tools(true)
+   port?.reset()
+   if(mode===5){$('lighting').selectedIndex=0;environment(0)}
+  },
   tour(){
    $('lighting').selectedIndex=4
    environment(4);spin(!reduced.matches);tools(false);request()

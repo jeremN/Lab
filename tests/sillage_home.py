@@ -14,7 +14,7 @@ def serve(route):
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=which('chromium'),
             args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
-    t=browser.new_page(viewport={'width':960,'height':660},has_touch=True)
+    t=browser.new_page(viewport={'width':960,'height':660},has_touch=True,reduced_motion="reduce")
     errors=[]
     t.on('pageerror',lambda e: errors.append(str(e)))
     t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
@@ -23,14 +23,22 @@ with sync_playwright() as p:
     t.goto(url+'labs/sillage/index.html')
     t.wait_for_selector('#explore:enabled')
     assert t.locator('#expedition button:visible').count()==4
-    assert t.locator('#panel button:visible').count()==6
+    t.wait_for_selector('#portMore:visible',timeout=90000)
+    assert t.locator('#panel button:visible').count()==7
     t.screenshot(path='/tmp/sighome.png')
     t.tap('#explore');t.select_option('#zone','moon');t.select_option('#vessel','corvette');t.tap('#contracts')
     assert 'Traversée' in t.locator('#leg').text_content()
     t.tap('#contracts')
     assert t.input_value('#zone')=='moon' and t.input_value('#vessel')=='corvette'
     t.tap('#closeMap')
-    t.tap('#hangars');t.locator('#dockHub form button').tap()
+    t.tap('#portMore');t.locator('#dockHub form button').tap()
+    t.tap('#hangars')
+    t.wait_for_selector('#dock[data-phase=berthed]')
+    t.tap('#portArm')
+    assert t.input_value('#slot')=='2'
+    t.tap('#exitTech')
+    t.tap('#back')
+    t.wait_for_selector('#dock[data-phase=approach]')
     t.tap('#battles');t.tap('#quickDuel');t.tap('#pause')
     assert not t.is_visible('#expedition')
     t.tap('#menu');t.tap('#storyStart');t.tap('#exitStory')

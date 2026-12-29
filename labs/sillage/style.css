@@ -316,3 +316,34 @@ body:has(#rangeBar:not([hidden])) #score{letter-spacing:.03em}
 #designLinks a{font:12px system-ui;color:#bce9f2;text-decoration:none;padding:9px 10px;border:1px solid #6c93a750;border-radius:9px;background:#081727d9}
 #designLinks a:hover{background:#235363}
 @media(max-height:500px){#designLinks a{padding:5px}}
+#portTag,#portMore,#portButtons{display:none}
+.inPort:not(.viewing) #portTag{display:grid;position:fixed;left:4vw;top:max(86px,10vh);gap:5px;text-shadow:0 2px 6px #000}
+#portTag strong{font-size:clamp(18px,2.1vw,30px)}
+#portTag small{font-size:11px}
+.inPort:not(.viewing) #portMore{display:inline-block;margin-right:8px}
+.inPort.viewing:not(.technical) #portButtons{display:block;position:fixed;right:4vw;top:82px;z-index:3;font-size:12px}
+.inPort #scene,.inPort #fx{visibility:hidden}
+.inPort:not(.viewing) #dock{pointer-events:none}
+#skipPort{position:fixed;bottom:8vh;right:5vw;z-index:15}
+body.transit :is(#panel,#viewer,#dockTools,#spec,#toolsToggle,#portButtons,#portTag,header){display:none!important}
+body.transit #dock{pointer-events:none}
+@media(max-height:520px){.inPort:not(.viewing) #portTag{top:64px}.inPort #portTag strong{font-size:16px}}
+#portButtons button{font-size:12px;padding:9px 13px}
+#portTag{padding:9px 14px;border-left:2px solid #97efff;background:linear-gradient(90deg,#041323dc,transparent)}
+@media(max-width:700px){.inPort.viewing:not(.technical) #portButtons{top:155px}.inPort #spec{max-width:89vw}.inPort:not(.viewing) #portTag{top:74px}}
+@media(max-height:500px){.inPort.viewing:not(.technical) #portButtons{top:64px}}
+.inPort #spec{background:linear-gradient(100deg,#020c1ade,transparent);padding:5px 8px}
+.inPort #portButtons{gap:4px}
+@media(max-width:700px) and (min-height:501px){
+ .inPort.viewing:not(.technical) #portButtons{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);white-space:nowrap}
+ .inPort.viewing:not(.cleanDock) #portButtons{display:none}
+}
+@media(max-height:500px){
+ .inPort.viewing:not(.technical) #portButtons{top:auto;bottom:76px}
+ .inPort.viewing:not(.cleanDock) #portButtons{display:none}
+}
+@media(min-width:741px) and (max-height:620px){
+ #expedition{grid-template-columns:repeat(4,1fr);margin:7px auto}
+ #expedition button{padding:10px 12px}
+ .lobby:has(#settings[hidden]){padding-bottom:12px}
+}

@@ -14,7 +14,7 @@ def serve(route):
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=which('chromium'),
             args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
-    t=browser.new_page(viewport={'width':960,'height':660},has_touch=True)
+    t=browser.new_page(viewport={'width':960,'height':660},has_touch=True,reduced_motion="reduce")
     errors=[]
     t.on('pageerror',lambda e: errors.append(str(e)))
     t.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)

@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 25.3 · Lab</title>
+<title>Sillage 26.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=24.0">
+<link rel="stylesheet" href="style.css?v=26">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -16,6 +16,8 @@
 <button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 </header>
+<div id="portTag"><small>PORT NACRE &nbsp; / &nbsp; <span id="berth"></span></small><strong id="portHull"></strong></div>
+<button hidden id="skipPort">Passer ›</button><div id="portButtons"><button id="portArm">Armement</button><button id="portTrip">Explorer</button><button id="portDuel">Combat</button></div>
 <section id="panel" class="lobby">
 <button id="pilotLog" aria-haspopup="dialog" disabled>Carnet de vol</button>
 <small id="sector">SECTEUR 07 &nbsp; / &nbsp; CEINTURE D’OPALE</small>
@@ -38,11 +40,11 @@
 <button disabled id="storyStart">Campagne<span>Les voix de la Passe</span></button>
 <button disabled id="explore">Explorer<span>Vol libre · Titan en vue 3D</span></button>
 <button disabled id="battles">Combat<span>Duel et escadres</span></button>
-<button disabled id="hangars">Hangar<span>Voir et comparer</span></button>
+<button disabled id="hangars">Hangar<span>Entrer en cale</span></button>
 </div>
 <button id="menu" hidden>Accueil</button>
 <button id="start">Lancer le duel</button>
-<button id="setup">Réglages</button>
+<button id="portMore">Galerie et décors</button><button id="setup">Réglages</button>
 </section>
 <dialog class="launcher" id="career" aria-labelledby="careerTitle">
 <h2 id="careerTitle">Carnet de vol</h2>
@@ -191,7 +193,7 @@
 <div id="tech" hidden><select id="slot" aria-label="Système"><option value="0">Propulsion</option><option value="1">Protection</option><option value="2">Armement</option></select><button id="exitTech">Fermer</button><button id="explode">Vue éclatée</button><small id="component" aria-live="polite"></small><div id="part"></div><button id="replace"></button><small id="result" role="status"></small></div>
 <div id="dockTools" hidden><button id="spin" aria-pressed="false">Rotation auto</button><button id="inspectTech">Inspection</button>
 <select id="finish7" aria-label="Livrée"></select><select id="yard" aria-label="Constructeur"></select>
-<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option><option>Champ stellaire</option></select>
+<select id="lighting" aria-label="Éclairage"><option>Cale orbitale</option><option>Aube</option><option>Glace</option><option>Chantier Atlas</option><option>Champ stellaire</option><option>Port Nacre</option></select>
 <button id="heal" hidden>Régénération</button>
 <button id="salute" hidden>Essai batteries</button>
 <label id="gripControl" hidden><span id="gripLabel">Ouverture</span> <input id="grip" type="range" min="0" max="100" value="0"></label>
@@ -207,5 +209,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=patine6"></script>
+<script type="module" src="game.js?v=port1"></script>
 <script src="../album.js"></script></body></html>

@@ -20,7 +20,7 @@ import {equip} from './equipment.js'
 import {articulate,slideBays,openHold} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
-import {loadDock} from './dock.js?v=patine6'
+import {loadDock} from './dock.js?v=port1'
 import {throughGate as crossedGate,approach as chaseDistance,metres} from './distances.js'
 import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
@@ -109,6 +109,77 @@ try{
   if(['auto','eco','balanced','high','film'].includes(saved))graphics.value=saved
 }catch{}
 let showroom,loadingDock=false,dockFailed=false
+let portMenu=false,portView=false,portHull,portData,portBusy=false
+function busyPort(active){
+ portBusy=active
+ document.body.classList.toggle('transit',active)
+}
+function clearPort(){
+ if(!portMenu&&!portView)return
+ portMenu=portView=false;busyPort(false)
+ document.body.classList.remove('inPort')
+ showroom?.unberth()
+ if(!viewer)showroom?.hide()
+}
+function drawPort(){
+ if(viewer||mode!=='intro'||!$('settings').hidden||dockFailed||graphics.value==='eco')return false
+ if(!showroom){
+ if(!loadingDock){
+ loadingDock=true
+ loadDock().then(d=>{showroom=d;redraw=true}).catch(()=>{dockFailed=true}).finally(()=>loadingDock=false)
+ requestModel(hull.value)
+ }
+ return false
+ }
+ const kind=playerModel()
+ if(!portData||portHull!==kind){
+ portHull=kind
+ portData=ship(hue,false,true,kind,!touch&&!modest,livery.value,finishes[kind])
+ }
+ if(!portMenu){
+ portMenu=true;document.body.classList.add('inPort')
+ showroom.berth(false)
+ }
+ showroom.show(portData,kind,false)
+ $('toolsToggle').hidden=true
+ $('portHull').textContent=exhibits[kind][0]+' · '+exhibits[kind][1]+' m'
+ return true
+}
+function enterPort(){
+ if(portBusy)return
+ if(!portMenu){$('dockHub').showModal();return}
+ portMenu=false;portView=true
+ busyPort(true)
+ $('settings').hidden=false
+ preview(true,playerModel())
+ showroom.transfer('arriving',()=>{
+  busyPort(false);showroom.panel()
+ })
+}
+function returnPort(after){
+ if(!portView||portBusy)return
+ busyPort(true)
+ showroom.transfer('leaving',()=>{
+  busyPort(false);portView=false;portMenu=true
+  preview(false);$('settings').hidden=true;$('setup').textContent='Réglages';sizeScene()
+  drawPort();after?.()
+ })
+}
+function departPort(action){
+ if(portBusy)return
+ if(!portMenu||!showroom||reducedMotion.matches){action();return}
+ drawPort()
+ busyPort(true)
+ showroom.transfer('launch',()=>{clearPort();action()})
+}
+$('portMore').onclick=()=>$('dockHub').showModal()
+$('portArm').onclick=()=>{
+ if(portBusy)return
+ showroom.armament()
+}
+$('portDuel').onclick=()=>returnPort(()=>$('battles').click())
+$('portTrip').onclick=()=>returnPort(()=>$('explore').click())
+
 let viewer=false,filmMesh,filmZoom=false
 const cinematic=()=>viewer||graphics.value==='film'
 const modest=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
@@ -240,7 +311,7 @@ function requestModel(kind){
   if(!viewer&&kind==='frigate')kind=vigie
   prepareCapital(kind,graphics.value,()=>{
     if(kind===playerModel()){
-      displayHull=null
+      displayHull=null;portData=null
       if(kind==='carrier')droneHull=ship(hue,false,graphics.value!=='eco','drone')
     }
     if(viewer&&kind===$('previewKind').value)filmMesh=null
@@ -248,6 +319,7 @@ function requestModel(kind){
   })
 }
 function paint(event){
+  portData=null
   if(event!==false)requestModel(viewer?$('previewKind').value:hull.value)
   redraw=true;blue=$('paint').value
   try{localStorage.setItem("sillage-livery",JSON.stringify({color:blue,pattern:livery.value}))}catch{}
@@ -418,6 +490,10 @@ try{
 }catch{}
 let trip=null,station,civilian,tug,wreckHull,hangar=false,historyFrames=[],replayEnd,replayStart,finalWorld,photo=false
 function launch(options){
+ if(mode==='intro'&&portMenu){hull.value=options.kind;paint();return departPort(()=>startTrip(options))}
+ startTrip(options)
+}
+function startTrip(options){
   trip=options
   if(trip.sector==='wreck')wreckHull??=ship([241,178,87],false,false,'wreck')
   station??=ship([120,235,255],false,false,'station')
@@ -701,6 +777,7 @@ function clear(){
   joystick.x=joystick.y=0;$('stick').firstElementChild.style.transform=''
 }
 function screen(next){
+  if(next!=='intro')clearPort()
   if(next==='pause'&&mode==='run')storeSpace()
   if(next==='intro')recordLabel()
   mode=next;clear();redraw=true
@@ -876,7 +953,7 @@ $('repairTarget').onclick=()=>{
 $('changeHull').onclick=()=>{$('rangeOptions').close();setupRange()}
 if(location.hash==='#demo')setupRange()
 if(location.hash==='#combat')$('battles').click()
-$('hangars').onclick=()=>$('dockHub').showModal()
+$('hangars').onclick=enterPort
 $('quickDuel').onclick=()=>{$('combatHub').close();$('start').click()}
 $('setup').onclick=()=>{
   redraw=true;$('settings').hidden=!$('settings').hidden
@@ -930,6 +1007,7 @@ $('closeup').onclick=()=>{
   $('closeup').textContent=filmZoom?'Zoom −':'Zoom +'
 }
 function preview(show,id=playerModel()){
+  if(show&&portMenu||!show&&portView)clearPort()
   viewer=show;redraw=true;turn=null
   $('viewer').hidden=!show;$('panel').hidden=show
   $('pause').hidden=show||mode==='intro'||mode==='end'||hangar
@@ -960,7 +1038,7 @@ function preview(show,id=playerModel()){
   document.body.classList.toggle('viewing',show)
 }
 $('cinema').onclick=()=>preview(true)
-$('back').onclick=()=>preview(false)
+$('back').onclick=()=>portView?returnPort():preview(false)
 function gallery(id){
   if($('settings').hidden){$('settings').hidden=false;$('setup').textContent='Fermer';sizeScene()}
   preview(true,id)
@@ -1004,10 +1082,11 @@ $('fit').onclick=()=>{
 }
 $('sortie').onclick=()=>{
  $('theatre').close()
+ departPort(()=>{
  reset()
  front(world,selected,effect)
  record.outfit(world)
- sectorSky();screen('run');audio?.resume()
+ sectorSky();screen('run');audio?.resume()})
 }
 $('formation').onclick=()=>{const f=world.front;f.order=(f.order+1)%orders.length}
 $('reinforce').onclick=()=>world.front.call()
@@ -1016,11 +1095,13 @@ if(location.hash==='#flotte')briefing()
 $('start').onclick=()=>{
   if(mode==='end'&&world.front){const f=world.front;home();briefing(f.won?undefined:f.stage);return}
   if(hangar)return exitHangar()
+  if(mode==='intro'&&portMenu)return departPort(()=>{reset();audio?.resume();screen('run')})
   if(mode!=='pause')reset();audio?.resume()
   screen('run');$('start').blur()
 }
 function pause(){
-  if(viewer)return preview(false)
+  if(portBusy){$('skipPort').click();return}
+  if(viewer)return portView?returnPort():preview(false)
   if(hangar)return exitHangar()
   if(mode==='run')screen('pause')
   else if(mode==='pause')screen('run')
@@ -1043,6 +1124,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
 addEventListener('focus',()=>audio?.resume())
 addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
+  if(portBusy){if(e.code==='Escape')$('skipPort').click();return}
   if(e.code==='Escape'&&!$('circuit').hidden){closePower();return}
   if(mode==='run'&&/^Digit[1-4]$/.test(e.code))allocate(+e.code.at(-1)-1)
   if(e.code==='Escape'&&!e.repeat)pause()
@@ -1876,9 +1958,12 @@ function render(dt){
   const wide=Math.min(w/27,h/(w>h?46:39))
   scale+=(flightScale+(wide-flightScale)*atlasView-scale)*f
   ctx.clearRect(0,0,w,h)
+  if(menu&&drawPort())return
+  if(portMenu&&!portBusy)clearPort()
   if(!$('settings').hidden){
     if(viewer){
       const kind=$('previewKind').value
+      $('portTrip').hidden=$('portArm').hidden=$('portDuel').hidden=kind==='hive'||kind==='halo'
       const tier=graphics.value==='eco'?0:graphics.value==='balanced'||graphics.value==='auto'&&(touch||modest)?1:2
       filmMesh??=ship(hue,false,tier>0,kind,tier===2,livery.value,builder.value)
       if(showroom){

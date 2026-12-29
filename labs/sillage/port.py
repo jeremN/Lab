@@ -1,0 +1,72 @@
+"""Rebuild Port Nacre components with blender -b -P port.py.
+Coordinates in metres, Blender X forward, Z up. Palette indices in port.js.
+"""
+import bpy,math,json
+from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True)
+out={}
+def part(x,y,z,a,b,c,k=0,r=.07,n=0,tilt=0):
+    if n:bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=.5,depth=1)
+    else:bpy.ops.mesh.primitive_cube_add(size=1)
+    o=bpy.context.object
+    o.scale=a,b,c
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    if r:
+        m=o.modifiers.new('Chanfrein','BEVEL')
+        m.width=min(r,min(a,b,c)*.23);m.segments=1
+    o.location=x,y,z;o.rotation_euler.y=tilt;o['k']=k
+def bake(name):
+    graph=bpy.context.evaluated_depsgraph_get()
+    ar=[]
+    for o in bpy.context.scene.objects:
+        obj=o.evaluated_get(graph);m=obj.data;m.calc_loop_triangles()
+        for t in m.loop_triangles:
+            ar.append(o['k'])
+            for i in t.vertices:
+                x,y,z=obj.matrix_world@m.vertices[i].co
+                ar.extend(round(v,3) for v in (x,z,-y))
+    out[name]=ar
+    bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete()
+# Modular pressure buttress, inset coolant lines and armoured breaker cabinets
+part(0,0,0,5,4,16,0,.68)
+for j in (-1,1):
+    part(j*2.35,1.8,0,.6,1.6,17,1)
+    for h in range(-7,8,2):part(j*2.35,2.67,h,.43,.09,1.3,4 if h%4==1 else 2,0)
+    part(j*1.72,2.15,0,.44,.44,16,2,0,8)
+    for z in [-6,-3,3,6]:part(j*1.72,2.15,z,.6,.6,.38,3,0,8)
+for z in (-5.35,0,5.35):
+    part(0,2.22,z,2.85,1.05,4.95,1,.28)
+    part(0,2.79,z+.5,2.06,.14,2.82,0)
+    for i in range(6):part(0,2.96,z-.55+i*.43,1.92,.17,.12,2,0)
+    part(0,2.86,z-1.6,1.89,.2,.3,3)
+bake('rib')
+# Telescopic gantry head
+part(0,0,.61,4.4,3.8,1.2,0,.26)
+for z,d,k in [(1.26,3.9,3),(1.6,3.65,2),(1.97,3.2,0)]:part(0,0,z,d,d,.39,k,0,16)
+for s in [-1,1]:
+    part(0,s*1.08,3.18,1.25,.78,3.48,3,.15,tilt=.42)
+    part(.46,s*1.08,4.68,.78,.92,.78,1)
+    part(0,s*1.1,3.11,.28,.32,3.31,2,tilt=-.34)
+part(.69,0,4.83,1.85,3.64,1.4,1,.23)
+part(1.63,0,4.83,.08,2.79,.72,4,0)
+for i in [-1,1]:part(.77,i*1.6,5.6,.59,.28,.3,5)
+bake('motor')
+# Service tug
+part(0,0,.56,4.5,2.3,.8,1,.18)
+part(.97,0,1.27,1.75,2,1.37,3,.25)
+part(1,0,1.5,1.86,2.1,.55,0)
+part(-1,0,1,1.64,2,.61,2)
+part(1,0,2,.4,.4,.35,5,0,8)
+for s in [-1,1]:
+    for x in [-1.52,1.49]:part(x,s*1.12,.46,.91,.45,.91,0)
+    part(2.29,s*.82,.68,.11,.41,.19,4,0)
+bake('tug')
+part(0,0,1.09,.55,.37,.69,3)
+part(0,0,1.61,.43,.45,.44,2,.11)
+part(.21,0,1.62,.08,.37,.17,0)
+part(0,0,1.11,.59,.42,.089,4,0)
+for s in [-1,1]:
+    part(0,s*.14,.38,.2,.19,.77,0)
+    part(0,s*.33,1,.15,.15,.64,3)
+bake('crew')
+with open('port.json','w') as f:json.dump(out,f,separators=(',',':'))

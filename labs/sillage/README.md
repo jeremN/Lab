@@ -1,3 +1,13 @@
+# Sillage 26.0 · Port Nacre
+
+[Accueil orbital](index.html) → **Hangar** pour entrer au port. Toucher la coque pour inspecter les systèmes ou sélectionner Armement. Réglages donne accès aux livrées, aux pièces mobiles et aux autres éclairages. Explorer et Combat ramènent au départ avec la coque jouable sélectionnée. Les spécimens Halo et Chrysalide restent en exposition. Galerie et décors conserve les autres visites.
+
+Le niveau Économie conserve l’accueil léger. La préférence système de réduction des animations passe directement à l’étape suivante. Le bouton Passer et Échap permettent de raccourcir un trajet.
+
+Les dimensions de référence proviennent de architecture.js. Les baies mesurent 98, 198, 550 et 1 050 mètres. La coque est normalisée sur une longueur de 3,38 unités. Atlas utilise la cale sèche pour ses raccords. Les bras ciblent les sommets de la coque au repos. Les ouvriers et remorqueurs gardent une taille constante en mètres. L’accostage est une animation de présentation, sans simulation de collisions.
+
+Exécuter `blender -b -P port.py` dans ce dossier pour produire port.json. Le module port.js instancie les éléments et gère le cadrage, les navettes et le soudage. Aucune sauvegarde de partie supplémentaire.
+
 # Sillage 25.2 · Impacts
 
 Dans le [champ de tir](index.html#demo), tirer sur la cible puis ouvrir Cible ∞ pour activer le bouclier. Les six arcs intérieurs donnent la pression des compartiments le long des deux flancs. La partie claire indique l’air restant, les repères orange signalent un feu. La couronne bleue indique le bouclier actif. Les déformations suivent la rotation de la cible. Les filaments de la lance, ondes secondaires et braises supplémentaires sont désactivés à qualité réduite ou si les animations réduites sont demandées.
