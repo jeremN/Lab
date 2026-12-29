@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sillage 28.0 · Lab</title>
+<title>Sillage 30.0 · Lab</title>
 <link rel="icon" href="../../lab.svg">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=30">
 <body>
 <canvas id="sky"></canvas><canvas id="gravity" width="1" height="1" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <canvas id="dock" hidden aria-label="Vue orbitale de la coque"></canvas><header>
@@ -16,14 +16,28 @@
 <button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 </header>
+<dialog id="naval30" aria-label="Gestion des quais">
+<button id="exit30">Fermer</button><small>PORT NACRE  /  LOGISTIQUE</small>
+<h2>Chantiers navals</h2><strong id="ore30"></strong>
+<p id="issue30" hidden>Stockage indisponible. Modifications temporaires.</p>
+<div id="slips30"></div>
+<p>Le cargo double le rendement en convoi, le remorqueur en entretien, l’escorte en renfort RTS. L’entretien réduit le coût des réparations.</p>
+<a id="bonus30" href="./rts/?campagne=1"></a>
+<h3>Duel et escadre</h3>
+<label>Batterie <select id="arm30"></select></label>
+<div><button id="drive30" data-name="Poussée +15 %"></button><button id="armor30" data-name="Coque +2 PV"></button><button id="shield30" data-name="Bouclier chargé"></button></div>
+<progress id="scar30" max="100" aria-label="État de la coque"></progress> <button id="fix30"></button>
+<p>Les dégâts en fin de combat réduisent les points de vie au départ suivant, jusqu’à 25 %.</p>
+</dialog>
 <div id="portTag"><small><span id="berth"></span></small><strong id="portHull"></strong>
 <div class="yards"><select aria-label="Chantier" id="site"><option>Port Nacre</option><option>Le Mausolée</option><option>L’Héliostat</option><option>La Basilique</option><option>La Fosse</option></select>
 <select aria-label="Point de vue" id="quays"><option>Approche</option><option>Ensemble · 15,4 km</option><option>Obélisque · 1 400 m</option><option>Oracle · 380 m</option><option>Cathédrale · 8 km</option><option>Couronne · 8 km</option></select></div>
-<div class="yards"><button id="orbitalFilm">Vol orbital</button><button id="portLens">Photo libre</button></div></div>
+<div class="yards"><button id="manage30">Quais</button><button id="tour30">Échelles</button><button id="orbitalFilm">Vol orbital</button><button id="portLens">Photo libre</button></div></div>
 <dialog id="portCamera" aria-label="Photographie du chantier">
 <div id="portGestures"></div>
 <form method="dialog" class="lensBar"><button id="resetLens" type="button">Recentrer</button><button>Fermer</button></form>
 <div class="lensBar controls28">
+<div id="tourBar" hidden><span id="distance30">Passerelle</span><input aria-label="Distance de visite" id="altitude30" type="range" min="0" max="1000" step="0.01"><button type="button" id="play30">Lecture</button></div>
 <label id="buildLabel">Assemblage <input type="range" min="5" max="100" value="100" id="buildStage"></label>
 <div><button id="farLens" aria-label="Éloigner">−</button><button id="nearLens" aria-label="Approcher">+</button>
 <label><input type="checkbox" id="slideLens"> Déplacer</label>
@@ -220,5 +234,5 @@
 <div id="controls" hidden><div id="stick"><i></i></div><button id="brake" hidden>Freiner</button><button id="dash">Esquive</button><button id="fire">Pulse</button></div>
 <script src="../shared/fragments.js"></script>
 <script src="../session.js"></script>
-<script type="module" src="game.js?v=port28"></script>
+<script type="module" src="game.js?v=port30"></script>
 <script src="../album.js"></script></body></html>

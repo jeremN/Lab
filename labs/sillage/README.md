@@ -1,4 +1,19 @@
-# Sillage 28.0 · Vol orbital
+# Sillage 30.0 · Les chantiers de Port Nacre
+
+Dans l’accueil WebGL, **Échelles** suit un technicien de la passerelle extérieure de Cathédrale jusqu’au plan d’ensemble des deux chantiers de 8 km. Le curseur interrompt la visite pour cadrer une photo. En mouvement réduit, lancer la lecture manuellement. La distance affichée correspond à la distance entre la caméra et sa cible. **Photo libre** conserve sa caméra indépendante.
+
+Les éléments de maintenance sont générés avec `blender -b -P artisan.py` depuis ce dossier. Le visiteur charge artisan.json à la première ouverture. La profondeur de champ est calculée dans focus30.js à partir du tampon de profondeur, uniquement pendant la visite. La poussière est éclairée par une approximation du faisceau dans le repère du hangar.
+
+**Quais** gère une flottille logistique distincte des quatre géants exposés. Sélectionner un modèle puis Construire. Les étapes de construction sont indiquées dans le tableau de bord. Chaque quai garde son unité après sa mise en service. Libérer recycle la moitié du métal. Les affectations sont modifiables.
+
+- Convoi rapporte 3 t toutes les 30 secondes, en plus de la livraison de base de 6 t. Le stock est limité à 200 t.
+- Entretien réduit le coût des réparations après les duels et combats d’escadre. Le blindage, la poussée, le bouclier et l’arme sont communs à ces deux modes. L’usure alimente le rendu du hangar et limite la santé de départ.
+- Renfort RTS accélère la production de 6 % par unité dans le système actif de la campagne Nacre si une station alliée est sous contrôle. Les unités logistiques restent au port.
+- Chaque modèle double l’effet de sa spécialité. Les livraisons et constructions suivent l’horloge locale, même une fois le jeu fermé.
+
+Les deux jeux lisent la clé locale `sillage.port.v1` sur la même origine. Le chantier ne réécrit aucune sauvegarde de campagne. Si la clé est illisible, les changements restent temporaires.
+
+## 28.0 · Vol orbital
 
 **Vol orbital** relie la vue des quais extérieurs au verrouillage de la coque en cale. **Hangar** conserve l’approche courte. La préférence système de réduction des animations passe directement à la cale. Le son reste désactivé au départ. Le bouton de son active la ventilation et les purges pendant la visite.
 

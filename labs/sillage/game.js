@@ -1,3 +1,5 @@
+import {operations as portOperations} from './operations.js'
+import {outfit as portOutfit} from './shipyard.mjs'
 import {offers,readOrders,align,accept,advanceOrder} from './mandates.js'
 import {remember,tape} from './recorder.js'
 import {projector} from './projection.js'
@@ -20,7 +22,7 @@ import {equip} from './equipment.js'
 import {articulate,slideBays,openHold} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
-import {loadDock} from './dock.js?v=port28'
+import {loadDock} from './dock.js?v=port30'
 import {throughGate as crossedGate,approach as chaseDistance,metres} from './distances.js'
 import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
@@ -721,6 +723,7 @@ function storeSpace(){
   LabSession.write('sillage-space',JSON.stringify({...trip,entry:flightState(world.player),docked:!!world.route.docked}))
 }
 let dummyMesh
+const naval=portOperations()
 function reset(throughGate=false,targetKind=null){
   dummyMesh=null
   tape.clear()
@@ -732,6 +735,7 @@ function reset(throughGate=false,targetKind=null){
   shots.clear()
   equip(world.player,world.kind)
   record.outfit(world,trip)
+  if(!trip&&!targetKind)portOutfit(naval.state,world.player)
   if(trip?.space){
     trip.horizons=manifest(trip.horizons)
     if(!trip.horizons.owned.includes(trip.kind))trip.horizons.owned.push(trip.kind)
@@ -1317,11 +1321,13 @@ function step(dt){
     if(!p.hp||f.won){
       if(f.won)record.unlock('fleet')
       const saved=complete(logbook,f.stage,f.won)
+      naval.damage(p)
       screen('end')
       $('info').textContent=sectors7[f.stage]+' · '+(saved?(f.won?(f.stage===4?'Ligne sécurisée':'Secteur sécurisé'):'Repliez la flotte'):'Sauvegarde indisponible')
       $('start').textContent='Retour à la flotte'
     }
   }else if(!p.hp||!world.bot.hp){
+    naval.damage(p)
     if(p.hp)record.unlock('duel')
     screen('end')
   }

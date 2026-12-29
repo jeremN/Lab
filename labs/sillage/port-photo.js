@@ -6,15 +6,19 @@ export function photoRig(T,canvas,request){
  const aim=new T.Vector3(),offset=new T.Vector3(),orbit=new T.Spherical(),axis=new T.Vector3()
  let start=true,base=1,pending=false,prior
  function reset(){start=true;touches.clear();request()}
- function open(){
+ let tour=false
+ function open(guide=false){
+  tour=guide===true
+  document.body.classList.toggle('tour30',tour)
+  $('tourBar').hidden=!tour
   prior=document.activeElement
   $('buildStage').value=100
-  $('buildLabel').hidden=$('quays').selectedIndex<2
+  $('buildLabel').hidden=tour||$('quays').selectedIndex<2
   document.body.classList.add('portPhoto')
   dialog.showModal();reset()
  }
  for(const id of ['portLens','bayLens'])$(id).onclick=open
- dialog.onclose=()=>{document.body.classList.remove('portPhoto');reset();prior?.focus()}
+ dialog.onclose=()=>{tour=false;document.body.classList.remove('tour30');document.body.classList.remove('portPhoto');reset();prior?.focus()}
  $('buildStage').oninput=request
  $('resetLens').onclick=reset
  $('capturePort').onclick=()=>{pending=true;request()}
@@ -46,7 +50,7 @@ export function photoRig(T,canvas,request){
  $('nearLens').onclick=()=>zoom(.75)
  $('farLens').onclick=()=>zoom(1.33)
  return {
-  get open(){return dialog.open},
+  guide:()=>open(true),get guided(){return tour&&dialog.open},get open(){return dialog.open},
   get progress(){return dialog.open?Number($('buildStage').value)/100:1},
   frame(camera,focus){
    if(!dialog.open)return

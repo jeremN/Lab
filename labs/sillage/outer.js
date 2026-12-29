@@ -1,7 +1,9 @@
+import {traverse} from './traverse.js'
 // The same metres-to-world ratio as the active bay. Geometry stays unloaded
 // during ordinary docking, including on browsers without DecompressionStream.
 export function outerDocks(T,root,request,skin){
  const yard=new T.Group(),selector=document.getElementById('quays')
+ const tour=traverse(T,yard,request,matchMedia('(pointer:coarse)').matches)
  const slots=[[1400,-1200,0,-1700],[380,0,0,1700],[8000,1600,0,-6900],[8000,1600,0,6900]]
  root.add(yard)
  yard.visible=false
@@ -135,13 +137,14 @@ export function outerDocks(T,root,request,skin){
   const n=selector.selectedIndex
   if(!n)return false
   yard.visible=true;yard.position.copy(station.position);yard.scale.setScalar(metre)
+  const detail=document.body.classList.contains("tour30")?4:n
   const [length,x,y,z]=slots[n-2]||[15900,0,0,0]
   for(const ship of yard.children){
    if(!ship.userData.low)continue
-   ship.geometry=(n===ship.userData.focus&&ship.userData.high)||ship.userData.low
-   if(ship.userData.focus===n&&!ship.userData.detailed){
+   ship.geometry=(detail===ship.userData.focus&&ship.userData.high)||ship.userData.low
+   if(ship.userData.focus===detail&&!ship.userData.detailed){
     ship.userData.detailed=true
-    import('./rts/hegemonie/model.js').then(api=>api.hull(n-2)).then(g=>{ship.userData.high=g;request()}).catch(()=>{ship.userData.focus=0})
+    import('./rts/hegemonie/model.js').then(api=>api.hull(detail-2)).then(g=>{ship.userData.high=g;request()}).catch(()=>{ship.userData.focus=0})
    }
   }
   // Construct courses from keel to crown. Never edit the cached RTS buffers.
@@ -173,7 +176,7 @@ export function outerDocks(T,root,request,skin){
   camera.lookAt(target)
   return true
  }
- return {hide,frame,focus,get ready(){return ready},prepare(){
+ return {tour,hide,frame,focus,get ready(){return ready},prepare(){
   selector.selectedIndex=1;selector.onchange()
  }}
 }

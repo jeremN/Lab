@@ -363,3 +363,23 @@ body.transit #dock{pointer-events:none}
 #buildLabel:not([hidden]){display:inline-block;margin-bottom:8px}
 @media(max-height:500px){.inPort:not(.viewing) #portTag{top:45px;padding:3px 6px;gap:2px}.yards button,.yards select{padding:5px}}
 @media(max-width:390px){#portButtons button,.lensBar button,.lensBar label{padding:8px 7px;font-size:12px}}
+.tour30 #portGestures,.tour30 #resetLens,.tour30 #farLens,.tour30 #nearLens,.tour30 .controls28 label{display:none!important}
+#tourBar:not([hidden]){display:flex;align-items:center;gap:8px;background:#111720dc;border-radius:20px;padding:5px 9px;margin:0 auto 7px}
+#distance30{min-width:65px;font:12px monospace;color:#ffdca2}
+#altitude30{width:min(42vw,460px)}
+#naval30,#naval30 *{touch-action:pan-y}
+#naval30{margin:auto;box-sizing:border-box;width:min(94vw,560px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;color:#f8e9d8;background:linear-gradient(140deg,#25232a,#0d1017 68%);border:1px solid #bc966b;border-radius:12px;padding:18px;font:14px/1.45 system-ui;text-align:left}
+#naval30::backdrop{background:#02050dd9}
+#naval30 :is(button,select){font:inherit;background:#302a28;border:1px solid #ba956977;color:#ffdfaa;padding:8px;border-radius:6px;margin:3px 2px}
+#naval30 :disabled{opacity:.52}
+#naval30 h2,#naval30 h3{margin:6px 0}
+#naval30 small{letter-spacing:.13em;color:#e7ad70}
+#naval30 p{font-size:13px;color:#bebcc4;margin:8px 0}
+#naval30 a{letter-spacing:normal;font:inherit;color:#91ddec;text-decoration:underline;display:block;margin-bottom:16px}
+#exit30{float:right}
+#naval30 progress{width:42%;height:7px;accent-color:#ffc57c}
+#slips30>div{margin-top:11px;padding-top:9px;border-top:1px solid #fff2}
+#slips30 b{display:block;font-weight:500}
+#slips30 progress{display:block;width:100%;margin:4px 0}
+#slips30 select{width:58%}
+@media(max-width:480px){.yards button{padding:9px 5px;font-size:11px}.yards{gap:4px;max-width:87vw}}

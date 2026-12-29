@@ -1,4 +1,5 @@
-import {createPort} from './port.js?v=28'
+import {lensPass} from './focus30.js'
+import {createPort} from './port.js?v=30'
 import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
@@ -48,6 +49,7 @@ function createDock(T){
  world.add(room,body)
  const updateWorks=orbitalWorks(T,world,cube,mobile)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let lens30
  let active=!reduced.matches,mode=0,lock=0,moored=false,length=80,timer
  const elapsed={value:0},hatch={value:0}
  let brood,swarm
@@ -590,7 +592,12 @@ function createDock(T){
   }
   const transit=port?.update(camera,length,shownKind,elapsed.value,mode,source.points,active&&!tech.open)
   if(mode===5&&port)renderer.toneMappingExposure*=port.exposure
-  renderer.render(world,camera);port?.after()
+  if(mode===5&&port?.distance){
+   renderer.shadowMap.needsUpdate=true
+   renderer.toneMappingExposure*=.85+.22*Math.min(1,port.distance/15)
+   ;(lens30??=lensPass(T,renderer))(world,camera,port.distance)
+  }else renderer.render(world,camera)
+  port?.after()
   if(transit)request()
   renderer.shadowMap.autoUpdate=false
   if(moving||healing>=0||salute>=0||desired!==deploy||lock!==target)request()

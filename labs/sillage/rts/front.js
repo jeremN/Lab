@@ -15,7 +15,15 @@ import {imperial} from './hegemonie/pacte.mjs'
 const key=imperial?'sillage.hegemonie.v1':'sillage.atlas.v1'
 if(imperial)factions[0]='Hégémonie'
 let atlas=galaxy(),previous=null,blocked=false
+import {key as portKey,readPort,reinforce} from '../shipyard.mjs'
+let port
+function refreshPort(){
+ try{port=readPort(localStorage.getItem(portKey))}catch{port=null}
+}
+refreshPort()
+window.addEventListener('storage',e=>{if(e.key===portKey||!e.key)refreshPort()})
 export function simulate(game){
+ if(port)reinforce(game,port,Date.now())
  const n=atlas.news[0]
  advance(atlas,game)
  if(n!==atlas.news[0])$('guide').textContent=atlas.news[0]
