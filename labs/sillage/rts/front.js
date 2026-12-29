@@ -22,7 +22,13 @@ function refreshPort(){
 }
 refreshPort()
 window.addEventListener('storage',e=>{if(e.key===portKey||!e.key)refreshPort()})
+import {attack,pressure,restoreRig} from '../siege35.mjs'
+export function damage35(game){
+ return pressure(atlas,game)
+}
+export function fix35(game){return restoreRig(game)}
 export function simulate(game){
+ attack(atlas,game)
  if(port)reinforce(game,port,Date.now())
  const n=atlas.news[0]
  advance(atlas,game)

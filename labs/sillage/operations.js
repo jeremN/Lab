@@ -74,6 +74,19 @@ export function operations(){
   state.metal-=cost;state.damage=0;save();refresh()
   $('wear').value=0;$('wear').dispatchEvent(new Event('input'))
  }
+ $('watch35').onclick=async()=>{
+  const {visit}=await import('./visit35.js')
+  visit({
+   names:vessels,
+   snapshot(i){
+    const t=Date.now(),b=state.berths[i]
+    settle(state,t)
+    return {kind:b?.kind??i,f:b?progress(b,t):0,empty:!b,metal:state.metal,seconds:b?Math.max(0,Math.ceil((duration(b)+b.start-t)/1000)):0}
+   },
+   build(i){const ok=order(state,i,i,Date.now());save();refresh();return ok},
+   labels:costs.map((v,i)=>v+' t · '+vessels[i])
+  })
+ }
  $('manage30').onclick=()=>{refresh();dialog.showModal();timer=setInterval(refresh,500)}
  $('exit30').onclick=()=>dialog.close()
  dialog.onclose=()=>{clearInterval(timer);save()}

@@ -472,7 +472,7 @@ function createDock(T){
  }
  function frame(time){
   raf=0
-  if(!visible||document.hidden)return
+  if(!visible||document.hidden||document.getElementById('bay35'))return
   const dt=Math.min(.15,(time-last)/1000);last=time
   if(desired!==deploy||lock!==Number(moored))renderer.shadowMap.needsUpdate=true
   if(active)elapsed.value+=dt

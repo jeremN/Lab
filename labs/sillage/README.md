@@ -1,4 +1,18 @@
-# Sillage 30.0 · Les chantiers de Port Nacre
+# Sillage 35.0 · Chantiers orbitaux
+
+**Sillage → Quais → Visiter le chantier 3D** ouvre le quai sélectionné en temps réel. Le cargo, le remorqueur et l’escorte restent des unités de soutien. Sur un emplacement libre, la vue 3D propose le modèle spécialisé du quai. Utiliser le tableau des quais pour commander un autre modèle. L’aperçu montre la coque complète avant commande, puis les sections apparaissent au rythme de la production. Quitter la vue n’interrompt pas la commande.
+
+**Sillage RTS → Campagne → Quai 07 → Chantier 3D** donne accès à Épervier et Rempart. Le chantier utilise directement la file de construction, le métal livré par les mineurs, les effectifs et le temps de simulation du système. Lancer le temps pour terminer la commande. Le bouton Transferts ouvre la carte des systèmes et les contrôles de sélection de la flotte. Une unité terminée est soumise aux règles habituelles de transfert et de carburant. Ce chantier est indépendant du stock logistique du jeu de pilotage.
+
+Une station alliée disputée subit des dégâts à raison d’un portique par 90 secondes simulées. Un blocus seul détruit un portique en 180 secondes. Les trois portiques sont visibles dans le chantier. Le blocus réduit la cadence de 42 points et chaque portique perdu de 15 points, avant bonus. Réparer restaure jusqu’à un portique pour 2 000 t. Les anciennes sauvegardes sans champ yard.loss35 commencent intactes.
+
+**Visite** — Glisser pour regarder autour de soi. Maintenir les boutons + et − pour zoomer, longer la galerie ou déplacer l’ascenseur. La navette effectue un trajet automatique. Les points de vue intérieurs sont des parcours guidés. Le choix du décor est indépendant du système de campagne. Les quatre décors partagent l’installation de production.
+
+**Rendu** — Auto adapte la résolution et les ombres au type de pointeur et au nombre de cœurs disponibles. Éco réduit la définition et désactive les faisceaux. Max active les ombres et les éclairages locaux. Les faisceaux sont des volumes transparents et les réflexions sont approximatives. Le chantier montre des modèles modulaires dédiés. Les modèles tactiques de la flotte restent indépendants.
+
+Depuis labs/sillage, lancer `blender -b -P foundry.py` pour reconstruire foundry.bin. Le générateur utilise les fonctions de port.py. Le visualiseur réemploie artisan.json, les textures minérales et Three.js. Le chargement nécessite WebGL et DecompressionStream. Les tests de compatibilité se lancent depuis la racine avec `node --test tests/sillage*.mjs`.
+
+## Sillage 30.0 · Les chantiers de Port Nacre
 
 Dans l’accueil WebGL, **Échelles** suit un technicien de la passerelle extérieure de Cathédrale jusqu’au plan d’ensemble des deux chantiers de 8 km. Le curseur interrompt la visite pour cadrer une photo. En mouvement réduit, lancer la lecture manuellement. La distance affichée correspond à la distance entre la caméra et sa cible. **Photo libre** conserve sa caméra indépendante.
 

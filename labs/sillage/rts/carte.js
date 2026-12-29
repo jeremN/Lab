@@ -9,7 +9,7 @@ import {detected} from './galaxie.mjs?v=230'
 import {director,systems} from './capitaines.mjs?v=220'
 import {hangar} from './hangar.js?v=300'
 import {download} from '../../shared/copie22.mjs'
-import {exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=301'
+import {damage35,fix35,exportState,connect,simulate,system,network,campaign,restore,commandPanel} from './front.js?v=350'
 import {colors,first,zones} from './campagne.mjs?v=100'
 import {flags} from './relais.js?v=100'
 import {allies,capacity,plans,build,task,shipLimit} from './logistique.mjs?v=220'
@@ -466,6 +466,10 @@ function frame(now){
  acc+=dt*speed
  while(acc>=1){
   const stage=game.front?.stage
+  if(campaign&&game.yard.build){
+   const {siege,loss}=damage35(game)
+   game.yard.build.remaining+=Math.min(.88,(siege?.42:0)+Math.floor(loss)*.15)
+  }
   step(game,1,true,pilot.read(true));if(campaign)simulate(game);acc--
   if(game.front?.result||stage===0&&game.front.stage===1){acc=0;setSpeed(0);break}
  }
@@ -648,3 +652,30 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+$('port35').onclick=async()=>{
+ const {visit}=await import('../visit35.js')
+ const kinds=Object.keys(plans)
+ let launched=null
+ visit({
+  rts:true,names:kinds.map(k=>plans[k].label),labels:kinds.map(k=>plans[k].cost+' t'),
+  start:Math.max(0,kinds.indexOf(game.yard.build?.kind)),
+  snapshot(i){
+   const y=game.yard,b=y.build
+   if(b)launched={kind:kinds.indexOf(b.kind),serial:y.serial}
+   const ready=launched&&y.serial>launched.serial
+   return {kind:b||ready?3+launched.kind:i+3,metal:Math.floor(y.metal),speed,
+    empty:!b&&!ready,ready,closed:!!game.front?.result,
+    f:b?Math.max(0,1-b.remaining/plans[b.kind].duration):ready?1:0,
+    seconds:b?Math.ceil(b.remaining):0,...(campaign?damage35(game):{})}
+  },
+  build(i){
+   if(game.front?.result||!build(game,kinds[i]))return false
+   invalidate();briefing.save();updateYard();return true
+  },
+  fix(){if(campaign&&fix35(game)){briefing.save();return true}},
+  speed:setSpeed,
+  transfer:campaign?()=>{$('mission').click();$('atlas').click()}:null,
+  close(){updateYard();briefing.save()}
+ })
+}
