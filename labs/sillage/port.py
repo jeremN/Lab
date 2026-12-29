@@ -96,4 +96,33 @@ for i in range(8):
     a=math.pi*i/4
     part(.73*math.sin(a),.73*math.cos(a),1.125,.13,.13,.14,2,0,6)
 bake('shoe')
+# Two telescoping assemblies on a common bearing, in local dock units.
+for z,d,h,k in [(.2,8,.4,0),(.53,7.3,.3,2),(.81,6.6,.29,1),(1.5,4.6,1.3,0),(2.21,5.1,.22,3),(2.5,5.3,.33,1)]:
+    part(0,0,z,d,d,h,k,0,32)
+for i in range(12):
+    a=math.tau*i/12
+    x,y=2.58*math.cos(a),2.58*math.sin(a)
+    part(x,y,1.43,.45,.45,1.6,2,0,8)
+    part(x,y,1.83,.56,.56,.24,3,0,8)
+    part(x*1.28,y*1.28,.78,.28,.28,.24,0,0,6)
+bake('jack')
+for z,d,h,k in [(-2.2,3.8,4.6,2),(-.7,4.3,.4,0),(-.38,4.1,.23,3),(0,5,.53,1),(.44,6,.45,0),(.78,8,.35,1),(1.1,8.35,.28,2),(1.33,7.85,.22,0),(1.52,6.3,.23,1)]:
+    part(0,0,z,d,d,h,k,0,32)
+for i in range(16):
+    a=math.tau*i/16
+    for radius,z,w,l,h,k in [(3.54,1.54,.66,1.28,.22,2),(3.8,1.69,.13,.86,.08,3 if i%4==0 else 0),(3.26,.27,.68,.44,.7,1)]:
+        part(radius*math.cos(a),radius*math.sin(a),z,w,l,h,k,.05)
+        bpy.context.object.rotation_euler.z=a
+for s in [-1,1]:
+    part(0,s*1.54,1.76,4.8,.85,.29,0)
+    for j in range(8):part(j*.58-2,s*1.54,1.96,.41,.69,.19,3 if j in [0,7] else 2,0)
+bake('cradle')
+# Channel-section catwalk with a double handrail and suspended conduits.
+part(0,0,0,8,1.6,.38,1)
+for y in [-.66,.66]:
+    for x in [-3.88,-2,0,2,3.88]:part(x,y,.76,.1,.1,1.18,2,0)
+    for z in [.78,1.3]:part(0,y,z,8,.1,.09,3 if z>1 else 1,0)
+    part(0,y,-.4,.31,.31,8,2,0,8,math.pi/2)
+for i in range(8):part(i-3.5,0,.2,.9,1.2,.08,0,0)
+bake('walkway')
 with open('port.json','w') as f:json.dump(out,f,separators=(',',':'))

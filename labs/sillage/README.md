@@ -1,4 +1,6 @@
-# Sillage 26.1 · Port Nacre
+# Sillage 26.2 · Port Nacre
+
+Le pont de la 26.2 monte en fin d’accostage. La hauteur du berceau est calculée sur les sommets de la coque au-dessus du vérin. La lumière de travail varie au passage des rampes. La couronne et les plateformes de ravitaillement entourent les trois premières baies. Le grand chantier reste ouvert.
 
 En 26.1, le sas octogonal et le plateau de maintenance encadrent la coque. La lumière diffusée dans la cale est intégrée du point de vue jusqu’aux surfaces du port, en 14 échantillons par rayon ou 7 avec pointeur tactile. Les halos ponctuels sont regroupés en un seul appel de dessin. Les accumulateurs et les patins hydrauliques proviennent de port.py.
 
