@@ -7,34 +7,77 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 export function createPort(T,world,canvas,request,mobile){
  const root=new T.Group(),station=new T.Group(),planet=new T.Group()
  root.add(station,planet);world.add(root);root.visible=false
- const box=new T.BoxGeometry(),palette=[0x182439,0x405775,0x8195a5,0xe29b37,0x95edff,0xff481c]
+ const box=new T.BoxGeometry(),palette=[0x182439,0x405775,0x8195a5,0xf18a20,0x95edff,0xff481c]
  const mats=palette.map((color,i)=>i<4?new T.MeshStandardMaterial({color,roughness:.48,metalness:.59}):new T.MeshBasicMaterial({color,toneMapped:false}))
  // Stable local coordinates on moving doors and on repeating hull modules.
- for(const mat of mats.slice(0,4)){
+ const origin={value:station.position},unit={value:1}
+ const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.61,roughness:.42})
+ for(const mat of [...mats.slice(0,4),metal]){
  mat.onBeforeCompile=shader=>{
- shader.vertexShader='varying vec3 fixture;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ Object.assign(shader.uniforms,{origin,unit})
+ shader.vertexShader='varying vec3 fixture,portPoint;uniform vec3 origin;uniform float unit;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
  fixture=(instanceMatrix*vec4(position,1.)).xyz;
  #else
  fixture=position;
- #endif`)
- shader.fragmentShader=`varying vec3 fixture;
+ #endif
+ portPoint=((modelMatrix*vec4(fixture,1.)).xyz-origin)*unit;`)
+ shader.fragmentShader=`varying vec3 fixture,portPoint;
+ uniform vec3 origin;
+ uniform float unit;
+ // Integrate light scattered between the camera and the visible surface.
+ // Clip the ray to the bay before sampling, even on distant approaches.
+ vec3 mist(vec3 pos){
+  vec3 ray=(cameraPosition-origin)*unit-pos;
+  vec3 inv=sign(ray)/max(abs(ray),vec3(.00001));
+  vec3 a=(vec3(-.92,-.31,-.48)-pos)*inv,b=(vec3(.72,.39,.48)-pos)*inv;
+  vec3 lo=min(a,b),hi=max(a,b);
+  float nearT=max(0.,max(lo.x,max(lo.y,lo.z))),farT=min(1.,min(hi.x,min(hi.y,hi.z)));
+  if(farT<=nearT)return vec3(0.);
+  const int steps=${mobile?7:14};
+  vec3 delta=ray*((farT-nearT)/float(steps));
+  vec3 pt=pos+ray*nearT+delta*.5;
+  float sum=0.;
+  for(int i=0;i<steps;i++){
+   float h=.35-pt.y;
+   vec2 cone=vec2(mod(pt.x+.20,.36)-.18,abs(pt.z)-.31+.32*h);
+   cone/=.038+.155*h;
+   sum+=.009+exp(-dot(cone,cone))*max(.0,.44-.53*h);
+   pt+=delta;
+  }
+  return vec3(.12,.33,.95)*sum*length(delta);
+ }
  float serial(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 axis=abs(cross(dFdx(fixture),dFdy(fixture)));
  vec2 q=axis.x>max(axis.y,axis.z)?fixture.zy:axis.y>axis.z?fixture.xz:fixture.xy;
- q*=vec2(12.,23.);q.x+=.43*floor(q.y);
- vec2 f=fract(q);
- vec2 aa=clamp(fwidth(q),.004,.45);
- vec2 grout=smoothstep(vec2(.0),aa+.014,min(f,1.-f));
- float id=serial(floor(q));
- float panel=grout.x*grout.y;
- float stripe=step(.73,id)*step(.81,f.y)*step(.24,f.x);
- float pin=1.-smoothstep(.028,.03+aa.x,length((f-vec2(.09,.15))*vec2(1.,.58)));
- diffuseColor.rgb*=.57+.32*id+.08*serial(floor(q*22.));
- diffuseColor.rgb*=.68+.32*panel;
- diffuseColor.rgb+=vec3(.039,.045,.053)*(pin+stripe);
- `)
+ q*=vec2(6.,10.);
+ vec2 cell=floor(q);
+ float id=serial(cell);
+ vec2 f=fract(q),aa=clamp(fwidth(q),.002,.45);
+ vec2 border=min(f,1.-f);
+ float seam=min(border.x,border.y);
+ float blur=max(aa.x,aa.y);
+ float gap=1.-smoothstep(.0,.008+blur*.65,seam);
+ float lip=1.-smoothstep(.0,.01+blur*.45,abs(seam-.018));
+ float wear=serial(floor(q*vec2(84.,127.)));
+ float polish=serial(floor(q*vec2(14.,180.)));
+ float rivet=1.-smoothstep(.007,.012+blur,length((border-vec2(.045,.065))*vec2(1.,.6)));
+ float detail=1.-smoothstep(.04,.23,blur);
+ diffuseColor.rgb*=(.68+.37*id+.18*(polish-.5)*detail)*(1.-.7*gap);
+ diffuseColor.rgb+=detail*vec3(.074,.073,.071)*(rivet+lip*wear);
+ `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ roughnessFactor=clamp(roughnessFactor+.21*(id-.5)+detail*(.12*polish-.19*lip),.19,.9);
+ `).replace('#include <opaque_fragment>',`
+ vec3 bay=portPoint;
+ float z=abs(bay.z);
+ float inside=smoothstep(-.92,-.66,bay.x)*(1.-smoothstep(.44,.55,z));
+ float pool=exp(-92.*pow(abs(mod(bay.x+.20,.36)-.18),2.));
+ outgoingLight*=mix(vec3(.64,.69,.8),vec3(.115,.16,.28)+vec3(.11,.18,.34)*pool,inside);
+ float strip=exp(-42.*abs(z-.124))+exp(-50.*abs(z-.406));
+ outgoingLight+=vec3(.018,.087,.19)*strip*exp(-115.*abs(bay.y+.302))*(.2+.8*pool);
+ outgoingLight+=mist(bay);
+ #include <opaque_fragment>`)
  }
  }
  const rock=new T.SphereGeometry(1,64,40)
@@ -46,9 +89,10 @@ export function createPort(T,world,canvas,request,mobile){
  void main(){
  vec3 v=normalize(n);
  float lat=v.y+.038*sin(v.z*7.+v.x*3.)+.014*sin(22.*v.x+v.z*19.);
- float bands=.52+.18*sin(lat*48.)+.14*sin(lat*17.+3.)+.04*sin(lat*207.);
- float phase=smoothstep(-.19,.33,dot(v,normalize(vec3(.48,.82,-.37))));
- vec3 c=mix(vec3(.025,.046,.09),mix(vec3(.11,.29,.49),vec3(.69,.85,.98),bands),phase);
+ float curl=lat+.012*sin(47.*v.z+sin(62.*v.x)+lat*95.)+.004*sin(179.*v.z+lat*354.);
+ float bands=.37+.13*sin(curl*48.)+.16*sin(lat*17.+3.)+.056*sin(curl*207.)+.041*sin(curl*481.);
+ float phase=smoothstep(-.10,.54,dot(v,normalize(vec3(.48,.82,-.37))));
+ vec3 c=mix(vec3(.025,.046,.09),mix(vec3(.026,.079,.13),vec3(.45,.61,.8),bands),phase);
  gl_FragColor=vec4(c,1.);
  }`})
  const haze=new T.Mesh(rock,new T.ShaderMaterial({
@@ -58,14 +102,23 @@ export function createPort(T,world,canvas,request,mobile){
  }))
  haze.scale.setScalar(1.018);planet.add(haze)
  const globe=new T.Mesh(rock,marble);planet.add(globe)
- const rings=new T.Mesh(new T.RingGeometry(1.16,1.69,112),new T.MeshBasicMaterial({color:0x98b9fa,transparent:true,opacity:.27,side:T.DoubleSide,depthWrite:false}))
- rings.rotation.x=1.38;rings.rotation.y=.23;planet.add(rings)
+ const rings=new T.Mesh(new T.RingGeometry(1.16,1.69,112),new T.ShaderMaterial({
+  transparent:true,side:T.DoubleSide,depthWrite:false,
+  vertexShader:`varying vec2 plane;void main(){plane=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 plane;void main(){
+   float d=length(plane);
+   float bands=.24+.072*sin(130.*d)+.075*sin(418.*d)+.042*sin(841.*d);
+   float gap=smoothstep(.011,.022,abs(d-1.42));
+   gl_FragColor=vec4(.52,.7,.95,bands*gap*smoothstep(1.16,1.29,d)*(1.-smoothstep(1.56,1.69,d)));
+  }`
+ }))
+ rings.rotation.x=1.29;rings.rotation.y=.23;planet.add(rings)
  const slice=new T.Plane()
- const components={},metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.41,roughness:.54})
+ const components={}
  for(const mat of [...mats,metal])mat.clippingPlanes=[slice]
  let fitted,current='',scale=1,doors=[],arms=[],shuttles=[],beacons=[],index=0
  const anchor=new T.Vector3(),eye=new T.Vector3()
- fetch(new URL('port.json',import.meta.url)).then(r=>r.json()).then(data=>{
+ fetch(new URL('port.json?v=2',import.meta.url)).then(r=>r.json()).then(data=>{
  for(const [key,a] of Object.entries(data)){
  const g=new T.BufferGeometry(),p=[],c=[]
  for(let i=0;i<a.length;i+=10){
@@ -82,7 +135,7 @@ export function createPort(T,world,canvas,request,mobile){
  index=kind==='tanker'?2:berths.findIndex(b=>length<=b[0])
  const [,B,label]=berths[index]
  const L=length/3.38
- scale=B/L
+ scale=B/L;unit.value=1/scale
  station.scale.setScalar(scale)
  canvas.dataset.berth=label
  document.getElementById('berth').textContent=label+' · '+B+' m'
@@ -122,6 +175,25 @@ export function createPort(T,world,canvas,request,mobile){
  add(0,0,.447,0,1.57,.086,1.08)
  add(1,0,.066,.552*side,1.54,.8,.075)
  add(1,.75,.054,0,.07,.8,1.1)
+ }
+ if(index<2){
+ // Armoured service lock at the end of the guideway.
+ add(0,.69,.02,side*.174,.055,.576,.344)
+ for(let row=0;row<6;row++){
+ const y=-.204+row*.09
+ add(1,.659,y,side*.158,.014,.083,.30)
+ add(0,.646,y,side*.16,.014,.056,.245)
+ for(let j=0;j<4;j++)add(1,.637,y-.019+j*.013,side*.16,.01,.006,.218)
+ add(row===4?5:3,.638,y,side*.026,.018,.024,.011)
+ }
+ for(let j=0;j<2;j++){
+ add(2,.637,.018,side*(.316+.039*j),.043,.56,.024)
+ for(let k=0;k<6;k++)add(0,.627,-.21+k*.09,side*(.316+.039*j),.062,.019,.032)
+ }
+ for(let j=0;j<7;j++){
+ add(1,.64,.303,side*(.024+j*.048),.099,.067,.042)
+ add(j%3?3:4,.586,.306,side*(.024+j*.048),.009,.008,.032)
+ }
  }
  // Cantilevered side docks with tanks, plated spine and amber counterweights
  add(0,-.27,-.245,side*.73,2.13,.37,.53)
@@ -166,6 +238,12 @@ export function createPort(T,world,canvas,request,mobile){
  for(let j=0;j<4;j++){
  const ring=new T.Mesh(box,mats[j===2?4:0]);arm.add(ring);ring.scale.set(1.11,1.08,.035);ring.position.z=side*(.4-j*.26)
  }
+ if(components.shoe){
+ const shoe=new T.Mesh(components.shoe,metal)
+ shoe.position.z=-side*.86;arm.add(shoe)
+ shoe.rotation.y=side<0?Math.PI:0
+ arm.userData.shoe=shoe
+ }
  const pad=new T.Mesh(box,mats[0]);arm.add(pad);pad.scale.set(1.6,1.5,.15);pad.position.z=-side*.99
  arms.push({arm,side,i})
  prop('motor',x,deck,.35*side,.04,side*1.57)
@@ -176,15 +254,55 @@ export function createPort(T,world,canvas,request,mobile){
  beacons.push(moving(box,mats[5],x,deck+.164,side*.45,.022,.016,.018))
  }
  }
+ // Recessed turntable, radial locks and sector markings.
+ for(let i=0;i<48;i++){
+ const a=i*Math.PI/24
+ const sector=(k,r,y,w,h,d)=>add(k,r*Math.sin(a),deck+y,r*Math.cos(a),w,h,d,0,a)
+ sector(0,.224,.017,.030,.021,.081)
+ sector(1,.224,.032,.028,.009,.061)
+ sector(i%6?2:3,.248,.037,.026,.004,.006)
+ if(i%3===0){
+ sector(4,.203,.038,.019,.004,.004)
+ sector(0,.27,.024,.021,.032,.045)
+ sector(3,.271,.041,.013,.004,.023)
+ }
+ }
+ for(const s of [-1,1]){
+ for(let i=0;i<5;i++){
+ const x=-.74+i*.36
+ if(index<3||i%2===0){
+ add(1,x,.354,s*.327,.095,.138,.074)
+ add(0,x,.304,s*.323,.129,.054,.124,s*.74)
+ add(1,x,.285,s*.302,.122,.012,.102,s*.74)
+ for(let j=-2;j<=2;j++)add(4,x+.022*j,.276,s*.293,.012,.006,.064,s*.74)
+ }
+ }
+ for(let i=0;i<4;i++){
+ prop('accumulator',-.55+.36*i,.051,s*.46,.034,s>0?0:Math.PI)
+ prop('accumulator',-1.397,-.172,s*(.572+i*.118),.029,Math.PI/2)
+ }
+ for(let j=0;j<13;j++){
+ const x=-1.24+j*.145
+ add(1,x,-.246,s*1.004,.132,.224,.046)
+ add(0,x,-.24,s*1.031,.109,.19,.018)
+ for(let k=0;k<6;k++)add(k===1?3:1,x,-.16-k*.03,s*1.048,.101,.012,.026)
+ }
+ }
  // Service soffit and stacked octagonal pressure seals at the threshold.
  if(index<3){
  for(const s of [-1,1]){
  for(let j=0;j<3;j++){
  let x=-.82+j*.046
  for(let k=0;k<5;k++){
- const [y,z,w,d,a]=[[.039,.436,.393,.05,0],[.307,.36,.25,.053,.785],[-.222,.36,.246,.055,-.785],[.39,.148,.055,.31,0],[-.308,.146,.044,.302,0]][k]
+ const [y,z,w,d,a]=[[.04,.45,.33,.079,0],[.295,.355,.27,.079,-.785],[-.215,.355,.27,.079,.785],[.39,.13,.079,.26,0],[-.31,.13,.079,.26,0]][k]
  add([1,3,0][j],x,y,s*z,.048,w,d,s*a)
- if(j===0)add(4,x-.026,y,s*z,.004,k<3?w*.64:.007,k<3?.007:.15,s*a)
+ if(j===0){
+ add(3,x-.026,y,s*z,.005,k<3?w:.014,k<3?.014:d,s*a)
+ for(let n=-4;n<=4;n++){
+ const u=n*.026
+ add(4,x-.03,y+(k<3?u*Math.cos(a):.022),s*(z+(k<3?u*Math.sin(a)+.022:u)),.006,k<3?.015:.009,k<3?.009:.015,s*a)
+ }
+ }
  }
  }
  for(let j=0;j<5;j++){
@@ -227,6 +345,31 @@ export function createPort(T,world,canvas,request,mobile){
  add(3,x,deck+.016,.297*s,.053,.005,.015,0,s*.49)
  }
  }
+ // Maintenance galleries, cable trays and paired navigation masts.
+ for(const s of [-1,1]){
+ for(let j=0;j<3;j++){
+ const z=s*(.869+j*.061)
+ add(2,-.63,.19,z,1.27,.009,.009)
+ for(let i=0;i<11;i++)add(0,-1.23+i*.12,.174,z,.014,.045,.02)
+ }
+ for(let i=0;i<5;i++){
+ const x=-1.05+i*.244
+ add(1,x,.149,s*.76,.178,.168,.132)
+ add(0,x,.228,s*.76,.191,.021,.148)
+ for(let k=0;k<6;k++)add(k===4?3:2,x-.069+k*.028,.245,s*.76,.015,.018,.112)
+ for(let k=0;k<3;k++)add(4,x-.099,.123+k*.018,s*.76,.004,.006,.087)
+ }
+ for(let i=0;i<3;i++){
+ const z=s*(.56+.087*i)
+ add(1,-.632,.342,z,.268,.195,.079)
+ add(0,-.644,.442,z,.31,.022,.085)
+ add(3,-.799,.35,z,.018,.029,.08)
+ for(let j=0;j<5;j++)add(2,-.785,.416-j*.014,z,.017,.007,.062)
+ add(2,-.68,.478,z,.029,.06,.034)
+ add(1,-.68,.527,z,.009,.14+i*.055,.009)
+ add(5,-.68,.597+i*.0275,z,.013,.012,.013)
+ }
+ }
  // Offset command island above the entrance
  if(index!==3){
  add(0,-.43,.523,0,.65,.165,.67)
@@ -264,6 +407,17 @@ export function createPort(T,world,canvas,request,mobile){
  c.fillStyle=ramp;c.fillRect(0,0,64,64)
  const beam=new T.SpriteMaterial({map:new T.CanvasTexture(halo),depthWrite:false,blending:T.AdditiveBlending})
  const arc=new T.Sprite(beam);root.add(arc);arc.scale.setScalar(.43)
+ // Single draw for the soft bloom around lamps. Depth-test the emitter
+ // centres and discard those on the removed side of the inspection cut.
+ const lights=new T.BufferGeometry(),lamps=[]
+ for(const s of [-1,1]){
+ for(let i=0;i<5;i++)lamps.push(-.74+i*.36,.266,s*.29)
+ for(let i=0;i<8;i++)lamps.push(-1.68+i*.119,-.288,s*.124)
+ for(let i=0;i<5;i++)lamps.push(-.86,-.14+i*.09,s*.45)
+ }
+ lights.setAttribute('position',new T.Float32BufferAttribute(lamps,3))
+ const glow=new T.Points(lights,new T.PointsMaterial({map:beam.map,color:0x68baff,opacity:.57,depthWrite:false,transparent:true,blending:T.AdditiveBlending,clippingPlanes:[slice]}))
+ root.add(glow)
  const bots=[]
  for(let side of [-1,1]){
  const bot=new T.Group();root.add(bot);bots.push(bot)
@@ -322,6 +476,9 @@ export function createPort(T,world,canvas,request,mobile){
  const glide=smooth(.04,.84,p),pan=smooth(.56,1,p),lock=smooth(.81,1,p)
  const offset=1.89*(1-glide)
  station.position.set(offset*scale,-.095*scale*(1-glide),0)
+ glow.position.copy(station.position);glow.scale.setScalar(scale)
+ glow.material.size=.39*scale
+ glow.visible=index<3&&!flying
  const open=(.37+.63*smooth(.07,.4,p))*(1-smooth(.91,1,p))
  doors.forEach(({door,side})=>door.position.z=side*(.25+.51*open))
  for(const {arm,side,end} of arms){
@@ -329,6 +486,7 @@ export function createPort(T,world,canvas,request,mobile){
  const rise=((end?.y??0)+.12)*lock
  arm.position.set(arm.position.x,-.12+rise*.33,side*(.46-reach*.33))
  arm.scale.z=Math.hypot(reach,rise)/1.32
+ if(arm.userData.shoe)arm.userData.shoe.scale.set(.73,.73,.73*arm.scale.x/arm.scale.z)
  arm.rotation.x=side*Math.atan2(rise,reach)
  }
  service(t,lock,working)
@@ -336,11 +494,11 @@ export function createPort(T,world,canvas,request,mobile){
  beacons.forEach((m,i)=>m.visible=Math.sin(4*t+i*.82)>.1)
  const portrait=Math.min(1,camera.aspect)
  const r=scale*(2.74-1.79*smooth(0,.48,p)+1.03*(1-portrait)*(1-glide))
- const angle=(.31+.38*portrait)*(1-smooth(0,.48,p))+.035*Math.sin(t*.32)*(1-glide)
- eye.set(-r*Math.cos(angle),r*(.344-.22*glide),r*Math.sin(angle))
- anchor.set((.065+.465*portrait)*offset*scale,-(.48+.19*(1-portrait))*scale*(1-glide),0)
+ const angle=(.09+.211*portrait)*(1-smooth(0,.48,p))+.035*Math.sin(t*.32)*(1-glide)
+ eye.set(-r*Math.cos(angle),r*(.242-.165*glide),r*Math.sin(angle))
+ anchor.set((.065+.465*portrait)*offset*scale,-(.21+.21*(1-portrait))*scale*(1-glide),0)
  if(pan<1){camera.position.lerp(eye,1-pan);camera.lookAt(anchor)}
- planet.scale.setScalar(5.65*scale);planet.position.set(9*scale,-6.45*scale,-5.7*scale)
+ planet.scale.setScalar(3.92*scale);planet.position.set(9*scale,-6.67*scale,-7.12*scale)
  slice.normal.copy(camera.position).normalize().negate()
  slice.constant=scale*(8.-7.69*smooth(.37,.59,p))
  if(flying){

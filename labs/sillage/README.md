@@ -1,4 +1,6 @@
-# Sillage 26.0 · Port Nacre
+# Sillage 26.1 · Port Nacre
+
+En 26.1, le sas octogonal et le plateau de maintenance encadrent la coque. La lumière diffusée dans la cale est intégrée du point de vue jusqu’aux surfaces du port, en 14 échantillons par rayon ou 7 avec pointeur tactile. Les halos ponctuels sont regroupés en un seul appel de dessin. Les accumulateurs et les patins hydrauliques proviennent de port.py.
 
 [Accueil orbital](index.html) → **Hangar** pour entrer au port. Toucher la coque pour inspecter les systèmes ou sélectionner Armement. Réglages donne accès aux livrées, aux pièces mobiles et aux autres éclairages. Explorer et Combat ramènent au départ avec la coque jouable sélectionnée. Les spécimens Halo et Chrysalide restent en exposition. Galerie et décors conserve les autres visites.
 

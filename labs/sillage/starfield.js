@@ -1,6 +1,6 @@
 // Bake a faint dust lane once. The camera can orbit without rendering an
 // additional volume every frame on small GPUs.
-export function starfield(T,violet=false){
+export function starfield(T,violet=false,ember=false){
  const canvas=document.createElement('canvas'),w=canvas.width=1536,h=canvas.height=960
  const ctx=canvas.getContext('2d')
  let seed=3904
@@ -21,9 +21,10 @@ export function starfield(T,violet=false){
  }
  const pixels=g.getImageData(0,0,512,320)
  for(let i=0;i<512*320;i++){
-  const x=i%512,y=i>>9,d=(y-265+x*.47+32*Math.sin(x*.019))/92
+  const x=i%512,y=i>>9,d=(y-(ember?157:265)+x*.47+32*Math.sin(x*.019))/92
   const f=Math.max(0,pixels.data[4*i]/156-.37)**2*Math.exp(-d*d)
-  pixels.data.set(violet?[5+68*f,3+31*f,11+84*f,255]:[2+17*f,4+49*f,10+86*f,255],4*i)
+  const gas=ember?Math.min(1,Math.pow(f*3,1.2)*Math.exp(-((x-100)**2+(y-115)**2)/28000)):0
+  pixels.data.set(ember?[5+245*gas,5+96*gas+19*f,14+39*gas+55*f,255]:violet?[5+68*f,3+31*f,11+84*f,255]:[2+17*f,4+49*f,10+86*f,255],4*i)
  }
  g.putImageData(pixels,0,0);ctx.drawImage(cloud,0,0,w,h)
  for(let i=0;i<2100;i++){

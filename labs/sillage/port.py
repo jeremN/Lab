@@ -69,4 +69,31 @@ for s in [-1,1]:
     part(0,s*.14,.38,.2,.19,.77,0)
     part(0,s*.33,1,.15,.15,.64,3)
 bake('crew')
+# Twin pressure accumulators with stepped flanges and feed lines.
+part(0,-.8,0,4,.9,6.6,0,.2)
+for s in [-1,1]:
+    x=s*.96
+    part(x,0,0,1.52,1.52,5.25,1,.18,12)
+    for h in [-1,1]:
+        for z,d,t,k in [(2.63,1.21,.56,2),(2.96,.72,.26,0),(1.89,1.73,.34,3),(1.52,1.66,.09,0)]:
+            part(x,0,h*z,d,d,t,k,0,12)
+    part(x,.78,0,.57,.17,2.38,0)
+    for i in range(6):part(x,.88,i*.34-.84,.41,.09,.13,2,0)
+    part(s*1.83,.56,0,.16,.16,5.9,2,0,8)
+    for z in [-2,0,2]:part(s*1.83,.56,z,.27,.27,.22,3,0,8)
+part(0,.66,0,.19,.19,6,2,0,8)
+bake('accumulator')
+# Powered service shoe. The pivot axis is parallel to the ram.
+part(0,0,0,2.5,2.65,1.45,0,.26)
+for s in [-1,1]:
+    part(s*1.13,0,0,.42,3.2,1.95,3,.11)
+    part(s*.73,.97,.12,.27,1.64,.27,2,0,10)
+    bpy.context.object.rotation_euler.x=math.pi/2
+    for z in [-.54,0,.54]:part(s*1.36,0,z,.13,1.79,.19,0,0)
+for z,d,k in [(.79,2.1,1),(.98,1.7,3),(1.13,1.27,0),(1.24,.82,2)]:
+    part(0,0,z,d,d,.23,k,0,12)
+for i in range(8):
+    a=math.pi*i/4
+    part(.73*math.sin(a),.73*math.cos(a),1.125,.13,.13,.14,2,0,6)
+bake('shoe')
 with open('port.json','w') as f:json.dump(out,f,separators=(',',':'))

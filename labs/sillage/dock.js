@@ -1,4 +1,4 @@
-import {createPort} from './port.js'
+import {createPort} from './port.js?v=2'
 import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
@@ -9,7 +9,7 @@ import {aimBatteries} from './batteries.js'
 import {scars} from './scars.js'
 import {spinHabitat} from './habitat.js'
 import {atlasSize,plating} from './plating.js'
-import {starfield} from './starfield.js'
+import {starfield} from './starfield.js?v=2'
 import {inspection} from './equipment.js'
 import {articulate,syncRig,slideBays} from './mechanics.js'
 import {flightCamera} from './cinema.js'
@@ -88,7 +88,7 @@ function createDock(T){
  }
  spin(spinning)
  $('spin').onclick=()=>{spin(!spinning);request()}
- let probe,baseExposure,stars,violet
+ let probe,baseExposure,stars,violet,ember
  function environment(index){
   const [,bg,tint,exposure]=profiles[index]
   $('sky').style.filter=index===2?'hue-rotate(188deg) saturate(.72)':''
@@ -107,7 +107,7 @@ function createDock(T){
   world.background=index>=4?(stars??=starfield(T)):index?null:new T.Color(bg)
   sun.color.set(index===1?0xffbd80:0xfff0dc);rim.color.set(tint)
   sun.position.set(index===1?-4:1,index?3:5,2)
-  if(index===5){angle=-.65;elevation=.22;zoom=1;rim.intensity=3;sun.position.set(-2,4,2)}
+  if(index===5){angle=-.65;elevation=.22;zoom=1;world.background=ember??=starfield(T,false,true);rim.intensity=3.1;sun.intensity=3.6;sun.position.set(-2,4,2)}
   if(index===4){
    if($('previewKind').value==='hive')world.background=violet??=starfield(T,true)
    angle=-.49;elevation=.37
@@ -615,7 +615,7 @@ function createDock(T){
   if(!visible)return
   camera.aspect=innerWidth/innerHeight
   const aspect=camera.aspect/1.6
-  for(const field of [stars,violet])if(field){
+  for(const field of [stars,violet,ember])if(field){
    field.repeat.set(Math.min(1,aspect),Math.min(1,1/aspect))
    field.offset.set((1-field.repeat.x)/2,(1-field.repeat.y)/2)
   }
