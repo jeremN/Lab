@@ -35,3 +35,6 @@ Examen des README et indications de licence du code. Aucun paquet installé. Vé
 2. Peindre des masques distincts. Arêtes des panneaux servis pour les éclats, guidages des portes pour le métal poli, creux des articulations pour les dépôts, collerettes des tuyères pour les cycles thermiques. Justifier l’oxydation par une exposition à l’air ou à l’humidité avant mise en orbite.
 3. Isoler les changements à une pièce. Comparer à focale constante, vérifier les UV et les normales à chaque distance. Mesurer les triangles, la mémoire texture, les appels de dessin et le temps par image sur un téléphone réel.
 4. Livrer le modèle léger avec ses sources, ses cartes, sa provenance et sa scène de contrôle. Les outils de génération restent hors du navigateur de jeu.
+
+## 2.0
+Après correction des bords, le sélecteur Carte produit une carte de normales +Y, de hauteur ou de rugosité. Les estimations reposent sur la luminance et les différences centrées avec rebouclage aux bords. Une ombre photographiée sera donc interprétée comme du relief.

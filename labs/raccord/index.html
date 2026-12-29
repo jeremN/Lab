@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Raccord · Lab</title>
+<link rel="icon" href="../../lab.svg"><title>Raccord · Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:4vw;background:#131819;color:#f1ede0;font:15px/1.5 system-ui}
 a,output,b{color:#c3df99}header,section,label{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -28,12 +28,15 @@ p{margin:0;color:#b7c1bd}hr{width:100%;border:0;border-top:1px solid #414945}
 <label>Gauche ↔ droite <output id="dx"></output></label>
 <label>Haut ↔ bas <output id="dy"></output></label>
 <p>Les valeurs comparent les pixels des bords opposés. Vérifie aussi les motifs au centre et les variations de lumière.</p>
-<button id="save">Exporter la tuile PNG ↓</button><p>Pour les textures de couleur. Évite les cartes de normales et les atlas UV.</p>
+<label>Carte<select id="map"><option value="color">Couleur</option><option value="normal">Normales +Y</option><option value="height">Hauteur</option><option value="roughness">Rugosité</option></select></label>
+<label>Force du relief<input id="gain" type="range" min="1" max="18" value="4"></label>
+<button id="save">Exporter la carte PNG ↓</button><small>Relief et rugosité estimés à partir de la luminosité.</small><p>Pour les textures de couleur. Évite les cartes de normales et les atlas UV.</p>
 </aside></main>
 <script type="module">
+import {surface} from '../shared/surface.mjs'
 const $=id=>document.getElementById(id)
 const tile=document.createElement('canvas'),ctx=tile.getContext('2d',{willReadFrequently:true}),g=$('grid').getContext('2d')
-let source,original=false,before,after,stem='metal'
+let derived,source,original=false,before,after,stem='metal'
 function borders({data,width:w,height:h},edit){
  return [[w,h,4,w*4],[h,w,w*4,4]].map(([span,count,step,row])=>{
   const n=Math.floor(span*Number($('width').value)/100)
@@ -51,7 +54,9 @@ function borders({data,width:w,height:h},edit){
 }
 function show(){
  const n=+$('tiles').value,r=1024/n,w=tile.width,h=tile.height
- ctx.putImageData(original?source:after,0,0)
+ const mode=$('map').value
+ if(!original&&mode!=='color')derived??=new ImageData(surface(after,mode,+$('gain').value),w,h)
+ ctx.putImageData(original?source:derived||after,0,0)
  g.clearRect(0,0,1024,1024)
  $('grid').style.aspectRatio=w+'/'+h
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -62,6 +67,7 @@ function show(){
  $('compare').textContent=original?'Voir la correction':'Voir l’original'
 }
 function correct(){
+ derived=null
  after=new ImageData(new Uint8ClampedArray(source.data),tile.width,tile.height)
  borders(after,true)
  borders(after,false).forEach((v,i)=>$(['dx','dy'][i]).textContent=before[i]+' → '+v)
@@ -83,12 +89,12 @@ $('file').onchange=async e=>{
   capture()
  }catch{$('info').textContent='Fichier illisible ou trop grand. Maximum 4096 px.'}finally{im?.close()}
 }
-$('width').onchange=correct
+$('map').onchange=$('gain').onchange=$('width').onchange=correct
 $('tiles').onchange=$('guides').onchange=show
 $('compare').onclick=()=>{original=!original;show()}
 $('save').onclick=()=>{
  original=false;show();tile.toBlob(b=>{
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=stem+'-raccord.png';a.click()
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=stem+'-'+$('map').value+'.png';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  })
 }

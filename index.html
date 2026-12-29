@@ -15,11 +15,15 @@
   </header>
   <main>
     <h1>Expériences<span>.</span></h1>
-    <a class="raccourci" href="#ui">Expériences UI ↓</a> <a class="raccourci" href="labs/raccord/">Raccord · textures</a> <button id="openVault">Sauvegardes</button>
+    <a class="raccourci" href="#ui">Expériences UI ↓</a> <a class="raccourci" href="labs/raccord/">Raccord 2.0 · textures</a> <button id="openVault">Sauvegardes</button>
     <div class="grid">
       <a class="lab" href="labs/alcove/visite.html">
         <div class="cover" style="background-image:url('labs/alcove/quartier.webp')"></div>
         <div class="title">Alcôve <span class="version">0.3</span> <span style="font-size:13px;font-weight:500;letter-spacing:0;margin-left:auto">Visiter le Lab ↗</span></div>
+      </a>
+      <a class="lab" href="labs/vigiles/">
+        <div class="cover" style="background-image:url('labs/vigiles/cover.webp')"></div>
+        <div class="title">Vigiles · RTS à agents <span class="version">0.1</span></div>
       </a>
       <a class="lab" href="labs/valbrume/">
         <div class="cover" style="background-image:url('labs/valbrume/gue.webp')"></div>
@@ -94,7 +98,7 @@
       </div>
       <a class="lab" href="labs/forge/index.html">
         <div class="cover" style="background-image:url('labs/forge/cover.webp')"></div>
-        <div class="title">Forge <span class="version">2.0</span></div>
+        <div class="title">Forge <span class="version">3.0</span></div>
       </a>
       <a class="lab" href="labs/faubourgs/vallee.html">
         <div class="cover" style="background-image:url('labs/faubourgs/couronnes.webp')">
@@ -434,7 +438,7 @@
     <p>Ferme les jeux avant de copier ou restaurer une partie. Chaque copie reste dans ce navigateur. L’export JSON sert à conserver les données hors du Lab.</p>
     <output role="status"></output><section></section>
   </dialog>
-  <script type="module" src="labs/shared/coffre.js"></script>
+  <script type="module" src="labs/shared/coffre.js?v=vigiles"></script>
   <dialog id="localPhotos">
     <form method="dialog"><button>Fermer</button></form>
     <h2>Album du Lab</h2><p>Photos enregistrées dans ce navigateur. Touche une photo pour la télécharger.</p>

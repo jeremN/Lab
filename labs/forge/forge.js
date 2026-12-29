@@ -1,3 +1,4 @@
+import {audit} from '../shared/surface.mjs'
 const T=THREE,$=s=>document.getElementById(s),scene=new T.Scene(),camera=new T.OrthographicCamera(-2,2,2,-2,.01,100),r=new T.WebGLRenderer({alpha:true,antialias:true}),box=document.querySelector('section'),lamp=new T.DirectionalLight(0xffdfbb,3)
 box.prepend(r.domElement);scene.add(lamp,new T.HemisphereLight(0xd0e5ff,0xa09894,1))
 let source,model,map,size,seq=0,yaw=-.48,pitch=.38,zoom=1,refs={},drag
@@ -65,10 +66,12 @@ function pose(){
  zoom=1;$('ref').hidden=!refs[key()];if(refs[key()])$('ref').src=refs[key()];draw()
 }
 async function load(){
+ $("sheet").disabled=true
  let n=++seq,path='../sillage/'+$('ship').value
  const [b,m]=await Promise.all([fetch(path+'.bin').then(r=>r.arrayBuffer()),new T.TextureLoader().loadAsync(path+'-service'+(innerWidth<700?'-mobile':'')+'.webp')])
  if(n!==seq)return m.dispose()
  map?.dispose();map=m;map.flipY=false;size=b.byteLength;source=decode(b);rebuild();pose()
+ const {flat,collapsed}=audit(source);$("audit").textContent=flat+" triangles plats · "+collapsed+" UV sans aire (source)";$("sheet").disabled=false
 }
 $('file').onchange=e=>{let f=e.target.files[0];if(!f)return;if(refs[key()])URL.revokeObjectURL(refs[key()]);refs[key()]=URL.createObjectURL(f);pose();e.target.value=''}
 $('ship').onchange=load;$('angle').onchange=pose;$('pass').onchange=$('lod').onchange=$("rivets").onchange=$("wear").onchange=rebuild
@@ -78,3 +81,26 @@ box.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.m
 box.onlostpointercapture=()=>drag=null
 box.onwheel=e=>{zoom=Math.min(6,Math.max(.4,zoom*Math.exp(-e.deltaY*.001)));draw()}
 load()
+$('sheet').onclick=()=>{
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
+ canvas.width=1440;canvas.height=1320;c.fillStyle='#192330';c.fillRect(0,0,1440,1320)
+ const saved=[yaw,pitch,zoom],angle=$('angle').selectedIndex,lod=$('lod').selectedIndex,pass=$('pass').selectedIndex
+ try{
+  $('pass').selectedIndex=0
+  for(let j=0;j<2;j++){
+   $('lod').selectedIndex=j;rebuild()
+   for(let i=1;i<=6;i++){
+    $('angle').selectedIndex=i;pose()
+    const x=(i-1)%3*480,y=(Math.floor((i-1)/3)*2+j)*330
+    const a=box.clientWidth/box.clientHeight,w=Math.min(470,284*a)
+    c.drawImage(r.domElement,x+(480-w)/2,y+2,w,w/a)
+    c.fillStyle=j?'#97e0fa':'#ffce98';c.font='16px system-ui'
+    c.fillText($('angle').options[i].text+' · '+(j?'Mobile':'Source')+' · '+model.geometry.index.count/3+' triangles',x+22,y+310)
+   }
+  }
+  const link=document.createElement('a');link.download=$('ship').value+'-comparatif.png';link.href=canvas.toDataURL();link.click()
+ }finally{
+  $('pass').selectedIndex=pass;$('lod').selectedIndex=lod;$('angle').selectedIndex=angle
+  rebuild();pose();[yaw,pitch,zoom]=saved;draw()
+ }
+}

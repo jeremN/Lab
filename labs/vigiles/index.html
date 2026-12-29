@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../lab.svg"><title>Vigiles · Lab</title><link rel="stylesheet" href="style.css">
+<body><canvas id="scene"></canvas><div id="tags"></div>
+<header><a href="../../">‹ LAB</a><b>VIGILES</b><span id="clock"></span><button id="pause">Pause</button><button id="speed">×1</button><button id="settings">Agents</button></header>
+<div id="scores"></div>
+<footer><div id="hint" role="status">Observer · 420 points pour gagner</div>
+<nav><select id="force" aria-label="Escadre"><option value="-1">Vue libre</option></select>
+<select id="mode" aria-label="Commande"><option value="auto">Pilote IA</option><option value="rush">Assaut</option><option value="hold">Défense</option><option value="refit">Réparer</option></select>
+<button id="near">＋</button><button id="far">−</button><button id="reset">Carte</button></nav></footer>
+<dialog id="panel"><button id="close">Fermer</button><h2>Commandement</h2>
+<p>Quatre camps de quatre escadres. Tenir un relais rapporte 1 point par seconde, le centre en rapporte 3. Le minerai finance les réparations et les renforts.</p>
+<p>Choisis une escadre pour la suivre. Reviens à la carte pour garder ta sélection. Touche un relais pour attaquer ou défendre. Glisse pour déplacer la caméra, pince pour zoomer.</p>
+<label>Terrain <select id="theme"><option>Vallée polaire</option><option>Île verte</option></select></label> <label><input type="checkbox" id="tilt" checked> Effet miniature</label>
+<h3>Connecter un agent</h3><p>Une adresse par camp. L’agent reçoit l’état public du match toutes les 2 secondes de jeu. Laisse vide pour l’IA locale. Tes ordres restent prioritaires.</p>
+<div id="agents"></div><p><a href="agent.py" download>Agent Python</a> · <a href="README.md" target="_blank">Protocole</a></p>
+<button id="apply">Appliquer</button> <button id="restart">Nouvelle partie</button><p id="err"></p></dialog>
+<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script type="module" src="game.js"></script></body></html>
