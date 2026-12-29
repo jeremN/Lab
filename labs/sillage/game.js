@@ -20,7 +20,7 @@ import {equip} from './equipment.js'
 import {articulate,slideBays,openHold} from './mechanics.js'
 import {front,haze,ledger,complete,rank,orders,sectors7,skies7} from './front.js'
 import {advanceSociety,manifest,siteFor,operations,sites} from './horizons.js'
-import {loadDock} from './dock.js?v=port27'
+import {loadDock} from './dock.js?v=port28'
 import {throughGate as crossedGate,approach as chaseDistance,metres} from './distances.js'
 import {catalog,yards,exhibits} from './architecture.js'
 import {atmosphere} from './plasma.js'
@@ -145,14 +145,15 @@ function drawPort(){
  $('portHull').textContent=exhibits[kind][0]+' · '+exhibits[kind][1]+' m'
  return true
 }
-function enterPort(){
+$('orbitalFilm').onclick=()=>enterPort(true)
+function enterPort(film=false){
  if(portBusy)return
  if(!portMenu){$('dockHub').showModal();return}
  portMenu=false;portView=true
  busyPort(true)
  $('settings').hidden=false
  preview(true,playerModel())
- showroom.transfer('arriving',()=>{
+ showroom.transfer(film===true?'orbital':'arriving',()=>{
   busyPort(false);showroom.panel()
  })
 }
@@ -1107,9 +1108,32 @@ function pause(){
   else if(mode==='pause')screen('run')
 }
 $('pause').onclick=pause
+// Ventilation and periodic pneumatic exhaust, routed through the existing
+// muted-by-default context and disconnected on leaving the port.
+let machinery
+function dockNoise(){
+ const on=audio&&document.body.classList.contains('inPort')
+ if(machinery&&(!on||machinery.context!==audio)){
+  machinery.stop();machinery.disconnect();machinery=null
+ }
+ if(!on||machinery)return
+ const b=audio.createBuffer(1,audio.sampleRate*8,audio.sampleRate)
+ const a=b.getChannelData(0)
+ let slow=0
+ for(let i=0;i<a.length;i++){
+  const t=i/audio.sampleRate,r=2*Math.random()-1
+  slow+=.014*(r-slow)
+  const jet=Math.max(0,1-Math.abs(t-4.1)*2)**2
+  a[i]=Math.min(1,t*20,(8-t)*20)*(slow*.23+r*jet*.024)
+ }
+ machinery=audio.createBufferSource();machinery.buffer=b
+ machinery.loop=true;machinery.connect(audio.destination);machinery.start()
+}
+new MutationObserver(dockNoise).observe(document.body,{attributes:true,attributeFilter:['class']})
 $('sound').onclick=()=>{
   if(audio){audio.close();audio=null}
   else {audio=new AudioContext();tone(520,.27)}
+  dockNoise()
   $('sound').setAttribute('aria-pressed',String(!!audio))
   $('mute').style.display=audio?'none':''
 }

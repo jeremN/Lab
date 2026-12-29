@@ -1,4 +1,5 @@
-import {outerDocks} from './outer.js'
+import {photoRig} from './port-photo.js'
+import {outerDocks} from './outer.js?v=28'
 // Port Nacre. The moving frame keeps the ship at the world origin.
 const berths=[
  [70,98,'Baie intérieure'],[145,198,'Hangar industriel'],
@@ -6,6 +7,7 @@ const berths=[
 ]
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 export function createPort(T,world,canvas,request,mobile,sun,rim){
+ const photo=photoRig(T,canvas,request)
  const root=new T.Group(),station=new T.Group(),planet=new T.Group()
  root.add(station,planet);world.add(root);root.visible=false
  const sites=[
@@ -14,16 +16,34 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  [0x33231e,0x966347,0xc69b6b,0xc1722c,0xffeeaf,0xff9538,0xffdba4,0xffce84,0xeb9669],
  [0x202534,0x666981,0xd5d3d4,0xaf8643,0xe9feff,0xffb66b,0xffe7c9,0xfff5e1,0xaccaff],
  [0x13181f,0x394244,0x85848a,0xc46822,0xa7ecff,0xff4125,0xff981d,0xffac7c,0x66c8ff]]
- const pick=document.getElementById('site'),outer=outerDocks(T,root,request)
- let site=0,cranes=[],overview=false
+ const pick=document.getElementById('site')
+ let site=0,traffic=[],elevators=[],crew=[],cranes=[],overview=false
  const box=new T.BoxGeometry(),palette=[0x182439,0x405775,0x8195a5,0xf18a20,0x95edff,0xff481c,0xffba57]
  const mats=palette.map((color,i)=>i<4?new T.MeshStandardMaterial({color,roughness:.48,metalness:.59}):new T.MeshBasicMaterial({color,toneMapped:false}))
  // Stable local coordinates on moving doors and on repeating hull modules.
+ // Packed surface maps and a Blender diffuse-light field. Neutral texels
+ // keep the port usable while loading and when a request fails.
+ const loader=new T.TextureLoader()
+ function field(file,neutral,repeat){
+ const seed=new T.DataTexture(new Uint8Array([...neutral,255]),1,1)
+ seed.needsUpdate=true
+ const uniform={value:seed}
+ loader.load(new URL(file,import.meta.url).href,tex=>{
+ if(repeat)tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.anisotropy=mobile?1:4
+ uniform.value=tex;seed.dispose();request()
+ },undefined,()=>{canvas.dataset.surfaceFallback='true'})
+ return uniform
+ }
+ const mineral=field(mobile?'mineral-lite.webp':'mineral.webp',[128,128,96],true)
+ const outer=outerDocks(T,root,request,mineral)
+ const bounce=field('deck-light.png',[61,61,61],false)
+ const clock28={value:0}
  const fogHue={value:new T.Color()},origin={value:station.position},unit={value:1}
  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.61,roughness:.42})
  for(const mat of [...mats.slice(0,4),metal]){
  mat.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,{origin,unit,fogHue})
+ Object.assign(shader.uniforms,{origin,unit,fogHue,mineral,bounce,clock28})
  shader.vertexShader='varying vec3 fixture,portPoint;uniform vec3 origin;uniform float unit;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  #ifdef USE_INSTANCING
  fixture=(instanceMatrix*vec4(position,1.)).xyz;
@@ -37,6 +57,8 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  #endif`)
  shader.fragmentShader=`varying vec3 fixture,portPoint;
  uniform vec3 origin,fogHue;
+ uniform sampler2D mineral,bounce;
+ uniform float clock28;
  uniform float unit;
  // Integrate light scattered between the camera and the visible surface.
  // Clip the ray to the bay before sampling, even on distant approaches.
@@ -56,6 +78,8 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
    vec2 cone=vec2(mod(pt.x+.20,.36)-.18,abs(pt.z)-.31+.32*h);
    cone/=.038+.155*h;
    float aperture=dot(pt.xz,pt.xz);
+   vec2 beam28=vec2(mod(pt.x+.178+.25*h,.36)-.18,abs(pt.z)-.23+.355*h);
+   shaft+=.155*exp(-dot(beam28,beam28)/(.00092+.012*h*h))*(.84+.16*sin(47.*pt.x+25.*pt.z+clock28*.63));
    shaft+=exp(-aperture/(.004+.044*h*h))*(.22-.21*h);
    sum+=.004+exp(-dot(cone,cone))*max(.0,.44-.53*h);
    pt+=delta;
@@ -66,7 +90,12 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 axis=abs(cross(dFdx(fixture),dFdy(fixture)));
  vec2 q=axis.x>max(axis.y,axis.z)?fixture.zy:axis.y>axis.z?fixture.xz:fixture.xy;
- q*=vec2(6.,10.);
+ vec2 uv28=q;
+ vec3 micro=texture2D(mineral,uv28*1.41).rgb;
+ vec3 weather=texture2D(mineral,vec2(q.x*.68+q.y*.11,q.y*.59)+.31).rgb;
+ float wind=weather.b*.67+micro.b*.33;
+ q*=vec2(5.,8.);
+ q.x+=.51*floor(q.y);
  vec2 cell=floor(q);
  float id=serial(cell);
  vec2 f=fract(q),aa=clamp(fwidth(q),.002,.45);
@@ -75,14 +104,26 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  float blur=max(aa.x,aa.y);
  float gap=1.-smoothstep(.0,.008+blur*.65,seam);
  float lip=1.-smoothstep(.0,.01+blur*.45,abs(seam-.018));
- float wear=serial(floor(q*vec2(84.,127.)));
- float polish=serial(floor(q*vec2(14.,180.)));
+ float wear=smoothstep(.22,.65,micro.r);
+ float polish=micro.g;
  float rivet=1.-smoothstep(.007,.012+blur,length((border-vec2(.045,.065))*vec2(1.,.6)));
  float detail=1.-smoothstep(.04,.23,blur);
+ float up28=axis.y/max(.000000001,length(axis));
+ float dust28=smoothstep(.37,.84,weather.r)*up28;
+ float runoff=smoothstep(.35,.78,wind)*(1.-up28);
+ float plate28=step(.24,diffuseColor.r);
+ diffuseColor.rgb*=.57+.59*weather.r+.32*micro.r;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.077,.034),runoff*(.29+.17*plate28));
+ diffuseColor.rgb+=dust28*vec3(.073,.057,.032);
  diffuseColor.rgb*=(.68+.37*id+.18*(polish-.5)*detail)*(1.-.7*gap);
  diffuseColor.rgb+=detail*vec3(.074,.073,.071)*(rivet+lip*wear);
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- roughnessFactor=clamp(roughnessFactor+.21*(id-.5)+detail*(.12*polish-.19*lip),.19,.9);
+ roughnessFactor=clamp(roughnessFactor-.075+.25*dust28+.14*runoff+.16*(micro.r-.5)+.21*(id-.5)+detail*(.12*polish-.19*lip),.19,.9);
+ `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ float h28=(micro.r*.33+micro.g*.18-gap*.38+lip*.13)*detail;
+ normal=normalize(normal-vec3(dFdx(h28),dFdy(h28),0.)*.83);
+ `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+ metalnessFactor*=clamp(1.13-.49*dust28-.58*runoff-.34*plate28,.09,1.);
  `).replace('#include <opaque_fragment>',`
  vec3 bay=portPoint;
  float z=abs(bay.z);
@@ -104,6 +145,19 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  float occlusion=1.-.52*inside*exp(-65.*abs(bay.y+.295))*smoothstep(.21,.39,z);
  float patina=serial(floor(q*vec2(48.,11.)));
  outgoingLight*=occlusion*(.95+.09*patina);
+ // Local mirror projections of the work strips on the polished aisle.
+ vec3 indirect=texture2D(bounce,(bay.xz+vec2(1.8,.55))/vec2(2.55,1.1),1.25).rgb;
+ indirect=mix(vec3(.214),indirect,.69);
+ float pavement=up28*(1.-smoothstep(.022,.061,abs(bay.y+.307)));
+ vec3 ray28=normalize((cameraPosition-origin)*unit-bay);
+ vec2 reflection=bay.xz-ray28.xz*.55/max(.12,abs(ray28.y));
+ float streak=abs(mod(reflection.x+.2,.36)-.18);
+ float lobe=exp(-19.*abs(abs(reflection.y)-.3)-7.*streak);
+ float fresnel28=pow(1.-abs(ray28.y),3.);
+ vec3 deck28=(indirect-.22)*(.16+.48*diffuseColor.rgb);
+ deck28+=vec3(.79,.66,.54)*lobe*(.12+.37*fresnel28)*(.3+micro.r);
+ outgoingLight=mix(outgoingLight,max(vec3(.002),outgoingLight*(.3+2.7*indirect)+deck28),pavement);
+ outgoingLight*=1.-.52*exp(-37.*radial*radial)*pavement;
  outgoingLight+=mist(bay);
  outgoingLight+=vec3(.002)*(serial(gl_FragCoord.xy)-.5);
  #include <opaque_fragment>`)
@@ -176,7 +230,7 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  }).catch(()=>{canvas.dataset.portFallback='true'})
  function rebuild(length,kind){
  for(const child of station.children)child.dispose?.()
- station.clear();cranes=[];arms=[];doors=[];shuttles=[];beacons=[]
+ station.clear();traffic=[];elevators=[];crew=[];cranes=[];arms=[];doors=[];shuttles=[];beacons=[]
  index=kind==='tanker'?2:berths.findIndex(b=>length<=b[0])
  const [,B,label]=berths[index]
  const L=length/3.38
@@ -193,6 +247,14 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  function prop(k,x,y,z,s,a=0){if(components[k])add(k,x,y,z,s,s,s,0,a)}
  function moving(g,m,x,y,z,w,h=w,d=w){
  const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);station.add(o);return o
+ }
+ // Cross-traffic flies behind the entrance, clear of the main approach.
+ if(components.tug)for(let i=0;i<(mobile?3:6);i++){
+ const tug=moving(components.tug,metal,0,0,0,Math.min(.018,2/B))
+ tug.rotation.y=i%2?Math.PI/2:-Math.PI/2
+ const pod=new T.Mesh(box,mats[1]);pod.position.set(-1,1.58,0);pod.scale.set(2.6,1.43,2.24);tug.add(pod)
+ const tail=new T.Mesh(box,mats[4]);tail.position.set(-2.41,.7,0);tail.scale.set(.32,.33,1.91);tug.add(tail)
+ traffic.push(tug)
  }
  // Apron, recessed guideway and runway markings
  const deck=-.314
@@ -586,9 +648,50 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  }
  for(let i=0;i<7;i++)add(2,-.4,.84,(i-3)*.035,.007,.13+.07*Math.sin(i),.006)
  }
+ // Recessed gallery ribs and elevated coolant mains
+ for(const s of [-1,1]){
+ for(let row=0;row<2;row++){
+ const z=s*(.307+row*.012)
+ for(let j=0;j<3;j++)add(j===1?3:2,0,-.085-row*.021+j*.006,z,1.31,.004,.004)
+ for(let j=-7;j<=7;j++)add(0,j*.087,-.079-row*.021,z,.009,.023,.013)
+ }
+ if(site!==4&&index<2)for(let i=-2;i<=2;i++){
+ const x=.296*i
+ for(let k=0;k<8;k++){
+ const a=(k+.5)*Math.PI/16
+ add(k===0?3:1,x,.125+.216*Math.sin(a),s*(.071+.216*Math.cos(a)),.044,.045,.031,-s*a)
+ add(2,x-.024,.125+.213*Math.sin(a),s*(.071+.213*Math.cos(a)),.008,.043,.017,-s*a)
+ if(k%2===0)add(6,x,.125+.198*Math.sin(a),s*(.071+.198*Math.cos(a)),.021,.028,.004,-s*a)
+ }
+ add(1,x,.34,0,.045,.035,.15)
+ }
+ // Lift towers and enclosed landing galleries
+ for(const x of [-.478,.476]){
+ for(const j of [-1,1])add(2,x+j*.038,.042,s*.283,.006,.42,.009)
+ const cage=moving(box,mats[1],x,-.11,s*.28,.064,.06,.044)
+ const window=new T.Mesh(box,mats[6]);cage.add(window);window.position.z=-s*.51;window.scale.set(.84,.24,.05)
+ elevators.push(cage)
+ }
+ if(index<3&&site!==4){
+ for(let j=0;j<4;j++){
+ const z=s*(.78+j*.296)
+ for(let k=0;k<4;k++){
+ const x=-.93+k*.047
+ add(1,x,.37-j*.055+k*.012,z,.052,.082,.23)
+ add(2,x,.416-j*.055+k*.012,z,.047,.009,.242)
+ }
+ for(let k=0;k<12;k++){
+ const y=-.18+k*.041
+ add(k%4?1:0,-.941,y,z,.092,.038,.209)
+ if(k%4===0)for(let n=-3;n<=3;n++)add(n%3?6:2,-.99,y,z+n*.027,.006,.006,.015)
+ }
+ }
+ }
+ }
  for(const [k,list] of batches){
  const m=new T.InstancedMesh(components[k]||box,components[k]?metal:mats[k],list.length)
  list.forEach((v,i)=>m.setMatrixAt(i,v));station.add(m)
+ if(k==='crew'){crew=[m,list];m.frustumCulled=false}
  }
  }
  // Contact points come from the ship in its rest pose, not the bay walls.
@@ -658,7 +761,44 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  const part=new T.Mesh(box,mats[m]);part.position.set(x,y,z);part.scale.set(w,h,d);bot.add(part)
  }
  }
+ // Flexible fuel line from the starboard pump to the aft service shoe.
+ const pipe=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),mats[0],18)
+ const ferrules=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,10),mats[3],7)
+ const pulse=new T.Mesh(new T.SphereGeometry(.027,10,6),mats[6])
+ const guide=new T.Object3D(),axis28=new T.Vector3(0,1,0),delta28=new T.Vector3()
+ const line28=new T.CubicBezierCurve3()
+ root.add(pipe,ferrules,pulse)
+ pipe.frustumCulled=ferrules.frustumCulled=false
+ function refuel(t,lock){
+ const end=arms.find(a=>a.side===1&&a.i===0)?.end
+ const connected=!!end&&lock>.02
+ pipe.visible=ferrules.visible=pulse.visible=connected
+ if(!connected)return
+ line28.v0.set(-.31,-.129,.32).multiplyScalar(scale)
+ line28.v1.set(-.36,-.043,.31).multiplyScalar(scale)
+ line28.v3.copy(end).multiplyScalar(scale).lerp(line28.v0,1-lock)
+ line28.v2.copy(line28.v3);line28.v2.y-=.088*scale*lock;line28.v2.z+=.076*scale*lock
+ const radius=Math.min(.025,.0038*scale)
+ let from=line28.v0
+ for(let j=0;j<18;j++){
+ const to=line28.getPoint((j+1)/18)
+ delta28.subVectors(to,from)
+ const size=delta28.length()
+ guide.quaternion.setFromUnitVectors(axis28,delta28.normalize())
+ guide.position.lerpVectors(from,to,.5)
+ guide.scale.set(radius,size*1.08,radius)
+ guide.updateMatrix();pipe.setMatrixAt(j,guide.matrix)
+ if(j%3===0||j===17){
+ guide.scale.set(radius*1.38,j===17?.066:.032,radius*1.38)
+ guide.updateMatrix();ferrules.setMatrixAt(j===17?6:j/3,guide.matrix)
+ }
+ from=to
+ }
+ pipe.instanceMatrix.needsUpdate=ferrules.instanceMatrix.needsUpdate=true
+ pulse.position.copy(line28.getPoint((t*.54)%1))
+ }
  function service(t,lock,working){
+ refuel(t,lock)
  steam.visible=lock>.04&&working&&t%7<2.1
  if(steam.visible){
  steam.material.size=scale*.116
@@ -671,7 +811,14 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  }
  for(const [j,bot] of bots.entries()){
  bot.visible=lock>.86
- bot.position.set(1.23*Math.sin(.53*t+j*3),.65+.13*Math.cos(t+j),(.93+.08*Math.cos(t*.8))*(j?1:-1))
+ // Inspect aft drive and forward mount in alternating passes.
+ const target=arms[j?5:0].end
+ if(target){
+ bot.position.copy(target).multiplyScalar(scale)
+ bot.position.x+=.26*Math.sin(.93*t+j*3)
+ bot.position.y+=.21+.115*Math.cos(t+j)
+ bot.position.z+=(j?1:-1)*(.27+.13*Math.cos(t*.8))
+ }
  bot.rotation.y=j?Math.PI:0
  }
  const a=arms[Math.floor(t*.65)%arms.length]
@@ -689,9 +836,11 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  }
  dust.attributes.position.needsUpdate=true
  }
+ let sequence=false
+ const origin28=new T.Vector3(),homeEye=new T.Vector3()
  let state='approach',p=0,done=null,launch=0,start=0
  function finish(){
- const cb=done;done=null
+ const cb=done;done=null;sequence=false;outer.hide()
  if(state==='arriving'){state='berthed';p=1}
  if(state==='leaving'||state==='launch'){state='approach';p=0}
  canvas.dataset.phase=state
@@ -699,7 +848,9 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  cb?.()
  }
  function transition(next,cb,instant){
- state=next;done=cb;launch=0;start=performance.now()
+ sequence=next==='orbital'&&!instant
+ if(sequence)outer.prepare()
+ state=next==='orbital'?'arriving':next;done=cb;launch=0;start=performance.now()
  canvas.dataset.phase=state
  document.getElementById('skipPort').hidden=instant
  if(instant)finish()
@@ -707,6 +858,7 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  }
  document.getElementById('skipPort').onclick=()=>{finish();request()}
  function update(camera,length,kind,t,mode,points,working){
+ clock28.value=t
  root.visible=mode===5
  if(overview){camera.far=mode===5||mode===3?410:70;camera.near=.04;camera.updateProjectionMatrix();overview=false}
  if(!root.visible){outer.hide();return false}
@@ -714,9 +866,10 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  if(fitted!==points){fit(points);fitted=points}
  const flying=state==='launch'
  const travel=(performance.now()-start)/1000
+ const approach=sequence?smooth(.38,6.45,travel):1
  if(flying)launch=Math.min(1,travel/2.35)
  const inMotion=state==='arriving'||state==='leaving'
- if(inMotion){const step=Math.min(1,travel/4.2);p=state==='arriving'?step:1-step}
+ if(inMotion){const step=Math.min(1,sequence?Math.max(0,travel-6.45)/7:travel/4.2);p=state==='arriving'?step:1-step}
  const glide=smooth(.04,.84,p),pan=smooth(.52,.96,p),lock=smooth(.81,1,p)
  const offset=1.89*(1-glide)
  sun.color.set(sites[site][7]);rim.color.set(sites[site][8])
@@ -770,6 +923,21 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  hoses.visible=true;feed.needsUpdate=true
  hoses.scale.setScalar(scale);hoses.position.copy(station.position)
  service(t,lock,working)
+ traffic.forEach((v,i)=>{
+ const sign=i%2?-1:1
+ v.position.set(-1.07-.09*(i%3),.65+.083*(i%3),sign*((t*.17+i*1.72)%6-3))
+ v.visible=glide<.68&&!flying
+ })
+ elevators.forEach((c,j)=>c.position.y=.044+.132*Math.sin(t*.43+j*2.7))
+ if(crew.length&&working){
+ const [group,rest]=crew
+ for(let i=0;i<rest.length;i+=3){
+ const a=t*.58+i
+ group.instanceMatrix.array[i*16+12]=rest[i].elements[12]+.082*Math.sin(a)
+ group.instanceMatrix.array[i*16+13]=rest[i].elements[13]+.0007*Math.abs(Math.sin(t*7+i))
+ }
+ group.instanceMatrix.needsUpdate=true
+ }
  for(const {m,side} of shuttles)m.position.x=side*Math.sin(t*.33)*.46-.31
  beacons.forEach((m,i)=>m.visible=Math.sin(4*t+i*.82)>.1)
  const portrait=Math.min(1,camera.aspect)
@@ -787,10 +955,25 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  planet.scale.setScalar(3.92*scale);planet.position.set(9*scale,-6.67*scale,-7.12*scale)
  slice.normal.copy(camera.position).normalize().negate()
  slice.constant=scale*(8.-(7.69+.14*(1-portrait))*smooth(.37,.59,p))
- if(state!=='approach'||!document.getElementById('quays').selectedIndex)outer.hide()
- else overview=outer.frame(camera,3.38/length,station,t)
+ if(approach<1){
+  homeEye.copy(camera.position)
+  outer.frame(camera,3.38/length,station,t)
+  const focus=outer.focus.clone().lerp(anchor,approach)
+  const dist=camera.position.distanceTo(outer.focus)
+  const d=dist*Math.pow(homeEye.distanceTo(anchor)/dist,approach)
+  camera.position.sub(outer.focus).normalize().lerp(homeEye.sub(anchor).normalize(),approach).normalize().multiplyScalar(d).add(focus)
+  camera.near=Math.max(.04,d*.002)
+  camera.far=Math.max(410,d*5)
+  camera.updateProjectionMatrix();camera.lookAt(focus)
+  overview=true
+ }else if(state!=='approach'||!document.getElementById('quays').selectedIndex)outer.hide()
+ else overview=outer.frame(camera,3.38/length,station,t,photo.progress)
  planet.visible=!overview
  if(overview)slice.constant=scale*100
+ if(photo.open){
+  photo.frame(camera,overview?outer.focus:state==='berthed'?origin28:anchor)
+  slice.normal.copy(camera.position).normalize().negate()
+ }
  if(flying){
   hoses.visible=false
   station.position.x-=scale*4*launch*launch
@@ -801,5 +984,5 @@ export function createPort(T,world,canvas,request,mobile,sun,rim){
  if(flying&&launch===1||inMotion&&(p===0||p===1))finish()
  return inMotion||flying
  }
- return {update,get exposure(){return overview?1:1.04-.25*smooth(.25,.5,p)+.19*smooth(.51,.91,p)},transition,finish,get thrust(){return state==='launch'?launch*.89:state==='arriving'?.32*(1-smooth(.22,.65,p)):0},get braking(){return state==='arriving'?smooth(.43,.64,p)*(1-smooth(.66,.8,p)):0},reset(){outer.hide();state='approach';p=0;done=null;root.visible=false;document.getElementById('skipPort').hidden=true}}
+ return {update,after:photo.after,get exposure(){return overview?1:1.04-.25*smooth(.25,.5,p)+.19*smooth(.51,.91,p)},transition,finish,get thrust(){return state==='launch'?launch*.89:state==='arriving'?.32*(1-smooth(.22,.65,p)):0},get braking(){return state==='arriving'?smooth(.43,.64,p)*(1-smooth(.66,.8,p)):0},reset(){sequence=false;outer.hide();state='approach';p=0;done=null;root.visible=false;document.getElementById('skipPort').hidden=true}}
 }

@@ -1,4 +1,4 @@
-import {createPort} from './port.js?v=27'
+import {createPort} from './port.js?v=28'
 import {serviceFinish,historyGLSL,sheetGLSL} from './service.js?v=4'
 import {expose} from './nefs.js'
 import {testJets} from './exhaust.js'
@@ -590,7 +590,7 @@ function createDock(T){
   }
   const transit=port?.update(camera,length,shownKind,elapsed.value,mode,source.points,active&&!tech.open)
   if(mode===5&&port)renderer.toneMappingExposure*=port.exposure
-  renderer.render(world,camera)
+  renderer.render(world,camera);port?.after()
   if(transit)request()
   renderer.shadowMap.autoUpdate=false
   if(moving||healing>=0||salute>=0||desired!==deploy||lock!==target)request()

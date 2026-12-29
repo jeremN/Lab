@@ -350,3 +350,16 @@ body.transit #dock{pointer-events:none}
 .yards{display:flex;gap:6px;max-width:84vw}
 .yards select{font-size:12px;min-width:0;padding:7px 5px;background:#110e11c9;border:1px solid #e6bc8066;color:#ffdda0;border-radius:5px}
 @media(max-height:500px){#portTag small,#portTag strong{display:none}}
+.yards button{font-size:12px;padding:7px 12px;color:#ffdda0;border-color:#e6bc8066;background:#120f11ce}
+.portPhoto> :not(#portCamera,#dock){visibility:hidden!important}
+#portCamera[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;margin:0;padding:0;border:none;color:white}
+#portCamera::backdrop{background:transparent}
+#portGestures{position:absolute;inset:0;cursor:grab}
+#portGestures:active{cursor:grabbing}
+.lensBar{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));text-align:center;white-space:nowrap;font-size:13px}
+.lensBar button,.lensBar label{padding:9px 11px;background:#0a141eeb;color:white;border:1px solid #f8d3a859;border-radius:20px;vertical-align:middle}
+.lensBar input{vertical-align:middle;accent-color:#ffc783;touch-action:pan-y}
+.controls28{top:auto;bottom:max(15px,env(safe-area-inset-bottom))}
+#buildLabel:not([hidden]){display:inline-block;margin-bottom:8px}
+@media(max-height:500px){.inPort:not(.viewing) #portTag{top:45px;padding:3px 6px;gap:2px}.yards button,.yards select{padding:5px}}
+@media(max-width:390px){#portButtons button,.lensBar button,.lensBar label{padding:8px 7px;font-size:12px}}

@@ -1,4 +1,18 @@
-# Sillage 27.0 · Les grands chantiers
+# Sillage 28.0 · Vol orbital
+
+**Vol orbital** relie la vue des quais extérieurs au verrouillage de la coque en cale. **Hangar** conserve l’approche courte. La préférence système de réduction des animations passe directement à la cale. Le son reste désactivé au départ. Le bouton de son active la ventilation et les purges pendant la visite.
+
+**Photo libre** ouvre une caméra autour du chantier ou du géant sélectionné. Faire glisser pour tourner, pincer pour zoomer et déplacer deux doigts pour décaler le cadrage. La souris propose aussi la molette et Maj + glisser. Les boutons +, −, Déplacer et Recentrer sont disponibles sur écran tactile. **Photo PNG** enregistre le rendu sans interface. La même caméra est accessible avec **Photo** en cale.
+
+Pour observer l’assemblage, choisir un des quatre géants puis ouvrir **Photo libre**. Le curseur révèle le maillage par couches depuis la quille. La progression, les manutentions et le raccord de ravitaillement sont des animations de présentation sans effet sur la campagne.
+
+## Reproduire les rendus
+
+- Exécuter `python patina28.py` dans ce dossier avec NumPy et Pillow pour les cartes de surface 2 048 et 1 024 pixels. Le choix du format dépend du pointeur tactile.
+- Exécuter `node labs/sillage/port-review.cjs` depuis la racine du dépôt avec Playwright et Chromium pour exporter trois vues vers le dossier temporaire /tmp.
+- Exécuter `blender -b -P port-light.py` depuis ce dossier. Le script reproduit les caméras dans Cycles et produit deck-light.png par échantillonnage hémisphérique des géométries fixes. Le calcul du rebond diffus est limité au pont de référence. Les autres variantes réutilisent cette approximation. Les reflets des éclairages sont projetés sur le sol. Les rendus Cycles servent de référence de géométrie et d’éclairage et ne comprennent ni le ciel ni les effets de post-traitement WebGL.
+
+## Les grands chantiers
 
 Sur l’accueil 3D, choisir un chantier sous le nom de la coque. **Port Nacre** accueille les premières manœuvres, **Le Mausolée** possède des pylônes sombres et un balisage rouge, **L’Héliostat** des gradins ocre, **La Basilique** des contreforts élancés et **La Fosse** une charpente à ciel ouvert. La sélection est locale à la visite. La baie dépend du gabarit du vaisseau. Les grandes unités restent en chantier ouvert.
 
