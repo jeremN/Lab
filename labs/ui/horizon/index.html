@@ -9,20 +9,16 @@
 <style>
 .haut,.geste,.carte{width:min(1240px,100%)}.carte{padding:0;border:0;border-radius:26px;background:none;box-shadow:none}.carte::before,.carte::after{display:none}
 #scene{height:clamp(560px,82svh,820px);border-radius:26px;overflow:hidden;background:#0b0a0d;color:#f7efe2;isolation:isolate}#ciel{cursor:grab;touch-action:pan-y;outline-offset:-6px;border-radius:26px}#ciel:active{cursor:grabbing}#scene.sans::after{content:'Cette scène a besoin de WebGL, que ce navigateur ne propose pas.';position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
-.entete{position:absolute;left:clamp(20px,3vw,34px);top:clamp(20px,3vw,32px);max-width:21em;pointer-events:none;transition:opacity .6s}.entete h1{font-size:clamp(30px,3.2vw,42px);font-weight:500;letter-spacing:-.045em;line-height:1}.entete p{margin:10px 0 0;font-size:16px;line-height:1.4;color:#cfc4b5;text-wrap:pretty}
-.basH{position:absolute;left:clamp(14px,3vw,34px);right:clamp(14px,3vw,34px);bottom:clamp(14px,2.600vw,28px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;transition:opacity .6s}#forme{display:flex;gap:6px;padding:5px;border-radius:99px;background:#1b181e;flex:0 1 350px}#mot{flex:1;min-width:0;height:44px;border:0;background:none;padding:0 6px 0 16px;color:#fff;font-size:16px;outline:0}#mot::placeholder{color:#a79c90}#forme:focus-within{box-shadow:0 0 0 2px #ffb36b}
-#scene button{height:44px;padding:0 20px;border:0;border-radius:99px;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,opacity .3s}#jeter,#remonter{background:#ff9d4d;color:#1a0d05}#jeter:hover,#remonter:hover{background:#ffb574}#plonger{background:#1b181e;color:#f7efe2;margin-left:auto;height:54px!important}#plonger:hover{background:#2d2831}#scene :focus-visible{outline-color:#fff}#etat{margin:0;flex:1 1 200px;font-size:15px;line-height:1.35;color:#e2d6c5;text-wrap:balance;text-shadow:0 0 6px #0b0a0d,0 0 12px #0b0a0d}
-[data-p=chute] .entete,[data-p=dedans] .entete{opacity:0}[data-p=chute] .basH{opacity:0;pointer-events:none}[data-p=dedans] .basH{visibility:hidden;opacity:0}
-#dedans{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;padding:24px;visibility:hidden;opacity:0}[data-p=dedans] #dedans{visibility:visible;opacity:1;transition:opacity 1.4s .5s}#bilan{margin:0;font-size:clamp(22px,2.800vw,34px);font-weight:500;letter-spacing:-.03em;line-height:1.2;max-width:18em;text-wrap:balance}
-@media(max-width:620px){#scene{height:clamp(540px,78svh,720px)}.entete p{font-size:15px;max-width:18em}#etat{order:-1;flex-basis:100%;min-height:2.7em;display:flex;align-items:flex-end}#forme{flex:1 1 200px}#plonger{margin:0}.basH{gap:10px}}
+#scene button{position:absolute;height:48px;padding:0 24px;border:0;border-radius:99px;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,opacity .6s}#scene :focus-visible{outline-color:#fff}
+#plonger{right:clamp(16px,2.600vw,28px);bottom:clamp(16px,2.600vw,28px);background:#1b181e;color:#f7efe2}#plonger:hover{background:#2d2831}[data-p=chute] #plonger,[data-p=dedans] #plonger{opacity:0;pointer-events:none}
+#remonter{left:50%;top:50%;translate:-50% -50%;background:#ff9d4d;color:#1a0d05;visibility:hidden;opacity:0}#remonter:hover{background:#ffb574}[data-p=dedans] #remonter{visibility:visible;opacity:1;transition:background .2s,opacity 1.4s .5s}
+@media(max-width:620px){#scene{height:clamp(540px,78svh,720px)}}
 </style>
 </head>
 <body>
 <header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../elan/index.html" aria-label="Expérience précédente : Élan">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
-<main class="carte"><div class="scene" id="scene" data-p=""><canvas id="ciel" tabindex="0" role="img" aria-label="Un trou noir et son disque de matière, dessinés en points. Les flèches tournent autour, Entrée envoie une onde."></canvas>
-<div class="entete"><h1>Horizon</h1><p>Un trou noir calculé rayon par rayon. Jettes-y un mot que tu veux oublier.</p></div>
-<div class="basH"><form id="forme" autocomplete="off"><label class="invisible" for="mot">Un mot à jeter</label><input id="mot" maxlength="14" placeholder="À oublier" enterkeyhint="send" autocapitalize="off" spellcheck="false"><button id="jeter">Jeter</button></form><p id="etat" role="status"></p><button type="button" id="plonger">Plonger</button></div>
-<div id="dedans"><p id="bilan"></p><button type="button" id="remonter">Remonter quand même</button></div></div></main>
+<main class="carte"><h1 class="invisible">Horizon, un trou noir</h1><div class="scene" id="scene" data-p=""><canvas id="ciel" tabindex="0" role="img" aria-label="Un trou noir et son disque de matière, dessinés en points. Les flèches tournent autour, Entrée envoie une onde."></canvas>
+<button type="button" id="plonger">Plonger</button><button type="button" id="remonter">Remonter</button><p class="invisible" id="etat" role="status"></p></div></main>
 <p class="geste">Fais glisser pour tourner autour, touche pour envoyer une onde de lumière.<br>D’après le trou noir du <a href="https://samacquaviva.com/" target="_blank" rel="noopener">site de Sam Acquaviva</a>, code et points refaits ici.</p>
 <p class="invisible" id="dire" aria-live="polite"></p>
 <script src="../grains.js"></script>

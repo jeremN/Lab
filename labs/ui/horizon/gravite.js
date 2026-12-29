@@ -9,11 +9,6 @@ const GRAVITE = (() => {
   const ombre = r => { const a = Math.asin(borne(CRITIQUE * Math.sqrt(1 - 1 / r) / r)); return r < 1.5 ? Math.PI - a : a }
   /* Chute libre depuis le repos à l'infini : distance après un temps propre t, et vitesse mesurée sur place */
   const chute = (r0, t) => Math.pow(Math.max(0, Math.pow(r0, 1.5) - 1.5 * t), 2 / 3), duree = (r0, r1) => (Math.pow(r0, 1.5) - Math.pow(r1, 1.5)) / 1.5, vitesse = r => Math.sqrt(1 / Math.max(1, r))
-  /* La vie d'un mot, en secondes à l'écran : posé, emporté, cisaillé, puis figé au bord.
-     tour : angle parcouru ; etire : cisaillement ; chute : r − 1 est multiplié par exp(−chute), donc jamais nul. */
-  const VIE = 15, mot = t => ({ pose: doux(0, .7, t), tour: t < 1.5 ? 0 : (u => u < 3 ? u * u / 6 * .95 : 1.425 + (u - 3) * .95)(t - 1.5), etire: 26 * Math.pow(doux(4.6, 14, t), 1.5), chute: 3.6 * Math.pow(borne((t - 5.6) / 9), 1.35), reste: 1 - doux(12.2, VIE, t) })
-  /* Un mot propre, assez court pour tenir sur le disque */
-  const propre = s => [...String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\ufeff]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('').trim()
-  return { CRITIQUE, BORD, VIE, rayon, ombre, chute, duree, vitesse, mot, propre, doux, borne }
+  return { CRITIQUE, BORD, rayon, ombre, chute, duree, vitesse, doux, borne }
 })()
 if (typeof module !== 'undefined') module.exports = GRAVITE
