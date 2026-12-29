@@ -186,7 +186,7 @@ Le scénario `python tests/next_media.py` teste les raccourcis tactiles ainsi qu
 
 ## Expériences UI
 
-La section **Expériences UI** de l’accueil réunit soixante-quatorze études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
+La section **Expériences UI** de l’accueil réunit soixante-quinze études d’interface dans `labs/ui/`. Les données et les marques sont fictives, et chaque page cite l’animation dont elle s’inspire.
 
 - **Cellules** affiche les dossiers d’un projet, ses paquets ou un disque sous forme de cellules qui se divisent. **Ma liste** accepte la sortie de `du -h`, `tree`, `npm ls --all`, des lignes « nom taille » ou un dossier choisi sur l’appareil. La lecture reste dans le navigateur.
 - **Écart**, **Éclat**, **Couronne**, **Averse**, **Mosaïque**, **Tracé** et **Relais** partagent le moteur de grains `labs/ui/grains.js`.
@@ -231,6 +231,7 @@ La section **Expériences UI** de l’accueil réunit soixante-quatorze études 
 - **Premier contact** reprend le parcours de [@jbedln](https://x.com/jbedln/status/2094703791933448602) : le portfolio se décale et une conversation s’ouvre à côté. La carte des questions, ancrée en bas, grandit vers le haut. `franc.js` compose la réponse et le verdict à partir des choix, avec des règles lisibles ; il peut répondre « tu n’as pas besoin de moi ». Rien n’est envoyé.
 - **Limaille** fait de n’importe quel mot un aimant : 788 mots s’orientent et s’approchent selon leur sens. Deux aimants font ressortir, en doré, ce qui se trouve entre eux.
 - **Élan** devine sur quel album la souris va cliquer et le charge avant le clic, d’après une idée de [@itsnoahd](https://x.com/itsnoahd/status/2137306864530653344). `modele.js` est un réseau de 233 nombres qui note chaque cible avec neuf indices du geste ; `poids.js` vient de `node labs/ui/elan/entraine.cjs 480000`, sur des gestes simulés. Il s’ajuste ensuite à chaque clic, dans la page seulement. Au doigt, on glisse d’un album à l’autre sans le lever : s’arrêter ouvre l’album. Le tableau compare attente et chargements inutiles avec le survol et la vitesse prolongée.
+- **Horizon** est un trou noir en points, calculé rayon par rayon : on y jette un mot, le disque l’emporte, le courbe et l’étire jusqu’au bord. On peut aussi y plonger. D’après le trou noir de samacquaviva.com, code refait ici.
 - **Logogramme** dessine une phrase en un cercle d’encre dont chaque branche est un nombre de son sens. Tirer une branche déplace vraiment le point, et les mots lus changent. Idée venue de *Premier Contact*, dessin original.
 - **Profondeur** se zoome comme une carte : un mot, une phrase, un paragraphe, puis chaque phrase qui s’ouvre, pour trois lecteurs. Les textes ont été écrits d’avance par une IA ; la page ne génère rien. La police est Newsreader (OFL).
 - Limaille et Logogramme partagent un petit modèle de sens (`mots.js`, `sens.js`) : 5 600 mots sur 72 nombres, réduits depuis les vecteurs français de [spaCy](https://github.com/explosion/spacy-models) (CC0). Il pèse 640 ko, tourne dans la page et n’envoie rien. Il porte les biais des textes du web dont il vient.
