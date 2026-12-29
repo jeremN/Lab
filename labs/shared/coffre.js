@@ -1,5 +1,6 @@
 import {saveStore} from './storage.js'
 const slots={
+ 'tellure.v1':'Tellure · Planète',
  'vigiles.v1':'Vigiles · Bataille','sillage.port.v1':'Sillage · Port Nacre',
  'sillage.atlas.v1':'Sillage RTS · Galaxie','havres-ocean-5':'Havres · Grand Large',
  'clairiere-next-v1':'Clairière','estran-next-v1':'Estran','faubourgs-v1':'Faubourgs',

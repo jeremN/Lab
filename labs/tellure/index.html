@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tellure · Lab</title><link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas aria-label="Planète interactive"></canvas>
+<header><a href="../../" aria-label="Retour au Lab">‹</a><h1>Tellure</h1>
+<button id="new">Nouveau</button><button id="options">Réglages</button></header>
+<div id="time"><output id="age"></output><button id="pause" aria-label="Suspendre">II</button><button id="speed">×1</button></div>
+<aside><button id="plus" aria-label="Zoom avant">+</button><button id="minus" aria-label="Zoom arrière">−</button><button id="home" aria-label="Recentrer">◎</button></aside>
+<div id="tools">
+<output id="status" role="status">Glisse pour tourner · Pince pour zoomer</output>
+<div id="tray">
+<div class="line" id="actions"></div>
+<nav><button data-tab="shape">Relief</button><button data-tab="life">Vie</button><button data-tab="rock">Géologie</button><button data-tab="sky">Orbites</button></nav>
+</div></div>
+<dialog id="settings"><form method="dialog"><button>Fermer</button></form>
+<h2>Mon monde</h2>
+<label>Rendu<select id="art"><option>Naturel</option><option>Gouache</option></select></label>
+<label>Rayon du pinceau<input id="brush" type="range" min="4" max="33" value="15"></label>
+<label>Niveau des mers<input id="level" type="range" min="-90" max="100" value="0"></label>
+<label>Climat <span id="degrees"></span><input id="climate" type="range" min="-38" max="30" value="0"></label>
+<label>Nuages<input id="cloud" type="checkbox" checked></label>
+<label>Jour et nuit<input id="day" type="checkbox" checked></label>
+<label>Anneaux<input id="rings" type="checkbox" checked></label>
+<label>Rotation lente<input id="spin" type="checkbox" checked></label>
+<p id="info"></p><button id="save">Sauvegarder</button> <button id="photo">Photo PNG</button>
+<p>Deux doigts pour tourner et zoomer pendant la sculpture. L’évolution accélérée simule des cycles de 25 000 ans. Les dimensions et le temps sont stylisés.</p>
+</dialog>
+<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script type="module" src="main.js"></script>
+</body></html>
