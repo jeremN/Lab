@@ -19,6 +19,16 @@ with sync_playwright() as pw:
         page.screenshot(path='/tmp/studio-'+str(mobile)+'.jpg')
         # Les huit visages restent distincts et les cols ne suivent pas le menton.
         assert page.evaluate("""() => people.every(p=>{
+          const skin=p.skin.geometry.attributes
+          for(let i=0;i<skin.position.count;i++){
+            // Aucun détail facial sur la nuque, même avec la coiffure courte.
+            if(skin.position.getZ(i)<0 && skin.uv.getY(i)<.95)return false
+          }
+          for(const mesh of [p.flow,p.hat,p.short,p.fixed]){
+            const a=mesh.geometry.attributes
+            if(!mesh.material.map||a.uv.count!==a.position.count)return false
+            if(!a.uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1))return false
+          }
           const seen=new Set()
           for(let j=0;j<expressions.length;j++){
             p.expression=j;update(p,.2)
@@ -58,7 +68,7 @@ with sync_playwright() as pw:
                 assert buf[:4]==b'glTF'
                 size=struct.unpack_from('<I',buf,12)[0]
                 doc=json.loads(buf[20:20+size])
-                assert len(doc['meshes'])>=4 and len(doc['images'])>=4
+                assert len(doc['meshes'])>=4 and len(doc['images'])>=6
             print(mobile,ext,len(buf))
         assert not errors,errors
         page.close()

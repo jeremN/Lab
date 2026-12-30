@@ -1,8 +1,10 @@
-# Épreuves 3.1 · [Studio de portraits](studio.html)
+# Épreuves 3.2 · [Studio de portraits](studio.html)
 
 [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
 
-[Avant et après, même caméra](avant-apres.webp) · [Les huit expressions dans le studio](expressions.webp)
+[Versions 3.1 et 3.2, même caméra](avant-apres.webp) · [Quatre angles](angles.webp) · [Les huit expressions dans le studio](expressions.webp)
+
+La version 3.2 ajoute une implantation continue des cheveux, des mèches plus fines et des textures de fibres orientées selon les courbes Blender. Le fichier `lavis.js` peint une sous-couche fixe par modèle. Les traits animés, les cils et les lèvres viennent ensuite dans `studio.js`. Les images du visage et des fibres sont intégrées aux exports GLB. Le rendu de lumière et de contour dépend du moteur de lecture.
 
 La version 3.1 ajoute les torsades de Mica, les longueurs de Rune et les cols sculptés dans Blender. Le mouvement des pointes dépend de leur distance à la tête. Les portraits interpolent les paupières, les sourcils, le regard, la bouche, les joues et l’inclinaison de la tête. Les cols restent alignés sur le buste.
 

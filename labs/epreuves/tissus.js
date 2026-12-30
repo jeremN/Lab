@@ -88,7 +88,7 @@ function folds(p,v){
   // Cerclage existant de la veste, 40 sections de 8 sommets.
   for(let i=20644;i<20964;i++){
    v[3*i]+=.051
-   v[3*i+1]-=.057
+   v[3*i+1]-=.023
    v[3*i+2]+=.041
   }
   return v

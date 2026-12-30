@@ -5,7 +5,7 @@ scene.add(new T.HemisphereLight(0xfff7f5,0xfaced9,1.52))
 const sun=new T.DirectionalLight(0xfff4ea,1.5)
 sun.position.set(-3,6,5);scene.add(sun)
 let yaw=.22,pitch=.04,zoom=1,people=[],pause=false,time=0,previous=0
-function manga(mat,cloth=false){
+function manga(mat,cloth=false,skin=false){
  mat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
     float facing=abs(dot(normal,normalize(vViewPosition)));
@@ -16,6 +16,18 @@ function manga(mat,cloth=false){
     float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
     outgoingLight*=.95+.10*fleck;
     #include <opaque_fragment>`)
+  if(skin){
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 wash=diffuseColor.rgb*mix(vec3(.74,.59,.65),vec3(1.05,1.,.945),smoothstep(-.51,.59,light));
+    outgoingLight=mix(wash,outgoingLight,.18);
+    outgoingLight=mix(outgoingLight,vec3(.11,.026,.031),.78*(1.-smoothstep(.0,.17,facing)));
+    #include <opaque_fragment>`)
+  }else if(!cloth){
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    outgoingLight*=vec3(1.24,1.18,1.13);
+    outgoingLight=mix(outgoingLight,vec3(.042,.012,.018),.65*(1.-smoothstep(.02,.24,facing)));
+    #include <opaque_fragment>`)
+  }
   if(cloth){
    shader.uniforms.wind={value:0}
    mat.wind=shader.uniforms.wind
@@ -32,15 +44,15 @@ function manga(mat,cloth=false){
    `)
   }
  }
- mat.customProgramCacheKey=()=>cloth?'textile':'ink'
+ mat.customProgramCacheKey=()=>cloth?'textile':skin?'portrait':'ink'
  return mat
 }
 // Ouverture, sourire, mâchoire, sourcil, largeur, arc des yeux, asymétrie,
 // pupilles, rotation de tête et direction du regard.
 const expressions=[
- [1,.006,.003,0,.142,0,0,1,0,0],
+ [.81,.004,.018,.009,.155,0,0,.92,-.027,0],
  [.12,.079,.065,.037,.239,.083,.012,1,-.09,.003],
- [.91,-.037,.081,-.103,.174,-.035,0,.8,.084,.021],
+ [.91,-.037,.081,-.103,.174,-.035,0,.96,.084,-.027],
  [1.46,0,.148,.098,.095,.009,0,.69,-.061,.012],
  [.72,-.036,.006,.082,.132,-.029,-.01,1,.147,-.043],
  [0,.072,.193,.055,.251,.096,0,1,-.19,0],
@@ -49,8 +61,8 @@ const expressions=[
 ]
 function paint(person){
  const {ctx:g,mood:[eye,smile,gap,brow,w,arc,asym,pupil,,lookY],rune}=person
+ g.resetTransform();g.drawImage(person.paper,0,0)
  g.setTransform(480,0,0,-480,512,512)
- g.fillStyle=rune?'#ffe5d3':'#ffe1c9';g.fillRect(-2,-2,4,4)
  g.lineCap='round'
  const ink='#381c2a'
  function glow(x,y,w,h,c){
@@ -67,19 +79,22 @@ function paint(person){
  }
  function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  glow(0,-.43,.16,.12,'#ed795caa');glow(0,-.6,.24,.1,'#e7656e77')
+ // Trait de plume fin sur l'arête et les ailes du nez.
+ path('M-.022 -.287 Q-.05 -.352 -.086 -.404 Q-.102 -.436 -.061 -.45','#8e493377',.005)
+ path('M-.079 -.426 q.024 -.036 .073 -.033','#fff1d2b0',.009)
  const blink=pause?1:Math.min(1,Math.abs((time+Number(rune))%4.7-3)*10)
  for(const s of [-1,1]){
   g.save();g.scale(s,1)
-  glow(.39,-.32+smile*.44,.33,.15,'#ed776e84')
-  glow(.32,-.085,.27,.15,'#a742407c')
+  glow(.39,-.32+smile*.44,.33,.15,'#ed776e3a')
+  glow(.32,-.085,.27,.15,'#a742404d')
   for(let i=0;i<10;i++)path('M'+(.26+i*.027)+' '+(-.329+.019*Math.cos(i))+' l.021 .047','#b7363939',.004)
   path('M.045 -.454 q.024 .015 .044 -.004','#b25b50',.009)
-  const h=eye*blink*(rune?.91:1),b=brow+s*asym
+  const h=eye*blink*(rune?.94:.96),b=brow+s*asym
   const browInk=rune?ink:'#88412c'
   path(`M.103 ${.042+b} Q.382 ${.173+b*.19} .592 .058 Q.389 ${.134+b*.13} .144 ${.014+b} Z`,browInk)
   for(let j=0;j<4;j++)path(`M${.12+j*.026} ${.019+b} l.039 .041`,browInk,.004)
-  const left=-.169+brow*.26,right=-.128-arc*.13,mid=(left+right)*.5+arc-(1-blink)*.047
-  const top=mid+.112*h,low=mid-.091*h
+  const left=-.169+brow*.26,right=-.126-arc*.13+(rune?.018:0),mid=(left+right)*.5+arc-(1-blink)*.047
+  const top=mid+.108*h,low=mid-.09*h
   const lid=`M.13 ${left} C.228 ${top} .421 ${top+.032*h} .517 ${right}`
   if(h>.025){
    g.save()
@@ -101,8 +116,21 @@ function paint(person){
    g.restore()
   }
   path(lid+` L.589 ${right+.047} L.505 ${right+.039} C.394 ${top+.058} .211 ${top+.018} .13 ${left}Z`,ink)
-  path(lid,ink,.012)
-  for(let j=0;j<4;j++)path(`M${.44+j*.026} ${right+.031+.04*h-j*.016} l.049 .044`,ink,.009)
+  path(lid,ink,.014)
+  if(h>.19){
+   // Cils effilés suivant la courbure de la paupière supérieure.
+   const curve=t=>[(1-t)**3*.13+3*t*(1-t)**2*.228+3*t*t*(1-t)*.421+t**3*.517,
+    (1-t)**3*left+3*t*(1-t)**2*top+3*t*t*(1-t)*(top+.032*h)+t**3*right]
+   for(let j=0;j<13;j++){
+    const t=.25+.06*j,[px,py]=curve(t)
+    path(`M${px} ${py} q.013 .036 ${.082*t-.029} ${.037+.035*t+.011*Math.sin(j*4)} q${-.06*t+.023} -.032 ${.038-.086*t} ${-.045-.035*t}`,ink)
+   }
+   for(let j=0;j<7;j++){
+    const t=.15+j*.056,px=.517-.387*t,py=right*(1-t)**3+3*t*(1-t)*low+left*t**3
+    path(`M${px} ${py} l.009 ${-.01-.012*Math.cos(j)}`,'#682a28bd',.004)
+   }
+  }
+  if(h<=.19)for(let j=0;j<4;j++)path(`M${.44+j*.026} ${right+.031+.04*h-j*.016} l.049 .044`,ink,.009)
   path(`M.193 ${left+.047} Q.326 ${top+.107} .496 ${right+.066}`,'#913c3f91',.006)
   path(`M.371 ${low+.016*h} Q.467 ${low+.008*h} .517 ${right}`,ink,.006)
   g.restore()
@@ -111,13 +139,19 @@ function paint(person){
  const l=-.606+smile-asym*.26,r=-.606+smile+asym*.26
  const top=-.606+.63*gap-.54*smile,base=top-1.42*gap-.009
  const lip=`M${-w} ${l} C${-w*.56} ${top} ${w*.56} ${top} ${w} ${r}`
- glow(0,-.629-gap*.39,w*1.14,.074+gap*.45,'#dc555695')
+ glow(0,-.629-gap*.39,w*1.14,.074+gap*.45,'#dc55568a')
+ const rose=rune?'#ae504e83':'#cb59426e'
+ path(lip+` Q${w*.4} ${top+.041} .039 ${top+.034} L0 ${top+.026} L-.035 ${top+.033} Q${-w*.47} ${top+.039} ${-w} ${l}Z`,rose)
+ const below=-.617-gap*.72
+ path(`M${-w} ${l} C${-w*.67} ${base} ${w*.67} ${base} ${w} ${r} Q.078 ${below-.096} -.038 ${below-.056} Q${-w*.7} ${below-.032} ${-w} ${l}`,'#ec715c6a')
+
  g.save()
  g.clip(path(lip+` C${w*.67} ${base} ${-w*.67} ${base} ${-w} ${l}Z`,'#672836'))
  disc(.012,-.796,.143,'#f48982')
  if(smile>.03||brow<-.05)path(`M-.28 -.47 H.28 L.28 -.524 Q0 ${-.743+.39*gap} -.28 -.524Z`,'#fff4dd')
  g.restore()
- path(lip,ink,.009)
+ path(lip,ink,.008)
+ disc(-.029,below-.024,.009,'#fff3dc');disc(-.005,below-.023,.005,'#fff5e4')
  path(`M-.046 ${-.644-gap*.72} q.044 -.009 .078 .001`,'#fff2e4',.011)
  person.tex.needsUpdate=true
 }
@@ -138,32 +172,43 @@ async function head(name){
  root.add(group)
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
- const person={root,group,name,rune,tex,ctx:canvas.getContext('2d'),mood:expressions[0].slice(),expression:0,look:0}
- const v=new DataView(await bytes(name+'.tete?v=31'))
+ const fibre=fibres(rune)
+ const person={paper:pigments(rune),root,group,name,rune,tex,ctx:canvas.getContext('2d'),mood:expressions[0].slice(),expression:0,look:0}
+ const v=new DataView(await bytes(name+'.tete?v=32'))
  const batches={}
- let k=0
+ let k=0,streak=0
  while(k<v.byteLength){
   const part=new TextDecoder().decode(new Uint8Array(v.buffer,k,16)).replaceAll('\0','')
   const key=part==='Visage'?'skin':part==='Carré'?'short':
    ['Col','Galon','Broche','Pierre'].includes(part)?'collar':
    ['Torsade','Chignon','Béret','Insigne'].includes(part)?'hat':['Mèche','Ruban','Boucle','Plume'].includes(part)?'flow':'fixed'
-  const {p,c,f}=batches[key]??={p:[],c:[],f:[]}
+  const {p,c,f,st}=batches[key]??={p:[],c:[],f:[],st:[]}
   const n=v.getUint32(k+16,true),m=v.getUint32(k+20,true),offset=p.length/3;k+=24
+  // Pour une surface tubulaire, chaque section sauf la dernière porte deux triangles par sommet.
+  const cols=n-m/2,rows=n/cols-1
+  const strand=['Cheveux','Frange','Torsade','Boucle','Carré','Mèche','Épi'].includes(part)&&cols>=6
+  const band=streak++%4
+  for(let i=0;i<n;i++){
+   if(!strand){st.push(.5,.997);continue}
+   const side=Math.sin((part==='Cheveux'?12:1)*2*Math.PI*(i%cols)/cols)
+   st.push((.5+.47*side+band)/4,.977-.963*Math.floor(i/cols)/rows)
+  }
   for(let i=0;i<n;i++,k+=9)for(let j=0;j<3;j++){
    p.push(v.getInt16(k+2*j,true)/8000)
    c.push(Math.round(255*Math.pow(v.getUint8(k+6+j)/255,2.2)))
   }
   for(let i=0;i<m*3;i++,k+=2)f.push(offset+v.getUint16(k,true))
  }
- for(const [key,{p,c,f}] of Object.entries(batches)){
+ for(const [key,{p,c,f,st}] of Object.entries(batches)){
   const g=geometry(p,c,f),skin=key==='skin'
   if(skin){
    const uv=[]
-   for(let i=0;i<p.length;i+=3)uv.push(.5+.46875*p[i],.5+.46875*p[i+1])
+   for(let i=0;i<p.length;i+=3)uv.push(.5+.46875*p[i],p[i+2]>.12?.5+.46875*p[i+1]:.98)
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   }
-  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,map:skin?tex:null,vertexColors:!skin,roughness:.89}))
-  manga(mesh.material);group.add(mesh);person[key]=mesh;mesh.base=g.attributes.position.array.slice()
+  if(!skin)g.setAttribute('uv',new T.Float32BufferAttribute(st,2))
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,map:skin?tex:fibre,vertexColors:!skin,roughness:.89}))
+  manga(mesh.material,false,skin);group.add(mesh);person[key]=mesh;mesh.base=g.attributes.position.array.slice()
  }
  person.short.visible=false
  group.position.y=4.833;group.scale.setScalar(.355)
