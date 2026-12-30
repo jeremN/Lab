@@ -87,11 +87,44 @@ def scalp(u,v):
     r=cos(h)*(1+.014*sin(39*a+6*v))
     return (.837*r*sin(angle),1.061*sin(h)+.02,.939*r*cos(angle)-.093)
 surface('Cheveux',132,27,scalp,lambda u,v,p:mix(dark,hair,.56+.23*sin(39*tau*u+6*v)))
-if not rune:
-    for s in (-1,1):
-        for j in range(16):
-            t=j/15
-            sweep('Mèche',[(s*.04,1.,-.24),(s*(.12+.83*t),.55,-1.47+.61*t),(s*(.14+.7*t),-.35,-1.04+.48*t),(s*(.03+.58*t),-.71+.09*cos(j),-.62+.12*t)],.105,lock,.52)
+
+def gathered(sign,j,fine):
+    # De la nuque vers l'attache, le long de l'ellipsoïde du crâne.
+    q=j/22
+    phase=j*2.39+sign
+    start=1.74+1.47*q+.052*sin(phase)
+    low=-.34-.72*sin(q*pi*.64)+.09*cos(phase)
+    def strand(u,t):
+        bell=sin(pi*t)**.7
+        a=start+(1.71-start)*t**1.48+.17*bell*sin(phase*.27+3*t)
+        h=low+(.88-low)*t+.046*sin(phase+6*t)*bell
+        width=(.007 if fine else .119+.033*cos(phase))*bell*sin(tau*u)
+        a+=width
+        loose=(.20 if fine else .039)*sin(phase+3*t)
+        r=1.012+bell*(.062+loose+(.005 if fine else .029)*cos(tau*u))
+        return (sign*.837*r*cos(h)*sin(a),1.061*r*sin(h)+.02,.939*r*cos(h)*cos(a)-.093)
+    surface('Boucle' if fine else 'Mèche',4 if fine else 8,25,strand,lock)
+
+def cascade(sign,j,fine):
+    # Drapé continu autour du crâne, puis ondulations libres sous l'oreille.
+    q=j/32
+    phase=j*2.4+sign
+    a=1.25+1.98*q+.043*sin(phase)
+    length=3.99+.38*sin(phase)+.17*sign*cos(j)
+    def strand(u,t):
+        bell=sin(pi*t)**.68
+        y=.84-length*t
+        drop=max(0,-y)
+        turn=a+.13*sin(6*t+q*5+sign)*bell+.096*sin(phase+8*t)*t
+        w=(.006 if fine else .112+.035*sin(phase))*bell
+        angle=turn+w*sin(tau*u)
+        depth=(.005 if fine else .037)*bell*cos(tau*u)
+        swell=.074*sin(phase+7*t)+.079*sin(9*t+q*6+sign)
+        r=sqrt(1-.84*max(y,0)**2)+depth+bell*(.062+swell+(.145 if fine else 0))
+        x=.856*r*sin(angle)*(1+.18*drop)+.145*drop*sin(a)+.11*t*sin(phase+t*8)
+        z=.947*r*cos(angle)-.093-drop*(.17+.28*(1-q)**3)+.135*t*cos(phase+7*t)
+        return sign*x,y,z
+    surface('Encre' if fine else 'Mèche',4 if fine else 8,30,strand,lock)
 
 for s in [-1,1]:
     oval('Oreille',(s*.719,-.248,.064),(.11,.194,.113),'efac92')
@@ -107,7 +140,7 @@ for s in [-1,1]:
             wisps('Frange',[(s*.025,.915,.28),(s*x*.69,1.12,.88),(s*(x+.064*sin(j)),.36,z+.115),(s*(x-.054*sin(j)),end,z)],.075+.018*cos(j))
         for j in range(6):
             t=j/5
-            wisps('Mèche',[(s*.32,.88,.34),(s*(.95+.13*t),.41,.58),(s*(.72+.24*t),-1.61,.35),(s*(1.34+.42*sin(j)),-3.04-.62*t,1.64-.24*t)],.073)
+            wisps('Mèche',[(s*.32,.88,.34),(s*(.94+.14*t),.41,.57+.08*sin(j)),(s*(.81+.22*t+.14*cos(j+s)),-1.61,.21+.23*sin(j+s)),(s*(1.34+.42*sin(j)),-3.04-.62*t,1.64-.24*t)],.073)
     else:
         # Raie décalée, deux masses rabattues vers la nuque, tempes dégagées.
         for j in range(9):
@@ -131,30 +164,45 @@ for s in [-1,1]:
             a=tau*u
             return s*(.733+.055*cos(a)+.008*cos(v*tau)),-.439+.085*sin(a),.145+.011*sin(v*tau)
         surface('Anneau',32,6,hoop,'ebaf55')
-    for j in range(18):
-        t=j/17
-        z=.48-1.42*t
-        if rune:
-            end=-3.04+.34*sin(11*t)
-            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z),(s*(1.01+.28*t+.16*sin(j)),-.85,z-.05),(s*(1.32+.54*sin(j)),end,z-1.56)],.145,lock,.36)
-        else:
-            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z*.58),(s*(.81+.12*t),.14,z-.45),(s*(.54+.095*sin(j)),-.57+.24*sin(j*2.31),-.43-.4*t)],.067,lock,.4)
+    if rune:
+        for j in range(33):
+            cascade(s,j,False)
+            if j%3==0: cascade(s,j,True)
+    else:
+        # Séparation souple au sommet, balayée en diagonale vers les rubans.
+        for j in range(13):
+            def crown(u,t):
+                q=j/12
+                root=.04+1.47*q+.049*sin(2*j+s)
+                h=root+(.91-root)*t+.12*sin(pi*t+.28*q)*sin(pi*t)
+                a=pi-1.42*t+.052*sin(5*q+3*t)+s*(.12*sin(7*q+.3)+.043*cos(15*q))+.12*(1-t)
+                bell=sin(pi*t)**.61
+                h+=.109*bell*sin(tau*u)+.094*bell*cos(4*q+s)
+                r=1.008+bell*(.055+.018*cos(tau*u)+.027*sin(j*2.33+t*5))
+                return (s*.837*r*cos(h)*sin(a),1.061*r*sin(h)+.02,.939*r*cos(h)*cos(a)-.093)
+            surface('Mèche',8,20,crown,lock)
+        for j in range(23):
+            gathered(s,j,False)
+            if j%2==0: gathered(s,j,True)
+        for j in range(8):
+            t=j/7
+            sweep('Boucle',[(s*.83,.39,-.35),(s*(1.15-.33*t),-.47,-.58),(s*.48,-1.06,-.8+t*.46),(s*(.23+.6*t),-.89+.22*sin(j),-.45+.19*t)],.007+.009*sin(pi*t),lock,n=5)
     # Des traits calligraphiques détachés de la masse principale.
-    for j in range(11):
-        t=j/10
+    for j in range(8):
+        t=j/7
         if rune:
-            arc=[(.25*s,.91,.35),(s*(1.23+.46*t),.37,.6),(s*(.46+.76*t),-1.42,.51),(s*(1.84+.25*sin(2*j)),-2.45+.56*cos(j),.02)]
+            arc=[(.25*s,.91,.35),(s*(1.06+.31*t),.37,.4),(s*(.59+.66*t),-1.42,.36-.84*t),(s*(1.84+.25*sin(2*j)),-2.45+.56*cos(j),.02)]
         else:
             arc=[(.08,1.01,.22),(s*(.56+.21*t),1.39,.92),(s*(.91+.32*t),.06+.85*t,.89),(s*(.95+.37*sin(2*j)),.21+.31*cos(j),.7)]
         sweep('Encre',arc,.003+.004*(j%3),dark if j%3 else hair,n=4)
     if not rune:
-        for j in range(7):
+        for j in range(4):
             def flick(u,v):
                 a=tau*u
-                phase=j*.54+s
+                phase=j*.39+s
                 w=(.005+.008*(j%3))*sin(pi*v)**.87
                 x=.775+.088*sin(8.7*v+phase)+.142*v*sin(2.5*v+phase)
-                return s*(x+w*cos(a)),.28-1.81*v+.23*v*sin(phase),.62+.23*cos(6*v+phase)+w*sin(a)
+                return s*(x+w*cos(a)),.28-1.81*v+.23*v*sin(phase),.56+.14*cos(6*v+phase)+w*sin(a)
             surface('Boucle',6,32,flick,lock)
     # Duvet libre, arcs qui dépassent la silhouette principale.
     for j in range(12):
@@ -167,8 +215,8 @@ for s in [-1,1]:
             angle=tau*j/14
             def braid(u,v):
                 t=pi*(v-.5)
-                a=angle+1.91*t+.28*sin(3*t+j)
-                r=.369+.022*cos(3*a+j)+.046*cos(tau*u)
+                a=angle+1.64*t+.47*sin(3*t+j+s)+.21*cos(j)
+                r=.367+.038*cos(3*a+j)+.026*cos(tau*u)+.021*sin(4*t+s+j)
                 w=.114*sin(tau*u)*cos(t)
                 x=r*cos(t)*cos(a)-w*sin(a)
                 z=r*cos(t)*sin(a)+w*cos(a)
@@ -203,11 +251,8 @@ if rune:
     for s in [-1,1]:
         for j in range(6):
             t=j/5
-            sweep('Mèche',[(s*.66,.63,.54),(s*(.923+.12*t),-.19,.49),(s*(.82+.042*j),-1.6,.38),(s*(1.69-.46*t),-2.89-.62*t,1.57-.4*t)],.035,lock)
+            sweep('Mèche',[(s*.66,.63,.54),(s*(.923+.12*t),-.19,.49),(s*(.77+.042*j),-1.6,.21+.14*sin(j)),(s*(1.69-.46*t),-2.89-.62*t,1.57-.4*t)],.035,lock)
     sweep('Pont',[(-.062,-.145,.956),(-.029,-.081,.983),(.029,-.081,.983),(.062,-.145,.956)],.014,'cf984d',1,False)
-    for j in range(28):
-        x=j/27*1.5-.75
-        sweep('Mèche',[(0,1.04,-.33),(x*1.1,.72,-1.23),(x*1.13,-1.36,-.94),(x+.18*sin(j),-3.52+.33*cos(j*2.7),-1.44)],.137,lock)
     def beret(u,v):
         a=u*tau;h=pi*(v-.5)
         r=cos(h)*(1+.036*sin(9*a+2*h)+.025*cos(6*a-h))

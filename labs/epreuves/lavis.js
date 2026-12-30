@@ -13,9 +13,14 @@ function hairTone(rune,x,y,z,seed,side,along,fine){
  const shadow=.28*Math.max(0,along-.57)+.26*Math.max(0,-z)
  const ragged=.045*Math.sin(x*31+y*7)+.035*Math.sin(seed*48+side*7)
  const line=(rune?.39:.57)+.11*Math.sin(5*x)+ragged
- const band=Math.exp(-(((y-line)/.114)**2))
- const tint=sat(key-(rune?.05:.07)-shadow+.28*(seed-.5)-.09*side*side+.06*Math.sin(6*x+2*y))
- const flash=sat((.13+.82*band)*(.39+.61*seed)+.24*Math.max(0,-x-.19))
+ // Deux passages de brosse en quinconce, jusque dans le contre-jour de la nuque.
+ const back=sat(-z*1.35)
+ const wave=.12*Math.sin(4*x-2*y+z)+.055*Math.cos(8*z+3*x)
+ const bloom=Math.exp(-(((y-line-back*wave)/(.135+.052*back))**2))
+ const bounce=Math.exp(-(((y+.46+wave*1.7)/.24)**2))
+ const band=bloom*(1-.41*back)+bounce*(.13+.14*back)
+ const tint=sat(key-(rune?.05:.07)-shadow+.21*(seed-.5)-.054*side*side+.06*Math.sin(6*x+2*y))
+ const flash=sat((.11+.72*band)*(.39+.61*seed)+.19*Math.max(0,-x-.19)+.085*back*(1+Math.sin(7*x+3*y)))
  const ink=fine?(seed<.23?.62:1.11):1
  return warm.map((w,j)=>{
   const wash=dark[j]+(w-dark[j])*tint
@@ -44,7 +49,7 @@ function fibres(rune){
    const k=rand()
    brush(rand()*129,rand()*970-220,210+rand()*830,rand()*17-8,1+rand()*3,k<.17?'#3f192996':'#78384a33')
   }
-  for(const x of [3,118])brush(x,0,1100,2,7,'#37162ccb')
+  for(const x of [3,118])brush(x,rand()*290-120,620+rand()*520,6,3+rand()*5,'#37162c93')
   for(let i=0;i<44;i++){
    const x=rand()*128,y=293+rand()*119+42*Math.cos(x*.084+j)
    brush(x,y,rand()*170,1,1+rand()*6,'#fff9e4ce')

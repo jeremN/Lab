@@ -191,7 +191,7 @@ async function head(name){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const fibre=fibres(rune)
  const person={paper:pigments(rune),root,group,name,rune,tex,ctx:canvas.getContext('2d'),mood:expressions[0].slice(),expression:0,look:0}
- const v=new DataView(await bytes(name+'.tete?v=33'))
+ const v=new DataView(await bytes(name+'.tete?v=34'))
  const batches={}
  let k=0,streak=0
  while(k<v.byteLength){
