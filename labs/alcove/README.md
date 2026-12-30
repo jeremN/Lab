@@ -1,4 +1,6 @@
-# Alcôve 0.3 · Les intérieurs
+# Alcôve 0.4 · Les Quais de nuit
+
+Sur [les Quais](visite.html#quais), toucher le soleil pour allumer les lanternes et les reflets. Les halos et les traits sur la mer sont regroupés en deux appels de rendu. [Capture nocturne](quais-nuit.webp).
 
 L’arrivée devant une façade ouvre une miniature. Glisser, pincer, passer du jour à la nuit, puis choisir **Entrer** pour lancer le projet ou **Sortir** pour retrouver la promenade. Échap revient aussi au quartier. Les six destinations déclinent les deux décors Blender d’Épreuves avec des palettes et des montages différents. Le quartier classique en 2D reste accessible.
 

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Îlot · Les jardins suspendus</title><link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8efd9;color:#26403f;font:14px system-ui}canvas{display:block;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:none;padding:10px}header{top:env(safe-area-inset-top)}footer{bottom:env(safe-area-inset-bottom);flex-direction:column}nav,button,select,a,output{pointer-events:auto;font:inherit;color:inherit;background:#fff9ebf5;border:0;border-radius:20px;box-shadow:0 3px 12px #16343626}button,select,a{padding:10px;cursor:pointer;font-weight:600;text-decoration:none;min-height:42px}a{margin-right:auto;font:italic bold 21px Georgia}output{padding:6px 13px;font-size:12px;text-align:center;pointer-events:none}nav{display:flex;padding:5px;max-width:100%}nav button{background:none;box-shadow:none;border-radius:16px;flex:1;padding:8px 12px;font-size:12px}b{display:block;font:24px Georgia}button[aria-pressed=true]{background:#215955;color:#fff4d8}button:disabled{opacity:.55}button:hover{color:#e08347}body:after{content:'';position:fixed;inset:0;pointer-events:none;background-image:var(--grain);opacity:.11;mix-blend-mode:multiply}
+@media(max-width:600px){header{gap:4px;padding:7px}footer{padding:5px}nav{width:100%;padding:3px}nav button{padding:6px 1px;font-size:10px}button,select{font-size:12px;padding:6px}a{font-size:17px;padding:9px 5px}}
+</style></head>
+<body><canvas aria-label="Île en trois dimensions"></canvas>
+<header><a href="../../">‹ Îlot</a><select id="layer" aria-label="Étage"><option>Les embruns</option><option>La canopée</option><option>Les cristaux</option></select><button id="paint">Gouache</button><button id="undo" aria-label="Annuler" disabled>↶</button><button id="home" aria-label="Recentrer">◎</button></header>
+<footer><output></output><nav></nav></footer>
+<script src="../clairiere/three.min.js"></script><script type="module" src="ile.js"></script></body></html>
