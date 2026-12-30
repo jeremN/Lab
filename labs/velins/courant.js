@@ -2,6 +2,7 @@
 // Une particule par coup de pinceau, même après le mélange des instances.
 class Courant {
   constructor(){
+    this.grid=new Float32Array(33*33*2)
     this.activity=0
     this.points=[]
     this.traces=[]
@@ -29,18 +30,53 @@ class Courant {
     this.traces.push([a[0],a[1],x,y])
     this.last=[x,y]
   }
+  // Grille de vitesse en coordonnées écran. Le doigt entraîne la matière
+  // dans son sillage. Deux tourbillons contraires se forment sur ses bords.
+  wind(dt,fog){
+    const grid=this.grid, n=32
+    const decay=Math.exp(-(fog?2.45:3.85)*dt)
+    for(let i=0;i<grid.length;i++)grid[i]*=decay
+    for(const [x,y,u,v] of this.traces){
+      const a=u-x,b=v-y,d=Math.hypot(a,b)
+      if(d<1e-6)continue
+      const w=fog?.109:.092
+      for(let j=Math.max(0,Math.floor((Math.min(y,v)-w)*n));j<=Math.min(n,Math.ceil((Math.max(y,v)+w)*n));j++){
+        for(let i=Math.max(0,Math.floor((Math.min(x,u)-w)*n));i<=Math.min(n,Math.ceil((Math.max(x,u)+w)*n));i++){
+          const px=i/n-x,py=j/n-y,t=clamp((px*a+py*b)/(d*d))
+          const dx=(px-t*a)/w,dy=(py-t*b)/w,l=dx*dx+dy*dy
+          if(l>1)continue
+          const spin=(dy*a-dx*b)*(fog?3.7:1.75)
+          const strength=(1-l)**2*Math.min(1,.08/d)*(fog?3:2)
+          const k=2*(j*(n+1)+i)
+          grid[k]=clamp(grid[k]+(a-spin*dy)*strength,-.31,.31)
+          grid[k+1]=clamp(grid[k+1]+(b+spin*dx)*strength,-.31,.31)
+        }
+      }
+    }
+  }
   step(dt,down){
     if(!this.body)return
     const fog=id===2||id===11, radius=fog?.109:id===10?.075:.087
     const b=this.body,data=this.texture.data,m=this.inverse
     if(down&&!this.traces.length&&this.last)this.push(...this.last)
     const drag=Math.exp(-dt*(fog?3.7:5)), spring=(down||this.traces.length)?(fog?1.46:1.04):(fog?2.45:2.8)
+    if(id!==10)this.wind(dt,fog)
+    const grid=this.grid,steps=Math.max(1,Math.ceil(dt*90)),sub=dt/steps,damp=Math.exp(-sub*(fog?3.7:5))
     let count=0
     for(let i=0,j=0;i<b.length;i+=8,j+=4){
       let dx=b[i+2],dy=b[i+3],vx=b[i+4],vy=b[i+5]
       const mass=b[i+6]
-      dx+=vx*dt;dy+=vy*dt
-      vx=(vx-dx*dt*spring)*drag;vy=(vy-dy*dt*spring)*drag
+      // Interpolation bilinéaire et intégration du rappel en sous-pas.
+      const gx=clamp((b[i]+dx)*32,0,31.999),gy=clamp((b[i+1]+dy)*32,0,31.999)
+      const ix=gx|0,iy=gy|0,fx=gx-ix,fy=gy-iy,k=2*(iy*33+ix)
+      const flowX=(1-fy)*((1-fx)*grid[k]+fx*grid[k+2])+fy*((1-fx)*grid[k+66]+fx*grid[k+68])
+      const flowY=(1-fy)*((1-fx)*grid[k+1]+fx*grid[k+3])+fy*((1-fx)*grid[k+67]+fx*grid[k+69])
+      for(let n=0;n<steps;n++){
+        vx=(vx-dx*sub*spring)*damp
+        vy=(vy-dy*sub*spring)*damp
+        dx+=(vx+flowX*mass)*sub
+        dy+=(vy+flowY*mass)*sub
+      }
       for(const [x,y,u,v] of this.traces){
         const ax=u-x,ay=v-y
         const rx=b[i]+(id===10?0:dx)-x,ry=b[i+1]+(id===10?0:dy)-y
@@ -60,7 +96,7 @@ class Courant {
         dx+=(nx-ny*twist)*force;dy+=(ny+nx*twist)*force
         vx+=force*(nx*2.6+clamp(ax*23,-1,1)*1.6)
         vy+=force*(ny*2.6+clamp(ay*23,-1,1)*1.6)
-        b[i+7]+=force*(nx*ay-ny*ax)*170
+        b[i+7]+=force*(nx*ay-ny*ax)*72
       }
       if(id===10){
         b[i+7]=Math.max(0,b[i+7]-.31*dt)
@@ -81,7 +117,7 @@ class Courant {
         const rim=Math.max(1,hypot(X/6.32,(Z-.8)/4.22))
         X/=rim;Z=.8+(Z-.8)/rim
       }
-      data[j]=X-p[0];data[j+1]=Z-p[2];data[j+2]=b[i+7]+dx*10
+      data[j]=X-p[0];data[j+1]=Z-p[2];data[j+2]=b[i+7]+dx*7+flowX*.61-flowY*.43
       data[j+3]=Math.min(1,10*(Math.abs(dx)+Math.abs(dy)))
     }
     this.traces.length=0

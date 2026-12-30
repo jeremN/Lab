@@ -13,6 +13,7 @@ header,footer{display:flex;align-items:center;justify-content:space-between;padd
 strong{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.28em;font-size:15px}
 main{align-self:center;justify-self:center;position:relative;width:min(100vw,calc(100dvh - 55px),980px);height:min(100vw,calc(100dvh - 176px),800px)}
 canvas{width:100%;height:auto;position:absolute;left:0;top:50%;transform:translateY(-50%);cursor:grab;touch-action:none}
+.immersion main{width:min(100vw,calc(100dvh - 146px),944px)}
 canvas:active{cursor:grabbing}
 header,footer{position:relative;z-index:1}
 footer{justify-content:center;gap:12px;padding:0 0 18px}
@@ -24,7 +25,7 @@ i{font-size:clamp(14px,3vw,17px)}
 [hidden]{display:none}
 #passage{font:italic 17px Georgia;color:#973d26;min-height:32px}
 #info{position:absolute;inset:40% 10% auto;pointer-events:none}
-@media(max-height:520px){header{position:fixed;inset:0 0 auto}strong{display:none}body{grid-template-rows:1fr 75px}main{width:90dvh;height:70dvh}footer{padding:0}small{display:none}h1{font-size:20px}}
+@media(max-height:520px){header{position:fixed;inset:0 0 auto}strong{display:none}body{grid-template-rows:1fr 75px}main{width:90dvh;height:70dvh}.immersion main{width:min(100vw,80dvh)}footer{padding:0}small{display:none}h1{font-size:20px}}
 header,footer{transition:opacity .7s}
 .repos :is(header,footer):not(:hover,:focus-within){opacity:.14}
 nav{display:flex;gap:12px;font-size:15px}
@@ -39,6 +40,6 @@ nav{display:flex;gap:12px;font-size:15px}
 <header><a href="../../">← Lab</a><strong>VÉLINS</strong><nav><button aria-pressed="false">Son · non</button><button id="play" aria-pressed="false">Contempler</button><button id="quality" title="Qualité graphique" aria-pressed="false"></button></nav></header>
 <main><canvas width="360" height="360" tabindex="0"></canvas><div id="info" role="status">Les pigments se déposent…</div></main>
 <footer><a id="prev" aria-label="Tableau précédent">←</a><section><small></small><h1></h1><i></i><a id="passage" hidden></a></section><a id="next" aria-label="Tableau suivant">→</a></footer>
-<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js?v=2"></script><script src="engine/sound.js?v=2"></script>
-<script src="courant.js?v=2"></script><script src="paysage.js?v=2"></script><script src="gestes.js?v=2"></script><script src="album.js?v=2"></script>
+<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js?v=21"></script><script src="engine/sound.js?v=21"></script>
+<script src="courant.js?v=21"></script><script src="paysage.js?v=21"></script><script src="gestes.js?v=21"></script><script src="album.js?v=21"></script>
 </html>

@@ -10,17 +10,19 @@ const tableaux=[
  ['Les lanternes','Balayez les flammes'],
  ['Le vieux moulin','Soulevez la vanne'],
  ['La serre','Essuyez la buée'],
- ['Le ciel d’hiver','Écartez les nuages']
+ ['Le ciel d’hiver','Écartez les nuages'],
+ ['Sous la canopée','Écartez les laminaires']
 ]
 const id=Math.max(0,tableaux.findIndex((_,i)=>Number(new URLSearchParams(location.search).get('v'))===i+1))
 const [titre,consigne]=tableaux[id]
 const $=s=>document.querySelector(s),cv=$('canvas'),son=$('button')
+document.body.classList.toggle('immersion',id===12)
 document.title=titre+' · Vélins'
 $('h1').textContent=titre
 $('i').textContent=consigne
 $('small').textContent=String(id+1).padStart(2,'0')+'   /   '+tableaux.length
-$('#prev').href='?v='+((id+11)%12+1)
-$('#next').href='?v='+((id+1)%12+1)
+$('#prev').href='?v='+((id+tableaux.length-1)%tableaux.length+1)
+$('#next').href='?v='+((id+1)%tableaux.length+1)
 cv.setAttribute('aria-label',titre+'. '+consigne+' ou maintenez Espace.')
 // Une page découverte devient un passage vers une autre expérience du Lab.
 const [nom,url]=[
@@ -28,7 +30,7 @@ const [nom,url]=[
  ['Faubourgs','faubourgs/vallee.html'],['Estampe','estampe/#bassin'],
  ['Alcôve','alcove/visite.html'],['Clairière','clairiere-next/'],
  ['Estampe','estampe/'],['Clairière','clairiere-next/'],['Veille','veille/'],
- ['Résurgence','resurgence/'],['Faubourgs','faubourgs/vallee.html'],['Tellure','tellure/']
+ ['Résurgence','resurgence/'],['Faubourgs','faubourgs/vallee.html'],['Tellure','tellure/'],['Estran','estran-next/']
 ][id]
 const passage=$('#passage')
 passage.href='../'+url
@@ -38,14 +40,14 @@ let découvert=false,roue=0,rotation=0,pression=0,doigt=[0,0]
 let ultra=false
 try{ultra=localStorage.velinsQualite==='ultra'}catch{}
 const scene={
- relief:.32,build:()=>paysage(id),glsl,loop:18,radius:14,
- cam:{eye:[1,7,8,9,10,11].includes(id)?[3,11,26]:[1,21,21],at:[0,[.4,2.7,1.45,.7,1.3,1,1.1,2.1,2.4,1.7,3.2,2.1][id],0],fov:id===2?48:43},
+ relief:.19,lift:-.07,build:()=>paysage(id),glsl,loop:18,radius:14,
+ cam:id===12?{eye:[0,0,24],at:[0,0,0],fov:49}:{eye:[1,7,8,9,10,11].includes(id)?[3,11,26]:[1,21,21],at:[0,[.4,2.7,1.95,.7,1.3,1,2.15,2.1,2.4,1.7,3.2,2.1][id],0],fov:id===2?48:43},
  sun:[-.72,.84,.48],
  light:{sun:[1.07,1.03,.93],shade:[.61,.66,.85],add:[.025,.04,.08]},
  audio:{layers:[
   {noise:'pink',type:'lowpass',f:630,g:s=>.055+.065*s.open},
-  {noise:'white',type:'bandpass',f:[950,3100,500,1300,810,2600][id%6],g:s=>.014+.14*s.stir,pan:.35}
- ],calls:[[3,'wren',s=>.34*s.open,.4],[12,'dove',()=>.22,-.3]]}
+  {noise:'white',type:'bandpass',f:[950,3100,500,1300,810,2600][id===12?3:id%6],g:s=>.014+.14*s.stir,pan:.35}
+ ],calls:id===12?[]:[[3,'wren',s=>.34*s.open,.4],[12,'dove',()=>.22,-.3]]}
 }
 let painter,audio,pointer,origin,target=0,value=0,speed=0,point=[0,0],previous,held=false
 const local=[2,3,10,11].includes(id)
@@ -60,7 +62,7 @@ function move(e,start=false){
  const bounds=cv.getBoundingClientRect()
  const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height
  courant.push(x,y,start)
- const p=painter.pick(x,y,{o:[0,0,0],n:[0,1,0]})
+ const p=id===12?[0,0,0]:painter.pick(x,y,{o:[0,0,0],n:[0,1,0]})
  doigt=[p[0],p[2]]
  point=[(x-.5)*12,(y-.5)*12]
  audio?.layers[1].p.pan.setTargetAtTime(clamp(2*x-1,-1,1),audio.ctx.currentTime,.065)
@@ -77,7 +79,15 @@ cv.onpointerdown=e=>{
  origin=[(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height]
  move(e,true)
 }
-cv.onpointermove=e=>move(e)
+cv.onpointermove=e=>{
+ const samples=e.getCoalescedEvents?.()
+ if(samples?.length){
+   // Limiter les segments par image sur les écrans à haute fréquence.
+   const stride=Math.ceil(samples.length/5)
+   for(let j=stride-1;j<samples.length-1;j+=stride)move(samples[j])
+ }
+ move(e)
+}
 function release(){pointer=null;target=0;held=false}
 cv.onpointerup=cv.onlostpointercapture=cv.onpointercancel=e=>{if(pointer===e.pointerId)release()}
 addEventListener('blur',release)
@@ -157,7 +167,11 @@ function frame(now){
  }
  audio?.step({open:value,stir:clamp(Math.abs(speed)*.5)},time)
  painter.frame({t:time,sim})
- if(!ultra&&elapsed>.04&&++slow===20){painter.density=Math.max(.46,painter.density*.78);slow=0}
+ if(!ultra&&elapsed>0){
+   slow=clamp(slow+(elapsed>.04?1:-.5),0,30)
+   if(slow>18)painter.density=Math.max(.53,painter.density-.007)
+   if(slow===0&&elapsed<.022)painter.density=Math.min(1,painter.density+.0015)
+ }
  requestAnimationFrame(frame)
 }
 try{

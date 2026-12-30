@@ -140,7 +140,7 @@ void main(){
     float r=clamp((d-a)*-1.,-.6,.6)*uRelief;vec3 k=c.rgb;
     // lift only the muted colours, leave the strong ones alone
     float l=dot(k,vec3(.3,.59,.11)),sat=max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b));k=mix(vec3(l),k,1.+uLift*(1.-smoothstep(.1,.45,sat)));
-    k*=1.+r+grain*.052-.047*max(0.,.44-h.x);s+=mix(paper,k,c.a);}
+    k=mix(k,uPaper,.037);k*=1.+r+grain*.036-.047*max(0.,.44-h.x);s+=mix(paper,k,c.a);}
   s/=float(n*n);
   float r=length(px-uHand.xy)/(uRes.y/1080.);float disc=smoothstep(uHand.z+1.2,uHand.z-1.2,r),ring=smoothstep(2.4,.6,abs(r-uHand.z));
   s=mix(s,vec3(.975,.955,.93),(disc*.42+ring*.38)*uHand.w);o=vec4(clamp(s,0.,1.),1.);}`;

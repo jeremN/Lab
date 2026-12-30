@@ -16,7 +16,7 @@ with sync_playwright() as pw:
         # par chargement puis une autre avec le geste pour les matières locales.
         page.add_init_script('window.requestAnimationFrame = f => f.name === "frame" ? 0 : setTimeout(f, 16)')
         page.goto('http://localhost:8732/labs/velins/')
-        for i in range(12):
+        for i in range(13):
             assert page.evaluate('painter && painter.count > 0')
             assert page.evaluate('id') == i
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
