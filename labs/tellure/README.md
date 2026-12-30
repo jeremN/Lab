@@ -1,4 +1,4 @@
-# Tellure 5.0
+# Tellure · évolution
 
 Un bac à sable planétaire original pour navigateur WebGL 2. Le rendu utilise la copie de Three.js du Lab et le budget de résolution partagé. Aucune ressource externe à télécharger.
 
@@ -22,3 +22,9 @@ Le maillage contient 10 242 cellules reliées. Le climat dépend de la latitude,
 Les forces gravitationnelles sont mutuelles avec intégration par petits pas. Les collisions additionnent les masses et combinent les vitesses. Tellure et son étoile restent présentes. Les éclats sont des particules de courte durée. La coupe et les plaques illustrent la géologie. Le cycle de lumière est indépendant de la position de l’étoile. Les échelles, la durée de l’érosion et les horloges sont artistiques. À vitesse élevée, les calculs climatiques sont regroupés et l’accélération orbitale est plafonnée.
 
 Depuis la racine du dépôt, lancer `node tests/tellure.test.mjs`.
+
+## Évolution
+
+Les échanges océan, air et sol suivent les voisins du maillage. La pluie dépend de la saturation et du relief. Les troupeaux cherchent le meilleur pâturage, se reproduisent ou disparaissent. Les archives v1 sans humidité atmosphérique ou troupeaux restent lisibles.
+
+Dans Géologie, +1 Ga extrapole seize déplacements de plaques et la luminosité stellaire. Orbites → Binaire remplace les orbites par un système à deux étoiles issu de la graine et de l’âge du monde. Annuler restaure les corps précédents. Les impacts excavent le relief et éjectent jusqu’à six fragments gravitationnels. La bande d’anneaux reste décorative. Ce modèle réduit ne simule ni la rupture volumétrique du globe ni une histoire astrophysique à haute précision.

@@ -1,3 +1,4 @@
+import {weather,drift,graze} from './evolution.mjs'
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b))
 export const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
 export function random(seed){
@@ -76,6 +77,8 @@ export function brush(g,p,tool,radius,strength=1){
 }
 export function climate(g,erosion=true){
  const cells=g.cells
+ if(erosion&&g.years%500000===0&&g.years)drift(g)
+ weather(g)
  const wet=new Float32Array(cells.length),grass=new Float32Array(cells.length)
  for(const c of cells){
   let water=0,plants=0,low=c
@@ -84,9 +87,9 @@ export function climate(g,erosion=true){
    if(b.h<low.h)low=b
    water+=b.wet;plants+=b.green
   }
-  c.temp=31+g.temp-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
+  c.temp=31+g.temp+(g.forcing||0)-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
   const frost=c.temp<0,land=c.h>g.sea
-  const rain=.005+.035*(.5+.5*Math.sin(10*c.y+g.years*.000001))
+  const rain=.009+c.rain*.95-c.evap*.23
   wet[c.id]=land?clamp(.65*c.wet+.32*water/c.links.length+rain-.00091*Math.max(0,c.temp)):1
   const fertile=land&&c.temp>1&&c.temp<39&&c.heat<.12
   grass[c.id]=fertile?clamp(c.green*.91+.035*plants/c.links.length+.07*wet[c.id]):c.green*.61
@@ -104,7 +107,7 @@ export function climate(g,erosion=true){
   }
   c.green=grass[c.id];c.wet=wet[c.id];c.heat*=.966
  }
- if(erosion)g.years+=25000
+ if(erosion){graze(g);g.years+=25000}
 }
 export function nearest(cells,p){
  let best=-2,index=0
@@ -144,8 +147,8 @@ export function orbit(bodies,dt,collide){
  }
 }
 export function snapshot(g,bodies){
- return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,
-  cells:g.cells.map(c=>[c.h,c.wet,c.green,c.heat].map(n=>Math.round(n*1e5)))})
+ return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,herds:g.herds,
+  cells:g.cells.map(c=>[c.h,c.wet,c.green,c.heat,c.air??.28].map(n=>Math.round(n*1e5)))})
 }
 export function recover(geo,raw){
  const a=JSON.parse(raw)
@@ -154,8 +157,12 @@ export function recover(geo,raw){
  const g=planet(geo,a.seed)
  for(const c of g.cells){
   const v=a.cells[c.id]
-  if(v.length!==4||!v.every(n=>Number.isInteger(n)&&Math.abs(n)<=100001))throw Error('Cellule invalide')
-  ;[c.h,c.wet,c.green,c.heat]=v.map(n=>n/1e5)
+  if(![4,5].includes(v.length)||!v.every(n=>Number.isInteger(n)&&Math.abs(n)<=100001))throw Error('Cellule invalide')
+  ;[c.h,c.wet,c.green,c.heat,c.air=.28]=v.map(n=>n/1e5)
+ }
+ if(a.herds){
+  if(!Array.isArray(a.herds)||a.herds.length>48||!a.herds.every(([i,n])=>Number.isInteger(i)&&g.cells[i]&&Number.isInteger(n)&&n>=1&&n<=12))throw Error('Faune invalide')
+  g.herds=a.herds
  }
  return {g:Object.assign(g,{years:a.years,temp:a.temp,sea:a.sea}),bodies:a.bodies}
 }

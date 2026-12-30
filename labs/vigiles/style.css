@@ -6,3 +6,4 @@ dialog{background:#0c1c2a;color:inherit;border:1px solid #8ccadc66;border-radius
 body:has(.tilt)::after,body:has(.tilt)::before{position:absolute;content:"";left:0;right:0;height:26%;backdrop-filter:blur(4px);mask-image:linear-gradient(black,transparent);pointer-events:none;top:0;z-index:1}
 body:has(.tilt)::after{top:auto;bottom:0;transform:rotate(180deg)}
 #tags,footer,header,#scores{z-index:2}
+#structure,#record{pointer-events:auto}#record{background:#0b1c29;padding:6px;border-radius:12px}#cursor{width:min(60vw,440px)}#panel select{max-width:48%}

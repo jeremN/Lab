@@ -1,5 +1,7 @@
-import {init,clans,colors,step,bot,command,resume} from './arena.mjs'
-import {world} from './world.js'
+import {league} from './league.js'
+import {automate,sight,names} from './industry.mjs'
+import {init,clans,colors,step,bot,command,resume} from './arena.mjs?v=5'
+import {world} from './world.js?v=5'
 const $=id=>document.getElementById(id),key='vigiles.v1'
 let game=init(),paused=false,speed=1,last=0,acc=0,protectedSave=false
 try{const raw=localStorage.getItem(key);if(raw)game=resume(raw)}catch{protectedSave=true}
@@ -15,8 +17,14 @@ const teams=clans.map((name,i)=>{
  label.append(name,input,status);$('agents').append(label)
  return {el,input,status,url:'',pending:null,until:0}
 })
-for(const u of game.units)$('force').add(new Option(clans[u.team]+' '+(1+u.id%4),u.id))
+function roster(){
+ const el=$('force')
+ while(el.options.length>game.units.length+1)el.remove(el.length-1)
+ for(const u of game.units)if(el.length<=u.id+1)el.add(new Option(clans[u.team]+' '+(u.id+1)+' · '+names[u.kind],u.id))
+}
+roster()
 const selected=()=>game.units[+$('force').value]
+const leagueUI=league($,()=>game,selected,()=>teams.forEach(disconnect))
 function pilot(stance,target){
  const u=selected();if(!u)return
  if(stance==='auto'){orders.delete(u.id);return}
@@ -25,6 +33,7 @@ function pilot(stance,target){
 const tags=game.nodes.map(n=>{
  const b=document.createElement('button');b.textContent=n.id+1;b.title='Relais '+(n.id+1)
  b.onclick=()=>{
+  if(leagueUI.place(n.id))return
   if(!selected()){
    const u=game.units.filter(u=>u.hp).sort((a,b)=>Math.hypot(a.x-n.x,a.z-n.z)-Math.hypot(b.x-n.x,b.z-n.z))[0]
    if(u){$('force').value=u.id;$('force').onchange()}
@@ -55,7 +64,7 @@ function disconnect(t){
 }
 $('restart').onclick=()=>{
  if(!confirm('Remplacer cette partie par une nouvelle bataille ?'))return
- teams.forEach(disconnect);game=init();orders.clear();protectedSave=false;save()
+ leagueUI.begin();teams.forEach(disconnect);game=init();roster();orders.clear();protectedSave=false;save()
  $('force').value=-1;$('force').onchange();$('reset').click();if(paused)$('pause').click();$('panel').close()
 }
 $('apply').onclick=()=>{
@@ -75,11 +84,11 @@ async function consult(t,i){
  const token=new AbortController(),timer=setTimeout(()=>token.abort(),4500)
  t.pending=token
  try{
-  const response=await fetch(t.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team:i,state:game}),signal:token.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const response=await fetch(t.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team:i,state:sight(game,i)}),signal:token.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!response.ok)throw Error()
   const data=await response.json()
   if(t.pending!==token||token.signal.aborted)return
-  if(!Array.isArray(data.orders)||data.orders.length>4)throw Error()
+  if(!Array.isArray(data.orders)||data.orders.length>10)throw Error()
   let accepted=0
   for(const o of data.orders)if(!orders.has(o?.id)&&command(game,i,o))accepted++
   if(!accepted)throw Error()
@@ -89,30 +98,36 @@ async function consult(t,i){
 }
 function play(){
  if(game.tick%20===0){
-  teams.forEach(consult)
-  for(const u of game.units)if(!orders.has(u.id)&&teams[u.team].until<=game.tick)command(game,u.team,bot(game,u))
+  teams.forEach((t,i)=>{consult(t,i);if(!t.url&&!game.units.some(u=>u.team===i&&orders.has(u.id)))automate(game,i)})
+  for(const u of game.units)if(!orders.has(u.id)&&teams[u.team].until<=game.tick)command(game,u.team,bot(sight(game,u.team),u))
  }
- step(game,scene.hit)
+ const team=selected()?.team
+ step(game,(a,b)=>{if(team==null||a.team===team||a.owner===team||b.team===team)scene.hit(a,b)})
+ roster()
+ if(leagueUI.capture(game)){
+  teams.forEach(disconnect);orders.clear();leagueUI.reset()
+  game=init();game.bias=Math.random()*12;roster();$('force').value=-1;scene.reset()
+ }
  if(game.tick%50===0||game.winner!==-1)save()
 }
 function render(now){
  requestAnimationFrame(render)
  const dt=Math.min(.25,(now-last)/1000);last=now
  if(document.hidden||$('panel').open)return
- if(!paused)acc+=dt*speed
+ if(!paused&&!leagueUI.viewing)acc+=dt*speed
  while(acc>=.1&&game.winner<0){play();acc-=.1}
  if(game.winner!==-1)acc=0
- const u=selected();$('mode').disabled=!u
- scene.draw(game,dt,u?.id,tags)
- $('clock').textContent=Math.floor(game.tick/10)+' s'
+ const view=leagueUI.display(),u=selected()
+ scene.draw(view,dt,u?.id,tags)
+ $('clock').textContent=Math.floor(view.tick/10)+' s'
  teams.forEach((t,i)=>{
-  const txt=clans[i]+' '+game.teams[i].score+(t.url?(game.tick<t.until?' ●':' ○'):'')
+  const txt=clans[i]+' '+view.teams[i].score+(t.url?(game.tick<t.until?' ●':' ○'):'')
   if(t.el.textContent!==txt)t.el.textContent=txt
  })
  const msg=game.winner>=0?clans[game.winner]+' remporte la vallée · Agents → Nouvelle partie':u?
  (u.hp?Math.ceil(u.hp)+' PV':'Renfort')+' · '+Math.floor(game.teams[u.team].ore)+' minerais · '+(orders.has(u.id)?'Manuel':'IA')+' → '+(u.target+1):
  'Choisis une escadre ou observe · 420 pts'
- $('hint').textContent=msg+(protectedSave?' · Sauvegarde indisponible':'')
+ $('hint').textContent=leagueUI.viewing?'Relecture · '+view.tick/10+' s':leagueUI.message||msg+(protectedSave?' · Sauvegarde indisponible':'')
 }
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})

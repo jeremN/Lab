@@ -10,10 +10,10 @@ export function surface(root,geo,uniforms){
   s.vertexShader='varying vec3 place;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    place=position;`)
   s.fragmentShader='varying vec3 place;uniform highp sampler3D fibres;uniform float paint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 stroke=place*vec3(3.,10.,4.);
+   vec3 stroke=place*vec3(3.,18.,4.);
    float tex=texture(fibres,place*2.).r*.52+texture(fibres,place*7.).r*.28+texture(fibres,place*21.).r*.20;
    float f=texture(fibres,stroke+texture(fibres,place).r*.06).r;
-   diffuseColor.rgb*=mix(.52+tex,.65+floor(f*5.)*.18,paint);
+   diffuseColor.rgb*=mix(.52+tex,.65+floor(f*7.)*.13,paint);
    diffuseColor.rgb=mix(diffuseColor.rgb,floor(diffuseColor.rgb*12.+.5)/12.,paint*.6);`)
  }
  const land=new T.Mesh(shape,mat);root.add(land)
@@ -68,7 +68,7 @@ export function surface(root,geo,uniforms){
    if(c.heat>.05)col.lerp(new T.Color(0xff4711),c.heat)
    colors.setXYZ(id,col.r,col.g,col.b)
    c.tree=false
-   if(d>.009&&d<.102&&temp>0&&green>.22&&chance<green*.85){
+   if(d>.009&&d<.102&&temp>0&&green>.22&&chance<green*1.18){
     const type=temp<18?tree:leaves
     put(trunks,c,r+.005*size,size)
     put(type,c,r+.015*size,size,temp<18?0x185544:chance<.18?0x367930:0x668d25)

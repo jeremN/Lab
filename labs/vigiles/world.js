@@ -32,7 +32,7 @@ export function world(canvas,state){
   m.setMatrixAt(m.count,dummy.matrix);m.setColorAt(m.count++,new T.Color(col))
  }
  function flush(m){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
- const forest=batch(rock,3500),posts=batch(cylinder,1800),beams=batch(box,520),lights=batch(box,370,true)
+ const forest=batch(rock,3500),posts=batch(cylinder,1800),beams=batch(box,2100),lights=batch(box,1300,true)
  function environment(green){
   day=green;forest.count=posts.count=0
   s.background=new T.Color(day?0xa9dce6:0x081624)
@@ -90,9 +90,27 @@ export function world(canvas,state){
   tracking=false
  }
  canvas.oncontextmenu=e=>e.preventDefault()
+ const models={}
+ fetch(new URL('./arsenal.json',import.meta.url)).then(r=>r.json()).then(data=>{
+  for(const [key,a] of Object.entries(data)){
+   const geo=new T.BufferGeometry(),pts=[],rgb=[]
+   for(let i=0;i<a.length;i+=10){
+    pts.push(...a.slice(i+1,i+10))
+    const col=[.12,1,.4,1.8][a[i]]
+    for(let j=0;j<9;j++)rgb.push(col)
+   }
+   geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.computeVertexNormals()
+   const m=models[key]=batch(geo,250);m.material.vertexColors=true;m.material.side=T.DoubleSide
+  }
+ }).catch(()=>{})
+ const bursts=batch(rock,180,true)
+
  function draw(g,dt,follow,tags){
+  for(const m of Object.values(models))m.count=0
+  bursts.count=0
   budget.sample(dt,resize)
-  const q=g.units[follow]
+  const q=g.units.find(u=>u.id===follow)
   if(q&&tracking){tx=q.x;tz=q.z}
   const angle=.29+1.01*Math.min(1,range),dist=221*range
   aim.set(tx,ground(tx,tz)+2,tz);pivot.lerp(aim,Math.min(1,dt*9))
@@ -104,16 +122,36 @@ export function world(canvas,state){
    const col=colors[n.owner]||'#e3edf2',h=ground(n.x,n.z)
    rings[i].material.color.set(col);point.set(n.x,h+6,n.z)
    add(lights,n.x,h+5.4,n.z,1.4,1.1,1.4,col)
-   const el=tags[i];point.project(cam);el.style.outline=q?.target===i?"2px solid white":"none"
+   if(n.structure){
+    const high=n.structure==='fort'?7:n.structure==='factory'?4:2.6
+    add(beams,n.x+3,h+high/2,n.z,3,high,3,col)
+    add(lights,n.x+3,h+high,n.z,3,.32,3,n.job?'#ffffff':col)
+   }
+   for(const m of g.nodes)if(m.id>i&&n.supplied&&m.supplied&&n.owner===m.owner&&Math.hypot(n.x-m.x,n.z-m.z)<51)
+    for(let j=1;j<12;j++){
+     const x=n.x+(m.x-n.x)*j/12,z=n.z+(m.z-n.z)*j/12
+     add(lights,x,ground(x,z)+.35,z,.51,.22,.51,col)
+    }
+   const el=tags[i];el.textContent=n.unknown?'?':n.job?Math.ceil(n.job.left/10)+'s':String(i+1);point.project(cam);el.style.outline=q?.target===i?"2px solid white":"none"
    el.hidden=Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1
    el.style.left=(50+point.x*50)+'%';el.style.top=(50-point.y*50)+'%';el.style.color=col
    el.style.boxShadow='0 0 '+(n.pressure?16:4)+'px '+col
   })
   for(const u of g.units)if(u.hp){
    const a=u.heading,dx=Math.sin(a),dz=Math.cos(a),col=colors[u.team]
-   for(let j=0;j<Math.ceil(u.hp/34);j++){
-    const side=j===0?0:j===1?-1.35:1.35
-    const x=u.x+side*dz-(j?1.73*dx:0),z=u.z-side*dx-(j?1.73*dz:0),y=ground(x,z)+2.25
+   for(let j=0;j<Math.ceil(u.hp/17);j++){
+    const side=j===0?0:Math.ceil(j/2)*(j%2?-1.61:1.61)
+    const x=u.x+side*dz-(Math.ceil(j/2)*1.62*dx),z=u.z-side*dx-(Math.ceil(j/2)*1.62*dz),y=ground(x,z)+(u.kind==='air'?7.3:1.22)
+    if(range>.58){
+     add(beams,x,y,z,u.kind==='air'?2.4:1.55,.76,2.7,col,a)
+     add(lights,x+dx,y+.4,z+dz,.66,.16,.52,0xffddb4,a)
+     continue
+    }
+    if(models[u.kind]){
+     add(models[u.kind],x,y,z,1,1,1,col,a)
+     add(lights,x-dx*1.72,y,z-dz*1.72,.44,.17,.62,0xffddb4,a)
+     continue
+    }
     add(beams,x,y,z,1.12,.51,2.45,0x273342,a)
     for(const side of [-1,1]){
      const ex=x+.67*dz*side,ez=z-.67*dx*side
@@ -131,9 +169,11 @@ export function world(canvas,state){
   for(let j=shots.length-1;j>=0;j--){
    const f=shots[j];if((f.life-=dt)<0){shots.splice(j,1);continue}
    const {x,z,b,d}=f
+   const radius=(.18-f.life)*15
+   add(bursts,b,ground(b,d)+1.4,d,radius,radius,radius,0xffac54)
    add(lights,(x+b)/2,ground(x,z)+1.9,(z+d)/2,.12,.12,Math.hypot(b-x,d-z),0xffcf77,Math.atan2(b-x,d-z))
   }
-  flush(beams);flush(lights);r.render(s,cam)
+  for(const m of Object.values(models))flush(m);flush(bursts);flush(beams);flush(lights);r.render(s,cam)
  }
  return {draw,zoom,environment,focus:()=>{tracking=true;range=.23},reset(){tracking=false;tx=tz=0;range=1;spin=-.17},hit(a,b){shots.push({x:a.x,z:a.z,b:b.x,d:b.z,life:.17})}}
 }

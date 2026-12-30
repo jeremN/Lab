@@ -1,3 +1,4 @@
+import {solution} from './conduite.js'
 import {retro} from './retro.js'
 import {sections,finishes} from './dockyard.js'
 import {alloy} from "./alloy.js"
@@ -122,6 +123,27 @@ function hold(title,fn){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);fn(true)}
  b.onlostpointercapture=()=>fn(false)
 }
+let subsystem='',tracked=null,lead=null
+const wheel=$('sight')
+function selectSystem(trigger){
+ wheel.replaceChildren()
+ const options=['bridge','gun','starboard','engine','port','core']
+ function choose(key){
+  lock=key!==null;subsystem=key||'';tracked=lead=null
+  trigger.classList.toggle('hot',lock)
+  trigger.textContent=lock?labels[key]:'Cibler'
+  wheel.close()
+ }
+ options.forEach((key,i)=>{
+  const b=button('sight',labels[key],()=>choose(key))
+  const a=i*Math.PI/3
+  b.style.left=(145+99*Math.sin(a))+'px'
+  b.style.top=(132-96*Math.cos(a))+'px'
+  b.classList.toggle('hot',subsystem===key)
+ })
+ button('sight','Libre',()=>choose(null))
+ wheel.showModal()
+}
 let dock,inside=location.hash==='#cale'
 function inspection(){
  if(inside&&!dock){dock=dryDock(T);scene.add(dock.group)}
@@ -131,6 +153,7 @@ function inspection(){
 }
 function reset(i=-1){
  sector=i
+ tracked=lead=null;subsystem="";$("mark").textContent=""
  boarding=false;prize=null;progress=captures=0
  scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
  lock=cut=slow=holding=thrust=false;msg='';yaw=.83;pitch=.53
@@ -173,7 +196,7 @@ function reset(i=-1){
    const s=vessel(n%2,faction);ships.push(s);s.userData.enemy=!!faction
    s.position.set((n%4-1.5)*15,faction?55+5*n:12+n*2,Math.sin(n)*13)
   }
-  button('actions','Cibler',e=>{lock=!lock;e.target.classList.toggle('hot',lock)})
+  button('actions','Cibler',e=>selectSystem(e.currentTarget))
   hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
   hold('Prise',v=>boarding=v);take=$('actions').lastElementChild
   button('actions','Freiner',()=>player.userData.brake=.8)
@@ -189,7 +212,12 @@ function fire(s,d){
  for(const x of u.type&&!u.broken.gun?[-1,1].filter(i=>!u.broken[i<0?"port":"starboard"]):[0]){
   const m=new T.Mesh(ball,mats[0][s.userData.enemy?2:3])
   m.position.set(x,0,0).applyQuaternion(s.quaternion).add(s.position).addScaledVector(d,4)
-  m.userData={source:s,v:d.clone().multiplyScalar(u.type?58:85).add(u.velocity),life:3}
+  let shotDir=d
+  if(s===player&&lead&&d===lead.direction){
+   const convergence=d.clone().multiplyScalar(s.position.distanceTo(lead.point)).add(s.position)
+   shotDir=convergence.sub(m.position).normalize()
+  }
+  m.userData={source:s,v:shotDir.clone().multiplyScalar(u.type?58:85).add(u.velocity),life:3}
   shots.push(m);scene.add(m)
  }
 }
@@ -259,15 +287,16 @@ function flight(dt){
    captures++;progress=0;prize=null;boarding=false;msg='Prise · renfort allié';timer=2
   }
  }
- if(lock&&nearest){
-  const offset=nearest.position.clone().sub(player.position)
-  const future=nearest.userData.velocity.clone().sub(player.userData.velocity)
-  offset.addScaledVector(future,offset.length()/(type?58:85)).normalize()
+ if(!enemies.includes(tracked)||!tracked?.userData.enemy)tracked=enemies.find(q=>q.userData.enemy)
+ lead=lock&&tracked?solution(player,tracked,subsystem,type?58:85):null
+ if(lead){
+  const offset=lead.direction
   const delta=Math.atan2(offset.x,offset.y)-yaw
   yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*6)
   pitch+=(Math.asin(offset.z)-pitch)*Math.min(1,dt*6)
  }
- if(nearest)$('hint').textContent=enemies.length+' hostiles · '+Math.round(player.position.distanceTo(nearest.position))+' m · '+(lock?'Suivi actif':'Cibler pour suivre')
+ const focus=lock?tracked:nearest
+ if(focus)$('hint').textContent=enemies.length+' hostiles · '+Math.round(player.position.distanceTo(focus.position))+' m · '+(lock?labels[subsystem]+(lead.found?' · suivi':' indisponible · centre'):'Cibler pour suivre')
  const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
  for(const s of ships){
   if(!s.visible)continue
@@ -297,7 +326,7 @@ function flight(dt){
    if(u.cool<=0){fire(s,d.clone().addScaledVector(new V().randomDirection(),.075).normalize());u.cool+=1.2+Math.random()}
   }else{
    if(thrust&&!u.blackout)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
-   if(holding)fire(s,d)
+   if(holding)fire(s,lead&&lead.direction.dot(d)>.9998?lead.direction:d)
   }
   u.velocity.clampLength(0,32);s.position.addScaledVector(u.velocity,dt)
   if(s===player)s.rotation.set(pitch,0,-yaw,'ZXY')
@@ -341,7 +370,7 @@ canvas.onpointerup=e=>{
 reset()
 let then=performance.now()
 function frame(now){
- const dt=Math.min(.05,(now-then)/1000)*(slow?.25:1);then=now
+ const dt=Math.min(.05,(now-then)/1000)*(wheel.open?0:slow?.25:1);then=now
  const u=player.userData,remaining=u.brake||0
  if(remaining>0){
   if(sector>=0)u.velocity.multiplyScalar(Math.pow(.15,Math.min(dt,remaining)/.8))
@@ -349,6 +378,7 @@ function frame(now){
  }
  const drift=sector>=0&&remaining>0?u.velocity.clone().applyQuaternion(player.quaternion.clone().invert()).normalize():null
  exhaust(now/1000,Math.min(1,remaining*7),u.broken,drift)
+ if(wheel.open){requestAnimationFrame(frame);return}
  if(sector>=0)flight(dt)
  else{
   const shift=1-Math.exp(-dt*7)
@@ -365,6 +395,16 @@ function frame(now){
  advance(dt);timer-=dt
  const fault=player.userData.blackout>0?'Panne '+Math.ceil(player.userData.blackout)+' s':player.userData.fire>0?'Feu · cesse tir et poussée':''
  $('status').textContent=(type?'Salve':'Écarlate')+variantNames[type]+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
+ const mark=$('mark')
+ mark.textContent=''
+ if(lead&&sector>=0){
+  camera.updateMatrixWorld()
+  const p=lead.point.clone().project(camera)
+  if(Math.abs(p.z)<1){
+   mark.style.left=(50+p.x*50)+'%';mark.style.top=(50-p.y*50)+'%'
+   mark.textContent=lead.found?'⌖':'◇'
+  }
+ }
  r.render(scene,camera);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

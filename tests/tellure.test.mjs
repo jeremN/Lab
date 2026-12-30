@@ -39,3 +39,29 @@ test('Gravité, prévision sans mutation et accrétion',()=>{
  assert.ok(Math.abs(mass-b.reduce((s,t)=>s+t.m,0))<1e-8)
  assert.ok(b[1].vx<0)
 })
+import {cluster,irradiance,drift,graze} from '../labs/tellure/evolution.mjs'
+test('Atmosphère, migration, dérive et archives v1',()=>{
+ const g=planet(geo,53)
+ for(let i=0;i<9;i++)climate(g)
+ assert.ok(g.cells.some(c=>c.rain>.013)&&g.herds.length)
+ const old=g.cells.map(c=>c.h)
+ drift(g)
+ assert.ok(g.cells.some(c=>Math.abs(old[c.id]-c.h)>.0001))
+ g.sea=.3
+ for(let i=0;i<14;i++)graze(g)
+ assert.equal(g.herds.length,0)
+ g.sea=0
+ const a=JSON.parse(snapshot(g,system()))
+ delete a.herds
+ for(const c of a.cells)c.pop()
+ const legacy=recover(geo,JSON.stringify(a)).g
+ climate(legacy)
+ assert.ok(legacy.cells.every(c=>Number.isFinite(c.air)))
+})
+test('Double étoile reproductible et évolution de la luminosité',()=>{
+ const b=cluster(system(),56)
+ assert.deepEqual(b,cluster(system(),56))
+ assert.ok(irradiance(b,b[1],1e9)>irradiance(b,b[1],0))
+ for(let i=0;i<120;i++)orbit(b,.01)
+ assert.equal(b.length,8)
+})

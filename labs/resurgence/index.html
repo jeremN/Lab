@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Résurgence · Lab</title><link rel="icon" href="../../lab.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;color:#ecf6dd;background:radial-gradient(ellipse at 30% 0,#3d695b,transparent 58%),linear-gradient(#173c36 65%,#13536a 82%,#102d44);display:grid;place-items:center;font:15px system-ui}main{width:min(94vw,60svh,510px);text-align:center;padding:16px 0}header,footer{display:flex;align-items:center;justify-content:space-between}a,button,select{font:inherit;color:inherit;text-decoration:none;background:#132f32;border:1px solid #fff3;border-radius:22px;min-height:44px;padding:10px 15px;touch-action:manipulation;cursor:pointer}h1{font:italic 600 clamp(32px,6svh,58px) Georgia;letter-spacing:-.05em;margin:12px auto 4px}p{margin:6px auto 16px;color:#c5e1c4;font-size:14px}
+#river{display:grid;position:relative;gap:3px;padding:4px;background:#224039;border-radius:14px;box-shadow:0 7px #122e31,0 22px 40px #06141b55}
+#river button{position:relative;min-height:0;border:0;border-radius:12%;aspect-ratio:1;padding:0;box-shadow:inset 0 2px #e6ecac66,inset 0 -4px #36513f73;background:var(--moss)}
+svg{width:100%;display:block;transition:transform .19s ease-out;overflow:visible}
+.wet .stream{stroke:#49d9dd}.wet .spark{stroke:#ddfff5;stroke-dasharray:6 22;animation:run 1.6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-56}}
+.bank{height:36px;position:relative;pointer-events:none}.bank span{position:absolute;transform:translateX(-50%);line-height:36px;color:#a6faf7;font-weight:bold;font-size:13px;white-space:nowrap}#sea{margin-top:7px}
+footer{gap:6px;margin-top:12px}#next{background:#ffdf95;color:#153a37;font-weight:650}output{font-size:13px}
+@media(prefers-reduced-motion:reduce){svg{transition:none}.wet .spark{animation:none}}
+@media(max-height:520px){main{width:min(92vw,58svh)}h1,p{display:none}header,footer{position:fixed;top:10%;left:2%;flex-direction:column;gap:12px}footer{left:auto;right:2%}}
+</style>
+<main><header><a href="../../">‹ Lab</a><select aria-label="Vallée"></select><button id="restart">Rejouer</button></header>
+<h1>Résurgence</h1><p>Tourne les parcelles pour conduire la source à la mer.</p>
+<div class="bank"><span id="spring">Source ↓</span></div><div id="river"></div><div class="bank"><span id="sea">↓ Mer</span></div>
+<footer><button id="undo">Annuler</button><output aria-live="polite"></output><button id="next">Indice</button></footer></main>
+<script type="module" src="jeu.js"></script></html>

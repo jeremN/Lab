@@ -44,6 +44,7 @@ export function heavens(scene,root,mobile){
   c*=.26+.73*smoothstep(-.23,.65,l);
   gl_FragColor=vec4(c+vec3(.23,.66,.82)*pow(fr,3.)+vec3(1.,.86,.56)*light*(.53+.22*wave),.55);
  }`)
+ ocean.material.vertexShader='uniform float time;'+ocean.material.vertexShader.replace('vec4(position,1.)','vec4(position*(1.+.0014*sin(position.x*49.+time*1.8)*cos(position.z*39.-time)),1.)')
  ocean.renderOrder=1
  const haze=layer(1.16,`
  void main(){
@@ -85,6 +86,8 @@ export function heavens(scene,root,mobile){
   }
   gl_FragColor=vec4(c/max(.001,alpha),alpha*(.94-art*.28));
  }`)
+ clouds.material.vertexShader='attribute float vapor; varying float humidity;'+clouds.material.vertexShader.replace('v=position;', 'humidity=vapor;v=position;')
+ clouds.material.fragmentShader='varying float humidity;'+clouds.material.fragmentShader.replace('float t=cloud(p);','float t=cloud(p)+clamp((humidity-.28)*.48,-.09,.16);')
  clouds.renderOrder=3
  const rings=new T.Mesh(new T.RingGeometry(1.32,2.13,192),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:common,
   vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}`,

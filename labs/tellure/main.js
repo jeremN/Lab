@@ -1,3 +1,5 @@
+import {biosphere} from './effets.js'
+import {cluster,irradiance,drift} from './evolution.mjs'
 import {mesh,planet,brush,climate,system,orbit,clamp,snapshot,recover,tectonics,nearest,forecast} from './monde.mjs'
 import {heavens} from './ciel.js'
 import {surface} from './sol.js'
@@ -22,6 +24,7 @@ try{
  }else fresh(53)
 }catch{fresh(53);locked=true}
 const air=heavens(scene,root,mobile),soil=surface(root,geo,air.common)
+const life=biosphere(root,air)
 const home=new V(),light=new V(),normal=new V(),target=new V(),eye=new V(),north=new V(),east=new V(),axis=new V(0,0,1)
 const ray=new T.Raycaster(),ptr=new T.Vector2(),pointers=new Map(),history=[]
 let tool='move',tab='shape',yaw=-.42,pitch=.21,dist=3.9,want=dist,cut=false,follow=false,systemView=false
@@ -66,7 +69,7 @@ function syncBodies(){
  for(const b of bodies){
   if(b.kind==='home')continue
   if(!objects.has(b)){
-   const o=new T.Mesh(globe,b.kind==='sun'?stellar:b.kind==='world'?other:lunar)
+   const o=new T.Mesh(globe,['sun','star'].includes(b.kind)?stellar:b.kind==='world'?other:lunar)
    objects.set(b,o);scene.add(o)
   }
   const o=objects.get(b);o.position.copy(b);o.scale.setScalar(b.r)
@@ -102,7 +105,7 @@ function save(){
 if(locked)message('Copie illisible ou stockage bloqué · session temporaire')
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
-function rebuild(){soil.update(game);dirty=false}
+function rebuild(){soil.update(game);life.update(game);dirty=false}
 function adjust(){
  climate(game,false);dirty=true;sync()
 }
@@ -116,7 +119,15 @@ function collision(a,b){
  if(a.kind==='home'){
   const dir=new V().copy(b).sub(a).normalize()
   brush(game,dir,'impact',clamp(b.r*2.7,.17,.48),1.2);shatter(dir);adjust()
-  message('Impact · matière incorporée à Tellure')
+  if(b.kind==='ejecta')return
+  const ejected=Math.min(b.m*.36,.006)
+  for(let i=0;i<6&&bodies.length<16;i++){
+   const t=i*1.047,r=1.32+i*.029,v=Math.sqrt(a.m/r)
+   a.m-=ejected/6
+   bodies.push({x:a.x+r*Math.cos(t),y:a.y,z:a.z+r*Math.sin(t),vx:a.vx-v*Math.sin(t),vy:a.vy+.015*i,vz:a.vz+v*Math.cos(t),m:ejected/6,r:.022,kind:'ejecta'})
+  }
+  $('rings').checked=true
+  message('Impact · éjectas en orbite')
  }else message('Fusion orbitale · masse réunie')
 }
 function satellite(){
@@ -141,8 +152,8 @@ function meteor(){
 const sets={
  shape:[['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['undo','Annuler']],
  life:[['move','Tourner'],['rain','Pluie'],['forest','Forêt'],['bug','Suivre'],['undo','Annuler']],
- rock:[['slice','Coupe'],['plates','Plaques'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
- sky:[['system','Système'],['moon','Lune +'],['planet','Astre +'],['ring','Anneaux'],['drop','Impact'],['undo','Annuler']]
+ rock:[['slice','Coupe'],['plates','Plaques'],['eon','+1 Ga'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
+ sky:[['system','Système'],['moon','Lune +'],['planet','Astre +'],['binary','Binaire'],['ring','Anneaux'],['drop','Impact'],['undo','Annuler']]
 }
 function actions(){
  $('actions').replaceChildren()
@@ -162,6 +173,12 @@ function choose(id){
   if(systemView)reset()
   else{reset();systemView=true;nextOrbit=0;want=56;pitch=1.07;yaw=0;message('Gravité mutuelle · distances stylisées')}
  }else if(id==='ring')$('rings').checked=!$('rings').checked
+ else if(id==='binary'){
+  remember()
+  bodies=cluster(system(),game.seed+Math.floor(game.years/25000))
+  reset();systemView=true;want=100;pitch=1.38;yaw=0;nextOrbit=0
+  message('Deux soleils · Annuler restaure les orbites')
+ }
  else if(id==='planet'){remember();newPlanet()}
  else if(id==='moon'){remember();satellite();if(!systemView)want=6.9}
  else if(id==='drop'){remember();reset();meteor()}
@@ -169,6 +186,11 @@ function choose(id){
   if(cut)reset()
   else{reset();cut=true;soil.cut(true);air.core.visible=true;want=3.95;message('Du centre au bord · noyau, manteau, croûte')}
   dirty=true
+ }else if(id==='eon'){
+  remember()
+  for(let i=0;i<16;i++){game.years+=62500000;drift(game)}
+  game.forcing=clamp(irradiance(bodies,bodies[1],game.years)-1,-1,1)*18
+  adjust();message('Un milliard d’années · extrapolation géologique')
  }else if(id==='plates'){remember();tectonics(game);adjust();message('Soulèvement et rift')}
  else if(id==='bug'){
   if(follow)reset()
@@ -291,6 +313,7 @@ function frame(now){
    nextClimate=clock+.18
    const cycles=Math.floor(elapsed/2)
    elapsed%=2
+   game.forcing=clamp(irradiance(bodies,bodies[1],game.years)-1,-1,1)*18
    climate(game);game.years+=(cycles-1)*25000;dirty=true
   }
   if(autoSave>22){save();autoSave=0}
@@ -300,6 +323,7 @@ function frame(now){
  light.set(Math.sin(day-1.22),.48,Math.cos(day-1.22)).normalize()
  sun.position.copy(light);air.common.sun.value.copy(light);air.common.time.value=clock
  const level=1+game.sea
+ life.frame(game,clock,cut,$("cloud").checked,normal)
  air.ocean.visible=!cut;air.ocean.scale.setScalar(level);air.common.sea.value=level
  air.haze.visible=!cut&&dist>1.5;air.haze.scale.setScalar(level+.16)
  air.clouds.scale.setScalar(level+.11);air.clouds.visible=!cut&&$('cloud').checked&&dist>.55
@@ -309,7 +333,7 @@ function frame(now){
   o.visible=o.userData.life>0
  }
  $('age').textContent=game.years>=1e6?(game.years/1e6).toFixed(2)+' Ma':Math.round(game.years/1000)+' ka'
- if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · gravité mutuelle':tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
+ if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
  renderer.render(scene,camera)
 }
 actions();requestAnimationFrame(frame)
