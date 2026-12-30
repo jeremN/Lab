@@ -17,6 +17,20 @@ with sync_playwright() as pw:
         page.wait_for_function('people.length===2',polling=80)
         page.evaluate('pause=true;update(current,.2);draw()')
         page.screenshot(path='/tmp/studio-'+str(mobile)+'.jpg')
+        # Les huit visages restent distincts et les cols ne suivent pas le menton.
+        assert page.evaluate("""() => people.every(p=>{
+          const seen=new Set()
+          for(let j=0;j<expressions.length;j++){
+            p.expression=j;update(p,.2)
+            const a=p.ctx.getImageData(240,480,544,438).data
+            let sum=0
+            for(let k=0;k<a.length;k+=32)sum+=a[k]
+            seen.add(sum)
+            if(!p.skin.geometry.attributes.position.array.every(Number.isFinite))return false
+            if(Math.abs(p.group.quaternion.clone().multiply(p.collar.quaternion).w-1)>.00001)return false
+          }
+          return seen.size===8&&p.body.geometry.attributes.uv.count===p.body.geometry.attributes.position.count
+        })""")
         for who in ('rune','mica'):
             page.click('#'+who)
             page.wait_for_function('current.name==="'+who+'"',polling=80)
@@ -44,7 +58,7 @@ with sync_playwright() as pw:
                 assert buf[:4]==b'glTF'
                 size=struct.unpack_from('<I',buf,12)[0]
                 doc=json.loads(buf[20:20+size])
-                assert len(doc['meshes'])>=4
+                assert len(doc['meshes'])>=4 and len(doc['images'])>=4
             print(mobile,ext,len(buf))
         assert not errors,errors
         page.close()

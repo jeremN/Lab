@@ -1,6 +1,12 @@
-# Épreuves 3.0 · [Studio de portraits](studio.html)
+# Épreuves 3.1 · [Studio de portraits](studio.html)
 
 [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
+
+[Avant et après, même caméra](avant-apres.webp) · [Les huit expressions dans le studio](expressions.webp)
+
+La version 3.1 ajoute les torsades de Mica, les longueurs de Rune et les cols sculptés dans Blender. Le mouvement des pointes dépend de leur distance à la tête. Les portraits interpolent les paupières, les sourcils, le regard, la bouche, les joues et l’inclinaison de la tête. Les cols restent alignés sur le buste.
+
+Les coutures de la veste et les broderies de la cape sont tracées dans `tissus.js`. Elles suivent les UV des vêtements, y compris dans le GLB. Le placement des bandes de la pèlerine et du cerclage suppose l’ordre des sommets des patrons 1.2. Vérifier ces indices après toute reconstruction des corps.
 
 Les planches préparatoires illustrées ont été générées avec ImageGen. Les têtes affichées dans le studio sont des maillages indépendants créés dans Blender. Les traits sont peints sur une texture dynamique. Les corps et les cinq attitudes reprennent les patrons articulés des portraits précédents.
 
