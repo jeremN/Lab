@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lever — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+@font-face{font-family:Newsreader;src:url(../newsreader.woff2) format('woff2');font-weight:300 500;font-display:swap}
+:root{--fond:#f0f2ec;color-scheme:light;--b:clamp(16px,2.900vw,44px)}body{padding:0 0 30px;color:#0c0c0b}.haut{position:absolute;z-index:9;top:0;left:0;right:0;width:auto;padding:10px var(--b)}.haut a{color:#5b5f58}.haut a:hover{color:#000}.carte{width:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}.carte::before,.carte::after{display:none}:focus-visible{outline-color:#1d5cff}
+.geste{padding:0 16px;margin:26px auto 0;color:#5f635c}.geste a{color:#111}
+.grand{margin:0;font:300 clamp(38px,4.500vw,74px)/1.04 Newsreader,Georgia,serif;letter-spacing:-.042em}.grand b{font-weight:300;color:#8d918a}.court{margin:0;font-size:clamp(15px,1.150vw,18px);line-height:1.42;letter-spacing:-.02em;color:#757a72;max-width:23em}.court b{font-weight:500;color:#111}
+.l{display:block;overflow:hidden;padding:.04em .06em .16em;margin:0 -.06em -.2em}.l>*{display:block}.pret .cache .l>*{transform:translateY(118%);transition:transform .55s cubic-bezier(.6,0,.8,.3)}.pret .cache .l+.l>*{transition-delay:.05s}.pret .cache.vu .l>*{transform:none;transition:transform 1s cubic-bezier(.16,.9,.2,1)}.pret .cache.vu .l+.l>*{transition-delay:.09s}.pret .cache .fondu{opacity:0;transition:opacity .35s}.pret .cache.vu .fondu{opacity:1;transition:opacity .8s .3s}
+.agir{min-height:46px;padding:0 21px;border:0;border-radius:99px;background:#0f0f0e;color:#fff;font-size:15px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}.agir:hover{background:#33342f}.agir[aria-pressed=true]{background:#2c5a43}
+@media(prefers-reduced-motion:reduce){.pret .cache .l>*,.pret .cache .fondu{transition:none!important}}
+
+#piste{height:520vh;height:520lvh}#vue{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden}#ciel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#t1{position:absolute;left:var(--b);top:78px}.pret #t1:not(.vu){visibility:hidden}#t2{position:absolute;z-index:3;left:var(--b);right:var(--b);top:50%;transform:translateY(-50%);text-align:center;color:#fff;pointer-events:none}#t2 .grand b{color:#a3a8b4}#t2 .court{margin:20px auto 0;color:#9aa0ad}#t2 .court b{color:#fff}
+#t3{position:absolute;left:var(--b);right:var(--b);bottom:calc(var(--b) + 100lvh - 100svh);display:grid;grid-template-columns:1fr 1fr auto;gap:18px 24px;align-items:end}.pret #t3:not(.vu) .agir{pointer-events:none}.haut a{transition:color .3s}.sombre .haut a{color:#aab0bd}.sombre .haut a:hover{color:#fff}
+@media(max-width:760px){#t3{grid-template-columns:1fr;justify-items:start}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../attaches/index.html" aria-label="Expérience précédente : Attaches">←</a><a href="../deplie/index.html" aria-label="Expérience suivante : Déplie">Déplie →</a></header>
+<main class="carte"><div id="piste"><div id="vue"><h1 class="grand" id="t1">La dernière lumière<br><b>sur les salines</b></h1><section id="t3" class="cache"><h2 class="grand"><span class="l"><span>De retour en ville</span></span><span class="l"><b>avant l’aube</b></span></h2><p class="court fondu">Navette, tente et petit-déjeuner chaud, <b>tout est prévu.</b></p><button type="button" class="agir fondu" id="place" aria-pressed="false">Réserver une place</button></section><canvas id="ciel" aria-hidden="true"></canvas><section id="t2" class="cache"><h2 class="grand"><span class="l"><span>Passé l’horizon,</span></span><span class="l"><b>le ciel est profond</b></span></h2><p class="court fondu">Une nuit dehors sur le sel, <b>sans une lampe à soixante kilomètres.</b></p></section></div></div></main>
+<p class="geste">Fais défiler la page dans les deux sens.<br>Lieu et textes fictifs. D’après <a href="https://x.com/juli_fella/status/2124936733922082857" target="_blank" rel="noopener">la transition de @juli_fella</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="course.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

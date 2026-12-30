@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Déplie — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+@font-face{font-family:Newsreader;src:url(../newsreader.woff2) format('woff2');font-weight:300 500;font-display:swap}
+:root{--fond:#f0f2ec;color-scheme:light;--b:clamp(16px,2.900vw,44px)}body{padding:0 0 30px;color:#0c0c0b}.haut{position:absolute;z-index:9;top:0;left:0;right:0;width:auto;padding:10px var(--b)}.haut a{color:#5b5f58}.haut a:hover{color:#000}.carte{width:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}.carte::before,.carte::after{display:none}:focus-visible{outline-color:#1d5cff}
+.geste{padding:0 16px;margin:26px auto 0;color:#5f635c}.geste a{color:#111}
+.grand{margin:0;font:300 clamp(38px,4.500vw,74px)/1.04 Newsreader,Georgia,serif;letter-spacing:-.042em}.grand b{font-weight:300;color:#8d918a}.court{margin:0;font-size:clamp(15px,1.150vw,18px);line-height:1.42;letter-spacing:-.02em;color:#757a72;max-width:23em}.court b{font-weight:500;color:#111}
+.l{display:block;overflow:hidden;padding:.04em .06em .16em;margin:0 -.06em -.2em}.l>*{display:block}.pret .cache .l>*{transform:translateY(118%);transition:transform .55s cubic-bezier(.6,0,.8,.3)}.pret .cache .l+.l>*{transition-delay:.05s}.pret .cache.vu .l>*{transform:none;transition:transform 1s cubic-bezier(.16,.9,.2,1)}.pret .cache.vu .l+.l>*{transition-delay:.09s}.pret .cache .fondu{opacity:0;transition:opacity .35s}.pret .cache.vu .fondu{opacity:1;transition:opacity .8s .3s}
+.agir{min-height:46px;padding:0 21px;border:0;border-radius:99px;background:#0f0f0e;color:#fff;font-size:15px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}.agir:hover{background:#33342f}.agir[aria-pressed=true]{background:#2c5a43}
+@media(prefers-reduced-motion:reduce){.pret .cache .l>*,.pret .cache .fondu{transition:none!important}}
+
+.duo{display:grid;grid-template-columns:1fr 1fr auto;gap:18px 24px;align-items:start;align-content:start;padding:78px var(--b) 0}#avant{height:min(86vh,86svh)}#serie{position:relative}#pan{position:relative;height:100vh;height:100lvh;min-height:560px;background:#0f0f0f;color:#fff;overflow:hidden}#pan>.dit{position:absolute;left:var(--b);top:clamp(64px,10vh,110px);z-index:1}#pan .grand b{color:#8a8a86}#pan .court{margin-top:22px;color:#a2a29d}#pan .court b{color:#fff}
+#lampe{position:absolute;right:3vw;top:50%;height:min(96%,62vw);aspect-ratio:1;margin-top:calc(min(96lvh,62vw)/-2);background:url(../paysages/lampe.webp) 50% 50%/cover;transform-origin:60% 0;-webkit-mask:radial-gradient(closest-side,#000 62%,#0000);mask:radial-gradient(closest-side,#000 62%,#0000)}
+#apres{min-height:62vh;padding-top:clamp(40px,6vw,86px)}@media(max-width:760px){.duo{grid-template-columns:1fr;justify-items:start}#lampe{right:-16vw;height:auto;width:120vw;top:auto;bottom:6vh;margin:0}#apres{min-height:52vh}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../lever/index.html" aria-label="Expérience précédente : Lever">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><section class="duo" id="avant"><h1 class="grand">Montée lentement,<br><b>en petite série</b></h1><p class="court">Chaque lampe est assemblée à la main dans notre atelier de Brumelle, <b>une par une.</b></p></section>
+<section id="serie" class="cache" aria-label="La lampe"><div id="pan"><div class="dit"><h2 class="grand"><span class="l"><span>La lampe d’établi</span></span><span class="l"><b>en noir mat</b></span></h2><p class="court fondu">Un bras d’acier équilibré <b>au gramme près,</b> qui reste là où on le pose.</p></div><div id="lampe" role="img" aria-label="Une lampe d’établi noire, allumée"></div></div></section>
+<section class="duo" id="apres"><h2 class="grand">Essaie-la<br><b>près de chez toi</b></h2><p class="court">Des essais tous les samedis, à <b>Brumelle et Valmer.</b></p><button type="button" class="agir" id="essai" aria-pressed="false">Réserver un essai</button></section></main>
+<p class="geste">Fais défiler la page dans les deux sens.<br>Marque et textes fictifs, lampe calculée. D’après <a href="https://x.com/juli_fella/status/2124217583272362242" target="_blank" rel="noopener">la carte de @juli_fella</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="pli.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
