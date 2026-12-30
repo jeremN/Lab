@@ -1,0 +1,10 @@
+'use strict'
+const { test } = require('node:test'), assert = require('node:assert'), L = require('../labs/ui/attaches/liens.js')
+const env = (a, b, t = 1e-6) => assert.ok(Math.abs(a - b) <= t, `${a} attendu ${b} ± ${t}`), nb = s => s.match(/-?\d+(\.\d+)?/g).map(Number)
+const o = { large: 120, fin: 9, repos: 20, casse: 92, max: 150 }
+test('le cou s’amincit régulièrement quand on tire', () => { env(L.cou(20, o), 120); env(L.cou(92, o), 9); let a = 1e9; for (let g = 0; g < 120; g++) { const c = L.cou(g, o); assert.ok(c <= a && c >= 0 && c <= 150); a = c } })
+test('la languette touche exactement les deux bords et reste symétrique', () => { for (const g of [4, 20, 60, 90]) { const s = L.pont(200, 100, 200, 100 + g, 60, 15); assert.ok(!/NaN|Infinity/.test(s)); const n = nb(s); assert.equal(n[1], 100); assert.ok(s.endsWith('Z')); assert.ok(s.includes('V' + (100 + g + 1)) && s.includes('V99')) } const s = L.pont(0, 0, 0, 80, 40, 15), x = s.split(/[A-Z]/).filter(v => v.includes(' ')).flatMap(v => nb(v).filter((_, i) => i % 2 === 0)); env(Math.min(...x), -Math.max(...x)) })
+test('après la rupture il reste une bosse, puis plus rien', () => { assert.equal(L.bosse(0, 0, .1, 1, 1), ''); assert.match(L.bosse(50, 10, 12, 12, 1), /^M74 10.*Z$/) })
+test('le congé est tangent au rond et au cou', () => { const R = 40, a = 14, r = 18, k = L.conge(R, a, r); env(Math.hypot(k.x, k.y), R); env(Math.hypot(k.x - (a + r), k.y - k.f), r) })
+test('l’étiquette se dessine reliée, rompue et sans talon', () => { const b = { c: 200, R: 40, h: [50, 200, 230, 400], a: 14, r: 18 }; for (const t of [{ a: 14, r: 14, y: 430, dx: 0, relie: true }, { a: 5, r: 4, y: 480, dx: -30, relie: true }, { a: 5, r: 5, y: 0, relie: false }, { a: 0, r: 1, y: 0, relie: false }]) { const s = L.etiquette(b, t); assert.ok(!/NaN|Infinity/.test(s), s); assert.ok(s.startsWith('M160 90') && s.endsWith('Z')) } })
+test('le ressort revient à sa place', () => { for (const z of [.5, .8, 1]) { const r = new L.Ressort(0, 260, z); r.c = 100; for (let i = 0; i < 700; i++) r.avance(.006); assert.ok(r.calme); env(r.p, 100, .03) } })

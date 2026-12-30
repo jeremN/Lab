@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attaches — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+.haut,.geste,.carte{width:min(1240px,100%)}.carte{padding:clamp(12px,1.800vw,22px);border:0;border-radius:26px;background:#f1f2ec;color:#111;box-shadow:none;color-scheme:light}.carte::before,.carte::after{display:none}.carte :focus-visible{outline-color:#1d5cff}
+#paire{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.400vw,16px)}.vitre{position:relative;height:clamp(600px,56vw,720px);border-radius:18px;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none;background:#e6e7e1}.vitre>h1,.vitre>h2{position:absolute;left:22px;top:20px;margin:0;font-size:16px;font-weight:500;letter-spacing:-.02em;z-index:3;pointer-events:none}.vitre>i{position:absolute;right:22px;top:20px;font-style:normal;font-size:14px;color:#62665f;z-index:3;pointer-events:none}
+#pile{background:url(../paysages/buee.webp) 50% 50%/cover}#pile>h1{color:#fff}.vitre>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#formes{fill:#fcfcfa}#pile>i{color:#2e3338}
+.pan{position:absolute;top:0;overflow:hidden;border-radius:15px;background:#fcfcfa;cursor:grab;touch-action:none;font-size:14.500px;line-height:1.36;letter-spacing:-.015em;will-change:transform}.tire .pan{cursor:grabbing}.pan:focus-visible{outline-offset:-4px}.pan>div{padding:16px 17px 15px}.pan p{margin:0}.pan b{font-weight:600}.pan .plus{color:#6e726b;padding-top:10px}.pan .gros{font-size:19px;font-weight:600;letter-spacing:-.04em;margin-top:42px}.pan .puce{margin-top:46px;display:flex;align-items:center;gap:9px;font-weight:500}.puce::before{content:'';width:6px;height:6px;border-radius:50%;background:#2b2b28}.pan .gris{color:#555953;margin-top:10px}
+#tag>p{position:absolute;left:22px;bottom:20px;margin:0;width:min(230px,33%);font-size:19px;line-height:1.26;letter-spacing:-.03em;color:#6b6f68;pointer-events:none}#tag>p b{font-weight:400;color:#111}#remet{position:absolute;left:20px;top:58px;height:42px;padding:0 17px;border:0;border-radius:99px;background:#111;color:#fff;font-size:14.500px;font-weight:500;z-index:4}
+#talon{position:absolute;left:0;top:0;border:0;padding:0;background:none;color:#fff;font-size:15px;font-weight:500;cursor:grab;touch-action:none;border-radius:8px;z-index:2}#talon:active{cursor:grabbing}#no{position:absolute;left:0;top:0;color:#fff;font-size:31px;letter-spacing:-.03em;font-weight:300;pointer-events:none}
+@media(max-width:760px){#paire{grid-template-columns:1fr}.vitre{height:640px}#tag{height:560px}#tag>p{width:46%;font-size:18px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../galeries/index.html" aria-label="Expérience précédente : Galeries">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><div id="paire"><section class="vitre" id="pile" aria-labelledby="n1"><h1 id="n1">Adhésion</h1><i>01</i><svg aria-hidden="true"><path id="formes"/></svg>
+<div class="pan" tabindex="0" role="button" aria-label="Accès en avance. Entrée pour tirer."><div><p>Nos objets en avance<br>et les sorties du club</p><p class="puce">Les membres d’abord</p><p class="plus">Commandes ouvertes 48 heures avant.</p></div></div>
+<div class="pan" tabindex="0" role="button" aria-label="Marelle. Entrée pour tirer."><div><p>Atelier de vêtements<br>de pluie et de vent</p><p class="gros">Marelle</p><p class="plus">4, passage des Crêtes</p></div></div>
+<div class="pan" tabindex="0" role="button" aria-label="Notre promesse. Entrée pour tirer."><div><p><b>Moins d’objets, mieux faits.</b></p><p class="gris">On dessine ce qui sert tous les jours. Chaque pièce est pesée à la main, puis portée une saison avant d’avoir un nom.</p><p class="gris">Pas de sorties pour faire du bruit.</p><p class="plus">À ton service, Marelle.</p></div></div></section>
+<section class="vitre" id="tag" aria-labelledby="n2"><h2 id="n2">Étiquette de saison</h2><i>02</i><svg id="svg2" aria-hidden="true"><defs><clipPath id="k1"><path id="c1"/></clipPath><clipPath id="k2"><path id="c2"/></clipPath></defs><g clip-path="url(#k1)"><image id="mer1" href="../paysages/mer.webp" preserveAspectRatio="xMidYMid slice"/></g><g id="gt"><g clip-path="url(#k2)"><image id="mer2" href="../paysages/mer.webp" preserveAspectRatio="xMidYMid slice"/></g></g></svg><span id="no" aria-hidden="true">0058</span><button type="button" id="talon" aria-label="Talon numéro 0058. Entrée pour le détacher."><span id="an">26</span></button><p id="mot2">Chaque veste part avec son numéro. <b>Tire le talon</b> pour le garder.</p><button type="button" id="remet" hidden>Rattacher</button></section></div><p class="invisible" id="dit" role="status"></p></main>
+<p class="geste">Tire un panneau jusqu’à ce que l’attache casse, puis lâche. Au clavier, Entrée tire pour toi.<br>Marque et textes fictifs. D’après <a href="https://x.com/juli_fella/status/2127025358968967323" target="_blank" rel="noopener">les panneaux reliés de @juli_fella</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="liens.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
