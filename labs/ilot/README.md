@@ -1,0 +1,13 @@
+# Îlot 0.1 · Les jardins suspendus
+
+[Ouvrir la maquette](index.html) · [Les trois jardins](jardins.webp)
+
+- **Vue** permet de faire tourner la maquette. Pincer ou utiliser la molette pour zoomer, toucher ◎ pour reprendre le cadrage initial.
+- **Terre** étend le rivage. **Eau** creuse au-dessous du niveau de la mer et retire les constructions dont le centre est submergé. Le liseré d'écume suit la nouvelle rive.
+- **Maison** se pose sur la prairie et s'étire selon l’axe du terrain. **Arbre** permet aussi de planter en glissant. **Sentier** pose des planches en eau peu profonde et sur les traversées.
+- **Visite** rapproche la caméra du chat. Toucher le sol pour déplacer le point de vue ou le chat pour le caresser. Glisser pour regarder autour de soi. La visite est une caméra libre à hauteur réduite, sans collisions ni recherche de chemin.
+- Le bouton de rendu alterne entre gouache et contours à l’encre. Les deux rendus utilisent la même géométrie.
+
+Les trois jardins sont enregistrés ensemble dans le stockage local du navigateur sous `ilot-jardins-1`. Les 25 dernières modifications sont annulables jusqu'au changement de jardin ou au rechargement. Le relief est un maillage modifiable de 97 × 97 sommets. L’eau est une surface animée à niveau fixe. Le passage entre jardins est une transition verticale.
+
+Depuis la racine, lancer `python3 -m http.server 8732` puis `python3 tests/ilot.py` avec Chromium et Playwright.

@@ -36,15 +36,55 @@ async function start(){
  scene.add(sky,sun)
  const world=new T.Group();world.rotation.x=-Math.PI/2;scene.add(world)
  const lamps=[]
+ // Halos groupés et reflets du quai. Les sources suivent les instances Blender.
+ const glow=document.createElement('canvas');glow.width=glow.height=128
+ const ctx=glow.getContext('2d'),fade=ctx.createRadialGradient(64,64,0,64,64,64)
+ for(const [p,a] of [[0,1],[.14,.55],[.35,.17],[1,0]])fade.addColorStop(p,'rgba(255,255,255,'+a+')')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,128,128)
+ const glowMap=new T.CanvasTexture(glow)
+ function nocturne(district,sources){
+  const vertices=[],colors=[],ripples=[],tints=[]
+  for(const [i,m] of sources.entries()){
+   const [x,y,z]=m.slice(12,15),tint=new T.Color(i%3===1?0x42ebff:0xff6a28)
+   vertices.push(x,y-.1,z+.13);colors.push(...tint.toArray())
+   if(y>-2)continue
+   for(let j=0;j<20;j++){
+    const u=j/20,xx=x+.14*Math.sin(i+j*8),yy=y-.54-2.6*u,w=.16+.18*Math.cos(7*j)**2
+    ripples.push(xx-w,yy,-.294,xx+w,yy,-.294)
+    const c=tint.clone().multiplyScalar((1-u)*.78)
+    tints.push(...c.toArray(),...c.toArray())
+   }
+  }
+  const opts={transparent:true,blending:T.AdditiveBlending,vertexColors:true,depthWrite:false,opacity:0}
+  const sparks=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({...opts,map:glowMap,size:96,sizeAttenuation:false}))
+  const water=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial(opts))
+  for(const [obj,p,c] of [[sparks,vertices,colors],[water,ripples,tints]]){
+   obj.geometry.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   obj.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))
+   district.add(obj)
+  }
+  district.userData.animate=(t,k)=>{
+   sparks.visible=water.visible=k>.015
+   sparks.material.size=Math.min(145,r.domElement.height*.16)
+   sparks.material.opacity=k*.86
+   water.position.x=.065*Math.sin(t*2.7)
+   water.material.opacity=k*(.58+.14*Math.sin(t*3))
+  }
+ }
+
  async function district(area){
  const models=await (await fetch(area+'.json')).json()
- const district=new T.Group()
+ const district=new T.Group(),sources=[]
  const quay=area==='quais'
  for(const [color,vertices,index,instances] of models){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(index);g.computeVertexNormals()
   const mat=new T.MeshLambertMaterial({color:'#'+color,side:T.DoubleSide})
-  if(color==='ffce69')lamps.push(mat)
+  if(color==='ffce69'){
+   lamps.push(mat)
+   if(quay)sources.push(...instances)
+  }
+  if(quay&&color==='ffb436'){mat.userData.cyan=true;lamps.push(mat)}
   const batch=new T.InstancedMesh(g,mat,instances.length)
   instances.forEach((a,i)=>batch.setMatrixAt(i,new T.Matrix4().fromArray(a)))
   batch.castShadow=batch.receiveShadow=true;district.add(batch)
@@ -71,6 +111,7 @@ async function start(){
   const grass=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
   grass.receiveShadow=true;district.add(grass)
  }
+ if(quay)nocturne(district,sources)
  return district
  }
  let block=await district(area)
@@ -305,11 +346,12 @@ async function start(){
    rain.attributes.position.needsUpdate=true
   }
   light+=(+dark-light)*Math.min(1,dt*4)
-  lamps.forEach(m=>m.emissive.setHex(0xffa331).multiplyScalar(light*2))
-  sky.intensity=1.48-light*.68;sun.intensity=(wet?1.1:2.32)*(1-.69*light)
-  sun.color.setHex(0xffdfae).lerp(new T.Color(0x768fff),light)
-  sky.color.setHex(0xfffaff).lerp(new T.Color(0x8ba9ff),light)
-  scene.background.setHex(wet?0x9bb7ba:0xffe2b9).lerp(new T.Color(0x182950),light)
+  block.userData.animate?.(t,light)
+  lamps.forEach(m=>m.emissive.setHex(m.userData.cyan?0x14b3ba:quay?0xff6922:0xffa331).multiplyScalar(light*(m.userData.cyan?.72:2)))
+  sky.intensity=1.48-light*(quay?1.03:.68);sun.intensity=(wet?1.1:2.32)*(1-.69*light)
+  sun.color.setHex(0xffdfae).lerp(new T.Color(quay?0x29bcca:0x768fff),light)
+  sky.color.setHex(0xfffaff).lerp(new T.Color(quay?0x438997:0x8ba9ff),light)
+  scene.background.setHex(wet?0x9bb7ba:0xffe2b9).lerp(new T.Color(quay?0x0d2934:0x182950),light)
   const aspect=innerWidth/innerHeight,h=Math.min(8.7,Math.max(5,10.6/aspect))/(zoom*(1+rooms.mix*2)),w=h*aspect
   Object.assign(camera,{top:h,bottom:-h,left:-w,right:w});camera.updateProjectionMatrix()
   cx+=(x*clamp((12-w)/6,0,1)-cx)*Math.min(1,dt*6);cy+=((y+2)*.55-cy)*Math.min(1,dt*6)
