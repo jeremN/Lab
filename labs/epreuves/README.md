@@ -1,8 +1,12 @@
-# Épreuves 3.4 · [Studio de portraits](studio.html)
+# Épreuves 3.5 · [Studio de portraits](studio.html)
 
 [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
 
-[Versions 3.3 et 3.4, même caméra](avant-apres.webp) · [Huit angles](angles.webp) · [Les huit expressions dans le studio](expressions.webp)
+[Versions 3.4 et 3.5, même caméra](avant-apres.webp) · [Huit angles](angles.webp) · [Les huit expressions dans le studio](expressions.webp)
+
+En 3.5, **Face Lab ↓** télécharge les paramètres du personnage sélectionné ([Mica](mica-face-lab.json) ou [Rune](rune-face-lab.json)). Ouvrir ce fichier dans Face Lab pour reprendre l’ajustement. Le studio conserve ses propres coiffures, textures et expressions. Le GLB exporte le modèle retouché dans la pose visible.
+
+Les visages utilisent des surfaces de [Face Lab par toyxyz](https://github.com/toyxyz/Anime-Character-AI-Guide) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), ajustées aux planches, rééchantillonnées et raccordées aux crânes dans Blender. Les profils sont estimés. [Détails et reproduction](../../models/epreuves/face-lab/README.md).
 
 En 3.4, les mèches de Mica remontent de la nuque vers les chignons et se chevauchent sur la raie. Les longueurs de Rune suivent le crâne avant de se déployer sur la cape. Deux passages de couleur adoucissent les reflets jusque dans la nuque. La planche de rotation présente les deux portraits par pas de 45° en sens opposés.
 

@@ -109,10 +109,10 @@ function pigments(rune){
   }
   g.restore()
  }
- wash(-.014,-.313,.039,.126,'#fffbd982')
- wash(0,-.459,.114,.046,'#ad3f36b0')
+ wash(-.014,rune?-.313:-.343,.039,.126,'#fffbd982')
+ wash(0,rune?-.447:-.485,.114,.046,'#ad3f36b0')
  wash(0,-.516,.066,.081,'#cf796062')
- wash(0,-.716,.122,.046,'#b34c4666')
+ wash(0,rune?-.727:-.765,.122,.046,'#b34c4666')
  wash(-.019,-.79,.16,.069,'#fff4d95e')
  // Une sous-couche granuleuse unique évite le fourmillement à l'animation.
  const area=g.getImageData(0,0,1024,1024)

@@ -49,6 +49,11 @@ with sync_playwright() as pw:
         for who in ('rune','mica'):
             page.click('#'+who)
             page.wait_for_function('current.name==="'+who+'"',polling=80)
+            with page.expect_download() as job:
+                page.click('#fit')
+            result=json.loads(job.value.path().read_bytes())
+            assert result['format']=='face-lab/v1' and result['palette']==(6 if who=='rune' else 0)
+            assert page.evaluate('current.skin.geometry.attributes.position.count')==160*145
             page.click('#hair')
             page.click('#coat')
             page.select_option('#mood',index=3)
@@ -73,6 +78,7 @@ with sync_playwright() as pw:
                 assert buf[:4]==b'glTF'
                 size=struct.unpack_from('<I',buf,12)[0]
                 doc=json.loads(buf[20:20+size])
+                assert 'toyxyz' in str(doc.get('nodes', []))
                 assert len(doc['meshes'])>=4 and len(doc['images'])>=6
             print(mobile,ext,len(buf))
         assert not errors,errors

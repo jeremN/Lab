@@ -1,0 +1,10 @@
+{
+  "format":"face-landmarks/v1","palette":0,
+  "points":{
+    "left":[96,207],"right":[309,207],"chin":[202.5,340],"jaw":[264,303],
+    "inner":[227,211],"outer":[281,201],"upper":[254,198],"lower":[254,215],
+    "iris":[251,205],"limbus":[262,205],"brow":[254,184],
+    "nose":[202.5,256],"lip":[202.5,288],"mouth":[231,290]
+  },
+  "parameters":{"profileArc":0.54,"cheekSoft":0.35,"chinRound":0.36,"noseSharp":0.47,"bridge":0.91,"nose":0.247,"lip":0.013}
+}

@@ -80,7 +80,7 @@ function paint(person){
  g.resetTransform();g.drawImage(person.paper,0,0)
  g.setTransform(480,0,0,-480,512,512)
  g.lineCap='round'
- const ink='#381c2a'
+ const ink=rune?'#321625':'#43212a'
  function glow(x,y,w,h,c){
   g.save();g.translate(x,y);g.scale(w,h)
   const grad=g.createRadialGradient(0,0,0,0,0,1)
@@ -94,18 +94,26 @@ function paint(person){
   return p
  }
  function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ g.save()
+ g.translate(0,rune?.005:-.03)
  glow(0,-.43,.16,.12,'#ed795caa');glow(0,-.6,.24,.1,'#e7656e77')
  // Trait de plume fin sur l'arête et les ailes du nez.
  path('M-.022 -.287 Q-.05 -.352 -.086 -.404 Q-.102 -.436 -.061 -.45','#8e493377',.005)
  path('M-.079 -.426 q.024 -.036 .073 -.033','#fff1d2b0',.009)
+ g.restore()
  const blink=pause?1:Math.min(1,Math.abs((time+Number(rune))%4.7-3)*10)
  for(const s of [-1,1]){
   g.save();g.scale(s,1)
   glow(.39,-.32+smile*.44,.33,.15,'#ed776e3a')
   glow(.32,-.085,.28,.14,'#923c3c75')
   for(let i=0;i<10;i++)path('M'+(.26+i*.027)+' '+(-.329+.019*Math.cos(i))+' l.021 .047','#b7363939',.004)
-  path('M.045 -.454 q.024 .015 .044 -.004','#b25b50',.009)
-  const h=eye*blink*(rune?.89:.86),b=brow+s*asym
+  g.save();g.translate(0,rune?.005:-.03)
+  path('M.036 -.454 q.024 .015 .044 -.004','#933d38',.011)
+  path('M.059 -.459 q.045 .022 .027 .05','#c4675180',.005)
+  g.restore()
+  g.translate(rune?.031:.014,0)
+  g.scale(rune?1.008:.985,1)
+  const h=eye*blink*(rune?.96:.785),b=brow+s*asym
   const browInk=rune?ink:'#88412c'
   path(`M.103 ${.042+b} Q.382 ${.173+b*.19} .592 .058 Q.389 ${.134+b*.13} .144 ${.014+b} Z`,browInk)
   for(let j=0;j<4;j++)path(`M${.12+j*.026} ${.019+b} l.039 .041`,browInk,.004)
@@ -117,8 +125,8 @@ function paint(person){
    g.clip(path(lid+` C.414 ${low} .242 ${low} .13 ${left}Z`,'#fff4e6'))
    const x=.315+s*(person.look+.015*Math.sin(time*1.25)+asym*.41),y=-.142+lookY
    g.translate(x,y);g.scale(pupil,pupil)
-   disc(0,0,.096,ink);disc(0,0,.088,rune?'#aa532d':'#7954a4')
-   glow(0,-.064,.108,.073,rune?'#ffcd5aff':'#abcaffff')
+   disc(0,0,.096,ink);disc(0,0,.088,rune?'#a05021':'#68527e')
+   glow(0,-.064,.108,.073,rune?'#ffca56ff':'#c3c0e8ff')
    for(let j=0;j<19;j++){
     const t=j*.33
     path(`M${.061*Math.cos(t)} ${.061*Math.sin(t)} l${.027*Math.cos(t)} ${.027*Math.sin(t)}`,'#ffe7ce6b',.004)
@@ -132,7 +140,11 @@ function paint(person){
    g.restore()
   }
   path(lid+` L.589 ${right+.047} L.505 ${right+.039} C.394 ${top+.058} .211 ${top+.018} .13 ${left}Z`,ink)
-  path(lid,ink,.017)
+  path(lid,ink,.018)
+  if(h>.19){
+   path(`M.134 ${left+.013} C.22 ${top+.09} .41 ${top+.114} .518 ${right+.059}`,'#7439398a',.009)
+   path(`M.155 ${left-.012} Q.231 ${low-.033} .344 ${low+.002}`,'#ffecdb',.008)
+  }
   if(h>.19){
    // Cils effilés suivant la courbure de la paupière supérieure.
    const curve=t=>[(1-t)**3*.13+3*t*(1-t)**2*.228+3*t*t*(1-t)*.421+t**3*.517,
@@ -152,12 +164,15 @@ function paint(person){
   path(`M.371 ${low+.016*h} Q.467 ${low+.008*h} .517 ${right}`,ink,.006)
   g.restore()
  }
- disc(-.016,-.38,.014,'#fff7dd')
+ disc(-.016,rune?-.382:-.419,.014,'#fff7dd')
+ g.save()
+ g.translate(0,(rune?-.017:-.053)*(1-gap*2))
+ g.scale(rune?1:1.16,1)
  const l=-.606+smile-asym*.26,r=-.606+smile+asym*.26
  const top=-.606+.63*gap-.54*smile,base=top-1.42*gap-.009
  const lip=`M${-w} ${l} C${-w*.56} ${top} ${w*.56} ${top} ${w} ${r}`
  glow(0,-.629-gap*.39,w*1.14,.074+gap*.45,'#dc55568a')
- const rose=rune?'#ae504e66':'#cb594256'
+ const rose=rune?'#ae504e77':'#ce49379c'
  path(lip+` Q${w*.4} ${top+.041} .039 ${top+.034} L0 ${top+.026} L-.035 ${top+.033} Q${-w*.47} ${top+.039} ${-w} ${l}Z`,rose)
  const below=-.613-gap*.72
  path(`M${-w} ${l} C${-w*.67} ${base} ${w*.67} ${base} ${w} ${r} Q.078 ${below-.096} -.038 ${below-.056} Q${-w*.7} ${below-.032} ${-w} ${l}`,'#ec715c6a')
@@ -170,6 +185,7 @@ function paint(person){
  path(lip,ink,.01)
  disc(-.029,below-.024,.009,'#fff3dc');disc(-.005,below-.023,.005,'#fff5e4')
  path(`M-.046 ${-.644-gap*.72} q.044 -.009 .078 .001`,'#fff2e4',.011)
+ g.restore()
  person.tex.needsUpdate=true
 }
 async function bytes(url){
@@ -191,7 +207,7 @@ async function head(name){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const fibre=fibres(rune)
  const person={paper:pigments(rune),root,group,name,rune,tex,ctx:canvas.getContext('2d'),mood:expressions[0].slice(),expression:0,look:0}
- const v=new DataView(await bytes(name+'.tete?v=34'))
+ const v=new DataView(await bytes(name+'.tete?v=35'))
  const batches={}
  let k=0,streak=0
  while(k<v.byteLength){
@@ -286,6 +302,7 @@ async function select(name,duo=false){
  people.forEach(p=>scene.remove(p.root));people=next;current=next[0]
  people.forEach((p,i)=>{scene.add(p.root);p.root.position.x=duo?(i-.5)*1.48:0})
  $('#sheet').href=name+'-etude.png'
+ $('#fit').href=name+'-face-lab.json'
  $('#msg').textContent=''
  $('#amount').value=current.amount*100;$('#mood').selectedIndex=current.expression;$('#pose').value=current.pose
  for(const key in current.settings)$('#'+key).value=current.settings[key]
@@ -410,6 +427,7 @@ $('#png').onclick=()=>cv.toBlob(b=>save(b,'png'))
 $('#glb').onclick=async()=>{
  const {GLTFExporter}=await import('./GLTFExporter.js')
  const snap=new T.Group()
+ snap.userData.credit='Face Lab by toyxyz, https://github.com/toyxyz/Anime-Character-AI-Guide · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Fitted surfaces resampled and reshaped for Épreuves.'
  for(const p of people){
   const copy=p.root.clone()
   copy.traverse(m=>{if(m.isMesh){m.geometry=m.geometry.clone();m.geometry.deleteAttribute('hem')}})
