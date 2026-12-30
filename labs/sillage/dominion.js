@@ -1,3 +1,4 @@
+import {gerbes} from './gerbes.js'
 import {battery} from './batterie.js'
 import {solution} from './conduite.js'
 import {retro} from './retro.js'
@@ -114,6 +115,8 @@ for(let i=0;i<32;i++){
  m.position.set(Math.sin(a)*32,Math.cos(a)*32,0);m.rotation.z=-a;ring.add(m)
 }
 const ray=new T.Raycaster(),ball=new T.SphereGeometry(.24,6,5)
+const fx=gerbes(T,scene)
+let cinema=false
 let lock=false,player,ships=[],shots=[],sector=-1,type=Number(location.hash==="#"+modelIds[1]),cut=false,slow=false,thrust=false,holding=false,yaw=.46,pitch=.65,pointer,msg='',timer=0
 const labels={port:'Bâbord',starboard:'Tribord',gun:'Canon',bridge:'Passerelle',engine:'Propulsion',core:'Cœur'}
 function button(id,title,click){
@@ -154,7 +157,7 @@ function inspection(){
  if(dock?.group.visible){yaw=Math.PI-.69;pitch=.16}
 }
 function reset(i=-1){
- sector=i
+ sector=i;fx.reset();cinema=false
  tracked=lead=null;subsystem="";$("mark").textContent=""
  boarding=false;prize=null;progress=captures=0
  scene.remove(...ships,...shots);ships=[];shots=[];pointer=null
@@ -199,6 +202,7 @@ function reset(i=-1){
    s.position.set((n%4-1.5)*15,faction?55+5*n:12+n*2,Math.sin(n)*13)
   }
   turret.fit(player)
+  button('sectors','Caméra impact',e=>{cinema=!cinema;e.currentTarget.classList.toggle('hot',cinema)})
   button('actions','Cibler',e=>selectSystem(e.currentTarget))
   hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
   hold('Prise',v=>boarding=v);take=$('actions').lastElementChild
@@ -219,10 +223,13 @@ function fire(s,d){
   shots.push(m);scene.add(m)
  }
 }
-function impact(hit,s){
+function impact(hit,s,source){
  const name=hit.object.name,u=s.userData
  // A side hit can only shear away fittings near the impact.
  const local=s.worldToLocal(hit.point.clone())
+ const heavy=(name==='engine'||name==='core'||u.hp<=1)
+ fx.hit(hit.point,s,heavy,cinema&&source===player)
+ if(source===player){msg=labels[name]+' · impact';timer=1.35}
  u.hp--;u.broken[name]=true
  if(sector>=0)u.velocity.addScaledVector(s.position.clone().sub(hit.point).normalize(),u.type?1.35:.54)
  for(let j=0;j<12;j++){
@@ -241,11 +248,6 @@ function impact(hit,s){
   shots.push(fragment);m.visible=false
  }
  if(s===player){msg=labels[name]+' · brèche';timer=2}
- for(let i=0;i<26;i++){
-  const m=new T.Mesh(ball,mats[0][i%2?2:3]);m.position.copy(hit.point);m.scale.setScalar(.32)
-  m.userData={v:new V().randomDirection().multiplyScalar(2+Math.random()*6).add(u.velocity),life:.4+Math.random()*.7}
-  scene.add(m);shots.push(m)
- }
  if(u.hp<=0&&sector>=0)s.visible=false
 }
 function advance(dt){
@@ -262,7 +264,7 @@ function advance(dt){
    ray.set(m.position,u.v.clone().normalize());ray.far=u.v.length()*dt
    const targets=ships.filter(s=>s.visible&&s!==u.source&&!!s.userData.enemy!==!!u.source.userData.enemy&&s.position.distanceToSquared(m.position)<144)
    const hit=ray.intersectObjects(targets,true).find(h=>h.object.visible&&targets.includes(h.object.parent))
-   if(hit){impact(hit,hit.object.parent);u.life=0}
+   if(hit){impact(hit,hit.object.parent,u.source);u.life=0}
   }
   if(u.spin){m.rotation.x+=dt*1.4;m.rotation.z+=dt*.7}
   m.position.addScaledVector(u.v,dt)
@@ -373,7 +375,7 @@ canvas.onpointerup=e=>{
 reset()
 let then=performance.now()
 function frame(now){
- const dt=Math.min(.05,(now-then)/1000)*(wheel.open?0:slow?.25:1);then=now
+ const dt=T.MathUtils.clamp((now-then)/1000,0,.05)*(wheel.open?0:slow?.25:1);then=now
  const u=player.userData,remaining=u.brake||0
  if(remaining>0){
   if(sector>=0)u.velocity.multiplyScalar(Math.pow(.15,Math.min(dt,remaining)/.8))
@@ -395,7 +397,8 @@ function frame(now){
   if(inside){pitch=Math.max(-1.5/dist,Math.min(pitch,10/dist));dock.reflect(player)}
   camera.up.set(0,0,1);camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(dist);camera.lookAt(0,0,0)
  }
- advance(dt);timer-=dt
+ advance(dt);timer-=dt;fx.update(dt)
+ if(cinema&&sector>=0)fx.view(camera,dt)
  const fault=player.userData.blackout>0?'Panne '+Math.ceil(player.userData.blackout)+' s':player.userData.fire>0?'Feu · cesse tir et poussée':''
  $('status').textContent=(type?'Salve':'Écarlate')+variantNames[type]+' · '+(fault|| (timer>0&&msg?msg:sector<0?'Inspection 3D':sectors[sector]+' · '+Math.round(player.userData.velocity.length())+' m/s'))+' · '+Math.max(0,player.userData.hp)+' PV'
  const mark=$('mark')

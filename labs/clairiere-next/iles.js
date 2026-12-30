@@ -74,10 +74,75 @@ window.islets=(()=>{
  canvas.after(sheet)
  function wash(v){
   sheet.hidden=!v
-  canvas.style.filter=v?'saturate(.88) contrast(.92) sepia(.09)':''
+  canvas.style.filter=v?'saturate(1.13) contrast(1.04) sepia(.045)':''
  }
  $('#wash').onchange=e=>{wash(e.target.checked);try{localStorage.setItem('clairiere.wash',String(e.target.checked))}catch{}}
  try{$('#wash').checked=localStorage.getItem('clairiere.wash')!=='false'}catch{}
  wash($('#wash').checked)
  return {index,crossing}
 })()
+
+// An editable round garden. Only the base and waterfall are display geometry.
+{
+ const radius=7.6,plinth=new T.Group()
+ scene.add(plinth)
+ for(const [top,bottom,h,y,tone] of [[7.93,8,.28,-.85,0x773f32],[8,7.86,.12,-1.05,0xe3aa58],[7.86,8.08,.41,-1.31,0x522f2a],[8.08,7.98,.14,-1.57,0xb46a3b],[7.65,7.88,.5,-.51,0x855234]]){
+  const ring=new T.Mesh(new T.CylinderGeometry(top,bottom,h,96),new T.MeshStandardMaterial({color:tone,roughness:.7}))
+  ring.position.y=y;ring.receiveShadow=true;plinth.add(ring)
+ }
+ const curtain=new T.PlaneGeometry(1.42,1,16,24),pos=curtain.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const t=.5-pos.getY(i),x=pos.getX(i)
+  pos.setXYZ(i,x*(1-.15*t),.025-2.45*t*t,7.25+1.23*t+.065*sin(17*x)*t)
+ }
+ const fall=new T.Mesh(curtain,new T.ShaderMaterial({
+  uniforms:{clock:breeze},side:T.DoubleSide,transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 v;uniform float clock;
+  void main(){
+   float k=v.y*19.+clock*4.;
+   float stream=sin(v.x*110.+sin(k)*.4)+.6*sin(v.x*41.+k*.38);
+   float rim=smoothstep(.35,.5,abs(v.x-.5));
+   float foam=smoothstep(.65,1.5,stream+.4*sin(k+v.x*30.)+rim);
+   gl_FragColor=vec4(mix(vec3(.23,.71,.72),vec3(.98,1.,.91),foam),smoothstep(.0,.28,v.y+.07*stream)*.89);
+  }`
+ }))
+ plinth.add(fall)
+ const cut=cutLand
+ cutLand=function(){
+  cut();plinth.visible=!!(state.outline&&state.cascade)
+  fall.visible=plinth.visible&&height(0,7.45)<0
+ }
+ plinth.visible=!!state?.cascade
+ $('#jewel').onclick=()=>{
+  const before=copy()
+  fresh(false)
+  Object.assign(state,{format:1,cascade:true,cliff:1,season:0,time:16.1,
+   outline:Array.from({length:96},(_,i)=>[radius*cos(i*tau/96),radius*sin(i*tau/96)])})
+  const river=z=>1.35*sin(.54*(z-7.5))*(1-.1*z)
+  for(let i=0;i<N*N;i++){
+   const x=i%N/4-half,z=Math.floor(i/N)/4-half
+   state.h[i]=min(.46+.12*cos(x*1.1)+.09*sin(z)+.42*Math.exp(-((x+4)**2+(z+2)**2)/7),.9*(abs(x-river(z))-.75))
+  }
+  const add=(kind,x,z,w,props={})=>state.items.push({kind,x,z,w,a:0,...props})
+  for(const [i,[x,z,a]] of [[-3.85,-2,.67],[3,-3,-.48],[3.96,1.12,-1.05],[-3.8,2.4,.51]].entries()){
+   add('Maison',x,z,2.55,{d:2.1,h:i===1?3.37:2.16,roof:i%2,a,frame:true,age:.31,balcony:true})
+   add('Lanterne',x+sin(a)*1.58,z+cos(a)*1.58,.65)
+  }
+  add('Tour',-1.42,-4.8,1.8,{h:3.74,roof:1})
+  for(const z of [-.25,4.35])state.items.push({kind:'Chemin',points:[[river(z)-2.15,z],[river(z)+2.15,z]],w:1.04})
+  for(let i=0;i<44;i++){
+   const a=i*2.4,r=5.8+.95*abs(sin(i*12)),x=cos(a)*r,z=sin(a)*r
+   if(height(x,z)<.18)continue
+   add(z>3.1?'Fleurs':i%4===0?'Sapin':'Arbre',x,z,z>3.1?.77:.52+.31*abs(sin(i*37)))
+  }
+  for(const side of [-1,1])for(let i=0;i<30;i++){
+   const z=-6+i*.44,x=river(z)+side*(1.02+.18*sin(i))
+   if(abs(z+.25)<.62||abs(z-4.35)<.64||hypot(x,z)>7.19)continue
+   add(i%4?'Fleurs':'Roseaux',x,z,.56,{petal:['Lavande','Coquelicots','Marguerites'][i%3]})
+  }
+  add('Arbre',2.52,4.97,.94);add('Mouton',-2.75,4.96,.79)
+  $('#book').close();load();center();yaw=.13;pitch=.66;zoom=innerWidth<620?22.2:19.8;view()
+  record(before);save()
+ }
+}

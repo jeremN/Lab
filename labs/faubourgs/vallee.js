@@ -20,6 +20,32 @@ const {sin,cos,hypot,abs,max,min}=Math,river=x=>16+6*sin(x*.085),height=(x,z)=>{
 const cube=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(.5),pine=new T.ConeGeometry(.5,1,7)
 let batches=new Map(),fixed=[],winter=false,dark=false,season=0
 const mat=new T.MeshStandardMaterial({roughness:.92}),dummy=new T.Object3D()
+// A meadow clump is a single instance. Roots stay fixed across gusts.
+const meadow=new T.BufferGeometry(),grassMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+{
+ const p=[],t=[]
+ for(let i=0;i<7;i++){
+  const a=i*2.4,r=.46+.64*Math.abs(Math.sin(i*17)),u=Math.cos(a),v=Math.sin(a)
+  for(const [w,h] of [[-.31,0],[.31,0],[0,.8+.5*Math.cos(a*2)]]){
+   const d=r+.8*h*h
+   p.push(d*u-v*w,h,d*v+u*w)
+   t.push(.55+.84*h,.66+.58*h,.51+.42*h)
+  }
+ }
+ meadow.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ meadow.setAttribute('color',new T.Float32BufferAttribute(t,3))
+ meadow.setAttribute('normal',new T.Float32BufferAttribute(p.map((v,i)=>i%3===1?1:v*.08),3))
+ grassMat.onBeforeCompile=s=>{
+  s.uniforms.gustTime=clock
+  s.vertexShader='uniform float gustTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vec2 root=instanceMatrix[3].xz;
+   float gale=sin(dot(root,vec2(.52,.38))+gustTime*1.35+.66*sin(root.y*.6));
+   transformed.x+=position.y*position.y*(.38+.53*gale);
+   transformed.z+=.17*position.y*sin(root.x+gustTime*1.7);
+   vColor.rgb*=.91+.15*gale;
+  `)
+ }
+}
 function put(g,c,x,y,z,w=1,h=1,d=1,a=0){
  if(!batches.has(g))batches.set(g,[])
  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,a,0);dummy.updateMatrix()
@@ -28,9 +54,9 @@ function put(g,c,x,y,z,w=1,h=1,d=1,a=0){
 function box(...args){put(cube,...args)}
 function flush(){
  for(let [g,arr] of batches){
- let m=new T.InstancedMesh(g,g.attributes.color?paint:mat,arr.length)
+ let m=new T.InstancedMesh(g,g===meadow?grassMat:g.attributes.color?paint:mat,arr.length)
  arr.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
- m.castShadow=m.receiveShadow=true;fixed.push(m);scene.add(m)
+ m.castShadow=g!==meadow;m.receiveShadow=true;fixed.push(m);scene.add(m)
  }batches.clear();renderer.shadowMap.needsUpdate=true
 }
 const paint=new T.MeshStandardMaterial({vertexColors:true})
@@ -168,14 +194,24 @@ function rebuild(){
  let h=1.45+rand()*3.8,w=h*.52
  box(0x513829,x,y+h*.23,z,.23,h*.6,.23)
  let c=winter?0xbcd1c8:season===1?(rand()<.5?0xa64e18:0xc38d28):rand()<.5?0x475f26:0x688034
- if(rand()<.4)put(stone,c,x,y+h*.72,z,w*1.3,h*.82,w*1.25,x)
+ if(rand()<.4){
+   put(stone,c,x,y+h*.72,z,w*1.22,h*.72,w*1.19,x)
+   if(r<(mobile?36:55))for(let j=0;j<4;j++){
+    const a=j*2.4+x,b=w*(.3+.16*sin(a))
+    const tone=new T.Color(c).multiplyScalar(.82+.16*j)
+    put(stone,tone,x+b*cos(a),y+h*(.58+j*.12),z+b*sin(a),w*.84,h*.41,w*.88,a)
+   }
+  }
  else{put(pine,0x234933,x,y+h*.54,z,w,h*.88,w,x);put(pine,winter?c:0x37603b,x,y+h*.84,z,w*.78,h*.75,w*.78,x)}
  }
  for(let i=0;i<(mobile?2100:5200);i++){
  let x=rand()*65-32,z=rand()*49-23,y=height(x,z)
  if(y<.2||abs(x)<1.9||abs(z-2*sin(.16*x))<1.6)continue
  if(i%7===0)put(stone,0x817567,x,y,z,.42,.3,.38,x)
- else if(!winter)put(pine,i%3?0x72732e:0xc2a747,x,y+.09,z,.14,.21+rand()*.36,.13,x)
+ else if(!winter&&!placed.some(p=>hypot(x-p.x,z-p.z)<1.65)){
+   const tint=season===1?0xc79643:season===3?0x94b752:0x9ca74e
+   put(meadow,i%8?tint:0xd9bf64,x,y-.036,z,.19,.24+rand()*.31,.19,x)
+  }
  }
  building('mill',-19,4,Math.PI,0)
  building('farm',-22,2,Math.PI,3)

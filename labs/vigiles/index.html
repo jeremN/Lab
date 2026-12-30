@@ -11,10 +11,13 @@
 <p>Quatre camps de quatre escadres. Tenir un relais rapporte 1 point par seconde, le centre en rapporte 3. Le minerai finance les réparations et les renforts.</p>
 <p>Choisis une escadre pour la suivre. Reviens à la carte pour garder ta sélection. Touche un relais pour attaquer ou défendre. Glisse pour déplacer la caméra, pince pour zoomer.</p>
 <label>Terrain <select id="theme"><option>Vallée polaire</option><option>Île verte</option></select></label> <label><input type="checkbox" id="tilt" checked> Effet miniature</label>
+<label><input id="director" type="checkbox"> Caméra de bataille</label>
+<p>Suit le relais le plus disputé. Glisse sur le terrain ou utilise Carte pour quitter le suivi.</p>
+<details><summary>Bilan tactique</summary><div id="report"></div></details>
 <p>Sélectionne ton camp avec une escadre. Choisis une construction puis touche un relais allié relié à ta base. Une usine produit les renforts. Vue libre révèle toute la carte.</p>
 <label>Manches au redémarrage <select id="matches"><option>1</option><option>3</option><option>5</option></select></label>
 <button id="playback" disabled>Revoir la partie</button><p id="ranking"></p>
 <h3>Connecter un agent</h3><p>Une adresse par camp. L’agent reçoit la vue de son camp du match toutes les 2 secondes de jeu. Laisse vide pour l’IA locale. Tes ordres restent prioritaires.</p>
 <div id="agents"></div><p><a href="agent.py" download>Agent Python</a> · <a href="README.md" target="_blank">Protocole</a></p>
 <button id="apply">Appliquer</button> <button id="restart">Nouvelle partie</button><p id="err"></p></dialog>
-<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script type="module" src="game.js?v=5"></script></body></html>
+<script src="../clairiere/three.min.js"></script><script src="../shared/canvas-budget.js"></script><script type="module" src="game.js?v=51"></script></body></html>

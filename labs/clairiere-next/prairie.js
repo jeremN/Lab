@@ -40,3 +40,60 @@
  bough.map.needsUpdate=true
  plantView=''
 }
+
+// A shared wind field gives a broad travelling front to otherwise independent tufts.
+{
+ const old=foliage.onBeforeCompile
+ foliage.onBeforeCompile=shader=>{
+  old(shader)
+  shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+   #include <color_vertex>
+   vec2 root=instanceMatrix[3].xz;
+   float pasture=sin(root.x*.77+sin(root.y*.91)*1.3)+cos(root.y*.64-root.x*.31);
+   float crest=smoothstep(.15,.98,sin(windTime*1.1+root.x*.72+root.y*.47+pasture*.54));
+   vColor.rgb*=mix(vec3(.64,.82,.79),vec3(1.19,1.08,.72),.5+.24*pasture);
+   vColor.rgb*=.87+.28*crest*max(position.y,0.);
+  `).replace('transformed.x+=heightFactor','transformed.x+=.43*crest*heightFactor*heightFactor;transformed.x+=heightFactor')
+ }
+ const wood=bough.onBeforeCompile
+ bough.onBeforeCompile=shader=>{
+  wood(shader)
+  shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+   #include <color_vertex>
+   float canopy=dot(normalize(normal),normalize(vec3(-.6,.85,.39)));
+   float sunward=smoothstep(-.2,.65,canopy);
+   vColor.rgb*=mix(vec3(.68,.75,.93),vec3(1.22,1.14,.86),sunward);
+  `)
+ }
+ for(const m of [bough,foliage])m.needsUpdate=true
+ const broad=tree
+ tree=function(x,z,w,pine=false){
+  if(!(pine||state.biome===2)||hypot(x,z)>13||low)return broad(x,z,w,pine)
+  const h=height(x,z)
+  if(h<0)return
+  origin(x,h,z)
+  part('post',0x604635,0,1.84*w,0,w*.13,3.8*w,w*.13)
+  for(let i=0;i<7;i++){
+   const r=(1-.112*i)*w,y=(1.03+.49*i)*w
+   const c=state.season===3?0xe4eeed:[0x244643,0x275549,0x296153,0x387361,0x4c8059,0x639457,0x8eaf67][i]
+   part('pine',c,0,y+.34*w,0,r*.78,w*1.48,r*.78,0,i)
+   for(let j=0;j<4;j++){
+    const a=1.57*j+i*2.39+x,reach=r*(.54+.15*sin(a*7))
+    part('leaves',c,cos(a)*reach,y+.16*w*sin(a*5),sin(a)*reach,r*.48,w*(.43+.06*sin(a)),r*.64,0,1.57-a,-.31)
+   }
+  }
+ }
+ const edge=border
+ border=function(){
+  if(borderCounts||!(state.cascade&&state.outline))return edge()
+  edge()
+  origin()
+  for(let i=0;i<(low?460:1550);i++){
+   const r=7.39*Math.sqrt((i+.5)/(low?460:1550)),x=r*cos(i*2.4),z=r*sin(i*2.4),y=height(x,z)
+   if(y<.08)continue
+   const w=.12+.05*cos(z*2.4+x)
+   part('tuft',state.season===3?0xe1e5de:state.season===2?0xce9742:0x9ebd54,x,y-.027,z,w,.16+.09*sin(x+z*.5),w,0,i)
+  }
+  if(groups.tuft)borderCounts.tuft=groups.tuft.mesh.count
+ }
+}

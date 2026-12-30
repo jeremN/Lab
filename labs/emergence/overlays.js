@@ -51,14 +51,25 @@ export function weatherOverlay(ctx,g,project,s){
   shade.addColorStop(0,'#2c41514a');shade.addColorStop(.4,'#c7daee70');shade.addColorStop(1,'#bed1ec00')
   ctx.fillStyle=shade;ctx.fillRect(x-r,y-r,r*2,r*2)
   if(storm.cyclone){
-   ctx.strokeStyle='#e7f2ff63';ctx.lineWidth=max(1,r*.057)
+   // Wind bands follow great-circle arcs and disappear below the horizon.
+   const a0=lon(storm.x),b0=lat(storm.y),sense=b0<0?-1:1
+   const cb=cos(b0),sb=sin(b0)
+   ctx.lineCap='round'
    for(let i=0;i<4;i++){
     ctx.beginPath()
+    let fresh=true
     for(let n=0;n<36;n++){
-     const a=i*PI/2+n*.106+time*.34,d=r*(.09+n*.022)
-     ctx.lineTo(x+d*cos(a),y+d*sin(a)*.77)
+     const a=i*PI/2+sense*(n*.106+time*.34),d=.016+n*.0042
+     const sd=sin(d),cd=cos(d)
+     const b=Math.asin(max(-1,min(1,sb*cd+cb*sd*cos(a))))
+     const q=project(a0+Math.atan2(sin(a)*sd*cb,cd-sb*sin(b)),b,.014+.004*sin(a*3))
+     if(!q){fresh=true;continue}
+     if(fresh)ctx.moveTo(...q);else ctx.lineTo(...q)
+     fresh=false
     }
-    ctx.stroke()
+    for(const [w,c] of [[.094,'#bdcfeb30'],[.049,'#e7f2ff64'],[.016,'#fff9ec99']]){
+     ctx.strokeStyle=c;ctx.lineWidth=max(1,min(36,r*w));ctx.stroke()
+    }
    }
   }
   ctx.strokeStyle='#c1e9ffad';ctx.lineWidth=1
