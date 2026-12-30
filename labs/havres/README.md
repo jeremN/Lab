@@ -1,3 +1,11 @@
+# Havres 11.4 · Passe des brumes
+
+[Prendre la mer](index.html?brume#large) · [Aperçu](brumes.webp)
+
+Dans le journal de bord, ouvrir **Lumière et performances**, puis choisir **Passe des brumes** dans le réglage de l’heure. Le lien direct remplace temporairement la lumière choisie sans modifier la préférence enregistrée. Choisir **Cycle** pour retrouver la course du soleil.
+
+En WebGL, des aiguilles de basalte apparaissent sur la terre ferme. Les nappes de brume et le reflet de lune suivent le vent et les vagues. Le mode Économie coupe les nappes animées. Le relief navigable, les tempêtes et les sauvegardes restent inchangés.
+
 # Havres 11.3 · Manœuvres
 
 En bataille, « Écran circulaire » répartit les escortes autour du navire amiral. Une deuxième couronne se forme à partir de neuf escortes. Chaque bâtiment conserve le tir libre.
