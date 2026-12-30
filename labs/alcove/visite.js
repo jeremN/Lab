@@ -154,7 +154,10 @@ async function start(){
    }
   })
   const info=document.createElement('p');info.textContent='Découvre chaque maison pour ouvrir un passage vers un autre jeu.'
-  sections.append(info);atlas.querySelector('form').before(sections);atlas.showModal()
+  const album=document.createElement('a')
+  album.href='../velins/?v='+(quay?1:2)
+  album.textContent=quay?'Retirer la mer · Vélins':'Franchir les glycines · Vélins'
+  sections.append(info,album);atlas.querySelector('form').before(sections);atlas.showModal()
  }
  const visited=new Set()
  function localStorageSeen(url){
@@ -176,15 +179,37 @@ async function start(){
    const way=quay?-1:1
    world.add(incoming)
    const begin=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:900
+   // Un passage de pétales suit la traversée. Leur trajectoire se courbe
+   // avec le déplacement horizontal du quartier et se dissipe sur place.
+   const pétales=document.createElement('canvas')
+   if(duration>1){
+    pétales.width=innerWidth;pétales.height=innerHeight
+    pétales.style.cssText='position:fixed;inset:0;pointer-events:none'
+    garden.append(pétales)
+   }
+   const ctx=pétales.getContext('2d')
    await new Promise(resolve=>{
     function slide(t){
      const u=clamp((t-begin)/duration,0,1),v=u*u*(3-2*u)
+     if(ctx&&duration>1){
+      const {width:w,height:h}=pétales
+      ctx.clearRect(0,0,w,h)
+      for(let i=0;i<145;i++){
+       const a=i*2.4+u*5
+       const x=w*(.5+way*(.5-v)*1.8+.32*Math.sin(i*17)+.05*Math.cos(a))
+       const y=h*((i*.618%1)*1.3-.22+.12*u+.08*Math.sin(a))
+       ctx.fillStyle=(quay?['#ffd19d','#eadcbc','#92b35c']:['#ffc9a9','#e58b70','#fff3c9'])[i%3]
+       ctx.globalAlpha=Math.sin(Math.PI*u)*.85
+       ctx.beginPath();ctx.ellipse(x,y,5+i%10,1+3*Math.abs(Math.cos(a)),a,0,Math.PI*2);ctx.fill()
+      }
+     }
      block.position.x=-way*22*v;incoming.position.x=way*22*(1-v)
      r.shadowMap.needsUpdate=true
      if(u<1)requestAnimationFrame(slide);else resolve()
     }
     slide(begin)
    })
+   pétales.remove()
    save()
    world.remove(block)
    block.traverse(o=>{

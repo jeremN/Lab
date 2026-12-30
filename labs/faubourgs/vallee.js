@@ -1,6 +1,17 @@
 const T=THREE,$=id=>document.getElementById(id),models=await fetch('bourg.json').then(r=>r.json())
 const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.1,480)
+canvas.setAttribute('aria-label','Village en trois dimensions')
 document.body.prepend(canvas)
+const washButton=document.getElementById('wash')
+washButton.onclick=()=>{
+ const enabled=washButton.getAttribute('aria-pressed')!=='true'
+ washButton.setAttribute('aria-pressed',String(enabled))
+ washButton.classList.toggle('on',enabled)
+ washButton.dispatchEvent(new Event('change'))
+}
+const pigment=document.createElement('script')
+pigment.src='../shared/lavis.js'
+document.head.append(pigment)
 const mobile=innerWidth<740
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.45:1.75))
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false

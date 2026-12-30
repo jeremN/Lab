@@ -157,7 +157,18 @@ function village(){
  }
  tree(2.9,2,2.45);tree(-2.2,-1.36,2.94)
 }
+let petals,drift
 function pond(){
+ const shape=new T.CircleGeometry(1,6)
+ shape.rotateX(-PI/2)
+ petals=new T.InstancedMesh(shape,new T.MeshBasicMaterial({side:T.DoubleSide}),240)
+ petals.frustumCulled=false
+ pool.add(petals)
+ drift=Array.from({length:petals.count},(_,i)=>{
+  const a=i*2.4,d=3.72*Math.sqrt((i+.5)/petals.count)
+  petals.setColorAt(i,new T.Color([0xffcc98,0xf79693,0xffeee0,0xe75d4b][i%4]))
+  return [d*cos(a),d*sin(a)*.89,0,0]
+ })
  for(let i=0;i<90;i++){
   const a=i*.88,d=4.5+r(.46),s=.22+rand()*.45
   solid(cos(a)*d,-.21,sin(a)*d*.89,s,s*1.26,s*.91,i%2?'#758279':'#58565b')
@@ -359,6 +370,7 @@ function remember(){
 }
 
 function start(id){
+ if(mode===4){petals.dispose?.();petals=null;drift=null}
  if(mode===8)remember()
  flock=[];studio.hidden=id!==8;terrainDirty=true;shader.uniforms.garden.value=Number(id>=7||id===5)
  lights=[];brush.hidden=id!==8
@@ -514,7 +526,24 @@ canvas.onlostpointercapture=()=>{
   if([8,9,12].includes(brush.selectedIndex)&&stamps.length)start(8)
  }
 }
+const petalPose=new T.Object3D()
 function update(t,dt){
+ if(mode===4){
+  drift.forEach((v,i)=>{
+   const dx=v[0]+v[2]-focus.x,dz=v[1]+v[3]-focus.z
+   const force=life>0?Math.exp(-(dx*dx+dz*dz)*.55)*min(1,life)*7:0
+   v[2]=(v[2]+dt*force*dx)*Math.exp(-dt*.84)
+   v[3]=(v[3]+dt*force*dz)*Math.exp(-dt*.84)
+   const x=v[0]+v[2]+.09*sin(t+i),z=v[1]+v[3]+.08*cos(t+i)
+   const k=max(1,hypot(x,z/.89)/3.92)
+   petalPose.position.set(x/k,.11+.015*sin(t+i),z/k)
+   petalPose.rotation.y=i+.4*sin(t+i)
+   petalPose.scale.set(.16,1,.082)
+   petalPose.updateMatrix()
+   petals.setMatrixAt(i,petalPose.matrix)
+  })
+  petals.instanceMatrix.needsUpdate=true
+ }
  animateLife(dt);wash(dt)
  renderer.shadowMap.needsUpdate=dirty
  sun.position.set(13*sin(azimuth),mode===2?7+4*cos(azimuth):14,13*cos(azimuth))
@@ -564,7 +593,7 @@ function update(t,dt){
 buttons.forEach((b,i)=>b.onclick=()=>start(i))
 document.querySelector('#reset').onclick=()=>{if(mode===8){checkpoint();field.fill(0);paperState.unpack();stamps=[]}start(mode)}
 addEventListener('resize',()=>dirty=true)
-start(0)
+start(location.hash==="#bassin"?4:0)
 addEventListener('pagehide',()=>{if(mode===8)remember()})
 fetch('./machiya.json').then(res=>res.json()).then(data=>{machiya=data;if(mode===8||mode===5)start(mode)}).catch(()=>brush.options[4].disabled=true)
 fetch('./pagode.json').then(res=>res.json()).then(data=>{model=data;if(mode>=7)start(mode)}).catch(()=>brush.options[3].disabled=true)

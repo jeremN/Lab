@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../../lab.svg">
+<title>Vélins · Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1eadb;color:#393e35;font:17px Georgia,serif;height:100dvh;display:grid;grid-template-rows:64px 1fr 112px;text-align:center}
+a,button{color:inherit;text-decoration:none;background:none;border:0;font:inherit;cursor:pointer;min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+a:hover,button:hover{color:#ae482a}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 4vw}
+strong{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.28em;font-size:15px}
+main{align-self:center;justify-self:center;position:relative;width:min(100vw,calc(100dvh - 55px),980px);height:min(100vw,calc(100dvh - 176px),800px)}
+canvas{width:100%;height:auto;position:absolute;left:0;top:50%;transform:translateY(-50%);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+header,footer{position:relative;z-index:1}
+footer{justify-content:center;gap:12px;padding:0 0 18px}
+footer a{font-size:27px}
+section{width:min(66vw,350px)}
+small{font:12px system-ui;letter-spacing:.2em;color:#a04a2d}
+h1{font-weight:400;font-size:clamp(23px,5vw,32px);margin:5px 0}
+i{font-size:clamp(14px,3vw,17px)}
+[hidden]{display:none}
+#passage{font:italic 17px Georgia;color:#973d26;min-height:32px}
+#info{position:absolute;inset:40% 10% auto;pointer-events:none}
+@media(max-height:520px){header{position:fixed;inset:0 0 auto}strong{display:none}body{grid-template-rows:1fr 75px}main{width:90dvh;height:70dvh}footer{padding:0}small{display:none}h1{font-size:20px}}
+</style>
+<header><a href="../../">← Lab</a><strong>VÉLINS</strong><button aria-pressed="false">Son · non</button></header>
+<main><canvas width="360" height="360" tabindex="0"></canvas><div id="info" role="status">Les pigments se déposent…</div></main>
+<footer><a id="prev" aria-label="Tableau précédent">←</a><section><small></small><h1></h1><i></i><a id="passage" hidden></a></section><a id="next" aria-label="Tableau suivant">→</a></footer>
+<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js"></script><script src="engine/sound.js"></script>
+<script src="paysage.js"></script><script src="gestes.js"></script><script src="album.js"></script>
+</html>

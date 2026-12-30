@@ -120,6 +120,7 @@ dialog a{display:block;color:inherit;font:600 13px system-ui;letter-spacing:norm
   <button id="swell"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M1 22Q7 22 11 11C15 0 27 3 28 12Q18 7 19 15Q20 22 30 22M2 25Q6 28 11 25T20 25T30 25"/></svg><span>Lancer la vague</span></button>
  </div>
  <label>Niveau <select id="tide"><option value="auto">Cycle de 90 s</option><option value="spring">Vive-eau · 90 s</option><option value="low">Marée basse</option><option value="high">Marée haute</option><option value="hold">Niveau fixe</option></select></label>
+ <label>Marée manuelle <input id="manualTide" type="range" min="-100" max="100" value="0"></label>
  <label>Incidence <select id="incidence"><option value="-35">−35°</option><option value="-18">−18°</option><option value="0" selected>De face</option><option value="18">+18°</option><option value="35">+35°</option></select></label>
  <label>Houle continue <select id="waves"><option value="0">Aucune</option><option value="0.07">Douce</option><option value="0.16">Forte</option></select></label>
  <label><input id="liveOcean" type="checkbox" autocomplete="off"> Océan vivant</label>

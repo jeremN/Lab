@@ -1,4 +1,17 @@
 'use strict'
+{
+ const slider=document.querySelector('#manualTide')
+ const sync=()=>slider.value=Math.round(100*Math.sin(sea.phase))
+ document.querySelector('#sea').addEventListener('click',sync)
+ slider.oninput=()=>{
+  sea.mode='hold'
+  sea.phase=Math.asin(Number(slider.value)/100)
+  physics.invalidate()
+  controls()
+  requestDraw()
+ }
+ slider.onchange=()=>save()
+}
 // Coarse morphodynamic forecast. Flood from sea boundaries at high tide,
 // then redistribute sediment by ebb, channel curvature and wind shelter.
 function years(s,cycles){

@@ -26,8 +26,14 @@
  <feComposite in="brush" in2="diffuse" operator="arithmetic" k2=".77" k3=".23"/>
  </filter></defs>`
  document.body.append(svg)
+ // Grain fixe en surimpression. Les écrans tactiles évitent le filtre SVG.
+ const grain=document.createElement('div')
+ grain.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:soft-light;filter:grayscale(1)'
+ grain.style.backgroundImage='url('+paper.toDataURL()+')'
+ surface.after(grain)
  function apply(){
-  if(!choice.checked){surface.style.filter='';return}
+  grain.hidden=!(choice.checked||choice.getAttribute('aria-pressed')==='true')
+  if(grain.hidden){surface.style.filter='';return}
   const low=matchMedia('(pointer:coarse)').matches||navigator.hardwareConcurrency<=4
   surface.style.filter=(low?'':'url(#lavis) ')+'saturate(.91) contrast(.89) sepia(.14) brightness(1.07)'
  }
