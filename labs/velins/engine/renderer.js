@@ -134,10 +134,17 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 void main(){
   vec2 px=uv*uRes;ivec2 b=ivec2(floor(px)*uSS);int n=int(uSS+.5);vec2 g=px*1080./uRes.y;
   float grain=(vn(g*.55)-.5)*.5+(vn(g*1.4+40.)-.5)*.5+(vn(g*vec2(.09,.5)+9.)-.5)*.35;
+  float fibre=vn(vec2(g.x*.048,g.y*.73+vn(g*.06)*2.))-.5;
+  grain+=fibre*.34;
   vec3 paper=uPaper*(1.+grain*.032);vec3 s=vec3(0);
   for(int y=0;y<n;y++)for(int x=0;x<n;x++){ivec2 q=b+ivec2(x,y);vec4 c=texelFetch(uC,q,0);vec2 h=texelFetch(uH,q,0).rg;
     float a=texelFetch(uH,q+ivec2(-1,1),0).r,d=texelFetch(uH,q+ivec2(1,-1),0).r;
     float r=clamp((d-a)*-1.,-.6,.6)*uRelief;vec3 k=c.rgb;
+    vec4 neighbour=texelFetch(uC,q+ivec2(1,-1),0);
+    float ridge=max(0.,h.x-.5*(a+d));
+    k=mix(k,neighbour.rgb,neighbour.a*(.058+.06*fibre));
+    k*=1.-ridge*vec3(.09,.08,.04);
+    k+=max(r,0.)*vec3(.34,.28,.16)+min(r,0.)*vec3(.21,.14,.02);
     // lift only the muted colours, leave the strong ones alone
     float l=dot(k,vec3(.3,.59,.11)),sat=max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b));k=mix(vec3(l),k,1.+uLift*(1.-smoothstep(.1,.45,sat)));
     k=mix(k,uPaper,.037);k*=1.+r+grain*.036-.047*max(0.,.44-h.x);s+=mix(paper,k,c.a);}

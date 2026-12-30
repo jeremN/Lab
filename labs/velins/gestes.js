@@ -1,15 +1,59 @@
 // Les numéros de matière correspondent aux groupes mobiles de paysage.js.
 const glsl=`
-uniform sampler2D courantTex;
-uniform float pression, roue, nuit, aurore, balance;
+uniform sampler2D courantTex,ondulation;
+uniform mat4 projection;
+uniform float saison,pression, roue, nuit, aurore, balance;
 uniform vec2 doigt;
 uniform float ouverture;
 vec4 mouvement(float i){return texelFetch(courantTex,ivec2(int(i)%128,int(i)/128),0);}
 uniform vec2 geste;
 void world(inout St s){
   float k=ouverture;
+  vec4 clip=projection*vec4(s.p,1.);
+  vec3 wave=(textureLod(ondulation,.5+.5*clip.xy/clip.w,0.).xyz*255.-128.)/127.;
+  if(is(s.mat,2.)||is(s.mat,7.)||is(s.mat,15.)||is(s.mat,21.)){
+    s.p.y+=.31*wave.z;
+    s.seed=clamp(s.seed+.7*wave.z,0.,1.);
+  }
+  if(is(s.mat,1.)||is(s.mat,4.)||is(s.mat,36.))s.p.xy+=wave.xy*.84;
+  if(is(s.mat,6.)||is(s.mat,24.))s.p.xy+=wave.xy*1.35;
+  if(is(s.mat,8.))s.p.y+=.18*length(wave.xy)+.07*s.seed;
   float x=s.p.x,z=s.p.z;
+  if(is(s.mat,44.)){
+    s.vis=saison==0.?0.:1.;
+    s.p.y=7.-mod(7.-s.p.y+turn(saison==2.?-1.:2.)*14./TAU,14.);
+    s.p.x+=sin(s.seed*42.+turn(3.))*.75+wave.x;
+    s.len*=saison==3.?1.:.55;
+  }
   float vent=sin(turn(3.)+z+x*.56);
+  if(is(s.mat,39.)){
+    s.p.x+=s.q.x*k*max(.35,3.8-.49*abs(x));
+    s.p.y+=balance*1.17;s.p.z+=k*.38;
+  }
+  if(is(s.mat,40.)){
+    s.p.xy+=1.74*wave.xy;
+    s.p.x+=s.q.x*mix(k,balance,.55)*5.7+.61*sin(turn(2.)+s.p.y);
+    s.vis=1.-smoothstep(5.2,7.,abs(s.p.x));
+  }
+  if(is(s.mat,41.)){
+    s.p.y+=.16*wave.z+.061*vent-k*6.92;
+    s.vis=smoothstep(-7.,-6.,s.p.y);
+  }
+  if(is(s.mat,42.)){
+    s.p.y=6.6-mod(6.6-s.p.y+turn(15.)*13.2/TAU,13.2);
+    s.p.x+=.29*s.p.y+wave.x;
+    s.vis=(1.-smoothstep(.0,.84,k-s.seed*.18))*(1.-smoothstep(5.8,6.6,abs(s.p.x)));
+    s.wid*=1.-.82*k;
+  }
+  if(is(s.mat,45.)){
+    s.p.y+=.36*sin(turn(2.)+x*.57)+.45*k;
+    s.p.x+=.45*cos(turn(1.));
+  }
+  if(is(s.mat,43.)){
+    s.p.xy+=wave.xy*1.54;
+    s.p.y+=.68*sin(turn(2.)+x*.95)+k*2.35*sin(x*.52);
+    s.p.x+=1.34*balance;s.vis=1.-smoothstep(5.7,6.75,abs(s.p.x));
+  }
   if(is(s.mat,31.)){
     s.p.y=3.63-mod(3.63-s.p.y+turn(3.)*4.59/TAU,4.59);
     s.p.z-=.12*s.p.y+.05*sin(turn(7.)+x*14.);
@@ -192,7 +236,7 @@ void finish(inout St s,float lit,float sky){
     s.c+=.17*smoothstep(.57,1.,sin(d*9.-turn(12.)))*exp(-d*.61);
   }
   if(is(s.mat,31.)||is(s.mat,32.))s.c=mix(s.c,vec3(.86,.95,.97),.55);
-  if(is(s.mat,34.)||is(s.mat,35.)||is(s.mat,36.)){
+  if(is(s.mat,34.)||is(s.mat,35.)||is(s.mat,36.)||is(s.mat,45.)){
     vec2 p=s.p.xy;
     float rays=sin(p.x*3.-p.y*.96+sin(p.x*2.+turn(1.))+.57*cos(turn(2.)+p.y*.67));
     float l=smoothstep(.54,1.,rays)*smoothstep(-6.,6.,p.y);
@@ -214,6 +258,11 @@ void finish(inout St s,float lit,float sky){
   }
   float shade=vn(s.p.xz*.22+vec2(cos(turn(1.)),sin(turn(1.))));
   s.c*=.91+.13*smoothstep(.14,.72,shade);
+  if(saison==1.)s.c*=vec3(1.,1.05,.98);
+  if(saison==2.)s.c*=vec3(1.09,1.04,.94);
+  if(saison==3.)s.c*=vec3(1.17,.97,.83);
+  if(saison==4.)s.c=mix(s.c*vec3(.84,.94,1.1),vec3(.88,.94,1.),.21*max(0.,s.n.y));
+  if(is(s.mat,44.))s.c=saison==4.?vec3(1.):saison==1.?vec3(1.,.73,.79):saison==3.?vec3(.9,.38,.06):vec3(1.,.97,.45);
   if(nuit>.5)s.c*=vec3(.51,.61,.8);
   if(is(s.mat,18.))s.c=mix(vec3(1.,.43,.08)+s.seed*.12+.26*max(0.,s.n.z),s.c,smoothstep(.2,.8,ouverture));
   if(is(s.mat,19.))s.c=vec3(1.,.92,.36);

@@ -36,10 +36,26 @@ nav{display:flex;gap:12px;font-size:15px}
  ::view-transition-new(root){animation:page .48s ease-out;transform-origin:left}
  @keyframes page{from{transform:perspective(1300px) rotateY(-12deg) translateX(6%);opacity:.2}}
 }
+dialog{background:#fff7e6;color:inherit;width:min(92vw,510px);border:0;border-radius:22px;max-height:85dvh}
+dialog::backdrop{background:#21192c66}
+dialog a{display:flex;justify-content:start;padding:4px;text-align:left}
+[aria-current]{color:#a04a2d;font-weight:bold}
+#pages{display:grid;grid-template-columns:1fr 1fr;font-size:15px}
+select{font:inherit;background:transparent;color:inherit}
+.plein :is(header,footer):not(:hover,:focus-within){opacity:0}
+@media(max-width:410px){header{font-size:14px;padding:0 4px}nav{gap:0;font-size:13px}nav button{padding:3px}}
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-old(root){transform-origin:left;animation:flip .61s ease-in both}
+ @keyframes flip{to{transform:perspective(950px) rotateY(-87deg);filter:sepia(.4) blur(6px);opacity:0}}
+}
 </style>
-<header><a href="../../">← Lab</a><strong>VÉLINS</strong><nav><button aria-pressed="false">Son · non</button><button id="play" aria-pressed="false">Contempler</button><button id="quality" title="Qualité graphique" aria-pressed="false"></button></nav></header>
+<header><a href="../../">← Lab</a><strong>VÉLINS</strong><nav><button aria-pressed="false">Son · non</button><button id="play" aria-pressed="false">Contempler</button><button id="quality" title="Qualité graphique" aria-pressed="false"></button><button id="book">Carnet</button></nav></header>
 <main><canvas width="360" height="360" tabindex="0"></canvas><div id="info" role="status">Les pigments se déposent…</div></main>
 <footer><a id="prev" aria-label="Tableau précédent">←</a><section><small></small><h1></h1><i></i><a id="passage" hidden></a></section><a id="next" aria-label="Tableau suivant">→</a></footer>
-<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js?v=21"></script><script src="engine/sound.js?v=21"></script>
-<script src="courant.js?v=21"></script><script src="paysage.js?v=21"></script><script src="gestes.js?v=21"></script><script src="album.js?v=21"></script>
-</html>
+<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js?v=30"></script><script src="engine/sound.js?v=30"></script>
+<script src="ondes.js"></script><script src="courant.js?v=30"></script><script src="paysage.js?v=30"></script><script src="gestes.js?v=30"></script><script src="album.js?v=30"></script>
+<dialog><button id="close">Fermer ×</button>
+<select aria-label="Saison" id="season"><option value="0">Original</option><option value="1">Printemps</option><option value="2">Été</option><option value="3">Automne</option><option value="4">Hiver</option></select>
+<button id="wide">Plein écran</button><button id="record">Carte animée · 15 s</button>
+<div id="pages"></div></dialog>
+<script src="carnet.js"></script></html>

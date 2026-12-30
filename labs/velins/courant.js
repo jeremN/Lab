@@ -62,6 +62,18 @@ class Courant {
     const drag=Math.exp(-dt*(fog?3.7:5)), spring=(down||this.traces.length)?(fog?1.46:1.04):(fog?2.45:2.8)
     if(id!==10)this.wind(dt,fog)
     const grid=this.grid,steps=Math.max(1,Math.ceil(dt*90)),sub=dt/steps,damp=Math.exp(-sub*(fog?3.7:5))
+    // Adhérence de bord entre feuilles dérivantes dans la même cellule.
+    // Les sommes sont calculées avant tout mouvement pour éviter un biais.
+    if(id===3){
+      const cells=this.cells??=new Float32Array(32*32*3)
+      cells.fill(0)
+      for(let i=0;i<b.length;i+=8){
+        if(Math.abs(b[i+2])+Math.abs(b[i+3])<.008)continue
+        const x=b[i]+b[i+2],y=b[i+1]+b[i+3]
+        const k=3*((clamp(x*32,0,31)|0)+32*(clamp(y*32,0,31)|0))
+        cells[k]+=x;cells[k+1]+=y;cells[k+2]++
+      }
+    }
     let count=0
     for(let i=0,j=0;i<b.length;i+=8,j+=4){
       let dx=b[i+2],dy=b[i+3],vx=b[i+4],vy=b[i+5]
@@ -69,6 +81,13 @@ class Courant {
       // Interpolation bilinéaire et intégration du rappel en sous-pas.
       const gx=clamp((b[i]+dx)*32,0,31.999),gy=clamp((b[i+1]+dy)*32,0,31.999)
       const ix=gx|0,iy=gy|0,fx=gx-ix,fy=gy-iy,k=2*(iy*33+ix)
+      if(id===3){
+        const c=this.cells,j=3*(ix+iy*32),n=c[j+2]
+        if(n>1){
+          vx+=(c[j]/n-b[i]-dx)*dt*6
+          vy+=(c[j+1]/n-b[i+1]-dy)*dt*6
+        }
+      }
       const flowX=(1-fy)*((1-fx)*grid[k]+fx*grid[k+2])+fy*((1-fx)*grid[k+66]+fx*grid[k+68])
       const flowY=(1-fy)*((1-fx)*grid[k+1]+fx*grid[k+3])+fy*((1-fx)*grid[k+67]+fx*grid[k+69])
       for(let n=0;n<steps;n++){

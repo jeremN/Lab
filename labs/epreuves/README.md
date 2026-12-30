@@ -1,3 +1,15 @@
+# Épreuves 3.0 · [Studio de portraits](studio.html)
+
+[Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
+
+Les planches préparatoires illustrées ont été générées avec ImageGen. Les têtes affichées dans le studio sont des maillages indépendants créés dans Blender. Les traits sont peints sur une texture dynamique. Les corps et les cinq attitudes reprennent les patrons articulés des portraits précédents.
+
+**Duo** place les deux modèles dans le cadre. Choisissez Mica ou Rune pour modifier ce personnage. Glissez pour tourner, pincez ou utilisez la molette pour zoomer. Coiffure alterne entre la coupe d’origine et un carré. Tenue change le col et les couleurs. L’amplitude interpole une attitude depuis la pose debout. Quatre pressions sur Case composent une page PNG. Le PNG simple est transparent. Le GLB exporte les maillages dans la pose courante avec les textures, sans squelette ni animation de shader.
+
+Depuis la racine, lancer `blender -b -t 4 --python-exit-code 1 -P models/epreuves/etude.py -- mica`, puis remplacer `mica` par `rune`. Le script écrit les fichiers .tete et enregistre les scènes Blender dans /tmp. Pour recompiler le calcul de pose, lancer `wat2wasm models/epreuves/pose.wat -o labs/epreuves/pose.wasm`. Le studio privilégie WebGPU pour le mélange manuel des poses, avec repli WebAssembly puis JavaScript. Le dessin reste sous WebGL. GLTFExporter vient de Three.js r157 sous [licence MIT](LICENSE-three.txt), adapté au chargement local sans textures compressées.
+
+Avec `python3 -m http.server 8732`, lancer `python3 tests/epreuves_studio.py` pour contrôler les poses et exports dans Chromium.
+
 # Épreuves · Estampe
 
 Dans Portraits, touchez Encre puis Estampe pour tester quatre aplats de pigment et des contours sombres. Couleur revient au rendu initial.
