@@ -1,7 +1,7 @@
-import {league} from './league.js'
+import {league} from './league.js?v=51'
 import {automate,sight,names} from './industry.mjs'
 import {init,clans,colors,step,bot,command,resume} from './arena.mjs?v=5'
-import {world} from './world.js?v=5'
+import {world} from './world.js?v=51'
 const $=id=>document.getElementById(id),key='vigiles.v1'
 let game=init(),paused=false,speed=1,last=0,acc=0,protectedSave=false
 try{const raw=localStorage.getItem(key);if(raw)game=resume(raw)}catch{protectedSave=true}
@@ -54,7 +54,7 @@ $('far').onclick=()=>scene.zoom(1.45)
 $('reset').onclick=()=>scene.reset()
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Reprendre':'Pause'}
 $('speed').onclick=()=>{speed=speed===4?1:speed*2;$('speed').textContent='×'+speed}
-$('settings').onclick=()=>$('panel').showModal()
+$('settings').onclick=()=>{leagueUI.report();$('panel').showModal()}
 $('close').onclick=()=>$('panel').close()
 $('theme').onchange=()=>scene.environment($('theme').selectedIndex===1)
 $('tilt').onchange=()=>$('scene').classList.toggle('tilt',$('tilt').checked)

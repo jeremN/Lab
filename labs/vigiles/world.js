@@ -73,6 +73,9 @@ export function world(canvas,state){
   r.setPixelRatio(budget.ratio(w,h));r.setSize(w,h,false)
  }
  resize();addEventListener('resize',resize)
+ const film=document.getElementById('director')
+ let watch=-1,lastCut=-Infinity
+ film.onchange=()=>{lastCut=-Infinity;watch=-1;if(film.checked)tracking=false}
  const pointers=new Map()
  const gap=()=>{const [a,b]=[...pointers.values()];return b?Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY):0}
  const zoom=k=>range=clamp(range*k,.098,1.3)
@@ -81,6 +84,7 @@ export function world(canvas,state){
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onpointermove=e=>{
   const old=pointers.get(e.pointerId);if(!old)return
+  film.checked=false
   const d=gap();pointers.set(e.pointerId,e)
   if(d){zoom(d/Math.max(1,gap()));return}
   const dx=e.clientX-old.clientX,dz=e.clientY-old.clientY,k=range*190/Math.min(innerWidth,innerHeight)
@@ -111,7 +115,20 @@ export function world(canvas,state){
   bursts.count=0
   budget.sample(dt,resize)
   const q=g.units.find(u=>u.id===follow)
-  if(q&&tracking){tx=q.x;tz=q.z}
+  if(film.checked){
+   if(g.tick<lastCut||g.tick-lastCut>=65){
+    lastCut=g.tick
+    let best=-1
+    for(const n of g.nodes){
+     const close=g.units.filter(u=>u.hp&&Math.hypot(u.x-n.x,u.z-n.z)<26)
+     const score=10*new Set(close.map(u=>u.team)).size+close.length+(n.pressure?5:0)+(watch===n.id?2:0)
+     if(score>best){best=score;watch=n.id}
+    }
+   }
+   const n=g.nodes[watch]
+   if(n){tx=n.x;tz=n.z}
+   spin+=dt*.095;range+=(.31-range)*(1-Math.exp(-dt*1.3))
+  }else if(q&&tracking){tx=q.x;tz=q.z}
   const angle=.29+1.01*Math.min(1,range),dist=221*range
   aim.set(tx,ground(tx,tz)+2,tz);pivot.lerp(aim,Math.min(1,dt*9))
   cam.position.set(Math.sin(spin)*Math.cos(angle),Math.sin(angle),Math.cos(spin)*Math.cos(angle)).multiplyScalar(dist).add(pivot)
@@ -175,5 +192,5 @@ export function world(canvas,state){
   }
   for(const m of Object.values(models))flush(m);flush(bursts);flush(beams);flush(lights);r.render(s,cam)
  }
- return {draw,zoom,environment,focus:()=>{tracking=true;range=.23},reset(){tracking=false;tx=tz=0;range=1;spin=-.17},hit(a,b){shots.push({x:a.x,z:a.z,b:b.x,d:b.z,life:.17})}}
+ return {draw,zoom,environment,focus:()=>{film.checked=false;tracking=true;range=.23},reset(){film.checked=false;tracking=false;tx=tz=0;range=1;spin=-.17},hit(a,b){shots.push({x:a.x,z:a.z,b:b.x,d:b.z,life:.17})}}
 }

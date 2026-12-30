@@ -27,20 +27,24 @@ export function helm(q,input,dt,gravity,cap){
  return {x:gravity.x+thrust*cos(q.a)*cos(q.pitch),y:gravity.y+thrust*sin(q.a)*cos(q.pitch),z:gravity.z+thrust*sin(q.pitch)}
 }
 export function screenHit(g,m,dt,guards){
+ // Sweep backwards from the end of the tick. The largest positive root
+ // within the tick corresponds to the first membrane encountered.
+ let first=null,back=-1
  for(const q of guards){
-  if(!q.hp||q.team===m.team||q.silent||q.dome<=0)continue
+  if(!q.hp||q.team===m.team||q.silent||!(q.dome>0))continue
   const x=m.x-q.x,y=m.y-q.y,z=m.z-q.z,u=m.vx-q.vx,v=m.vy-q.vy,w=m.vz-q.vz
-  const t=min(dt,max(0,(x*u+y*v+z*w)/(u*u+v*v+w*w||1)))
-  if((x-u*t)**2+(y-v*t)**2+(z-w*t)**2>65**2)continue
-  // Only rounds entering from outside encounter the membrane.
-  if((x-u*dt)**2+(y-v*dt)**2+(z-w*dt)**2<=65**2)continue
-  q.dome=max(0,q.dome-(m.rail?13:31))
-  q.recharge=g.time+32
-  const r=65/(hypot(x-u*dt,y-v*dt,z-w*dt)||1)
-  g.events.push({time:g.time,id:q.id,type:'Égide',x:q.x+(x-u*dt)*r,y:q.y+(y-v*dt)*r,z:q.z+(z-w*dt)*r})
-  return true
+  const a=u*u+v*v+w*w,b=x*u+y*v+z*w,c=x*x+y*y+z*z-65**2
+  if(!a||c-2*b*dt+a*dt*dt<=0)continue
+  const disc=b*b-a*c
+  if(disc<0)continue
+  const t=(b+Math.sqrt(disc))/a
+  if(t>=0&&t<=dt&&(t>back||t===back&&q.id<first.id)){back=t;first=q}
  }
- return false
+ if(!first)return false
+ first.dome=max(0,first.dome-(m.rail?13:31))
+ first.recharge=g.time+32
+ g.events.push({time:g.time,id:first.id,type:'Égide',x:m.x-m.vx*back,y:m.y-m.vy*back,z:m.z-m.vz*back})
+ return true
 }
 
 // After the first pass, the opposing wings turn back onto surviving targets.

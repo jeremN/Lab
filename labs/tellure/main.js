@@ -1,3 +1,6 @@
+import {observatory} from './observatoire.js'
+import {fracture} from './fracture.mjs'
+let split=null
 import {biosphere} from './effets.js'
 import {cluster,irradiance,drift} from './evolution.mjs'
 import {mesh,planet,brush,climate,system,orbit,clamp,snapshot,recover,tectonics,nearest,forecast} from './monde.mjs'
@@ -8,6 +11,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,mobile=matc
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
 renderer.localClippingEnabled=true
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.001,320)
+const catalogue=observatory(T,camera)
 const root=new T.Group();scene.add(root)
 const sun=new T.DirectionalLight(0xffefd6,2.4),sky=new T.HemisphereLight(0xc0eaff,0x94858c,1.08)
 scene.add(sun,sky)
@@ -43,6 +47,8 @@ resize();addEventListener('resize',resize)
 const globe=new T.IcosahedronGeometry(1,4)
 const lunar=new T.MeshStandardMaterial({color:0xa69b92,flatShading:true})
 const other=new T.MeshStandardMaterial({color:0xdc9a6d,flatShading:true})
+const cold=other.clone(),mild=other.clone()
+cold.color.setHex(0x9acaee);mild.color.setHex(0x5ca894)
 const stellar=new T.MeshBasicMaterial({color:0xffe6a1})
 const objects=new Map(),routes=new T.Group();scene.add(routes)
 const pathMat=new T.LineBasicMaterial({color:0x9ecce9,transparent:true,opacity:.37})
@@ -70,9 +76,17 @@ function syncBodies(){
   if(b.kind==='home')continue
   if(!objects.has(b)){
    const o=new T.Mesh(globe,['sun','star'].includes(b.kind)?stellar:b.kind==='world'?other:lunar)
+   if(b.kind==='star'){
+    const halo=flare.clone()
+    halo.position.set(0,0,0);halo.scale.setScalar(8);o.add(halo)
+   }
    objects.set(b,o);scene.add(o)
   }
   const o=objects.get(b);o.position.copy(b);o.scale.setScalar(b.r)
+  if(b.kind==='world'){
+   const flux=irradiance(bodies,b,game.years)
+   o.material=flux<.55?cold:flux>1.45?other:mild
+  }
   if(b.kind==='sun')flare.position.copy(o.position)
  }
  home.copy(bodies[1]);root.position.copy(home);air.common.center.value.copy(home)
@@ -110,7 +124,13 @@ function adjust(){
  climate(game,false);dirty=true;sync()
 }
 function uncut(){if(cut)dirty=true;cut=false;soil.cut(false);air.core.visible=false}
+function restoreGlobe(){
+ if(!split)return
+ split.dispose();split=null;root.visible=true
+}
 function reset(){
+ restoreGlobe()
+ catalogue.update(bodies,game.years,false)
  for(const o of debris)o.visible=false
  uncut();follow=systemView=false;tool='move';want=3.9;yaw=-.42;pitch=.21;actions()
 }
@@ -152,19 +172,29 @@ function meteor(){
 const sets={
  shape:[['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['undo','Annuler']],
  life:[['move','Tourner'],['rain','Pluie'],['forest','Forêt'],['bug','Suivre'],['undo','Annuler']],
- rock:[['slice','Coupe'],['plates','Plaques'],['eon','+1 Ga'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
+ rock:[['fracture','Fracturer'],['slice','Coupe'],['plates','Plaques'],['eon','+1 Ga'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
  sky:[['system','Système'],['moon','Lune +'],['planet','Astre +'],['binary','Binaire'],['ring','Anneaux'],['drop','Impact'],['undo','Annuler']]
 }
 function actions(){
  $('actions').replaceChildren()
  for(const [id,name] of sets[tab]){
-  const b=document.createElement('button');b.textContent=name;b.id=id
+  const b=document.createElement('button');b.textContent=id==='fracture'&&split?'Réunir':name;b.id=id
   b.setAttribute('aria-pressed',String(id==='slice'?cut:id==='bug'?follow:id==='system'?systemView:id==='ring'?$('rings').checked:id===tool))
-  b.disabled=id==='undo'&&!history.length;b.onclick=()=>choose(id);$('actions').append(b)
+  b.disabled=id==='undo'&&!history.length&&!split;b.onclick=()=>choose(id);$('actions').append(b)
  }
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)))
 }
 function choose(id){
+ if(split){reset();if(id==='fracture'||id==='undo'){message('Planète restaurée');return}}
+ if(id==='fracture'){
+  reset();if(dirty)rebuild()
+  split=fracture(T,geo,game,soil.land)
+  root.visible=false;split.system.position.copy(home);scene.add(split.system)
+  split.tick(0);want=5.8
+  if(pause)$('pause').click()
+  actions();message('Fracture réversible · 22 blocs et 560 débris')
+  return
+ }
  if(id==='undo'){
   if(history.length){const prev=recover(geo,history.pop());game=prev.g;bodies=prev.bodies;adjust();reset();message('État précédent restauré')}
   return
@@ -176,7 +206,7 @@ function choose(id){
  else if(id==='binary'){
   remember()
   bodies=cluster(system(),game.seed+Math.floor(game.years/25000))
-  reset();systemView=true;want=100;pitch=1.38;yaw=0;nextOrbit=0
+  reset();systemView=true;want=innerWidth<innerHeight?156:129;pitch=1.38;yaw=0;nextOrbit=0
   message('Deux soleils · Annuler restaure les orbites')
  }
  else if(id==='planet'){remember();newPlanet()}
@@ -197,14 +227,14 @@ function choose(id){
   else if(soil.bugs[0].group.visible){reset();follow=true;want=.074;message('Coccinelle · glisse pour reprendre la caméra')}
   else message('Crée des terres tempérées pour accueillir la vie')
  }else{
-  if(cut||follow||systemView)reset()
+  if(split||cut||follow||systemView)reset()
   tool=id
   if(id!=='move')message('Un doigt pour peindre · deux pour naviguer')
  }
  actions()
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
- tab=b.dataset.tab;if(cut||follow||systemView)reset();tool='move';actions()
+ tab=b.dataset.tab;if(split||cut||follow||systemView)reset();tool='move';actions()
 })
 $('new').onclick=()=>{
  if(!confirm('Créer un nouveau monde ? Annuler permettra de revenir au précédent pendant cette session.'))return
@@ -224,8 +254,9 @@ $('photo').onclick=()=>canvas.toBlob(b=>{
 $('pause').onclick=()=>{pause=!pause;$('pause').textContent=pause?'▶':'II';$('pause').setAttribute('aria-label',pause?'Reprendre':'Suspendre')}
 $('speed').onclick=()=>{speed=speed===1?10:speed===10?100:1;$('speed').textContent='×'+speed}
 function zoom(f){
+ if(split)split.manual=true
  if(follow)follow=false
- want=clamp(want*f,systemView?10:cut?2.45:.086,systemView?100:10)
+ want=clamp(want*f,systemView?10:split?1.55:cut?2.45:.086,systemView?180:split?20:10)
  actions()
 }
 $('plus').onclick=()=>zoom(.68);$('minus').onclick=()=>zoom(1.47)
@@ -303,6 +334,14 @@ function frame(now){
  if(document.hidden)return
  budget.sample(dt,resize)
  const running=!pause&&!$('settings').open
+ if(split){
+  if(running){
+   const r=split.tick(dt*Math.min(3,Math.sqrt(speed)))
+   if(!split.manual)want=Math.max(want,Math.min(15,3.55*(r+.76)))
+  }
+  view(dt);renderer.render(scene,camera)
+  return
+ }
  if(running){
   clock+=dt;elapsed+=dt*speed;autoSave+=dt
   if($('day').checked)day+=dt*.083
@@ -332,8 +371,10 @@ function frame(now){
   if(running){o.position.addScaledVector(o.userData.v,dt);o.userData.life-=dt}
   o.visible=o.userData.life>0
  }
- $('age').textContent=game.years>=1e6?(game.years/1e6).toFixed(2)+' Ma':Math.round(game.years/1000)+' ka'
- if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
+ $('age').textContent=game.years>=1e9?(game.years/1e9).toFixed(2)+' Ga':game.years>=1e6?(game.years/1e6).toFixed(2)+' Ma':Math.round(game.years/1000)+' ka'
+ const details=catalogue.update(bodies,game.years,systemView&&dist>10)
+ if(details)$('status').textContent=details
+ else if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
  renderer.render(scene,camera)
 }
 actions();requestAnimationFrame(frame)

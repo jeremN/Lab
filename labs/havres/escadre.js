@@ -68,6 +68,21 @@ function skipStep(f,ships,wet){
   }
  }
 }
+// Fire control for escorts. Prefer targets crossing the broadside, and
+// avoid wasting several volleys on a hull already under lethal fire.
+function gunnery(o,foes,fx,range){
+ let choice,rank=Infinity
+ for(const q of foes){
+  const d=range(o,q)
+  if(d>118||!q.hp)continue
+  let incoming=0
+  for(const f of fx)if(f.q===q&&!f.hit&&f.type==='ball')incoming+=f.damage||1
+  const side=Math.abs(sin(Math.atan2(q.y-o.y,q.x-o.x)-o.a))
+  const score=d-18*side+(incoming>=q.hp?150:0)+(q.disabled>t?8:0)
+  if(score<rank){rank=score;choice=q}
+ }
+ return choice
+}
 function squadron(campaign=null,count=6,admiral=-1){
  const ammo=$('ammo')
  if(ammo.add&&!ammo.querySelector('[value=skip]'))ammo.add(new Option('Ricochet','skip'))
@@ -285,7 +300,7 @@ function squadron(campaign=null,count=6,admiral=-1){
     if(mark){o.a=Math.atan2(mark.y-o.y,mark.x-o.x);launch(o,mark)}
     continue
    }
-   const q=o.ally?(order.selectedIndex===1?target:closest(o,foes)):closest(o,[p,...allies])
+   const q=o.ally?(order.selectedIndex===1?target:(t>=o.reload&&gunnery(o,foes,fx,range))||closest(o,foes)):closest(o,[p,...allies])
    const escort=o.ally&&order.selectedIndex===2&&range(o,p)>52
    const station=o.ally&&order.selectedIndex>=3
    const goal=station&&order.selectedIndex===6?screenPoint(p,allies.indexOf(o),allies.length):station?stationPoint(p,allies.indexOf(o)+1,order.selectedIndex===4):escort?p:q,d=range(o,goal)

@@ -160,3 +160,7 @@ Dans **Au fil des heures**, active **Météo locale et brume à l’aube**. Règ
 Depuis **Carnet → Se promener**, touche **Suivre** pour parcourir le chemin pavé ou en terre le plus proche. La marche manuelle reprend la main dès la première direction. La charrette parcourt la plus longue voie de jour. Par temps pluvieux, des flaques apparaissent sur les tronçons peu inclinés puis sèchent.
 
 Sous **Au fil des heures**, « Vieillir les maisons » ajoute une étape de patine à toutes les maisons. Le lierre et la mousse dépendent des saisons et des surfaces dégagées. Les chalets des Alpes gagnent des consoles sous les avant-toits et un chapeau de cheminée. Les nouvelles finitions et la promenade utilisent l’éditeur WebGL.
+
+## 7.0 · Jardin des cascades
+
+Dans le carnet, Jardin des cascades ouvre un diorama circulaire éditable. Le chargement remplace le village actif. Enregistrer une copie pour le conserver ou utiliser Annuler. Le cours d’eau est sculpté dans le terrain. Relever le sol à la sortie du ruisseau masque la chute décorative. Les touffes et les houppiers partagent un champ de vent. La vue lointaine conserve les géométries simplifiées.

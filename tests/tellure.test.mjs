@@ -65,3 +65,14 @@ test('Double étoile reproductible et évolution de la luminosité',()=>{
  for(let i=0;i<120;i++)orbit(b,.01)
  assert.equal(b.length,8)
 })
+import {partition} from '../labs/tellure/fracture.mjs'
+test('Fracture · surfaces conservées et bords réciproques',()=>{
+ const parts=partition(geo,53),edges=new Set()
+ assert.equal(parts.length,22)
+ assert.equal(parts.reduce((n,p)=>n+p.faces.length,0),geo.faces.length)
+ for(const p of parts){
+  assert.ok(p.faces.length&&p.edges.size)
+  for(const [a,b] of p.edges.values())edges.add(a+','+b)
+ }
+ for(const p of parts)for(const [a,b] of p.edges.values())assert.ok(edges.has(b+','+a))
+})

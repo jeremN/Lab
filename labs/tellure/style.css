@@ -10,3 +10,7 @@ aside{right:3vw;top:43%;flex-direction:column}aside button{width:42px;padding:0;
 dialog{margin:auto;padding:21px;width:min(94vw,420px);max-height:88dvh;overflow:auto}dialog::backdrop{background:#010a1480}form{float:right}h2{font:italic 28px Georgia;margin:6px 0 20px}label{display:flex;align-items:center;justify-content:space-between;min-height:43px}input{accent-color:#ffc78a}input[type=range]{width:45%}input[type=checkbox]{width:22px;height:22px}p{font-size:13px;line-height:1.55;color:#b5c7db}
 @media(max-width:600px),(max-height:510px){body{font-size:13px}header{gap:4px}h1{font-size:27px}button,a{padding:7px 10px}#tools{bottom:max(8px,env(safe-area-inset-bottom))}#tray{width:100%;padding:5px}#tray button{padding:7px 5px;flex:1;font-size:12px}#status{font-size:11px}.line{flex-wrap:wrap;gap:1px}aside{right:2vw;top:36%}aside button{width:36px;min-height:36px}#time{top:calc(max(18px,env(safe-area-inset-top)) + 45px)}}
 @media(max-height:500px){#tools{width:74vw}#tray button{min-height:32px}#status{display:none}header{top:4px}#time{top:49px}nav{padding:0;margin:0}}
+.observatory{position:fixed;inset:0;pointer-events:none;z-index:1}
+.observatory button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);background:transparent;border:1px solid currentColor;width:35px;min-height:35px;padding:0 0 16px 21px;text-shadow:0 1px 3px #000;font-weight:bold}
+.observatory button[aria-pressed=true]{background:#14183477;outline:2px solid currentColor}
+header,#time,#tools,aside{z-index:2}

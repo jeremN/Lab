@@ -28,3 +28,9 @@ Depuis la racine du dépôt, lancer `node tests/tellure.test.mjs`.
 Les échanges océan, air et sol suivent les voisins du maillage. La pluie dépend de la saturation et du relief. Les troupeaux cherchent le meilleur pâturage, se reproduisent ou disparaissent. Les archives v1 sans humidité atmosphérique ou troupeaux restent lisibles.
 
 Dans Géologie, +1 Ga extrapole seize déplacements de plaques et la luminosité stellaire. Orbites → Binaire remplace les orbites par un système à deux étoiles issu de la graine et de l’âge du monde. Annuler restaure les corps précédents. Les impacts excavent le relief et éjectent jusqu’à six fragments gravitationnels. La bande d’anneaux reste décorative. Ce modèle réduit ne simule ni la rupture volumétrique du globe ni une histoire astrophysique à haute précision.
+
+## Fracture et observation
+
+Géologie → Fracturer répartit les triangles du globe entre 22 volumes fermés autour du noyau. La gravité adoucie, les contacts de proximité et les 560 particules qui s’aplatissent en disque constituent une expérience temporaire. Réunir ou Annuler rétablit le monde intact. Les astres ne continuent pas leur course pendant cette expérience.
+
+Orbites → Binaire génère un système à deux étoiles. Toucher un cercle numéroté pour lire la contribution de chaque étoile au flux reçu, en unités terrestres. Les seuils de 0,55 et 1,45 sont indicatifs. Une orbite tempérée ne garantit ni la présence d’eau ni la vie. Géologie → +1 Ga avance l’âge de la planète et fait évoluer l’éclat des deux étoiles sans simuler un milliard d’années d’orbites.
