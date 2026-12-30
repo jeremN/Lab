@@ -1,3 +1,4 @@
+import {dispatch as reliefTeam} from './secours.mjs'
 import {download} from '../shared/copie22.mjs'
 import {book,story as watchStory,echo,stations20} from './veillees.mjs'
 import {rescue} from './drift.js?v=20'
@@ -202,6 +203,11 @@ function open(tab,vessel){
  else if(['storm','walls','past','maps'].includes(tab)){
   html=watch(g,tab,p,{head,row,act,open,finish,ok,view,lens,fallback,select:id=>{selected=id;render();open('pier')}},radar)
   if(tab==='storm'){
+   const aid=reliefTeam(g)
+   if(aid.sites)html+=card('Équipe de secours · '+aid.sites+' intervention(s)','Priorité aux logements isolés · '+aid.cost+' bois · hors voies d’eau',()=>{
+    const done=reliefTeam(g,true)
+    finish('storm',done.sites+' intervention(s) terminée(s)')
+   })
    const strained=g.links.filter(e=>!e.broken&&stress(g,e)>strength(g,e))
    const safe=connected({...g,links:g.links.filter(e=>!strained.includes(e))})
    const isolated=g.docks.filter(p=>!safe.includes(p)&&!p.away&&p.flood!==4)

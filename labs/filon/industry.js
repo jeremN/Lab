@@ -4,7 +4,7 @@ const signals=new Map()
 const machineCost={drill:2,mill:3}
 function rule(k){
  const r=g.rules[k]||{}
- return {remote:r.remote===true,priority:[0,1,2].includes(r.priority)?r.priority:1,
+ return {reserve:[1,2,5].includes(r.reserve)?r.reserve:0,remote:r.remote===true,priority:[0,1,2].includes(r.priority)?r.priority:1,
   filter:[0,1,2].includes(r.filter)?r.filter:-1,
   limit:[1,5,10].includes(r.limit)?r.limit:0}
 }
@@ -54,6 +54,7 @@ function schedule(net,used=new Set()){
   }else{
    if(!net.bins.length){state.reason='Entrepôt requis';continue}
    if(cfg.limit&&bin[3]>=cfg.limit){state.reason='Quota atteint';continue}
+   if(cfg.reserve&&(bin[0]-2<2*cfg.reserve||bin[1]-1<cfg.reserve)){state.reason='Réserve protégée';continue}
    if(bin[0]<2||!bin[1]){state.reason='Manque de minerai';continue}
   }
   const power=cost+(remote?2:0)
@@ -110,6 +111,7 @@ function station(k){
  if(state){
   options.push(['Pilotage distant · '+(cfg.remote?'Actif':'Inactif')+' · relais, stock et 2 énergie',()=>set('remote',!cfg.remote)])
   options.push(['Priorité · '+['Pause','Normale','Haute'][cfg.priority],()=>set('priority',(cfg.priority+1)%3)])
+  if(p==='mill')options.push(['Réserve après fonte · '+(cfg.reserve?2*cfg.reserve+' cuivre et '+cfg.reserve+' glace':'Aucune'),()=>set('reserve',({0:1,1:2,2:5,5:0})[cfg.reserve])])
   if(p==='drill')options.push(['Cible · '+(ores[cfg.filter]||'Tous les minerais'),()=>set('filter',cfg.filter===2?-1:cfg.filter+1)])
   if(p!=='drill'||bin)options.push(['Quota · '+(cfg.limit?cfg.limit+(p==='drill'?' par minerai':' alliage'+(cfg.limit===1?'':'s')):'Illimité'),()=>set('limit',({0:1,1:5,5:10,10:0})[cfg.limit])])
  }
@@ -129,7 +131,7 @@ function station(k){
   '<small>Socle 2 · base +5 · pile +4 · relais +2 · panneau +1</small></section>'+
   '<div class="machines">'+[...job.status].map(([key,v])=>{
    const name=plans[g.blocks[key]][0]
-   const report=v.runs?(v.runs===2?'2 passages':v.reason==='Quota atteint'?'1 passage · quota':v.reason==='Énergie insuffisante'?'1 passage · ⚡ limitée':'1 passage'):v.reason
+   const report=v.runs?(v.runs===2?'2 passages':v.reason==='Réserve protégée'?'1 passage · réserve':v.reason==='Quota atteint'?'1 passage · quota':v.reason==='Énergie insuffisante'?'1 passage · ⚡ limitée':'1 passage'):v.reason
    return '<button data-machine="'+key+'" class="'+(key===k?'focus':'')+'">'+name+' '+key+'<small>'+
     (v.belt?'Convoyeur':'Standard')+' · '+machineCost[g.blocks[key]]+' ⚡/passage</small><span>'+report+'</span></button>'
   }).join('')+'</div>'+

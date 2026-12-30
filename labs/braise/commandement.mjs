@@ -168,7 +168,7 @@ function sheet(options){
 function setMode(mode,text){action=mode;tell(text)}
 $('build').onclick=()=>sheet(Object.keys(defs).filter(t=>t!=='hq'&&!defs[t][3]).map(t=>{
  const [name,cost,,,,,,watts]=defs[t]
- return [name,cost+' ⚙ '+(watts?(watts>0?'+':'')+watts+' ⚡':''),()=>setMode(t,'Touche le terrain · '+name)]
+ return [name,cost+' ⚙ '+(t==='wall'?'Arrête les tirs directs au sol':'')+(watts?(watts>0?'+':'')+watts+' ⚡':''),()=>setMode(t,'Touche le terrain · '+name)]
 }))
 $('train').onclick=()=>sheet(Object.keys(defs).filter(t=>defs[t][8]&&(!s.team||t!=='scout')).map(t=>{
  const [name,cost,,,,,,,base]=defs[t]
@@ -440,6 +440,9 @@ function overlay(){
    c.beginPath();c.moveTo(p.x,p.y)
    for(const a of u.path){const q=project(a.x,a.y);c.lineTo(q.x,q.y)}
    c.setLineDash([6,5]);c.strokeStyle='#fff4c2';c.lineWidth=2;c.stroke();c.setLineDash([])
+  }
+  if(u.type==='wall'&&s.time-u.blocked<.45){
+   c.strokeStyle='#ffdd8b';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,5+26*(s.time-u.blocked),0,Math.PI*2);c.stroke()
   }
   if(u.hp<u.max||u.build||u.queue.length){
    const {x,y}=project(u.x,u.y,2)

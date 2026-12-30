@@ -1,4 +1,4 @@
-import {chapters,entries,chapter,decision,canChoose,choose,routes,plan,launch,epilogue} from './chronicle.mjs'
+import {escort,chapters,entries,chapter,decision,canChoose,choose,routes,plan,launch,epilogue} from './chronicle.mjs'
 import {night,nights} from './nights.mjs'
 const $=id=>document.getElementById(id)
 const cost=([,oil,wood,fear])=>[oil&&oil+(Math.abs(oil)>1?' huiles':' huile'),wood&&wood+' bois',fear&&fear+' peur'].filter(Boolean).map(t=>t.startsWith('-')?t:'+'+t).join(' · ')
@@ -24,12 +24,16 @@ export function journal(s,render){
    const el=document.createElement('p');el.textContent=text;panel.append(el)
   }
   if(travel){
-   let remaining=s.scouts||3
+   if(s.scouts)panel.append(option(s.escort?'Automate en marche':'Envoyer un automate · 2 bois, 1 huile','Franchit la prochaine nuit de halte de cette expédition.',()=>{
+    if(escort(s)){dialog.close();render()}
+   },!s.escort&&s.wood>=2&&s.oil>=1&&!end))
+   let remaining=s.scouts||3,guide=s.escort
    const steps=[]
    for(let day=s.day;remaining>0&&day<s.day+12&&(s.infinite||day<=30);day++){
     const kind=night({...s,day})
-    steps.push('N'+day+' '+nights[kind][0]+(kind===3?' · halte':''))
-    if(kind!==3)remaining--
+    steps.push('N'+day+' '+nights[kind][0]+(kind===3?(guide?' · escorte':' · halte'):''))
+    if(kind!==3||guide)remaining--
+    if(kind===3)guide=false
    }
    note((s.scouts?'Trajet prévu':'Trois prochaines étapes')+' · '+steps.join(' → '))
    routes.forEach(([name],i)=>{

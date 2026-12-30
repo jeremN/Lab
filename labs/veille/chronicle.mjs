@@ -75,6 +75,11 @@ export function choose(s,n){
  s.news=label+' · '+chapters[c][n+2][4]
  return true
 }
+export function escort(s){
+ if(finished(s)||!s.scouts||s.escort||s.wood<2||s.oil<1)return false
+ s.wood-=2;s.oil--;s.escort=true
+ return true
+}
 export function plan(s,id){
  const [title,base,steps,desc]=routes[id]
  const cost=base-(id===2&&decision(s,1)===0&&!s.pass?2:0)
@@ -95,6 +100,7 @@ export function launch(s,id){
 }
 export function arrive(s,messages){
  const id=s.route??0
+ delete s.escort
  delete s.route
  s.visits=(s.visits||0)|(1<<id)
  if(id===1){s.wood+=6;messages.push('Scierie · +6 bois.')}

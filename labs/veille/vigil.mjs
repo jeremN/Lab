@@ -159,7 +159,9 @@ export function advance(s){
  const kind=night(s),refugees=[]
  const spill=fronts.map((f,i)=>kind===2&&fronts[(i+5)%6].hit&&!['bastion','secours'].includes(f.guard))
  if(spill.some(Boolean))messages.push('Marée vers '+names.filter((_,i)=>spill[i]).join(', ')+'.')
- if(kind===3&&s.scouts)messages.push('Expédition suspendue.')
+ const crossing=kind===3&&s.scouts&&s.escort
+ if(crossing){delete s.escort;messages.push('L’automate ouvre la route dans la tempête.')}
+ else if(kind===3&&s.scouts)messages.push('Expédition suspendue.')
  s.wards.forEach((w,i)=>{
   const working=live[i]&&w.n>=3&&w.job&&w.fatigue<3
   w.fatigue=working?w.fatigue+1:Math.max(0,w.fatigue-2)
@@ -191,7 +193,7 @@ export function advance(s){
    v.n+=take;flee-=take;moved+=take
   }
  })
- if(kind!==3&&s.scouts&&--s.scouts===0)arrive(s,messages)
+ if((kind!==3||crossing)&&s.scouts&&--s.scouts===0)arrive(s,messages)
  const lost=before-population(s)
  s.fear=Math.max(0,Math.min(100,s.fear+unrest+lost*3+[0,4,-3][s.law]))
  if(s.fear>=70){s.wood=Math.max(0,s.wood-2);messages.push('Émeute · deux bois perdus.')}

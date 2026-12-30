@@ -1,3 +1,4 @@
+import {battery} from './batterie.js'
 import {solution} from './conduite.js'
 import {retro} from './retro.js'
 import {sections,finishes} from './dockyard.js'
@@ -123,6 +124,7 @@ function hold(title,fn){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);fn(true)}
  b.onlostpointercapture=()=>fn(false)
 }
+const turret=battery(T,scene)
 let subsystem='',tracked=null,lead=null
 const wheel=$('sight')
 function selectSystem(trigger){
@@ -196,6 +198,7 @@ function reset(i=-1){
    const s=vessel(n%2,faction);ships.push(s);s.userData.enemy=!!faction
    s.position.set((n%4-1.5)*15,faction?55+5*n:12+n*2,Math.sin(n)*13)
   }
+  turret.fit(player)
   button('actions','Cibler',e=>selectSystem(e.currentTarget))
   hold('Poussée',v=>thrust=v);hold('Tirer',v=>holding=v)
   hold('Prise',v=>boarding=v);take=$('actions').lastElementChild
@@ -212,12 +215,7 @@ function fire(s,d){
  for(const x of u.type&&!u.broken.gun?[-1,1].filter(i=>!u.broken[i<0?"port":"starboard"]):[0]){
   const m=new T.Mesh(ball,mats[0][s.userData.enemy?2:3])
   m.position.set(x,0,0).applyQuaternion(s.quaternion).add(s.position).addScaledVector(d,4)
-  let shotDir=d
-  if(s===player&&lead&&d===lead.direction){
-   const convergence=d.clone().multiplyScalar(s.position.distanceTo(lead.point)).add(s.position)
-   shotDir=convergence.sub(m.position).normalize()
-  }
-  m.userData={source:s,v:shotDir.clone().multiplyScalar(u.type?58:85).add(u.velocity),life:3}
+  m.userData={source:s,v:d.clone().multiplyScalar(u.type?58:85).add(u.velocity),life:3}
   shots.push(m);scene.add(m)
  }
 }
@@ -263,7 +261,7 @@ function advance(dt){
   if(u.source){
    ray.set(m.position,u.v.clone().normalize());ray.far=u.v.length()*dt
    const targets=ships.filter(s=>s.visible&&s!==u.source&&!!s.userData.enemy!==!!u.source.userData.enemy&&s.position.distanceToSquared(m.position)<144)
-   const hit=ray.intersectObjects(targets,true).find(h=>h.object.visible)
+   const hit=ray.intersectObjects(targets,true).find(h=>h.object.visible&&targets.includes(h.object.parent))
    if(hit){impact(hit,hit.object.parent);u.life=0}
   }
   if(u.spin){m.rotation.x+=dt*1.4;m.rotation.z+=dt*.7}
@@ -326,7 +324,12 @@ function flight(dt){
    if(u.cool<=0){fire(s,d.clone().addScaledVector(new V().randomDirection(),.075).normalize());u.cool+=1.2+Math.random()}
   }else{
    if(thrust&&!u.blackout)u.velocity.addScaledVector(d,dt*(u.broken.engine?2:13))
-   if(holding)fire(s,lead&&lead.direction.dot(d)>.9998?lead.direction:d)
+   s.rotation.set(pitch,0,-yaw,'ZXY')
+   const ready=turret.update(s,lead?.direction||d,dt)
+   if(holding){
+    if(lead&&!u.broken.gun){if(ready)turret.fire(s,lead,shots)}
+    else fire(s,d)
+   }
   }
   u.velocity.clampLength(0,32);s.position.addScaledVector(u.velocity,dt)
   if(s===player)s.rotation.set(pitch,0,-yaw,'ZXY')
@@ -378,7 +381,7 @@ function frame(now){
  }
  const drift=sector>=0&&remaining>0?u.velocity.clone().applyQuaternion(player.quaternion.clone().invert()).normalize():null
  exhaust(now/1000,Math.min(1,remaining*7),u.broken,drift)
- if(wheel.open){requestAnimationFrame(frame);return}
+ if(wheel.open){r.render(scene,camera);requestAnimationFrame(frame);return}
  if(sector>=0)flight(dt)
  else{
   const shift=1-Math.exp(-dt*7)

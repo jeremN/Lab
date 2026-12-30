@@ -149,6 +149,18 @@ export function order(s,u,x,y){
 export function energy(s,f){
  return s.units.reduce((n,u)=>n+(u.team===f&&ready(u)?defs[u.type][7]||0:0),dam(s)&&s.towns[0].owner===f?6:0)
 }
+// Intercept ground fire with the first completed wall on the line of fire.
+export function intercept(s,p){
+ if(p.r||p.special||p.airborne)return null
+ const dx=p.tx-p.x,dy=p.ty-p.y,len=dx*dx+dy*dy
+ if(!len)return null
+ let nearest=1,wall=null
+ for(const u of s.units)if(u.type==='wall'&&u.team!==p.team&&u.hp>0&&!u.build){
+  const k=((u.x-p.x)*dx+(u.y-p.y)*dy)/len
+  if(k>0&&k<nearest&&(u.x-p.x-k*dx)**2+(u.y-p.y-k*dy)**2<.49){wall=u;nearest=k}
+ }
+ return wall
+}
 export function build(s,type,f,x,y){
  const cost=defs[type][1]
  if(s.money[f]<cost)return 'Fonds insuffisants'
@@ -400,12 +412,14 @@ export function step(s,dt,hit=()=>{}){
   for(const side of u.type==='twin'?[-1,1]:[0]){
    const x=u.x-side*.21*Math.sin(u.yaw),y=u.y+side*.21*Math.cos(u.yaw)
    const delay=side===1?.13:0
-   s.shots.push({x,y,tx:enemy.x,ty:enemy.y,left:total+delay,total,team:f,damage:d[5],r:radius,id:enemy.id})
+   s.shots.push({x,y,tx:enemy.x,ty:enemy.y,left:total+delay,total,team:f,airborne:flying(u)||flying(enemy),damage:d[5],r:radius,id:enemy.id})
   }
  }
  s.shots=s.shots.filter(p=>{
   p.left-=dt
   if(p.left>0)return true
+  const barrier=intercept(s,p)
+  if(barrier){barrier.hp-=p.damage;barrier.blocked=s.time;return false}
   const center=p.special?p:{x:p.tx,y:p.ty}
   for(const u of s.units)if(!u.cargoOf&&u.team!==p.team&&(!p.r||!flying(u))&&(p.r?dist(center,u)<p.r:p.id===u.id)){
    const sheltered=!p.orbital&&['squad','engineer'].includes(u.type)&&s.craters?.some(c=>dist(c,u)<c.r)
