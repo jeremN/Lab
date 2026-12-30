@@ -145,9 +145,10 @@ for(const id in settings){
   if(id==='quality')resize()
  }
 }
-const skyHour=()=>settings.hour==='auto'?(10+t/20)%24:Number(settings.hour)
+const skyHour=()=>settings.hour==='brume'?23:settings.hour==='auto'?(10+t/20)%24:Number(settings.hour)
 // Old display links keep their destination and campaign.
 const params=new URLSearchParams(location.search)
+if(params.has('brume'))settings.hour=$('hour').value='brume'
 if(params.has('pixel')){
  params.delete('pixel')
  history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash)

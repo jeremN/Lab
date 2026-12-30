@@ -1,6 +1,9 @@
-# Îlot 0.1 · Les jardins suspendus
+# Îlot 0.2 · Les jardins suspendus
 
 [Ouvrir la maquette](index.html) · [Les trois jardins](jardins.webp)
+
+En 0.2, la lune active le [crépuscule](soir.webp) et les lanternes. La gouache ouvre la vue sur la mer, le mode Encre conserve le support papier. Les hauts-fonds et le liseré d’écume suivent le relief. Les maisons, les arbres et les ponts sont reconstruits à partir des données 0.1.
+
 
 - **Vue** permet de faire tourner la maquette. Pincer ou utiliser la molette pour zoomer, toucher ◎ pour reprendre le cadrage initial.
 - **Terre** étend le rivage. **Eau** creuse au-dessous du niveau de la mer et retire les constructions dont le centre est submergé. Le liseré d'écume suit la nouvelle rive.

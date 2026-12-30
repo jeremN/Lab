@@ -347,7 +347,35 @@ function createArchipelago(canvas){
  const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>rand()*255),128,128,T.RedFormat)
  grain.magFilter=grain.minFilter=T.LinearFilter;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.needsUpdate=true
  const wake=breakers(T),boatPos={value:new T.Vector2()}
+ // Les aiguilles reposent sur des îles existantes, hors des chenaux navigables.
+ const passage={value:0},cliffs=new T.Group()
+ const basalt=new T.CylinderGeometry(.28,1,1,7,5)
+ const rockPoints=basalt.attributes.position
+ for(let i=0;i<rockPoints.count;i++){
+  const x=rockPoints.getX(i),y=rockPoints.getY(i),z=rockPoints.getZ(i)
+  const r=1+.14*sin(y*13+x*6+z)
+  rockPoints.setXYZ(i,x*r+.19*y,y+.07*sin(8*x+7*z),z*r)
+ }
+ basalt.computeVertexNormals()
+ const needles=[]
+ for(const [x,z,r,d] of isles)for(let k=0;k<12;k++){
+  const a=k*2.39,px=x+.42*r*cos(a),pz=z+.37*d*sin(a)-.17*d
+  if(bed[idx(px,pz)]<.32||trip.ports.some(([u,v])=>hypot(px-u,pz-v)<43))continue
+  needles.push([px,pz,min(14,r*.19,d*.19),a])
+ }
+ const rocks=new T.InstancedMesh(basalt,new T.MeshLambertMaterial({flatShading:true}),needles.length)
+ needles.forEach(([x,z,r,a],i)=>{
+  const h=r*(2.45+1.53*cos(4*a))
+  matrix.position.set(x,h*.46,z);matrix.scale.set(r,h,r*.91)
+  matrix.rotation.set(.096*cos(a),a,.094*sin(a));matrix.updateMatrix()
+  rocks.setMatrixAt(i,matrix.matrix);rocks.setColorAt(i,color.setHex(i%3?0x384554:0x5d6266))
+ })
+ rocks.castShadow=rocks.receiveShadow=true
+ cliffs.add(rocks);scene.add(cliffs)
+ const haze=new T.Fog(0x586675,570,738)
+ const moonlit=new T.Color(0xbfdbff),cold=new T.Color(0x829caf)
  const sky=`
+ uniform float passage;
  uniform sampler2D ripple;
  uniform float seconds;
  float clouds(vec2 pos){
@@ -355,7 +383,7 @@ function createArchipelago(canvas){
   return smoothstep(.44,.84,.54*texture2D(ripple,q).r+.29*texture2D(ripple,q*2.7).r+.17*texture2D(ripple,q*6.6).r);
  }`
  const mist=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{rain5:{value:0},seconds:clock,ripple:{value:grain},center:boatPos},
+  transparent:true,depthWrite:false,uniforms:{passage,rain5:{value:0},seconds:clock,ripple:{value:grain},center:boatPos},
   vertexShader:`varying vec2 world;
    void main(){vec4 v=modelMatrix*vec4(position,1.);world=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
   fragmentShader:sky+`
@@ -373,13 +401,22 @@ function createArchipelago(canvas){
       fog+=clouds(at*5.)*(1.-fog)*.27;
      }
     }
+    if(passage>.5){
+     vec2 q=world-center;
+     float veil=smoothstep(22.,110.,length(q*vec2(.82,1.08)));
+     float wisps=clouds(world*vec2(4.,12.)+vec2(-10.*seconds,4.*seconds));
+     float streak=clouds(world*vec2(8.,23.)+vec2(16.*seconds,0.));
+     float farBank=smoothstep(22.,122.,-q.y);
+     gl_FragColor=vec4(mix(vec3(.22,.31,.39),vec3(.58,.65,.69),wisps),veil*(.065+.36*wisps+.16*streak+.25*farBank+.12*fog));
+     return;
+    }
     gl_FragColor=vec4(mix(vec3(.88,.97,1.),vec3(.29,.38,.49),rain5),min(.83,f*(.57+rays)+fog*rain5*smoothstep(12.,80.,distance(world,center))));
    }`
  }))
  mist.renderOrder=5;scene.add(mist)
  const seaMat=new T.MeshLambertMaterial({transparent:true,depthWrite:false})
  seaMat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{rogue,eddySite,skyLight:lights.phase,foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
+  Object.assign(shader.uniforms,{passage,rogue,eddySite,skyLight:lights.phase,foamMap:{value:wake.map},center:boatPos,ripple:{value:grain},groundMap:{value:surface},swellGain:swell,seconds:clock,seaHeight:levelY})
   const shared=sky+`uniform vec3 skyLight; uniform sampler2D groundMap,foamMap;uniform vec2 center;
    uniform float swellGain,seaHeight;
    uniform vec4 rogue;
@@ -458,6 +495,20 @@ function createArchipelago(canvas){
    float star=step(.974,texture2D(ripple,(q+N.xz)*.00085).r);
    waterColor+=vec3(1.,.46,.11)*skyLight.y*path*(.22+glint+peak*.59);
    waterColor+=(1.-skyLight.x)*vec3(.48,.65,1.)*(star*2.5+.25*peak*path);
+   if(passage>.5){
+    vec2 local=q-center;
+    float facet=texture2D(ripple,q*vec2(.0016,.0062)+vec2(.001*s,-.006*s)).r;
+    float cut=facet*.56+.24*fine+.2*bands;
+    float moon=exp(-abs(local.x+local.y*.31-22.+8.*wind+26.*(bands-.5))*.044);
+    float glimmer=smoothstep(.53,.86,cut+.13*peak+.04*wind);
+    float glow=exp(-length(local*vec2(1.,.51))*.082);
+    waterColor=mix(vec3(.006,.011,.021),vec3(.037,.081,.12),cut+.18*peak);
+    waterColor+=vec3(.028,.136,.14)*(1.-smoothstep(.0,.56,d));
+    waterColor+=vec3(4.4,2.52,.98)*moon*(.053+1.24*glimmer+.45*glint);
+    waterColor+=vec3(.22,.46,.66)*glimmer*(.4+peak)+vec3(1.,.24,.032)*glow*glimmer;
+    glint*=.34;
+    foam*=.73;
+   }
    diffuseColor.a=mix(1.,.48,(1.-smoothstep(.09,.84,d))*(1.-clamp(foam,0.,1.)));
    diffuseColor.rgb=mix(waterColor,vec3(.87,1.,1.),clamp(foam+glint,0.,1.));
   `)
@@ -825,6 +876,15 @@ function createArchipelago(canvas){
   }
   const storm=trip.storm()
   lights.update(storm)
+  const darkPass=settings.hour==='brume'
+  passage.value=darkPass?1:0
+  cliffs.visible=darkPass
+  scene.fog=darkPass?haze:null
+  if(darkPass){
+   ambient.color.copy(cold);ambient.intensity=.78
+   sun.color.copy(moonlit);sun.intensity=1.07-storm*.35
+   sun.position.set(p.x+62,65,p.y-172)
+  }
   mist.material.uniforms.rain5.value=ocean?storm:0
   swell.value=(ocean?1.38:1)+1.26*storm;clock.value=t;levelY.value=tide()
   const x=p.x,z=p.y,base=seaY(x,z)

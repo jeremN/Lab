@@ -36,6 +36,9 @@ with sync_playwright() as pw:
         print(w,len(state()[0]['items']),flush=True)
         assert len(state()[0]['items'])>len(before[0]['items'])
         page.click('#paint')
+        page.click('#dusk')
+        assert page.locator('#dusk').get_attribute('aria-pressed')=='true'
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.select_option('select',index=1)
         page.wait_for_timeout(1650)
         choose(5)
