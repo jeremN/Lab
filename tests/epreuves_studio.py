@@ -27,9 +27,14 @@ with sync_playwright() as pw:
           for(const mesh of [p.flow,p.hat,p.short,p.fixed]){
             const a=mesh.geometry.attributes
             if(!mesh.material.map||a.uv.count!==a.position.count)return false
+            if(!a.color.array.every(Number.isFinite))return false
             if(!a.uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1))return false
           }
           const seen=new Set()
+          const uv=p.flow.geometry.attributes.uv
+          const bands=new Set()
+          for(let i=0;i<uv.count;i++)if(uv.getY(i)<.99)bands.add(Math.floor(8*uv.getX(i)))
+          if(bands.size!==8)return false
           for(let j=0;j<expressions.length;j++){
             p.expression=j;update(p,.2)
             const a=p.ctx.getImageData(240,480,544,438).data

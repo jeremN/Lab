@@ -1,8 +1,10 @@
-# Épreuves 3.2 · [Studio de portraits](studio.html)
+# Épreuves 3.3 · [Studio de portraits](studio.html)
 
 [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
 
-[Versions 3.1 et 3.2, même caméra](avant-apres.webp) · [Quatre angles](angles.webp) · [Les huit expressions dans le studio](expressions.webp)
+[Versions 3.2 et 3.3, même caméra](avant-apres.webp) · [Quatre angles](angles.webp) · [Les huit expressions dans le studio](expressions.webp)
+
+En 3.3, les mèches de Blender sont aplaties et accompagnées de traits libres. Leur teinte est calculée dans le repère du crâne. Une bande claire peut traverser plusieurs mèches sans répéter un reflet sur chaque section. Huit motifs de pinceau suivent les courbes et sont enregistrés avec les couleurs des sommets dans le GLB. Le grain du papier et les contours de l’éclairage restent propres à la vue du studio et au PNG.
 
 La version 3.2 ajoute une implantation continue des cheveux, des mèches plus fines et des textures de fibres orientées selon les courbes Blender. Le fichier `lavis.js` peint une sous-couche fixe par modèle. Les traits animés, les cils et les lèvres viennent ensuite dans `studio.js`. Les images du visage et des fibres sont intégrées aux exports GLB. Le rendu de lumière et de contour dépend du moteur de lecture.
 

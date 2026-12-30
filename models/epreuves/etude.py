@@ -70,12 +70,12 @@ def lock(u,v,p):
 
 def wisps(label,curve,width):
     # Rubans fins qui suivent la courbe maîtresse sans se croiser à la racine.
-    sweep(label,curve,width,lock,.41)
+    sweep(label,curve,width,lock,.225)
     for i,offset in enumerate([-.85,.91]):
         line=[(x+width*offset*sin(pi*k/3),y,z+width*.39*sin(pi*k/3)) for k,(x,y,z) in enumerate(curve)]
         x,y,z=line[-1]
         line[-1]=(x+.042*offset,y-.061,z)
-        sweep(label,line,.0045,mix(dark,hair,.31),.6,n=4)
+        sweep(label,line,.0038,mix(dark,hair,.31),.6,n=4)
 # Calotte continue, ligne d'implantation haute sur le front et basse sur la nuque.
 def scalp(u,v):
     a=tau*u
@@ -91,7 +91,7 @@ if not rune:
     for s in (-1,1):
         for j in range(16):
             t=j/15
-            sweep('Mèche',[(s*.04,1.,-.24),(s*(.12+.83*t),.55,-1.47+.61*t),(s*(.14+.7*t),-.45,-1.12+.48*t),(s*(.03+.58*t),-.94+.09*cos(j),-.56+.12*t)],.105,lock,.52)
+            sweep('Mèche',[(s*.04,1.,-.24),(s*(.12+.83*t),.55,-1.47+.61*t),(s*(.14+.7*t),-.35,-1.04+.48*t),(s*(.03+.58*t),-.71+.09*cos(j),-.62+.12*t)],.105,lock,.52)
 
 for s in [-1,1]:
     oval('Oreille',(s*.719,-.248,.064),(.11,.194,.113),'efac92')
@@ -107,24 +107,24 @@ for s in [-1,1]:
             wisps('Frange',[(s*.025,.915,.28),(s*x*.69,1.12,.88),(s*(x+.064*sin(j)),.36,z+.115),(s*(x-.054*sin(j)),end,z)],.075+.018*cos(j))
         for j in range(6):
             t=j/5
-            wisps('Mèche',[(s*.32,.88,.34),(s*(.95+.13*t),.41,.63),(s*(.68+.21*t),-.75,.45),(s*(1.12+.22*sin(j)),-1.85-.84*t,.35-.87*t)],.073)
+            wisps('Mèche',[(s*.32,.88,.34),(s*(.95+.13*t),.41,.58),(s*(.72+.24*t),-1.61,.35),(s*(1.34+.42*sin(j)),-3.04-.62*t,1.64-.24*t)],.073)
     else:
         # Raie décalée, deux masses rabattues vers la nuque, tempes dégagées.
         for j in range(9):
             t=j/8
-            wisps('Frange',[(.095,.99,.22),(s*(.22+.43*t),1.25,.78),(s*(.49+.42*t),.14+.57*t,.83-.21*t),(s*(.854-.06*t),-.14+.59*t,.23-.26*t)],.075+.058*t)
+            wisps('Frange',[(.095,.99,.22),(s*(.22+.43*t),1.25,.78),(s*(.49+.42*t),.14+.57*t,.83-.21*t),(s*(.92+.1*t),.12+.64*t,.04-.38*t)],.075+.058*t)
         for j in range(8):
             t=j/7
-            wisps('Frange',[(.105,1.016,.26),(s*(.12+.31*t),1.14,.86),(s*(.26+.54*t),.42,.92-.13*t),(s*(.11+.85*t),.114+.13*sin(t*pi)-.13*t+.09*cos(j+s),.805-.41*t)],.037+.062*t)
+            wisps('Frange',[(.105,1.016,.26),(s*(.12+.31*t),1.14,.86),(s*(.26+.54*t),.42,.92-.13*t),(s*(.22+.77*t),.045+.21*sin(t*pi)-.095*t+.13*cos(j+s),.83-.38*t)],.037+.062*t)
         for j in range(5):
             t=j/4
-            wisps('Boucle',[(s*.63,.68,.54),(s*(1.02-.23*t),-.12,.64),(s*(.36+.19*t),-.89,.71),(s*(.62+.26*sin(j)),-1.63+.59*t,.42)],.012+.019*t)
+            wisps('Boucle',[(s*.63,.68,.54),(s*(1.02-.23*t),-.12,.64),(s*(.42+.21*t),-.83,.65),(s*(.75+.31*sin(j)),-1.53+.47*t,.42)],.008+.012*t)
         # Boucles en S devant les oreilles, largeur décroissante vers la pointe.
         for j in range(6):
             def curl(u,v):
                 a=tau*u
                 w=(.004 if j%2 else .013)*sin(pi*v)**.73
-                x=.714+.125*sin(7.31*v+.33*j)+.034*sin(v*13+j)
+                x=.76+.13*sin(7.31*v+.33*j)+.031*sin(v*13+j)
                 return (s*(x+w*cos(a)),.52-(2.02-.071*j)*v,.42+.199*sin(pi*v)+w*sin(a))
             surface('Boucle',5,33,curl,hair if j%2 else light)
         def hoop(u,v):
@@ -136,13 +136,30 @@ for s in [-1,1]:
         z=.48-1.42*t
         if rune:
             end=-3.04+.34*sin(11*t)
-            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z),(s*(.91+.28*t+.16*sin(j)),-.69,z),(s*(1.08+.39*sin(j)),end,z-.67)],.155,lock,.74)
+            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z),(s*(1.01+.28*t+.16*sin(j)),-.85,z-.05),(s*(1.32+.54*sin(j)),end,z-1.56)],.145,lock,.36)
         else:
-            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z*.58),(s*(.89+.14*t),.11,z-.26),(s*(.59+.14*sin(j)),-.87+.35*sin(j*2.31),-.26-.49*t)],.079,lock,.74)
+            sweep('Mèche',[(0,1.01,-.14),(s*.91,1.25,z*.58),(s*(.81+.12*t),.14,z-.45),(s*(.54+.095*sin(j)),-.57+.24*sin(j*2.31),-.43-.4*t)],.067,lock,.4)
+    # Des traits calligraphiques détachés de la masse principale.
+    for j in range(11):
+        t=j/10
+        if rune:
+            arc=[(.25*s,.91,.35),(s*(1.23+.46*t),.37,.6),(s*(.46+.76*t),-1.42,.51),(s*(1.84+.25*sin(2*j)),-2.45+.56*cos(j),.02)]
+        else:
+            arc=[(.08,1.01,.22),(s*(.56+.21*t),1.39,.92),(s*(.91+.32*t),.06+.85*t,.89),(s*(.95+.37*sin(2*j)),.21+.31*cos(j),.7)]
+        sweep('Encre',arc,.003+.004*(j%3),dark if j%3 else hair,n=4)
+    if not rune:
+        for j in range(7):
+            def flick(u,v):
+                a=tau*u
+                phase=j*.54+s
+                w=(.005+.008*(j%3))*sin(pi*v)**.87
+                x=.775+.088*sin(8.7*v+phase)+.142*v*sin(2.5*v+phase)
+                return s*(x+w*cos(a)),.28-1.81*v+.23*v*sin(phase),.62+.23*cos(6*v+phase)+w*sin(a)
+            surface('Boucle',6,32,flick,lock)
     # Duvet libre, arcs qui dépassent la silhouette principale.
     for j in range(12):
         t=j/11
-        sweep('Boucle',[(s*.49,.81,.47),(s*(1.29+.27*sin(j)),.32+.34*cos(j),.65),(s*(.45+.34*t),-.43,.45),(s*(.79+.41*sin(j)),-1.21+.57*cos(j)-.95*int(rune),.29)],.0035+.003*t,light if j%3==0 else hair,n=4)
+        sweep('Boucle',[(s*.49,.81,.47),(s*(1.29+.27*sin(j)),.32+.34*cos(j),.65),(s*(.57+.34*t),-.43,.45),(s*(1.09+.346*sin(j)),-1.16+.58*cos(j)-1.16*int(rune),.36)],.0035+.003*t,light if j%3==0 else hair,n=4)
     if not rune:
         oval('Chignon',(.74*s,.811,-.176),(.348,.326,.34),hair)
         # Larges mèches croisées qui épousent la sphère, de la nuque au sommet.
@@ -158,9 +175,9 @@ for s in [-1,1]:
                 y=r*sin(t)
                 return (s*(.746+.841*x+.54*y),.814+.841*y-.54*x,-.079+z)
             surface('Torsade',9,27,braid,lock)
-        for j in range(7):
-            t=j/6
-            sweep('Boucle',[(.113,.989,.303),(.233-.3*t,1.21,.83),(-.21+.53*t,.74,.98),(.036+.095*sin(j),.13+.095*cos(j),.81)],.016+.015*t,lock)
+        for j in range(4):
+            t=j/3
+            sweep('Boucle',[(.113,.989,.303),(.233-.3*t,1.21,.83),(-.21+.53*t,.74,.98),(s*(.083+.157*sin(j)),.16+.144*cos(j),.86)],.012+.009*t,lock)
             sweep('Torsade',[(s*.72,.51,-.21),(s*(1.46+.12*sin(j)),.75,.41-.56*t),(s*(1.1-.18*t),1.52,-.72+.74*t),(s*.68,.82,-.45)],.013+.033*t,lock)
         for j in range(10):
             t=j/9
@@ -172,7 +189,7 @@ for s in [-1,1]:
             sweep('Torsade',[(s*.64,.54,.07),(s*(1.68-.094*j),.51,.34),(s*(.82+.24*sin(j)),1.71-.08*j,.45),(s*.48,1.03,-.05)],.012,light if j%2 else dark,n=4)
         for j in range(9):
             t=j/8
-            sweep('Boucle',[(.12,.97,.32),(s*(.15+.52*t),1.09,.93),(s*(.21+.55*t),.11+.42*t,1.02),(s*(.052+.99*t),-.028+.21*sin(6*t+s),.935-.42*t)],.006 if j%2 else .009,light if j%3 else dark,n=4)
+            sweep('Boucle',[(.12,.97,.32),(s*(.15+.52*t),1.09,.93),(s*(.21+.55*t),.11+.42*t,1.02),(s*(.115+.96*t),.063+.17*sin(6*t+s),.95-.4*t)],.006 if j%2 else .009,light if j%3 else dark,n=4)
         for j in range(2):
             sweep('Ruban',[(s*.81,.82,-.48),(s*1.41,.63,-.69),(s*1.03,-.078,-.58),(s*(1.59-.31*j),-.48-j*.37,-.67)],.063,'302338',.23,False)
         sweep('Épi',[(0,.87,.49),(.61*s,1.62,.35),(.89*s,.8,.44),(.33*s,.566,.51)],.017,light)
@@ -186,11 +203,11 @@ if rune:
     for s in [-1,1]:
         for j in range(6):
             t=j/5
-            sweep('Mèche',[(s*.66,.63,.54),(s*(.923+.12*t),-.19,.49),(s*(.814+.035*j),-1.6,.71),(s*(1.65-.36*t),-2.21-.48*t,.33+.38*t)],.045,lock)
+            sweep('Mèche',[(s*.66,.63,.54),(s*(.923+.12*t),-.19,.49),(s*(.82+.042*j),-1.6,.38),(s*(1.69-.46*t),-2.89-.62*t,1.57-.4*t)],.035,lock)
     sweep('Pont',[(-.062,-.145,.956),(-.029,-.081,.983),(.029,-.081,.983),(.062,-.145,.956)],.014,'cf984d',1,False)
     for j in range(28):
         x=j/27*1.5-.75
-        sweep('Mèche',[(0,1.04,-.33),(x*1.1,.72,-1.23),(x*1.13,-1.36,-.92),(x+.18*sin(j),-2.95+.33*cos(j*2.7),-.58)],.137,lock)
+        sweep('Mèche',[(0,1.04,-.33),(x*1.1,.72,-1.23),(x*1.13,-1.36,-.94),(x+.18*sin(j),-3.52+.33*cos(j*2.7),-1.44)],.137,lock)
     def beret(u,v):
         a=u*tau;h=pi*(v-.5)
         r=cos(h)*(1+.036*sin(9*a+2*h)+.025*cos(6*a-h))

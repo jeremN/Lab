@@ -7,6 +7,13 @@ sun.position.set(-3,6,5);scene.add(sun)
 let yaw=.22,pitch=.04,zoom=1,people=[],pause=false,time=0,previous=0
 function manga(mat,cloth=false,skin=false){
  mat.onBeforeCompile=shader=>{
+  // Deux échelles de grain de papier sur le dessin final.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',`
+   #include <colorspace_fragment>
+   vec2 sheet=gl_FragCoord.xy;
+   float tooth=fract(52.982*fract(dot(sheet,vec2(.06711,.005837))));
+   float spot=fract(52.982*fract(dot(floor(sheet*.54),vec2(.04111,.01687))));
+   gl_FragColor.rgb+=.045*(tooth-.5)+.028*(spot-.5);`)
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
     float facing=abs(dot(normal,normalize(vViewPosition)));
     float light=dot(normal,normalize(vec3(-.5,.7,.45)));
@@ -14,18 +21,27 @@ function manga(mat,cloth=false,skin=false){
     outgoingLight=mix(outgoingLight,shaded,.39);
     outgoingLight=mix(outgoingLight,vec3(.048,.014,.026),.68*(1.-smoothstep(.035,.22,facing)));
     float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-    outgoingLight*=.95+.10*fleck;
+    outgoingLight*=.983+.034*fleck;
     #include <opaque_fragment>`)
   if(skin){
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 wash=diffuseColor.rgb*mix(vec3(.74,.59,.65),vec3(1.05,1.,.945),smoothstep(-.51,.59,light));
-    outgoingLight=mix(wash,outgoingLight,.18);
+    outgoingLight=mix(wash,outgoingLight,.13);
+    float contour=smoothstep(.15,.55,facing);
+    outgoingLight*=mix(vec3(.71,.51,.47),vec3(1.,.98,.951),contour);
+    outgoingLight+=vec3(.034,.009,.002)*smoothstep(.2,.8,light);
     outgoingLight=mix(outgoingLight,vec3(.11,.026,.031),.78*(1.-smoothstep(.0,.17,facing)));
     #include <opaque_fragment>`)
   }else if(!cloth){
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     outgoingLight*=vec3(1.24,1.18,1.13);
-    outgoingLight=mix(outgoingLight,vec3(.042,.012,.018),.65*(1.-smoothstep(.02,.24,facing)));
+    if(vMapUv.y<.99){
+      float stroke=1.-smoothstep(.01,.21,facing);
+      vec3 dye=diffuseColor.rgb;
+      outgoingLight=mix(dye,outgoingLight,.065);
+      outgoingLight=mix(outgoingLight,vec3(.048,.014,.028),.34*stroke);
+    }
+    if(vMapUv.y>=.99)outgoingLight=mix(outgoingLight,vec3(.042,.012,.018),.65*(1.-smoothstep(.02,.24,facing)));
     #include <opaque_fragment>`)
   }
   if(cloth){
@@ -86,10 +102,10 @@ function paint(person){
  for(const s of [-1,1]){
   g.save();g.scale(s,1)
   glow(.39,-.32+smile*.44,.33,.15,'#ed776e3a')
-  glow(.32,-.085,.27,.15,'#a742404d')
+  glow(.32,-.085,.28,.14,'#923c3c75')
   for(let i=0;i<10;i++)path('M'+(.26+i*.027)+' '+(-.329+.019*Math.cos(i))+' l.021 .047','#b7363939',.004)
   path('M.045 -.454 q.024 .015 .044 -.004','#b25b50',.009)
-  const h=eye*blink*(rune?.94:.96),b=brow+s*asym
+  const h=eye*blink*(rune?.89:.86),b=brow+s*asym
   const browInk=rune?ink:'#88412c'
   path(`M.103 ${.042+b} Q.382 ${.173+b*.19} .592 .058 Q.389 ${.134+b*.13} .144 ${.014+b} Z`,browInk)
   for(let j=0;j<4;j++)path(`M${.12+j*.026} ${.019+b} l.039 .041`,browInk,.004)
@@ -98,10 +114,10 @@ function paint(person){
   const lid=`M.13 ${left} C.228 ${top} .421 ${top+.032*h} .517 ${right}`
   if(h>.025){
    g.save()
-   g.clip(path(lid+` C.414 ${low} .242 ${low} .13 ${left}Z`,'#fffcf5'))
+   g.clip(path(lid+` C.414 ${low} .242 ${low} .13 ${left}Z`,'#fff4e6'))
    const x=.315+s*(person.look+.015*Math.sin(time*1.25)+asym*.41),y=-.142+lookY
    g.translate(x,y);g.scale(pupil,pupil)
-   disc(0,0,.103,ink);disc(0,0,.093,rune?'#aa532d':'#7954a4')
+   disc(0,0,.096,ink);disc(0,0,.088,rune?'#aa532d':'#7954a4')
    glow(0,-.064,.108,.073,rune?'#ffcd5aff':'#abcaffff')
    for(let j=0;j<19;j++){
     const t=j*.33
@@ -112,11 +128,11 @@ function paint(person){
    g.save();g.clip(new Path2D(lid+` C.414 ${low} .242 ${low} .13 ${left}Z`))
    g.save();g.translate(0,-.035);path(lid+' L.6 .26 L.08 .26Z','#42182c6c')
    g.restore()
-   disc(x-.045*s,y+.032,.022,'#fff');disc(x+.041*s,y-.035,.011,'#fff8df')
+   disc(x-.045*s,y+.024,.017,'#fff');disc(x+.041*s,y-.035,.011,'#fff8df')
    g.restore()
   }
   path(lid+` L.589 ${right+.047} L.505 ${right+.039} C.394 ${top+.058} .211 ${top+.018} .13 ${left}Z`,ink)
-  path(lid,ink,.014)
+  path(lid,ink,.017)
   if(h>.19){
    // Cils effilés suivant la courbure de la paupière supérieure.
    const curve=t=>[(1-t)**3*.13+3*t*(1-t)**2*.228+3*t*t*(1-t)*.421+t**3*.517,
@@ -132,6 +148,7 @@ function paint(person){
   }
   if(h<=.19)for(let j=0;j<4;j++)path(`M${.44+j*.026} ${right+.031+.04*h-j*.016} l.049 .044`,ink,.009)
   path(`M.193 ${left+.047} Q.326 ${top+.107} .496 ${right+.066}`,'#913c3f91',.006)
+  path(`M.224 ${low+.006} q.082 -.041 .182 .014`,'#843b3556',.004)
   path(`M.371 ${low+.016*h} Q.467 ${low+.008*h} .517 ${right}`,ink,.006)
   g.restore()
  }
@@ -140,9 +157,9 @@ function paint(person){
  const top=-.606+.63*gap-.54*smile,base=top-1.42*gap-.009
  const lip=`M${-w} ${l} C${-w*.56} ${top} ${w*.56} ${top} ${w} ${r}`
  glow(0,-.629-gap*.39,w*1.14,.074+gap*.45,'#dc55568a')
- const rose=rune?'#ae504e83':'#cb59426e'
+ const rose=rune?'#ae504e66':'#cb594256'
  path(lip+` Q${w*.4} ${top+.041} .039 ${top+.034} L0 ${top+.026} L-.035 ${top+.033} Q${-w*.47} ${top+.039} ${-w} ${l}Z`,rose)
- const below=-.617-gap*.72
+ const below=-.613-gap*.72
  path(`M${-w} ${l} C${-w*.67} ${base} ${w*.67} ${base} ${w} ${r} Q.078 ${below-.096} -.038 ${below-.056} Q${-w*.7} ${below-.032} ${-w} ${l}`,'#ec715c6a')
 
  g.save()
@@ -150,7 +167,7 @@ function paint(person){
  disc(.012,-.796,.143,'#f48982')
  if(smile>.03||brow<-.05)path(`M-.28 -.47 H.28 L.28 -.524 Q0 ${-.743+.39*gap} -.28 -.524Z`,'#fff4dd')
  g.restore()
- path(lip,ink,.008)
+ path(lip,ink,.01)
  disc(-.029,below-.024,.009,'#fff3dc');disc(-.005,below-.023,.005,'#fff5e4')
  path(`M-.046 ${-.644-gap*.72} q.044 -.009 .078 .001`,'#fff2e4',.011)
  person.tex.needsUpdate=true
@@ -174,28 +191,32 @@ async function head(name){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const fibre=fibres(rune)
  const person={paper:pigments(rune),root,group,name,rune,tex,ctx:canvas.getContext('2d'),mood:expressions[0].slice(),expression:0,look:0}
- const v=new DataView(await bytes(name+'.tete?v=32'))
+ const v=new DataView(await bytes(name+'.tete?v=33'))
  const batches={}
  let k=0,streak=0
  while(k<v.byteLength){
   const part=new TextDecoder().decode(new Uint8Array(v.buffer,k,16)).replaceAll('\0','')
   const key=part==='Visage'?'skin':part==='Carré'?'short':
    ['Col','Galon','Broche','Pierre'].includes(part)?'collar':
-   ['Torsade','Chignon','Béret','Insigne'].includes(part)?'hat':['Mèche','Ruban','Boucle','Plume'].includes(part)?'flow':'fixed'
+   ['Torsade','Chignon','Béret','Insigne'].includes(part)?'hat':['Mèche','Encre','Ruban','Boucle','Plume'].includes(part)?'flow':'fixed'
   const {p,c,f,st}=batches[key]??={p:[],c:[],f:[],st:[]}
   const n=v.getUint32(k+16,true),m=v.getUint32(k+20,true),offset=p.length/3;k+=24
   // Pour une surface tubulaire, chaque section sauf la dernière porte deux triangles par sommet.
   const cols=n-m/2,rows=n/cols-1
-  const strand=['Cheveux','Frange','Torsade','Boucle','Carré','Mèche','Épi'].includes(part)&&cols>=6
-  const band=streak++%4
-  for(let i=0;i<n;i++){
-   if(!strand){st.push(.5,.997);continue}
+  const strand=['Cheveux','Frange','Torsade','Boucle','Carré','Mèche','Épi','Encre','Chignon'].includes(part)
+  const band=streak++%8,seed=(streak*.61803399)%1
+  for(let i=0;i<n;i++,k+=9){
+   const x=v.getInt16(k,true)/8000,y=v.getInt16(k+2,true)/8000,z=v.getInt16(k+4,true)/8000
+   p.push(x,y,z)
+   if(!strand){
+    st.push(.5,.997)
+    for(let j=0;j<3;j++)c.push(Math.round(255*Math.pow(v.getUint8(k+6+j)/255,2.2)))
+    continue
+   }
    const side=Math.sin((part==='Cheveux'?12:1)*2*Math.PI*(i%cols)/cols)
-   st.push((.5+.47*side+band)/4,.977-.963*Math.floor(i/cols)/rows)
-  }
-  for(let i=0;i<n;i++,k+=9)for(let j=0;j<3;j++){
-   p.push(v.getInt16(k+2*j,true)/8000)
-   c.push(Math.round(255*Math.pow(v.getUint8(k+6+j)/255,2.2)))
+   const t=Math.floor(i/cols)/rows
+   st.push((.5+.47*side+band)/8,.977-.963*t)
+   c.push(...hairTone(rune,x,y,z,seed,side,t,cols<6))
   }
   for(let i=0;i<m*3;i++,k+=2)f.push(offset+v.getUint16(k,true))
  }
