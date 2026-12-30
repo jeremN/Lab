@@ -134,13 +134,13 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 void main(){
   vec2 px=uv*uRes;ivec2 b=ivec2(floor(px)*uSS);int n=int(uSS+.5);vec2 g=px*1080./uRes.y;
   float grain=(vn(g*.55)-.5)*.5+(vn(g*1.4+40.)-.5)*.5+(vn(g*vec2(.09,.5)+9.)-.5)*.35;
-  vec3 paper=uPaper*(1.+grain*.022);vec3 s=vec3(0);
+  vec3 paper=uPaper*(1.+grain*.032);vec3 s=vec3(0);
   for(int y=0;y<n;y++)for(int x=0;x<n;x++){ivec2 q=b+ivec2(x,y);vec4 c=texelFetch(uC,q,0);vec2 h=texelFetch(uH,q,0).rg;
     float a=texelFetch(uH,q+ivec2(-1,1),0).r,d=texelFetch(uH,q+ivec2(1,-1),0).r;
     float r=clamp((d-a)*-1.,-.6,.6)*uRelief;vec3 k=c.rgb;
     // lift only the muted colours, leave the strong ones alone
     float l=dot(k,vec3(.3,.59,.11)),sat=max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b));k=mix(vec3(l),k,1.+uLift*(1.-smoothstep(.1,.45,sat)));
-    k*=1.+r+grain*.03;s+=mix(paper,k,c.a);}
+    k*=1.+r+grain*.052-.047*max(0.,.44-h.x);s+=mix(paper,k,c.a);}
   s/=float(n*n);
   float r=length(px-uHand.xy)/(uRes.y/1080.);float disc=smoothstep(uHand.z+1.2,uHand.z-1.2,r),ring=smoothstep(2.4,.6,abs(r-uHand.z));
   s=mix(s,vec3(.975,.955,.93),(disc*.42+ring*.38)*uHand.w);o=vec4(clamp(s,0.,1.),1.);}`;

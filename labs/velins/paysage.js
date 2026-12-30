@@ -5,6 +5,7 @@ const encre=C('#393e54'), craie=C('#fff1cd'), tuile=C('#cf5038')
 function paysage(id){
   const b=new PW.Builder(819+id), air=new PW.Builder(711+id), r=b.rng
   const edge=kit.island(9.65,7.6,14+id,.105)
+  function mobileStroke(o){o.q=courant.register(o.p);air.stroke(o)}
   function paint(g,c,o={}){
     b.paint(g,{col:()=>c,len:.25,wid:.085,density:88,brush:[1,3,7],...o})
   }
@@ -73,7 +74,7 @@ function paysage(id){
   function coast(){
     const reef=(x,z)=>hypot(x-4,z+3.7)
     const h=(x,z)=>Math.max(.66-reef(x,z)*.4,.16*z-.62)+.09*noise(x,z)
-    land(h,(x,z,y)=>V.mix(C('#c48757'),C('#ffe4a3'),clamp(.54+.5*noise(x,z))))
+    land(h,(x,z,y)=>V.mix(C('#c48757'),C('#ffe4a3'),clamp(.54+.5*noise(x,z))),28)
     for(let i=0;i<56;i++){
       const a=i*2.4,d=r.range(1,2.35)
       stone(4+d*cos(a),.58-.37*d,-3.7+d*sin(a),r.range(.35,.76))
@@ -93,6 +94,11 @@ function paysage(id){
       const x=r.range(-7,6),z=r.range(4.6,6.6)
       if(edge(x,z)>.06)stone(x,h(x,z),z,r.range(.12,.48))
     }
+    for(let i=0;i<4;i++){
+      const x=-4+i*.96,y=2.2+i*.34,z=-4+sin(i)
+      for(const wing of [-1,1])air.stroke({p:[x+.18*wing,y,z],t:[wing,0,0],face:1,brush:3,c:encre,mat:30,q:[i,wing],len:.42,wid:.09})
+    }
+    for(let i=0;i<6;i++)ball([-2.7+.51*i,.24,-3.8+.28*sin(i)],[.24,.06,.102],C('#175568'),26,[i])
     water((x,z)=>Math.min(edge(x,z),.94-.18*z+.06*noise(x,z)),0,2,h)
   }
   function orchard(){
@@ -114,7 +120,7 @@ function paysage(id){
       const x=r.range(-6.3,6.3),end=r.range(.15,2.5),side=Math.sign(x)
       for(let j=0;j<76;j++){
         const y=6.9-(6.9-end)*j/76
-        b.stroke({p:[x+.18*sin(y*2+i)+r.gauss()*.114,y,-.55+r.gauss()*.13],n:[0,.6,.8],t:[r.gauss()*.35,-1,0],c:r.pick((j>47&&i%3===0?['#a57bc4','#e7b6dc','#925cae']:['#467543','#7e9f41','#b6be55']).map(C)),brush:6,face:1,len:.41,wid:.28,mat:4,q:[side]})
+        b.stroke({p:[x+.18*sin(y*2+i)+r.gauss()*.114,y,-.55+r.gauss()*.13],n:[0,.6,.8],t:[r.gauss()*.35,-1,0],c:r.pick((j>47&&i%3===0?['#a57bc4','#e7b6dc','#925cae']:['#467543','#7e9f41','#b6be55']).map(C)),brush:6,face:1,len:.41,wid:.28,mat:4,q:[side,i]})
       }
     }
     for(let i=0;i<42;i++)grasses(r.pick([-1,1])*r.range(2,8),r.range(-.7,3),h,1.12)
@@ -131,7 +137,7 @@ function paysage(id){
     for(let i=0;i<8700;i++){
       const x=r.range(-10,10),z=r.range(-7,8)
       if(edge(x,z)<0)continue
-      air.stroke({p:[x,Math.max(1,h(x,z))+2.3+1.4*noise(x*.44,z*.45)+r.gauss()*.6,z+1.4],n:[0,1,0],t:[1,.3*sin(z),.18],c:r.pick(['#ffffff','#edeaf0','#c0d0e7'].map(C)),len:r.range(.55,1.6),wid:.58,brush:3,face:1,mat:6})
+      mobileStroke({p:[x,Math.max(1,h(x,z))+2.3+1.4*noise(x*.44,z*.45)+r.gauss()*.6,z+1.4],n:[0,1,0],t:[1,.3*sin(z),.18],c:r.pick(['#ffffff','#edeaf0','#c0d0e7'].map(C)),len:r.range(.55,1.6),wid:.58,brush:3,face:1,mat:6})
     }
   }
   function pond(){
@@ -139,10 +145,23 @@ function paysage(id){
     const h=(x,z)=>clamp(-lake(x,z)*3,-1,.54)+noise(x,z)*.12
     land(h,meadow)
     water(lake,.07,7,h)
-    tree(-3,.5,-4.2,4.35,true)
+    tree(-2.44,.5,-4.4,4.12,true)
+    for(const [x,z] of [[-5.8,-3.15],[5,-3.27]]){
+      const rock=C('#92857d')
+      box([x,.72,z],[.86,.42,.86],rock)
+      box([x,1.26,z],[.41,.94,.41],rock)
+      box([x,1.96,z],[.79,.65,.79],rock)
+      box([x,1.96,z+.41],[.38,.36,.065],C('#ffb96a'))
+      box([x,2.38,z],[1.26,.19,1.26],rock)
+      stone(x,2.54,z,.5,rock)
+    }
+    for(let i=0;i<36;i++){
+      const a=i*2.39
+      grasses(7.44*cos(a),5.73*sin(a),h,.72)
+    }
     for(let i=0;i<14;i++){
       const a=i*.46
-      stone(8*cos(a),.56,6*sin(a),r.range(.45,1.1))
+      stone(8*cos(a),.56,6*sin(a),r.range(.34,.88))
     }
     for(let i=0;i<42;i++){
       const a=i*.15,x=6.6*cos(a),z=.8+4.57*sin(a)
@@ -150,7 +169,7 @@ function paysage(id){
       if(i%3===0)grasses(x,z,h,.9)
     }
     for(let j=0;j<4;j++){
-      const q=[j*1.57],d=j===0?1:.72
+      const q=[j*1.57],d=j===0?1.13:.82
       ball([0,.27,0],[.82*d,.41*d,.49*d],j?C('#f7b73e'):craie,9,q)
       ball([.56*d,.27+.47*d,0],[.39*d,.4*d,.39*d],j?C('#f7b73e'):C('#23685a'),9,q)
       ball([.94*d,.27+.42*d,0],[.26*d,.09*d,.17*d],tuile,9,q)
@@ -159,7 +178,7 @@ function paysage(id){
     for(let i=0;i<5200;i++){
       const x=r.range(-6.6,6.6),z=r.range(-4,5.3),a=r()*6.28
       if(lake(x,z)<.015)continue
-      air.stroke({p:[x,.28+r()*.06,z],n:[0,1,0],t:[cos(a),0,sin(a)],brush:6,len:r.range(.28,.55),wid:.31,mat:8,c:r.pick([tuile,C('#c53626'),C('#ee922a'),C('#a93024'),C('#ffc344')])})
+      mobileStroke({p:[x,.28+r()*.06,z],n:[0,1,0],t:[cos(a),0,sin(a)],brush:6,len:r.range(.28,.55),wid:.31,mat:8,c:r.pick(['#a8392b','#942e26','#bb5e36','#912734','#e69a4c','#b54231','#bb7337'].map(C))})
     }
   }
   function snow(){
@@ -192,6 +211,10 @@ function paysage(id){
       for(let a of [-1,1])ball([x+a,.51,2.78],[.37,.37,.15],encre,10)
     }
     box([4,2.15,2.16],[.49,.89,.49],encre,0,10)
+    for(let j=0;j<17;j++){
+      const x=r.range(-6.8,6.8),z=r.range(1,3.45),t=r.range(.82,2.36)
+      for(let l=0;l<3;l++)paint(G.out(G.sheet(8,3,(u,v)=>[x+.48*(1-v)*cos(6.28*u),h(x,z)+t*(.26*l+.52*v),z+.48*(1-v)*sin(6.28*u)]),[x,h(x,z),z]),l===2?C('#c3deef'):C('#244059'))
+    }
     for(let i=0;i<6600;i++){
       const x=r.range(-9,9),z=r.range(.45,5.4)
       if(edge(x,z)<0)continue
@@ -221,6 +244,146 @@ function paysage(id){
       for(let j=0;j<2;j++)air.stroke({p:[x,y+j*s*.7,z],n:[1,0,0],t:[0,1,0],face:1,c:j?r.pick(['#553d99','#9872cd','#b48ed3','#776abe'].map(C)):C('#568156'),len:s*(j?.52:1.4),wid:j?.18:.09,brush:j?7:5,mat:13,q})
     }
   }
-  ;[coast,orchard,hills,pond,snow,lavender][id]()
+  function shrine(){
+    const h=(x,z)=>-1.08+.085*noise(x,z)+.51*smooth(2,5,Math.abs(x))
+    land(h,(x,z)=>V.mix(C('#7f6d69'),C('#cda372'),.56+.4*noise(x,z)))
+    for(let i=0;i<17;i++)box([0,-.8,6-i*.54],[2.5,.19,.47],C('#ceab82'))
+    for(let i of [-1,1]){
+      box([i*2.15,1.44,.6],[.51,5.1,.55],tuile,-.035*i)
+      box([i*2.23,-.52,.6],[.72,.6,.77],encre)
+      tree(i*5,.05,-2.8,3.8,true)
+      for(let j=0;j<20;j++)stone(i*r.range(3.4,6.6),-.14,r.range(-4,3),r.range(.3,1.14))
+    }
+    for(const y of [2.78,3.72])box([0,y,.6],[y>3?6.74:5.76,.36,.63],tuile)
+    box([0,4,.6],[6.88,.21,.9],encre)
+    box([0,3.28,.93],[.75,.95,.1],C('#e0b14f'))
+    for(let i of [-1,1])box([i*3.71,4.12,.6],[.81,.22,.93],encre,i*.32)
+    // Sanctuaire miniature qui émerge à marée basse.
+    box([4.61,-.17,1.9],[3.3,.96,2.1],tuile)
+    for(let i of [-1,1])box([4.61+i*.91,.63,1.9],[2.14,.28,2.73],encre,-i*.34)
+    for(let i=-1;i<=1;i++)box([4.61+i*.76,-.15,2.98],[.47,.66,.08],craie)
+    for(let i=0;i<9;i++)box([i*.48,-.64,1.9],[.45,.16,1.25],C("#c1a17f"))
+    water(edge,0,15,h)
+  }
+  function apples(){
+    const h=(x,z)=>.16*noise(x,z)
+    land(h,meadow)
+    for(let i of [-1,1]){
+      tree(i*5,-.05,-2,4.6)
+      for(let j=0;j<16;j++)grasses(i*r.range(2.4,7.8),r.range(-2,4),h,1.14)
+    }
+    for(let i=0;i<3;i++){
+      const X=(i-1)*1.77,d=i===1?1:.64,Z=i===1?0:1.04
+      const russet=C('#dc6324')
+      ball([X,.69*d,Z],[.78*d,.82*d,1.1*d],russet)
+      ball([X,1.76*d,Z+.32],[.96*d,.79*d,.81*d],russet)
+      ball([X,1.52*d,Z+1.01*d],[.49*d,.42*d,.53*d],craie)
+      ball([X,1.66*d,Z+1.52*d],[.16,.11,.14],encre)
+      for(const s of [-1,1]){
+        ball([X+s*.49*d,1.98*d,Z+.32+.61*d],[.11,.12,.1],encre)
+        box([X+s*.58*d,2.38*d,Z+.26],[.53*d,.58*d,.26],russet,.72)
+      }
+    }
+    for(const s of [-1,1]){
+      paint(G.tube([[s*5,0,3.2],[s*4.86,2.1,3.2],[s*4.2,3.5,3.1]],.21),C('#74503e'))
+      for(let j=0;j<4;j++)paint(G.tube([[s*4.86,2.1,3.2],[s*(3.25+j*.85),3.12+j*.36,3.14]],.085),C('#74503e'))
+    }
+    for(let i=0;i<34;i++){
+      const x=r.range(-5.3,5.3),y=r.range(1.3,4.8)
+      kit.foliage(b,[[[x,y,3.1],[1.14,.95,.68]]],{deep:C('#365537'),col:['#63933a','#d7cc4c'].map(C),len:.36,wid:.18,mat:16,q:[x<0?-1:1,i]})
+      ball([x,y+.16,3.77],[.23,.25,.23],tuile,17,[x<0?-1:1,i])
+    }
+  }
+  function lights(){
+    const h=(x,z)=>.11*noise(x,z)
+    land(h,(x,z)=>V.mix(C('#12364c'),C('#52684e'),.56+.4*noise(x,z)))
+    for(const x of [-5,5]){
+      tree(x,0,-2.4,4.15)
+      box([x,2.46,.3],[.13,5,.13],encre)
+    }
+    const cord=x=>3.44+.063*x*x
+    paint(G.tube(Array.from({length:31},(_,i)=>[i/3-5,cord(i/3-5),.3]),.05),encre)
+    for(let i=-3;i<=3;i++){
+      const x=i*1.36,y=cord(x)
+      for(let j of [0,1])box([x,y-.19-j*1.37,.3],[.77,.16,.66],encre,0,29,[x,y])
+      for(let j=0;j<4;j++)ball([x,y-.41-j*.3,.3],[.6,.06,.56],C('#802122'),29,[x,y])
+      box([x,y-1.88,.3],[.08,.72,.08],tuile,0,29,[x,y])
+      ball([x,y-.88,.3],[.58,.75,.53],C('#ffb54b'),18,[x,y])
+    }
+    for(let j=0;j<70;j++)grasses(r.range(-7,7),r.range(-3,4),h,1)
+    for(let j=0;j<250;j++)air.stroke({p:[r.range(-7,7),r.range(.21,3.9),r.range(-3,4)],t:[1,0,0],face:1,brush:4,c:craie,mat:19,len:.18,wid:.16})
+  }
+  function river(){
+    const h=(x,z)=>Math.min(.2+noise(x,z)*.14,Math.abs(x-.48*sin(z*.7))-.99)
+    land(h,(x,z)=>Math.abs(x)<1.12?C('#a78863'):meadow(x,z))
+    for(const x of [-5,4,6])tree(x,.1,-3.12,3.9)
+    box([-3.7,1.36,0],[4.4,3,3.43],craie)
+    for(const j of [-1,1])box([-3.7+j*1.24,3.41,0],[2.86,.24,4.12],tuile,-.48*j)
+    for(let i=-1;i<=1;i++)box([-3.7+i*1.36,1.53,1.77],[.72,.92,.16],encre)
+    for(let i=0;i<18;i++){
+      const a=i*PI/9
+      box([.05+1.7*cos(a),1.42+1.7*sin(a),1.94],[.43,.68,.94],C('#92482e'),a,20)
+      if(i%3===0)box([.05+.85*cos(a),1.42+.85*sin(a),2.29],[1.7,.14,.12],encre,a,20)
+    }
+    box([-1,1.42,1.91],[2.61,.39,.39],encre)
+    for(let i=0;i<40;i++)grasses(r.pick([-1,1])*r.range(2.1,7),r.range(1.9,5.2),h,.77)
+    water((x,z)=>Math.min(edge(x,z)-.06,1.33-Math.abs(x-.48*sin(z*.7))),0,21,h)
+    for(let i of [-1,1])box([-.52+i*1.59,1.51,-2.7],[.23,3.5,.4],encre)
+    box([-.52,3.36,-2.7],[3.86,.24,.46],encre)
+    box([-.52,.46,-2.7],[3.12,1.92,.34],C('#844331'),0,22)
+  }
+  function glass(){
+    const h=(x,z)=>.08*noise(x,z)
+    land(h,meadow)
+    for(let i=0;i<36;i++){
+      const x=r.range(-5.3,5.3),z=r.range(-2,2),y=r.range(.8,4.2)
+      paint(G.tube([[x,0,z],[x,y,z]],.06),C('#34774c'))
+      kit.foliage(b,[[[x,y,z],[.9,.56,.58]]],{deep:C('#154c39'),col:['#188353','#bccb38'].map(C),len:.47,wid:.22})
+      for(let j=0;j<6;j++)ball([x+.24*cos(j),y+.52,z+.24*sin(j)],[.21,.22,.22],i%2?tuile:C('#ffbf3e'))
+    }
+    const frame=C('#336465')
+    for(let j of [-1,1]){
+      box([0,5.49,3.12*j],[12.33,.16,.16],frame)
+      for(let x of [-6,6])box([x,2.76,3.12*j],[.15,5.5,.15],frame)
+    }
+    for(let x=-6;x<=6;x+=2){
+      box([x,2.76,3.12],[.12,5.5,.16],frame)
+      for(let j of [-1,1])paint(G.tube([[x,5.49,3.12*j],[x,7.26,0]],.08),frame)
+    }
+    for(let y of [.27,2.98,5.49])box([0,y,3.12],[12.32,.19,.16],frame)
+    for(let j of [-1,1])for(let x of [-6,6])
+      paint(G.tube([[x,5.49,3.12*j],[x,7.26,0]],.12),frame)
+    box([0,7.26,0],[12.33,.16,.16],frame)
+    for(let i=0;i<6400;i++){
+      const x=r.range(-5.9,5.9),y=r.range(.36,5.4)
+      mobileStroke({p:[x,y,2.96],n:[0,0,1],t:[.14,1,0],brush:2,c:r.pick(['#b9d1c5','#dce9e9','#8fb8b6'].map(C)),mat:27,len:.52,wid:.27})
+    }
+  }
+  function polar(){
+    const h=(x,z)=>.19*noise(x,z)+.49*Math.max(0,z-2.7)
+    land(h,(x,z)=>z<2.7?C('#214564'):C('#cddfed'))
+    for(let i=0;i<26;i++){
+      const x=r.range(-7,7),z=r.range(2.4,5)
+      stone(x,h(x,z),z,r.range(.37,1.21),C('#c6d9e7'))
+    }
+    for(let j=0;j<17;j++){
+      const x=r.range(-6.8,6.8),z=r.range(1,3.45),t=r.range(.82,2.36)
+      for(let l=0;l<3;l++)paint(G.out(G.sheet(8,3,(u,v)=>[x+.48*(1-v)*cos(6.28*u),h(x,z)+t*(.26*l+.52*v),z+.48*(1-v)*sin(6.28*u)]),[x,h(x,z),z]),l===2?C('#c3deef'):C('#244059'))
+    }
+    for(let i=0;i<6600;i++){
+      const x=r.range(-7.3,7.3),z=r.range(-5,1.8)
+      if(edge(x,z)<.06)continue
+      const y=1.5+1.29*sin(x*.75)+r.range(0,3)+.48*z
+      air.stroke({p:[x,y,z],t:[.2,1,0],face:1,brush:7,len:1.9,wid:.17,c:V.mix(C('#52ffcc'),C('#9971ed'),clamp(y/6)),mat:23})
+      mobileStroke({p:[x,4.08+.83*noise(x,z)+r.gauss()*.5,z+2.6],t:[1,0,.2],face:1,brush:3,len:1.1,wid:.52,c:r.pick(['#475578','#8283a2','#bad0e1'].map(C)),mat:24})
+    }
+  }
+  ;[coast,orchard,hills,pond,snow,lavender,shrine,apples,lights,river,glass,polar][id]()
+  if([1,2,5,7].includes(id)){
+    for(let i=0;i<9;i++){
+      const x=r.range(-6,6),y=r.range(1.4,2.4),z=r.range(1,4)
+      for(const wing of [-1,1])air.stroke({p:[x+.09*wing,y,z],t:[wing,0,0],face:1,brush:6,c:i%2?craie:C('#ffae32'),mat:25,q:[i,wing],len:.24,wid:.18})
+    }
+  }
   return [{b},{b:air,castMesh:false,sky:false}]
 }

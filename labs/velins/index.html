@@ -25,10 +25,20 @@ i{font-size:clamp(14px,3vw,17px)}
 #passage{font:italic 17px Georgia;color:#973d26;min-height:32px}
 #info{position:absolute;inset:40% 10% auto;pointer-events:none}
 @media(max-height:520px){header{position:fixed;inset:0 0 auto}strong{display:none}body{grid-template-rows:1fr 75px}main{width:90dvh;height:70dvh}footer{padding:0}small{display:none}h1{font-size:20px}}
+header,footer{transition:opacity .7s}
+.repos :is(header,footer):not(:hover,:focus-within){opacity:.14}
+nav{display:flex;gap:12px;font-size:15px}
+@media(max-width:720px){strong{display:none}nav{gap:4px;font-size:14px}header{padding:0 10px}}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition{pointer-events:none}
+ ::view-transition-new(root){animation:page .48s ease-out;transform-origin:left}
+ @keyframes page{from{transform:perspective(1300px) rotateY(-12deg) translateX(6%);opacity:.2}}
+}
 </style>
-<header><a href="../../">← Lab</a><strong>VÉLINS</strong><button aria-pressed="false">Son · non</button></header>
+<header><a href="../../">← Lab</a><strong>VÉLINS</strong><nav><button aria-pressed="false">Son · non</button><button id="play" aria-pressed="false">Contempler</button><button id="quality" title="Qualité graphique" aria-pressed="false"></button></nav></header>
 <main><canvas width="360" height="360" tabindex="0"></canvas><div id="info" role="status">Les pigments se déposent…</div></main>
 <footer><a id="prev" aria-label="Tableau précédent">←</a><section><small></small><h1></h1><i></i><a id="passage" hidden></a></section><a id="next" aria-label="Tableau suivant">→</a></footer>
-<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js"></script><script src="engine/sound.js"></script>
-<script src="paysage.js"></script><script src="gestes.js"></script><script src="album.js"></script>
+<script src="engine/geometry.js"></script><script src="engine/builder.js"></script><script src="engine/kit.js"></script><script src="engine/renderer.js?v=2"></script><script src="engine/sound.js?v=2"></script>
+<script src="courant.js?v=2"></script><script src="paysage.js?v=2"></script><script src="gestes.js?v=2"></script><script src="album.js?v=2"></script>
 </html>

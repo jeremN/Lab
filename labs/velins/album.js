@@ -1,65 +1,83 @@
 const tableaux=[
  ['Le chemin du phare','Tirez la mer vers le bas'],
  ['La porte aux glycines','Écartez les grappes de fleurs'],
- ['Le moulin des nuages','Repoussez la brume sur le côté'],
+ ['Le moulin des nuages','Tracez une trouée dans les nuages'],
  ['Les petits du bassin','Balayez les feuilles mortes'],
  ['Le train des neiges','Poussez la neige vers le bas'],
- ['À couvert','Ouvrez un sillon dans la lavande']
+ ['À couvert','Ouvrez un sillon dans la lavande'],
+ ['Le torii englouti','Tirez la mer vers le bas'],
+ ['La pommeraie','Secouez les branches'],
+ ['Les lanternes','Balayez les flammes'],
+ ['Le vieux moulin','Soulevez la vanne'],
+ ['La serre','Essuyez la buée'],
+ ['Le ciel d’hiver','Écartez les nuages']
 ]
-const id=Math.max(0,tableaux.findIndex((_,i)=>location.search==='?v='+(i+1)))
+const id=Math.max(0,tableaux.findIndex((_,i)=>Number(new URLSearchParams(location.search).get('v'))===i+1))
 const [titre,consigne]=tableaux[id]
 const $=s=>document.querySelector(s),cv=$('canvas'),son=$('button')
 document.title=titre+' · Vélins'
 $('h1').textContent=titre
 $('i').textContent=consigne
-$('small').textContent='0'+(id+1)+'   /   06'
-$('#prev').href='?v='+((id+5)%6+1)
-$('#next').href='?v='+((id+1)%6+1)
+$('small').textContent=String(id+1).padStart(2,'0')+'   /   '+tableaux.length
+$('#prev').href='?v='+((id+11)%12+1)
+$('#next').href='?v='+((id+1)%12+1)
 cv.setAttribute('aria-label',titre+'. '+consigne+' ou maintenez Espace.')
 // Une page découverte devient un passage vers une autre expérience du Lab.
 const [nom,url]=[
  ['Estran','estran-next/'],['Clairière','clairiere-next/'],
  ['Faubourgs','faubourgs/vallee.html'],['Estampe','estampe/#bassin'],
- ['Alcôve','alcove/visite.html'],['Clairière','clairiere-next/']
+ ['Alcôve','alcove/visite.html'],['Clairière','clairiere-next/'],
+ ['Estampe','estampe/'],['Clairière','clairiere-next/'],['Veille','veille/'],
+ ['Résurgence','resurgence/'],['Faubourgs','faubourgs/vallee.html'],['Tellure','tellure/']
 ][id]
 const passage=$('#passage')
 passage.href='../'+url
 passage.textContent='Explorer '+nom+' ↗'
-let découvert=false
+let balance=0,élan=0
+let découvert=false,roue=0,rotation=0,pression=0,doigt=[0,0]
+let ultra=false
+try{ultra=localStorage.velinsQualite==='ultra'}catch{}
 const scene={
- build:()=>paysage(id),glsl,loop:18,radius:14,
- cam:{eye:id===1?[3,11,26]:[1,21,21],at:[0,[.4,2.7,1.45,.7,1.3,1][id],0],fov:id===2?48:43},
+ relief:.32,build:()=>paysage(id),glsl,loop:18,radius:14,
+ cam:{eye:[1,7,8,9,10,11].includes(id)?[3,11,26]:[1,21,21],at:[0,[.4,2.7,1.45,.7,1.3,1,1.1,2.1,2.4,1.7,3.2,2.1][id],0],fov:id===2?48:43},
  sun:[-.72,.84,.48],
  light:{sun:[1.07,1.03,.93],shade:[.61,.66,.85],add:[.025,.04,.08]},
  audio:{layers:[
   {noise:'pink',type:'lowpass',f:630,g:s=>.055+.065*s.open},
-  {noise:'white',type:'bandpass',f:[950,3100,500,1300,810,2600][id],g:s=>.014+.14*s.stir}
+  {noise:'white',type:'bandpass',f:[950,3100,500,1300,810,2600][id%6],g:s=>.014+.14*s.stir,pan:.35}
  ],calls:[[3,'wren',s=>.34*s.open,.4],[12,'dove',()=>.22,-.3]]}
 }
 let painter,audio,pointer,origin,target=0,value=0,speed=0,point=[0,0],previous,held=false
-const sim={state:()=>({uniforms:{ouverture:value,geste:point}})}
+const local=[2,3,10,11].includes(id)
+const sim={state:()=>({textures:{courantTex:courant.texture},
+ uniforms:{ouverture:local?panorama:value,geste:point,pression,doigt,roue,balance,aurore:courant.activity,nuit:+(id===8||id===11)}})}
 function size(){
- const n=Math.min(1080,Math.round(cv.clientWidth*Math.min(devicePixelRatio,2)))
+ const n=Math.min(ultra?1440:1080,Math.round(cv.clientWidth*Math.min(devicePixelRatio,2)))
  painter.resize(n,n)
 }
-function move(e){
+function move(e,start=false){
  if(pointer!==e.pointerId)return
  const bounds=cv.getBoundingClientRect()
  const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height
+ courant.push(x,y,start)
+ const p=painter.pick(x,y,{o:[0,0,0],n:[0,1,0]})
+ doigt=[p[0],p[2]]
  point=[(x-.5)*12,(y-.5)*12]
+ audio?.layers[1].p.pan.setTargetAtTime(clamp(2*x-1,-1,1),audio.ctx.currentTime,.065)
  const a=x-origin[0],b=y-origin[1]
- const drag=id===0||id===4?Math.max(0,b):id===3?hypot(a,b):Math.abs(a)
+ const drag=local?hypot(a,b):id===9?Math.max(0,-b):[0,4,6].includes(id)?Math.max(0,b):Math.abs(a)
  target=clamp(.17+drag*3.65)
 }
 cv.onpointerdown=e=>{
- if(pointer!=null)return
+ if(pointer!=null||!painter)return
+ if(contemple)togglePlay()
  pointer=e.pointerId
  cv.setPointerCapture(pointer)
  const rect=cv.getBoundingClientRect()
  origin=[(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height]
- move(e)
+ move(e,true)
 }
-cv.onpointermove=move
+cv.onpointermove=e=>move(e)
 function release(){pointer=null;target=0;held=false}
 cv.onpointerup=cv.onlostpointercapture=cv.onpointercancel=e=>{if(pointer===e.pointerId)release()}
 addEventListener('blur',release)
@@ -80,32 +98,72 @@ son.onclick=()=>{
 }
 document.onvisibilitychange=()=>{if(document.hidden){mute();release()}}
 addEventListener('pagehide',mute)
+let contemple=false,cycle=0,panorama=0
+function togglePlay(){
+ contemple=!contemple;cycle=0
+ $('#play').setAttribute('aria-pressed',String(contemple))
+ $('#play').textContent=contemple?'Pause':'Contempler'
+}
+$('#play').onclick=togglePlay
+function quality(){
+ $('#quality').textContent=ultra?'Ultra':'Auto'
+ $('#quality').setAttribute('aria-pressed',String(ultra))
+}
+quality()
+$('#quality').onclick=()=>{
+ ultra=!ultra;quality()
+ try{localStorage.velinsQualite=ultra?'ultra':'auto'}catch{}
+ if(painter){
+   painter.ss=ultra?2:1;painter.density=ultra?1:.8
+   size()
+ }
+}
+let timer
+function réveil(){
+ document.body.classList.remove('repos')
+ clearTimeout(timer)
+ timer=setTimeout(()=>document.body.classList.add('repos'),5600)
+}
+for(const event of ['pointermove','pointerdown','keydown','focusin'])addEventListener(event,réveil)
+réveil()
 let time=0,slow=0
 function frame(now){
  const elapsed=(now-(previous??now))*.001
  previous=now
  const dt=Math.min(.09,elapsed)
  time=(time+dt)%18
- const steps=Math.ceil(dt*100),goal=held?1:target,k=goal>value?10:3.3
+ cycle=(cycle+dt)%15
+ const auto=smooth(1,5,cycle)*(1-smooth(8,12,cycle))
+ const steps=Math.ceil(dt*100),goal=held?1:contemple?auto:target,k=goal>value?10:3.3
+ pression+=((pointer!=null?1:0)-pression)*(1-Math.exp(-7*dt))
+ rotation+=(value*2.7-rotation)*(1-Math.exp(-1.6*dt))
+ roue=(roue+rotation*dt)%(PI*2)
  for(let j=0;j<steps;j++){
+   élan+=(82*(value-balance)-10*élan)*dt/steps
+   balance+=élan*dt/steps
    speed+=(k*k*(goal-value)-2*k*speed)*dt/steps
    value=clamp(value+speed*dt/steps)
  }
- if(value>.78)découvert=true
- const lien=découvert&&goal===0
+ panorama+=((held||contemple?value:0)-panorama)*(1-Math.exp(-dt*5))
+ courant.step(dt,pointer!=null)
+ if(!découvert&&(local?courant.activity>.045||held||contemple&&value>.78:value>.78)){
+   découvert=true
+   if(pointer!=null)navigator.vibrate?.(9)
+ }
+ const lien=découvert&&goal===0&&!contemple
  if(passage.hidden===lien){
    passage.hidden=!lien
    $('i').hidden=lien
  }
  audio?.step({open:value,stir:clamp(Math.abs(speed)*.5)},time)
  painter.frame({t:time,sim})
- if(elapsed>.04&&++slow===20){painter.density=Math.max(.46,painter.density*.78);slow=0}
+ if(!ultra&&elapsed>.04&&++slow===20){painter.density=Math.max(.46,painter.density*.78);slow=0}
  requestAnimationFrame(frame)
 }
 try{
  const mobile=matchMedia('(pointer:coarse)').matches
- painter=new PW.Painter(cv,scene,{ss:1,density:mobile?.8:1,shadow:mobile?1024:2048})
- size();addEventListener('resize',size)
+ painter=new PW.Painter(cv,scene,{ss:ultra?2:1,density:mobile&&!ultra?.8:1,shadow:mobile&&!ultra?1024:2048})
+ size();courant.prepare(painter);addEventListener('resize',size)
  frame(performance.now())
  $('#info').textContent=''
 }catch(error){$('#info').textContent='Ce tableau nécessite WebGL 2.';console.error(error)}
