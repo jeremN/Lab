@@ -1,3 +1,9 @@
+# Îlot 0.4 · Les chemins de la vallée
+
+Les hameaux se raccordent aux moulins, aux autres hameaux et à la porte terrestre du port. Celle-ci est à l’opposé de la rivière. Une forêt peut relayer le chemin. Les ponts des tronçons droits n’acceptent que les deux directions de leur tablier. Les méandres et les montagnes restent infranchissables.
+
+Deux chemins ouvrent un marché. Avec un troisième, un beffroi domine le bourg. Le résultat est annoncé avant la pose et recalculé à chaque annulation, y compris pour les cartes de la 0.3. Les promeneurs font des allers-retours sur les segments reliés. Pour regarder les ailes du moulin et la cascade, choisir **Admirer la vallée** puis **Vue au sol** dans le menu. Le réglage système de réduction des animations désactive le mouvement continu.
+
 # Îlot 0.3 · La vallée des mélèzes
 
 [Composer une vallée](index.html) · [Jardins suspendus](jardins.html)
@@ -6,7 +12,7 @@ Prolonge la rivière de trois tuiles ou plus, termine par un port et pose trois 
 
 Glisser déplace la vue. Deux doigts permettent de zoomer et tourner, ou utiliser la molette et le bouton droit. Les poses sont conservées dans le navigateur sous `ilot.vallee.1`. Une partie peut être annulée coup par coup.
 
-Depuis la racine, `blender -b -P models/ilot/vallee.py` produit le fichier de travail Ilot-Vallee.blend et les maillages de vallee.json. Le moteur partage les géométries par variante. Lancer `node --test tests/ilot.test.mjs` pour contrôler les raccords.
+Depuis la racine, `blender -b -P models/ilot/vallee.py` produit le fichier de travail Ilot-Villages.blend et les maillages de vallee.json. Le moteur partage les géométries par variante. Lancer `node --test tests/ilot.test.mjs` pour contrôler les raccords.
 
 # Îlot 0.2 · Les jardins suspendus
 

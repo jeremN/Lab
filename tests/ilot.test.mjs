@@ -19,3 +19,22 @@ test('Double coude, port et trois villages',()=>{
  assert.match(progress(b),/achevée/)
  assert.ok(frontier(b).every(c=>!c.edges.some(e=>e[1])))
 })
+import {roads} from '../labs/ilot/rules.mjs'
+test('La rotation du pont change le passage et les chemins sans issue disparaissent',()=>{
+ const b=[[0,0,0,0],[0,1,7,0],[0,-1,3,0]]
+ assert.deepEqual(roads(b).map(n=>n.links.length),[2,1,1])
+ b[0][3]=1
+ assert.deepEqual(roads(b).map(n=>n.links.length),[0,0,0])
+ b[0][2]=4
+ assert.deepEqual(roads(b).map(n=>n.links.length),[2,1,1])
+ b.pop()
+ assert.equal(roads(b)[0].links.length,0)
+})
+test('Marché puis beffroi, évolution réversible et indépendante du sens du hameau',()=>{
+ const b=[[0,0,3,5],[1,0,7,3],[0,1,3,1],[-1,0,2,3]]
+ assert.equal(roads(b)[0].level,2)
+ b.pop()
+ assert.equal(roads(b)[0].level,1)
+ b.pop()
+ assert.equal(roads(b)[0].level,0)
+})

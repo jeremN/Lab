@@ -87,15 +87,16 @@ finish('cloture')
 cone(0,0,0,.167,.43,'fff1be',.113,10)
 cone(0,.43,0,.168,.192,red,.02,10)
 block(0,.09,.158,.067,.176,.02,wood)
+finish('moulin')
 for i in range(4):
     a=pi*.17+i*pi/2
     def vane(lo,hi,w,col,z):
-        rings([[(x*cos(a)-y*sin(a),.404+x*sin(a)+y*cos(a),k) for x,y in [(lo,0),(hi,0),(hi,w),(lo,w)]] for k in [z,z+.012]],col)
+        rings([[(x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),k) for x,y in [(lo,0),(hi,0),(hi,w),(lo,w)]] for k in [z,z+.012]],col)
     vane(.06,.308,.067,'fff4ce',.192)
     vane(0,.326,.015,wood,.207)
     for n in range(4):vane(.08+n*.062,.088+n*.062,.067,oak,.208)
-block(0,.404,.22,.069,.069,.05,wood)
-finish('moulin')
+block(0,0,.22,.069,.069,.05,wood)
+finish('ailes')
 for j in range(7):
     block(0,.007,j*.053-.159,.4,.014,.052,'cd883c')
     block(0,.033,j*.053-.159,.388,.046,.039,'ffc545' if j%2 else 'ffdc67')
@@ -103,5 +104,47 @@ finish('ble')
 cone(0,0,0,.102,.107,'988a75',.066,5)
 cone(.088,0,.043,.073,.059,'b4a492',.036,6)
 finish('roc')
-bpy.ops.wm.save_as_mainfile(filepath=bpy.path.abspath('//Ilot-Vallee.blend'))
+# Covered produce stand
+for s in [-1,1]:
+    for j in [-1,1]:block(.138*s,.095,.075*j,.013,.19,.013,wood)
+    block(0,.062,.074*s,.31,.053,.019,oak)
+block(0,.059,0,.303,.019,.152,wood)
+for j in range(7):
+    x=(j-3)*.05
+    c=cream if j%2 else red
+    for s in [-1,1]:
+        block(x,.206,.055*s,.05,.012,.123,c,.46*s)
+        block(x,.16,.11*s,.05,.045,.009,c)
+    for i in [-1,0,1]:cone(x*.8,.07,i*.039,.023,.032,[sun,red,'9fbf39'][i],.014,6)
+finish('marche')
+# Clock tower
+block(0,.242,0,.22,.484,.22,cream)
+for y in [.052,.36,.48,.664]:block(0,y,0,.271,.039,.271,wood)
+for s in [-1,1]:
+    for j in [-1,1]:block(.103*s,.37,.103*j,.024,.59,.024,oak)
+    for x,z in [(s*.115,0),(0,s*.115)]:
+        block(x,.42,z,.085,.084,.085,dark)
+        block(x*1.08,.42,z*1.08,.08,.063,.08,sun)
+cone(0,.505,0,.077,.102,sun,.04)
+cone(0,.68,0,.223,.326,teal,.01,8)
+cone(0,1,0,.012,.139,wood,.008)
+block(.078,1.093,0,.15,.066,.012,red)
+finish('beffroi')
+for name,color in [('facteur',teal),('guide',red)]:
+    cone(0,.032,0,.026,.057,color,.021,7)
+    block(0,.105,0,.04,.039,.04,'ffbe86')
+    cone(0,.12,0,.037,.01,wood,.037)
+    cone(0,.13,0,.026,.018,sun,.021)
+    block(0,.065,-.028,.035,.038,.018,oak)
+    for s in [-1,1]:block(s*.025,.069,0,.011,.036,.014,color)
+    finish(name)
+block(0,-.013,0,.015,.038,.018,dark)
+block(0,-.032,.004,.016,.009,.025,wood)
+finish('botte')
+# Trail signs
+block(0,.1,0,.018,.2,.018,wood)
+block(.018,.155,0,.148,.038,.025,oak)
+block(-.031,.109,0,.123,.032,.026,sun)
+finish('panneau')
+bpy.ops.wm.save_as_mainfile(filepath=bpy.path.abspath('//Ilot-Villages.blend'))
 with open('labs/ilot/vallee.json','w') as f:json.dump(library,f,separators=(',',':'))
