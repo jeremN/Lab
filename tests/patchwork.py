@@ -13,6 +13,10 @@ def fixed_step(route):
     clock.getDelta = () => .04
     frame()
     window.walkTest = {
+      spool: () => spindles[0].p.clone().project(camera).toArray(),
+      launched: () => yarn.visible,
+      water: () => V(-1.48,.21,stream(-1.48)).project(camera).toArray(),
+      wave: () => wave.value.z,
       token: () => coin.position.clone().project(camera).toArray(),
       advance: () => {for(let i=0;i<350;i++)frame()}
     }
@@ -28,9 +32,27 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport=dict(width=390,height=844),has_touch=True)
     errors = []
     page.on('pageerror',lambda error: errors.append(str(error)))
-    page.route('**/jeu.js',fixed_step)
+    page.route('**/jeu.js*',fixed_step)
     page.goto(url)
     page.wait_for_function('!!window.walkTest')
+    # A save in the original 1.0 schema, including an existing decoration.
+    page.evaluate('''localStorage.setItem("lab.patchwork.v1",JSON.stringify({
+      score:6,night:true,decor:[[1,3,3]]}))''')
+    page.reload()
+    page.wait_for_function('!!window.walkTest')
+    assert state()==dict(score=6,night=True,decor=[[1,3,3]])
+    x,y,_ = page.evaluate('walkTest.spool()')
+    page.touchscreen.tap((x+1)*195,(1-y)*422)
+    assert page.evaluate('walkTest.launched()')
+    page.evaluate('walkTest.advance()')
+    assert not page.evaluate('walkTest.launched()')
+    assert page.locator('#note').inner_text()=='Bien joué, Miso !'
+    page.evaluate("localStorage.removeItem('lab.patchwork.v1')")
+    page.reload()
+    page.wait_for_function('!!window.walkTest')
+    x,y,_ = page.evaluate('walkTest.water()')
+    page.touchscreen.tap((x+1)*195,(1-y)*422)
+    assert page.evaluate('walkTest.wave()')==0
     x,y,_ = page.evaluate('walkTest.token()')
     page.touchscreen.tap((x+1)*195,(1-y)*422)
     for i in range(18):

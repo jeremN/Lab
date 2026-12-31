@@ -1,6 +1,8 @@
 const T = THREE;
 export async function atelier() {
-  const bytes = new DataView(await (await fetch("atelier.bin")).arrayBuffer());
+  const bytes = new DataView(
+    await (await fetch("atelier.bin?v=11")).arrayBuffer(),
+  );
   const models = {};
   for (let o = 0; o < bytes.byteLength; ) {
     const name = new TextDecoder()
@@ -35,6 +37,14 @@ export async function atelier() {
     g.setIndex(
       new T.BufferAttribute(new Uint16Array(bytes.buffer, o, size), 1),
     );
+    // No texture coordinates in the compact Blender stream. Bias the weave off axis.
+    const uv = [];
+    for (let i = 0; i < n; i++)
+      uv.push(
+        (p[3 * i] + p[3 * i + 2] * 0.54) * 1.78,
+        (p[3 * i + 1] + p[3 * i + 2] * 0.39) * 1.78,
+      );
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     models[name] = g;
     o += size * 2;
   }
@@ -97,6 +107,17 @@ export function fabric(style, tint) {
       c.stroke();
     }
   }
+  // Loose lint and alternating warp/weft shadows, with a larger pitch for distance.
+  for (let i = 0; i < 3400; i++) {
+    let x = r() * s,
+      y = r() * s;
+    c.strokeStyle = r() < 0.55 ? "#fff5ce39" : "#58312620";
+    c.lineWidth = 0.5 + r();
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x + 2, y + 2, x + 11 * r() - 5, y + r() * 10 - 4);
+    c.stroke();
+  }
   const pixels = c.getImageData(0, 0, s, s);
   for (let y = 0; y < s; y++)
     for (let x = 0; x < s; x++) {
@@ -105,7 +126,8 @@ export function fabric(style, tint) {
           1 +
           r() * 0.19 -
           0.135 +
-          0.052 * Math.sin(x * 1.57) * Math.sin(y * 1.57) -
+          0.092 * Math.sin(x * 0.785) * Math.sin(y * 0.785) +
+          0.043 * Math.sin(x * 0.39 + y * 0.12) -
           0.075 * (x % 4 === 0 || y % 4 === 0);
       for (let j = 0; j < 3; j++) pixels.data[k + j] *= d;
     }

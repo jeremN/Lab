@@ -60,11 +60,6 @@ cream='fff1cf';toast='c58250';dark='432639';rose='e88978';fur='fcdfae';red='bd36
 part('museau')
 orb((0,0,0),(.445,.372,.38),fur,36,22,warp=lambda x,y,z:(x*(1-.28*y),y,z))
 for s in [-1,1]:
-    def ear(x,y,z):return x*(1-2.95*y),y,z*(1-2.2*y)
-    orb((s*.286,.303,-.012),(.149,.238,.128),toast,18,14,-s*.33,warp=ear)
-    orb((s*.292,.331,.049),(.099,.156,.095),rose,16,10,-s*.33,warp=ear)
-    orb((s*.17,-.017,.349),(.056,.067,.039),dark,16,12)
-    orb((s*.17-.013,.006,.385),(.017,.018,.012),'fffefa')
     orb((s*.264,-.098,.298),(.064,.031,.023),'ed9982',12,6,-s*.16)
     orb((s*.065,-.107,.354),(.10,.076,.044),cream)
     tube([(s*x,y,.403) for x,y in [(0,-.106),(.02,-.13),(.043,-.134),(.058,-.12)]],.008,dark)
@@ -75,6 +70,17 @@ for s in [-1,1]:
 for i in [-1,0,1]:
     orb((i*.094,.237,.271),(.037,.101,.023),toast,14,9,i*.19,-.68)
 orb((0,-.084,.403),(.042,.027,.02),'834040',14,8,warp=lambda x,y,z:(x*(1+16*y),y,z))
+# Local pivots are at the base of each ear and the centre of each bead.
+part('oreille')
+def ear(x,y,z):return x*(1-2.95*y),y,z*(1-2.2*y)
+orb((.056,.143,0),(.149,.238,.128),toast,18,14,-.33,warp=ear)
+orb((.062,.171,.061),(.099,.156,.095),rose,16,10,-.33,warp=ear)
+for i in range(5):
+    tube([(.018+i*.026,.126,.142),(.029+i*.023,.16,.149)],[.009,.002],cream,4)
+part('oeil')
+orb((0,0,0),(.058,.068,.04),dark,16,12)
+orb((-.014,.02,.036),(.016,.017,.011),'fffefa')
+orb((.019,-.016,.036),(.006,)*3,cream,8,6)
 part('ventre')
 orb((0,.477,-.069),(.345,.34,.491),fur,26,16)
 orb((0,.435,.242),(.276,.246,.209),cream)
@@ -129,14 +135,32 @@ for x in [-1,1]:
     for y in [-1,1]:orb((x*.065,y*.065,.028),(.033,.033,.007),'372438',10,5)
 part('pompon')
 orb((0,0,0),(.449,)*3,'ffffff',16,10)
-for j in range(680):
-    a=j*2.39996; y=j/340-1;r=sqrt(1-y*y)
+# Mixed loops and cut strands give a soft silhouette even in profile.
+for j in range(590):
+    a=j*2.39996; y=j/295-1;r=sqrt(1-y*y)
     d=Vector((r*cos(a),y,r*sin(a)))
     t=d.cross(Vector((.46,1,.29))).normalized()
-    size=rng.uniform(.49,.59)
+    size=rng.uniform(.49,.58)
     u=d.cross(t)
-    v=[d*.407+(t*cos(k*pi/2)+u*sin(k*pi/2))*.046 for k in range(4)]+[d*size+t*rng.uniform(-.045,.045)]
-    add(v,[(k,(k+1)%4,4) for k in range(4)],rng.choice(['eeeeee','dedede','ffffff','cccccc']))
+    dye=rng.choice(['eeeeee','dedede','ffffff','cccccc'])
+    bias=t*rng.uniform(-.041,.041)
+    if j%4==0:
+        tube([d*.422-t*.034,d*(size-.012)-t*.028+bias,d*size+bias,d*(size-.021)+t*.03+bias,d*.43+t*.031],.014,dye,4)
+    else:
+        v=[d*rad+bias*k+(t*cos(i*pi/2)+u*sin(i*pi/2))*w for k,(rad,w) in enumerate([(.411,.047),(size,.022)]) for i in range(4)]
+        add(v,[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)]+[(4,5,6,7)],dye)
+for j,(petal,heart) in enumerate([('ff7084','b41e4e'),('ffd453','ed682f'),('ed89e7','a73888'),('fff4cd','ffad34'),('ac82fc','6548a2'),('ff8563','259d98')]):
+    part('fleur'+str(j))
+    tube([(0,-.045,0),(.014,.22,0),(0,.44,0)],.014,'437956',5)
+    for k in (-1,1):
+        orb((.079*k,.156+.041*k,0),(.108,.036,.042),'77a544',7,4,.48*k)
+    for k in range(5):
+        a=k*tau/5
+        orb((.129*cos(a),.44+.129*sin(a),-.005),(.109,.087,.042),petal,8,4,a)
+    tube([(0,.44,.014),(0,.44,.062)],.126,heart,16)
+    ring((0,.44,.061),.109,.013,heart,12)
+    for k in (-1,1):
+        tube([(-.044,.44-.044*k,.064),(0,.44,.084),(.044,.44+.044*k,.064)],.011,cream,5)
 # Share indexed meshes between the editable Blender file and WebGL.
 out=Path('labs/patchwork/atelier.bin').open('wb')
 for j,(name,(verts,faces,colors)) in enumerate(parts.items()):

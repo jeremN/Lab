@@ -1,4 +1,5 @@
-import { atelier, random, fabric } from "./fil.js";
+import { duvet, padded, pressure } from "./feutre.js?v=11";
+import { atelier, random, fabric } from "./fil.js?v=11";
 const T = THREE,
   $ = (s) => document.querySelector(s),
   V = (...v) => new T.Vector3(...v),
@@ -75,7 +76,13 @@ function save() {
 }
 const linen = fabric(4),
   mat = (color, opt = {}) => new T.MeshStandardMaterial({ color, ...opt });
-const wool = mat("white", { vertexColors: true, roughness: 1, map: linen }),
+const wool = mat("white", {
+    vertexColors: true,
+    roughness: 1,
+    map: linen,
+    bumpMap: linen,
+    bumpScale: 0.011,
+  }),
   plain = mat("white", { roughness: 0.88 }),
   thread = mat("#fff2c3");
 function mesh(g, m, p = world) {
@@ -130,6 +137,8 @@ function segment(a, b, r, color) {
     new T.Quaternion().setFromUnitVectors(up, d.normalize()),
   );
 }
+const springs = [],
+  batches = new Map();
 function batch() {
   for (const [g, { arr, m }] of inst) {
     const o = new T.InstancedMesh(g, m, arr.length);
@@ -137,6 +146,7 @@ function batch() {
       o.setMatrixAt(i, a);
       o.setColorAt(i, c);
     });
+    batches.set(g, o);
     o.castShadow = g !== rod;
     o.receiveShadow = true;
     world.add(o);
@@ -212,6 +222,7 @@ const fabrics = palette.map((color, i) => {
     vertexColors: true,
   });
 });
+for (const m of [...fabrics, thread]) padded(m);
 function geometry(p, uv, idx, colors) {
   const g = new T.BufferGeometry();
   for (const [key, v, k] of [
@@ -375,6 +386,30 @@ const ribbon = mat("white", { map: fabric(5, "#48a6cc"), roughness: 0.32 });
   }
   floor.push(mesh(geometry(p, uv, idx), ribbon));
 }
+const wave = { value: new T.Vector3(0, 0, 5) };
+function waveAt(point) {
+  wave.value.set(point.x, point.z, 0);
+}
+ribbon.onBeforeCompile = (shader) => {
+  shader.uniforms.pulse = wave;
+  shader.vertexShader =
+    "uniform vec3 pulse;\nvarying float crest;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `
+ #include <begin_vertex>
+ float radius=distance(position.xz,pulse.xy);
+ crest=max(0.,1.-pulse.z*.73)*sin(21.*(radius-pulse.z))*exp(-7.*abs(radius-pulse.z));
+ transformed.y+=crest*.065;
+ `,
+    );
+  shader.fragmentShader =
+    "varying float crest;\n" +
+    shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      "#include <color_fragment>\ndiffuseColor.rgb+=vec3(.44,.55,.57)*max(0.,crest);",
+    );
+};
 function deck(z) {
   return 0.26 + 0.178 * cos((z - 1.48) * 1.54);
 }
@@ -447,42 +482,25 @@ for (let j = 0; j < 4; j++)
     0.083 + j * 0.032,
   );
 function flower(x, z, r, s) {
-  const y = ground(x, z),
-    h = r * 0.42,
-    c = flowerColors[Math.floor(s * 6)];
-  segment(V(x, y - 0.054, z), V(x, y + h, z), r * 0.015, "#487038");
-  for (let j = 0; j < 6; j++) {
-    const a = (j * PI) / 3;
-    stamp(
-      ball,
-      c,
-      x + r * 0.117 * cos(a),
-      y + h + r * 0.105 * sin(a),
-      z - r * 0.056 * sin(a),
-      0.092 * r,
-      0.09 * r,
-      0.059 * r,
-    );
-  }
-  stamp(
-    ball,
-    s > 0.78 ? "#f6a234" : "#fff0a5",
-    x,
-    y + h + 0.021,
-    z + 0.052 * r,
-    0.094 * r,
-    0.09 * r,
-    0.054 * r,
+  const g = model["fleur" + Math.floor(s * 6)],
+    y = ground(x, z);
+  const q = new T.Quaternion().setFromEuler(
+    new T.Euler(-0.48, (s - 0.5) * 0.8, 0.16 * sin(x * 17 + z), "YXZ"),
   );
-  for (let k of [-1, 1])
-    stamp(
-      ball,
-      "#995544",
-      x + k * 0.031 * r,
-      y + h + 0.023,
-      z + 0.102 * r,
-      0.014 * r,
-    );
+  // Offset the stem so the tilted petals still sit over their patch.
+  stamp(g, "white", x, y, z + 0.08, r, r, r, q, wool);
+  const arr = inst.get(g).arr;
+  springs.push({
+    g,
+    i: arr.length - 1,
+    x,
+    y,
+    z,
+    base: arr.at(-1)[0],
+    angle: 0,
+    speed: 0,
+    near: false,
+  });
 }
 function tree(x, z, size, s) {
   const y = ground(x, z),
@@ -500,14 +518,27 @@ function tree(x, z, size, s) {
     null,
     wool,
   );
+  const arr = inst.get(model.pompon).arr;
+  springs.push({
+    g: model.pompon,
+    i: arr.length - 1,
+    x,
+    y,
+    z,
+    base: arr.at(-1)[0],
+    angle: 0,
+    speed: 0,
+    near: false,
+    tree: true,
+  });
   treeSites.push([x, z]);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     const a = i * 2.4;
     lights.push(
       V(
-        x + 0.537 * size * cos(a),
-        h + 0.068 * size * (i - 2),
-        z + 0.537 * size * sin(a),
+        x + 0.564 * size * cos(a),
+        h + 0.075 * size * (i - 4.5),
+        z + 0.564 * size * sin(a),
       ),
     );
   }
@@ -599,6 +630,16 @@ for (const [x, z, c] of [
     wool,
   );
 batch();
+for (const side of [-1, 1]) {
+  for (let j = 0; j <= 10; j += 2) {
+    const z = 0.58 + j * 0.18;
+    lights.push(V(side * 0.434, deck(z) + 0.35, z));
+  }
+  for (let j = 0; j < 7; j++)
+    lights.push(
+      V(side * j * 0.155, home.position.y + 1.94 - 0.126 * j, -D + 0.95),
+    );
+}
 const lamps = new T.InstancedMesh(ball, led, lights.length);
 lights.forEach((v, i) =>
   lamps.setMatrixAt(
@@ -654,6 +695,21 @@ const cat = group(),
 const paws = [-1, 1, -1, 1].map((s, i) =>
   piece(cat, model.patte, wool, 0.185 * s, 0.373, i < 2 ? 0.195 : -0.31),
 );
+const ears = [],
+  eyes = [];
+for (let s of [-1, 1]) {
+  const ear = piece(face, model.oreille, wool, s * 0.23, 0.16, -0.012);
+  ear.scale.x = s;
+  ears.push(ear);
+  eyes.push(piece(face, model.oeil, wool, s * 0.17, -0.017, 0.349));
+}
+const fluff = [
+  duvet(face, 6400, 0.017, 42),
+  duvet(body, 5300, 0.021, 23),
+  ...ears.map((o) => duvet(o, 880, 0.016, 4)),
+];
+const plush = wool.clone();
+for (const part of [body, face, tail, ...ears, ...paws]) part.material = plush;
 cat.scale.setScalar(0.965);
 cat.traverse((o) => (o.castShadow = false));
 
@@ -678,7 +734,7 @@ const shade = piece(
   new T.PlaneGeometry(1.44, 1.56, 12, 12),
   new T.MeshBasicMaterial({
     map: halo(),
-    color: 0x3e1f1b,
+    color: 0x311427,
     transparent: true,
     opacity: 0.64,
     depthWrite: false,
@@ -703,7 +759,7 @@ function contact(x, z) {
   shade.userData.ready = true;
   shade.position.set(x, 0, z);
   for (let i = 0; i < foot.count; i++)
-    foot.setY(i, height(x + foot.getX(i), z + foot.getZ(i)) + 0.026);
+    foot.setY(i, height(x + foot.getX(i), z + foot.getZ(i)) + 0.016);
   foot.needsUpdate = true;
 }
 let path = [],
@@ -789,6 +845,7 @@ function ornament(v) {
   save();
 }
 function gift() {
+  stopChase();
   if (score >= count || stitch > 0) return;
   path = [];
   const cell = cells[19 + score];
@@ -799,7 +856,11 @@ function gift() {
   stitch = 1;
   focus = cell.node.position.clone();
   say(
-    score === count ? "Le plaid est terminé !" : "Une nouvelle pièce cousue !",
+    score === count
+      ? "Le plaid est terminé !"
+      : score === 1
+        ? "Touche une bobine pour jouer"
+        : "Une nouvelle pièce cousue !",
     1800,
   );
 }
@@ -817,6 +878,7 @@ function free(x, z) {
   );
 }
 function go(pos) {
+  stopChase();
   if (stitch) return;
   focus = null;
   const step = 0.2,
@@ -859,6 +921,7 @@ function go(pos) {
   rest = 0;
 }
 function love() {
+  stopChase();
   path = [];
   cuddle = 1;
   focus = null;
@@ -907,6 +970,10 @@ function pick(x, y) {
     caster.ray.distanceToPoint(cat.position.clone().add(V(0, 0.65, 0))) < 0.49
   )
     return love();
+  if (selected < 0) {
+    const spool = spindles.find((s) => caster.ray.distanceToPoint(s.p) < 0.296);
+    if (spool) return release(spool);
+  }
   if (selected === 3) {
     const found = caster.intersectObjects(ornaments, true)[0];
     if (found) return ornament(found.object.parent.position);
@@ -914,6 +981,8 @@ function pick(x, y) {
   const hit = caster.intersectObjects(floor, false)[0];
   if (!hit) return;
   if (selected >= 0) return ornament(hit.point);
+  if (hit.object.material === ribbon) waveAt(hit.point);
+  else stir(hit.point);
   go(hit.point);
 }
 let moved = false;
@@ -958,12 +1027,13 @@ function day() {
   sky.color.set(night ? "#9598fa" : "#fff9ea");
   sky.groundColor.set(night ? "#94628f" : "#ffcfbc");
   sun.color.set(night ? "#a2b3ff" : "#ffefd7");
-  sun.intensity = night ? 0.78 : 2;
-  sky.intensity = night ? 0.87 : 1.8;
+  sun.intensity = night ? 1.04 : 2;
+  sky.intensity = night ? 1.06 : 1.8;
   lamps.visible = fairy.visible = night;
-  porch.intensity = night ? 2.45 : 0;
+  porch.intensity = night ? 2.12 : 0;
   tokenMat.emissive.set(night ? 0xa31c24 : 0x240000);
   wool.emissive.set(night ? 0x281813 : 0x000000);
+  plush.emissive.set(night ? 0x695046 : 0x000000);
   period = 0;
   save();
 }
@@ -999,10 +1069,15 @@ Array.from($("#tray").children).forEach(
     }),
 );
 day();
-say("Touche le bouton rouge pour le rejoindre", 5200);
+say(
+  score
+    ? "Touche une bobine pour jouer"
+    : "Touche le bouton rouge pour le rejoindre",
+  5200,
+);
 // A hanging felt mobile follows the edge of the sky when the view turns.
 const mobile = group(),
-  ochre = mat("#ffc846", { map: linen }),
+  ochre = mat("#ffc846", { map: linen, bumpMap: linen, bumpScale: 0.011 }),
   ink = mat("#663b36"),
   moon = mat("#fff6c1"),
   rays = group(mobile);
@@ -1056,6 +1131,299 @@ function compass() {
 }
 const needle = piece(world, ball, glint, 0, 0, 0, 0.089);
 needle.castShadow = false;
+// Feet follow a stance/swing cycle in distance space. Heading anticipates the next corner.
+let speed = 0,
+  gait = 0,
+  lean = 0,
+  sniff = 0,
+  elapsed = 0;
+const clamp = T.MathUtils.clamp;
+const tailVertices = tail.geometry.attributes.position,
+  neutralTail = tailVertices.array.slice();
+function advance(dt) {
+  let turn = 0;
+  if (path.length) {
+    const front = path[Math.min(2, path.length - 1)];
+    const a =
+      Math.atan2(front.x - cat.position.x, front.z - cat.position.z) -
+      cat.rotation.y;
+    turn = Math.atan2(sin(a), cos(a));
+    cat.rotation.y += turn * (1 - Math.exp(-dt * 12));
+    const limit = path.length > 3 ? 2.54 : Math.max(0.66, path.length * 0.62);
+    speed = Math.min(
+      speed + dt * 6.4,
+      limit * (0.25 + 0.75 * Math.max(0, cos(turn))),
+    );
+    let budget = speed * dt;
+    while (budget > 0 && path.length) {
+      const d = path[0].clone().sub(cat.position);
+      d.y = 0;
+      const distance = d.length(),
+        l = Math.min(distance, budget);
+      cat.position.addScaledVector(d.normalize(), l);
+      budget -= l;
+      stride += (l * TAU) / 1.055;
+      if (distance <= l + 0.0001) path.shift();
+    }
+  } else speed = Math.max(0, speed - dt * 9);
+  gait += (Math.min(1, speed / 1.6) - gait) * (1 - Math.exp(-dt * 19));
+  lean += (clamp(turn, -1, 1) - lean) * (1 - Math.exp(-dt * 7));
+}
+function pose(dt) {
+  elapsed += dt;
+  const t = elapsed,
+    x = cat.position.x,
+    z = cat.position.z,
+    s = sin(cat.rotation.y),
+    c = cos(cat.rotation.y);
+  const pet = sin(cuddle * PI),
+    bury = sin(PI * sniff) * (1 - gait);
+  rest = path.length ? 0 : rest + dt;
+  const breath = sin(t * 3.1) * (1 - gait),
+    bob = 0.035 * gait * -cos(2 * stride) + 0.009 * breath;
+  const pitch = clamp(
+    (height(x + 0.24 * s, z + 0.24 * c) - height(x - 0.24 * s, z - 0.24 * c)) /
+      0.48,
+    -0.42,
+    0.42,
+  );
+  cat.rotation.order = "YXZ";
+  cat.rotation.x = -0.58 * pitch;
+  const compression = 0.043 + 0.014 * gait * cos(2 * stride) + 0.022 * pet;
+  pressure.value.set(
+    x,
+    abs(x) < 0.51 && abs(z - 1.48) < 1 ? 0 : compression,
+    z,
+  );
+  cat.position.y -= pressure.value.y;
+  body.position.y = bob - 0.054 * pet;
+  body.rotation.y = 0.076 * gait * sin(stride);
+  body.rotation.z = -lean * 0.145 + 0.038 * gait * sin(stride);
+  body.scale.set(
+    1 + 0.025 * pet,
+    1 + 0.019 * breath - 0.05 * pet,
+    1 + 0.044 * gait,
+  );
+  face.position.y = 0.974 + bob * 0.57 - 0.093 * bury - 0.044 * pet;
+  face.position.x = 0.033 * gait * sin(stride) + 0.036 * pet;
+  face.rotation.set(
+    -0.18 +
+      0.072 * gait +
+      0.059 * sin(t * 1.6) -
+      0.09 * pet +
+      0.51 * bury +
+      0.14 * pitch,
+    lean * 0.41 + (rest > 1 ? 0.21 * sin(t * 1.15) : 0),
+    -0.084 * lean + 0.03 * sin(t * 2) + 0.32 * pet,
+  );
+  const blink = Math.max(
+    0,
+    1 - abs((t % 3.81) - 2.4) * 9,
+    1 - abs((t % 8.7) - 3.36) * 11,
+    pet * 1.3,
+  );
+  eyes.forEach((eye, i) => {
+    eye.scale.y = Math.max(0.086, 1 - blink);
+    ears[i].rotation.z =
+      (i ? 1 : -1) *
+      (0.23 * pet +
+        0.046 * gait * cos(stride) +
+        0.36 * Math.exp(-((sin(0.91 * t + 2 * i) * 9) ** 2)));
+  });
+  for (let j = 0; j < tailVertices.count; j++) {
+    const h = neutralTail[j * 3 + 1] / 0.86;
+    tailVertices.setX(
+      j,
+      neutralTail[j * 3] + h * h * (0.24 * sin(t * 3 - h * 2) + 0.19 * lean),
+    );
+  }
+  tailVertices.needsUpdate = true;
+  tail.rotation.z = 0.27 * sin(t * 2.35) - 0.24 * lean;
+  tail.rotation.x = -0.38 * gait + 0.07 * breath;
+  tail.position.y = 0.47 + bob;
+  paws.forEach((o, i) => {
+    const phase = (stride / TAU + [0, 0.5, 0.56, 0.06][i]) % 1,
+      swing = phase > 0.52;
+    const lift = swing ? sin(((phase - 0.52) * PI) / 0.48) : 0;
+    const reach = swing
+      ? -0.181 * cos(((phase - 0.52) * PI) / 0.48)
+      : 0.181 - (0.362 * phase) / 0.52;
+    const dz = (i < 2 ? 0.195 : -0.31) + reach * gait;
+    const dx = o.position.x;
+    const floorDelta =
+      height(x + c * dx + s * dz, z - s * dx + c * dz) -
+      height(x, z) -
+      0.58 * dz * pitch;
+    const pawLift = sniff > 0 && i === 1 ? 0.108 * sin(PI * sniff) : 0;
+    o.position.set(
+      dx,
+      0.36 + clamp(floorDelta, -0.14, 0.16) + 0.132 * lift * gait + pawLift,
+      dz + pawLift * 0.65,
+    );
+    o.rotation.x = -0.27 * gait * sin(phase * TAU + 0.6);
+  });
+  for (const o of fluff) o.visible = zoom < 14;
+}
+const springMatrix = new T.Matrix4(),
+  hinge = new T.Matrix4(),
+  probe = V();
+let bloom = null;
+const sparks = Array.from({ length: 14 }, () => {
+  const p = piece(world, ball, glint, 0, 0, 0, 0.03);
+  p.visible = false;
+  p.castShadow = false;
+  return p;
+});
+function stir(point) {
+  let nearest = null,
+    best = 0.55;
+  for (const f of springs) {
+    probe.setFromMatrixPosition(f.base);
+    if (!f.tree) probe.y += 0.36;
+    const d = caster.ray.distanceToPoint(probe);
+    if (d < best && d < (f.tree ? 0.5 : 0.23) && probe.distanceTo(point) < 3) {
+      nearest = f;
+      best = d;
+    }
+  }
+  if (!nearest) return;
+  const f = nearest;
+  f.speed = f.tree ? 2 : 6;
+  bloom = {
+    pos: V(f.x, f.tree ? f.base.elements[13] : f.y + 0.42, f.z),
+    age: 0,
+  };
+  sniff = 1;
+}
+// A bobbin releases a toy on the same bank. Test the arc against the walking grid.
+const yarn = group(),
+  spindles = [];
+piece(yarn, ball, mat("#ce4763"), 0, 0, 0, 0.181);
+const twine = new T.TorusGeometry(0.181, 0.009, 5, 28);
+for (let i = 0; i < 19; i++) {
+  const o = piece(yarn, twine, i % 2 ? thread : tokenMat, 0, 0, 0);
+  o.rotation.set(0.56 * Math.floor(i / 6), i * 0.19, i * 0.7);
+}
+yarn.visible = false;
+yarn.traverse((o) => (o.castShadow = false));
+const bobbins = batches.get(model.bobine);
+for (let i = 0; i < bobbins.count; i++) {
+  const matrix = new T.Matrix4();
+  bobbins.getMatrixAt(i, matrix);
+  const p = V().setFromMatrixPosition(matrix);
+  p.y += 0.32;
+  spindles.push({ p, matrix });
+}
+let chase = null;
+function release(spool) {
+  if (stitch) return;
+  const origin = spool.p,
+    theta = Math.atan2(origin.x - cat.position.x, origin.z - cat.position.z);
+  for (let i = 0; i < 14; i++) {
+    const angle = theta + Math.ceil(i / 2) * (i % 2 ? -0.48 : 0.48);
+    const target = origin
+      .clone()
+      .add(V(1.34 * sin(angle), 0, 1.34 * cos(angle)));
+    if (
+      ![0.25, 0.5, 0.75, 1].every((t) => {
+        const { x, z } = origin.clone().lerp(target, t);
+        return (
+          free(x, z) &&
+          Math.abs(z - stream(x)) > 0.64 &&
+          hypot(x - coin.position.x, z - coin.position.z) > 0.53
+        );
+      })
+    )
+      continue;
+    go(target);
+    chase = { spool, target, age: 0 };
+    yarn.visible = true;
+    yarn.position.copy(origin);
+    say("Attrape la pelote !", 1300);
+    return;
+  }
+}
+function stopChase() {
+  if (!chase) return;
+  const { spool } = chase;
+  bobbins.setMatrixAt(spindles.indexOf(spool), spool.matrix);
+  bobbins.instanceMatrix.needsUpdate = true;
+  chase = null;
+  yarn.visible = false;
+}
+function roll(dt) {
+  if (!chase) return;
+  chase.age += dt;
+  const { spool, target, age } = chase,
+    u = Math.min(1, age / 0.85),
+    d = 1 - (1 - u) ** 2;
+  yarn.position.copy(spool.p).lerp(target, d);
+  const { x, z } = yarn.position;
+  yarn.position.y =
+    height(x, z) +
+    0.19 +
+    0.23 * (1 - u) +
+    0.28 * abs(sin(u * PI * 2)) * (1 - u);
+  yarn.rotation.set(6.7 * d, 0, 3.8 * d);
+  yarn.scale.setScalar(Math.min(1, age * 7));
+  bobbins.setMatrixAt(
+    spindles.indexOf(spool),
+    springMatrix.copy(spool.matrix).multiply(hinge.makeRotationY(TAU * d)),
+  );
+  bobbins.instanceMatrix.needsUpdate = true;
+  if (age > 0.62 && hypot(cat.position.x - x, cat.position.z - z) < 0.48) {
+    love();
+    sniff = 0.92;
+    say("Bien joué, Miso !", 1350);
+  } else if (age > 10) stopChase();
+}
+
+function garden(dt) {
+  roll(dt);
+  sniff = Math.max(0, sniff - dt * 0.86);
+  for (const f of springs) {
+    const dx = f.x - cat.position.x,
+      dz = f.z - cat.position.z;
+    const near = dx * dx + dz * dz < (f.tree ? 0.67 : 0.31);
+    if (near && !f.near) f.speed = (dx > 0 ? -1 : 1) * (f.tree ? 1.7 : 5);
+    f.near = near;
+    if (!f.angle && !f.speed) continue;
+    const steps = Math.ceil(dt / 0.016);
+    for (let i = 0; i < steps; i++) {
+      f.speed -= ((f.angle * 94 + f.speed * 6) * dt) / steps;
+      f.angle += (f.speed * dt) / steps;
+    }
+    if (abs(f.angle) + abs(f.speed) < 0.009) f.speed = f.angle = 0;
+    const batch = batches.get(f.g);
+    springMatrix
+      .makeTranslation(f.x, f.y, f.z)
+      .multiply(hinge.makeRotationZ(f.angle))
+      .multiply(hinge.makeTranslation(-f.x, -f.y, -f.z))
+      .multiply(f.base);
+    batch.setMatrixAt(f.i, springMatrix);
+    batch.instanceMatrix.needsUpdate = true;
+  }
+  if (bloom) {
+    bloom.age += dt;
+    const a = bloom.age;
+    sparks.forEach((o, i) => {
+      o.visible = a < 1;
+      const d = 0.65 * a * (1 + (i % 3) * 0.22);
+      o.position
+        .copy(bloom.pos)
+        .add(
+          V(
+            d * cos(i * 2.4),
+            a * (2 + (i % 4) * 0.18) - 2.45 * a * a,
+            d * sin(i * 2.4),
+          ),
+        );
+      o.scale.setScalar(0.047 * (1 - a));
+    });
+    if (a >= 1) bloom = null;
+  }
+}
+
 const clock = new T.Clock();
 document.addEventListener("visibilitychange", () => {
   renderer.setAnimationLoop(document.hidden ? null : frame);
@@ -1066,23 +1434,13 @@ function frame() {
     t = clock.elapsedTime;
   if (document.hidden) return;
   period += dt;
+  wave.value.z += dt;
   if (period > (night ? 75 : 165)) {
     night = !night;
     day();
   }
-  let walk = path.length > 0,
-    catP = cat.position;
-  if (walk) {
-    const d = path[0].clone().sub(catP);
-    d.y = 0;
-    const dist = d.length(),
-      a = Math.atan2(d.x, d.z) - cat.rotation.y;
-    cat.rotation.y += Math.atan2(sin(a), cos(a)) * Math.min(1, dt * 13);
-    const l = Math.min(dt * 2.35, dist);
-    catP.addScaledVector(d.normalize(), l);
-    stride += l * 5.7;
-    if (dist <= l + 0.001) path.shift();
-  }
+  const catP = cat.position;
+  advance(dt);
   catP.y = height(catP.x, catP.z);
   contact(catP.x, catP.z);
   if (
@@ -1116,19 +1474,8 @@ function frame() {
   joy.position.y += 1.75 - cuddle * 0.51;
   joy.quaternion.copy(camera.quaternion);
   joy.scale.setScalar(sin(cuddle * PI));
-  const bob = walk ? 0.036 * abs(sin(stride)) : 0.009 * sin(t * 3);
-  face.position.y = 0.975 + bob + 0.045 * sin(cuddle * PI);
-  face.rotation.z = 0.049 * sin(t * 2) + 0.32 * sin(cuddle * PI);
-  rest = walk ? 0 : rest + dt;
-  face.rotation.y = rest > 1 ? 0.21 * sin(t * 1.15) : 0;
-  face.rotation.x = walk ? -0.06 : -0.14 + 0.047 * sin(t * 1.6);
-  body.position.y = bob;
-  tail.rotation.z = 0.38 * sin(t * 2.8);
-  paws.forEach((o, i) => {
-    const a = stride + [0, 3, 3, 0][i];
-    o.rotation.x = walk ? 0.47 * sin(a) : 0;
-    o.position.y = 0.373 + (walk ? 0.087 * Math.max(0, cos(a)) : 0);
-  });
+  garden(dt);
+  pose(dt);
   for (let i = 0; i < clouds.length; i++) clouds[i].rotation.y = yaw;
   const dest = focus || catP;
   center.lerp(
