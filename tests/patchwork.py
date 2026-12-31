@@ -76,4 +76,32 @@ with sync_playwright() as pw:
     page.wait_for_function('!!window.walkTest')
     assert state()==saved and not errors,errors
     print('18 buttons, 3 decorations, removal and reload OK')
+    # Keep the game's interaction and scoring, stepping the two render
+    # passes without a GPU. Time the input independently of the frame rate.
+    def kitchen_step(route):
+        source=route.fetch().text().replace('renderer.setRenderTarget(target);','return;')
+        source=source.replace('ready();button.disabled=false;requestAnimationFrame(tick)', '''
+          ready();button.disabled=false
+          window.cook=(duration)=>{
+            button.dispatchEvent(new KeyboardEvent('keydown',{key:' '}))
+            const e=new KeyboardEvent('keyup',{key:' '})
+            Object.defineProperty(e,'timeStamp',{value:press+duration})
+            button.dispatchEvent(e)
+            for(let i=0;i<10;i++)tick(last+128)
+          }''').replace('requestAnimationFrame(tick)','')
+        route.fulfill(body=source,content_type='text/javascript')
+    page.route('**/feu.js',kitchen_step)
+    page.locator('a[href="feu.html"]').tap()
+    page.wait_for_function('!!window.cook')
+    page.evaluate('cook(90);cook(1550);cook(900);cook(900)')
+    assert page.locator('#score span').inner_text()=='0'
+    page.evaluate('cook(900)')
+    assert page.locator('#score span').inner_text()=='1'
+    page.reload()
+    page.wait_for_function('!!window.cook')
+    assert page.locator('#score span').inner_text()=='1'
+    page.locator('a[href="./"]').tap()
+    page.wait_for_function('!!window.walkTest')
+    assert state()==saved and not errors,errors
+    print('Fourneau, missed timing, three successes and independent saves OK')
     browser.close()

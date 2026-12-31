@@ -1,7 +1,7 @@
 import { random } from "./fil.js";
 const T = THREE;
 // Scatter tapered hairs over the surface, sampling triangles by area rather than vertex density.
-export function duvet(parent, count, length, seed) {
+export function duvet(parent, count, length, seed, black=false) {
   const rng = random(seed),
     geo = parent.geometry,
     idx = geo.index.array;
@@ -44,7 +44,7 @@ export function duvet(parent, count, length, seed) {
       n.addScaledVector(a.fromBufferAttribute(normal, j), w);
       tone.addScaledVector(a.fromBufferAttribute(color, j), w);
     });
-    if (tone.x < 0.26) continue;
+    if (!black && tone.x < 0.26) continue;
     n.normalize();
     side
       .set(rng() - 0.5, rng() - 0.5, rng() - 0.5)
@@ -63,7 +63,7 @@ export function duvet(parent, count, length, seed) {
         .addScaledVector(side, l * (rng() - 0.56))
         .toArray(),
     );
-    tone.multiplyScalar(0.68 + rng() * 0.26);
+    tone.multiplyScalar(black ? 0.48 + 1.65*rng() : 0.68 + rng() * 0.26);
     colors.push(
       ...tone.toArray(),
       ...tone.toArray(),
