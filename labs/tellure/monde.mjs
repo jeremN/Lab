@@ -1,3 +1,4 @@
+import {outcome} from './impacts.mjs'
 import {weather,drift,graze} from './evolution.mjs?v=15'
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b))
 export const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
@@ -87,7 +88,7 @@ export function climate(g,erosion=true){
    if(b.h<low.h)low=b
    water+=b.wet;plants+=b.green
   }
-  c.temp=31+g.temp+24*c.y*(g.declination||0)-16*(1-(g.pressure??1))-180*(c.ice||0)+(g.forcing||0)-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
+  c.temp=31+g.temp-(g.winter||0)+80*(g.fire||0)+24*c.y*(g.declination||0)-16*(1-(g.pressure??1))-180*(c.ice||0)+(g.forcing||0)-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
   const frost=c.temp<0,land=c.h>g.sea
   const rain=.009+c.rain*.95-c.evap*.23
   wet[c.id]=land?clamp(.65*c.wet+.32*water/c.links.length+rain-.00091*Math.max(0,c.temp)):1
@@ -145,19 +146,19 @@ export function orbit(bodies,dt,collide){
   // The star and the editable planet are permanent anchors.
   if(i===0&&j===1)continue
   const mass=a.m+b.m
-  const energy=.5*a.m*b.m/mass*((a.vx-b.vx)**2+(a.vy-b.vy)**2+(a.vz-b.vz)**2)
+  const hit=outcome(a,b)
   for(const k of ['x','y','z'])a[k]+=(b[k]-a[k])*b.m/mass
   for(const k of ['vx','vy','vz'])a[k]=(a[k]*a.m+b[k]*b.m)/mass
-  if(i>1&&b.m>a.m)a.kind=b.kind
+  if(i>1&&!b.fall&&b.m>a.m&&!(a.kind==='moon'&&b.kind==='rock'))a.kind=b.kind
   a.m=mass
   if(i>1)a.r=Math.cbrt(a.r**3+b.r**3)
-  bodies.splice(j,1);if(collide)hits.push([a,b,{energy}])
+  bodies.splice(j,1);if(collide)hits.push([a,b,hit])
  }
  for(const hit of hits)collide(...hit)
 }
 export function snapshot(g,bodies){
  return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,herds:g.herds,ring:g.ring,
-  water:g.water,pressure:g.pressure,tilt:g.tilt,rotation:g.rotation,
+  axis:g.axis,dust:g.dust,fire:g.fire,water:g.water,pressure:g.pressure,tilt:g.tilt,rotation:g.rotation,
   strata:g.cells.flatMap(c=>c.ice||c.lava||c.reservoir?[[c.id,c.ice||0,c.lava||0,c.reservoir||0]]:[]),
   cells:g.cells.map(c=>[c.h,c.wet,c.green,c.heat,c.air??.28].map(n=>Math.round(n*1e5)))})
 }
@@ -171,11 +172,12 @@ export function recover(geo,raw){
   if(![4,5].includes(v.length)||!v.every(n=>Number.isInteger(n)&&Math.abs(n)<=100001))throw Error('Cellule invalide')
   ;[c.h,c.wet,c.green,c.heat,c.air=.28]=v.map(n=>n/1e5)
  }
- for(const [k,l,h] of [['water',0,.5],['pressure',0,1],['tilt',0,90],['rotation',.1,5]]){
+ for(const [k,l,h] of [['dust',0,5],['fire',0,3],['water',0,.5],['pressure',0,1],['tilt',0,180],['rotation',.1,5]]){
    if(a[k]===undefined)continue
    if(!Number.isFinite(a[k])||a[k]<l||a[k]>h)throw Error('Climat invalide')
    g[k]=a[k]
  }
+ if(Array.isArray(a.axis)&&a.axis.length===3&&a.axis.every(Number.isFinite)&&Math.abs(Math.hypot(...a.axis)-1)<.001)g.axis=a.axis
  if(Array.isArray(a.ring)&&a.ring.length===3&&a.ring.every(Number.isFinite)&&Math.abs(Math.hypot(...a.ring)-1)<.001)g.ring=a.ring
  if(a.strata){
    if(!Array.isArray(a.strata)||a.strata.length>g.cells.length)throw Error('Couches invalides')
