@@ -1,0 +1,57 @@
+"""Run after serving the Lab. Playwright with Chromium, mobile touch simulation."""
+import os
+from playwright.sync_api import sync_playwright
+
+url = os.getenv('PATCHWORK_URL','http://127.0.0.1:8175/labs/patchwork/')
+
+def fixed_step(route):
+    # Keep real meshes, raycasts and input handlers. Skip GPU draws while
+    # stepping 18 walks, so the test doesn't depend on a software GPU's speed.
+    source = route.fetch().text()
+    source = source.replace('renderer.render(world, camera);', 'world.updateMatrixWorld();')
+    source = source.replace('renderer.setAnimationLoop(frame);', '''
+    clock.getDelta = () => .04
+    frame()
+    window.walkTest = {
+      token: () => coin.position.clone().project(camera).toArray(),
+      advance: () => {for(let i=0;i<350;i++)frame()}
+    }
+    ''')
+    route.fulfill(body=source,content_type='text/javascript')
+
+def state():
+    return page.evaluate("JSON.parse(localStorage.getItem('lab.patchwork.v1'))")
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),
+                                 args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport=dict(width=390,height=844),has_touch=True)
+    errors = []
+    page.on('pageerror',lambda error: errors.append(str(error)))
+    page.route('**/jeu.js',fixed_step)
+    page.goto(url)
+    page.wait_for_function('!!window.walkTest')
+    x,y,_ = page.evaluate('walkTest.token()')
+    page.touchscreen.tap((x+1)*195,(1-y)*422)
+    for i in range(18):
+        if i:
+            page.locator('#hint').tap()
+        page.evaluate('walkTest.advance()')
+        assert state()['score']==i+1, (i+1,state())
+    page.locator('#light').tap()
+    page.locator('#decorate').tap()
+    page.touchscreen.tap(45,280)
+    assert len(state()['decor'])==1
+    page.locator('#tray button').last.tap()
+    page.touchscreen.tap(45,280)
+    assert not state()['decor']
+    for i in range(3):
+        page.locator('#tray button').nth(i).tap()
+        page.touchscreen.tap(45+90*i,280)
+    saved=state()
+    assert len(saved['decor'])==3
+    page.reload()
+    page.wait_for_function('!!window.walkTest')
+    assert state()==saved and not errors,errors
+    print('18 buttons, 3 decorations, removal and reload OK')
+    browser.close()

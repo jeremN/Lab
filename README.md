@@ -1,8 +1,14 @@
 # Lab
 
-[Accueil](index.html) · [Îlot 0.2](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 3.5 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Miso Patchwork 1.0](labs/patchwork/) · [Îlot 0.2](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 3.5 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
+
+## Miso Patchwork
+
+[Miso Patchwork](labs/patchwork/) est un petit monde en tissu. Guidez le chaton jusqu’aux boutons rouges pour coudre 18 nouvelles pièces. Touchez pour marcher, glissez pour tourner, pincez ou utilisez la molette pour zoomer. La loupe lance le trajet vers le prochain bouton. La fleur permet de poser et retirer des décorations. Touchez l’astre pour alterner jour et nuit. La progression, les décorations et la lumière sont enregistrées localement dans `lab.patchwork.v1`, indépendamment de Miso.
+
+Les maillages du [petit atelier Blender](models/patchwork/atelier.py) sont fournis dans le jeu. Pour les régénérer depuis la racine, lancer `blender -b --python-exit-code 1 -P models/patchwork/atelier.py` avec Blender 4.3. Le fichier de travail Patchwork-atelier.blend est alors créé à la racine. Le jeu réutilise Three.js fourni avec Clairière. Servir le Lab en HTTP pour charger les modules et les modèles.
 
 ## Valbrume
 
