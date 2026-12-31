@@ -14,17 +14,19 @@
 .outils{position:relative;display:flex;align-items:center;gap:6px;margin:16px 0 0 -13px}.outils button{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#a9a9a7;transition:background .25s,color .25s}.outils svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}@media(hover:hover){#plus:hover,#dicte:hover{background:#ffffff14;color:#fff}}#dicte{margin-left:auto}#dicte[aria-pressed=true]{color:#fff;background:#ffffff24}#envoi{background:#f7f7f5;color:#111}#envoi:disabled{background:#5a5a5a;color:#1b1b1b;cursor:default}#envoi:not(:disabled):active{scale:.93}#joint{font-size:14px;color:#c9c9c6;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .parti{position:absolute;left:30px;top:27px;margin:0;font-size:20px;line-height:28px;letter-spacing:-.015em;color:#f4f4f2;pointer-events:none;overflow-wrap:anywhere}
 #saisons{display:flex;justify-content:center;gap:4px;margin:20px 0 0}#saisons button{min-height:44px;padding:0 17px;border:0;border-radius:99px;background:none;color:#8f8f8d;font-size:15px;transition:color .25s,background .25s}#saisons button:hover{color:#fff}#saisons button[aria-pressed=true]{color:#fff;background:#ffffff14}
-@media(max-width:660px){#decor{left:-14px;width:calc(100% + 28px)}#boite{--r:32px;padding:22px 16px 14px 22px}.parti{left:22px;top:22px}#jeu{padding-top:172px}#mots,.parti{font-size:18px}.outils{margin-left:-12px}#saisons{gap:0}#saisons button{padding:0 12px}}
+@media(max-width:660px){#decor{left:-14px;width:calc(100% + 28px)}#boite{--r:32px;padding:22px 16px 14px 22px}.parti{left:22px;top:22px}#jeu{padding-top:172px}#mots,.parti{font-size:18px}.outils{margin-left:-12px}}
+@media(max-width:660px){#saisons{gap:0}#saisons button{padding:0 12px}}
 </style>
 </head>
 <body>
-<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../deplie/index.html" aria-label="Expérience précédente : Déplie">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../deplie/index.html" aria-label="Expérience précédente : Déplie">←</a><a href="../arbre/index.html" aria-label="Expérience suivante : Arbre">Arbre →</a></header>
 <main class="carte"><h1 class="invisible">Saisons</h1><div id="jeu"><canvas id="decor" aria-hidden="true"></canvas><form id="boite"><textarea id="mots" rows="1" placeholder="Qu’est-ce que tu veux créer…" aria-label="Ta demande"></textarea><div class="outils"><button type="button" id="plus" aria-label="Joindre un fichier"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="joint" hidden></span><input type="file" id="fichier" hidden multiple><button type="button" id="dicte" aria-label="Dicter un exemple" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button><button type="submit" id="envoi" aria-label="Envoyer" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5.500M6 11l6-6 6 6"/></svg></button></div></form></div>
 <div id="saisons" role="group" aria-label="Saison"><button type="button" data-s="hiver">Hiver</button><button type="button" data-s="printemps">Printemps</button><button type="button" data-s="ete">Été</button><button type="button" data-s="automne">Automne</button></div></main>
 <p class="geste">Passe la main sur la neige, les fleurs, l’eau ou les feuilles, puis écris quelque chose.<br>Rien n’est envoyé, tout reste dans la page. D’après <a href="https://x.com/evancoutre/status/2138096474269655373" target="_blank" rel="noopener">les saisons de @evancoutre</a>.</p>
 <p class="invisible" id="dire" aria-live="polite"></p>
 <script src="../grains.js"></script>
 <script src="decor.js"></script>
+<script src="champ.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

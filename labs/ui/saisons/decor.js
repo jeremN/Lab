@@ -24,13 +24,13 @@ const DECOR = (() => {
   /* Un tas de feuilles : chacune dort jusqu'à ce qu'on la pousse ou qu'on retire celles du dessous */
   const profil = u => .037 * lisse(.35, .52, u) * (1 - lisse(.72, .985, u)) + .016 * lisse(.35, .39, u) * (1 - lisse(.95, .985, u)) + .021 * lisse(.07, .13, u) * (1 - lisse(.17, .245, u)) + (u > .28 && u < .335 ? .007 : 0) + (u > .035 && u < .055 ? .006 : 0)
   class Tas {
-    constructor(W, r, e, rnd) { Object.assign(this, { W, r, e, rnd, l: [], max: 0, t: 0 }); const R = e * .5; for (let y = R; y < W * .09; y += e * .82) for (let x = W * .03; x < W * .98; x += e) { const X = x + (rnd() - .5) * e * .9; if (y - R * .4 < profil(X / W) * W * (.86 + .28 * rnd())) this.l.push(this.neuve(X, arc(X, W, r) - y + rnd() * R, true)) } this.l.sort(() => rnd() - .5); this.max = this.l.length + 24 }
+    constructor(W, r, e, rnd, pr = profil, seul = true) { Object.assign(this, { W, r, e, rnd, seul, l: [], max: 0, t: 0 }); const R = e * .5; for (let y = R; y < W * .09; y += e * .82) for (let x = W * .03; x < W * .98; x += e) { const X = x + (rnd() - .5) * e * .9; if (y - R * .4 < pr(X / W) * W * (.86 + .28 * rnd())) this.l.push(this.neuve(X, arc(X, W, r) - y + rnd() * R, true)) } this.l.sort(() => rnd() - .5); this.max = this.l.length + 24 }
     neuve(x, y, dort) { const r = this.rnd; return { x, y, vx: 0, vy: 0, a: r() * 6.283, w: 0, c: r(), t: .82 + r() * .4, f: r() * 6.283, vol: 0, dort: !!dort, z: 0, o: 1, mort: 0 } }
     seme() { const r = this.rnd, f = this.neuve(this.W * (.3 + .62 * r()), -this.W * (.3 + .06 * r())); f.vol = 1; f.o = 0; f.vx = -8 + 16 * r(); this.l.push(f) }
     pas(dt) {
       const { l, e, W, r } = this, g = new Map(), c = e * 1.05, cle = (x, y) => Math.floor(x / c) * 4099 + Math.floor(y / c); this.t += dt; let vols = 0
       for (const f of l) { const k = cle(f.x, f.y), v = g.get(k); v ? v.push(f) : g.set(k, [f]); if (f.vol) vols++ }
-      if (vols < 11 && this.rnd() < dt * 1.5) this.seme()
+      if (this.seul && vols < 11 && this.rnd() < dt * 1.5) this.seme()
       for (const f of l) {
         if (f.mort) f.o -= dt * 1.6; else if (f.o < 1) f.o = Math.min(1, f.o + dt * 1.2); if (f.dort) continue
         if (f.vol) { f.f += dt * (1.6 + f.c * 1.6); f.vx += ((Math.sin(f.f) * 34 + bruit(this.t * .4 + f.c * 9) * 12) - f.vx) * dt * 2; f.vy += ((30 + 16 * Math.cos(f.f * 2)) - f.vy) * dt * 2.4; f.w = Math.cos(f.f) * 1.6 } else { f.vy += 430 * dt; const d = Math.exp(-dt * 2.2); f.vx *= d; f.vy *= d; f.w *= Math.exp(-dt * 3) }

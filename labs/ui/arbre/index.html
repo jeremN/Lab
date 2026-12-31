@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbre — Expériences UI</title>
+<link rel="icon" href="../../../lab.svg">
+<link rel="stylesheet" href="../commun.css">
+<style>
+:root{--fond:#0f0f0f}.carte{width:min(690px,100%);padding:0;border:0;background:none;box-shadow:none}.carte::before,.carte::after{display:none}
+#jeu{position:relative;padding:200px 0 26px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#decor{position:absolute;left:-34px;top:0;width:calc(100% + 68px);height:100%;pointer-events:none;z-index:0}#boite{--r:39px;position:relative;width:min(600px,100%);margin:0 auto;border-radius:var(--r);padding:27px 24px 19px 30px}#boite::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff21;pointer-events:none;transition:box-shadow .3s;z-index:0}#boite:focus-within::after{box-shadow:inset 0 0 0 1px #ffffff5c}
+#boite>*{z-index:2}#mots{position:relative;display:block;width:100%;height:28px;min-height:28px;max-height:150px;resize:none;border:0;padding:0;margin:0;background:none;outline:0;color:#f4f4f2;font-size:20px;line-height:28px;letter-spacing:-.015em;user-select:text;-webkit-user-select:text;caret-color:#fff}#mots::placeholder{color:#8b8b8a;opacity:1}
+.outils{position:relative;display:flex;align-items:center;gap:6px;margin:16px 0 0 -13px}.outils button{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#a9a9a7;transition:background .25s,color .25s}.outils svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}@media(hover:hover){#plus:hover,#dicte:hover{background:#ffffff14;color:#fff}}#dicte{margin-left:auto}#dicte[aria-pressed=true]{color:#fff;background:#ffffff24}#envoi{background:#f7f7f5;color:#111}#envoi:disabled{background:#5a5a5a;color:#1b1b1b;cursor:default}#envoi:not(:disabled):active{scale:.93}#joint{font-size:14px;color:#c9c9c6;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.parti{position:absolute;left:30px;top:27px;margin:0;font-size:20px;line-height:28px;letter-spacing:-.015em;color:#f4f4f2;pointer-events:none;overflow-wrap:anywhere}
+
+#jeu{padding:352px 0 20px}#an{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;touch-action:pan-y}#an:active{cursor:grabbing}
+#temps{width:min(600px,100%);margin:6px auto 0}#regle{--p:0;position:relative;height:44px}#regle::before{content:'';position:absolute;left:0;right:0;top:20px;height:4px;border-radius:9px;background:linear-gradient(90deg,#9fb6d6 12%,#e6a5ba 37%,#83b257 62%,#e07a38 87%,#9fb6d6);opacity:.62}#regle::after{content:'';position:absolute;top:11px;left:calc(var(--p)*(100% - 22px));width:22px;height:22px;border-radius:50%;background:#f7f7f5;box-shadow:0 1px 6px #000a;pointer-events:none}#regle:focus-within::after{outline:3px solid var(--vert);outline-offset:3px}
+#saisons{display:grid;grid-template-columns:repeat(4,1fr)}#saisons button{min-height:44px;padding:0 4px;border:0;border-radius:99px;background:none;color:#8f8f8d;font-size:15px;transition:color .25s}#saisons button:hover,#saisons button[aria-pressed=true]{color:#fff}#mois{position:absolute;left:4px;top:18px;margin:0;font-size:15px;color:#9a9a97;pointer-events:none}#mois::first-letter{text-transform:uppercase}
+@media(max-width:660px){#decor{left:-14px;width:calc(100% + 28px)}#boite{--r:32px;padding:22px 16px 14px 22px}.parti{left:22px;top:22px}#jeu{padding-top:172px}#mots,.parti{font-size:18px}.outils{margin-left:-12px}}
+@media(max-width:660px){#jeu{padding-top:286px}}
+</style>
+</head>
+<body>
+<header class="haut"><a href="../../../index.html#ui">← Lab</a><a href="../saisons/index.html" aria-label="Expérience précédente : Saisons">←</a><a href="../ecart/index.html" aria-label="Expérience suivante : Écart">Écart →</a></header>
+<main class="carte"><h1 class="invisible">Arbre</h1><div id="jeu"><canvas id="decor" aria-hidden="true"></canvas><p id="mois"></p><form id="boite"><textarea id="mots" rows="1" placeholder="Qu’est-ce que tu veux créer…" aria-label="Ta demande"></textarea><div class="outils"><button type="button" id="plus" aria-label="Joindre un fichier"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="joint" hidden></span><input type="file" id="fichier" hidden multiple><button type="button" id="dicte" aria-label="Dicter un exemple" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button><button type="submit" id="envoi" aria-label="Envoyer" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5.500M6 11l6-6 6 6"/></svg></button></div></form></div>
+<div id="temps"><div id="regle"><input type="range" id="an" min="0" max="999" value="0" aria-label="Moment de l’année"></div><div id="saisons" role="group" aria-label="Saison"><button type="button" data-s="hiver">Hiver</button><button type="button" data-s="printemps">Printemps</button><button type="button" data-s="ete">Été</button><button type="button" data-s="automne">Automne</button></div></div></main>
+<p class="geste">Fais glisser l’année, secoue les branches, puis écris : chaque lettre nourrit l’arbre.<br>Rien n’est envoyé, tout reste dans la page. Suite de <a href="../saisons/index.html">Saisons</a>, d’après <a href="https://x.com/evancoutre/status/2138096474269655373" target="_blank" rel="noopener">une idée de @evancoutre</a>.</p>
+<p class="invisible" id="dire" aria-live="polite"></p>
+<script src="../grains.js"></script>
+<script src="../saisons/decor.js"></script>
+<script src="../saisons/champ.js"></script>
+<script src="pousse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

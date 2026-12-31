@@ -1,6 +1,6 @@
 'use strict'
 {
-  const { borne: B, lisse, saison, arc, bruit, Herbe, Onde, Tas } = DECOR, PI = Math.PI, cv = $('decor'), cx = cv.getContext('2d'), jeu = $('jeu'), boite = $('boite'), txt = $('mots'), form = boite
+  const { borne: B, lisse, saison, arc, bruit, Herbe, Onde, Tas } = DECOR, PI = Math.PI, cv = $('decor'), cx = cv.getContext('2d'), jeu = $('jeu'), boite = $('boite')
   const NOMS = { hiver: ['Construis-moi un bonhomme de neige', 'Hiver'], printemps: ['Dessine-moi un jardin secret', 'Printemps'], ete: ['Imagine-moi une ville sous la mer', 'Été'], automne: ['Trouve-moi une cabane au fond des bois', 'Automne'] }
   let W = 600, H = 146, r = 37, s = 1, D = 1, m = 34, haut = 190, T = 0, la = saison(new Date())
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return [c, c.getContext('2d')] }
@@ -61,7 +61,7 @@
           if (o.pose) { const e = tige(o.pose, 1); o.bx = e.X + 4 * s; o.by = e.Y - 3 * s } const dx = o.bx - o.x, dy = o.by - o.y, k = o.t ? 3.2 : 2.6; o.vx += (dx * k - 2.4 * o.vx + (o.pose ? 0 : 90 * bruit(T * 1.7 + o.k * 9))) * dt; o.vy += (dy * k - 2.4 * o.vy + (o.pose ? 0 : 130 * bruit(T * 2.3 + o.k * 5, 4))) * dt; const c = Math.hypot(o.vx, o.vy), M = 120 * s; if (c > M) { o.vx *= M / c; o.vy *= M / c } o.x += o.vx * dt; o.y += o.vy * dt }
         for (const l of luc) { l.f += dt; l.y -= dt * 3; l.x += Math.sin(l.f) * dt * 5; if (l.y < -haut) l.y = -4 }
       },
-      main(x, y, vx, vy, dt) { if (y > -125 * s && y < 20) h_.pousse(x / W, B(vx * .03, -10, 10) * Math.min(1, dt * 14), .045); for (const o of vol) { const d = Math.hypot(o.x - x, o.y - y); if (d < 34 * s) { o.pose = null; o.z = 1; o.vx += (o.x - x) / (d + 1) * 260 * dt * 6; o.vy -= 160 * dt * 6; o.bx = B(o.x + (o.x - x) * 4, W * .06, W * .94); o.by = -s * (90 + 40 * Math.random()) } } },
+      main(x, y, vx, vy, dt) { if (y > -125 * s && y < 20) h_.pousse(x / W, B(vx * .03 * B(600 / W, 1, 1.7), -10, 10) * Math.min(1, dt * 14), .045); for (const o of vol) { const d = Math.hypot(o.x - x, o.y - y); if (d < 34 * s) { o.pose = null; o.z = 1; o.vx += (o.x - x) / (d + 1) * 260 * dt * 6; o.vy -= 160 * dt * 6; o.bx = B(o.x + (o.x - x) * 4, W * .06, W * .94); o.by = -s * (90 + 40 * Math.random()) } } },
       coup(u, f) { h_.pousse(u - .06, -1.6 * f, .06); h_.pousse(u + .06, 1.6 * f, .06); if (f > 1.2) { h_.pousse(.5, 6, .6); for (const o of vol) { o.pose = null; o.z = 0 } } },
       dessine(g, a) {
         const e = lisse(0, 1, a), q = g.createLinearGradient(0, 0, 0, 30 * s); q.addColorStop(0, `rgba(38,62,40,${.4 * a})`); q.addColorStop(1, 'rgba(20,30,20,0)'); g.save(); cadre(g, 0, 0, W, H, r); g.clip(); g.fillStyle = q; g.fillRect(0, 0, W, 30 * s); g.restore(); g.globalAlpha = a; g.lineCap = 'round'
@@ -139,16 +139,9 @@
 
   const choisit = k => { la = k; for (const b of document.querySelectorAll('#saisons button')) b.setAttribute('aria-pressed', b.dataset.s === k); jeu.dataset.s = k; stop(); lance() }
   for (const b of document.querySelectorAll('#saisons button')) b.onclick = () => choisit(b.dataset.s)
-  /* Écrire : chaque lettre donne un petit coup là où elle tombe */
-  const regle = toile(1, 1)[1], caret = () => { const c = getComputedStyle(txt); regle.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const l = txt.clientWidth - 8; return B((txt.offsetLeft + regle.measureText(txt.value.slice(0, txt.selectionEnd)).width % Math.max(40, l)) / W, .05, .95) }
-  const mesure = () => { txt.style.height = 'auto'; txt.style.height = Math.min(150, txt.scrollHeight) + 'px'; $('envoi').disabled = !txt.value.trim() }
-  let dictee = 0; const stop = () => { clearTimeout(dictee); dictee = 0; $('dicte').setAttribute('aria-pressed', false) }
-  txt.addEventListener('input', () => { stop(); mesure(); coup(caret(), .55) }); txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); envoie() } })
-  $('dicte').onclick = () => { if (dictee) return stop(); const t = NOMS[la][0]; if (calme.matches) { txt.value = t; mesure(); return } txt.value = ''; mesure(); $('dicte').setAttribute('aria-pressed', true); let i = 0; const f = () => { txt.value = t.slice(0, ++i); txt.setSelectionRange(i, i); mesure(); coup(caret(), .5); if (i < t.length) dictee = setTimeout(f, 46 + 60 * Math.random() + (t[i] === ' ' ? 50 : 0)); else stop() }; dictee = setTimeout(f, 260) }
-  const envoie = () => { const t = txt.value.trim(); if (!t) return; stop(); coup(.5, 1.6); if (!calme.matches) { const g = document.createElement('p'); g.className = 'parti'; g.setAttribute('aria-hidden', 'true'); g.textContent = t; g.style.width = txt.clientWidth + 'px'; boite.append(g); g.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: 'translateY(-64px)', opacity: 0, filter: 'blur(7px)' }], { duration: 900, easing: 'cubic-bezier(.3,.1,.3,1)' }).onfinish = () => g.remove() } txt.value = ''; mesure(); $('dire').textContent = ''; setTimeout(() => { $('dire').textContent = 'Demande envoyée.' }, 50) }
-  boite.addEventListener('submit', e => { e.preventDefault(); envoie() }); $('plus').onclick = () => $('fichier').click(); $('fichier').onchange = () => { const f = $('fichier').files; $('joint').textContent = f.length ? f.length > 1 ? f.length + ' fichiers' : f[0].name : ''; $('joint').hidden = !f.length }
+  const { stop } = CHAMP({ boite, exemple: () => NOMS[la][0], coup })
 
   let clef = ''; const place = () => { W = boite.clientWidth; const h = boite.offsetHeight; m = boite.offsetLeft - cv.offsetLeft; haut = boite.offsetTop - cv.offsetTop; D = Math.min(devicePixelRatio || 1, 2); r = parseFloat(getComputedStyle(boite).borderTopLeftRadius); s = B(W / 600, .74, 1); const w = Math.round(cv.clientWidth * D), q = Math.round(cv.clientHeight * D); if (cv.width !== w || cv.height !== q) { cv.width = w; cv.height = q } const c = [W, r, D].join(); if (h !== H || c !== clef) { H = h; if (c !== clef) for (const k in S) S[k].cree(); else hiver.cree(); clef = c } if (rq) return; lance() }
-  new ResizeObserver(place).observe(boite); place(); mesure(); choisit(la); new IntersectionObserver(q => { vu = q[0].isIntersecting; if (vu) lance() }).observe(jeu); document.addEventListener('visibilitychange', () => { if (!document.hidden) lance() })
+  new ResizeObserver(place).observe(boite); place(); choisit(la); new IntersectionObserver(q => { vu = q[0].isIntersecting; if (vu) lance() }).observe(jeu); document.addEventListener('visibilitychange', () => { if (!document.hidden) lance() })
   globalThis.SAISONS = { S, A, choisit, coup, get la() { return la } }
 }
