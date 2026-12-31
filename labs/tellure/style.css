@@ -14,3 +14,9 @@ dialog{margin:auto;padding:21px;width:min(94vw,420px);max-height:88dvh;overflow:
 .observatory button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);background:transparent;border:1px solid currentColor;width:35px;min-height:35px;padding:0 0 16px 21px;text-shadow:0 1px 3px #000;font-weight:bold}
 .observatory button[aria-pressed=true]{background:#14183477;outline:2px solid currentColor}
 header,#time,#tools,aside{z-index:2}
+.line{flex-wrap:wrap}
+#report{font-size:12px;padding:5px 12px;color:#ffe1a3;background:#101b2be6;border-radius:20px;text-align:center}
+#report:empty{display:none}
+#fallbar{pointer-events:auto}
+#fallbar button{font-size:13px}
+@media(max-height:500px){#tools{gap:2px}#fallbar button{min-height:32px}#report{position:fixed;bottom:calc(100dvh - 38px);left:40%;max-width:36%}}

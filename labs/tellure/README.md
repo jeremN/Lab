@@ -1,4 +1,9 @@
-# Tellure 15.0 · De la roche à l’orbite
+# Tellure 16.0 · Fronde
+
+- **Orbites → Fronde** — Choisir le gabarit, poser le doigt dans le vide, tirer en arrière et relâcher. La prévision bleue intègre les corps mobiles sur 24 unités de temps. Le cercle vert indique la position future de Tellure au plus près. Le trajet doré utilise un pas plus fin. Les marées destructrices et les éjectas secondaires peuvent modifier la prévision. Annuler restaure la situation précédente.
+- **Orbites → Astéroïde** — Maintenir jusqu’à trois secondes pour charger une roche ou une lune. Choisir la cible, l’incidence et la vitesse. Les éjectas peuvent retomber. La fracture globale ouvre une expérience réversible. Former permet de conserver un monde réassemblé.
+- **Planète +** — Poser, déplacer et maintenir pour augmenter le rayon. La masse varie avec le cube du rayon. Le départ est circulaire dans l’approximation à deux corps.
+- **Modèle** — Gravité newtonienne en unités de jeu. L’énergie cinétique relative dans le référentiel du centre de masse est pondérée par l’incidence et comparée à 3 GM²/(5 R). Le moment cinétique orbital du choc modifie l’axe et la vitesse de rotation. Le rayon du globe éditable reste fixe. L’opacité des poussières et la chaleur décroissent exponentiellement. Les seuils de rupture, les températures et les durées sont des approximations ludiques. Les retombées sont regroupées pour limiter le système à 16 corps. Tellure et son soleil restent deux corps distincts même en cas de contact.
 
 - **Genèse et Fracturer** — Un glissement rapide transmet une impulsion au relâchement. Le bouton Attirer / Repousser inverse le champ. La masse, la température, la résistance et la vitesse normale déterminent capture, rebond ou fragmentation. Le nombre de corps est plafonné.
 - **Orbites → Arracher** — Tirer depuis la surface. La longueur règle la vitesse tangentielle du fragment. Environ un quart du petit côté de l’écran correspond à la vitesse circulaire locale. La courbe dorée est une prévision à court terme. Le fragment emporte de la masse et la planète recule.

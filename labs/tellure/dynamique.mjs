@@ -24,7 +24,7 @@ export function tides(list){
  const p=list[1]
  for(let i=2;i<list.length;i++){
    const b=list[i]
-   if(!['world','moon'].includes(b.kind)||b.m>p.m*.23)continue
+   if(b.fall||!['world','moon'].includes(b.kind)||b.m>p.m*.23)continue
    const x=b.x-p.x,y=b.y-p.y,z=b.z-p.z,d=Math.hypot(x,y,z)
    if(d<=p.r+b.r||d>=rocheLimit(p,b))continue
    const n={x:x/d,y:y/d,z:z/d}
@@ -38,7 +38,8 @@ export function tides(list){
 export function season(g,list){
  const [star,h]=list,dx=star.x-h.x,dy=star.y-h.y,dz=star.z-h.z
  const tilt=(g.tilt??23)*Math.PI/180
- g.declination=(Math.sin(tilt)*dx+Math.cos(tilt)*dy)/Math.max(.01,Math.hypot(dx,dy,dz))
+ const [x,y,z]=g.axis||[Math.sin(tilt),Math.cos(tilt),0]
+ g.declination=(x*dx+y*dy+z*dz)/Math.max(.01,Math.hypot(dx,dy,dz))
 }
 export function tideAxis(list,day){
  const p=list[1]

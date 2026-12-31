@@ -202,3 +202,52 @@ test('Arracher transfère la matière et le recul sans déplacer le barycentre',
  assert.ok(rock.vz>s[1].vz&&s[1].m<1)
  assert.equal(forecast(s,240).length,5)
 })
+
+import {projectile,outcome,aftermath,cool,tiltAfter,ejecta,spawn} from '../labs/tellure/impacts.mjs'
+import {aim,shot} from '../labs/tellure/fronde.mjs'
+test('La charge augmente le rayon et la masse, la lune extrême dépasse la liaison',()=>{
+ const list=system(),a=list[1],n={x:0,y:1,z:0}
+ for(const target of [a,list[2]]){
+   const b=projectile(target,n,false,0,1),c=projectile(target,n,false,3,1)
+   assert.ok(c.r>b.r&&c.m>b.m&&!outcome(target,b).broken)
+ }
+ list.push(projectile(a,n,true,3,3))
+ let impact
+ for(let i=0;i<200&&!impact;i++)orbit(list,.002,(a,b,h)=>impact=h)
+ assert.ok(impact.broken)
+})
+test('Moment angulaire, poussières, retombées et sauvegarde après impact',()=>{
+ const g=planet(geo,33),list=system(),a=list[1],n={x:0,y:1,z:0}
+ const b=projectile(a,n,false,2,1)
+ tiltAfter(g,a.m+b.m,b,outcome(a,b))
+ assert.ok(Math.abs(g.tilt-23)<1e-8)
+ b.vx+=1
+ const h=outcome(a,b)
+ tiltAfter(g,a.m+b.m,b,h)
+ assert.ok(g.tilt>23)
+ aftermath(g,h,false);cool(g,0)
+ const peak=g.winter
+ cool(g,60);assert.ok(peak>g.winter&&g.winter>0)
+ const before=totals(list)
+ ejecta(list,a,n,h)
+ assert.equal(list.length,10);close(totals(list),before)
+ const saved=recover(geo,snapshot(g,list))
+ close(saved.g.axis,g.axis);assert.equal(saved.g.dust,g.dust)
+})
+test('Planète ajoutée sur orbite, refus du chevauchement solaire',()=>{
+ const star=system()[0],p={x:5,y:0,z:0}
+ assert.equal(spawn(star,star,3),null)
+ const b=spawn(star,p,3)
+ assert.ok(b.m>spawn(star,p,1).m)
+ assert.ok(Math.abs(b.vz**2*17-star.m-b.m)<1e-8)
+})
+test('Fronde, prévision sans mutation et collision réelle à pas fin',()=>{
+ const list=system(),s=list[0],p={...s,z:-9},b=shot(s,p,{...p,z:-14},.24)
+ const before=JSON.stringify(list),f=aim(list,b)
+ assert.equal(JSON.stringify(list),before)
+ assert.equal(f.contact,'sun')
+ list.push(b)
+ let hit
+ for(let i=0;i<1500&&!hit;i++)orbit(list,.004,(o,r)=>{if(r===b)hit=o.kind})
+ assert.equal(hit,f.contact)
+})
