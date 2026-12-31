@@ -127,24 +127,32 @@ export function system(){
  {x:2.55,y:0,z:0,vx:0,vy:.13,vz:Math.sqrt(97/12)+.61,m:.004,r:.163,kind:'moon'},
  {x:-31,y:.8,z:0,vx:0,vy:0,vz:-Math.sqrt(96/19),m:.35,r:.71,kind:'world'}]
 }
-export function orbit(bodies,dt,collide){
+function kick(bodies,dt){
  for(const a of bodies)for(const b of bodies)if(a!==b){
   const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z
   const k=dt*b.m/Math.max(.05,Math.hypot(x,y,z))**3
   a.vx+=k*x;a.vy+=k*y;a.vz+=k*z
  }
+}
+export function orbit(bodies,dt,collide){
+ kick(bodies,dt*.5)
  for(const a of bodies){a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt}
+ kick(bodies,dt*.5)
+ const hits=[]
  for(let i=0;i<bodies.length;i++)for(let j=bodies.length-1;j>i;j--){
   const a=bodies[i],b=bodies[j]
   if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.r+b.r)continue
   // The star and the editable planet are permanent anchors.
   if(i===0&&j===1)continue
   const mass=a.m+b.m
+  const energy=.5*a.m*b.m/mass*((a.vx-b.vx)**2+(a.vy-b.vy)**2+(a.vz-b.vz)**2)
+  for(const k of ['x','y','z'])a[k]+=(b[k]-a[k])*b.m/mass
   for(const k of ['vx','vy','vz'])a[k]=(a[k]*a.m+b[k]*b.m)/mass
   a.m=mass
   if(i>1)a.r=Math.cbrt(a.r**3+b.r**3)
-  bodies.splice(j,1);collide?.(a,b)
+  bodies.splice(j,1);if(collide)hits.push([a,b,{energy}])
  }
+ for(const hit of hits)collide(...hit)
 }
 export function snapshot(g,bodies){
  return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,herds:g.herds,

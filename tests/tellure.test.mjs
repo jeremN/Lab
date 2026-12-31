@@ -76,3 +76,28 @@ test('Fracture · surfaces conservées et bords réciproques',()=>{
  }
  for(const p of parts)for(const [a,b] of p.edges.values())assert.ok(edges.has(b+','+a))
 })
+import {body,cloud,step,transfer} from '../labs/tellure/accretion.mjs'
+import {random as rng} from '../labs/tellure/monde.mjs'
+const totals=b=>['m','x','y','z','vx','vy','vz'].map(k=>b.reduce((s,t)=>s+t[k]*(k==='m'?1:t.m),0))
+function close(a,b){a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-8))}
+test('Accrétion sans main · masse, barycentre et impulsion en 3D',()=>{
+ const b=cloud(rng(53)),start=totals(b)
+ for(let i=0;i<720;i++)step(b,1/90)
+ close(totals(b),start)
+ assert.ok(b.length<40&&b.every(a=>Number.isFinite(a.heat)))
+})
+test('Un contact lent fusionne, un choc rapide rebondit et chauffe',()=>{
+ const pair=v=>[body(-.49,0,0,v,0,0,.125),body(.49,0,0,-v,0,0,.125)]
+ const slow=pair(.02),fast=pair(1.5)
+ step(slow,.001);step(fast,.001)
+ assert.equal(slow.length,1);assert.equal(fast.length,2)
+ assert.ok(fast[0].vx<0&&fast[0].heat>0)
+})
+test('La main dévie le nuage, le passage aux orbites conserve la masse et la quantité de mouvement',()=>{
+ const c=cloud(rng(53))
+ for(let i=0;i<90;i++)step(c,1/90,{x:1,y:.3,z:.2})
+ assert.ok(totals(c)[1]>0)
+ const s=system(),before=totals(s),big=body(0,0,0,0,0,0,.9)
+ assert.equal(transfer(s,[big,body(2,0,0,0,.5,0,.1)],big),1)
+ close(totals(s),before)
+})

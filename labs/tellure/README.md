@@ -31,6 +31,20 @@ Dans Géologie, +1 Ga extrapole seize déplacements de plaques et la luminosité
 
 ## Fracture et observation
 
-Géologie → Fracturer répartit les triangles du globe entre 22 volumes fermés autour du noyau. La gravité adoucie, les contacts de proximité et les 560 particules qui s’aplatissent en disque constituent une expérience temporaire. Réunir ou Annuler rétablit le monde intact. Les astres ne continuent pas leur course pendant cette expérience.
+Géologie → Fracturer sépare 22 blocs et un noyau mobile. Les autres orbites sont suspendues. Retour restaure le globe sans changement.
 
 Orbites → Binaire génère un système à deux étoiles. Toucher un cercle numéroté pour lire la contribution de chaque étoile au flux reçu, en unités terrestres. Les seuils de 0,55 et 1,45 sont indicatifs. Une orbite tempérée ne garantit ni la présence d’eau ni la vie. Géologie → +1 Ga avance l’âge de la planète et fait évoluer l’éclat des deux étoiles sans simuler un milliard d’années d’orbites.
+
+## 10.0 · Genèse et impacts
+
+La référence de jeu [Handmade planet](https://opengame.io/g/tiy4j6d4v7) inspire le geste d’attraction et le dosage de l’impact.
+
+Dans **Relief → Genèse**, un doigt attire les 112 roches dans le plan de la caméra. Le champ extérieur freine localement la matière. Deux doigts tournent et zooment. Dès que le plus gros corps rassemble 50 % de la masse, **Former** permet de remplacer le terrain. Jusqu’à trois fragments assez gros et suffisamment éloignés passent aux orbites avec leurs vitesses relatives. Le reste de la masse rejoint le globe. Annuler restaure l’état précédent. Seul le résultat validé entre dans la sauvegarde v1.
+
+Dans **Géologie → Cratère**, relâcher avant 0,67 s pour creuser, avant 1,68 s pour projeter de la matière, au-delà pour fracturer. Le point touché et la charge modulent les impulsions. Pendant la fracture, **Former** conserve le relief, avec un renflement et un échauffement liés à l’agrégat. Les puissances de lancement sont en unités de jeu.
+
+Le solveur local utilise un pas fixe de 1/90, deux demi-impulsions gravitationnelles symétriques et une dérive. Les collisions sont sphériques, y compris pour les blocs irréguliers. Sous la vitesse de capture, les masses fusionnent et emportent le moment angulaire interne. Au-dessus, le choc amortit la vitesse normale. Les contacts s’activent après 0,38 s d’ouverture lors de la fracture. Les 560 poussières sont des traceurs sans masse. La chaleur est un indicateur visuel simplifié. La conversion en terrain est procédurale et ne reconstruit pas les couches géologiques à partir des fragments.
+
+Dans le système orbital, les trajectoires utilisent également deux demi-impulsions. Les rencontres restent des fusions, avec excavation selon l’énergie cinétique relative et recul du globe lors de l’éjection. Le décor des anneaux reste séparé des projectiles.
+
+Tests depuis la racine du Lab avec `node --test tests/tellure.test.mjs`.

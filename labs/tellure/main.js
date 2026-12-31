@@ -1,9 +1,10 @@
+import {transfer} from './accretion.mjs'
 import {observatory} from './observatoire.js'
-import {fracture} from './fracture.mjs'
+import {fracture} from './fracture.mjs?v=10'
 let split=null
 import {biosphere} from './effets.js'
 import {cluster,irradiance,drift} from './evolution.mjs'
-import {mesh,planet,brush,climate,system,orbit,clamp,snapshot,recover,tectonics,nearest,forecast} from './monde.mjs'
+import {mesh,planet,brush,climate,system,orbit,clamp,snapshot,recover,tectonics,nearest,forecast} from './monde.mjs?v=10'
 import {heavens} from './ciel.js'
 import {surface} from './sol.js'
 const T=THREE,$=s=>document.getElementById(s),canvas=document.querySelector('canvas'),V=T.Vector3
@@ -126,7 +127,8 @@ function adjust(){
 function uncut(){if(cut)dirty=true;cut=false;soil.cut(false);air.core.visible=false}
 function restoreGlobe(){
  if(!split)return
- split.dispose();split=null;root.visible=true
+ split.dispose();split=null;root.visible=flare.visible=true
+ for(const o of objects.values())o.visible=true
 }
 function reset(){
  restoreGlobe()
@@ -134,21 +136,36 @@ function reset(){
  for(const o of debris)o.visible=false
  uncut();follow=systemView=false;tool='move';want=3.9;yaw=-.42;pitch=.21;actions()
 }
-function collision(a,b){
+function eject(a,dir,mass,power){
+ const count=Math.min(8,16-bodies.length)
+ if(count<=0)return
+ const side=new V().crossVectors(dir,Math.abs(dir.y)<.9?new V(0,1,0):new V(1,0,0)).normalize()
+ const up=new V().crossVectors(dir,side),kick=new V()
+ const r=1.25,mu=a.m,m=Math.min(mass,.01*mu)/count
+ for(let i=0;i<count;i++){
+   const t=i*2.39996
+   const velocity=side.clone().multiplyScalar(.64+.49*power+.12*Math.cos(t))
+     .addScaledVector(up,.17*Math.sin(t)).addScaledVector(dir,.12+.32*power)
+     .multiplyScalar(Math.sqrt(mu/r))
+   const pos=dir.clone().multiplyScalar(r).addScaledVector(up,(i-count*.5)*.084)
+   bodies.push({x:a.x+pos.x,y:a.y+pos.y,z:a.z+pos.z,vx:a.vx+velocity.x,vy:a.vy+velocity.y,vz:a.vz+velocity.z,m,r:.02,kind:'ejecta'})
+   kick.addScaledVector(velocity,m)
+ }
+ a.m-=m*count
+ a.vx-=kick.x/a.m;a.vy-=kick.y/a.m;a.vz-=kick.z/a.m
+ nextOrbit=0
+}
+function collision(a,b,hit){
  nextOrbit=0
  if(a.kind==='home'){
   const dir=new V().copy(b).sub(a).normalize()
-  brush(game,dir,'impact',clamp(b.r*2.7,.17,.48),1.2);shatter(dir);adjust()
+  const strength=clamp(Math.cbrt(hit.energy/.005),.025,2.1)
+  brush(game,dir,'impact',clamp(.27*strength,.035,.52),strength)
+  shatter(dir);adjust()
   if(b.kind==='ejecta')return
-  const ejected=Math.min(b.m*.36,.006)
-  for(let i=0;i<6&&bodies.length<16;i++){
-   const t=i*1.047,r=1.32+i*.029,v=Math.sqrt(a.m/r)
-   a.m-=ejected/6
-   bodies.push({x:a.x+r*Math.cos(t),y:a.y,z:a.z+r*Math.sin(t),vx:a.vx-v*Math.sin(t),vy:a.vy+.015*i,vz:a.vz+v*Math.cos(t),m:ejected/6,r:.022,kind:'ejecta'})
-  }
-  $('rings').checked=true
-  message('Impact · éjectas en orbite')
- }else message('Fusion orbitale · masse réunie')
+  eject(a,dir,Math.min(b.m*.36,.006),strength*.56)
+  message('Impact · éjectas en vol')
+ }else if(b.kind!=='ejecta')message('Fusion orbitale · masse réunie')
 }
 function satellite(){
  if(bodies.length>=16){message('Limite de 16 corps');return}
@@ -169,32 +186,97 @@ function meteor(){
  if(pause)$('pause').click()
  message('Météorite en approche')
 }
+function experiment(genesis,energy=1,axis){
+ const orientation=[yaw,pitch]
+ reset()
+ ;[yaw,pitch]=orientation
+ if(dirty)rebuild()
+ split=fracture(T,geo,game,soil.land,genesis,energy,axis)
+ root.visible=routes.visible=flare.visible=false
+ for(const o of objects.values())o.visible=false
+ split.system.position.copy(home);scene.add(split.system)
+ split.tick(0);want=genesis?9:5.8
+ split.waiting=genesis
+ if(pause)$('pause').click()
+ actions()
+ message(genesis?'Maintiens le doigt pour attirer les roches':'Glisse pour attirer les fragments · Deux doigts pour tourner')
+}
+function form(){
+ const big=split.bodies.reduce((a,b)=>a.m>b.m?a:b)
+ if(big.m<.5)return
+ remember()
+ const oldSeed=game.seed
+ // Only the dominant body becomes editable. Transfer its mass, heat and spin
+ // to the existing terrain for reunions, or to a new seed after genesis.
+ if(split.genesis){
+   game=planet(geo,(oldSeed+Math.round(1e6*big.m+1e4*big.sy))>>>0)
+ }
+ const axis=new V(big.sx,big.sy,big.sz)
+ const bulge=Math.min(.052,axis.length()*.18)
+ axis.normalize()
+ for(const c of game.cells){
+   c.h=clamp(c.h+bulge*(1/3-axis.dot(c)**2),-.19,.235)
+   c.heat=Math.max(c.heat,big.heat*(.6+.4*Math.sin(20*c.h)))
+ }
+ const companions=transfer(bodies,split.bodies,big)
+ reset();adjust();syncBodies()
+ if(companions)want=7
+ message(companions?'Monde formé · '+companions+' corps secondaires en vol':'Monde formé · Annuler restaure le monde précédent')
+}
+function pull(e){
+ ptr.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+ ray.setFromCamera(ptr,camera)
+ const plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,home)
+ const p=ray.ray.intersectPlane(plane,new V())
+ if(!p)return
+ split.manual=true;want=dist
+ split.waiting=false
+ split.attract(p.sub(home),camera.quaternion)
+}
+let charge=null
+function aim(e){
+ ptr.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+ ray.setFromCamera(ptr,camera)
+ return ray.intersectObject(soil.land,false)[0]?.point.sub(home).normalize()
+}
+function strike(e){
+ const dir=aim(e)||charge.dir
+ const power=clamp((performance.now()-charge.time)/2100)
+ charge=null
+ if(!dir)return
+ if(power>=.8){experiment(false,.85+(power-.8)*2.1,dir);return}
+ remember()
+ brush(game,dir,'impact',Math.min(.52,+$('brush').value*.01+power*.4),.84+power*1.65)
+ shatter(dir);adjust();actions()
+ if(power>=.32){
+   eject(bodies[1],dir,.0006*power,power)
+   message('Éjection · observe les retombées')
+ }else message('Impact · cratère')
+}
 const sets={
- shape:[['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['undo','Annuler']],
+ shape:[['genesis','Genèse'],['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['undo','Annuler']],
  life:[['move','Tourner'],['rain','Pluie'],['forest','Forêt'],['bug','Suivre'],['undo','Annuler']],
  rock:[['fracture','Fracturer'],['slice','Coupe'],['plates','Plaques'],['eon','+1 Ga'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
  sky:[['system','Système'],['moon','Lune +'],['planet','Astre +'],['binary','Binaire'],['ring','Anneaux'],['drop','Impact'],['undo','Annuler']]
 }
 function actions(){
  $('actions').replaceChildren()
- for(const [id,name] of sets[tab]){
-  const b=document.createElement('button');b.textContent=id==='fracture'&&split?'Réunir':name;b.id=id
+ const items=split?[['form','Former'],['retry','Rejouer'],['fracture','Retour']]:sets[tab]
+ for(const [id,name] of items){
+  const b=document.createElement('button');b.textContent=name;b.id=id
   b.setAttribute('aria-pressed',String(id==='slice'?cut:id==='bug'?follow:id==='system'?systemView:id==='ring'?$('rings').checked:id===tool))
-  b.disabled=id==='undo'&&!history.length&&!split;b.onclick=()=>choose(id);$('actions').append(b)
+  b.disabled=id==='form'||id==='undo'&&!history.length&&!split;b.onclick=()=>choose(id);$('actions').append(b)
  }
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)))
 }
 function choose(id){
- if(split){reset();if(id==='fracture'||id==='undo'){message('Planète restaurée');return}}
- if(id==='fracture'){
-  reset();if(dirty)rebuild()
-  split=fracture(T,geo,game,soil.land)
-  root.visible=false;split.system.position.copy(home);scene.add(split.system)
-  split.tick(0);want=5.8
-  if(pause)$('pause').click()
-  actions();message('Fracture réversible · 22 blocs et 560 débris')
+ if(split){
+  if(id==='form')form()
+  else if(id==='retry')experiment(split.genesis,split.energy,split.axis)
+  else reset()
   return
  }
+ if(id==='fracture'||id==='genesis'){experiment(id==='genesis');return}
  if(id==='undo'){
   if(history.length){const prev=recover(geo,history.pop());game=prev.g;bodies=prev.bodies;adjust();reset();message('État précédent restauré')}
   return
@@ -229,7 +311,8 @@ function choose(id){
  }else{
   if(split||cut||follow||systemView)reset()
   tool=id
-  if(id!=='move')message('Un doigt pour peindre · deux pour naviguer')
+  if(id==='impact')message('Touche pour creuser · Maintiens pour éjecter ou fracturer')
+  else if(id!=='move')message('Un doigt pour peindre · deux pour naviguer')
  }
  actions()
 }
@@ -277,13 +360,16 @@ const gap=()=>{const [a,b]=pointers.values();return b?Math.hypot(a.clientX-b.cli
 let gesture=false
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
- if(pointers.size>1)gesture=true
+ if(pointers.size>1){gesture=true;charge=null;split?.attract(null)}
+ else if(split)pull(e)
+ else if(tool==='impact')charge={time:performance.now(),dir:aim(e)}
  if(follow){follow=false;actions()}
 }
 canvas.onpointermove=e=>{
  const prev=pointers.get(e.pointerId);if(!prev)return
  const d=gap();pointers.set(e.pointerId,e)
  if(d)zoom(d/Math.max(1,gap()))
+ if(split&&!gesture){pull(e);return}
  if(tool==='move'||gesture){
   const k=Math.min(1,dist)*.006/(d?2:1)
   yaw-=(e.clientX-prev.clientX)*k;pitch=clamp(pitch+(e.clientY-prev.clientY)*k,-1.49,1.49)
@@ -291,7 +377,12 @@ canvas.onpointermove=e=>{
 }
 function end(e){
  if(!pointers.has(e.pointerId))return
- if(e.type==='pointerup'&&!gesture&&tool!=='move')paint(e)
+ if(split&&!gesture){split.attract(null);split.manual=false}
+ else if(e.type==='pointerup'&&!gesture&&tool!=='move'){
+   if(tool==='impact'){if(charge)strike(e)}
+   else paint(e)
+ }
+ charge=null
  pointers.delete(e.pointerId)
  if(!pointers.size){
   if(lastPaint)adjust()
@@ -335,10 +426,13 @@ function frame(now){
  budget.sample(dt,resize)
  const running=!pause&&!$('settings').open
  if(split){
-  if(running){
+  if(running&&!split.waiting){
    const r=split.tick(dt*Math.min(3,Math.sqrt(speed)))
-   if(!split.manual)want=Math.max(want,Math.min(15,3.55*(r+.76)))
+   if(!split.manual)want=clamp(3.2*(r+.84),4.4,12)
   }
+  const fraction=Math.max(...split.bodies.map(b=>b.m))
+  $('form').disabled=fraction<.5
+  if(now>toast||split.waiting)$('status').textContent=split.waiting?'Maintiens le doigt pour attirer les roches':split.bodies.length+' corps · Masse principale '+(fraction*100).toFixed(1)+' %'+(fraction<.5?' · Objectif 50 %':' · Former ou continuer')
   view(dt);renderer.render(scene,camera)
   return
  }
@@ -368,12 +462,19 @@ function frame(now){
  air.clouds.scale.setScalar(level+.11);air.clouds.visible=!cut&&$('cloud').checked&&dist>.55
  air.rings.visible=!cut&&$('rings').checked
  for(const o of debris)if(o.visible){
-  if(running){o.position.addScaledVector(o.userData.v,dt);o.userData.life-=dt}
+  if(running){
+    o.userData.v.addScaledVector(o.position,-dt*.62/Math.max(.5,o.position.length()**3))
+    o.position.addScaledVector(o.userData.v,dt);o.userData.life-=dt
+    if(o.position.lengthSq()<.97)o.userData.life=0
+  }
   o.visible=o.userData.life>0
  }
  $('age').textContent=game.years>=1e9?(game.years/1e9).toFixed(2)+' Ga':game.years>=1e6?(game.years/1e6).toFixed(2)+' Ma':Math.round(game.years/1000)+' ka'
  const details=catalogue.update(bodies,game.years,systemView&&dist>10)
- if(details)$('status').textContent=details
+ if(charge){
+  const u=clamp((performance.now()-charge.time)/2100)
+  $('status').textContent='Relâche · '+(u<.32?'Cratère':u<.8?'Éjection':'Fracture')+' · '+Math.round(100*u)+' %'
+ }else if(details)$('status').textContent=details
  else if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
  renderer.render(scene,camera)
 }

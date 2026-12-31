@@ -1,3 +1,5 @@
+import {body,cloud,recenter,step} from './accretion.mjs'
+import {random} from './monde.mjs'
 // Partition triangles, keeping half-edges on the boundary of each solid.
 export function partition(geo,seed,n=22){
  const cells=Array.from({length:n},(_,i)=>{
@@ -20,13 +22,15 @@ export function partition(geo,seed,n=22){
  }
  return cells
 }
-export function fracture(T,geo,game,land){
- const system=new T.Group(),parts=partition(geo,game.seed),V=T.Vector3
+export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:1}){
+ const system=new T.Group(),parts=genesis?[]:partition(geo,game.seed),V=T.Vector3
  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
  const heart=new T.Mesh(new T.IcosahedronGeometry(.426,3),new T.MeshBasicMaterial({color:0xff9d36}))
- system.add(heart)
+ if(!genesis)system.add(heart)
  const radiance=new T.PointLight(0xff5d13,2.4,3)
  system.add(radiance)
+ const rand=random(game.seed),bodies=genesis?cloud(rand):[body(0,0,0,0,0,0,.426**3,1)]
+ if(!genesis)bodies[0].original=heart
  const tones=land.geometry.attributes.color
  const color=new T.Color()
  for(const [i,p] of parts.entries()){
@@ -53,47 +57,105 @@ export function fracture(T,geo,game,land){
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals()
   const m=p.mesh=new T.Mesh(g,rock)
   system.add(m);m.position.copy(centre)
-  p.mass=p.faces.length/geo.faces.length*.36
-  p.v=centre.clone().multiplyScalar(.44+.25*Math.sin(i*54)**2)
-  p.v.addScaledVector(new V(-p.z,0,p.x),.32)
-  p.spin=new V(Math.sin(i),p.y,Math.cos(i)).normalize()
+  const impact=p.x*axis.x+p.y*axis.y+p.z*axis.z
+  const impulse=energy*(.74+.25*rand()+.23*impact)
+  const b=body(centre.x,centre.y,centre.z,p.x*impulse-.38*p.z,p.y*impulse,p.z*impulse+.38*p.x,p.faces.length/geo.faces.length*(1-.426**3),.18)
+  b.original=m;bodies.push(b)
  }
- const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),rock.clone(),560)
- dust.material.vertexColors=false
- const dustPos=new T.Object3D()
+ recenter(bodies)
+ for(const b of bodies)b.startMass=b.m
+ const rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),new T.MeshStandardMaterial({roughness:.96}),bodies.length)
+ // Cool crust with incandescent fissures, in each rotating body's own space.
+ rocks.material.onBeforeCompile=s=>{
+   s.vertexShader='varying vec3 localRock;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalRock=position; transformed*=1.+.085*(1.-instanceColor.r)*sin(7.*position.x+2.*position.y)*cos(8.*position.z);')
+   s.fragmentShader='varying vec3 localRock;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
+     vec3 q=localRock*8.;
+     float field=sin(q.x+sin(q.z*2.))+sin(q.y*1.6)+sin(q.z+q.y)+.22*sin(4.*q.x-3.*q.y+q.z);
+     float hot=diffuseColor.r;
+     float cracks=1.-smoothstep(.0,.06+hot*.5,abs(field));
+     diffuseColor.rgb=mix(vec3(.065,.045,.045),vec3(.39,.23,.145),.5+.18*field);
+     totalEmissiveRadiance=vec3(1.,.22,.018)*hot*(.4+3.4*cracks);
+   `)
+ }
+ rocks.setColorAt(0,color.setRGB(0,0,0));rocks.frustumCulled=false;system.add(rocks)
+ const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),560)
+ const pose=new T.Object3D(),cursor=new T.Mesh(new T.RingGeometry(.105,.12,36),new T.MeshBasicMaterial({color:0xffe6a1,side:T.DoubleSide,depthTest:false,transparent:true}))
+ cursor.visible=false;system.add(cursor)
  const particles=Array.from({length:dust.count},(_,i)=>{
-  dust.setColorAt(i,color.setHex([0xfac477,0x825c48,0xca8b62,0x754942][i%4]))
-  const a=i*2.39996,r=.96+.19*Math.cos(i)
-  return {x:r*Math.sin(a),y:.29*Math.cos(i*13),z:r*Math.cos(a),vx:-.38*Math.cos(a)+.11*Math.sin(a),vz:.38*Math.sin(a)+.11*Math.cos(a)}
+   dust.setColorAt(i,color.setHex([0xffdb94,0x966d50,0xe68c47,0x695144][i%4]))
+   const a=rand()*6.283,r=genesis?1+rand()*2:1.04+rand()*.16
+   const v=genesis?.29:.74+rand()*.28,k=genesis?0:.56*energy
+   return {x:r*Math.sin(a),y:(rand()-.5)*(genesis?2:.96),z:r*Math.cos(a),
+     vx:-v*Math.cos(a)+k*Math.sin(a),vy:(rand()-.5)*.24,vz:v*Math.sin(a)+k*Math.cos(a),r:.006+rand()*.015}
  })
  dust.frustumCulled=false;system.add(dust)
- const v=new V()
- function tick(dt){
-  for(const p of parts){
-   const x=p.mesh.position
-   p.v.addScaledVector(x,-.145*dt/(.09+x.lengthSq())**1.5)
-   for(const q of parts)if(q!==p){
-    v.subVectors(q.mesh.position,x)
-    const r=v.length()
-    p.v.addScaledVector(v,dt*(q.mass*.15/(r*r+.09)**1.5-12*Math.max(0,.39-r)))
+ let time=0,acc=0,hand=null
+ function advance(h){
+   time+=h
+   step(bodies,h,hand,genesis||time>.38)
+   // Tracers feel the moving masses, but have no gravitational back reaction.
+   for(const p of particles){
+     if(!p.r)continue
+     if(hand){
+       const x=hand.x-p.x,y=hand.y-p.y,z=hand.z-p.z,d2=.21+x*x+y*y+z*z
+       const k=1.65*h/(d2*Math.sqrt(d2))
+       p.vx+=k*x;p.vy+=k*y;p.vz+=k*z
+     }
+     for(const b of bodies){
+       const x=b.x-p.x,y=b.y-p.y,z=b.z-p.z,d2=x*x+y*y+z*z
+       if(d2<b.r*b.r&&time>.4){p.r=0;break}
+       const r2=d2+.025,k=h*b.m/(r2*Math.sqrt(r2))
+       p.vx+=x*k;p.vy+=y*k;p.vz+=z*k
+     }
+     p.x+=h*p.vx;p.y+=h*p.vy;p.z+=h*p.vz
    }
-   x.addScaledVector(p.v,dt)
-   if(x.length()<.73){x.setLength(.73);p.v.addScaledVector(x,-1.45*p.v.dot(x)/.73**2)}
-   p.mesh.rotateOnAxis(p.spin,dt*.24)
-  }
-  particles.forEach((q,i)=>{
-   const a=-.145*dt/(q.x*q.x+q.z*q.z+.01)**1.5
-   q.vx+=q.x*a;q.vz+=q.z*a;q.x+=dt*q.vx;q.z+=dt*q.vz;q.y*=Math.exp(-dt*.61)
-   dustPos.position.set(q.x,q.y+.013*Math.sin(i*39),q.z)
-   dustPos.scale.setScalar(.006+.013*Math.sin(i*17)**2)
-   dustPos.updateMatrix();dust.setMatrixAt(i,dustPos.matrix)
-  })
-  dust.instanceMatrix.needsUpdate=true
-  return Math.max(...parts.map(p=>p.mesh.position.length()))
  }
- return {system,tick,dispose(){
-  system.removeFromParent()
-  for(const child of system.children)child.geometry?.dispose()
-  dust.dispose();dust.material.dispose();rock.dispose();heart.material.dispose()
- }}
+ function tick(dt){
+   acc+=dt
+   while(acc>=1/90){advance(1/90);acc-=1/90}
+   for(const p of parts)p.mesh.visible=false
+   heart.visible=false
+   let count=0,radius=0
+   const big=bodies.reduce((a,b)=>a.m>b.m?a:b)
+   radiance.position.copy(big);radiance.intensity=big.heat*2
+   for(const b of bodies){
+     radius=Math.max(radius,Math.hypot(b.x,b.y,b.z))
+     if(b.original&&b.startMass===b.m){
+       b.original.visible=true;b.original.position.copy(b)
+       b.original.rotation.set(.16*time*b.x,.28*time*b.z,.13*time*b.y)
+     }else{
+       pose.position.copy(b);pose.scale.setScalar(b.r)
+       const spin=time*2.5/(b.m*b.r*b.r)
+       pose.rotation.set(b.sx*spin,b.sy*spin+.16*time,b.sz*spin)
+       pose.updateMatrix();rocks.setMatrixAt(count,pose.matrix)
+       rocks.setColorAt(count++,color.setRGB(b.heat,0,0))
+     }
+   }
+   rocks.count=count;rocks.instanceMatrix.needsUpdate=true
+   if(count)rocks.instanceColor.needsUpdate=true
+   let n=0
+   for(const p of particles)if(p.r){
+     pose.position.copy(p);pose.scale.setScalar(p.r)
+     pose.updateMatrix();dust.setMatrixAt(n++,pose.matrix)
+   }
+   dust.count=n;dust.instanceMatrix.needsUpdate=true
+   return radius
+ }
+ return {system,tick,bodies,genesis,energy,axis,
+   attract(p,rotation){
+     hand=p;cursor.visible=!!p
+     if(p){cursor.position.copy(p);cursor.quaternion.copy(rotation)}
+     else for(const key of ["vx","vy","vz"]){
+       const drift=bodies.reduce((sum,b)=>sum+b.m*b[key],0)
+       for(const b of bodies)b[key]-=drift
+       for(const p of particles)p[key]-=drift
+     }
+   },
+   dispose(){
+     system.removeFromParent()
+     for(const child of system.children)child.geometry?.dispose()
+     if(genesis)heart.geometry.dispose()
+     for(const o of [dust,rocks]){o.dispose();o.material.dispose()}
+     cursor.material.dispose();rock.dispose();heart.material.dispose()
+   }}
 }
