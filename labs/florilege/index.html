@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Florilège · Lab</title><link rel="icon" href="../../lab.svg"><link rel="stylesheet" href="garden.css"></head>
+<body>
+<canvas aria-label="Le potager de Florilège"></canvas>
+<header><a href="../../" aria-label="Retour au Lab">‹</a><h1>Florilège</h1><button id="journal" aria-label="Carnet de culture"><svg viewBox="0 0 42 42"><path fill="#d78542" d="M7 6H32Q37 6 37 10V36H8Z"/><path fill="#fff3c9" d="M9 29H37L34 32 37 36H9Q3 32 9 29Z"/><path fill="#8bb457" d="M14 23Q12 11 28 11Q29 23 14 23Z"/><path d="M12 25L22 17"/></svg><span id="count"></span></button></header>
+<aside><span id="day"></span><span id="score"></span></aside>
+<footer><output aria-live="polite">Le jardin s’éveille…</output><nav aria-label="Outils du potager"></nav></footer>
+<dialog><form method="dialog"><button aria-label="Fermer">×</button></form>
+<h2>Carnet du jardin</h2><section></section>
+<p><b>Sème</b> en touchant la terre avec un fruit sélectionné. Glisse pour semer plusieurs cases.</p>
+<p><b>Arrose</b> deux fois avec le nuage. Attends neuf secondes entre deux passages. Touche les fruits mûrs avec une graine sélectionnée pour les cueillir.</p>
+<p><b>Éveille un compagnon</b> en récoltant à côté d’une culture identique ou en ajoutant de la poudre avant maturité.</p>
+<p><b>Secret du jardin</b> · Enrichis une pousse voisine d’une autre variété puis arrose-la. Les voisins se touchent par un côté.</p>
+<small>Un jour passe toutes les trois récoltes. Les quatre saisons durent chacune trois jours.</small></dialog>
+<script src="../clairiere/three.min.js"></script><script type="module" src="main.js"></script></body></html>
