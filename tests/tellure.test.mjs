@@ -101,3 +101,35 @@ test('La main dévie le nuage, le passage aux orbites conserve la masse et la qu
  assert.equal(transfer(s,[big,body(2,0,0,0,.5,0,.1)],big),1)
  close(totals(s),before)
 })
+import {oceanGrid,convection} from '../labs/tellure/fluides.mjs'
+test('Océan · équilibre au repos, onde au-delà de la zone touchée et conservation du volume',()=>{
+ const g=planet(geo,53)
+ for(const c of g.cells)c.h=-.07
+ const w=oceanGrid(g.cells,0)
+ const volume=()=>w.depth.reduce((sum,h,i)=>sum+h*w.area[i],0)
+ const v=volume()
+ w.step(1/60)
+ assert.ok(w.depth.every(h=>h===.07))
+ const p=g.cells[0]
+ w.strike(p,.2,1.5)
+ for(let i=0;i<100;i++)w.step(1/60)
+ assert.ok(g.cells.some(c=>c.x*p.x+c.y*p.y+c.z*p.z<.94&&w.depth[c.id]>.071))
+ assert.ok(Math.abs(volume()-v)<1e-10)
+})
+test('Océan · pas de profondeur négative ni de franchissement d’une digue haute',()=>{
+ const g=planet(geo,22)
+ for(const c of g.cells)c.h=Math.abs(c.x)<.09?.22:-.03
+ const w=oceanGrid(g.cells,0)
+ w.strike({x:1,y:0,z:0},.2,2)
+ for(let i=0;i<360;i++)w.step(1/60)
+ assert.ok(w.depth.every(h=>h>=0))
+ assert.ok(g.cells.filter(c=>c.x<-.09).every(c=>w.depth[c.id]===.03))
+})
+test('Manteau · le geste redistribue la chaleur et le noyau reste chaud',()=>{
+ const a=convection(),b=convection()
+ a.stir(.75,0,9,12)
+ for(let i=0;i<90;i++){a.step(1/30);b.step(1/30)}
+ assert.ok(a.heat.some((v,i)=>Math.abs(v-b.heat[i])>.08))
+ assert.ok(a.heat.every(v=>v>=0&&v<=1.00001))
+ assert.ok(a.heat[48*96+48]>.95&&a.heat[0]===0)
+})

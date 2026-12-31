@@ -1,6 +1,6 @@
 import {random,noise} from './monde.mjs'
 const T=THREE
-export function heavens(scene,root,mobile){
+export function heavens(scene,root,mobile,grid){
  const rand=random(8923),sky=new T.Group();scene.add(sky)
  const starscape=new T.Mesh(new T.SphereGeometry(246,40,28),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
@@ -35,16 +35,42 @@ export function heavens(scene,root,mobile){
   const mesh=new T.Mesh(geo,m);root.add(mesh);mesh.scale.setScalar(radius);return mesh
  }
  const ocean=layer(1,`
+ uniform highp sampler3D field;
+ varying float rise,water,surge;
  void main(){
-  vec3 n=normalize(v),eye=normalize(cameraPosition-wp);
-  float l=dot(n,sun),fr=1.-max(0.,dot(eye,n));
+  if(water<.00015)discard;
+  vec3 radial=normalize(v),eye=normalize(cameraPosition-wp);
+  vec3 n=normalize(mix(radial,normalize(cross(dFdx(wp),dFdy(wp))),.56));
+  float l=dot(n,sun),fr=1.-clamp(dot(eye,n),0.,1.);
   float wave=sin(v.x*250.+time*2.+3.*sin(v.z*63.))+sin(v.y*312.-time+v.x*51.);
   float light=pow(max(0.,dot(reflect(-sun,n),eye)),53.+wave*12.);
   vec3 c=mix(vec3(.006,.055,.15),vec3(.02,.42,.55),.45+.32*l+art*.13);
   c*=.26+.73*smoothstep(-.23,.65,l);
-  gl_FragColor=vec4(c+vec3(.23,.66,.82)*pow(fr,3.)+vec3(1.,.86,.56)*light*(.53+.22*wave),.55);
+  float grain=texture(field,v*1.35+time*.012).r;
+  float spray=texture(field,v*4.6+.12*grain-time*.03).r;
+  float foam=smoothstep(.001,.017,rise+.012*(grain-.5)+.01*(spray-.5));
+  foam*=smoothstep(.0001,.0016,surge)*(.4+.6*spray);
+  c+=vec3(.23,.66,.82)*pow(fr,3.)+vec3(1.,.86,.56)*light*(.53+.22*wave);
+  c=mix(c,vec3(.68,1.,.98)*(.73+.24*l),foam);
+  gl_FragColor=vec4(c,.56+.42*foam);
  }`)
- ocean.material.vertexShader='uniform float time;'+ocean.material.vertexShader.replace('vec4(position,1.)','vec4(position*(1.+.0014*sin(position.x*49.+time*1.8)*cos(position.z*39.-time)),1.)')
+ const meshWater=new T.BufferGeometry()
+ meshWater.setIndex(grid.faces)
+ meshWater.setAttribute('position',new T.Float32BufferAttribute(grid.vertices.flatMap(p=>[p.x,p.y,p.z]),3))
+ const levels=new T.BufferAttribute(new Float32Array(grid.vertices.length*3),3)
+ meshWater.setAttribute('levels',levels)
+ ocean.geometry=meshWater
+ ocean.material.vertexShader=`
+ attribute vec3 levels;
+ uniform float time,sea;
+ varying float rise,water,surge;
+ varying vec3 wp,v;
+ void main(){
+   v=position;water=levels.y;surge=levels.z;rise=levels.x-sea;
+   float chop=.0012*sin(v.x*49.+time*1.8)*cos(v.z*39.-time);
+   vec4 p=modelMatrix*vec4(v*(levels.x+chop),1.);
+   wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
+ }`
  ocean.renderOrder=1
  const haze=layer(1.16,`
  void main(){
@@ -99,9 +125,12 @@ export function heavens(scene,root,mobile){
    gl_FragColor=vec4(mix(vec3(.58,.65,.82),vec3(1.,.8,.54),.5+.45*cos(d*19.)),a);
   }`}))
  rings.rotation.set(1.32,.37,-.29);rings.renderOrder=2;root.add(rings)
+ const mantle=new T.DataTexture(new Uint8Array(96*96),96,96,T.RedFormat)
+ mantle.minFilter=mantle.magFilter=T.LinearFilter
+ common.mantle={value:mantle}
  const core=new T.Mesh(new T.CircleGeometry(1,180),new T.ShaderMaterial({uniforms:common,
   vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}`,
-  fragmentShader:`precision highp sampler3D;uniform sampler3D field;uniform float time;varying vec3 v;
+  fragmentShader:`precision highp sampler3D;uniform sampler3D field;uniform sampler2D mantle;uniform float time;varying vec3 v;
   void main(){
    float r=length(v.xy);
    vec3 p=vec3(v.xy*.21,time*.0009);
@@ -112,6 +141,11 @@ export function heavens(scene,root,mobile){
    vec3 color=mix(vec3(1.,.8,.25),vec3(.91,.18,.024),smoothstep(.1,.77,r));
    color*=.48+.38*b+.26*veins+.32*curl;
    color+=vec3(.69,.24,.048)*pow(max(0.,veins),6.);
+   float heat=texture(mantle,.5+.5*v.xy).r;
+   float edge=length(vec2(dFdx(heat),dFdy(heat)));
+   vec3 melt=mix(vec3(.18,.022,.038),vec3(.92,.165,.018),smoothstep(.1,.62,heat));
+   melt=mix(melt,vec3(1.,.89,.38),smoothstep(.48,.97,heat));
+   color=melt*(.79+.29*curl)+vec3(1.,.48,.08)*min(.55,edge*2.7);
    if(u<.5)color=mix(vec3(1.,.96,.72),vec3(1.,.41,.03),r*1.8);
    if(u<.24)color=vec3(1.,.94,.72)*(.83+.17*b);
    if(u>.92)color=vec3(.33,.145,.081)*(.6+b);
@@ -119,5 +153,5 @@ export function heavens(scene,root,mobile){
    gl_FragColor=vec4(color,1.);
   }`}))
  root.add(core);core.visible=false
- return {common,sky,clouds,rings,core,haze,ocean}
+ return {mantle,common,sky,clouds,rings,core,haze,ocean}
 }

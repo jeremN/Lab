@@ -1,3 +1,4 @@
+import {oceanGrid,convection} from './fluides.mjs'
 import {transfer} from './accretion.mjs'
 import {observatory} from './observatoire.js'
 import {fracture} from './fracture.mjs?v=10'
@@ -5,7 +6,7 @@ let split=null
 import {biosphere} from './effets.js'
 import {cluster,irradiance,drift} from './evolution.mjs'
 import {mesh,planet,brush,climate,system,orbit,clamp,snapshot,recover,tectonics,nearest,forecast} from './monde.mjs?v=10'
-import {heavens} from './ciel.js'
+import {heavens} from './ciel.js?v=11'
 import {surface} from './sol.js'
 const T=THREE,$=s=>document.getElementById(s),canvas=document.querySelector('canvas'),V=T.Vector3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,mobile=matchMedia('(pointer:coarse)').matches
@@ -28,7 +29,7 @@ try{
   const result=recover(geo,raw);game=result.g;bodies=result.bodies;climate(game,false)
  }else fresh(53)
 }catch{fresh(53);locked=true}
-const air=heavens(scene,root,mobile),soil=surface(root,geo,air.common)
+const air=heavens(scene,root,mobile,geo),soil=surface(root,geo,air.common)
 const life=biosphere(root,air)
 const home=new V(),light=new V(),normal=new V(),target=new V(),eye=new V(),north=new V(),east=new V(),axis=new V(0,0,1)
 const ray=new T.Raycaster(),ptr=new T.Vector2(),pointers=new Map(),history=[]
@@ -120,9 +121,80 @@ function save(){
 if(locked)message('Copie illisible ou stockage bloqué · session temporaire')
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+let ocean,world,sea,waterTime=0,magma=convection(),wasCut=false,acc=0,stirPoint=null
+function fluids(dt){
+ if(world!==game||sea!==game.sea){
+   if(world!==game)magma=convection()
+   world=game;sea=game.sea;ocean=oceanGrid(game.cells,sea)
+   waterTime=1
+ }
+ acc+=dt
+ while(acc>=1/30){
+   if(waterTime>0){
+     ocean.step(1/60);ocean.step(1/60)
+     waterTime-=1/30
+   }
+   if(cut)magma.step(1/30)
+   acc-=1/30
+ }
+ if(cut){
+   const image=air.mantle.image.data
+   for(let i=0;i<image.length;i++)image[i]=Math.round(255*magma.heat[i])
+   air.mantle.needsUpdate=true
+ }
+ if(waterTime>0||wasCut!==cut||dirty||air.ocean.userData.active){
+   air.ocean.userData.active=waterTime>0
+   const levels=air.ocean.geometry.attributes.levels
+   for(const c of game.cells){
+     const depth=ocean.depth[c.id]
+     const change=Math.abs(depth-levels.getY(c.id))
+     const surge=dt>0?Math.max(change,levels.getZ(c.id)*Math.exp(-dt*7)):levels.getZ(c.id)
+     levels.setXYZ(c.id,1+(depth>.00001?c.h+depth:Math.min(c.h,game.sea)),depth,waterTime>0?surge:0)
+   }
+   levels.needsUpdate=true
+ }
+ wasCut=cut
+}
+function shock(dir,r,strength){
+ fluids(0)
+ ocean.strike(dir,r,strength)
+ waterTime=12
+ const p=dir.clone().applyQuaternion(air.core.quaternion.clone().invert())
+ const length=Math.hypot(p.x,p.y)||1
+ magma.stir(.8*p.x/length,.8*p.y/length,0,0,strength)
+}
+function stir(e){
+ ptr.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+ ray.setFromCamera(ptr,camera)
+ const hit=ray.intersectObject(air.core,false)[0]
+ if(!hit)return
+ const p=air.core.worldToLocal(hit.point)
+ const r=p.length()
+ if(r<.44||r>.98)return
+ const dx=stirPoint?p.x-stirPoint.x:0,dy=stirPoint?p.y-stirPoint.y:0
+ magma.stir(p.x,p.y,clamp(dx*170,-20,20),clamp(dy*170,-20,20))
+ stirPoint=p
+}
+function vent(){
+ let best=0
+ for(let i=0;i<magma.heat.length;i++){
+   const x=(i%magma.size+.5)*2/magma.size-1,y=(Math.floor(i/magma.size)+.5)*2/magma.size-1
+   const r=Math.hypot(x,y)
+   if(r>.84&&r<.9&&(!best||magma.heat[i]>magma.heat[best]))best=i
+ }
+ const x=(best%magma.size+.5)*2/magma.size-1,y=(Math.floor(best/magma.size)+.5)*2/magma.size-1
+ const dir=new V(x,y,0).normalize().applyQuaternion(air.core.quaternion)
+ const strength=.55+magma.heat[best]*1.4
+ remember()
+ shock(dir,.22,strength)
+ brush(game,dir,'lava',.22,strength)
+ uncut();adjust();actions()
+ pitch=Math.asin(dir.y);yaw=Math.atan2(dir.x,dir.z)
+ message('Percée du manteau · soulèvement et vague locale')
+}
 function rebuild(){soil.update(game);life.update(game);dirty=false}
 function adjust(){
- climate(game,false);dirty=true;sync()
+ climate(game,false);dirty=true;sync();waterTime=Math.max(waterTime,2)
 }
 function uncut(){if(cut)dirty=true;cut=false;soil.cut(false);air.core.visible=false}
 function restoreGlobe(){
@@ -160,6 +232,7 @@ function collision(a,b,hit){
  if(a.kind==='home'){
   const dir=new V().copy(b).sub(a).normalize()
   const strength=clamp(Math.cbrt(hit.energy/.005),.025,2.1)
+  shock(dir,clamp(.27*strength,.035,.52),strength)
   brush(game,dir,'impact',clamp(.27*strength,.035,.52),strength)
   shatter(dir);adjust()
   if(b.kind==='ejecta')return
@@ -246,6 +319,7 @@ function strike(e){
  if(!dir)return
  if(power>=.8){experiment(false,.85+(power-.8)*2.1,dir);return}
  remember()
+ shock(dir,Math.min(.52,+$('brush').value*.01+power*.4),.84+power*1.65)
  brush(game,dir,'impact',Math.min(.52,+$('brush').value*.01+power*.4),.84+power*1.65)
  shatter(dir);adjust();actions()
  if(power>=.32){
@@ -254,14 +328,14 @@ function strike(e){
  }else message('Impact · cratère')
 }
 const sets={
- shape:[['genesis','Genèse'],['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['undo','Annuler']],
+ shape:[['genesis','Genèse'],['move','Tourner'],['mountain','Élever'],['sea','Creuser'],['wave','Vague'],['undo','Annuler']],
  life:[['move','Tourner'],['rain','Pluie'],['forest','Forêt'],['bug','Suivre'],['undo','Annuler']],
  rock:[['fracture','Fracturer'],['slice','Coupe'],['plates','Plaques'],['eon','+1 Ga'],['lava','Volcan'],['impact','Cratère'],['undo','Annuler']],
  sky:[['system','Système'],['moon','Lune +'],['planet','Astre +'],['binary','Binaire'],['ring','Anneaux'],['drop','Impact'],['undo','Annuler']]
 }
 function actions(){
  $('actions').replaceChildren()
- const items=split?[['form','Former'],['retry','Rejouer'],['fracture','Retour']]:sets[tab]
+ const items=split?[['form','Former'],['retry','Rejouer'],['fracture','Retour']]:cut?[['slice','Refermer'],['vent','Percée'],['undo','Annuler']]:sets[tab]
  for(const [id,name] of items){
   const b=document.createElement('button');b.textContent=name;b.id=id
   b.setAttribute('aria-pressed',String(id==='slice'?cut:id==='bug'?follow:id==='system'?systemView:id==='ring'?$('rings').checked:id===tool))
@@ -270,6 +344,7 @@ function actions(){
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)))
 }
 function choose(id){
+ if(id==='vent'){vent();return}
  if(split){
   if(id==='form')form()
   else if(id==='retry')experiment(split.genesis,split.energy,split.axis)
@@ -296,7 +371,7 @@ function choose(id){
  else if(id==='drop'){remember();reset();meteor()}
  else if(id==='slice'){
   if(cut)reset()
-  else{reset();cut=true;soil.cut(true);air.core.visible=true;want=3.95;message('Du centre au bord · noyau, manteau, croûte')}
+  else{reset();cut=true;soil.cut(true);air.core.visible=true;want=3.95;message('Brasse le manteau · Percée soulève le point le plus chaud')}
   dirty=true
  }else if(id==='eon'){
   remember()
@@ -311,7 +386,8 @@ function choose(id){
  }else{
   if(split||cut||follow||systemView)reset()
   tool=id
-  if(id==='impact')message('Touche pour creuser · Maintiens pour éjecter ou fracturer')
+  if(id==='wave')message('Touche la mer ou glisse pour pousser l’eau')
+  else if(id==='impact')message('Touche pour creuser · Maintiens pour éjecter ou fracturer')
   else if(id!=='move')message('Un doigt pour peindre · deux pour naviguer')
  }
  actions()
@@ -344,7 +420,24 @@ function zoom(f){
 }
 $('plus').onclick=()=>zoom(.68);$('minus').onclick=()=>zoom(1.47)
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
+function wave(e){
+ ptr.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+ ray.setFromCamera(ptr,camera)
+ const hit=ray.intersectObject(air.ocean,false)[0]
+ if(!hit)return
+ const p=hit.point.sub(home).normalize(),radius=Math.max(.12,+$('brush').value*.01)
+ if(lastPaint&&lastPaint.distanceTo(p)<radius*.63)return
+ fluids(0)
+ if(ocean.depth[nearest(game.cells,p).id]<.0001){
+   if(!lastPaint)message('Vise une zone en eau')
+   return
+ }
+ ocean.strike(p,radius,lastPaint ? .65 : 1.55)
+ waterTime=12;lastPaint=p
+ message(pause?'Vague préparée · Relance le temps':'Vague · Observe les reflets sur la côte')
+}
 function paint(e){
+ if(tool==='wave'){wave(e);return}
  ptr.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
  ray.setFromCamera(ptr,camera)
  const hit=ray.intersectObject(soil.land,false)[0]
@@ -353,6 +446,8 @@ function paint(e){
  if(lastPaint&&lastPaint.distanceTo(dir)<radius*.16)return
  const first=!lastPaint
  if(first){remember();actions()}
+ if(tool==='lava')shock(dir,radius,1)
+ if(['mountain','sea'].includes(tool))waterTime=6
  brush(game,dir,tool,radius,first?1:.52);dirty=true;lastPaint=dir
  if(tool==='impact')shatter(dir)
 }
@@ -361,6 +456,7 @@ let gesture=false
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
  if(pointers.size>1){gesture=true;charge=null;split?.attract(null)}
+ else if(cut)stir(e)
  else if(split)pull(e)
  else if(tool==='impact')charge={time:performance.now(),dir:aim(e)}
  if(follow){follow=false;actions()}
@@ -369,6 +465,7 @@ canvas.onpointermove=e=>{
  const prev=pointers.get(e.pointerId);if(!prev)return
  const d=gap();pointers.set(e.pointerId,e)
  if(d)zoom(d/Math.max(1,gap()))
+ if(cut&&!gesture){stir(e);return}
  if(split&&!gesture){pull(e);return}
  if(tool==='move'||gesture){
   const k=Math.min(1,dist)*.006/(d?2:1)
@@ -382,10 +479,10 @@ function end(e){
    if(tool==='impact'){if(charge)strike(e)}
    else paint(e)
  }
- charge=null
+ charge=null;stirPoint=null
  pointers.delete(e.pointerId)
  if(!pointers.size){
-  if(lastPaint)adjust()
+  if(lastPaint&&tool!=='wave')adjust()
   lastPaint=null;gesture=false
  }
 }
@@ -447,17 +544,18 @@ function frame(now){
    const cycles=Math.floor(elapsed/2)
    elapsed%=2
    game.forcing=clamp(irradiance(bodies,bodies[1],game.years)-1,-1,1)*18
-   climate(game);game.years+=(cycles-1)*25000;dirty=true
+   climate(game);waterTime=Math.max(waterTime,.4);game.years+=(cycles-1)*25000;dirty=true
   }
   if(autoSave>22){save();autoSave=0}
  }
+ fluids(running?dt:0)
  if(dirty)rebuild()
  syncBodies();soil.wildlife(game,running?dt:0);view(dt);predict();soil.meadow(game,normal,dist<.38)
  light.set(Math.sin(day-1.22),.48,Math.cos(day-1.22)).normalize()
  sun.position.copy(light);air.common.sun.value.copy(light);air.common.time.value=clock
  const level=1+game.sea
  life.frame(game,clock,cut,$("cloud").checked,normal)
- air.ocean.visible=!cut;air.ocean.scale.setScalar(level);air.common.sea.value=level
+ air.ocean.visible=!cut;air.common.sea.value=level
  air.haze.visible=!cut&&dist>1.5;air.haze.scale.setScalar(level+.16)
  air.clouds.scale.setScalar(level+.11);air.clouds.visible=!cut&&$('cloud').checked&&dist>.55
  air.rings.visible=!cut&&$('rings').checked
@@ -475,7 +573,7 @@ function frame(now){
   const u=clamp((performance.now()-charge.time)/2100)
   $('status').textContent='Relâche · '+(u<.32?'Cratère':u<.8?'Éjection':'Fracture')+' · '+Math.round(100*u)+' %'
  }else if(details)$('status').textContent=details
- else if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Coupe · noyau, manteau, croûte':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
+ else if(now>toast)$('status').textContent=follow?'Suivi · coccinelle':cut?'Brasse à un doigt · Deux doigts pour tourner':systemView?bodies.length+' corps · '+bodies.filter(b=>['home','world'].includes(b.kind)&&Math.abs(irradiance(bodies,b,game.years)-1)<.45).length+' en zone tempérée':tool==='wave'?'Glisse sur la mer pour pousser l’eau':tab==='life'?'Herbivores · '+(game.herds||[]).reduce((n,h)=>n+h[1],0):tool==='move'?'Glisse pour tourner · Pince pour zoomer':'Un doigt pour peindre · deux pour naviguer'
  renderer.render(scene,camera)
 }
 actions();requestAnimationFrame(frame)

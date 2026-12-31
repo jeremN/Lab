@@ -48,3 +48,13 @@ Le solveur local utilise un pas fixe de 1/90, deux demi-impulsions gravitationne
 Dans le système orbital, les trajectoires utilisent également deux demi-impulsions. Les rencontres restent des fusions, avec excavation selon l’énergie cinétique relative et recul du globe lors de l’éjection. Le décor des anneaux reste séparé des projectiles.
 
 Tests depuis la racine du Lab avec `node --test tests/tellure.test.mjs`.
+
+## 11.0 · Manteau et océans
+
+- **Géologie → Coupe** ouvre une section du globe. Glisser sur la couronne rouge entraîne et chauffe la matière. Deux doigts permettent de tourner et de zoomer. **Percée** soulève et chauffe la croûte au-dessus du point le plus chaud de la couche externe. **Refermer** quitte la coupe.
+- **Relief → Vague** déplace l’eau sans modifier le terrain. Choisir une zone de pleine mer pour voir le front d’onde, puis une baie pour voir l’effet des côtes. Le rayon du pinceau règle l’étendue de l’impulsion.
+- Les cratères, météorites, volcans et percées perturbent aussi l’eau. La pause arrête la propagation. Les vitesses géologiques ne multiplient pas le pas des fluides.
+
+La coupe est une grille 2D de 96 × 96 pixels. Le calcul transporte la vitesse et la chaleur par advection semi-lagrangienne et applique une poussée thermique radiale, une diffusion et une correction de pression approchée. Les limites du manteau sont chauffées côté noyau et refroidies côté croûte. La convection évolue uniquement pendant la coupe.
+
+L’océan utilise une colonne par sommet et un débit par arête. Le poids de chaque cellule approche son aire sur la sphère. Les transferts limités par le volume disponible conservent le volume discret hors changement du niveau des mers. Les courants sont amortis et le calcul s’endort après les perturbations. L’écume répond à la hausse locale et à la variation de profondeur. Le modèle ne simule ni les embruns individuels ni les courants de profondeur. Le climat utilise toujours le niveau moyen. Les vagues et les courants du manteau sont transitoires. La sauvegarde v1 conserve le terrain et la chaleur de surface, puis réinitialise ces fluides au chargement.
