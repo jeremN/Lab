@@ -1,6 +1,16 @@
+# Îlot 0.3 · La vallée des mélèzes
+
+[Composer une vallée](index.html) · [Jardins suspendus](jardins.html)
+
+Prolonge la rivière de trois tuiles ou plus, termine par un port et pose trois hameaux. Chaque arête doit coïncider avec les voisines. Un clic sur + prévisualise une orientation possible. Tourne de 60° puis confirme. La palette Terres ajoute forêts, sommets et moulins. La construction reste ouverte jusqu’à 61 cases. Le menu permet de masquer le plateau pour observer le paysage.
+
+Glisser déplace la vue. Deux doigts permettent de zoomer et tourner, ou utiliser la molette et le bouton droit. Les poses sont conservées dans le navigateur sous `ilot.vallee.1`. Une partie peut être annulée coup par coup.
+
+Depuis la racine, `blender -b -P models/ilot/vallee.py` produit le fichier de travail Ilot-Vallee.blend et les maillages de vallee.json. Le moteur partage les géométries par variante. Lancer `node --test tests/ilot.test.mjs` pour contrôler les raccords.
+
 # Îlot 0.2 · Les jardins suspendus
 
-[Ouvrir la maquette](index.html) · [Les trois jardins](jardins.webp)
+[Ouvrir la maquette](jardins.html) · [Les trois jardins](jardins.webp)
 
 En 0.2, la lune active le [crépuscule](soir.webp) et les lanternes. La gouache ouvre la vue sur la mer, le mode Encre conserve le support papier. Les hauts-fonds et le liseré d’écume suivent le relief. Les maisons, les arbres et les ponts sont reconstruits à partir des données 0.1.
 
