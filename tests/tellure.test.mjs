@@ -133,3 +133,72 @@ test('Manteau · le geste redistribue la chaleur et le noyau reste chaud',()=>{
  assert.ok(a.heat.every(v=>v>=0&&v<=1.00001))
  assert.ok(a.heat[48*96+48]>.95&&a.heat[0]===0)
 })
+import {binaryWorld,tides,season,tideAxis} from '../labs/tellure/dynamique.mjs'
+import {lavaStep,plates,reservoirs} from '../labs/tellure/geosphere.mjs'
+import {splinter} from '../labs/tellure/accretion.mjs'
+test('Une poussée inverse le sens de la force et un choc violent fragmente une roche',()=>{
+ const s=[body(1,0,0,0,0,0,1)]
+ step(s,.01,{x:0,y:0,z:0,repel:true})
+ assert.ok(s[0].vx>0)
+ const pair=[body(0,0,0,0,0,0,.8),body(1.1,0,0,-3.6,0,0,.2)]
+ const before=totals(pair)
+ assert.ok(splinter(pair,...pair,8))
+ close(totals(pair),before)
+ assert.equal(pair.length,3)
+})
+test('Scission et limite de Roche · conservation du barycentre et de l’impulsion',()=>{
+ const b=system()
+ const before=totals(b)
+ assert.ok(binaryWorld(b));close(totals(b),before)
+ assert.equal(b.length,5)
+ const s=system()
+ assert.ok(!tides(s))
+ s[2].x=1.86
+ const initial=totals(s)
+ assert.ok(tides(s));close(initial,totals(s))
+ assert.equal(s.filter(p=>p.kind==='ejecta').length,2)
+})
+test('Inclinaison, saison opposée et marée variable',()=>{
+ const s=system(),g={tilt:45}
+ season(g,s)
+ const a=g.declination
+ s[0].x*=-1;season(g,s)
+ assert.ok(a<0&&Math.abs(g.declination+a)<1e-8)
+ const t=tideAxis(s,0)
+ s[2].x*=2
+ assert.ok(t.amp>tideAxis(s,0).amp)
+})
+test('Glaciation, fonte, érosion atmosphérique et stabilité des archives',()=>{
+ const g=planet(mesh(3),42)
+ for(const c of g.cells){c.h=-.07;c.temp=-23}
+ reservoirs(g)
+ for(let i=0;i<20;i++)reservoirs(g)
+ assert.ok(g.sea<-.01)
+ g.temp=30
+ for(const c of g.cells)c.temp=40
+ for(let i=0;i<25;i++)reservoirs(g)
+ assert.ok(g.pressure<1&&g.sea>-.003)
+ g.tilt=42;g.rotation=2;g.ring=[1,0,0]
+ g.cells[5].lava=.03
+ const raw=snapshot(g,system())
+ assert.equal(snapshot(recover(mesh(3),raw).g,system()),raw)
+})
+test('Convection, frontières et solidification',()=>{
+ const g=planet(mesh(3),24),m=convection(),start=g.cells.map(c=>c.h)
+ for(let i=0;i<45;i++)m.step(1/30)
+ plates(g,m)
+ assert.ok(g.cells.some((c,i)=>Math.abs(start[i]-c.h)>.0001))
+ const c=g.cells.reduce((a,b)=>a.h>b.h?a:b)
+ c.lava=.04
+ const h=c.h
+ for(let j=0;j<90;j++)lavaStep(g)
+ assert.ok(c.h>h&&c.lava===0)
+})
+import {excavate} from '../labs/tellure/dynamique.mjs'
+test('Arracher transfère la matière et le recul sans déplacer le barycentre',()=>{
+ const s=system(),start=totals(s)
+ const rock=excavate(s,{x:1,y:0,z:0},{x:0,y:0,z:1},1,.15)
+ close(totals(s),start)
+ assert.ok(rock.vz>s[1].vz&&s[1].m<1)
+ assert.equal(forecast(s,240).length,5)
+})

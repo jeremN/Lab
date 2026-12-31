@@ -27,7 +27,7 @@ export function heavens(scene,root,mobile,grid){
  stars.setAttribute('position',new T.Float32BufferAttribute(points,3));stars.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  sky.add(new T.Points(stars,new T.PointsMaterial({vertexColors:true,size:1.22,sizeAttenuation:false,transparent:true,opacity:.8,depthWrite:false})))
  const geo=new T.SphereGeometry(1,80,54)
- const common={sun:{value:new T.Vector3()},time:{value:0},art:{value:0},sea:{value:1},center:{value:new T.Vector3()}}
+ const common={hit:{value:new T.Vector4(0,0,1,-100)},power:{value:0},pressure:{value:1},sun:{value:new T.Vector3()},time:{value:0},art:{value:0},sea:{value:1},center:{value:new T.Vector3()}}
  function layer(radius,fragment,opts={}){
   const m=new T.ShaderMaterial({uniforms:common,transparent:true,depthWrite:false,
    vertexShader:`varying vec3 wp;varying vec3 v;void main(){v=position;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
@@ -72,7 +72,7 @@ export function heavens(scene,root,mobile,grid){
    wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
  }`
  ocean.renderOrder=1
- const haze=layer(1.16,`
+ const haze=layer(1.16,`uniform float pressure;
  void main(){
   vec3 ray=normalize(wp-cameraPosition),dir=cameraPosition-center;
   vec3 nearest=dir-ray*dot(ray,dir);
@@ -81,7 +81,7 @@ export function heavens(scene,root,mobile,grid){
   float angle=dot(normalize(nearest),sun);
   vec3 col=mix(vec3(.065,.25,.6),vec3(.42,.85,1.),smoothstep(-.6,.6,angle));
   col=mix(col,vec3(1.,.48,.21),.55*exp(-abs(angle)*5.));
-  gl_FragColor=vec4(col,a*(.18+.65*smoothstep(-.6,.55,angle)));
+  gl_FragColor=vec4(col,a*pressure*(.18+.65*smoothstep(-.6,.55,angle)));
  }`,{side:T.BackSide,blending:T.AdditiveBlending})
  const size=48,data=new Uint8Array(size**3)
  for(let i=0;i<data.length;i++)data[i]=rand()*255

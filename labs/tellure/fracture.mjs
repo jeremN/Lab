@@ -1,4 +1,4 @@
-import {body,cloud,recenter,step} from './accretion.mjs'
+import {body,cloud,recenter,step} from './accretion.mjs?v=15'
 import {random} from './monde.mjs'
 // Partition triangles, keeping half-edges on the boundary of each solid.
 export function partition(geo,seed,n=22){
@@ -22,14 +22,15 @@ export function partition(geo,seed,n=22){
  }
  return cells
 }
-export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:1}){
+export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:1},quality=1){
  const system=new T.Group(),parts=genesis?[]:partition(geo,game.seed),V=T.Vector3
  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
  const heart=new T.Mesh(new T.IcosahedronGeometry(.426,3),new T.MeshBasicMaterial({color:0xff9d36}))
  if(!genesis)system.add(heart)
  const radiance=new T.PointLight(0xff5d13,2.4,3)
  system.add(radiance)
- const rand=random(game.seed),bodies=genesis?cloud(rand):[body(0,0,0,0,0,0,.426**3,1)]
+ const count=[72,112,160][quality],limit=count+28
+ const rand=random(game.seed),bodies=genesis?cloud(rand,count):[body(0,0,0,0,0,0,.426**3,1)]
  if(!genesis)bodies[0].original=heart
  const tones=land.geometry.attributes.color
  const color=new T.Color()
@@ -63,8 +64,9 @@ export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:
   b.original=m;bodies.push(b)
  }
  recenter(bodies)
+ for(const b of bodies)b.strength=.72+.56*rand()
  for(const b of bodies)b.startMass=b.m
- const rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),new T.MeshStandardMaterial({roughness:.96}),bodies.length)
+ const rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),new T.MeshStandardMaterial({roughness:.96}),limit)
  // Cool crust with incandescent fissures, in each rotating body's own space.
  rocks.material.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 localRock;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalRock=position; transformed*=1.+.085*(1.-instanceColor.r)*sin(7.*position.x+2.*position.y)*cos(8.*position.z);')
@@ -78,7 +80,7 @@ export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:
    `)
  }
  rocks.setColorAt(0,color.setRGB(0,0,0));rocks.frustumCulled=false;system.add(rocks)
- const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),560)
+ const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),[320,560,960][quality])
  const pose=new T.Object3D(),cursor=new T.Mesh(new T.RingGeometry(.105,.12,36),new T.MeshBasicMaterial({color:0xffe6a1,side:T.DoubleSide,depthTest:false,transparent:true}))
  cursor.visible=false;system.add(cursor)
  const particles=Array.from({length:dust.count},(_,i)=>{
@@ -92,13 +94,13 @@ export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:
  let time=0,acc=0,hand=null
  function advance(h){
    time+=h
-   step(bodies,h,hand,genesis||time>.38)
+   step(bodies,h,hand,genesis||time>.38,limit)
    // Tracers feel the moving masses, but have no gravitational back reaction.
    for(const p of particles){
      if(!p.r)continue
      if(hand){
        const x=hand.x-p.x,y=hand.y-p.y,z=hand.z-p.z,d2=.21+x*x+y*y+z*z
-       const k=1.65*h/(d2*Math.sqrt(d2))
+       const k=(hand.repel?-1.35:1.65)*h/(d2*Math.sqrt(d2))
        p.vx+=k*x;p.vy+=k*y;p.vz+=k*z
      }
      for(const b of bodies){
@@ -112,7 +114,8 @@ export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:
  }
  function tick(dt){
    acc+=dt
-   while(acc>=1/90){advance(1/90);acc-=1/90}
+   const h=1/[72,90,120][quality]
+   while(acc>=h){advance(h);acc-=h}
    for(const p of parts)p.mesh.visible=false
    heart.visible=false
    let count=0,radius=0
@@ -142,9 +145,16 @@ export function fracture(T,geo,game,land,genesis=false,energy=1,axis={x:0,y:0,z:
    return radius
  }
  return {system,tick,bodies,genesis,energy,axis,
+   fling(v){
+     if(!hand||hand.repel)return
+     for(const b of bodies){
+       const w=Math.exp(-((b.x-hand.x)**2+(b.y-hand.y)**2+(b.z-hand.z)**2)/.38)
+       for(const k of ['x','y','z'])b['v'+k]+=w*v[k]
+     }
+   },
    attract(p,rotation){
      hand=p;cursor.visible=!!p
-     if(p){cursor.position.copy(p);cursor.quaternion.copy(rotation)}
+     if(p){cursor.material.color.setHex(p.repel?0xff6532:0xffe6a1);cursor.position.copy(p);cursor.quaternion.copy(rotation)}
      else for(const key of ["vx","vy","vz"]){
        const drift=bodies.reduce((sum,b)=>sum+b.m*b[key],0)
        for(const b of bodies)b[key]-=drift

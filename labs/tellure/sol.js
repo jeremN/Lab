@@ -6,15 +6,21 @@ export function surface(root,geo,uniforms){
  shape.setAttribute('position',pos);shape.setAttribute('color',colors);shape.setIndex(geo.faces)
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88})
  mat.onBeforeCompile=s=>{
+  s.uniforms.hit=uniforms.hit;s.uniforms.power=uniforms.power;s.uniforms.clock=uniforms.time
   s.uniforms.paint=uniforms.art;s.uniforms.fibres=uniforms.field
-  s.vertexShader='varying vec3 place;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   place=position;`)
-  s.fragmentShader='varying vec3 place;uniform highp sampler3D fibres;uniform float paint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader='uniform vec4 hit;uniform float clock,power;varying float front;varying vec3 place;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   place=position;
+   float t=clock-hit.w;
+   float angle=acos(clamp(dot(normalize(position),hit.xyz),-1.,1.));
+   float d=angle-1.42*t;
+   front=power*exp(-d*d*170.-t*.92);
+   transformed+=normalize(position)*front*.038;`)
+  s.fragmentShader='varying float front;varying vec3 place;uniform highp sampler3D fibres;uniform float paint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 stroke=place*vec3(3.,18.,4.);
    float tex=texture(fibres,place*2.).r*.52+texture(fibres,place*7.).r*.28+texture(fibres,place*21.).r*.20;
    float f=texture(fibres,stroke+texture(fibres,place).r*.06).r;
    diffuseColor.rgb*=mix(.52+tex,.65+floor(f*7.)*.13,paint);
-   diffuseColor.rgb=mix(diffuseColor.rgb,floor(diffuseColor.rgb*12.+.5)/12.,paint*.6);`)
+   diffuseColor.rgb=mix(diffuseColor.rgb,floor(diffuseColor.rgb*12.+.5)/12.,paint*.6);diffuseColor.rgb+=front*vec3(1.,.26,.05);`)
  }
  const land=new T.Mesh(shape,mat);root.add(land)
  const tmp=new T.Object3D(),col=new T.Color(),n=new V()
@@ -65,6 +71,7 @@ export function surface(root,geo,uniforms){
    else if(d>.094)col.setHex(0xa48c72)
    else col.setHex(0xdcb269).lerp(new T.Color(0x70a94b),clamp(green*1.95)).lerp(new T.Color(0x10573c),clamp((green-.45)*2))
    if(temp<1&&d>-.03||d>.127)col.lerp(new T.Color(0xe4f6fb),clamp(.65-temp*.05,.62,1))
+   if(c.ice>.001)col.lerp(new T.Color(0xc5efff),Math.min(1,c.ice*145))
    if(c.heat>.05)col.lerp(new T.Color(0xff4711),c.heat)
    colors.setXYZ(id,col.r,col.g,col.b)
    c.tree=false

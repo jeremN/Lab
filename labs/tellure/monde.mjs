@@ -1,4 +1,4 @@
-import {weather,drift,graze} from './evolution.mjs'
+import {weather,drift,graze} from './evolution.mjs?v=15'
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b))
 export const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
 export function random(seed){
@@ -67,7 +67,7 @@ export function brush(g,p,tool,radius,strength=1){
   if(tool==='forest'){c.green=clamp(c.green+power);c.wet=clamp(c.wet+power*.6)}
   if(tool==='mountain')c.h+=power*.029
   if(tool==='sea')c.h-=power*.035
-  if(tool==='lava'){c.h+=power*.066;c.heat=clamp(c.heat+power*2);c.green=0}
+  if(tool==='lava'){c.lava=Math.min(.06,(c.lava||0)+power*.041);c.h+=power*.025;c.heat=clamp(c.heat+power*2);c.green=0}
   if(tool==='impact'){
    c.h+=strength*(.041*Math.exp(-((d-.7)**2)*120)-.15*(1-d)**2)
    c.heat=clamp(c.heat+power*2);c.green=0
@@ -87,7 +87,7 @@ export function climate(g,erosion=true){
    if(b.h<low.h)low=b
    water+=b.wet;plants+=b.green
   }
-  c.temp=31+g.temp+(g.forcing||0)-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
+  c.temp=31+g.temp+24*c.y*(g.declination||0)-16*(1-(g.pressure??1))-180*(c.ice||0)+(g.forcing||0)-49*Math.abs(c.y)**1.65-191*Math.max(0,c.h-g.sea)+c.heat*50
   const frost=c.temp<0,land=c.h>g.sea
   const rain=.009+c.rain*.95-c.evap*.23
   wet[c.id]=land?clamp(.65*c.wet+.32*water/c.links.length+rain-.00091*Math.max(0,c.temp)):1
@@ -148,6 +148,7 @@ export function orbit(bodies,dt,collide){
   const energy=.5*a.m*b.m/mass*((a.vx-b.vx)**2+(a.vy-b.vy)**2+(a.vz-b.vz)**2)
   for(const k of ['x','y','z'])a[k]+=(b[k]-a[k])*b.m/mass
   for(const k of ['vx','vy','vz'])a[k]=(a[k]*a.m+b[k]*b.m)/mass
+  if(i>1&&b.m>a.m)a.kind=b.kind
   a.m=mass
   if(i>1)a.r=Math.cbrt(a.r**3+b.r**3)
   bodies.splice(j,1);if(collide)hits.push([a,b,{energy}])
@@ -155,7 +156,9 @@ export function orbit(bodies,dt,collide){
  for(const hit of hits)collide(...hit)
 }
 export function snapshot(g,bodies){
- return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,herds:g.herds,
+ return JSON.stringify({v:1,seed:g.seed,years:g.years,sea:g.sea,temp:g.temp,bodies,herds:g.herds,ring:g.ring,
+  water:g.water,pressure:g.pressure,tilt:g.tilt,rotation:g.rotation,
+  strata:g.cells.flatMap(c=>c.ice||c.lava||c.reservoir?[[c.id,c.ice||0,c.lava||0,c.reservoir||0]]:[]),
   cells:g.cells.map(c=>[c.h,c.wet,c.green,c.heat,c.air??.28].map(n=>Math.round(n*1e5)))})
 }
 export function recover(geo,raw){
@@ -168,6 +171,19 @@ export function recover(geo,raw){
   if(![4,5].includes(v.length)||!v.every(n=>Number.isInteger(n)&&Math.abs(n)<=100001))throw Error('Cellule invalide')
   ;[c.h,c.wet,c.green,c.heat,c.air=.28]=v.map(n=>n/1e5)
  }
+ for(const [k,l,h] of [['water',0,.5],['pressure',0,1],['tilt',0,90],['rotation',.1,5]]){
+   if(a[k]===undefined)continue
+   if(!Number.isFinite(a[k])||a[k]<l||a[k]>h)throw Error('Climat invalide')
+   g[k]=a[k]
+ }
+ if(Array.isArray(a.ring)&&a.ring.length===3&&a.ring.every(Number.isFinite)&&Math.abs(Math.hypot(...a.ring)-1)<.001)g.ring=a.ring
+ if(a.strata){
+   if(!Array.isArray(a.strata)||a.strata.length>g.cells.length)throw Error('Couches invalides')
+   for(const [i,...v] of a.strata){
+     if(!Number.isInteger(i)||!g.cells[i]||v.length!==3||!v.every(x=>Number.isFinite(x)&&x>=0&&x<=1))throw Error('Couches invalides')
+     ;[g.cells[i].ice,g.cells[i].lava,g.cells[i].reservoir]=v
+   }
+ }
  if(a.herds){
   if(!Array.isArray(a.herds)||a.herds.length>48||!a.herds.every(([i,n])=>Number.isInteger(i)&&g.cells[i]&&Number.isInteger(n)&&n>=1&&n<=12))throw Error('Faune invalide')
   g.herds=a.herds
@@ -175,9 +191,9 @@ export function recover(geo,raw){
  return {g:Object.assign(g,{years:a.years,temp:a.temp,sea:a.sea}),bodies:a.bodies}
 }
 // Fixed-step forecast. Stop drawing each path when its body is absorbed.
-export function forecast(bodies){
+export function forecast(bodies,steps=960){
  const copy=bodies.map(b=>({...b})),tracks=new Map(copy.map(b=>[b,[]]))
- for(let i=0;i<960;i++){
+ for(let i=0;i<steps;i++){
   if(i%4===0)for(const b of copy)tracks.get(b).push(b.x,b.y,b.z)
   orbit(copy,.035)
  }

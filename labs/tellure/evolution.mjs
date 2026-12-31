@@ -4,11 +4,12 @@ export function weather(g){
  for(const c of g.cells){
   let wind=-Infinity,up=c
   for(const id of c.links){
-   const b=g.cells[id],k=c.z*b.x-c.x*b.z+.22*(b.y-c.y)
+   const b=g.cells[id],k=c.z*b.x-c.x*b.z+(.22+.55*(g.declination||0))*(b.y-c.y)
    if(k>wind){up=b;wind=k}
   }
   const sea=c.h<=g.sea
-  const evap=Math.min(.09,Math.max(0,c.temp+5)*.0023)*(sea?1:c.wet*.45)
+  const reserve=sea?Math.max(0,(g.sea-c.h-(c.ice||0))/.003):c.wet*.1
+  const evap=Math.min(reserve,.09,Math.max(0,c.temp+5)*.0023)*(sea?1:c.wet*.45)*(g.pressure??1)
   const air=(c.air??.28)*.43+(up.air??.28)*.57+evap
   const limit=.19+Math.max(0,c.temp)*.009
   c.rain=Math.min(air,Math.max(0,air-limit)*.42+Math.max(0,c.h-up.h)*air*2)

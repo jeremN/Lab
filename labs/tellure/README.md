@@ -1,3 +1,19 @@
+# Tellure 15.0 · De la roche à l’orbite
+
+- **Genèse et Fracturer** — Un glissement rapide transmet une impulsion au relâchement. Le bouton Attirer / Repousser inverse le champ. La masse, la température, la résistance et la vitesse normale déterminent capture, rebond ou fragmentation. Le nombre de corps est plafonné.
+- **Orbites → Arracher** — Tirer depuis la surface. La longueur règle la vitesse tangentielle du fragment. Environ un quart du petit côté de l’écran correspond à la vitesse circulaire locale. La courbe dorée est une prévision à court terme. Le fragment emporte de la masse et la planète recule.
+- **Orbites → Scinder** — Séparer deux mondes, puis ouvrir Système et choisir Proche pour cadrer leur voisinage. Lancer ajoute une impulsion, Déplacer repositionne à vitesse inchangée. Glisser depuis le centre d’un astre, relâcher pour valider ou poser un second doigt pour annuler. Le temps est suspendu pendant le geste. Retoucher l’outil pour revenir à la caméra.
+- **Géologie** — Plaques utilise les courants de la coupe pour calculer des vitesses de rotation sur dix régions. La convergence élève les montagnes et enfonce les marges océaniques. Les réservoirs alimentent les éruptions. La lave descend le relief, refroidit plus vite sous l’eau et se solidifie.
+- **Réglages** — L’inclinaison fait varier l’ensoleillement des hémisphères au fil de l’orbite. La rotation règle le cycle du jour. Le niveau moyen de la mer répond à la vapeur et au volume gelé. Une forte chaleur et une gravité faible favorisent la perte d’atmosphère. Le niveau manuel définit une nouvelle réserve.
+
+### Modèles et limites
+
+Calcul CPU et rendu WebGL 2. Le profil du Lab sélectionne au démarrage 72, 112 ou 160 roches, 320, 560 ou 960 poussières et 72, 90 ou 120 sous-pas par seconde locale. La résolution du rendu reste adaptative en mode automatique.
+
+Les trajectoires affichées utilisent les masses et les fusions, avec un pas plus grand que le calcul en jeu. Elles ne prédisent ni les futures éjections ni les ruptures de marée. La limite de Roche est approchée pour les lunes et les petits mondes autour de Tellure. Les gros fragments sont simulés individuellement. Les grains d’anneau après éjection ou dislocation suivent des orbites circulaires idéalisées sans masse. Le décor initial reste indépendant. Les ondes de surface et les cendres illustrent l’impact. Le second monde a son orbite et son rendu propres, avec une seule surface éditable par partie.
+
+Les frontières de plaques sont fixes, les cycles et les bilans d’eau sont simplifiés, le vent est paramétré et la marée utilise le compagnon dominant. Le coffre conserve les archives v1 et les nouvelles réserves. Les champs transitoires ne sont pas sauvegardés.
+
 # Tellure · évolution
 
 Un bac à sable planétaire original pour navigateur WebGL 2. Le rendu utilise la copie de Three.js du Lab et le budget de résolution partagé. Aucune ressource externe à télécharger.

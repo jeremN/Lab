@@ -43,18 +43,19 @@ function kick(bodies,h,hand){
    }
    if(hand){
      const x=hand.x-a.x,y=hand.y-a.y,z=hand.z-a.z,d2=.21+x*x+y*y+z*z
-     const k=h*1.65/(d2*Math.sqrt(d2)),drag=Math.exp(-h*.68/d2)
+     const k=h*(hand.repel?-1.35:1.65)/(d2*Math.sqrt(d2)),drag=hand.repel?1:Math.exp(-h*.68/d2)
      a.vx=(a.vx+x*k)*drag;a.vy=(a.vy+y*k)*drag;a.vz=(a.vz+z*k)*drag
    }
  }
 }
-export function step(bodies,h,hand,contacts=true){
+export function step(bodies,h,hand,contacts=true,limit=0){
  kick(bodies,h/2,hand)
  for(const a of bodies){
    a.x+=h*a.vx;a.y+=h*a.vy;a.z+=h*a.vz
    a.heat*=Math.exp(-h*(.12+.05/a.r))
  }
  if(contacts)for(let i=0;i<bodies.length;i++)for(let j=bodies.length-1;j>i;j--){
+   if(limit&&bodies.length<limit)splinter(bodies,bodies[i],bodies[j],limit)
    if(collide(bodies[i],bodies[j]))bodies.splice(j,1)
  }
  kick(bodies,h/2,hand)
@@ -100,4 +101,31 @@ export function transfer(system,parts,big){
  home.m-=out.reduce((sum,b)=>sum+b.m,0)
  system.push(...out)
  return out.length
+}
+
+// Break up hot, weak fragments on high specific impact energy. The two
+// daughters inherit the parent's centre of mass and remaining momentum.
+export function splinter(list,a,b,limit){
+ const small=a.m<b.m?a:b,large=small===a?b:a
+ if(list.length>=limit||small.m<.0015||small.ruptured)return
+ const x=small.x-large.x,y=small.y-large.y,z=small.z-large.z
+ const d=Math.hypot(x,y,z)
+ if(!d||d>=small.r+large.r)return
+ const speed=-((small.vx-large.vx)*x+(small.vy-large.vy)*y+(small.vz-large.vz)*z)/d
+ const resistance=(small.strength??1)*(1-.48*small.heat)
+ if(speed<=resistance*(1.85+small.r))return
+ const n=Math.abs(y)<.9*d?{x:-z,y:0,z:x}:{x:y,y:-x,z:0}
+ const len=Math.hypot(n.x,n.y,n.z),piece=body(0,0,0,0,0,0,small.m*.4,1)
+ small.m-=piece.m;small.r=Math.cbrt(small.m);small.heat=1
+ small.ruptured=piece.ruptured=true
+ for(const k of ['x','y','z']){
+   const delta=n[k]/len
+   small[k]-=.4*(small.r+piece.r)*delta
+   piece[k]=small[k]+(small.r+piece.r)*delta
+   small['v'+k]-=.08*speed*delta
+   piece['v'+k]=small['v'+k]+.2*speed*delta
+   piece['s'+k]=small['s'+k]*.4;small['s'+k]*=.6
+ }
+ list.push(piece)
+ return true
 }

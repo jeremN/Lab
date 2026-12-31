@@ -13,6 +13,7 @@ export function oceanGrid(cells,sea){
    area[c.id]=sum*Math.sqrt(3)/12
    depth[c.id]=Math.max(0,sea-c.h)
  }
+ const pressure=new Float64Array(n)
  const pairs=new Uint16Array(edges),flux=new Float64Array(edges.length/2)
  const out=new Float64Array(n),volume=new Float64Array(n),pulse=new Float64Array(n)
  function strike(p,r,strength){
@@ -23,6 +24,19 @@ export function oceanGrid(cells,sea){
    for(let e=0;e<flux.length;e++){
      const a=pairs[e*2],b=pairs[e*2+1]
      flux[e]+=.0017*(pulse[a]-pulse[b])
+   }
+ }
+ function force(axis,wind){
+   for(const c of cells){
+     const d=axis?c.x*axis.x+c.y*axis.y+c.z*axis.z:0
+     pressure[c.id]=axis?axis.amp*(1.5*d*d-.5):0
+   }
+   for(let e=0;e<flux.length;e++){
+     const a=cells[pairs[2*e]],b=cells[pairs[2*e+1]]
+     const h=Math.min(depth[a.id],depth[b.id])
+     if(h<=0)continue
+     const drift=wind*(a.z*b.x-a.x*b.z)*Math.cos(6*a.y)
+     flux[e]+=Math.min(.08,h)*(.004*(pressure[b.id]-pressure[a.id])+.000045*drift)
    }
  }
  function step(dt){
@@ -45,7 +59,7 @@ export function oceanGrid(cells,sea){
    }
    for(let i=0;i<n;i++)depth[i]=Math.max(0,depth[i]+volume[i]/area[i])
  }
- return {area,depth,step,strike}
+ return {area,depth,step,strike,force}
 }
 
 // Semi-Lagrangian advection and a pressure projection on a 2D mantle section.
