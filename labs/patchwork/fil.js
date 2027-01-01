@@ -1,7 +1,7 @@
 const T = THREE;
-export async function atelier() {
+export async function atelier(url="atelier.bin?v=11") {
   const bytes = new DataView(
-    await (await fetch("atelier.bin?v=11")).arrayBuffer(),
+    await (await fetch(url)).arrayBuffer(),
   );
   const models = {};
   for (let o = 0; o < bytes.byteLength; ) {
