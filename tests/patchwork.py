@@ -90,7 +90,7 @@ with sync_playwright() as pw:
             for(let i=0;i<10;i++)tick(last+128)
           }''').replace('requestAnimationFrame(tick)','')
         route.fulfill(body=source,content_type='text/javascript')
-    page.route('**/feu.js',kitchen_step)
+    page.route('**/feu.js*',kitchen_step)
     page.locator('a[href="feu.html"]').tap()
     page.wait_for_function('!!window.cook')
     page.evaluate('cook(90);cook(1550);cook(900);cook(900)')

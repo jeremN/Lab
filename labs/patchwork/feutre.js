@@ -22,7 +22,8 @@ export function duvet(parent, count, length, seed, black=false) {
     sum += b.sub(a).cross(c.sub(a)).length();
     areas.push(sum);
   }
-  const pts = [],
+  const coatNormals=[], comb=a.clone(),
+    pts = [],
     colors = [];
   for (let i = 0; i < count; i++) {
     const choice = rng() * sum;
@@ -50,7 +51,20 @@ export function duvet(parent, count, length, seed, black=false) {
       .set(rng() - 0.5, rng() - 0.5, rng() - 0.5)
       .cross(n)
       .normalize();
-    const l = length * (0.45 + rng() * 0.78);
+    let l = length * (0.45 + rng() * 0.78);
+    if(black){
+      // A shared comb direction at each root makes adjacent fibres fall in locks.
+      const wave=Math.sin(p.x*39+p.y*8+3*Math.sin(p.z*16))
+      comb.set(.57*p.x+.17*wave,-.68,-.21+.095*wave)
+      comb.addScaledVector(n,-comb.dot(n))
+      l*=.82+.25*wave
+      if(p.z>.294 && Math.abs(p.y)<.175){
+        const socket=Math.hypot(Math.abs(p.x)-.176,p.y-.012)
+        l*=Math.min(.33,Math.max(0,(socket-.105)*8))
+      }
+      for(let j=0;j<3;j++)coatNormals.push(n.x,n.y,n.z)
+      side.crossVectors(n,comb).addScaledVector(a.set(rng()-.5,rng()-.5,rng()-.5),.39).normalize()
+    }
     p.addScaledVector(n, -0.002);
     pts.push(
       ...a
@@ -59,25 +73,36 @@ export function duvet(parent, count, length, seed, black=false) {
         .toArray(),
       ...p.addScaledVector(side, length * 0.12).toArray(),
       ...p
-        .addScaledVector(n, l)
+        .addScaledVector(n, l).addScaledVector(comb,black?l*1.22:0)
         .addScaledVector(side, l * (rng() - 0.56))
         .toArray(),
     );
-    tone.multiplyScalar(black ? 0.48 + 1.65*rng() : 0.68 + rng() * 0.26);
+    tone.multiplyScalar(black ? .56 + .75*rng() : 0.68 + rng() * 0.26);
     colors.push(
       ...tone.toArray(),
       ...tone.toArray(),
-      ...tone.multiplyScalar(1.065).toArray(),
+      ...tone.multiplyScalar(black?1.67:1.065).toArray(),
     );
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
+  if(black)g.setAttribute("normal",new T.Float32BufferAttribute(coatNormals,3))
+  else g.computeVertexNormals();
   const o = new T.Mesh(
     g,
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   );
+  if(black){
+    o.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float fuzz=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+        outgoingLight+=vec3(.017,.017,.024)*fuzz*(.68+.32*normal.y);
+        #include <opaque_fragment>
+      `)
+    }
+    o.receiveShadow=true
+  }
   parent.add(o);
   return o;
 }

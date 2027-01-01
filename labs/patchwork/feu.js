@@ -1,27 +1,28 @@
+import {cornea,straw,clay,bottleGlass} from './matieres.js'
 import {atelier,random} from './fil.js?v=12'
-import {duvet} from './feutre.js?v=12'
+import {duvet} from './feutre.js?v=13'
 const T=THREE,$=s=>document.querySelector(s),{sin,cos,PI}=Math,rng=random(120)
 const canvas=$('canvas'),out=$('output'),button=$('button')
 const clamp=x=>Math.min(1,Math.max(0,x))
 async function kitchen(){
- const shapes=await atelier('feu.bin')
+ const shapes=await atelier('feu.bin?v=13')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.05,60)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type=T.PCFSoftShadowMap
- const sun=new T.DirectionalLight(0xffedcd,2.1)
- sun.position.set(-4,6,2);sun.castShadow=true
+ const sun=new T.DirectionalLight(0xfff0de,1.93)
+ sun.position.set(-4.9,6,1.22);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-4,right:4,bottom:-3,top:3,near:.1,far:16})
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;sun.shadow.bias=-.0002;sun.shadow.radius=3
- const rim=new T.DirectionalLight(0xcfdfff,2.2);rim.position.set(1,3,-4)
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.004;sun.shadow.bias=-.0002;sun.shadow.radius=3
+ const rim=new T.DirectionalLight(0xe0e5ff,2.48);rim.position.set(1,3,-4)
  const fire=new T.PointLight(0xff872d,1,2.2,1.8)
- scene.add(sun,rim,fire,new T.HemisphereLight(0xfff6ef,0xe1b094,1.24))
+ scene.add(sun,rim,fire,new T.HemisphereLight(0xfff9ff,0xe1b094,1.01))
  const group=(parent,x=0,y=0,z=0)=>{
    const a=new T.Group();a.position.set(x,y,z);parent.add(a);return a
  }
  const wool=new T.MeshLambertMaterial({vertexColors:true})
  const enamel=new T.MeshStandardMaterial({vertexColors:true,metalness:.63,roughness:.36})
- const glass=new T.MeshPhysicalMaterial({color:0xfff5bc,roughness:.12,transparent:true,opacity:.32,depthWrite:false,clearcoat:1})
+ const glass=bottleGlass()
  const gloss=new T.MeshStandardMaterial({vertexColors:true,roughness:.24})
  function model(parent,key,x=0,y=0,z=0,mat=wool){
    const o=new T.Mesh(shapes[key],mat)
@@ -46,34 +47,59 @@ async function kitchen(){
  scene.fog=new T.Fog(0xf0cdac,9.3,25)
  const map=document.createElement('canvas');map.width=map.height=1024
  const c=map.getContext('2d')
- c.fillStyle='#d3b68e';c.fillRect(0,0,1024,1024)
- for(let i=0;i<129000;i++){
+ c.fillStyle='#d9b795';c.fillRect(0,0,1024,1024)
+ for(let i=0;i<171000;i++){
    const r=.42+2.6*rng()**8
-   c.fillStyle=['#775642aa','#fff0c869','#603d3673','#fff5dcac'][i%4]
+   c.fillStyle=['#775642cc','#fff0c869','#603d3673','#fff5dcac'][i%4]
    c.fillRect(rng()*1024,rng()*1024,1.42*r,r*1.17)
  }
- const sand=new T.CanvasTexture(map);sand.wrapS=sand.wrapT=T.RepeatWrapping;sand.repeat.set(3.7,3.7);sand.colorSpace=T.SRGBColorSpace
+ // A separate sequence keeps the placement of stones independent of stippling.
+ const grit=random(79)
+ for(let i=0;i<1300;i++){
+   const x=grit()*1024,y=grit()*1024,r=.63+grit()**3*3.1
+   c.fillStyle=['#856244','#fff4d9','#703b23','#d17952','#593627'][i%5]
+   c.beginPath();c.ellipse(x,y,r,r*.79,grit()*6.28,0,PI*2);c.fill()
+   c.fillStyle='#ffedcabb';c.fillRect(x-r*.5,y-r*.6,r*.67,r*.5)
+ }
+ const sand=new T.CanvasTexture(map);sand.wrapS=sand.wrapT=T.RepeatWrapping;sand.repeat.set(5.1,5.1);sand.colorSpace=T.SRGBColorSpace
  const dune=new T.PlaneGeometry(26,22,130,110)
  const pos=dune.attributes.position
  for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getY(i)
    const f=clamp((Math.abs(z)-1.3)*.65)
    pos.setZ(i,f*(.053*sin(3*x+z)+.065*cos(1.87*z+x)+.037*rng())+
-     clamp((z-3)/6)*(.35+.22*sin(x*1.35)+.14*sin(z*2.7+x)))
+     clamp((z-3)/6)*(.072+.17*sin(x*1.35)+.071*sin(z*2.7+x)))
  }
  dune.computeVertexNormals()
- const floor=new T.Mesh(dune,new T.MeshStandardMaterial({map:sand,bumpMap:sand,bumpScale:.065}))
+ const floor=new T.Mesh(dune,new T.MeshStandardMaterial({map:sand,bumpMap:sand,bumpScale:.092}))
+ // Offset the shadow lookups across a small disc, in shadow-map texels.
+ floor.material.onBeforeCompile=shader=>{
+   const chunk=T.ShaderChunk.shadowmap_pars_fragment
+   shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',
+     chunk.replace('float getShadow(', 'float shadowTap(')+`
+     float getShadow(sampler2D map,vec2 size,float bias,float radius,vec4 q){
+       vec3 uv=q.xyz/q.w;
+       if(uv.z>1.||any(greaterThan(abs(uv.xy-.5),vec2(.5))))return 1.;
+       float visibility=0.;
+       for(int i=0;i<12;i++){
+         float a=float(i)*2.39996;
+         vec2 tap=uv.xy+vec2(cos(a),sin(a))*sqrt(float(i))*1.28/size;
+         visibility+=texture2DCompare(map,tap,uv.z+bias);
+       }
+       return visibility/12.;
+     }`)
+ }
  floor.rotation.x=-PI/2;floor.receiveShadow=true;scene.add(floor)
- const stones=new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshLambertMaterial(),960)
+ const stones=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),new T.MeshLambertMaterial(),960)
  const temp=new T.Object3D()
  for(let i=0;i<960;i++){
    const x=(rng()-.5)*12,z=(rng()-.74)*10
-   const r=.008+.047*rng()**6+(Math.abs(x)>2.35?.19*rng()**7:0)
-   temp.position.set(x,0,z);temp.scale.set(r*1.35,r*.75,r);temp.rotation.y=i;temp.updateMatrix()
+   const r=.008+.041*rng()**6+(Math.abs(x)>2.35?.25*rng()**7:0)
+   temp.position.set(x,-.004,z);temp.scale.set(r*1.35,r*.88,r);temp.rotation.y=i;temp.updateMatrix()
    stones.setMatrixAt(i,temp.matrix);stones.setColorAt(i,new T.Color([0x846963,0xb38974,0xffdbaf,0xe4b688,0x927160][i%5]))
  }
  stones.receiveShadow=stones.castShadow=true;scene.add(stones)
- const grass=new T.InstancedMesh(new T.ConeGeometry(.045,.65,6),new T.MeshLambertMaterial(),180)
+ const grass=new T.InstancedMesh(new T.ConeGeometry(.032,.59,6),new T.MeshLambertMaterial(),180)
  for(let i=0;i<180;i++){
    const k=Math.floor(i/12),x=sin(k*79)*4.8
    temp.position.set(x+sin(i)*.07,.15,cos(i)*.09-(k<12?4+k%4: -2))
@@ -88,10 +114,10 @@ async function kitchen(){
  }
  const stove=group(scene)
  shade(stove,2.33,1.96)
- model(stove,'terre')
+ model(stove,'terre',0,0,0,clay())
  const pan=model(stove,'poele',0,.56,0,enamel)
  const bottle=group(stove,-.83,0,.39)
- model(bottle,'flacon',0,0,0,glass);model(bottle,'huile',0,0,0,gloss);shade(bottle,.54,.53)
+ model(bottle,'bouchon');model(bottle,'flacon',0,0,0,glass).castShadow=false;model(bottle,'huile',0,0,0,gloss);shade(bottle,.54,.53)
  const flameMat=new T.ShaderMaterial({
    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
    vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -119,32 +145,33 @@ async function kitchen(){
    const p=new T.Sprite(new T.SpriteMaterial({map:puffMap,transparent:true,depthWrite:false}))
    stove.add(p);return p
  })
- const furCache={}
+ const furCache={},raffia=straw()
+ const density=matchMedia('(pointer:coarse)').matches?1.24:1.76
  function fur(parent,key,count,len,x=0,y=0,z=0){
    const o=model(parent,key,x,y,z)
-   if(!furCache[key])furCache[key]=duvet(o,count,len,424,true)
+   if(!furCache[key])furCache[key]=duvet(o,Math.floor(count*density),len,424,true)
    else o.add(furCache[key].clone())
    return o
  }
  const cats=[-1,1].map(s=>{
    const base=group(scene),body=group(base)
    const shadow=shade(base,2.29,1.82)
-   body.rotation.y=-s*.357
+   body.rotation.y=-s*.288
    base.scale.setScalar(s===1?.87:1)
-   fur(body,'corps',13800,.062)
-   const tail=fur(body,'queue',2500,.043,0,0,-.214);tail.scale.x=s
-   const arms=[-1,1].map(d=>fur(body,'bras',1900,.039,d*.268,.608,.231))
+   fur(body,'corps',13800,.084)
+   const tail=fur(body,'queue',2500,.062,0,0,-.214);tail.scale.x=s
+   const arms=[-1,1].map(d=>fur(body,'bras',1900,.039,d*.294,.62,.293))
    const head=group(body,0,.959,.055)
-   fur(head,'tete',16300,.043)
+   fur(head,'tete',16300,.054)
    model(head,'visage')
    const eyes=[-1,1].map(d=>{
-     const eye=group(head,d*.192,.018,.383)
-     eye.rotation.y=d*.44;eye.scale.set(.89,1,.84)
-     model(eye,'oeil',0,0,0,gloss)
-     const pupil=model(eye,'iris',0,0,.058,gloss)
-     return {eye,pupil}
+     const eye=group(head,d*.176,.012,.386)
+     eye.rotation.y=d*.31;eye.scale.x=.956
+     const lens=cornea()
+     model(eye,'oeil',0,0,0,lens)
+     return {eye,iris:lens.uniforms}
    })
-   const hat=model(head,'paille',0,.403,-.045)
+   const hat=model(head,'paille',0,.403,-.045,raffia)
    const ribbon=wool.clone();if(s===1)ribbon.color.setHex(0x82eafc)
    model(hat,'ruban',0,0,0,ribbon)
    return {s,body,base,arms,tail,eyes,hat,head,shadow,pet:-10}
@@ -160,7 +187,7 @@ async function kitchen(){
    uniform sampler2D photo,depth;uniform vec2 pixel;uniform float band;
    void main(){
      float z=3./(60.-texture2D(depth,v).x*59.95);
-     float f=smoothstep(1.07,4.62,z-band)+smoothstep(1.22,2.95,band-z);
+     float f=smoothstep(1.02,3.54,z-band)+smoothstep(1.13,2.39,band-z);
      vec3 col=texture2D(photo,v).rgb;
      if(f>.01){
        for(int i=1;i<=16;i++){
@@ -179,7 +206,7 @@ async function kitchen(){
    const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/h
    shadowTime=-1
    portrait=aspect<.94
-   const width=Math.max(portrait?3.61:5.62,aspect*3.23)
+   const width=Math.max(portrait?3.55:5.54,aspect*3.23)
    const z=7.6
    camera.fov=Math.atan(width/2/z/aspect)*360/PI;camera.aspect=aspect
    camera.position.set(0,portrait?3.65:2.52,z)
@@ -269,14 +296,14 @@ async function kitchen(){
    pan.position.y=.56+lift*.106;pan.rotation.x=-lift*.23
    pan.rotation.z=phase==='heating'?sin(time*19)*.024:0
    const burn=.42+heat*.86+.094*sin(time*19)
-   fire.intensity=burn*1.18
+   fire.intensity=burn*.92
    steam.forEach((v,i)=>{
      const f=(i/12+time*.42)%1
      v.position.set(-.27+.102*sin(9*f+time)+.29*f,.73+f*1.65,-.18)
      v.scale.setScalar(.084+f*.43)
      v.material.opacity=quiet?0:burn*.18*sin(f*PI)
    })
-   flames.forEach((f,i)=>f.scale.set(.052,.236*burn*(1.17+.28*sin(time*18+i)),.057))
+   flames.forEach((f,i)=>f.scale.set(.044,.21*burn*(1.17+.28*sin(time*18+i)),.057))
    let high=0
    grains.forEach(({o,x,z},i)=>{
      const active=flip&&Math.floor(i/3)===done
@@ -297,7 +324,7 @@ async function kitchen(){
      body.position.y=jump
      shadow.scale.setScalar(1-.39*jump)
      body.scale.y=1+.016*sin(idle*3+s)-.067*pat
-     head.rotation.y=-s*(.12+.053*sin(idle*1.54)+.075*surprise-.54*pat)
+     head.rotation.y=-s*(.089+.053*sin(idle*1.54)+.075*surprise-.54*pat)
      head.rotation.x=(portrait?-.17:.014)-.294*surprise-.246*pat+.027*sin(idle*1.8)
      head.rotation.z=s*(.038*sin(idle*1.59)+pat*.215)
      tail.rotation.z=s*(.26+.26*sin(idle*2.82+s)+.38*pat)
@@ -305,14 +332,16 @@ async function kitchen(){
      hat.position.y=.4+.015*sin(idle*3)+.086*jump
      hat.rotation.x=-.139
      const blink=Math.max(pat,Math.max(0,cos(time*1.73+s))**188)
-     for(const {eye,pupil} of eyes){
+     for(const {eye,iris} of eyes){
        eye.scale.y=1-.94*blink
-       pupil.position.x=-s*.009*(1-pat);pupil.position.y=.002+.015*high
+       iris.gaze.value.set(-s*(.126-.1*pat),-.018+.224*high)
+       iris.width.value=.298-.105*heat+.099*surprise
+       iris.ember.value=burn
      }
      arms.forEach((a,i)=>{
        const side=i?1:-1
-       a.rotation.x=-.04-(side===-s?lift*1.14:0)
-       a.rotation.z=side*(.107+.054*sin(idle*3)+1.98*cheer+.59*pat)
+       a.rotation.x=-.19-(side===-s?lift*1.14:0)
+       a.rotation.z=side*(.107+.054*sin(idle*3)+2.26*cheer+.59*pat)
      })
    }
    if(flip&&age>1.13){
