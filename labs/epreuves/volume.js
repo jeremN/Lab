@@ -29,6 +29,7 @@ function geometry(pos,color,index){
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
+const printWash=paperPrint(renderer)
 function draw(){
  const w=cv.clientWidth,h=cv.clientHeight,aspect=w/h
  if(cv.width!==Math.round(w*renderer.getPixelRatio())||cv.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
@@ -43,7 +44,8 @@ function draw(){
   at.x=pos.x*near;at.y+=(pos.y-4.83)*near;at.z=pos.z*near
  }
  cam.position.setFromSphericalCoords(10,Math.PI/2-pitch,yaw).add(at);cam.lookAt(at)
- renderer.render(scene,cam)
+ if(finish.value===0)printWash(scene,cam)
+ else renderer.render(scene,cam)
 }
 function density(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(1760000/Math.max(1,cv.clientWidth*cv.clientHeight))))
@@ -67,7 +69,8 @@ function load(name){
   const hem=new Float32Array(n)
   for(let i=0;i<n;i++)hem[i]=weights[4*i+3]/255
   g.setAttribute('hem',new T.BufferAttribute(hem,1))
-  manga(p.body.material,true)
+  g.setAttribute('crease',new T.BufferAttribute(p.field,2))
+  manga(p.body.material,true,'',p.rune)
   p.body.rotation.x=-Math.PI/2;p.root.add(p.body)
   p.poses={'':g.attributes.position.array.slice()};p.weights=weights
   p.dressed=true;p.amount=1;p.pose='';p.to=p.poses[''];p.pivot=[0,0,4.51];p.settings={eyes:50,width:50,shape:50,tilt:50}
@@ -249,7 +252,7 @@ $('#glb').onclick=async()=>{
  snap.userData.credit='Face Lab by toyxyz, https://github.com/toyxyz/Anime-Character-AI-Guide · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Fitted surfaces resampled and reshaped for Épreuves.'
  for(const p of people){
   const copy=p.root.clone()
-  copy.traverse(m=>{if(m.isMesh){m.geometry=m.geometry.clone();m.geometry.deleteAttribute('hem')
+  copy.traverse(m=>{if(m.isMesh){m.geometry=m.geometry.clone();m.geometry.deleteAttribute('hem');m.geometry.deleteAttribute('crease')
    const attr=m.geometry.attributes.position
    if(m.morphTargetInfluences){
     m.geometry.morphAttributes.position.forEach((v,j)=>{

@@ -18,3 +18,9 @@ Le travail suit le [guide d’Azakhary](https://github.com/azakhary/honey-greenh
 Depuis la racine, servir le Lab sur le port 8732 et lancer `python3 tests/epreuves_volume.py` avec Chromium et Playwright. Le test du studio 3.5 cible désormais sa page d’archives.
 
 Crédit des anciens éléments ajustés avec [Face Lab de toyxyz](https://github.com/toyxyz/Anime-Character-AI-Guide) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les surfaces et les couleurs ont été retravaillées pour Épreuves.
+
+## Aquarelle 5.1
+
+`meches.py` reprend les courbes dans Blender et détache des fils fins de chaque ruban. L’exporteur stocke les coordonnées de brossage dans les UV des cheveux. Pour comparer les versions, utiliser le même zoom et mettre le portrait en pause. Le grain et le tracé des contours sont appliqués par `lavis51.js` dans le studio, après le rendu des volumes.
+
+Le patron des vêtements reste indexé sur les anneaux des corps 3.5. Le studio recalcule les plis avec la géométrie posée. Après une modification, exécuter `node tests/epreuves_plis.cjs` depuis la racine pour contrôler les quatorze silhouettes.

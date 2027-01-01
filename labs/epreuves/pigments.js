@@ -1,21 +1,23 @@
 // Three finishes share the same camera, geometry and expression weights.
 const lamp={value:-.48},finish={value:0},gust={value:0}
-function manga(mat,cloth=false,part=''){
- const kind=cloth?'tissu':part
+function manga(mat,cloth=false,part='',rune=false){
+ const kind=(cloth?'tissu':part)+(rune?'R':'M')
  mat.customProgramCacheKey=()=>kind
  mat.onBeforeCompile=s=>{
   const skin=part==='visage',hair=part==='cheveux'
   Object.assign(s.uniforms,{finish,gust,lamp})
-  s.vertexShader='varying vec3 paperPoint; uniform float gust; '+(cloth?'attribute float hem;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  s.vertexShader=(hair?'varying vec2 fibre; ':'')+'varying vec3 paperPoint; uniform float gust; '+(cloth?'attribute float hem;attribute vec2 crease;varying vec2 fold;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     paperPoint=position;
+    ${hair?'fibre=uv;':''}
     ${cloth?`
+     fold=crease;
      transformed.x+=.039*hem*sin(gust+position.z*3.);
      transformed.y+=.028*hem*cos(gust+position.z*5.+position.x*2.);`:hair?`
      float w=smoothstep(.04,1.58,-position.y);
      transformed.x+=.052*w*sin(gust+position.y*1.65+position.x);
      transformed.z+=.029*w*cos(gust*.84+position.y*2.1);`:''}`)
-  s.fragmentShader=`varying vec3 paperPoint;uniform float finish;uniform float lamp;
+  s.fragmentShader=`${cloth?'varying vec2 fold;':''}${hair?'varying vec2 fibre;':''}varying vec3 paperPoint;uniform float finish;uniform float lamp;
     float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     float paper(vec2 p){
      vec2 a=floor(p),f=smoothstep(vec2(0.),vec2(1.),fract(p));
@@ -34,7 +36,7 @@ function manga(mat,cloth=false,part=''){
       float gloss=exp(-pow(abs((paperPoint.y-.55+wash*.08+sin(uvp.x*6.)*.07)*10.),2.));
       float fine=paper(uvp*vec2(460.,22.)+vec2(4.*sin(uvp.y*7.),0.))-.5;
       dye*=1.+.31*streak+.23*gloss+.22*fine;
-      if(dye.r>.105){
+      if(finish>.5&&dye.r>.105){
        float value=dot(dye,vec3(.3,.6,.1));
        dye=mix(dye,vec3(.86,.43,.171)*(.29+.92*value),.44);
       }`:''}
@@ -48,7 +50,43 @@ function manga(mat,cloth=false,part=''){
     if(finish<.5){
       vec3 base=mix(shadow,key,smoothstep(-.4,.78,light));
       outgoingLight=dye*mix(base,key,${skin?'.56':'.22'})*(1.+wash*.33);
-      outgoingLight=mix(outgoingLight,vec3(1.,.876,.692),.028);
+      ${hair?`
+       // Pigment is dragged along each curved strip rather than the screen axes.
+       float line=fibre.x*8.;
+       float u=line+.024*sin(fibre.y*9.+line*3.)+.013*wash;
+       float width=fwidth(u);
+       float stroke=paper(vec2(u*19.,fibre.y*3.));
+       float broken=paper(vec2(u*54.,fibre.y*5.));
+       float dry=(stroke-.5)*.57+(broken-.5)*.48*(1.-smoothstep(.01,.055,width));
+       float value=dot(dye,vec3(.3,.56,.14));
+       float sheen=exp(-pow(abs((paperPoint.y-.57+.059*sin(paperPoint.x*5.)+.087*wash)*8.),2.));
+       vec3 under=${rune?`
+        mix(vec3(.02,.009,.025),vec3(.272,.111,.151),smoothstep(.009,.223,value));
+        under+=vec3(.124,.043,.059)*sheen*(.47+dry);
+        under*=.88+.12*smoothstep(-.3,.52,light);`:`
+        mix(vec3(.16,.049,.021),vec3(1.,.544,.264),smoothstep(.025,.51,value));
+        if(dye.b>dye.g*.86)under=dye*vec3(.68,.56,.65);
+        under+=vec3(.141,.087,.033)*sheen*(.44+dry);
+        under*=.77+.23*smoothstep(-.51,.71,light);`}
+       float root=1.-smoothstep(.005,.102,fibre.y);
+       outgoingLight=under*(1.+dry+.34*wash-.11*root);
+       outgoingLight*=1.-.29*(1.-smoothstep(.03,.16,stroke));
+      `:''}
+      ${cloth||part==='col'||part==='beret'?`
+       float pool=1.-smoothstep(-.3,.24,lit+wash*.27);
+       outgoingLight=mix(outgoingLight,vec3(.13,.062,.054),.066);
+       outgoingLight*=vec3(1.09,.92,.89)*(1.+wash*.38-.18*pool);
+       outgoingLight+=vec3(.022,.014,.013)*paper(uvp*125.);
+      `:''}
+      ${cloth?`
+       float valley=smoothstep(.04,.77,fold.x+wash*.19);
+       float raised=smoothstep(.12,.83,fold.y+wash*.21);
+       outgoingLight*=mix(vec3(1.),vec3(.55,.41,.42),valley);
+       outgoingLight+=vec3(.042,.026,.014)*raised;
+       if(dye.r>.31&&dye.g>.2&&dye.b<.13)outgoingLight*=vec3(1.26,.934,.894);
+       outgoingLight+=vec3(.014,.009,.012)*smoothstep(.2,.6,fold.x+fold.y);`:''}
+      ${part==='traits'?'outgoingLight*=.52;':''}
+      outgoingLight=mix(outgoingLight,vec3(1.,.876,.692),.016);
       outgoingLight=mix(outgoingLight,ink,${hair?'.33':'.68'}*contour);
     }else if(finish<1.5){
       float split=smoothstep(.105,.14,lit);
@@ -80,7 +118,7 @@ async function head(name){
  const rune=name==='rune',group=new T.Group(),root=new T.Group()
  root.add(group)
  const p={group,root,name,rune,expression:0,mood:expressions[0].slice(),parts:[],blink:0}
- const response=await fetch(name+'.portrait')
+ const response=await fetch(name+'.portrait?v=51')
  if(!response.ok)throw Error('Modèle indisponible')
  const raw=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  const maps=[]
@@ -99,13 +137,13 @@ async function head(name){
   g.setAttribute('color',new T.BufferAttribute(rgb,3))
   g.setIndex(new T.BufferAttribute(read(n>65535?Uint32Array:Uint16Array,count),1))
   g.computeVertexNormals()
-  const mat=manga(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88}),false,key)
+  const mat=manga(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88}),false,key,rune)
   if(key==='verre'){
    mat.transparent=true;mat.opacity=.054;mat.depthWrite=false;mat.roughness=.13
   }
   if(uv){
    g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(read(Int16Array,2*n),v=>v/32000),2))
-   maps.push(imageMap(key==='visage'?'peau':key).then(map=>mat.map=map))
+   if(key!=='cheveux')maps.push(imageMap(key==='visage'?'peau':key).then(map=>mat.map=map))
   }
   if(poses){
    g.morphTargetsRelative=true

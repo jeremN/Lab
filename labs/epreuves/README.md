@@ -1,4 +1,6 @@
-# Épreuves 5.0 · [Studio de portraits](studio.html)
+# Épreuves 5.1 · [Studio de portraits](studio.html)
+
+En 5.1, le mode **Aquarelle** suit les courbes des mèches. L’encre souligne les ruptures de profondeur et le grain varie sur le papier. Les manches se resserrent au poignet et se plissent au coude. Les plis des jambes de Mica et les galons de la pèlerine et de la jupe de Rune suivent les poses. Le GLB embarque les volumes déformés, le PNG garde les pigments et le trait.
 
 Choisissez Mica ou Rune. En duo, touchez le nom du personnage à diriger. Glissez sur le modèle pour tourner et pincez pour cadrer. **Référence** affiche le portrait de la planche. **Face** reprend la vue frontale et **Affiche** propose une contre-plongée. La lumière se règle séparément dans chaque session.
 

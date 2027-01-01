@@ -16,7 +16,7 @@ def kind(o):
  if n.startswith('Iris'):return 'iris-g' if o.data.vertices[0].co.x<0 else 'iris'
  if o.data.shape_keys or n.startswith(('Langue','Arcade')):return 'traits'
  if n.startswith(('Atelier • Créole','Mesh_','Mica ·','Atelier • Frange','Atelier • Fibre','Atelier • Raie','Ruban de cheveux','Trait','Carré','Calotte')):return 'cheveux'
- if n.startswith(('Béret','Biais','Ganse','Couture','Attache','Épingle')):return 'beret'
+ if n.startswith(('Béret','Plume','Biais','Ganse','Couture','Attache','Épingle')):return 'beret'
  if n.startswith(('Monture','Filet','Pont','Plaquette','Branche')):return 'monture'
  if n.startswith(('Atelier • Veste','Atelier • Épaule','Atelier • Capuche','Atelier • Ourlet','Atelier • Cordon','Atelier • Glissière','Atelier • Chemise','Atelier • Encolure','Pèlerine')):return None
  return 'col'
@@ -69,6 +69,22 @@ for k,obs in batches.items():
       rgb[vi]*=np.where((u[:,0]<.86)[:,None],np.maximum(sample,[.178,.061,.022]),sample)
     if a.domain=='POINT':rgb=data(a.data,'color',4*n,np.float32).reshape(-1,4)[:,:3]
    if k=='traits' and o.name.startswith('Sourcil') and rune:rgb[:]=(.05,.018,.023)
+  if k=='cheveux':
+   # Two stroke coordinates. Existing strips already have a strand atlas.
+   st=np.zeros((n,2))
+   if m.uv_layers.active:
+    vi=data(m.loops,'vertex_index',len(m.loops),np.int32)
+    st[vi]=data(m.uv_layers.active.data,'uv',2*len(vi),np.float32).reshape(-1,2)
+    if o.name.startswith('Mica ·'):rgb[st[:,0]<.86]=np.maximum(rgb[st[:,0]<.86],[.26,.092,.032])
+   else:
+    grid=15 if o.name.startswith('Ruban de cheveux') else 23 if 'Raie' in o.name else 10 if 'Frange' in o.name else 0
+    if not grid:
+     st[:,0]=.381
+     st[:,1]=.47
+    if grid:
+     st[:,0]=np.arange(n)%grid/(grid-1)/8
+     st[:,1]=(np.arange(n)//grid%33)/32
+   uv.append(st)
   cols.append(np.sqrt(rgb.clip(0,1))*255)
   if k in ('visage','iris','iris-g','nacre'):
    u=np.zeros((n,2))

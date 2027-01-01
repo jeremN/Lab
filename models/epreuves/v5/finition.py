@@ -40,4 +40,5 @@ else:
 for o in S.objects:
  if o.name.startswith('Cils'):
   remap(o,lambda x,y,z:(x,y-.002,z+.002*sin(x*9)))
+exec(open('meches.py').read())
 b.ops.wm.save_as_mainfile(filepath='/tmp/'+who+'5.blend',compress=True)
