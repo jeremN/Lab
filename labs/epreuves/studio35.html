@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../../lab.svg"><title>Épreuves · Portraits</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#422e35;background:#f6eee1;font:15px system-ui}canvas{display:block;width:100%;height:100dvh;touch-action:none;background:radial-gradient(ellipse at 42% 42%,#fffdf5,#ecd8c4)}nav,aside{position:absolute;background:#fff9efd9;border:1px solid #fff9;border-radius:20px;backdrop-filter:blur(16px);padding:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{top:14px;left:14px}aside{right:16px;top:14px;width:232px;max-height:95dvh;overflow:auto}h1{font:italic 24px Georgia;margin:4px 10px}a,button,select{font:inherit;text-decoration:none;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:14px;padding:8px}button:hover,select,button[aria-pressed=true]{background:#673443;color:white}label{display:flex;width:100%;justify-content:space-between;align-items:center}input{width:107px;accent-color:#993b36}hr{width:100%;border:0;border-top:1px solid #422e3526}#msg{position:absolute;left:20px;bottom:15px}
+@media(max-width:800px){nav,aside{left:0;right:0;width:100%;padding:5px;justify-content:center;top:0;gap:2px}aside{top:auto;bottom:0;max-height:26dvh}label{width:auto;gap:6px;margin:4px}h1,hr{display:none}body{font-size:13px}#msg{top:15%;bottom:auto}canvas{height:80dvh}}
+</style>
+<canvas></canvas><nav><a href="../../">← Lab</a><h1>Épreuves</h1><button id="mica">Mica</button><button id="rune">Rune</button><button id="pair">Duo</button><a id="sheet" target="_blank">Planche</a></nav>
+<aside><button id="face">Portrait</button><button id="all">Silhouette</button>
+<label>Expression<select id="mood"><option>Repos</option><option>Sourire</option><option>Colère</option><option>Surprise</option><option>Tristesse</option><option>Rire</option><option>Doute</option><option>Sérénité</option></select></label>
+<label>Attitude<select id="pose"><option value="">Debout</option><option>appui</option><option>course</option><option>elan</option><option>revers</option></select></label>
+<label>Amplitude<input id="amount" type="range" value="100"></label><hr><label>Joues<input id="width" type="range"></label><label>Regard<input id="eyes" type="range"></label><label>Épaules<input id="shape" type="range"></label><label>Inclinaison<input id="tilt" type="range"></label>
+<button id="hair">Coiffure</button><button id="coat">Tenue</button><button id="pause">Pause</button><hr>
+<button id="png">PNG</button><button id="glb">GLB</button><button id="strip">Case 1/4</button><a id="fit" download title="Télécharger les réglages du visage pour Face Lab de toyxyz">Face Lab ↓</a><a href="portraits.html">Archives</a>
+</aside><output id="msg">Préparation des encres…</output>
+<script src="../clairiere/three.min.js"></script><script src="posture.js"></script><script src="tissus.js?v=35"></script><script src="lavis.js?v=35"></script><script src="studio.js?v=35"></script></html>

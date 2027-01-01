@@ -1,4 +1,17 @@
-# Épreuves 3.5 · [Studio de portraits](studio.html)
+# Épreuves 5.0 · [Studio de portraits](studio.html)
+
+Choisissez Mica ou Rune. En duo, touchez le nom du personnage à diriger. Glissez sur le modèle pour tourner et pincez pour cadrer. **Référence** affiche le portrait de la planche. **Face** reprend la vue frontale et **Affiche** propose une contre-plongée. La lumière se règle séparément dans chaque session.
+
+* **Rendu** propose trois traitements du même maillage. Aquarelle utilise un grain de papier et des ombres colorées, Anime découpe les valeurs et Peinture conserve davantage de lumière physique.
+* **Pose** mélange quatre déformations Blender avec le repos pour produire huit expressions. Deux nouvelles attitudes, En garde et Appel, utilisent les doigts articulés. Choisissez Voir en pied pour contrôler les appuis.
+* **Détails** règle le visage, les yeux, les épaules, la tenue et la tête. Les cheveux et les ourlets réagissent au vent. Pause coupe les mouvements secondaires et le dessin continu hors interaction.
+* **Exporter** enregistre un PNG transparent, une page de quatre cases ou un GLB sans squelette. Le GLB conserve la déformation du visage et les textures. Les effets de lumière, de vent et de papier restent dans le studio.
+
+[Sources Blender et génération](../../models/epreuves/v5/) · [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png)
+
+La version 5 requiert WebGL 2 et DecompressionStream. Le carré court et les réglages Face Lab propres à la version précédente restent disponibles dans les archives.
+
+# Épreuves 3.5 · [Studio de portraits](studio35.html)
 
 [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png) · [Rendu WebGL](studio.jpg)
 

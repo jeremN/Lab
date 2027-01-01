@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text[:500]+str(m.location)) if m.type == 'error' else None)
         page.add_init_script('window.requestAnimationFrame = f => f.name==="animate"?0:setTimeout(f,20)')
-        page.goto('http://localhost:8732/labs/epreuves/studio.html')
+        page.goto('http://localhost:8732/labs/epreuves/studio35.html')
         page.wait_for_function('people.length===1',polling=80)
         page.click('#pair')
         page.wait_for_function('people.length===2',polling=80)
