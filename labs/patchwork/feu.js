@@ -1,3 +1,4 @@
+import {island,dishes,order,serve,ready as canCook} from './ile.mjs'
 import {cornea,straw,clay,bottleGlass} from './matieres.js'
 import {atelier,random} from './fil.js?v=12'
 import {duvet} from './feutre.js?v=13'
@@ -5,7 +6,19 @@ const T=THREE,$=s=>document.querySelector(s),{sin,cos,PI}=Math,rng=random(120)
 const canvas=$('canvas'),out=$('output'),button=$('button')
 const clamp=x=>Math.min(1,Math.max(0,x))
 async function kitchen(){
- const shapes=await atelier('feu.bin?v=13')
+ const [shapes,food]=await Promise.all([atelier('feu.bin?v=13'),atelier('camp.bin')])
+ const save=island(),g=save.g
+ let dish=Number(new URLSearchParams(location.search).get('plat'))
+ if(!Number.isInteger(dish)||!dishes[dish]||!canCook(g,dish))dish=0
+ function ingredient(i,hot){
+   if(!dish)return shapes[hot?'pop':'mais']
+   const k=dish===4&&i%2?1:dish
+   return food[hot?dishes[k].cooked:dishes[k].shape]
+ }
+ function title(){
+   $('#menu').textContent=dishes[dish].name+'  ›'
+ }
+ title()
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.05,60)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
@@ -149,9 +162,31 @@ async function kitchen(){
  const density=matchMedia('(pointer:coarse)').matches?1.24:1.76
  function fur(parent,key,count,len,x=0,y=0,z=0){
    const o=model(parent,key,x,y,z)
-   if(!furCache[key])furCache[key]=duvet(o,Math.floor(count*density),len,424,true)
+   if(!furCache[key])furCache[key]=duvet(o,Math.floor(count*density),len,424,true).clone()
    else o.add(furCache[key].clone())
    return o
+ }
+ // Bend the tips around a fixed root, including the strands on the ear.
+ function whiskers(mesh,signal){
+   mesh.traverse(o=>{
+     const src=o.material,mat=o.material=src.clone()
+     mat.customProgramCacheKey=()=> 'touch29-'+(o===mesh?'skin':'fibres')
+     mat.onBeforeCompile=(shader,r)=>{
+       src.onBeforeCompile(shader,r)
+       shader.uniforms.reaction=signal
+       shader.vertexShader='uniform vec3 reaction;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+         #include <begin_vertex>
+         float side=sign(position.x);
+         float flick=mix(reaction.x,reaction.y,step(0.,side));
+         float root=smoothstep(.327,.64,position.y);
+         transformed.x+=side*root*flick*.089;
+         transformed.y-=root*(.231+abs(flick)*.042);
+         float bristle=smoothstep(.26,.64,abs(position.x))*smoothstep(.2,.3,position.z);
+         transformed.y+=bristle*reaction.z*.087;
+         transformed.z+=bristle*abs(reaction.z)*.074;
+       `)
+     }
+   })
  }
  const cats=[-1,1].map(s=>{
    const base=group(scene),body=group(base)
@@ -162,8 +197,9 @@ async function kitchen(){
    const tail=fur(body,'queue',2500,.062,0,0,-.214);tail.scale.x=s
    const arms=[-1,1].map(d=>fur(body,'bras',1900,.039,d*.294,.62,.293))
    const head=group(body,0,.959,.055)
-   fur(head,'tete',16300,.054)
-   model(head,'visage')
+   const reaction={value:new T.Vector3()}
+   whiskers(fur(head,'tete',16300,.054),reaction)
+   whiskers(model(head,'visage'),reaction)
    const eyes=[-1,1].map(d=>{
      const eye=group(head,d*.176,.012,.386)
      eye.rotation.y=d*.31;eye.scale.x=.956
@@ -174,7 +210,13 @@ async function kitchen(){
    const hat=model(head,'paille',0,.403,-.045,raffia)
    const ribbon=wool.clone();if(s===1)ribbon.color.setHex(0x82eafc)
    model(hat,'ruban',0,0,0,ribbon)
-   return {s,body,base,arms,tail,eyes,hat,head,shadow,pet:-10}
+   if(g.look){
+     const pin=new T.Mesh(food[['','noeud','fleur','couronne','etoile'][g.look]],wool)
+     hat.add(pin);pin.scale.setScalar(.54)
+     pin.position.set(.22*s,.1,.325)
+     if(g.look===4)pin.rotation.x=Math.PI/2
+   }
+   return {s,body,base,arms,tail,eyes,hat,head,shadow,reaction,pet:-10}
  })
  // A narrow focus band around the cooking area, softened at both edges.
  const depth=new T.DepthTexture(1,1)
@@ -221,6 +263,7 @@ async function kitchen(){
  layout();addEventListener('resize',layout)
  const grains=Array.from({length:9},(_,i)=>{
    const o=model(pan,'mais')
+   o.geometry=ingredient(i,false)
    const a=i*2.4,r=.126*Math.sqrt(i)
    const x=r*cos(a),z=r*sin(a)
    o.position.set(x,.082,z);o.rotation.y=a
@@ -245,7 +288,8 @@ async function kitchen(){
    if(owner!==null||!['ready','served'].includes(phase))return
    if(phase==='served'){
      done=0
-     for(const {o} of grains)o.geometry=shapes.mais
+     if(!canCook(g,dish)){dish=0;title()}
+     grains.forEach(({o},i)=>o.geometry=ingredient(i,false))
    }
    phase='heating';owner=e.pointerId;press=e.timeStamp??performance.now()
    if(owner!==-1)e.currentTarget.setPointerCapture(owner)
@@ -265,7 +309,7 @@ async function kitchen(){
    for(const cat of cats){
      const center=cat.base.position.clone();center.y=.76
      if(ray.ray.distanceToPoint(center)<.696){
-       cat.pet=time;return
+       cat.pet=time;g.visits[cat.s<0?0:1]++;save.save();return
      }
    }
    begin(e)
@@ -309,27 +353,35 @@ async function kitchen(){
      const active=flip&&Math.floor(i/3)===done
      const f=active?clamp((age-i%3*.081)/.84):0
      const arch=4*f*(1-f)
-     if(active&&good&&f>.38)o.geometry=shapes.pop
-     const popped=o.geometry===shapes.pop
+     if(active&&good&&f>.38)o.geometry=ingredient(i,true)
+     const popped=o.geometry===ingredient(i,true)
+     o.scale.setScalar(dish?.66:1)
      o.position.y=(popped?.096:.082)+arch*(good?1.06+i%3*.152:.35)
      o.position.x=x+arch*.138*cos(i*17)
      o.position.z=z+arch*.1
      o.rotation.x=f*PI*2
      high=Math.max(high,arch)
    })
-   for(const {s,body,head,tail,arms,eyes,hat,pet,shadow} of cats){
+   for(const {s,body,head,tail,arms,eyes,hat,pet,shadow,reaction} of cats){
+     const beat=(time+(s<0?.65:0))%10
+     const social=quiet?0:Math.max(sin(PI*clamp((beat-3)/2.35)),sin(PI*clamp((time-cats[s<0?1:0].pet-.19)/1.3)))
+     const surpriseEar=sin(PI*clamp((age-(s<0?.04:.17))/.52))
+     const flick=quiet?0:Math.max(0,cos(time*2.15+s))**35
+     const sniff=quiet?0:sin(time*6+s)*.22
+     reaction.value.set(flick+surpriseEar*.76,flick*.34+high*.83,sniff+high*.64+social*.36)
+     if(quiet)reaction.value.setScalar(0)
      const pat=sin(PI*clamp((time-pet)/1.07)),idle=quiet?0:time
      const surprise=good?high:high*.5
      const jump=quiet?0:cheer*(s>0?.51:.23)
      body.position.y=jump
      shadow.scale.setScalar(1-.39*jump)
      body.scale.y=1+.016*sin(idle*3+s)-.067*pat
-     head.rotation.y=-s*(.089+.053*sin(idle*1.54)+.075*surprise-.54*pat)
+     head.rotation.y=-s*(.089+.053*sin(idle*1.54)+.075*surprise-.54*pat+.54*social*(1-high))
      head.rotation.x=(portrait?-.17:.014)-.294*surprise-.246*pat+.027*sin(idle*1.8)
      head.rotation.z=s*(.038*sin(idle*1.59)+pat*.215)
      tail.rotation.z=s*(.26+.26*sin(idle*2.82+s)+.38*pat)
-     hat.rotation.z=-s*(.195+.033*cos(idle*3)+.118*jump)
-     hat.position.y=.4+.015*sin(idle*3)+.086*jump
+     hat.rotation.z=-s*(.122+.023*cos(idle*3)+.118*jump+.049*flick)
+     hat.position.y=.432+.015*sin(idle*3)+.086*jump
      hat.rotation.x=-.139
      const blink=Math.max(pat,Math.max(0,cos(time*1.73+s))**188)
      for(const {eye,iris} of eyes){
@@ -341,7 +393,7 @@ async function kitchen(){
      arms.forEach((a,i)=>{
        const side=i?1:-1
        a.rotation.x=-.19-(side===-s?lift*1.14:0)
-       a.rotation.z=side*(.107+.054*sin(idle*3)+2.26*cheer+.59*pat)
+       a.rotation.z=side*(.107+.054*sin(idle*3)+2.26*cheer+.59*pat+social*(side===-s?.52:0))
      })
    }
    if(flip&&age>1.13){
@@ -349,7 +401,12 @@ async function kitchen(){
      if(done===3){
        phase='served';since=time;heat=0;count.textContent=++score
        if(local)try{localStorage.setItem(key,score)}catch{local=false}
-       hint(local?'Bravo · Le goûter est prêt !':'Bravo · Score temporaire','Maintenir pour recommencer')
+       const guest=order(g)
+       const discovery=!g.book[dish]
+       serve(g,dish)
+       const ok=save.save()&&local
+       const msg=guest.dish===dish?guest.cat+' adore ! +1 fruit arc-en-ciel':discovery?'Nouvelle recette au carnet !':'Bravo · Le goûter est prêt !'
+       hint(ok?msg:'Score temporaire · Recharge la page',canCook(g,dish)?'Maintenir pour recommencer':'Maintenir pour du maïs')
      }else ready()
    }
    if(time-shadowTime>((flip||cheer) ? .05 : .32)){
@@ -361,3 +418,4 @@ async function kitchen(){
  ready();button.disabled=false;requestAnimationFrame(tick)
 }
 kitchen().catch(e=>{console.error(e);out.textContent='Le fourneau n’a pas pu démarrer · Recharge la page'})
+addEventListener('pageshow', e => { if (e.persisted) location.reload() })

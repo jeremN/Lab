@@ -1,5 +1,7 @@
-import { duvet, padded, pressure } from "./feutre.js?v=11";
-import { atelier, random, fabric } from "./fil.js?v=11";
+import { lagoon } from './lagon.js'
+import { village } from './escales.js'
+import { duvet, padded, pressure } from "./feutre.js?v=13";
+import { atelier, random, fabric } from "./fil.js?v=12";
 const T = THREE,
   $ = (s) => document.querySelector(s),
   V = (...v) => new T.Vector3(...v),
@@ -30,7 +32,7 @@ sun.shadow.normalBias = 0.018;
 world.add(sun, sky);
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
-const model = await atelier().catch((err) => {
+const [model, kit] = await Promise.all([atelier(),atelier("camp.bin")]).catch((err) => {
     $("#note").textContent =
       "Chargement interrompu · touche ici pour réessayer";
     $("#note").style.pointerEvents = "auto";
@@ -566,6 +568,7 @@ const buttons = [
 function openSpot(x, z) {
   return (
     abs(z - stream(x)) > 0.64 &&
+    hypot(x - 1.79,z + 1.23) > 1.04 && hypot(x + 1.92,z + 1.13) > .67 &&
     hypot(x, z + D) > 1.24 &&
     hypot(x, z) > 0.94 &&
     !buttons.some(([a, b]) => hypot(a - x, b - z) < 0.58)
@@ -574,8 +577,8 @@ function openSpot(x, z) {
 for (const [x, z, r] of [
   [-1.6, -2.9, 1.14],
   [1.69, -2.87, 0.99],
-  [-2.91, -0.6, 1],
-  [3.14, -0.94, 1.28],
+  [-3.04, -0.78, .92],
+  [3.45, -1.32, 1.02],
   [-4.83, 0, 1.1],
   [4.99, -2.5, 1.2],
   [-2.52, 4.31, 0.86],
@@ -959,6 +962,7 @@ function pick(x, y) {
     new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2),
     camera,
   );
+  if(island.place>=0)return island.hit(caster);
   if (
     selected < 0 &&
     coin.visible &&
@@ -978,6 +982,7 @@ function pick(x, y) {
     const found = caster.intersectObjects(ornaments, true)[0];
     if (found) return ornament(found.object.parent.position);
   }
+  if(selected<0 && island.hit(caster)) return;
   const hit = caster.intersectObjects(floor, false)[0];
   if (!hit) return;
   if (selected >= 0) return ornament(hit.point);
@@ -1424,6 +1429,29 @@ function garden(dt) {
   }
 }
 
+const waterTick=lagoon(world,linen)
+let savedView, travelFocus,lookAtSite;
+const island=village({
+  world,models:kit,wool,cat,face,home,ground,stream,go,wave:waveAt,renderer,
+  view(dest,place){
+    if (!$("#tray").hidden) $("#decorate").click();
+    savedView ??= {yaw,tilt,zoom};
+    yaw=.05;tilt=.84;zoom=place?5.8:8.1;
+    lookAtSite=place?dest:null;
+    const wide=innerWidth/innerHeight>=1.5 && innerHeight<=580;
+    travelFocus=dest.clone().add(wide?V(1.43,0,0):V(0,0,1.52));
+  },
+  panorama(){
+    const width=score?21.4:15.8
+    zoom=width/Math.min(1.42,Math.max(1,innerWidth/innerHeight))
+    if(innerWidth<innerHeight)zoom=width*1.42
+    tilt=1.07;yaw=.21;focus=V(0,0,0)
+    say('Glisse pour tourner · Pince pour zoomer')
+  },
+  clear(){
+    ({yaw,tilt,zoom}=savedView);savedView=travelFocus=focus=lookAtSite=null;
+  }
+});
 const clock = new T.Clock();
 document.addEventListener("visibilitychange", () => {
   renderer.setAnimationLoop(document.hidden ? null : frame);
@@ -1441,6 +1469,10 @@ function frame() {
   }
   const catP = cat.position;
   advance(dt);
+  if(lookAtSite&&!path.length){
+    const ang=Math.atan2(lookAtSite.x-catP.x,lookAtSite.z-catP.z)-cat.rotation.y
+    cat.rotation.y+=Math.atan2(sin(ang),cos(ang))*(1-Math.exp(-7*dt))
+  }
   catP.y = height(catP.x, catP.z);
   contact(catP.x, catP.z);
   if (
@@ -1477,7 +1509,9 @@ function frame() {
   garden(dt);
   pose(dt);
   for (let i = 0; i < clouds.length; i++) clouds[i].rotation.y = yaw;
-  const dest = focus || catP;
+  island.tick(t);
+  waterTick(t,night);
+  const dest = travelFocus || focus || catP;
   center.lerp(
     V(dest.x, dest.y + 0.35, dest.z),
     1 - Math.exp(-dt * (focus ? 3.9 : 4.7)),
@@ -1519,3 +1553,4 @@ function frame() {
   renderer.render(world, camera);
 }
 renderer.setAnimationLoop(frame);
+addEventListener('pageshow', e => { if (e.persisted) location.reload() })

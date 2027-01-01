@@ -1,10 +1,16 @@
 # Lab
 
-[Accueil](index.html) · [Florilège 0.1](labs/florilege/) · [Miso Patchwork 1.3](labs/patchwork/) · [Îlot 0.4](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 3.5 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Florilège 0.1](labs/florilege/) · [Miso Patchwork 2.9](labs/patchwork/) · [Îlot 0.4](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 3.5 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
 
 ## Miso Patchwork
+
+Dans **L’île**, choisissez le potager, la rivière, le fourneau ou la maison. Touchez deux fois un carré pour semer puis arroser. La récolte est prête huit secondes plus tard, même si vous quittez le jardin. Pour pêcher, attendez que le bouchon plonge et touchez à nouveau. Le mode détente double le délai.
+
+Une courge est offerte pour la première commande de Nori. Chaque recette découverte allume une lanterne. Les six recettes débloquent quatre accessoires et la fête des lucioles. Les ingrédients sont décomptés uniquement à la fin de la fournée. Le potager propose aussi un fruit arc-en-ciel par tranche de trois récoltes dans Florilège sur le même navigateur, sans modifier cette sauvegarde.
+
+Les coutures, les fournées et le carnet de l’île ont chacun une entrée dans le coffre du Lab. Pour reconstruire les [accessoires Blender](models/patchwork/camp.py) depuis la racine, lancez `CAMP_BLEND=/tmp/camp.blend blender -b --python-exit-code 1 -P models/patchwork/camp.py`. Lancez les tests avec `node --test tests/ile.mjs`, puis `python tests/patchwork.py` avec le Lab servi sur le port 8175 et Playwright installé.
 
 [Le fourneau](labs/patchwork/feu.html) est accessible par la flamme. Maintenez la poêle ou le bouton, puis relâchez dans le vert. Trois réussites terminent la fournée. Touchez chaque chat pour le caresser. Le compteur local est indépendant du jardin. Pour reconstruire la scène et ses modèles, utilisez `PATCH_BLEND=/tmp/Fourneau.blend blender -b --python-exit-code 1 -P models/patchwork/fourneau.py` depuis la racine du Lab. Les chapeaux sont tressés dans Blender. Les fibres, les iris animés, les reflets, le feu, la vapeur et les mouvements sont ajoutés en WebGL.
 

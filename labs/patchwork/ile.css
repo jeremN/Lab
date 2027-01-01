@@ -1,0 +1,32 @@
+#carte{position:fixed;top:max(86px,calc(env(safe-area-inset-top) + 82px));left:16px;width:auto;height:43px;gap:7px;padding:0 15px;font-size:14px}
+#carte svg{width:24px}
+#voyage{position:fixed;z-index:6;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96vw,460px);max-height:58dvh;overflow:auto;overscroll-behavior:contain;background:#fff5da;border:3px solid #fff9ea;box-shadow:0 4px #a77252,0 12px 45px #39221f59;border-radius:26px;padding:12px;color:#613f34}
+#voyage[hidden]{display:none}
+body.ouvert :is(nav,#note,#tray,#pin,#carte){visibility:hidden}
+#voyage button,#voyage a{width:auto;height:auto;min-height:44px;font:700 13px system-ui;gap:5px;padding:6px 11px;box-shadow:0 2px #c09972;background:#f4dfb7;border-radius:15px;text-align:center}
+#voyage button[aria-pressed=true],#voyage .go{color:white;background:#2c796d;box-shadow:0 2px #1f554d}
+#voyage button:disabled{opacity:.63;cursor:default}
+#voyage h2{margin:0;font:italic 700 24px Georgia;flex:1}
+#voyage .ligne{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+#voyage .ligne button{min-width:43px}
+#voyage .choix{display:flex;gap:7px;margin:9px 0}
+#voyage .choix button{flex:1;padding:5px;font-size:12px}
+#voyage .grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#voyage .grille>*{flex-direction:column;min-height:57px}
+#voyage .dest{font-size:15px;background:#ffdea0;flex-direction:row;justify-content:start;padding-left:16px;gap:12px}
+#voyage svg{width:29px;height:29px;flex-shrink:0}
+#voyage small{display:block;font:600 11px system-ui}
+#voyage p{font-size:13px;font-weight:600;margin:9px 2px;line-height:1.45}
+#voyage .sac{display:flex;gap:6px;justify-content:space-between;font-size:11px;align-items:center;border-top:1px dashed #c69465;margin-top:12px;padding:8px 4px 1px}
+#voyage .sac span{display:flex;align-items:center;gap:3px}
+#voyage .sac svg{width:24px}
+#voyage output{font-size:13px;color:#8f4326;display:block;text-align:center}
+#voyage .large{width:100%;margin-top:8px}
+#voyage .prise{background:#ffbf4a;box-shadow:0 2px #e88b22}
+#voyage .temps{height:6px;border-radius:9px;background:#dec59e;margin:10px 0;overflow:hidden}
+.temps div{height:100%;background:#359587;transform-origin:left}
+@media(min-aspect-ratio:3/2) and (max-height:580px){
+ #voyage{left:auto;right:9px;bottom:9px;transform:none;width:min(45vw,352px);max-height:94dvh}
+ body.ouvert header{visibility:hidden}
+}
+@media(max-width:365px){#voyage .dest{font-size:13px;gap:5px;padding-left:7px}#voyage .choix button{font-size:11px}}

@@ -23,12 +23,14 @@ button:active{transform:translateY(2px)}
 #track{width:84%;height:9px;border-radius:9px;background:linear-gradient(90deg,#d9b685 0 45%,#60ae72 45% 80%,#eb7150 80%);position:relative}
 i{position:absolute;background:#473124;border-radius:5px;width:7px;top:-3px;height:15px;box-shadow:0 0 0 2px white}
 @media(max-height:520px){header{top:9px}footer{bottom:12px;flex-direction:row;justify-content:center}button{height:46px;width:202px}output{font-size:12px}small{display:none}}
+#menu{position:fixed;top:calc(max(env(safe-area-inset-top),18px) + 60px);left:4%;font:600 13px system-ui;text-decoration:none;padding:0 12px;width:auto;height:40px}
+@media(max-height:520px){#menu{left:auto;right:calc(4% + 80px);top:10px}}
 </style>
 <canvas aria-label="Deux chatons et leur fourneau"></canvas>
 <header><a href="./" aria-label="Retour au jardin de Miso">‹</a><div><small>MISO PATCHWORK</small><h1>Le fourneau</h1></div>
-<div id="score" aria-label="Fournées réussies"><svg viewBox="0 0 24 24" fill="#ffb02e" stroke="#753f2e" stroke-width="1.7"><path d="M12 2c1 6-7 7-7 13a7 7 0 0 0 14 0c0-4-1-6-3-7l-1 4z"/><path fill="#ffe88a" d="M12 13q6 8 0 9-6-2 0-9z"/></svg><span>0</span></div></header>
+<div id="score" aria-label="Fournées réussies"><svg viewBox="0 0 24 24" fill="#ffb02e" stroke="#753f2e" stroke-width="1.7"><path d="M12 2c1 6-7 7-7 13a7 7 0 0 0 14 0c0-4-1-6-3-7l-1 4z"/><path fill="#ffe88a" d="M12 13q6 8 0 9-6-2 0-9z"/></svg><span>0</span></div></header><a id="menu" href="./?lieu=cuisine" aria-label="Choisir une recette">Recettes</a>
 <footer><output role="status">Les chatons arrivent…</output>
 <button disabled><span>Chauffer</span><span id="track"><i></i></span></button></footer>
 <script src="../clairiere/three.min.js"></script>
-<script type="module" src="feu.js?v=13"></script>
+<script type="module" src="feu.js?v=29"></script>
 </html>

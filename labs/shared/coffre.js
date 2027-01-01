@@ -1,5 +1,7 @@
 import {saveStore} from './storage.js'
 const slots={
+ 'patchwork.ile.v2':'Miso Patchwork · Île','lab.patchwork.v1':'Miso Patchwork · Coutures',
+ 'patchwork.fourneau.v1':'Miso Patchwork · Fournées',
  'florilege.v1':'Florilège · Jardin',
  'tellure.v1':'Tellure · Planète',
  'vigiles.v1':'Vigiles · Bataille','sillage.port.v1':'Sillage · Port Nacre',

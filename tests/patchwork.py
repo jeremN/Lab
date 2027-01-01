@@ -104,4 +104,35 @@ with sync_playwright() as pw:
     page.wait_for_function('!!window.walkTest')
     assert state()==saved and not errors,errors
     print('Fourneau, missed timing, three successes and independent saves OK')
+
+    def action(name):
+        page.locator(f'[data-act="{name}"]').tap()
+
+    def island():
+        return page.evaluate("JSON.parse(localStorage['patchwork.ile.v2'])")
+
+    page.locator('#carte').tap()
+    for name in ['p1','s1','b0','b0','p0','p2','slow','fish']:
+        action(name)
+    assert island()['beds'][0]['until'] > 0
+    page.wait_for_timeout(3050)
+    action('fish')
+    assert island()['fish'] == 1
+    action('p0')
+    action('p3')
+    page.locator('a[href="feu.html?plat=1"]').tap()
+    page.wait_for_function('!!window.cook')
+    page.evaluate('cook(900);cook(900);cook(900)')
+    assert island()['tasks']==1 and island()['bag']==[0,0,0,1,1]
+    page.locator('#menu').tap()
+    page.wait_for_function('!!window.walkTest')
+    for name in ['p0','p4','a1','p0','p1']:
+        action(name)
+    page.wait_for_function("Date.now()>=JSON.parse(localStorage['patchwork.ile.v2']).beds[0].until")
+    action('b0')
+    page.reload()
+    page.wait_for_function('!!window.walkTest')
+    assert island()['look']==1 and island()['bag']==[0,1,0,1,1]
+    assert not errors,errors
+    print('Garden, fishing, orders, wardrobe and reload OK')
     browser.close()
