@@ -44,3 +44,15 @@ with sync_playwright() as pw:
   assert len(model["meshes"])>=8 and len(model["images"])>=4
  print(errors)
  assert not errors
+ for i in range(4):
+  tap('strip')
+ t.wait_for_selector('#book[open]')
+ t.fill('#dialogue','Une lumière sur la crête.')
+ t.select_option('#layout',index=2)
+ tap('swap')
+ with t.expect_download() as dl:tap('publish')
+ dl.value.save_as('/tmp/planche6.png')
+ with open('/tmp/planche6.png','rb') as f:
+  assert struct.unpack('>II',f.read(24)[16:24])==(1600,2200)
+ tap('back')
+ assert not errors

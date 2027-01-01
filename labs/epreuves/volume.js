@@ -56,14 +56,15 @@ let wasm
 WebAssembly.instantiateStreaming(fetch('pose.wasm')).then(r=>wasm=r.instance.exports).catch(()=>{})
 const cache=new Map()
 function load(name){
- if(!cache.has(name))cache.set(name,Promise.all([head(name),bytes(name+'.bin'),bytes(name+'.ao')]).then(([p,raw,ao])=>{
+ if(!cache.has(name))cache.set(name,Promise.all([head(name),bytes(name+'.bin'),bytes(name+'.ao'),patterns(name)]).then(([p,raw,ao,cuts])=>{
+  p.cuts=cuts
   const data=new DataView(raw),n=data.getUint32(0,true),m=data.getUint32(4,true)
   const weights=new Uint8Array(ao,n,4*n),shade=new Uint8Array(ao,0,n)
   const rgb=[],idx=[],indices=new Uint16Array(raw,24+12*n,m)
   for(let i=0;i<m;i+=3)if(!weights[4*indices[i]+1]&&(p.rune?!(indices[i]>=14720&&indices[i]<14784||indices[i]>=15418&&indices[i]<15502):!(indices[i]>=20644&&indices[i]<20964)))idx.push(indices[i],indices[i+1],indices[i+2])
   for(let i=0;i<n;i++)for(let j=0;j<3;j++)
    rgb.push(255*Math.pow(data.getUint8(33+i*12+j)/255,2.2)*(1-.68*shade[i]/255))
-  const g=geometry(couture(p,folds(p,decode(raw,12)),idx),rgb,idx)
+  const g=geometry(couture(p,folds(p,applyCut(p,'',decode(raw,12))),idx),rgb,idx)
   patron(p,g,new Uint8Array(ao),data)
   p.body=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map:p.textiles[0]}))
   const hem=new Float32Array(n)
@@ -74,6 +75,7 @@ function load(name){
   p.body.rotation.x=-Math.PI/2;p.root.add(p.body)
   p.poses={'':g.attributes.position.array.slice()};p.weights=weights
   p.dressed=true;p.amount=1;p.pose='';p.to=p.poses[''];p.pivot=[0,0,4.51];p.settings={eyes:50,width:50,shape:50,tilt:50}
+  initLife(p)
   return p
  }).catch(e=>{cache.delete(name);throw e}))
  return cache.get(name)
@@ -115,8 +117,9 @@ $('#pose').onchange=async e=>{
  const p=current,key=e.target.value
  p.pending=key
  try{
- if(!p.poses[key]){const raw=await bytes(p.name+'-'+key+'.bin');p.poses[key]=couture(p,folds(p,decode(raw,9)));p.poses[key].pivot=new Float32Array(raw.slice(-36))}
+ if(!p.poses[key]){const raw=await bytes(p.name+'-'+key+'.bin?v=60');p.poses[key]=couture(p,folds(p,applyCut(p,key,decode(raw,9))));p.poses[key].pivot=new Float32Array(raw.slice(-36))}
  if(p.pending!==key)return
+ if(p===current&&key)zoom=3.08
  p.pose=key
  await poseAmount(p)
  }catch(e){if(p===current&&p.pending===key){$('#pose').value=p.pose;$('#msg').textContent='Pose indisponible'}console.error(e)}
@@ -197,6 +200,7 @@ cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.46,Math.min(4,zoom*Math.exp(.00
 function update(p,dt){
  const k=1-Math.exp(-dt*12),{width,eyes,tilt,shape}=p.settings
  p.look=(eyes-50)*.00072
+ life(p,dt)
  p.mood=p.mood.map((x,i)=>x+k*(expressions[p.expression][i]-x))
  if(pause)p.mood=expressions[p.expression].slice()
  // Joie, défi, surprise, réserve. Repose the actual eyelids and mouth.
@@ -204,6 +208,10 @@ function update(p,dt){
  for(const m of p.parts){
   const w=m.morphTargetInfluences
   if(w)for(let i=0;i<4;i++)w[i]+=(pause?1:k)*(target[i]-w[i])
+  if(w){
+   w[4]=p.blink*Math.max(0,1-w[0]-w[1]-w[2]-w[3])
+   for(let j=1;j<4;j++)w[4+j]=p.blink*w[j]
+  }
   if(m.name.startsWith('iris')){
    m.position.x=p.look*.67
    m.position.z=-Math.sign(m.geometry.attributes.position.getX(0))*m.position.x*.27
@@ -232,7 +240,7 @@ function update(p,dt){
 function animate(now){
  const dt=Math.min(.09,(now-previous)/1000)
  requestAnimationFrame(animate)
- if(document.hidden||!current||(!dirty&&!turning&&pause&&!people.some(p=>p.transition)))return
+ if(document.hidden||$('#book').open||!current||(!dirty&&!turning&&pause&&!people.some(p=>p.transition)))return
  if(!dirty&&now-lastDraw<(innerWidth<760?32:16))return
  lastDraw=previous=now;dirty=false
  if(turning)yaw+=dt*.42
@@ -245,7 +253,7 @@ function save(blob,ext){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='epreuves.'+ext;a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-$('#png').onclick=()=>cv.toBlob(b=>save(b,'png'))
+$('#png').onclick=()=>compose().toBlob(b=>save(b,'png'))
 $('#glb').onclick=async()=>{
  const {GLTFExporter}=await import('./GLTFExporter.js')
  const snap=new T.Group()
@@ -265,16 +273,6 @@ $('#glb').onclick=async()=>{
  }
  new GLTFExporter().parse(snap,buf=>save(new Blob([buf]),'glb'),console.error,{binary:true})
 }
-const page=document.createElement('canvas'),ink=page.getContext('2d')
-let index=0
-page.width=1800;page.height=1800
-$('#strip').onclick=e=>{
- const x=index%2*900,y=Math.floor(index/2)*900,w=Math.min(cv.width,cv.height)
- ink.fillStyle='#fff9ed';ink.fillRect(x,y,900,900)
- ink.drawImage(cv,(cv.width-w)/2,(cv.height-w)/2,w,w,x+18,y+18,864,864)
- ink.lineWidth=6;ink.strokeRect(x+14,y+14,872,872)
- if(++index===4){page.toBlob(b=>save(b,'png'));index=0}
- e.target.textContent='Case '+(index+1)+'/4'
-}
+setupManga()
 select('mica').catch(e=>{$('#msg').textContent='Chargement impossible';console.error(e)})
 requestAnimationFrame(animate)

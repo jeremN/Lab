@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="../../lab.svg"><title>Épreuves · Atelier de portraits</title>
-<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="folio.css?v=60">
 <body data-style="0">
 <main>
  <canvas aria-label="Portrait 3D. Glisser pour tourner, pincer pour zoomer."></canvas>
- <nav><a href="../../" aria-label="Retour au Lab">← Lab</a><em>Épreuves</em><small>05</small></nav>
+ <nav><a href="../../" aria-label="Retour au Lab">← Lab</a><em>Épreuves</em><small>06</small></nav>
  <div class="cadre"></div>
  <div id="legend"><i>01</i> <span>Mica</span></div>
  <button id="compare">◫ &nbsp; Référence</button>
@@ -20,10 +20,12 @@
   <label>Encrage<select id="style"><option>Aquarelle</option><option>Anime</option><option>Peinture</option></select></label>
   <div class="grid"><button id="face">Portrait</button><button id="all">Silhouette</button><button id="front">Face</button><button id="hero">Affiche</button></div>
   <label>Lumière<input id="light" type="range" value="35"></label>
+  <label>Décor<select id="decor"><option>Papier</option><option>Monts aurore</option><option>Nuit bleue</option></select></label>
+  <label id="pressure">Trait<input id="line" type="range" value="44"></label>
  </section>
  <section id="actor" hidden>
   <label>Expression<select id="mood"><option>Repos</option><option>Sourire</option><option>Défi</option><option>Surprise</option><option>Réserve</option><option>Rire</option><option>Doute</option><option>Sérénité</option></select></label>
-  <label>Attitude<select id="pose"><option value="">Debout</option><option value="appui">Appui</option><option value="course">Course</option><option value="elan">Élan</option><option value="revers">Revers</option><option value="garde">En garde</option><option value="appel">Appel</option></select></label>
+  <label>Attitude<select id="pose"><option value="">Debout</option><option value="appui">Appui</option><option value="course">Course</option><option value="elan">Élan</option><option value="revers">Revers</option><option value="garde">En garde</option><option value="appel">Appel</option><option value="horizon">Horizon</option><option value="envol">Envol</option></select></label>
   <label>Amplitude<input id="amount" type="range" value="100"></label>
   <button id="full">Voir en pied</button>
  </section>
@@ -33,10 +35,22 @@
  </section>
  <section id="out" hidden>
   <div class="grid"><button id="png">Image PNG</button><button id="glb">Modèle GLB</button><button id="strip">Case 1/4</button><a id="sheet" target="_blank">Planche ↗</a></div>
-  <p>Le PNG garde l’encrage. Le GLB fige la pose avec les textures du modèle.</p>
+  <button id="album">Composer la planche ↗</button><p>Le PNG garde l’encrage. Sur papier, le fond est transparent. Le GLB fige la pose avec les textures du modèle.</p>
  </section>
  </div>
  <footer><button id="pause">Pause</button><button id="turn">Rotation</button><a href="studio35.html">Archives ↗</a></footer>
 </aside>
-<script src="../clairiere/three.min.js"></script><script src="posture.js"></script><script src="tissus.js?v=35"></script><script src="lavis51.js"></script><script src="plis.js?v=51"></script><script src="pigments.js?v=51"></script><script src="volume.js?v=51"></script>
+<dialog id="book" aria-label="Planche manga">
+ <canvas id="proof" width="1600" height="2200" aria-label="Aperçu de la planche"></canvas>
+ <div id="tools">
+  <strong>Planche · <span id="number"></span></strong>
+  <label>Découpe<select id="layout"><option>Ouverture</option><option>Quadrillage</option><option>Panorama</option></select></label>
+  <div class="strip" id="cases"><button>1</button><button>2</button><button>3</button><button>4</button></div>
+  <textarea id="dialogue" placeholder="Écrire une réplique…" aria-label="Réplique" maxlength="70"></textarea>
+  <p>Glisse le texte pour placer la bulle. Glisse le dessin pour le recadrer.</p>
+  <div class="grid"><button id="replace">Remplacer</button><button id="swap">Échanger →</button><button id="erase">Effacer</button><button id="publish">PNG HD ↓</button></div>
+  <button id="back">← Studio</button><p>Les cases sont conservées jusqu’au rechargement.</p>
+ </div>
+</dialog>
+<script src="../clairiere/three.min.js"></script><script src="posture.js"></script><script src="tissus.js?v=35"></script><script src="lavis51.js?v=60"></script><script src="plis.js?v=60"></script><script src="pigments.js?v=60"></script><script src="vivant.js"></script><script src="planche.js"></script><script src="volume.js?v=60"></script>
 </body></html>

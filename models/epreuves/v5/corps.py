@@ -18,7 +18,7 @@ rest=vertices(b.context.evaluated_depsgraph_get())
 raw=Path(name+'.bin').read_bytes()
 stored=np.ndarray((len(rest),3),'<i2',raw,offset=24,strides=(12,2))/5000
 assert np.max(abs(stored-rest))<.0002
-rig.data.pose_position='POSE'
+exec(Path(__file__).with_name('patron6.py').read_text())
 b.context.view_layer.objects.active=rig
 b.ops.object.mode_set(mode='EDIT')
 digits={}
@@ -63,7 +63,9 @@ def pose(frame,action,angles,curl):
  Path(name+'-'+action+'.bin').write_bytes(raw[:24]+out.tobytes()+np.asarray(piv,'<f4').tobytes())
 pose(5,'garde',{'Dos':(6,-6,9),'Bras1':(-37,-28,-2),'Coude1':(-95,11,0),'Main1':(-13,10,5),'Bras-1':(-13,14,2),'Coude-1':(-31,-22,4),'Cuisse-1':(-3,17,1),'Cuisse1':(5,-9,-3)},48)
 pose(6,'appel',{'Dos':(-3,5,-11),'Bras1':(-32,-58,7),'Coude1':(-119,37,-12),'Main1':(-19,18,-6),'Bras-1':(11,19,0),'Coude-1':(-41,-7,4),'Cuisse1':(-7,-8,2),'Genou1':(10,0,0)},-6)
-s.frame_end=6
+pose(7,'horizon',{'Dos':(-6,4,-18),'Bras1':(-64,-56,2),'Coude1':(-84,46,-7),'Main1':(16,-18,0),'Bras-1':(15,9,0),'Coude-1':(-24,17,0),'Cuisse1':(2,-9,0),'Cuisse-1':(-9,9,0)},-4)
+pose(8,'envol',{'Dos':(19,-9,22),'Bras-1':(-78,33,8),'Coude-1':(-18,-12,9),'Main-1':(12,6,0),'Bras1':(24,-53,7),'Coude1':(-16,-14,0),'Cuisse1':(-51,-9,7),'Genou1':(39,0,0),'Cuisse-1':(32,23,2),'Genou-1':(50,0,0)},16)
+s.frame_end=8
 # Attach each portrait to a shared bone space without disturbing expression keys.
 rig.data.pose_position='REST';b.context.view_layer.update()
 for o in parts:
@@ -84,5 +86,5 @@ for o in load.objects:
  o.parent=mounts['Dos' if torso else 'Tête']
 rig.data.pose_position='POSE'
 s.frame_set(6);b.context.view_layer.update()
-for i,n in enumerate(['Course / salut','Revers','Appui','Élan','Garde','Appel']):s.timeline_markers.new(n,frame=i+1)
-b.ops.wm.save_as_mainfile(filepath=os.environ.get('EPREUVES_OUT','/tmp')+'/'+name.capitalize()+'-5.blend',compress=True)
+for i,n in enumerate(['Course / salut','Revers','Appui','Élan','Garde','Appel','Horizon','Envol']):s.timeline_markers.new(n,frame=i+1)
+b.ops.wm.save_as_mainfile(filepath=os.environ.get('EPREUVES_OUT','/tmp')+'/'+name.capitalize()+'-6.blend',compress=True)

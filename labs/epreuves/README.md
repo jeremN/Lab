@@ -1,4 +1,8 @@
-# Épreuves 5.1 · [Studio de portraits](studio.html)
+# Épreuves 6.0 · [Studio de portraits](studio.html)
+
+La 6.0 ajoute les attitudes Horizon et Envol, les clignements, les regards furtifs, des mèches translucides et une coupe retravaillée sous Blender. Dans **Rendu**, réglez le trait en mode Aquarelle et choisissez un décor de jour ou de nuit.
+
+**Exporter → Case** capture le cadrage actuel. Ouvrez **Composer la planche**, sélectionnez une case et saisissez une réplique. Déplacez le texte et recadrez le dessin au doigt. Échanger permute la case avec la suivante, la quatrième avec la première. Remplacer revient au studio pour faire une nouvelle capture à cet emplacement. Trois mises en page sont disponibles. Enregistrez le PNG de 1 600 × 2 200 avant de quitter la page, les cases restent uniquement en mémoire.
 
 En 5.1, le mode **Aquarelle** suit les courbes des mèches. L’encre souligne les ruptures de profondeur et le grain varie sur le papier. Les manches se resserrent au poignet et se plissent au coude. Les plis des jambes de Mica et les galons de la pèlerine et de la jupe de Rune suivent les poses. Le GLB embarque les volumes déformés, le PNG garde les pigments et le trait.
 
@@ -7,7 +11,7 @@ Choisissez Mica ou Rune. En duo, touchez le nom du personnage à diriger. Glisse
 * **Rendu** propose trois traitements du même maillage. Aquarelle utilise un grain de papier et des ombres colorées, Anime découpe les valeurs et Peinture conserve davantage de lumière physique.
 * **Pose** mélange quatre déformations Blender avec le repos pour produire huit expressions. Deux nouvelles attitudes, En garde et Appel, utilisent les doigts articulés. Choisissez Voir en pied pour contrôler les appuis.
 * **Détails** règle le visage, les yeux, les épaules, la tenue et la tête. Les cheveux et les ourlets réagissent au vent. Pause coupe les mouvements secondaires et le dessin continu hors interaction.
-* **Exporter** enregistre un PNG transparent, une page de quatre cases ou un GLB sans squelette. Le GLB conserve la déformation du visage et les textures. Les effets de lumière, de vent et de papier restent dans le studio.
+* **Exporter** enregistre un PNG transparent ou avec décor, une page de quatre cases ou un GLB sans squelette. Le GLB conserve la déformation du visage et les textures. Les effets de lumière, de vent et de papier restent dans le studio.
 
 [Sources Blender et génération](../../models/epreuves/v5/) · [Planche de Mica](mica-etude.png) · [Planche de Rune](rune-etude.png)
 

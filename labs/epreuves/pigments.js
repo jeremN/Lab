@@ -5,17 +5,17 @@ function manga(mat,cloth=false,part='',rune=false){
  mat.customProgramCacheKey=()=>kind
  mat.onBeforeCompile=s=>{
   const skin=part==='visage',hair=part==='cheveux'
-  Object.assign(s.uniforms,{finish,gust,lamp})
-  s.vertexShader=(hair?'varying vec2 fibre; ':'')+'varying vec3 paperPoint; uniform float gust; '+(cloth?'attribute float hem;attribute vec2 crease;varying vec2 fold;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  Object.assign(s.uniforms,{sway:mat.sway,finish,gust,lamp})
+  s.vertexShader=(hair?'varying vec2 fibre; ':'')+'varying vec3 paperPoint; uniform float gust; uniform vec2 sway; '+(cloth?'attribute float hem;attribute vec2 crease;varying vec2 fold;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     paperPoint=position;
     ${hair?'fibre=uv;':''}
     ${cloth?`
      fold=crease;
-     transformed.x+=.039*hem*sin(gust+position.z*3.);
+     transformed.x+=.084*hem*sway.y+.039*hem*sin(gust+position.z*3.);
      transformed.y+=.028*hem*cos(gust+position.z*5.+position.x*2.);`:hair?`
      float w=smoothstep(.04,1.58,-position.y);
-     transformed.x+=.052*w*sin(gust+position.y*1.65+position.x);
+     transformed.x+=.091*w*sway.x+.052*w*sin(gust+position.y*1.65+position.x);
      transformed.z+=.029*w*cos(gust*.84+position.y*2.1);`:''}`)
   s.fragmentShader=`${cloth?'varying vec2 fold;':''}${hair?'varying vec2 fibre;':''}varying vec3 paperPoint;uniform float finish;uniform float lamp;
     float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
@@ -29,6 +29,12 @@ function manga(mat,cloth=false,part='',rune=false){
     float lit=dot(n,normalize(vec3(sin(lamp),.67,.67*cos(lamp))));
     vec2 uvp=paperPoint.xy+paperPoint.z*vec2(.32,.68);
     float wash=paper(uvp*23.)*.53+paper(uvp*80.)*.26+paper(uvp*7.)*.21-.5;
+    ${skin?`
+      // Ombre de la frange et demi-ton de la joue opposée.
+      float fringe=smoothstep(.03,.18,paperPoint.y+.06*cos(14.*paperPoint.x+lamp)+.09*wash);
+      float cheek=smoothstep(.02,.42,-n.x*sin(lamp))*(1.-smoothstep(-.32,-.12,paperPoint.y));
+      lit-=.44*fringe+.49*cheek+.27*smoothstep(.62,.85,-paperPoint.y);
+    `:''}
     float light=lit+wash*.19;
     vec3 dye=diffuseColor.rgb;
     ${hair?`
@@ -49,7 +55,7 @@ function manga(mat,cloth=false,part='',rune=false){
     vec3 ink=vec3(.036,.012,.024);
     if(finish<.5){
       vec3 base=mix(shadow,key,smoothstep(-.4,.78,light));
-      outgoingLight=dye*mix(base,key,${skin?'.56':'.22'})*(1.+wash*.33);
+      outgoingLight=dye*mix(base,key,${skin?'.42':'.22'})*(1.+wash*.33);
       ${hair?`
        // Pigment is dragged along each curved strip rather than the screen axes.
        float line=fibre.x*8.;

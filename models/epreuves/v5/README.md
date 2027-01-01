@@ -1,4 +1,4 @@
-# Portraits 5.0
+# Portraits 6.0
 
 Avec Blender 4.3.2 et ImageMagick, depuis la racine du Lab :
 
@@ -7,7 +7,7 @@ cd labs/epreuves
 bash ../../models/epreuves/v5/build.sh
 ```
 
-Le script écrit les deux portraits comprimés, leurs textures, les poses Appel et Garde dans le dossier du studio. Les bustes et les corps articulés restent dans /tmp. Définir EPREUVES_OUT pour changer le répertoire de sortie des corps. Le fichier ambre.blend contient les textures peintes et la cage avant adaptation. Les corps de départ sont les scènes mica.blend et rune.blend du répertoire parent.
+Le script écrit les deux portraits comprimés, leurs textures, les patrons différentiels et les poses Appel, Garde, Horizon et Envol dans le dossier du studio. Les bustes et les corps articulés restent dans /tmp. Définir EPREUVES_OUT pour changer le répertoire de sortie des corps. Le fichier ambre.blend contient les textures peintes et la cage avant adaptation. Les corps de départ sont les scènes mica.blend et rune.blend du répertoire parent.
 
 Le travail suit le [guide d’Azakhary](https://github.com/azakhary/honey-greenhouse/blob/main/docs/README.md). Les planches servent à relever les proportions et à comparer les résultats. Le modèle Honey n’est pas utilisé. Les volumes de profil sont interprétés.
 
