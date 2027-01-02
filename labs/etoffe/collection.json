@@ -1,0 +1,156 @@
+[
+  {
+    "name": "Rivage",
+    "design": {
+      "cut": 0,
+      "fabric": 0,
+      "inner": 3,
+      "dye": "#176363",
+      "print": 0,
+      "trim": 0,
+      "extra": 0,
+      "lining": false,
+      "length": 216,
+      "flare": 87,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Bruyère",
+    "design": {
+      "cut": 1,
+      "fabric": 2,
+      "inner": 3,
+      "dye": "#663c63",
+      "print": 2,
+      "trim": 1,
+      "extra": 1,
+      "lining": false,
+      "length": 96,
+      "flare": 60,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Opéra",
+    "design": {
+      "cut": 2,
+      "fabric": 4,
+      "inner": 3,
+      "dye": "#942632",
+      "print": 0,
+      "trim": 2,
+      "extra": 2,
+      "lining": true,
+      "length": 236,
+      "flare": 123,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Calanque",
+    "design": {
+      "cut": 3,
+      "fabric": 1,
+      "inner": 3,
+      "dye": "#244065",
+      "print": 4,
+      "trim": 3,
+      "extra": 0,
+      "lining": false,
+      "length": 64,
+      "flare": 22,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Indigo",
+    "design": {
+      "cut": 4,
+      "fabric": 8,
+      "inner": 3,
+      "dye": "#283552",
+      "print": 1,
+      "trim": 0,
+      "extra": 1,
+      "lining": false,
+      "length": 211,
+      "flare": 6,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Cognac",
+    "design": {
+      "cut": 5,
+      "fabric": 5,
+      "inner": 3,
+      "dye": "#903e23",
+      "print": 1,
+      "trim": 1,
+      "extra": 2,
+      "lining": false,
+      "length": 115,
+      "flare": 41,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  },
+  {
+    "name": "Nocturne",
+    "design": {
+      "cut": 6,
+      "fabric": 7,
+      "inner": 3,
+      "dye": "#323252",
+      "print": 3,
+      "trim": 2,
+      "extra": 0,
+      "lining": true,
+      "length": 312,
+      "flare": 130,
+      "panels": 8,
+      "joined": true,
+      "wind": 14,
+      "elastic": 20,
+      "spin": 0,
+      "walk": 1,
+      "collision": true
+    }
+  }
+]

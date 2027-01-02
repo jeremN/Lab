@@ -1,8 +1,12 @@
 # Lab
 
-[Accueil](index.html) · [Florilège 0.1](labs/florilege/) · [Miso Patchwork 2.9](labs/patchwork/) · [Îlot 0.4](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 6.0 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
+[Accueil](index.html) · [Étoffe 1.0](labs/etoffe/) · [Florilège 0.1](labs/florilege/) · [Miso Patchwork 2.9](labs/patchwork/) · [Îlot 0.4](labs/ilot/) · [Havres 11.4 · Passe des brumes](labs/havres/index.html?brume#large) · [Vélins 3.0](labs/velins/) · [Miso 12.1](labs/miso/dix/) · [Estampe 5.0 · Sept tableaux](labs/estampe/) · [Miso 5.2 · Chat de poche](labs/miso/index.html) · [Épreuves 6.0 · Studio](labs/epreuves/studio.html) · [Alcôve · Visiter le Lab](labs/alcove/visite.html) · [Sillage](labs/sillage/index.html) · [Les Îles d’Ambre](labs/iles-ambre/index.html) · [Strates 3.0](labs/strates/index.html) · [Strates Worlds 5.1](labs/strates-worlds/index.html) · [Estran 2.16](labs/estran/index.html) · [Laboratoire 3.0](labs/estran/index.html#laboratoire) · [Clairière 4.0](labs/clairiere/index.html)
 
 Ouvrir `index.html` dans un navigateur ou servir la racine du dépôt avec `python3 -m http.server 3000`. Aucun paquet à installer.
+
+## Étoffe
+
+[Étoffe](labs/etoffe/) permet de tirer le tissu au doigt, de modifier les pans du patron et de tester le tombé de neuf matières sur un mannequin en mouvement. Dans Galerie, ouvrez la [collection de sept tenues](labs/etoffe/collection.json) puis lancez le défilé. Les modèles sont enregistrés dans le navigateur. [Fonctionnement et limites de la simulation](labs/etoffe/README.md).
 
 ## Miso Patchwork
 

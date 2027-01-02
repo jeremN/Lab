@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Étoffe — Cabinet textile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#332c26;background:#f8f5ed;font:14px system-ui;display:grid;grid-template-columns:1fr 320px;height:100dvh}main{position:relative;min-height:0;min-width:0;background:radial-gradient(ellipse at 42% 32%,#fffdf5,#e5daca 62%,#bdad9b);overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:5%}footer{bottom:4%;gap:10px;font-size:12px}h1{font:italic 48px Georgia;margin:0}small{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:600}
+aside{padding:42px 25px;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;gap:21px}h2{font:31px Georgia;margin:0}
+button,select{font:inherit;color:inherit;cursor:pointer;background:#fffaf0;border:1px solid #39271029;padding:11px 12px;border-radius:10px;pointer-events:auto}
+button[aria-pressed=true],button:hover{background:#234643;color:#fff}button:active{transform:translateY(1px)}
+.row,label{display:flex;align-items:center;gap:7px;justify-content:space-between}.row button{flex:1}
+input{width:52%;accent-color:#875030}label output{min-width:33px;text-align:right;font-size:12px}
+#colors{display:flex;gap:14px}#colors button{width:31px;height:31px;border-radius:50%}#colors [aria-pressed=true]{outline:1px solid #392710;outline-offset:3px}
+hr{margin:0;border:0;border-top:1px solid #48260026}#note{line-height:1.55;color:#685f53;min-height:44px;font-size:13px}
+footer span{padding:7px 10px;background:#fffaf0cc;border-radius:9px}
+@media(max-width:720px) and (orientation:portrait){
+body{grid-template-columns:100%;grid-template-rows:1fr min(335px,42dvh)}aside{gap:10px;padding:14px 19px max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;align-content:start}
+aside>*{grid-column:span 2}aside small,hr,h2,#note{display:none}h1{font-size:32px}button,select{padding:9px}header{top:3%}footer{bottom:2%}footer span{max-width:68%}#colors{justify-content:center;gap:23px}
+}
+@media(max-height:500px) and (orientation:landscape){body{grid-template-columns:1fr 248px}aside{padding:14px;gap:10px}h1{font-size:28px}aside small,h2,#note,hr{display:none}button{padding:8px}footer{font-size:10px}}
+</style>
+<style>
+[hidden]{display:none!important}
+aside{display:block;padding:28px 20px}main{background:radial-gradient(ellipse at 38% 30%,#fffdf5,#e7dccb 65%,#c2af9b)}
+nav{display:flex;gap:3px;margin:17px 0;border-bottom:1px solid #d5c9b9}nav button{background:none;border:0;border-radius:6px 6px 0 0;padding:11px 6px;font-size:13px;flex:1}
+section:not([hidden]){display:grid;gap:15px}label{gap:8px}select,input[type=text]{min-width:0;width:58%}input[type=range]{width:49%}
+input[type=text]{font:inherit;padding:9px;border-radius:9px;border:1px solid #cabca9}
+input[type=checkbox]{accent-color:#234643;width:19px;height:19px}input[type=color]{height:33px;width:42px;border:none;background:none}#colors{gap:10px;align-items:center}
+#pattern{height:170px;background:#ece6da;border-radius:10px}#pattern:active{cursor:crosshair}
+#status{margin-top:13px;font-size:12px;color:#764b32}#library{display:grid;gap:6px}
+#library button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:4;text-align:left}
+#play{background:#234643;color:white}#tools{display:flex;gap:6px}#tools button{font-size:13px}
+#show{position:absolute;bottom:15%;left:5%;font:italic 24px Georgia;pointer-events:none;background:#fff9ece8;padding:8px}
+#show:empty{display:none}#stage{height:100%}footer{font-size:11px}
+@media(max-width:720px) and (orientation:portrait){
+ body{grid-template-rows:1fr min(345px,44dvh)}aside{display:block;padding:0 16px 15px}
+ nav{margin:0 0 9px;position:sticky;top:0;background:#f8f5ed;z-index:2}nav button{padding:10px 5px}
+ section:not([hidden]){gap:9px}#pattern{height:126px}select,button{padding:7px}#colors{justify-content:space-between}
+ #tools button{font-size:12px}#status{margin-top:8px}
+}
+</style>
+<main><canvas id="stage" aria-label="Mannequin 3D"></canvas>
+<header><div><h1>Étoffe</h1><small>Atelier textile · 1.0</small></div><div id="tools"><button id="pause">Pause</button><button id="reset">Replacer</button></div></header>
+<div id="show"></div>
+<footer><span>Tire le tissu · Glisse à côté pour tourner</span><button id="mesh">Maillage</button></footer></main>
+<aside><small>Collection 01</small><h2>Le tombé</h2>
+<nav><button>Tenue</button><button>Patron</button><button>Scène</button><button>Galerie</button></nav>
+<section>
+<label>Silhouette<select id="cut"></select></label>
+<label>Étoffe<select id="fabric"></select></label>
+<div id="colors"><input id="dye" type="color" aria-label="Teinte libre"></div>
+<label>Décor<select id="print"><option>Broderie or</option><option>Uni</option><option>Écossais</option><option>Fleurs</option><option>Marinière</option></select></label>
+<label>Fermeture<select id="trim"><option>Boutons</option><option>Glissière</option><option>Laçage</option><option>Sans</option></select></label>
+<label>Accessoire<select id="extra"><option>Ceinture</option><option>Nœud</option><option>Broche</option><option>Aucun</option></select></label>
+<label>Doublure<input type="checkbox" id="lining"></label>
+<label id="second">Intérieur<select id="inner"></select></label>
+</section>
+<section hidden>
+<canvas id="pattern" width="600" height="330" aria-label="Glisser les coins du bas du patron"></canvas>
+<label>Longueur<input id="length" type="range"><output></output></label>
+<label>Évasement<input id="flare" type="range"><output></output></label>
+<label>Pans<select id="panels"><option>4</option><option>6</option><option>8</option><option>12</option></select></label>
+<button id="sew"></button><div id="note">Déplace les coins du bas. La coupe se répète autour de la taille ou du col.</div>
+</section>
+<section hidden>
+<label>Mouvement<select id="walk"><option>Repos</option><option>Marche</option><option>Défilé</option></select></label>
+<label>Vent<input id="wind" type="range"><output></output></label>
+<label>Rotation<input id="spin" type="range" min="-60" max="60"><output></output></label>
+<label>Élasticité<input id="elastic" type="range"><output></output></label>
+<div class="row"><button id="gust">Rafale</button><button id="turn">Pirouette</button></div>
+<label>Autocollisions<input id="collision" type="checkbox"></label>
+<label>Calcul WebGPU<input id="gpu" type="checkbox"></label><div id="engine">Simulation CPU</div>
+</section>
+<section hidden>
+<label>Modèle<input id="title" type="text" maxlength="32" value="Rivage"></label>
+<div class="row"><button id="save">Ajouter</button><button id="play">Défilé</button></div>
+<div id="library"></div>
+<a href="collection.json" download style="color:#234643">Télécharger les 7 tenues à ouvrir</a><hr><button id="glb">Exporter vers Blender · GLB</button>
+<div class="row"><button id="png">Image PNG</button><button id="json">Collection ↓</button><button id="import">Ouvrir</button></div>
+<input type="file" id="file" accept=".json" hidden>
+</section>
+<div id="status" role="status"></div>
+</aside>
+<script src="../clairiere/three.min.js"></script><script src="export.js"></script><script src="tissue.js"></script><script src="gpu.js"></script><script src="atelier.js"></script><script src="studio.js"></script></html>
